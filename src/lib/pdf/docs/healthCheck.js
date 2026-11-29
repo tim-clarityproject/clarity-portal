@@ -4,7 +4,7 @@ import { PROGRESS_WORDS } from '../../../pages/alignment/chartLayout.js';
 import { formatDocDate, parseDbTimestamp } from '../../dateFormatter.js';
 import { dayIn } from '../../time/instants.js';
 import {
-  csfLevel, csfLevelName, headlineLine, headlineSentence, importanceLines, PROGS, RES, resultsModel, stateSentence, stateWords,
+  GAP_LINE, csfLevel, csfLevelName, headlineLine, headlineSentence, importanceLines, PROGS, RES, resultsModel, stateSentence, stateWords,
 } from '../../../health-check/words.js';
 
 // The Strategic Alignment Health Check as a document for the shared PDF template.
@@ -72,9 +72,14 @@ export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, or
   return {
     docName: 'Health Check',
     title: 'Strategic Alignment Health Check',
+    // The 25 Nov PDF style (Health Check restyle, Step 3): the lockup bar's kind on the right, the title in Nekst
+    // capitals, and one grey line under it with who and when; the title already names the document, so the line
+    // doesn't repeat it. Black and grey but for the chart's green for moving well (PDF rule 17's note: tool charts
+    // keep green for good, as the page keeps mint); needs attention is a double ring in the text colour, never coral.
+    kind: 'Report',
     who: org,
     confidential: true,
-    details: [org, formatDocDate(day || completedAt || new Date()), 'Strategic Alignment Health Check'],
+    details: [org, formatDocDate(day || completedAt || new Date())],
     updatedAt: changedSince(updatedAt, completedAt) ? updatedAt : null,
     date: day || completedAt || new Date(),
     subject: 'Strategic Alignment Health Check results',
@@ -140,7 +145,7 @@ export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, or
           ],
           rows: factors.map((f, i) => [
             String(i + 1),
-            { text: f.text, detail: gaps.includes(f.id) ? 'No project strongly supports this yet.' : '' },
+            { text: f.text, detail: gaps.includes(f.id) ? GAP_LINE : '' },
             csfLevelName(csfLevel(f)),
           ]),
         }],
