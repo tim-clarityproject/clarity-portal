@@ -33,6 +33,15 @@
 //     [--start welcome] [--player card|panel] [--name quick-guide]
 //     [--afconvert /usr/bin/afconvert] [--swiftc /usr/bin/swiftc] [--sips /usr/bin/sips]
 //
+// The 29 Nov guide (the Health Check restyle, Step 4) came as two finished
+// silent pictures, so it skips the frames and encode steps: the voice as
+// above, each other line moved earlier inside its own caption slot so it
+// starts 0.2s after its caption (--align), then ffmpeg lays it onto each
+// picture, the picture copied as it is (mux; see media/README.md):
+//   node scripts/make-quick-guide.mjs --only audio,mux,check --align 0.2 --audio-bps 96000 \
+//     --pictures desktop=<silent desktop .mp4>,phone=<silent phone .mp4> [the same --voice, --line, --new-line]
+//     [--ffmpeg /opt/homebrew/bin/ffmpeg] [--ffprobe /opt/homebrew/bin/ffprobe]
+//
 // The captions file (quick-guide.en-GB.vtt in --out) gives every line's
 // times; the script reads them and never changes them. Write the new line's
 // words into it by hand. Checks: it measures every line's loudness, where
@@ -55,7 +64,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } fr
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loudness, peak, readWav, rms, swapLine, writeWav } from './quick-guide/audio.mjs';
+import { firstSound, loudness, moveLineEarlier, peak, readWav, rms, swapLine, writeWav } from './quick-guide/audio.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -75,17 +84,25 @@ const SWIFTC = arg('swiftc', '/usr/bin/swiftc');
 const SIPS = arg('sips', '/usr/bin/sips');
 const ONLY = (arg('only', 'audio,frames,encode,check')).split(',');
 const START = arg('start', 'welcome');
+// --align <seconds>: every other line moved earlier inside its own caption slot so its first sound
+// is that long after its caption starts (the 29 Nov rule: each line within 0.3s of its caption).
+const ALIGN = arg('align', null) === null ? null : Number(arg('align'));
+// --pictures desktop=<file>,phone=<file>: finished silent pictures (the 27 Nov guide was supplied
+// as two silent MP4s); the mux step lays the voice onto them with ffmpeg, the picture copied as it is.
+const PICTURES = Object.fromEntries((arg('pictures', '') || '').split(',').filter(Boolean).map((p) => { const i = p.indexOf('='); return [p.slice(0, i), home(p.slice(i + 1))]; }));
+const FFMPEG = arg('ffmpeg', '/opt/homebrew/bin/ffmpeg');
+const FFPROBE = arg('ffprobe', '/opt/homebrew/bin/ffprobe');
 const PLAYER = arg('player', '');
 const NAME = arg('name', 'quick-guide');
 const FPS = 30;
-const MAX_BYTES = 3.5 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024; // the 27 Nov pictures are supplied finished (2.9 and 3.9 MB), so 3.5 MB no longer holds
 // The two videos: the picture's size on screen (drawn at twice the pixels),
 // the mock-up's device, and the H.264 bit rate that keeps the file small.
 const KINDS = {
   desktop: { w: 478, h: 300, device: 'd', inline: PLAYER !== 'panel', bps: 270000 },
   phone: { w: 316, h: 528, device: 'p', inline: false, bps: 230000 },
 };
-const AUDIO_BPS = 128000;
+const AUDIO_BPS = Number(arg('audio-bps', '128000'));
 
 const say = (s) => console.log(s);
 const need = (file, what) => { if (!existsSync(file)) throw new Error(`${what} not found: ${file}`); };
@@ -121,11 +138,22 @@ function makeVoice() {
   const gainDb = target - before;
   const length = line.data.length / line.rate;
   if (length > slot.end - slot.start) throw new Error(`The new line (${length.toFixed(3)}s) doesn’t fit its ${(slot.end - slot.start).toFixed(1)}s slot.`);
-  const out = swapLine(track, line, { slotFrom: slot.start, slotTo: slot.end, at: slot.start, gain: 10 ** (gainDb / 20) });
+  let out = swapLine(track, line, { slotFrom: slot.start, slotTo: slot.end, at: slot.start, gain: 10 ** (gainDb / 20) });
+  const moved = [];
+  if (ALIGN !== null) {
+    cues.forEach((c, i) => {
+      if (i === LINE - 1) return;
+      const at = firstSound(out, Math.max(0, c.start - 0.3), c.end);
+      const by = Math.round((at - (c.start + ALIGN)) * 1000) / 1000;
+      if (by > 0) out = moveLineEarlier(out, { from: c.start, to: c.end, by });
+      moved.push(`  line ${i + 1}: first sound at ${at.toFixed(3)}s, ${by > 0 ? `moved ${by.toFixed(3)}s earlier` : 'left where it is'}`);
+    });
+  }
   writeWav(join(WORK, 'voice.wav'), out);
   say('The voice-over, line by line (integrated loudness, ITU-R BS.1770):');
   cues.forEach((c, i) => say(`  line ${i + 1} (${c.start.toFixed(1)} to ${c.end.toFixed(1)}s): ${levels[i].toFixed(2)} LUFS${i === LINE - 1 ? ' (the old line, replaced)' : ''}`));
   say(`  the other lines' median: ${target.toFixed(2)} LUFS`);
+  if (moved.length) { say(`Every other line, its first sound ${ALIGN}s after its caption:`); moved.forEach(say); }
   say(`  the new line ${LINE}: ${length.toFixed(3)}s, ${before.toFixed(2)} LUFS as supplied; gain ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(2)} dB, so ${loudness(out, slot.start, slot.end).toFixed(2)} LUFS in its slot, peak ${peak(out, slot.start, slot.end).toFixed(2)} dBFS`);
 }
 
@@ -224,6 +252,26 @@ function encode(kind) {
   execFileSync(SIPS, ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82', join(WORK, `frames-${kind}`, '00000.png'), '--out', join(OUT, `${NAME}-${kind}.jpg`)], { stdio: 'ignore' });
 }
 
+// ------------------------------------------------------------ 3b. supplied pictures
+function mux(kind) {
+  const picture = PICTURES[kind];
+  need(picture, `The ${kind} picture`); need(FFMPEG, 'ffmpeg'); need(SIPS, 'sips');
+  const out = join(OUT, `${NAME}-${kind}.mp4`);
+  // The picture copied as it is, every frame (the supplied files hold 1,951, the last at 65.000s, so the picture
+  // runs to 65.033s; the phone's last two frames depend on each other, so none is dropped), the voice as one mono
+  // AAC track at 48 kHz, 65.000 seconds, the index first. The supplied files say their pixels aren't
+  // square (240:239 and 16412:16353, so a browser draws them 960 and 634 wide): the frames were drawn on square
+  // pixels, so only that label is set back to 1:1, in the stream's header (h264_metadata) and the file's (-aspect),
+  // never the picture.
+  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', picture, '-i', join(WORK, 'voice.wav'), '-map', '0:v:0', '-map', '1:a:0',
+    '-c:v', 'copy', '-bsf:v', 'h264_metadata=sample_aspect_ratio=1/1', '-aspect', `${KINDS[kind].w}:${KINDS[kind].h}`, '-c:a', 'aac', '-b:a', String(AUDIO_BPS), '-ac', '1', '-ar', '48000', '-movflags', '+faststart', out]);
+  // The poster: the video's own first frame.
+  const png = join(WORK, `poster-${kind}.png`);
+  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', out, '-frames:v', '1', png]);
+  execFileSync(SIPS, ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82', png, '--out', join(OUT, `${NAME}-${kind}.jpg`)], { stdio: 'ignore' });
+  if (existsSync(FFPROBE)) say(`${kind}: ${execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration:stream=index,codec_type,codec_name,width,height,sample_rate,channels,duration', '-of', 'compact', out]).toString().trim().split('\n').join(' / ')}`);
+}
+
 // ------------------------------------------------------------ checks
 function check(kind) {
   const file = join(OUT, `${NAME}-${kind}.mp4`);
@@ -268,19 +316,24 @@ function check(kind) {
     for (let n = Math.round(from * R); n < Math.min(a.data.length, b.data.length, Math.round(to * R)); n += 1) { d += (a.data[n] - b.data[n]) ** 2; e += a.data[n] ** 2; }
     return 10 * Math.log10(d / e);
   };
-  const outside = Math.max(diff(source, got, 0, slot.start - 0.05), diff(source, got, slot.end + 0.05, 65));
-  void made;
+  // (against the track as made, which is the source outside the slot unless --align moved a line)
+  const outside = Math.max(diff(made, got, 0, slot.start - 0.05), diff(made, got, slot.end + 0.05, 65));
+  const starts = cues.map((c) => firstSound(got, Math.max(0, c.start - 0.3), c.end));
   const levels = cues.map((c) => loudness(got, c.start, c.end));
-  say(`${kind}: ${size} bytes (${(size / 1048576).toFixed(2)} MB${size <= MAX_BYTES ? '' : ', OVER 3.5 MB'}), audio ${seconds.toFixed(3)}s`);
+  say(`${kind}: ${size} bytes (${(size / 1048576).toFixed(2)} MB${size <= MAX_BYTES ? '' : ', OVER 5 MB'}), audio ${seconds.toFixed(3)}s`);
   say(`  line ${LINE} is laid in at ${placed.toFixed(3)}s (its caption at ${slot.start.toFixed(3)}s; match ${best.c.toFixed(3)}), first sound at ${sound?.toFixed(2)}s, ends at ${lineEnd.toFixed(3)}s; the slot after it: ${tail === -Infinity ? 'digital silence' : `${tail.toFixed(1)} dBFS`}`);
   say(`  the old line in the slot: the track follows it by ${oldLeft.toFixed(3)} (0 is not at all); what is left once the new line is taken away: ${residue.toFixed(1)} dB below it`);
   say(`  outside the slot the voice matches the source to ${outside.toFixed(1)} dB (the difference against the signal; one AAC encoding)`);
   say(`  loudness by line: ${levels.map((l, i) => `${i + 1}: ${l.toFixed(2)}`).join(', ')}`);
-  return { size, seconds, placed, sound, tail, residue, oldLeft, outside, levels };
+  say(`  each line's first sound after its caption: ${starts.map((t, i) => `${i + 1}: ${t === null ? 'none' : `${t - cues[i].start >= 0 ? '+' : ''}${(t - cues[i].start).toFixed(3)}s`}`).join(', ')}`);
+  const late = starts.filter((t, i) => t === null || Math.abs(t - cues[i].start) > 0.3).length;
+  say(`  ${late ? `${late} line(s) NOT within 0.3s of their captions` : 'every line starts within 0.3s of its caption'}`);
+  return { size, seconds, placed, sound, tail, residue, oldLeft, outside, levels, starts };
 }
 
 const kinds = (arg('kinds', 'desktop,phone')).split(',');
 if (ONLY.includes('audio')) makeVoice();
 for (const kind of kinds) if (ONLY.includes('frames')) await makeFrames(kind);
 for (const kind of kinds) if (ONLY.includes('encode')) encode(kind);
+for (const kind of kinds) if (ONLY.includes('mux')) mux(kind);
 for (const kind of kinds) if (ONLY.includes('check')) check(kind);

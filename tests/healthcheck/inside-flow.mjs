@@ -205,7 +205,7 @@ part('empty', async ({ browser, w, mode, tag }) => {
   await page.getByRole('button', { name: 'See an example report' }).click();
   await until(async () => (await text(page, '.ds-page-title')).toUpperCase() === 'EXAMPLE REPORT');
   pass(`${tag}: the example report opens`, (await text(page, '.ds-page-title')).toUpperCase() === 'EXAMPLE REPORT');
-  pass(`${tag}: the example says what Quillmark is`, (await text(page, '.hc-example-intro')).includes('Quillmark is an invented software company'));
+  pass(`${tag}: the example says what Tessaline Partners is`, (await text(page, '.hc-example-intro')).includes('Tessaline Partners is an invented private equity firm'));
   const order = await page.evaluate(questionsBeforeCharts);
   pass(`${tag}: the example’s questions come after its chart`, order.length === 0, order.join(' | '));
   await checkScreen(b, `${tag}, example`, { back: PAGE_BACK });
@@ -219,7 +219,7 @@ part('empty', async ({ browser, w, mode, tag }) => {
 // The Quick guide's offer row (M7 version 8.2; Tim, 14 Nov, 10:14 to 10:19): one first-visit message at a
 // time (the offer first, the one-off tip once it has gone), the title's play icon hidden while it shows, Not now
 // offering it on the next 2 visits, Don’t show this again from the second, and Watch opening the guide.
-part('offer', async ({ browser, w, mode, tag }) => {
+part('offer', async ({ browser, w, mode, tag, phone }) => {
   const b = await insidePage(browser, w, mode, { rows: m7Rows(null), dir: out, offers: {} });
   const { page, store } = b;
   const row = () => page.locator('.ds-offer');
@@ -272,9 +272,10 @@ part('offer', async ({ browser, w, mode, tag }) => {
   pass(`${tag}: nothing plays by itself`, !playing0);
   await page.locator('.ds-offer-take').click();
   pass(`${tag}: Watch the Quick guide opens the guide`, await until(async () => (await page.locator('.hc-guide-panel video, [role=dialog] .hc-vcard').count()) > 0));
-  // The inside guide is its own: M7's animation from Your teams (follow-up 1, step 5).
-  const src = await until(async () => /quick-guide-inside-(desktop|phone)/.test(await page.evaluate(() => document.querySelector('video')?.currentSrc || document.querySelector('video')?.getAttribute('src') || '')), 5000);
-  pass(`${tag}: … and plays the inside guide (M7's own animation)`, src, await page.evaluate(() => document.querySelector('video')?.getAttribute('src') || ''));
+  // The inside plays the same pair as the outside (the 27 Nov guide, Step 4), the phone one on a phone.
+  const want = phone ? /quick-guide-phone/ : /quick-guide-desktop/;
+  const src = await until(async () => want.test(await page.evaluate(() => document.querySelector('video')?.currentSrc || document.querySelector('video')?.getAttribute('src') || '')), 5000);
+  pass(`${tag}: … and plays the Quick guide (the ${phone ? 'phone' : 'desktop'} video)`, src, await page.evaluate(() => document.querySelector('video')?.getAttribute('src') || ''));
   pass(`${tag}: taking it is kept, and it isn’t offered again`, await until(async () => kept() === '{"taken":true}'), kept());
   noProblems(b, `${tag}, offer`);
   await b.ctx.close();

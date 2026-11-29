@@ -832,24 +832,27 @@
   height: var(--hc-play);
   margin-bottom: var(--space-2);
   border-radius: 50%;
-  background: var(--coral);
-  transition: background-color var(--dur) var(--ease);
+  /* M7b version 52.2: the main button's black (white in dark), no coral */
+  background: var(--main-bg);
+  color: var(--main-fg);
+  transition: background-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
 }
 
 .ui-root .hc-bigplay:hover .hc-bigplay-mark {
-  background: var(--coral-hover);
+  opacity: var(--main-hover-opacity);
 }
 
 .ui-root .hc-bigplay-mark svg {
   width: var(--hc-play-icon);
   height: var(--hc-play-icon);
   margin-left: var(--space-px3);
-  fill: var(--on-coral);
+  fill: currentColor;
 }
 
 .ui-root .hc-bigplay--done .hc-bigplay-mark {
-  border: var(--line-w) solid var(--field-line);
+  border: var(--line-w) solid var(--line);
   background: transparent;
+  color: var(--text);
 }
 
 .ui-root .hc-bigplay--done .hc-bigplay-mark svg {
@@ -857,7 +860,8 @@
 }
 
 .ui-root .hc-bigplay--done:hover .hc-bigplay-mark {
-  border-color: var(--coral-text);
+  border-color: var(--text);
+  opacity: 1;
 }
 
 .ui-root .hc-bigplay b {

@@ -125,3 +125,42 @@ export function swapLine(track, line, { slotFrom, slotTo, at, gain = 1, fade = 0
   for (let k = 0; k < line.data.length && s + k < b; k += 1) out[s + k] += line.data[k] * gain;
   return { rate, data: out };
 }
+
+/**
+ * The first sound of a stretch: the start of the first 10ms window louder
+ * than `threshold` dBFS that follows at least 200ms quieter than it,
+ * searched from `from` to `to` seconds (a 1ms step). null when none.
+ */
+export function firstSound(track, from, to, threshold = -45) {
+  const loud = (t) => rms(track, t, t + 0.01) > threshold;
+  for (let t = Math.max(0, from); t < to; t += 0.001) {
+    if (!loud(t)) continue;
+    // Loud here: it counts only after 200ms below the threshold (or at the very start).
+    let quiet = true;
+    for (let s = t - 0.2; s < t - 0.0095; s += 0.01) if (s >= 0 && loud(s)) { quiet = false; break; }
+    if (quiet) return Math.round(t * 1000) / 1000;
+  }
+  return null;
+}
+
+/**
+ * One line moved earlier by `by` seconds inside its own slot [from, to): the
+ * samples from `from + by` to `to` are laid from `from`, and the last `by`
+ * seconds of the slot become silence. What is dropped at the slot's start
+ * must already be silence (the voice-over is gated between lines), so
+ * nothing of the line is lost; it throws otherwise. Every sample outside
+ * the slot is left as it was.
+ */
+export function moveLineEarlier(track, { from, to, by }) {
+  const { rate } = track;
+  const a = Math.round(from * rate);
+  const b = Math.min(track.data.length, Math.round(to * rate));
+  const k = Math.round(by * rate);
+  if (k <= 0) return track;
+  const dropped = rms(track, from, from + k / rate);
+  if (dropped > -60) throw new Error(`Moving the line at ${from}s earlier by ${by}s would drop sound (${dropped.toFixed(1)} dBFS).`);
+  const tailLevel = rms(track, to - k / rate, to);
+  const out = Float32Array.from(track.data);
+  for (let n = a; n < b; n += 1) out[n] = n + k < b ? track.data[n + k] : 0;
+  return { rate, data: out, tailLevel };
+}

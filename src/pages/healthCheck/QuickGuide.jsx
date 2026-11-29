@@ -7,24 +7,19 @@ import phoneVideo from './media/quick-guide-phone.mp4?url&no-inline';
 import desktopPoster from './media/quick-guide-desktop.jpg?url&no-inline';
 import phonePoster from './media/quick-guide-phone.jpg?url&no-inline';
 import captionsUrl from './media/quick-guide.en-GB.vtt?url&no-inline';
-// The inside Health Check's own guide (follow-up 1, step 5): M7's animation,
-// opened from Your teams, with the same voice and captions.
-import insideDesktopVideo from './media/quick-guide-inside-desktop.mp4?url&no-inline';
-import insidePhoneVideo from './media/quick-guide-inside-phone.mp4?url&no-inline';
-import insideDesktopPoster from './media/quick-guide-inside-desktop.jpg?url&no-inline';
-import insidePhonePoster from './media/quick-guide-inside-phone.jpg?url&no-inline';
 import { SlidePanel } from '../../components/design/Dialogs';
 import { PHONE_QUERY as PHONE } from '../../components/design/pageLock';
 import './healthCheck.css';
 
-// The Quick guide video (mock-up M7b version 51), with Tim's voice-over: a
+// The Quick guide video (mock-up M7b version 52.2), with Tim's voice-over: a
 // card on the welcome, ready to play, and the design reference's side panel
 // from the play icon, made wider for the picture (full screen on a phone).
 // On a phone the welcome's card is square and shows only Watch; Watch opens
 // the panel, so the page never grows and Begin stays in view (Tim, 13 Nov,
-// 18:07). The guide itself (M7b version 51's screens, Tim's voice with line
-// 6 re-recorded, the captions) was rebuilt on 15 Nov by
-// scripts/make-quick-guide.mjs (see media/README.md). Laptops and tablets get the desktop
+// 18:07). The guide itself (the 27 Nov silent pictures, Tim's voice with line
+// 6 re-recorded, the captions) was put together on 29 Nov by
+// scripts/make-quick-guide.mjs (see media/README.md), and the inside Health
+// Check plays the same pair. Laptops and tablets get the desktop
 // video, phones the phone video, by the page's own phone width; both use the
 // one captions file, shown as written in the bar under the picture. Nothing
 // plays by itself, and nothing is downloaded until the guide is opened: the
@@ -46,9 +41,10 @@ const BIG_PLAY = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l8-
 // until the guide is opened).
 const GUIDE_SECONDS = 65;
 /** The video for this screen, chosen as the guide opens, so it never swaps mid-play. */
-const pickVideo = (inside = false) => (typeof window !== 'undefined' && window.matchMedia?.(PHONE).matches
-  ? (inside ? { src: insidePhoneVideo, poster: insidePhonePoster } : { src: phoneVideo, poster: phonePoster })
-  : (inside ? { src: insideDesktopVideo, poster: insideDesktopPoster } : { src: desktopVideo, poster: desktopPoster }));
+// The outside and the inside Health Check play the same pair (the 27 Nov guide, Step 4).
+const pickVideo = () => (typeof window !== 'undefined' && window.matchMedia?.(PHONE).matches
+  ? { src: phoneVideo, poster: phonePoster }
+  : { src: desktopVideo, poster: desktopPoster });
 
 const WATCHED_KEY = 'hc-quick-guide-watched';
 export function readWatched() {
@@ -77,7 +73,7 @@ function captionsTrack(v) {
   return track;
 }
 
-function Player({ inline, autoPlay, onWatched, onOpenPanel, inside = false }) {
+function Player({ inline, autoPlay, onWatched, onOpenPanel }) {
   const ref = useRef(null);
   const fillRef = useRef(null);
   const thumbRef = useRef(null);
@@ -88,7 +84,7 @@ function Player({ inline, autoPlay, onWatched, onOpenPanel, inside = false }) {
   const watchedRef = useRef(onWatched);
   useEffect(() => { watchedRef.current = onWatched; }, [onWatched]);
   // The panel opens playing (it was opened by a press); the card waits for Watch.
-  const [video, setVideo] = useState(() => (autoPlay ? pickVideo(inside) : null));
+  const [video, setVideo] = useState(() => (autoPlay ? pickVideo() : null));
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [dur, setDur] = useState(GUIDE_SECONDS);
@@ -182,7 +178,7 @@ function Player({ inline, autoPlay, onWatched, onOpenPanel, inside = false }) {
 
   /** Gives the video its source on the first press, inside that press, so the voice is allowed to play. */
   const open = () => {
-    if (!video) flushSync(() => { setVideo(pickVideo(inside)); });
+    if (!video) flushSync(() => { setVideo(pickVideo()); });
     setStarted(true);
     setEnded(false);
   };
@@ -304,11 +300,11 @@ export function GuideCard({ onWatched, onOpenPanel }) {
 }
 
 /** The panel from the play icon (and from Watch on a phone). */
-export function GuidePanel({ open, onClose, onWatched, inside = false }) {
+export function GuidePanel({ open, onClose, onWatched }) {
   return (
     <SlidePanel open={open} onClose={onClose} title="Quick guide" wide className="hc-guide-panel">
       {/* A fresh player each time it opens: it plays from the start. */}
-      {open && <Player autoPlay inside={inside} onWatched={onWatched} />}
+      {open && <Player autoPlay onWatched={onWatched} />}
     </SlidePanel>
   );
 }

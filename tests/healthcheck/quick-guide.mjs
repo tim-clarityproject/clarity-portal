@@ -26,8 +26,8 @@
 // caption must appear, in order, exactly as the captions file says, within
 // 0.5 seconds of its cue time, with no error from the page or the video.
 //
-// Every run first reads the two video files themselves (rebuilt on 15 Nov by
-// scripts/make-quick-guide.mjs): each at most 3.5 MB, with its index before
+// Every run first reads the two video files themselves (the 27 Nov silent
+// pictures with the voice laid on, 29 Nov, scripts/make-quick-guide.mjs): each at most 5 MB, with its index before
 // its media (faststart), and the captions' line 6 in its new words (Tim's
 // re-recorded line, 14 Nov). On a phone, Begin is in view without scrolling
 // on the welcome, and again once the full-screen guide is closed.
@@ -280,8 +280,9 @@ async function presses(engine, size) {
         return { ...after, back: !v.muted };
       }, root);
       check(m.muted && m.back && m.jump >= -0.05 && m.jump < 1, `${tag} ${where}: Mute keeps the place (moved ${m.jump.toFixed(2)}s) and the voice comes back`);
-      const dims = await page.evaluate((root) => { const v = document.querySelector(root).querySelector('video'); return `${v.videoWidth} by ${v.videoHeight}, ${v.duration.toFixed(2)}s`; }, root);
-      check(dims === (size === 'phone' ? '632 by 1056, 65.00s' : '956 by 600, 65.00s'), `${tag} ${where}: the video is ${dims}`);
+      // 65 seconds: the voice ends at 65.000s and the picture's last frame (at 65.000s) runs to 65.033s.
+      const dims = await page.evaluate((root) => { const v = document.querySelector(root).querySelector('video'); return { size: `${v.videoWidth} by ${v.videoHeight}`, d: v.duration }; }, root);
+      check(dims.size === (size === 'phone' ? '632 by 1056' : '956 by 600') && dims.d >= 64.99 && dims.d <= 65.04, `${tag} ${where}: the video is ${dims.size}, ${dims.d.toFixed(3)}s`);
       if (touch && where === 'card') {
         // Closing the full-screen guide goes back to the welcome, with Begin still in view.
         await page.locator('[role=dialog]:not(.ds-guide) [aria-label="Close"]').first().tap();
@@ -311,7 +312,7 @@ async function full(engine, size, cues) {
       const bar = box.querySelector('.hc-capbar');
       const v = box.querySelector('video');
       v.addEventListener('error', () => window.__vErr.push(String(v.error?.code)));
-      v.addEventListener('ended', () => { window.__ended = performance.now(); });
+      v.addEventListener('ended', () => { window.__ended = performance.now(); window.__endT = v.currentTime; });
       if (bar.textContent && !/^Watch with sound/.test(bar.textContent)) window.__caps.push({ t: v.currentTime, text: bar.textContent });
       new MutationObserver(() => {
         const text = bar.textContent; const last = window.__caps[window.__caps.length - 1];
@@ -324,10 +325,11 @@ async function full(engine, size, cues) {
     const wall = (Date.now() - t0) / 1000;
     const r = await page.evaluate(({ root, card }) => {
       const v = document.querySelector(`${root} video`);
-      return { caps: window.__caps, err: window.__vErr, dur: v.duration, src: v.currentSrc.split('/').pop().split('?')[0], big: document.querySelector(`${card} .hc-bigplay b`)?.textContent, watched: localStorage.getItem('hc-quick-guide-watched') };
+      return { caps: window.__caps, err: window.__vErr, dur: v.duration, endT: window.__endT, src: v.currentSrc.split('/').pop().split('?')[0], big: document.querySelector(`${card} .hc-bigplay b`)?.textContent, watched: localStorage.getItem('hc-quick-guide-watched') };
     }, { root, card: CARD });
     check(r.src.startsWith(SIZE[size].video), `${tag}: plays ${r.src}`);
     check(wall >= r.dur - 1, `${tag}: played in real time (${r.dur.toFixed(2)}s of video in ${wall.toFixed(1)}s)`);
+    check(r.endT >= 64.95, `${tag}: the video's clock reaches the end, ${r.endT?.toFixed(3)}s of 65s`);
     const shown = r.caps.filter((c) => c.text && !/^Watch with sound/.test(c.text));
     check(shown.length === cues.length, `${tag}: ${shown.length} captions shown, ${cues.length} in the file`);
     let worst = 0;
@@ -341,7 +343,7 @@ async function full(engine, size, cues) {
     console.log(`    ${tag}: worst caption offset ${worst.toFixed(2)}s`);
     const six = shown[5];
     check(six?.text === LINE6 && Math.abs(six.t - 29.5) <= 0.5, `${tag}: line 6 shows “${six?.text}” at ${six ? six.t.toFixed(2) : '-'}s (29.5s)`);
-    // The card ends on Watch again; the panel (a phone) marks the guide as watched, so Begin turns coral.
+    // The card ends on Watch again; the panel (a phone) marks the guide as watched, so Begin turns black.
     check(touch ? r.watched === '1' : r.big === 'Watch again', `${tag}: ${touch ? 'ends with the guide marked as watched' : 'ends on Watch again'}`);
     check(r.err.length === 0 && got.errors.length === 0, `${tag}: no errors from the video or the page${got.errors.length || r.err.length ? ` (${[...r.err, ...got.errors].slice(0, 3).join(' | ')})` : ''}`);
     check(got.emails === 0 && got.outside.length === 0, `${tag}: nothing sent, nothing outside localhost asked for`);
@@ -354,8 +356,8 @@ async function full(engine, size, cues) {
 const LINE6 = 'Then rate how much each one helps, one success factor at a time.';
 {
   const media = fileURLToPath(new URL('../../src/pages/healthCheck/media/', import.meta.url));
-  // The outside pair and the inside pair (M7's own animation, follow-up 1).
-  for (const kind of ['desktop', 'phone', 'inside-desktop', 'inside-phone']) {
+  // The one pair, played by the outside and the inside Health Check alike (the 27 Nov guide, Step 4).
+  for (const kind of ['desktop', 'phone']) {
     const b = readFileSync(`${media}quick-guide-${kind}.mp4`);
     const boxes = [];
     for (let i = 0; i + 8 <= b.length;) {
@@ -365,7 +367,8 @@ const LINE6 = 'Then rate how much each one helps, one success factor at a time.'
       if (size < 8) break;
       i += size;
     }
-    check(b.length <= 3.5 * 1024 * 1024, `quick-guide-${kind}.mp4 is ${(b.length / 1048576).toFixed(2)} MB (at most 3.5 MB)`);
+    // The 27 Nov pictures came finished (2.9 and 3.9 MB, copied as they are), so the limit is 5 MB, not 3.5.
+    check(b.length <= 5 * 1024 * 1024, `quick-guide-${kind}.mp4 is ${(b.length / 1048576).toFixed(2)} MB (at most 5 MB)`);
     check(boxes.indexOf('moov') >= 0 && boxes.indexOf('moov') < boxes.indexOf('mdat'), `quick-guide-${kind}.mp4 has its index first, so it plays while it loads (${boxes.join(', ')})`);
   }
   const cue6 = readCues(readFileSync(VTT, 'utf8'))[5];

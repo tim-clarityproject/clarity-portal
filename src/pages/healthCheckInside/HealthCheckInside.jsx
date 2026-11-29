@@ -383,7 +383,7 @@ function TeamsPage({ store }) {
           <div className="hc-in-example"><Button variant="text" onClick={() => navigate(`${BASE}/example`)}>See an example report</Button></div>
         </>
       )}
-      <GuidePanel inside open={guide} onClose={() => setGuide(false)} onWatched={() => {}} />
+      <GuidePanel open={guide} onClose={() => setGuide(false)} onWatched={() => {}} />
     </Frame>
   );
 }
@@ -677,7 +677,7 @@ function Version({ store, start, team }) {
           onClose={close}
           onBack={close}
         />
-        <GuidePanel inside open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
+        <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
       </div>
     );
   }
@@ -747,7 +747,7 @@ function Version({ store, start, team }) {
         {teamRows.length > 1 && <Button variant="text" onClick={() => deleteNow('team')}>Delete this team</Button>}
       </div>
       <PdfPanel open={panel === 'pdf'} onClose={() => setPanel(null)} getDocument={pdfDocument} />
-      <GuidePanel inside open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
+      <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
     </Frame>
   );
 }
