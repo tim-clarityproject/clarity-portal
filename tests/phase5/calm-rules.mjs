@@ -663,13 +663,15 @@ const HC_ONLY = !ONLY || ONLY.test('health-check');
 const HC_DIALOG = '[role=dialog]:not(.ds-guide)';
 const HC_DONE = { complete: true, step: { screen: 'done' } };
 const hcRows = (p) => p.locator('button.hc-prow').first().waitFor({ timeout: 15000 });
-const hcBegin = async (p) => { await p.getByRole('button', { name: 'Begin the Health Check' }).click(); await p.locator('.ds-guest-question').waitFor({ timeout: 10000 }); };
-// Every screen of the outside page (M7b version 51's switcher): [name, the page's options, how to reach it, the layer on top]
+const hcBegin = async (p) => { await p.getByRole('button', { name: 'Begin the Health Check' }).click(); await p.locator('.hc-out-q').waitFor({ timeout: 10000 }); };
+// Every screen of the outside page (M7b version 52.2's switcher, 27 Nov): [name, the page's options, how to reach it, the layer on top].
+// The welcome, the email and code screen, the results and the example report are the page's own frame (.hc-out,
+// src/health-check/OutsideFrame.jsx); the guided steps are the shared tool, drawn on the page with no panel round it.
 const HC_SCREENS = [
-  ['welcome', { watched: false }, async () => {}, '.ds-guest'],
-  ['welcome-watched', { watched: true }, async () => {}, '.ds-guest'],
-  ['sign-in', {}, hcBegin, '.ds-guest'],
-  ['return-visit', { step: HC_STEPS.objective }, async (p, s) => { await hcSignIn(p, s); await p.locator('.ds-guide-close').click(); await p.getByRole('button', { name: 'Pick up where you left off' }).waitFor({ timeout: 10000 }); await sleep(5500); }, '.ds-guest'],
+  ['welcome', { watched: false }, async () => {}, '.hc-out'],
+  ['welcome-watched', { watched: true }, async () => {}, '.hc-out'],
+  ['sign-in', {}, hcBegin, '.hc-out'],
+  ['return-visit', { step: HC_STEPS.objective }, async (p, s) => { await hcSignIn(p, s); await p.locator('.ds-guide-close').click(); await p.getByRole('button', { name: 'Pick up where you left off' }).waitFor({ timeout: 10000 }); await sleep(5500); }, '.hc-out'],
   ['first-question', { step: HC_STEPS.objective }, hcSignIn, '.ds-guide'],
   ['success-factors', { step: HC_STEPS.csf }, hcSignIn, '.ds-guide'],
   ['weights', { step: HC_STEPS.weight }, hcSignIn, '.ds-guide'],
@@ -678,11 +680,11 @@ const HC_SCREENS = [
   ['dates', { step: HC_STEPS.when }, hcSignIn, '.ds-guide'],
   ['progress', { step: HC_STEPS.progress }, hcSignIn, '.ds-guide'],
   ['resource-required', { step: HC_STEPS.resource }, hcSignIn, '.ds-guide'],
-  ['results', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); }, '.ds-guide'],
-  ['example-report', {}, async (p) => { await hcBegin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await hcRows(p); }, '.ds-guest'],
-  ['quick-guide', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); await p.locator('.ds-guide-title .ds-play').click(); await p.locator(`${HC_DIALOG} .hc-vcard`).waitFor({ timeout: 10000 }); await sleep(600); await p.evaluate(() => document.querySelector('[role=dialog] video')?.pause()); }, HC_DIALOG],
+  ['results', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); }, '.hc-out'],
+  ['example-report', {}, async (p) => { await hcBegin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await hcRows(p); }, '.hc-out'],
+  ['quick-guide', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); await p.locator('.hc-out-t1 .ds-play').click(); await p.locator(`${HC_DIALOG} .hc-vcard`).waitFor({ timeout: 10000 }); await sleep(600); await p.evaluate(() => document.querySelector('[role=dialog] video')?.pause()); }, HC_DIALOG],
   ['who-can-see-this', { step: HC_STEPS.objective }, async (p, s) => { await hcSignIn(p, s); await p.locator('.ds-guide-question .ds-who:not(.ds-play)').click(); await p.locator(HC_DIALOG).waitFor({ timeout: 10000 }); }, HC_DIALOG],
-  ['download-pdf', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); await p.locator('.ds-guide-next').click(); await p.locator(HC_DIALOG).waitFor({ timeout: 10000 }); }, HC_DIALOG],
+  ['download-pdf', HC_DONE, async (p, s) => { await hcSignIn(p, s); await hcRows(p); await p.getByRole('button', { name: 'Download my PDF' }).click(); await p.locator(HC_DIALOG).waitFor({ timeout: 10000 }); }, HC_DIALOG],
 ];
 
 /** Runs in the Health Check's own page. `layer`: the part on top (the page, the guided tool, or an open panel). */
@@ -695,7 +697,7 @@ function measureHealthCheck({ layer }) {
   const label = (el) => `${String(el.className?.baseVal ?? el.className ?? '').split(' ')[0] || el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 30)}"`;
   const top = [...document.querySelectorAll(layer)].filter(vis).pop() || document.body;
   // The page itself: the guest frame, or the guided tool that covers the screen.
-  const hc = [...document.querySelectorAll('.ds-guide--fullscreen, .ds-guest')].filter(vis).pop() || document.body;
+  const hc = [...document.querySelectorAll('.ds-guide--fullscreen, .hc-out')].filter(vis).pop() || document.body;
   const small = [];
   for (const el of top.querySelectorAll('button, a, select, textarea, input, [role=radio], [role=checkbox], [role=switch], [role=option], [role=slider], [role=combobox], summary, .hc-dot')) {
     if (!vis(el) || el.disabled || el.getAttribute('aria-hidden') === 'true') continue;
@@ -726,15 +728,17 @@ function measureHealthCheck({ layer }) {
   }
   // The first solid colour behind the page.
   const solid = (el) => { for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return null; };
-  const heading = [...hc.querySelectorAll('h1, h2, .ds-guide-question, .ds-guide-title')].find(vis);
+  // Under an open panel the page is inert (results and the example are the page's own frame since 52.2): its title still says the colour.
+  const heading = [...hc.querySelectorAll('h1, .ds-guide-question, .ds-guide-title')].find(vis)
+    || [...hc.querySelectorAll('h1, .ds-guide-question, .ds-guide-title')].find((el) => el.getBoundingClientRect().width > 0);
   const scroller = top.querySelector('.ds-guide-scroll, .ds-dialog-body') || top;
   return {
     small,
     sideways: Math.max(document.documentElement.scrollWidth - window.innerWidth, scroller.scrollWidth - scroller.clientWidth),
     background: solid(hc),
-    // On a laptop a guided tool runs in focus mode as the portal does (Polish 1, Stage B): the frame colour round one
-    // rounded panel in the page colour (design.css .ds-guide--fullscreen .ds-guide-frame; the 25 Nov reference's frame).
-    panel: hc.querySelector(':scope > .ds-guide-scroll > .ds-guide-frame') && window.innerWidth >= 1024 ? solid(hc.querySelector('.ds-guide-frame')) : null,
+    // M7b version 52.2 (27 Nov) draws the guided steps on the page itself, with no panel round them on a laptop
+    // (outside.css .ds-guide--fullscreen.hc-out-tool): the page colour edge to edge, as on the outside page's own screens.
+    panel: null,
     behind: getComputedStyle(document.documentElement).backgroundColor,
     textColour: heading ? getComputedStyle(heading).color : null,
     theme: document.documentElement.getAttribute('data-theme'),
@@ -801,17 +805,18 @@ if (HC_ONLY) {
           pass(`${tag}: every pop-up is one short line, and no ⓘ sits in a list row (${pops.checked} read)`, pops.problems.length === 0, pops.problems.slice(0, 4).join('; '));
           if (screen === 'results' || screen === 'example-report') {
             const order = await page.evaluate((own) => {
-              const root = [...document.querySelectorAll('.ds-guide--fullscreen, .ds-guest')].pop();
+              const root = [...document.querySelectorAll('.hc-out')].pop();
               const top = (sel, words) => { const el = [...root.querySelectorAll(sel)].find((x) => !words || x.textContent.trim() === words); return el ? el.getBoundingClientRect().top + window.scrollY : null; };
-              const head = (words) => top('.ds-results-head', words);
-              return [top('.ds-headline'), top('.hc-chart svg'), head('Projects'), top('.hc-objective'), head('Success Factors'), head('Questions to start with'), ...(own ? [head('Keep your results')] : [])];
+              // M7b version 52.2: each part a reference card under its small grey label.
+              const head = (words) => top('.hc-chead .ds-label', words);
+              return [top('.hc-headl'), top('.hc-chart svg'), head('Projects'), top('.hc-objt'), head('Success Factors'), head('Questions to start with'), ...(own ? [head('Keep your results')] : [])];
             }, screen === 'results');
             pass(`${tag}: the headline, the chart, Projects, the Objective, the Success Factors, the questions${screen === 'results' ? ', then Keep your results' : ''}`, order.every((y, i) => y != null && (i === 0 || y > order[i - 1])), order.map((y) => (y == null ? 'missing' : Math.round(y))).join(', '));
           }
           // One left edge (sign-in rule 49; Tim, 23 Nov 2026, 17:40): the page's own screens and the results, the
           // crosshair in the bar above included. On a report the chart's drawing is its own (tests/healthcheck/centring.mjs).
-          if (layer === '.ds-guest' || screen === 'results') {
-            const al = await page.evaluate(centredGroups, screen === 'results' ? { root: '.hc-results .ds-guide-page', also: '.ds-guide-top' } : { root: '.ds-guest-col', column: 'children', also: '.ds-guest-top-row' });
+          if (layer === '.hc-out') {
+            const al = await page.evaluate(centredGroups, { root: '.hc-out-body', column: 'children', also: '.hc-out-mark' });
             if (/results|report/.test(screen)) al.rows = al.rows.filter((x) => !/^svg “/.test(x.name));
             const off = centringProblems(al);
             pass(`${tag}: one left edge, the crosshair in the bar included (sign-in rule 49; ${al.rows.length} rows)`, off.length === 0, off.slice(0, 4).join('; '));

@@ -855,10 +855,10 @@ function PackageBuilder({ pkg }) {
   nextRef.current = next;
   const soon = () => setTimeout(() => nextRef.current(), ONE_TAP_MS);
   const back = () => navigate('/coach/settings/agreements');
+  const pkgRates = useRates(true); // before the early return, so the hooks run in the same order every time
   if (!isOwner) {
     return <div className="cc-page"><div className="cc-col"><Back to="Agreements" onClick={back} /><PageOpening title={pkg.name} line="Packages are set by the practice’s owner." /></div></div>;
   }
-  const pkgRates = useRates(true);
   const ctx = { first: 'your client', pkgMode: true, rate: null, coachFirst: '' };
   const words = questionWords(key, terms, ctx);
   const last = key === 'pnote';

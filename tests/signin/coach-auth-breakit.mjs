@@ -131,7 +131,7 @@ async function codesOnPage(page) {
   await page.waitForSelector('.si-rc li', { timeout: 15000 }).catch(() => null);
   return page.locator('.si-rc li').allInnerTexts();
 }
-async function useRecovery(page, typed) {
+async function spendRecovery(page, typed) {
   await recBox(page).waitFor({ timeout: 15000 }).catch(() => null);
   await recBox(page).fill(typed);
   await press(page, 'Sign in');
@@ -152,11 +152,11 @@ if (PARTS.includes('reuse')) {
   await signIn(a.page, world);
   await waitPath(a.page, /\/code$/);
   await a.page.getByRole('link', { name: 'Lost your authenticator app?' }).click();
-  await useRecovery(a.page, 'k7q2-9fmd');
+  await spendRecovery(a.page, 'k7q2-9fmd');
   pass(`${tag}: the code gets in once`, (await waitPath(a.page, /\/in$/)) === '/coach/sign-in/in' && world.left() === 9, path(a.page));
   // Back in the same tab, the same code again.
   await a.page.goto(`${APP}/coach/sign-in/help`);
-  await useRecovery(a.page, 'k7q2-9fmd');
+  await spendRecovery(a.page, 'k7q2-9fmd');
   const again = await waitMessage(a.page);
   pass(`${tag}: the same code again in the same tab is refused, with the wrong code's words`, again === flat(RECOVERY_DIDNT_WORK) && path(a.page) === '/coach/sign-in/help' && world.left() === 9, `"${again}"`);
   // On another device, written a different way (a second later: a sign-in begun in the
@@ -166,7 +166,7 @@ if (PARTS.includes('reuse')) {
   await signIn(b.page, world);
   await waitPath(b.page, /\/(code|set-up)$/);
   await b.page.goto(`${APP}/coach/sign-in/help`);
-  await useRecovery(b.page, 'K7Q2 9FMD');
+  await spendRecovery(b.page, 'K7Q2 9FMD');
   const other = await waitMessage(b.page);
   pass(`${tag}: on another device, in capitals, still refused with the same words`, other === flat(RECOVERY_DIDNT_WORK) && world.left() === 9, `"${other}"`);
   pass(`${tag}: nothing reached anywhere but the stand-ins`, bad(world).length === 0);
@@ -271,28 +271,28 @@ if (PARTS.includes('recwait')) {
   await waitPath(d.page, /\/code$/);
   await d.page.goto(`${APP}/coach/sign-in/help`);
   const said = [];
-  for (let i = 1; i <= 5; i += 1) { await useRecovery(d.page, `zzzz-zzz${i + 1}`); await sleep(300); said.push(await waitMessage(d.page)); }
+  for (let i = 1; i <= 5; i += 1) { await spendRecovery(d.page, `zzzz-zzz${i + 1}`); await sleep(300); said.push(await waitMessage(d.page)); }
   pass(`${tag}: the 1st to 4th: one calm line that names no part`, said.slice(0, 4).every((s) => s === flat(RECOVERY_DIDNT_WORK)), said.slice(0, 4).join(' | '));
   pass(`${tag}: the 5th: "That was 5 wrong codes in a row. Wait 30 seconds, then try again."`, said[4] === flat(waitWords(30, { justNow: true })), said[4]);
   const asked = uses(world);
-  await useRecovery(d.page, 'k7q2-9fmd');
+  await spendRecovery(d.page, 'k7q2-9fmd');
   const during = await waitMessage(d.page);
   pass(`${tag}: a right code during the wait waits, and isn't spent`, /^Wait \d+ seconds?, then try again\.$/.test(during) && world.left() === 10, `"${during}"`);
   pass(`${tag}: the wait came from the database (it was asked)`, uses(world) === asked + 1);
   await d.page.reload();
-  await useRecovery(d.page, 'k7q2-9fmd');
+  await spendRecovery(d.page, 'k7q2-9fmd');
   pass(`${tag}: after a reload it still waits`, /^Wait \d+ seconds?/.test(await waitMessage(d.page)) && world.left() === 10);
   // Another device entirely: the database holds the wait, not the page.
   const other = await device(world, { width: 400, mode: 'light' });
   await signIn(other.page, world);
   await waitPath(other.page, /\/code$/);
   await other.page.goto(`${APP}/coach/sign-in/help`);
-  await useRecovery(other.page, 'k7q2-9fmd');
+  await spendRecovery(other.page, 'k7q2-9fmd');
   pass(`${tag}: another device (nothing of the page's) still waits: the database holds it`, /^Wait \d+ seconds?/.test(await waitMessage(other.page)) && world.left() === 10, path(other.page));
   world.waitUntil = Date.now() - 1000; // the 30 seconds pass
-  await useRecovery(d.page, 'zzzz-zzzz');
+  await spendRecovery(d.page, 'zzzz-zzzz');
   pass(`${tag}: after the wait the count starts again (a wrong code: the calm line)`, (await waitMessage(d.page)) === flat(RECOVERY_DIDNT_WORK) && world.wrongRecovery === 1);
-  await useRecovery(d.page, 'k7q2-9fmd');
+  await spendRecovery(d.page, 'k7q2-9fmd');
   pass(`${tag}: the right code gets in`, (await waitPath(d.page, /\/in$/)) === '/coach/sign-in/in' && world.left() === 9);
   pass(`${tag}: the count after a right code is nothing`, world.wrongRecovery === 0 && world.waitUntil === 0);
   pass(`${tag}: no page errors`, [...d.errors, ...other.errors].length === 0);
@@ -505,10 +505,10 @@ if (PARTS.includes('offline')) {
     await d.page.goto(`${APP}/coach/sign-in/help`);
     await recBox(d.page).waitFor({ timeout: 15000 });
     await goOff(d, world);
-    await useRecovery(d.page, 'k7q2-9fmd');
+    await spendRecovery(d.page, 'k7q2-9fmd');
     pass('Offline, Lost your authenticator app?: one calm line, and the code isn\'t spent', (await waitMessage(d.page)) === offLine('Signing in') && world.left() === 10);
     await goOn(d, world);
-    await useRecovery(d.page, 'k7q2-9fmd');
+    await spendRecovery(d.page, 'k7q2-9fmd');
     pass('Back online, Lost: the same code gets in', (await waitPath(d.page, /\/in$/)) === '/coach/sign-in/in' && world.left() === 9, path(d.page));
     // You're in: Set it up with no connection, then back.
     await goOff(d, world);
@@ -703,7 +703,7 @@ if (PARTS.includes('typed')) {
   for (const [label, typed] of ok) {
     await d.page.goto(`${APP}/coach/sign-in/help`);
     const left = world.left();
-    await useRecovery(d.page, typed);
+    await spendRecovery(d.page, typed);
     const at = await waitPath(d.page, /\/in$/, 10000);
     pass(`Typed (${label}): read as the code and used`, at === '/coach/sign-in/in' && world.left() === left - 1, `${at}, ${world.left()} left`);
     // Signed in again for the next one (a recovery code removes the phone).
@@ -720,7 +720,7 @@ if (PARTS.includes('typed')) {
     await d.page.goto(`${APP}/coach/sign-in/help`);
     const asked = uses(world);
     const left = world.left();
-    await useRecovery(d.page, typed);
+    await spendRecovery(d.page, typed);
     const said = await waitMessage(d.page);
     const wantAsk = want === TYPE_RECOVERY_CODE ? asked : asked + 1;
     pass(`Typed (${label}): "${want}"${want === TYPE_RECOVERY_CODE ? ', never sent' : ''}`, said === want && uses(world) === wantAsk && world.left() === left && path(d.page) === '/coach/sign-in/help', `"${said}"`);
@@ -812,7 +812,7 @@ if (PARTS.includes('newcodes')) {
   await signIn(other.page, world);
   await waitPath(other.page, /\/code$/);
   await other.page.goto(`${APP}/coach/sign-in/help`);
-  await useRecovery(other.page, staleCodes[1]);
+  await spendRecovery(other.page, staleCodes[1]);
   pass(`${tag}: a code from the replaced set is refused like a wrong one`, (await waitMessage(other.page)) === flat(RECOVERY_DIDNT_WORK));
   await d.ctx.close(); await other.ctx.close();
 }
@@ -958,7 +958,7 @@ if (PARTS.includes('text')) {
       await d.page.goto(`${APP}/coach/sign-in/help`);
       await recBox(d.page).waitFor({ timeout: 15000 });
       await check(d.page, `Lost your authenticator app?, ${at}`);
-      await useRecovery(d.page, 'k7q2-9fmd');
+      await spendRecovery(d.page, 'k7q2-9fmd');
       await waitPath(d.page, /\/in$/);
       await check(d.page, `You’re in, ${at}`);
       await press(d.page, COACH_AUTH_WORDS.in.button);

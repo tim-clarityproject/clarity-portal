@@ -36,18 +36,18 @@ const rows = (p) => p.locator('button.hc-prow').first().waitFor();
 const begin = (p) => p.getByRole('button', { name: 'Begin the Health Check' }).click();
 // [name, the page's options, how to reach the screen, the layer to measure]
 const SCREENS = [
-  ['welcome', { watched: false }, async () => {}, '.ds-guest'],
-  ['welcome once watched', { watched: true }, async () => {}, '.ds-guest'],
-  ['email and code', {}, begin, '.ds-guest'],
-  ['email and code with its calm line', {}, async (p) => { await begin(p); await p.locator('.hc-wide-btn').click(); await p.locator('.ds-error').waitFor(); }, '.ds-guest'],
-  ['return visit', { step: STEPS.objective }, async (p, s) => { await signIn(p, s); await p.locator('.ds-guide-close').click(); await p.getByRole('button', { name: 'Pick up where you left off' }).waitFor(); await sleep(5500); }, '.ds-guest'],
+  ['welcome', { watched: false }, async () => {}, '.hc-out'],
+  ['welcome once watched', { watched: true }, async () => {}, '.hc-out'],
+  ['email and code', {}, begin, '.hc-out'],
+  ['email and code with its calm line', {}, async (p) => { await begin(p); await p.locator('.hc-out-big').click(); await p.locator('.ds-error').waitFor(); }, '.hc-out'],
+  ['return visit', { step: STEPS.objective }, async (p, s) => { await signIn(p, s); await p.locator('.ds-guide-close').click(); await p.getByRole('button', { name: 'Pick up where you left off' }).waitFor(); await sleep(5500); }, '.hc-out'],
   ...Object.entries(STEPS).map(([k, step]) => [`question: ${k}`, { step }, signIn, '.ds-guide']),
   ['objective with its calm line', { data: {}, step: STEPS.objective }, async (p, s) => { await signIn(p, s); await p.locator('.ds-guide-next').click(); await p.locator('.ds-guide .ds-error').waitFor(); }, '.ds-guide'],
-  ['results', DONE, async (p, s) => { await signIn(p, s); await rows(p); }, '.ds-guide'],
-  ['example report', {}, async (p) => { await begin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await rows(p); }, '.ds-guest'],
-  ['Quick guide panel', DONE, async (p, s) => { await signIn(p, s); await rows(p); await p.locator('.ds-guide-title .ds-play').click(); await p.locator(`${DIALOG} .hc-vcard`).waitFor(); await sleep(600); await p.evaluate(() => document.querySelector('[role=dialog] video')?.pause()); }, DIALOG],
+  ['results', DONE, async (p, s) => { await signIn(p, s); await rows(p); }, '.hc-out'],
+  ['example report', {}, async (p) => { await begin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await rows(p); }, '.hc-out'],
+  ['Quick guide panel', DONE, async (p, s) => { await signIn(p, s); await rows(p); await p.locator('.hc-out-t1 .ds-play').click(); await p.locator(`${DIALOG} .hc-vcard`).waitFor(); await sleep(600); await p.evaluate(() => document.querySelector('[role=dialog] video')?.pause()); }, DIALOG],
   ['who can see this', { step: STEPS.objective }, async (p, s) => { await signIn(p, s); await p.locator('.ds-guide-question .ds-who:not(.ds-play)').click(); await p.locator(DIALOG).waitFor(); }, DIALOG],
-  ['Download PDF panel', DONE, async (p, s) => { await signIn(p, s); await rows(p); await p.locator('.ds-guide-next').click(); await p.locator(DIALOG).waitFor(); }, DIALOG],
+  ['Download PDF panel', DONE, async (p, s) => { await signIn(p, s); await rows(p); await p.getByRole('button', { name: 'Download my PDF' }).click(); await p.locator(DIALOG).waitFor(); }, DIALOG],
   ['a drop-down’s list', { step: STEPS.when }, async (p, s) => { await signIn(p, s); await p.locator('.hc-dates .ds-dd').first().click(); await p.getByRole('option').first().waitFor(); }, '[role=listbox]'],
   ['an explanation in the side panel', { step: STEPS.csf }, async (p, s) => { await signIn(p, s); await p.locator('.hc-flab .ds-guide-i').click(); await p.locator(DIALOG).waitFor(); await sleep(500); }, DIALOG],
 ];
@@ -58,7 +58,7 @@ function measure({ layer }) {
   if (!root) return null;
   const scroller = root.querySelector('.ds-guide-scroll, .ds-dialog-body') || root;
   const wide = window.innerWidth;
-  const sample = root.querySelector('.ds-guide-question, .ds-guest-question, .hc-lead, .ds-headline, .ds-guest-sub, .ds-option-text, .ds-who-options .ds-answer, .ds-sheet-note, .hc-capbar, .ds-guide-nudge, .ds-explain-line, .ds-explain-meaning');
+  const sample = root.querySelector('.ds-guide-question, .hc-out-q, .hc-out-lead, .hc-headl, .hc-out-sent, .ds-option-text, .ds-who-options .ds-answer, .ds-sheet-note, .hc-capbar, .ds-guide-nudge, .ds-explain-line, .ds-explain-meaning');
   const outp = { sideways: Math.max(document.documentElement.scrollWidth - wide, scroller.scrollWidth - scroller.clientWidth, 0), off: [], small: [], size: sample ? getComputedStyle(sample).fontSize : '0', pops: [] };
   const visible = (el) => {
     const r = el.getBoundingClientRect();

@@ -27,14 +27,14 @@ const MODES = (process.env.MODES || 'light,dark').split(',');
 const TEXT = (process.env.TEXT || '1,2').split(',').map(Number);
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const begin = (p) => p.getByRole('button', { name: 'Begin the Health Check' }).click();
-const GUEST = { root: '.ds-guest-col', column: 'children', also: '.ds-guest-top-row' };
+const GUEST = { root: '.hc-out-body', column: 'children', also: '.hc-out-mark' };
 const SCREENS = [
   ['welcome', { watched: false }, async () => {}, GUEST],
   ['welcome once watched', { watched: true }, async () => {}, GUEST],
   ['email and code', {}, begin, GUEST],
-  ['email and code with its calm line', {}, async (p) => { await begin(p); await p.locator('.hc-wide-btn').click(); await p.locator('.ds-error').waitFor(); }, GUEST],
-  ['example report', {}, async (p) => { await begin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await p.locator('.ds-guest-title').waitFor(); }, { ...GUEST, report: true }],
-  ['results', { complete: true, step: { screen: 'done' } }, async (p, s) => { await signIn(p, s); await p.locator('.hc-results .ds-guide-title').waitFor({ timeout: 20000 }); }, { root: '.hc-results .ds-guide-page', also: '.ds-guide-top', report: true }],
+  ['email and code with its calm line', {}, async (p) => { await begin(p); await p.locator('.hc-out-big').click(); await p.locator('.ds-error').waitFor(); }, GUEST],
+  ['example report', {}, async (p) => { await begin(p); await p.getByRole('button', { name: 'See an example report' }).click(); await p.locator('.hc-out-t1').waitFor(); }, { ...GUEST, report: true }],
+  ['results', { complete: true, step: { screen: 'done' } }, async (p, s) => { await signIn(p, s); await p.locator('.hc-out--results .hc-out-t1').waitFor({ timeout: 20000 }); }, { ...GUEST, report: true }],
 ];
 // On a report: the chart's drawing (see above).
 const REPORT_OWN = /^svg “/;

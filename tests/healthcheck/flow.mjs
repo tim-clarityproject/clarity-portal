@@ -1,5 +1,5 @@
 // The outside Strategic Alignment Health Check, end to end in a browser
-// (the page rebuilt to M7b version 51): every screen and every way through
+// (the page rebuilt to M7b version 51; its look to version 52.2, 27 Nov): every screen and every way through
 // it, with what the UI tester measures on each screen.
 //
 //   node tests/healthcheck/flow.mjs <folder>
@@ -56,7 +56,7 @@ async function until(fn, ms = 8000) {
   }
 }
 const questionText = (page) => page.evaluate(() => {
-  const el = [...document.querySelectorAll('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .ds-guest h1')].pop();
+  const el = [...document.querySelectorAll('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out h1')].pop();
   return el ? el.innerText.replace(/\s+/g, ' ').trim() : '';
 });
 // A title in capitals reads in capitals: the words are compared whatever their case.
@@ -188,23 +188,23 @@ const part = (name, fn) => PARTS.push([name, fn]);
 part('welcome', async ({ browser, w, mode, phone, tag }) => {
   let b = await appPage(browser, w, mode, { watched: false });
   const { page } = b;
-  await checkScreen(b, `${tag}, welcome`, { layer: '.ds-guest' });
+  await checkScreen(b, `${tag}, welcome`, { layer: '.hc-out' });
   // Buttons are DM Sans since 18 Nov (Tim's Quiet precision); titles and section names stay Nekst.
-  await checkFonts(b, `${tag}, welcome`, [['the title', '.ds-guest-title', 'Nekst'], ['the line under it', '.hc-lead', 'DM Sans'], ['Begin', '.hc-begin .ds-btn', 'DM Sans'], ['the time beside it', '.ds-btn-note-text', 'DM Sans']]);
+  await checkFonts(b, `${tag}, welcome`, [['the title', '.hc-out-t1', 'Nekst'], ['the line under it', '.hc-out-lead', 'DM Sans'], ['Begin', '.hc-out-begin .ds-btn', 'DM Sans'], ['the time beside it', '.ds-btn-note-text', 'DM Sans']]);
   const place = () => page.evaluate(() => {
-    const btn = document.querySelector('.hc-begin .ds-btn').getBoundingClientRect();
+    const btn = document.querySelector('.hc-out-begin .ds-btn').getBoundingClientRect();
     const n = document.querySelector('.ds-btn-note-text');
     const r = document.createRange(); r.selectNodeContents(n);
     const words = r.getBoundingClientRect();
     const box = n.getBoundingClientRect();
-    const begin = document.querySelector('.hc-begin');
-    const cs = getComputedStyle(document.querySelector('.hc-begin .ds-btn'));
+    const begin = document.querySelector('.hc-out-begin');
+    const cs = getComputedStyle(document.querySelector('.hc-out-begin .ds-btn'));
     return {
       btn: { l: btn.left, r: btn.right, t: btn.top, b: btn.bottom, mid: btn.top + btn.height / 2, cx: btn.left + btn.width / 2, w: btn.width },
       words: { l: words.left, mid: words.top + words.height / 2, cx: words.left + words.width / 2, t: box.top },
       vh: window.innerHeight, vw: window.innerWidth, scrollY: window.scrollY, scrollable: document.documentElement.scrollHeight - window.innerHeight,
       before: begin.previousElementSibling?.className || '', between: [...begin.querySelectorAll('p')].filter((p) => !p.matches('.ds-btn-note-text')).length,
-      fill: cs.backgroundColor.replace(/\s+/g, ''), disabled: document.querySelector('.hc-begin .ds-btn').disabled,
+      fill: cs.backgroundColor.replace(/\s+/g, ''), disabled: document.querySelector('.hc-out-begin .ds-btn').disabled,
       preHidden: ['.hc-vcard--inline .hc-capbar', '.hc-vcard--inline .hc-vcontrols'].every((s) => { const e = document.querySelector(s); return !e || getComputedStyle(e).display === 'none'; }),
       watch: document.querySelector('.hc-bigplay b')?.innerText,
       stage: (() => { const s = document.querySelector('.hc-vcard--inline .hc-stage').getBoundingClientRect(); return { w: s.width, h: s.height }; })(),
@@ -215,7 +215,7 @@ part('welcome', async ({ browser, w, mode, phone, tag }) => {
       pass(`${tag}, welcome ${when}: Begin is wholly in view without scrolling`, p.scrollY === 0 && p.btn.t >= 0 && p.btn.b <= p.vh, JSON.stringify(p.btn));
       pass(`${tag}, welcome ${when}: “~15 minutes” is centred under Begin`, Math.abs(p.words.cx - p.btn.cx) <= 0.5, `${p.words.cx} against ${p.btn.cx}`);
       pass(`${tag}, welcome ${when}: “~15 minutes” is 10px below Begin`, Math.abs(p.words.t - p.btn.b - 10) <= 0.5, `${(p.words.t - p.btn.b).toFixed(2)}px`);
-      pass(`${tag}, welcome ${when}: Begin runs the full width`, Math.abs(p.btn.w - (p.vw - 32)) <= 0.5, `${p.btn.w}`);
+      pass(`${tag}, welcome ${when}: Begin runs the full width (M7b 52.2: the column's 20px sides on a phone)`, Math.abs(p.btn.w - (p.vw - 40)) <= 0.5, `${p.btn.w}`);
       figure(`Begin on a 400 by 844 phone, ${when}`, `from ${p.btn.t.toFixed(1)}px to ${p.btn.b.toFixed(1)}px of ${p.vh}px, the page scrolled ${p.scrollY}px (${p.scrollable > 0 ? `${p.scrollable}px more below` : 'nothing below the screen'}); “~15 minutes” centred ${(p.words.t - p.btn.b).toFixed(1)}px under it`);
     } else {
       pass(`${tag}, welcome ${when}: “~15 minutes” is 16px to the right of Begin`, Math.abs(p.words.l - p.btn.r - 16) <= 0.5, `${(p.words.l - p.btn.r).toFixed(2)}px`);
@@ -251,11 +251,11 @@ part('welcome', async ({ browser, w, mode, phone, tag }) => {
   await b.ctx.close();
   // Once the guide has been watched, Begin is the one coral button.
   b = await appPage(browser, w, mode, { watched: true });
-  p = await b.page.evaluate(() => ({ fill: getComputedStyle(document.querySelector('.hc-begin .ds-btn')).backgroundColor.replace(/\s+/g, '') }));
-  pass(`${tag}, welcome: Begin is coral once the guide has been watched`, p.fill === CORAL, p.fill);
-  await checkScreen(b, `${tag}, welcome once watched`, { layer: '.ds-guest' });
+  p = await b.page.evaluate(() => ({ fill: getComputedStyle(document.querySelector('.hc-out-begin .ds-btn')).backgroundColor.replace(/\s+/g, '') }));
+  pass(`${tag}, welcome: Begin is the main button's black (white in dark) once the guide has been watched (M7b 52.2)`, p.fill === (mode === 'dark' ? 'rgb(255,255,255)' : 'rgb(0,0,0)'), p.fill);
+  await checkScreen(b, `${tag}, welcome once watched`, { layer: '.hc-out' });
   const again = await b.page.evaluate(() => {
-    const btn = document.querySelector('.hc-begin .ds-btn').getBoundingClientRect();
+    const btn = document.querySelector('.hc-out-begin .ds-btn').getBoundingClientRect();
     return { t: btn.top, b: btn.bottom, vh: window.innerHeight, scrollY: window.scrollY, w: btn.width };
   });
   if (phone) {
@@ -275,22 +275,22 @@ part('signin', async ({ browser, w, mode, tag }) => {
   const { page, session } = b;
   await page.getByRole('button', { name: 'Begin the Health Check' }).click();
   await onQuestion(page, 'What’s your email and access code?');
-  await checkScreen(b, `${tag}, email and code`, { layer: '.ds-guest' });
+  await checkScreen(b, `${tag}, email and code`, { layer: '.hc-out' });
   const m = await page.evaluate(() => {
     const r = (s, n = 0) => { const e = [...document.querySelectorAll(s)][n]; return e ? e.getBoundingClientRect() : null; };
-    const sub = r('.ds-guest-sub'); const l1 = r('.ds-guest-field label', 0); const i1 = r('.ds-guest-field input', 0);
-    const f2 = r('.ds-guest-field', 1); const i2 = r('.ds-guest-field input', 1); const sent = r('.ds-guest-sentence'); const btn = r('.hc-wide-btn');
-    const col = r('form'); const links = [...document.querySelectorAll('.ds-guest-legal .ds-link')].map((e) => { const x = document.createRange(); x.selectNodeContents(e); const q = x.getBoundingClientRect(); const bx = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: bx.top, h: bx.height, w: bx.width, words: e.innerText }; });
-    const submit = document.querySelector('.hc-wide-btn');
+    const sub = r('.hc-out-lead'); const l1 = r('.hc-out-field label', 0); const i1 = r('.hc-out-field input', 0);
+    const f2 = r('.hc-out-field', 1); const i2 = r('.hc-out-field input', 1); const sent = r('.hc-out-sent'); const btn = r('.hc-out-big');
+    const col = r('form'); const links = [...document.querySelectorAll('.hc-out-legal .ds-link')].map((e) => { const x = document.createRange(); x.selectNodeContents(e); const q = x.getBoundingClientRect(); const bx = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: bx.top, h: bx.height, w: bx.width, words: e.innerText }; });
+    const submit = document.querySelector('.hc-out-big');
     return {
       under: l1.top - sub.bottom, between: f2.top - i1.bottom, above: sent.top - i2.bottom, below: btn.top - sent.bottom, wide: btn.width - col.width, links,
-      auto: [...document.querySelectorAll('.ds-guest-field input')].map((i) => i.autocomplete), disabled: submit.disabled || submit.getAttribute('aria-disabled') === 'true', opacity: getComputedStyle(submit).opacity,
-      eye: document.querySelectorAll('.ds-guest .ds-who').length,
+      auto: [...document.querySelectorAll('.hc-out-field input')].map((i) => i.autocomplete), disabled: submit.disabled || submit.getAttribute('aria-disabled') === 'true', opacity: getComputedStyle(submit).opacity,
+      eye: document.querySelectorAll('.hc-out .ds-who').length,
     };
   });
-  pass(`${tag}, email and code: 24px under the line to Email`, Math.abs(m.under - 24) <= 0.5, `${m.under.toFixed(2)}`);
-  pass(`${tag}, email and code: 12px between the boxes`, Math.abs(m.between - 12) <= 0.5, `${m.between.toFixed(2)}`);
-  pass(`${tag}, email and code: the sentence has 28px above it and 18px below`, Math.abs(m.above - 28) <= 0.5 && Math.abs(m.below - 18) <= 0.5, `${m.above.toFixed(2)} and ${m.below.toFixed(2)}`);
+  pass(`${tag}, email and code: 20px under the line to Email (M7b 52.2 .lead)`, Math.abs(m.under - 20) <= 0.5, `${m.under.toFixed(2)}`);
+  pass(`${tag}, email and code: 24px between the boxes (M7b 52.2 .field)`, Math.abs(m.between - 24) <= 0.5, `${m.between.toFixed(2)}`);
+  pass(`${tag}, email and code: the sentence has 24px above it and 24px below (M7b 52.2 .bsent)`, Math.abs(m.above - 24) <= 0.5 && Math.abs(m.below - 24) <= 0.5, `${m.above.toFixed(2)} and ${m.below.toFixed(2)}`);
   pass(`${tag}, email and code: the button runs the full width`, Math.abs(m.wide) <= 0.5, `${m.wide.toFixed(2)}`);
   const sameRow = m.links.every((l) => Math.abs(l.t - m.links[0].t) < 1);
   const gaps = m.links.slice(1).map((l, i) => (Math.abs(l.t - m.links[i].t) < 1 ? l.l - m.links[i].r : 24));
@@ -299,33 +299,33 @@ part('signin', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, email and code: the boxes have the right autocomplete`, m.auto[0] === 'email' && m.auto[1] === 'one-time-code', JSON.stringify(m.auto));
   pass(`${tag}, email and code: the button is never switched off or greyed`, !m.disabled && m.opacity === '1', JSON.stringify([m.disabled, m.opacity]));
   // Nothing typed: a calm line, the button as it was.
-  await page.locator('.hc-wide-btn').click();
+  await page.locator('.hc-out-big').click();
   pass(`${tag}, email and code: pressed with nothing typed, a calm line says what to enter`, await until(async () => /Enter your email and the 6-character access code/.test(await page.locator('.ds-error').innerText()), 4000));
   // A wrong code.
   await page.getByLabel('Email').fill(session.email);
   await page.getByLabel('Access code').fill('zzz999');
   pass(`${tag}, email and code: the code is read in capitals`, (await page.getByLabel('Access code').inputValue()) === 'ZZZ999');
-  await page.locator('.hc-wide-btn').click();
+  await page.locator('.hc-out-big').click();
   await page.mouse.move(2, 2);
   const calm = await until(async () => (await page.locator('.ds-error').count()) > 0 && !/Enter your email/.test(await page.locator('.ds-error').innerText()), 6000);
   const line = calm ? (await page.locator('.ds-error').innerText()).replace(/\s+/g, ' ').trim() : '';
   pass(`${tag}, email and code: a wrong code shows a calm line`, calm && line.length > 10 && !/fail|error|invalid|undefined|\{/i.test(line), line);
-  const after = await page.evaluate(() => { const s = document.querySelector('.hc-wide-btn'); return { d: s.disabled || s.getAttribute('aria-disabled') === 'true', o: getComputedStyle(s).opacity, fill: getComputedStyle(s).backgroundColor.replace(/\s+/g, '') }; });
-  pass(`${tag}, email and code: the button is still coral and can be pressed`, !after.d && after.o === '1' && after.fill === CORAL, JSON.stringify(after));
-  await checkScreen(b, `${tag}, email and code with the calm line`, { layer: '.ds-guest' });
+  const after = await page.evaluate(() => { const s = document.querySelector('.hc-out-big'); return { d: s.disabled || s.getAttribute('aria-disabled') === 'true', o: getComputedStyle(s).opacity, fill: getComputedStyle(s).backgroundColor.replace(/\s+/g, '') }; });
+  pass(`${tag}, email and code: the button is still the main button's black (white in dark) and can be pressed`, !after.d && after.o === '1' && after.fill === (mode === 'dark' ? 'rgb(255,255,255)' : 'rgb(0,0,0)'), JSON.stringify(after));
+  await checkScreen(b, `${tag}, email and code with the calm line`, { layer: '.hc-out' });
   // The ⓘ: how the answers are kept, two terms, so the side panel (Tim, 16 Nov, 23:31).
-  await checkExplainOpener(page, page.locator('.ds-guest-sentence .ds-guide-i'), {
+  await checkExplainOpener(page, page.locator('.hc-out-sent .ds-guide-i'), {
     tag: `${tag}, email and code: the ⓘ on how the answers are kept`, pass, touch: w <= 600,
     words: ['How your answers are kept', 'Saved as you go', 'You can stop and come back with the same email and access code.', 'Kept securely', 'Your answers are kept for 2 years after your last visit.'],
   });
   // A legal link opens the shared reading pop-up.
-  await page.locator('.ds-guest-legal a.ds-link').first().click();
+  await page.locator('.hc-out-legal a.ds-link').first().click();
   pass(`${tag}, email and code: Privacy Policy opens its pop-up on the page`, await until(async () => (await page.locator(DIALOG).count()) > 0, 5000));
   await page.keyboard.press('Escape');
   await until(async () => (await page.locator(DIALOG).count()) === 0, 4000);
   // The right code opens the first question.
   await page.getByLabel('Access code').fill(session.code);
-  await page.locator('.hc-wide-btn').click();
+  await page.locator('.hc-out-big').click();
   pass(`${tag}, email and code: the right code opens the first question`, await onQuestion(page, 'What’s your team trying to achieve?'));
   noProblems(b, `${tag}, email and code`);
   await b.ctx.close();
@@ -366,7 +366,7 @@ part('new', async ({ browser, w, mode, tag }) => {
     }
   };
   await typeRows(CSF.slice(0, 2));
-  pass(`${tag}, Success Factors: the add button says what it adds, in words only`, (await page.locator('.ds-rowlist-add').innerText()).trim().toLowerCase() === 'add success factor' && (await page.locator('.ds-rowlist-add svg, .ds-rowlist-add .ds-cross').count()) === 0);
+  pass(`${tag}, Success Factors: the add button says what it adds, in words only`, (await page.locator('.ds-rowlist-add').innerText()).trim().toLowerCase() === 'add a success factor' && (await page.locator('.ds-rowlist-add svg, .ds-rowlist-add .ds-cross').count()) === 0);
   await checkScreen(b, `${tag}, Success Factors`, { back: true });
   await pressNext(page);
   pass(`${tag}, new: then how much each matters`, await onQuestion(page, 'How much does each Success Factor matter to your objective?'));
@@ -374,7 +374,9 @@ part('new', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, weights: each Success Factor starts at Very important, with Critical first`, levels.length === 2 && levels.every((l) => l.join(',') === 'Critical,Very important*,Important'), JSON.stringify(levels));
   await page.locator('.hc-weight').first().getByRole('radio', { name: 'Critical' }).click();
   pass(`${tag}, weights: a level is set with one press`, await until(async () => (await page.locator('.hc-weight').first().getByRole('radio', { name: 'Critical' }).getAttribute('aria-checked')) === 'true', 3000));
-  pass(`${tag}, weights: on a ${w <= 600 ? 'phone' : 'laptop'} the three levels are one control`, (await page.locator('.hc-weight .ds-seg-btn').count()) === 6);
+  // M7b 52.2 draws a word-width switch on a phone too; the portal's joined switch has equal parts (Tim, 26 Nov), and
+  // equal parts that won't fit become answer rows (Stage C), so on a 400px phone the levels are rows.
+  pass(`${tag}, weights: on a ${w <= 600 ? 'phone the three levels are answer rows (equal parts won’t fit)' : 'laptop the three levels are one control'}`, w <= 600 ? (await page.locator('.hc-weight .ds-answer').count()) === 6 : (await page.locator('.hc-weight .ds-seg-btn').count()) === 6);
   await checkScreen(b, `${tag}, weights`, { back: true });
   await pressNext(page);
   pass(`${tag}, new: then the projects`, await onQuestion(page, 'What’s your team working on?'));
@@ -406,8 +408,9 @@ part('new', async ({ browser, w, mode, tag }) => {
     const name = `“${PR[pi].t}”`;
     for (let fi = 0; fi < 2; fi += 1) {
       pass(`${tag}, new: contribution names the project and the Success Factor`, await onQuestion(page, `How much does ${name} contribute to “${CSF[fi]}”?`), await questionText(page));
-      const counter = (await page.locator('.hc-count').innerText()).replace(/\s+/g, ' ');
-      pass(`${tag}, contribution: the counters read “Project ${pi + 1} of 2” and “Success Factor ${fi + 1} of 2”`, counter.includes(`Project ${pi + 1} of 2`) && counter.includes(`Success Factor ${fi + 1} of 2`), counter);
+      // M7b 52.2: "Project n of 2" at the top right (.hc-where), "Success Factor n of 2" above the question.
+      const counter = `${await page.locator('.hc-where').innerText()} ${await page.locator('.ds-guide-label').innerText()}`.replace(/\s+/g, ' ');
+      pass(`${tag}, contribution: the counters read “Project ${pi + 1} of 2” and “Success Factor ${fi + 1} of 2”`, counter.toLowerCase().includes(`project ${pi + 1} of 2`) && counter.toLowerCase().includes(`success factor ${fi + 1} of 2`), counter);
       if (pi === 0 && fi === 0) {
         const words = await page.evaluate(() => [...document.querySelectorAll('.ds-answer')].map((a) => a.innerText.replace(/\s+/g, ' ').trim()));
         pass(`${tag}, contribution: four answers, each with its meaning`, words.length === 4 && words[0].startsWith('None It doesn’t move this Success Factor.') && words[3].startsWith('High This Success Factor would be hard to achieve without it.'), JSON.stringify(words));
@@ -427,7 +430,7 @@ part('new', async ({ browser, w, mode, tag }) => {
       await page.locator('.hc-dates .ds-dd').nth(1).click();
       pass(`${tag}, dates: Due to finish offers “Open-ended, with no agreed finish date”`, await until(async () => (await page.getByRole('option', { name: 'Open-ended, with no agreed finish date' }).count()) > 0, 4000));
       await page.getByRole('option', { name: `Dec ${year + 1}`, exact: true }).click();
-      pass(`${tag}, dates: “Add an exact date” shows once Due to finish is a month`, await until(async () => (await page.getByRole('button', { name: 'Add exact date' }).count()) === 1, 3000));
+      pass(`${tag}, dates: “Add an exact date” shows once Due to finish is a month`, await until(async () => (await page.getByRole('button', { name: 'Add an exact date' }).count()) === 1, 3000));
     }
     await pressNext(page);
     pass(`${tag}, new: then progress`, await onQuestion(page, `How far along is ${name}?`), await questionText(page));
@@ -533,7 +536,7 @@ part('edits', async ({ browser, w, mode, tag }) => {
   await pressNext(page);
   pass(`${tag}, edits: “Save my edit” goes straight back to the results`, await onResults());
   pass(`${tag}, edits: with “Saved”`, await hasToast(page, 'Saved'), await toastText(page));
-  pass(`${tag}, edits: the results show the new objective`, await until(async () => (await page.locator('.hc-objective').innerText()).trim() === 'Treble recurring revenue by 2029', 3000));
+  pass(`${tag}, edits: the results show the new objective`, await until(async () => (await page.locator('.hc-objt').innerText()).trim() === 'Treble recurring revenue by 2029', 3000));
   await until(async () => session.data?.objective === 'Treble recurring revenue by 2029', 4000);
   pass(`${tag}, edits: and it is saved`, session.data?.objective === 'Treble recurring revenue by 2029');
   // A blank objective can't be saved: the calm line.
@@ -558,7 +561,7 @@ part('edits', async ({ browser, w, mode, tag }) => {
   await pressNext(page);
   pass(`${tag}, edits: “Save my edit” goes straight back to the results`, await onResults());
   pass(`${tag}, edits: with “Saved”`, await hasToast(page, 'Saved'), await toastText(page));
-  pass(`${tag}, edits: the fourth Success Factor now reads Critical`, await until(async () => (await page.locator('.hc-factor').nth(3).innerText()).includes('Critical'), 3000));
+  pass(`${tag}, edits: the fourth Success Factor now reads Critical`, await until(async () => (await page.locator('.hc-csfr').nth(3).innerText()).includes('Critical'), 3000));
   // The projects: add one, and only its questions are asked.
   await sleep(450);
   await page.getByRole('button', { name: 'Edit the list of projects' }).click();
@@ -617,16 +620,16 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   const { page, session } = b;
   await signIn(page, session);
   await page.locator('button.hc-prow').first().waitFor();
-  await checkScreen(b, `${tag}, results`, { back: false });
-  await checkIcons(page, `${tag}, the results’ title`, '.ds-guide-title');
-  await checkFonts(b, `${tag}, results`, [['the title', '.ds-guide-title', 'Nekst'], ['the headline', '.ds-headline', 'DM Sans'], ['a section’s name', '.ds-results-head', 'Nekst'], ['a project’s name', '.hc-pt b', 'DM Sans'], ['Download my PDF', '.ds-guide-next', 'DM Sans'], ['Email my link', '.hc-keep .ds-btn', 'DM Sans']]);
-  pass(`${tag}, results: the bold crosshair alone at the top, no Back or Close`, (await page.locator('.ds-guide-top .ds-guest-mark').count()) === 1 && (await page.locator('.ds-guide-back, .ds-guide-close').count()) === 0);
+  await checkScreen(b, `${tag}, results`, { back: false, layer: '.hc-out' });
+  await checkIcons(page, `${tag}, the results’ title`, '.hc-out-t1');
+  await checkFonts(b, `${tag}, results`, [['the title', '.hc-out-t1', 'Nekst'], ['the headline', '.hc-headl', 'DM Sans'], ['a card’s label (M7b 52.2: 13px spaced grey capitals in DM Sans)', '.hc-chead .ds-label', 'DM Sans'], ['a project’s name', '.hc-pt b', 'DM Sans'], ['Download my PDF', '.hc-out-act .ds-btn', 'DM Sans'], ['Email my link', '.hc-out-kp .ds-btn', 'DM Sans']]);
+  pass(`${tag}, results: the bold crosshair alone at the top, no Back or Close`, (await page.locator('.hc-out-mark').count()) === 1 && (await page.locator('.ds-guide-back, .ds-guide-close').count()) === 0);
   // The order (rule 29ar).
   const order = await page.evaluate(() => {
     const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top : null; };
     return {
-      heads: [...document.querySelectorAll('.ds-guide .ds-results-head')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
-      headline: y('.ds-headline'), chart: y('.hc-chart'), list: y('.hc-ptab'), objective: y('.hc-objective'), factors: y('.hc-factors'), questions: y('.ds-startqs'), keep: y('.hc-keep'),
+      heads: [...document.querySelectorAll('.hc-out .hc-chead .ds-label')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
+      headline: y('.hc-headl'), chart: y('.hc-chart'), list: y('.hc-ptab'), objective: y('.hc-objt'), factors: y('.hc-csfr'), questions: y('.hc-qi'), keep: y('.hc-out-keep'),
     };
   });
   pass(`${tag}, results: the sections are in order`, JSON.stringify(order.heads) === JSON.stringify(['strategic importance against progress', 'projects', 'objective', 'success factors', 'questions to start with', 'keep your results']), JSON.stringify(order.heads));
@@ -635,10 +638,10 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, results: “Questions to start with” come after every chart`, breaks.length === 0, breaks.join(' | '));
   // The headline: plain text in the text colour, never a figure larger than its sentence.
   const head = await page.evaluate(() => {
-    const h = document.querySelector('.ds-headline');
+    const h = document.querySelector('.hc-headl');
     const cs = getComputedStyle(h);
-    const text = getComputedStyle(document.querySelector('.ds-guide')).color;
-    return { words: h.innerText.trim(), rest: document.querySelector('.hc-headline-rest')?.innerText.trim(), colour: cs.color, text, kids: h.children.length, size: cs.fontSize, title: getComputedStyle(document.querySelector('.ds-guide-title')).fontSize, font: cs.fontFamily.split(',')[0].replace(/["']/g, '') };
+    const text = getComputedStyle(document.querySelector('.hc-out')).color;
+    return { words: h.innerText.trim(), rest: document.querySelector('.hc-headl2')?.innerText.trim(), colour: cs.color, text, kids: h.children.length, size: cs.fontSize, title: getComputedStyle(document.querySelector('.hc-out-t1')).fontSize, font: cs.fontFamily.split(',')[0].replace(/["']/g, '') };
   });
   pass(`${tag}, results: the headline is one sentence`, head.words === '2 of your 5 important projects are moving well.' && head.rest === '1 needs managing, 1 needs attention and 1 is too early to tell.', JSON.stringify([head.words, head.rest]));
   pass(`${tag}, results: the headline is plain text in the text colour, with no figure set larger than its sentence`, head.colour === head.text && head.kids === 0 && parseFloat(head.size) <= 22.01, JSON.stringify(head));
@@ -664,9 +667,9 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
     });
     const headRow = document.querySelector('.hc-prow--head');
     const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--good);color:var(--coral-text)';
-    document.querySelector('.ds-guide').appendChild(probe);
+    document.querySelector('.hc-out').appendChild(probe);
     const good = rgb(getComputedStyle(probe).backgroundColor); const coralText = rgb(getComputedStyle(probe).color); probe.remove();
-    return { rows, head: headRow ? vis(headRow) : false, headWords: headRow && vis(headRow) ? [...headRow.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [], good, coralText, page: rgb(getComputedStyle(document.querySelector('.ds-guide')).backgroundColor) };
+    return { rows, head: headRow ? vis(headRow) : false, headWords: headRow && vis(headRow) ? [...headRow.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [], good, coralText, page: rgb(getComputedStyle(document.querySelector('.hc-out')).backgroundColor) };
   });
   pass(`${tag}, results: seven projects, the one most in need of attention first`, list.rows.length === 7 && list.rows[0].name === 'Enterprise sales team' && list.rows[0].state === 'Needs attention', JSON.stringify(list.rows.map((r) => r.name)));
   if (phone) {
@@ -714,7 +717,7 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, results: the pop-up stays 12px inside both screen edges`, tipBox.l >= 11.5 && tipBox.r >= 11.5, JSON.stringify(tipBox));
   await page.keyboard.press('Escape');
   await page.mouse.move(2, 2);
-  if (phone) await page.locator('.ds-headline').tap({ force: true }).catch(() => {});
+  if (phone) await page.locator('.hc-headl').tap({ force: true }).catch(() => {});
   await page.locator('.hc-dot[data-n="5"]').focus();
   pass(`${tag}, results: keyboard focus on a dot shows its pop-up`, await until(async () => ((await tipText()) || [])[0] === 'Project 5', 3000), JSON.stringify(await tipText()));
   await page.keyboard.press('Escape');
@@ -732,8 +735,9 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   };
   // What the chart's marks mean opens in the side panel from "How to read the chart" under it (Tim, 16 Nov, 23:31).
   const chartInfo = (line) => ['How to read the chart', 'Each dot', 'It’s a project, numbered as in the list below.', 'Bigger dots', 'They show projects that require more resource.', 'Important', `It’s a project above the line you set, which is now ${line}%.`, 'Too early to tell', 'It’s a project at the Embryonic stage.'];
-  pass(`${tag}, results: no ⓘ on the chart’s heading`, (await page.locator('.hc-chart-section .ds-results-head .ds-guide-i').count()) === 0);
-  await checkExplainOpener(page, page.locator('.hc-chart-section .ds-explain-link'), { tag: `${tag}, results: How to read the chart`, pass, touch: phone, words: chartInfo(50) });
+  // M7b version 52.2 (27 Nov): the ⓘ beside the chart card's label opens the same side panel.
+  pass(`${tag}, results: one ⓘ beside the chart’s label`, (await page.locator('.hc-chart-card .hc-chead .ds-guide-i').count()) === 1);
+  await checkExplainOpener(page, page.locator('.hc-chart-card .hc-chead .ds-guide-i'), { tag: `${tag}, results: How to read the chart`, pass, touch: phone, words: chartInfo(50) });
   let got;
   if (!phone) {
     got = await info(page.locator('.hc-prow--head .ds-guide-i'));
@@ -757,8 +761,8 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   await choose(page.locator('.hc-ctl .ds-dd').first(), '70%');
   const y70 = await lineY();
   pass(`${tag}, results: the line drop-down moves the chart’s line`, y70 < y50 - 10, `${y50} to ${y70}`);
-  pass(`${tag}, results: and the headline follows it`, await until(async () => (await page.locator('.ds-headline').innerText()).trim() === '1 of your 2 important projects is moving well.', 3000), await page.locator('.ds-headline').innerText());
-  await page.locator('.hc-chart-section .ds-explain-link').click();
+  pass(`${tag}, results: and the headline follows it`, await until(async () => (await page.locator('.hc-headl').innerText()).trim() === '1 of your 2 important projects is moving well.', 3000), await page.locator('.hc-headl').innerText());
+  await page.locator('.hc-chart-card .hc-chead .ds-guide-i').click();
   await until(async () => (await explainWords(page)) !== null, 3000);
   got = await explainWords(page);
   await page.keyboard.press('Escape');
@@ -766,9 +770,9 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, results: How to read the chart gives the line as it is now, 70%`, JSON.stringify(got) === JSON.stringify(chartInfo(70)), JSON.stringify(got));
   await until(async () => session.saves > saves && session.data?.importantLine === 70, 4000);
   pass(`${tag}, results: the line is saved with the answers`, session.data?.importantLine === 70, `${session.data?.importantLine}`);
-  pass(`${tag}, results: the place stays on the page when the line is set`, await page.evaluate(() => document.querySelector('.ds-guide-scroll').scrollTop > 0 || document.querySelector('.hc-ctl .ds-dd').getBoundingClientRect().top >= 0));
+  pass(`${tag}, results: the place stays on the page when the line is set`, await page.evaluate(() => (document.querySelector('.ds-guide-scroll') || document.scrollingElement).scrollTop > 0 || document.querySelector('.hc-ctl .ds-dd').getBoundingClientRect().top >= 0));
   await choose(page.locator('.hc-ctl .ds-dd').first(), '50%, suggested');
-  pass(`${tag}, results: back at 50% the headline reads as before`, await until(async () => (await page.locator('.ds-headline').innerText()).trim() === '2 of your 5 important projects are moving well.', 3000));
+  pass(`${tag}, results: back at 50% the headline reads as before`, await until(async () => (await page.locator('.hc-headl').innerText()).trim() === '2 of your 5 important projects are moving well.', 3000));
   // Sort by.
   const names = () => page.evaluate(() => [...document.querySelectorAll('button.hc-prow .hc-pt b')].map((x) => x.innerText.trim()));
   const sortDd = page.locator('.hc-projects .hc-ctl .ds-dd');
@@ -798,7 +802,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   await page.locator('button.hc-prow').first().waitFor();
   // Download my PDF: Light or Dark, then a download.
   await sleep(300);
-  await page.locator('.ds-guide-next').click();
+  await page.getByRole('button', { name: 'Download my PDF' }).click();
   pass(`${tag}, keep: “Download my PDF” opens “Download PDF”`, await until(async () => /download pdf/i.test(await page.locator(`${DIALOG} h2`).innerText()), 5000));
   const versions = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .ds-option`)].map((x) => x.innerText.trim()), DIALOG);
   pass(`${tag}, keep: with “Light, for printing” and “Dark, for sharing”`, JSON.stringify(versions) === JSON.stringify(['Light, for printing', 'Dark, for sharing']), JSON.stringify(versions));
@@ -811,7 +815,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   if (file) await file.cancel().catch(() => {});
   pass(`${tag}, keep: the panel closes once the PDF is made`, await until(async () => (await page.locator(DIALOG).count()) === 0, 8000));
   await sleep(500);
-  await page.locator('.ds-guide-next').click();
+  await page.getByRole('button', { name: 'Download my PDF' }).click();
   await until(async () => (await page.locator(DIALOG).count()) > 0, 5000);
   const dark = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
   await page.getByRole('button', { name: 'Dark, for sharing' }).click();
@@ -823,7 +827,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   const link = page.getByRole('button', { name: 'Email my link' });
   await link.scrollIntoViewIfNeeded();
   await link.dblclick();
-  pass(`${tag}, keep: “Email my link” says it was sent`, await until(async () => /We’ve sent your link to /.test(await page.locator('.hc-keep-note').innerText()), 5000), await page.locator('.hc-keep').innerText().catch(() => ''));
+  pass(`${tag}, keep: “Email my link” says it was sent`, await until(async () => /We’ve sent your link to /.test(await page.locator('.hc-keep-note').innerText()), 5000), await page.locator('.hc-out-keep').innerText().catch(() => ''));
   await sleep(600);
   pass(`${tag}, keep: the server is asked once, for the link`, session.emails.filter((k) => k === 'link').length === 1 && session.emails.every((k) => k === 'link'), JSON.stringify(session.emails));
   // Create my free account.
@@ -833,7 +837,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   await until(async () => asked.length > 0, 5000);
   const url = asked[0] ? new URL(asked[0]) : null;
   pass(`${tag}, keep: “Create my free account” opens the sign-up page in a new tab, with the email filled in`, Boolean(tab) && Boolean(url) && url.pathname === '/auth/sign-up' && url.searchParams.get('email') === session.email, url ? `${url.pathname}?email=${url.searchParams.get('email') === session.email ? 'the same email' : 'another'}` : 'not opened');
-  const card = (await page.locator('.ds-calm-card').innerText()).replace(/\s+/g, ' ');
+  const card = (await page.locator('.hc-out-kp').last().innerText()).replace(/\s+/g, ' ');
   pass(`${tag}, keep: the offer names The Clarity Portal and says it’s free`, card.includes('Keep all your work in The Clarity Portal, your personal performance tool.') && card.includes('It’s free, and this Health Check moves into it.'), card);
   if (tab) await tab.close().catch(() => {});
   noProblems(b, `${tag}, keep`);
@@ -867,9 +871,9 @@ part('return', async ({ browser, w, mode, tag }) => {
   tab.on('pageerror', (e) => tabProblems.push(e.message));
   await tab.goto(page.url());
   pass(`${tag}, return: a new tab shows “Welcome back”`, await onQuestion(tab, 'Welcome back'), await questionText(tab));
-  const sub = (await tab.locator('.ds-guest-sub').innerText()).trim();
+  const sub = (await tab.locator('.hc-out-lead').innerText()).trim();
   pass(`${tag}, return: with its line and “Pick up where you left off”`, sub === 'Enter the same email and access code to pick up where you left off.' && (await tab.getByRole('button', { name: 'Pick up where you left off' }).count()) === 1 && (await tab.getByRole('button', { name: 'See an example report' }).count()) === 0 && (await tab.locator('.hc-back').count()) === 0, sub);
-  pass(`${tag}, return: it names the coach who sent the link`, (await tab.locator('.ds-guest-sentence').innerText()).includes('Only you and Tim will see your answers.'), await tab.locator('.ds-guest-sentence').innerText());
+  pass(`${tag}, return: it names the coach who sent the link`, (await tab.locator('.hc-out-sent').innerText()).includes('Only you and Tim will see your answers.'), await tab.locator('.hc-out-sent').innerText());
   await tab.getByLabel('Email').fill(session.email);
   await tab.getByLabel('Access code').fill(session.code.toLowerCase());
   await tab.locator('form button[type=submit]').click();
@@ -886,7 +890,7 @@ part('return', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, return: with “Saved”`, await hasToast(page, 'Saved'), await toastText(page));
   await until(async () => session.saves > before, 4000);
   pass(`${tag}, return: and what was typed just before is saved`, session.saves > before && session.data?.objective === 'Treble revenue by 2030, and keep every client.', session.data?.objective);
-  await checkScreen(b, `${tag}, the return visit`, { layer: '.ds-guest' });
+  await checkScreen(b, `${tag}, the return visit`, { layer: '.hc-out' });
   await page.locator('form button[type=submit]').click();
   pass(`${tag}, return: “Pick up where you left off” opens where it was`, await onQuestion(page, 'What’s your team trying to achieve?'), await questionText(page));
   noProblems(b, `${tag}, return`);
@@ -899,17 +903,17 @@ part('example', async ({ browser, w, mode, phone, tag }) => {
   await page.getByRole('button', { name: 'Begin the Health Check' }).click();
   await page.getByRole('button', { name: 'See an example report' }).click();
   pass(`${tag}, example: “See an example report” opens it`, await onQuestion(page, 'Example report') && await until(async () => (await page.locator('button.hc-prow').count()) === 8, 5000));
-  await checkScreen(b, `${tag}, example report`, { layer: '.ds-guest' });
+  await checkScreen(b, `${tag}, example report`, { layer: '.hc-out' });
   const e = await page.evaluate(() => ({
-    edits: [...document.querySelectorAll('.ds-guest .ds-link, .ds-guest button')].filter((x) => /^edit/i.test(x.innerText.trim())).length,
-    line: document.querySelectorAll('.ds-guest .hc-chart-section .hc-ctl').length,
+    edits: [...document.querySelectorAll('.hc-out .ds-link, .hc-out button')].filter((x) => /^edit/i.test(x.innerText.trim())).length,
+    line: document.querySelectorAll('.hc-out .hc-chart-card .hc-ctl').length,
     meta: [...document.querySelectorAll('.hc-meta span')].map((x) => x.innerText.trim()),
     intro: [...document.querySelectorAll('.hc-example-intro p')].map((x) => x.innerText.trim()),
-    headline: document.querySelector('.ds-headline').innerText.trim(),
-    heads: [...document.querySelectorAll('.ds-guest .ds-results-head')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
+    headline: document.querySelector('.hc-headl').innerText.trim(),
+    heads: [...document.querySelectorAll('.hc-out .hc-chead .ds-label')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
     label: document.querySelector('button.hc-prow').getAttribute('aria-label'),
-    eye: document.querySelectorAll('.ds-guest .ds-who').length,
-    reasons: [...document.querySelectorAll('.ds-startq-reason')].map((x) => x.innerText.trim()),
+    eye: document.querySelectorAll('.hc-out .ds-who').length,
+    reasons: [...document.querySelectorAll('.hc-qi .hc-w')].map((x) => x.innerText.trim()),
   }));
   pass(`${tag}, example: read only, with no Edit links and no line to set`, e.edits === 0 && e.line === 0 && !/^Edit/.test(e.label), JSON.stringify([e.edits, e.line, e.label.slice(0, 20)]));
   pass(`${tag}, example: Quillmark, its date and its three lines of introduction`, JSON.stringify(e.meta) === JSON.stringify(['Quillmark, leadership team', 'Mon 12 Oct']) && e.intro.length === 3 && e.intro[0] === 'Quillmark is an invented software company, to show what you’ll get.', JSON.stringify([e.meta, e.intro[0]]));
@@ -1034,10 +1038,10 @@ part('old', async ({ browser, w, mode, tag }) => {
   await signIn(b.page, b.session);
   pass(`${tag}, old: a complete one opens on its results`, await onQuestion(b.page, 'Strategic Alignment Health Check') && await until(async () => (await b.page.locator('button.hc-prow').count()) === 7, 6000), await questionText(b.page));
   const r = await b.page.evaluate(() => ({
-    heads: [...document.querySelectorAll('.ds-guide .ds-results-head')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
-    levels: [...document.querySelectorAll('.hc-factor-level')].map((x) => x.innerText.trim()),
-    factor: document.querySelector('.hc-factor p').innerText.trim(),
-    all: document.querySelector('.ds-guide').innerText.replace(/\s+/g, ' '),
+    heads: [...document.querySelectorAll('.hc-out .hc-chead .ds-label')].map((h) => h.innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
+    levels: [...document.querySelectorAll('.hc-csfr .hc-k')].map((x) => x.innerText.trim()),
+    factor: document.querySelector('.hc-csfr p').innerText.trim(),
+    all: document.querySelector('.hc-out').innerText.replace(/\s+/g, ' '),
     dates: [...document.querySelectorAll('.hc-pdate')].filter((x) => x.getBoundingClientRect().width > 0).length,
   }));
   pass(`${tag}, old: its results read in the new words`, r.heads.includes('success factors') && r.heads.includes('projects') && r.levels.every((l) => l === 'Very important') && r.factor === 'Our first Critical Success Factor (CSF): enterprise clients', JSON.stringify([r.heads, r.levels]));
@@ -1045,7 +1049,7 @@ part('old', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, old: projects saved with no dates show none`, r.dates === 0, `${r.dates}`);
   await sleep(1200);
   pass(`${tag}, old: no completion email for one that was complete already`, !b.session.emails.includes('complete'), JSON.stringify(b.session.emails));
-  await checkScreen(b, `${tag}, old results`, { back: false });
+  await checkScreen(b, `${tag}, old results`, { back: false, layer: '.hc-out' });
   noProblems(b, `${tag}, old (complete)`);
   await b.ctx.close();
 });
@@ -1056,9 +1060,9 @@ part('sizes', async ({ browser, w, mode, phone, tag }) => {
   let b = await appPage(browser, w, mode, { data: one, complete: true, step: { screen: 'done' } });
   await signIn(b.page, b.session);
   pass(`${tag}, one project: the results open with its one row and one dot`, await until(async () => (await b.page.locator('button.hc-prow').count()) === 1 && (await b.page.locator('.hc-dot').count()) === 1, 6000));
-  const head = (await b.page.locator('.ds-headline').innerText()).trim();
+  const head = (await b.page.locator('.hc-headl').innerText()).trim();
   pass(`${tag}, one project: the headline is a full sentence`, /^(\d of your \d important projects (is|are) moving well\.|None of your important projects is under way yet\.)$/.test(head), head);
-  await checkScreen(b, `${tag}, one project`, { back: false });
+  await checkScreen(b, `${tag}, one project`, { back: false, layer: '.hc-out' });
   noProblems(b, `${tag}, one project`);
   await b.ctx.close();
   // Forty projects, long names among them.
@@ -1068,7 +1072,7 @@ part('sizes', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, 40 projects: the results list all forty, with forty dots`, await until(async () => (await b.page.locator('button.hc-prow').count()) === 40 && (await b.page.locator('.hc-dot').count()) === 40, 8000), `${await b.page.locator('button.hc-prow').count()} rows`);
   await sleep(500);
   const m = await b.page.evaluate(() => {
-    const sc = document.querySelector('.ds-guide-scroll');
+    const sc = document.querySelector('.ds-guide-scroll') || document.querySelector('.hc-out');
     const svg = document.querySelector('.hc-chart svg').getBoundingClientRect();
     const outside = [...document.querySelectorAll('.hc-dot-mark')].filter((d) => { const r = d.getBoundingClientRect(); return r.left < svg.left - 0.5 || r.right > svg.right + 0.5 || r.top < svg.top - 0.5 || r.bottom > svg.bottom + 0.5; }).length;
     const off = [...document.querySelectorAll('button.hc-prow, button.hc-prow *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -0.5 || r.right > window.innerWidth + 0.5); }).length;

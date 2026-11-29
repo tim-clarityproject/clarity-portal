@@ -86,7 +86,7 @@ async function choose(page, words, tag, coach) {
 
 // ---------------------------------------------------------------- the outside Health Check
 const LAST_RESOURCE = { screen: 'resource', project: 6 };
-const resultsShowing = (page) => until(async () => (await page.locator('.ds-guide-title, h1').allInnerTexts()).some((t) => /strategic alignment health check/i.test(t))
+const resultsShowing = (page) => until(async () => (await page.locator('.ds-guide-title, .hc-out-t1').allInnerTexts()).some((t) => /strategic alignment health check/i.test(t))
   && (await page.locator('text=Questions to start with').count()) > 0, 10000);
 
 /** From the last Resource question to the results (the answer moves on by itself). */
@@ -198,7 +198,7 @@ async function hc(browser, width, mode) {
     pass(`${tag}, 045: the old code no longer opens it, and the page says the code has changed`, await until(async () => (await page.getByText('Your access code has changed, so only you can open your answers. Check your email for the new one.').count()) > 0, 4000));
     await page.getByLabel('Access code').fill(session.code);
     await page.locator('form button[type=submit]').click();
-    await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title').first().waitFor();
+    await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out--results .hc-out-t1').first().waitFor();
     await page.waitForTimeout(500);
     pass(`${tag}, 045: the new code opens it, still Only you`, (await eyeLabel(page)) === 'Only you can see this. Edit who can see this.', await eyeLabel(page));
     await choose(page, 'You and Tim', `${tag}, 045, back`, 'Tim');
@@ -223,7 +223,7 @@ async function hc(browser, width, mode) {
     pass(`${tag}, 045 lost answer: “Send it again” asks for the new code with the old one`, await until(async () => session.emails.includes('code'), 4000), session.emails.join(','));
     await page.getByLabel('Access code').fill(session.code);
     await page.locator('form button[type=submit]').click();
-    await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title').first().waitFor();
+    await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out--results .hc-out-t1').first().waitFor();
     await page.waitForTimeout(800);
     pass(`${tag}, 045 lost answer: the new code opens it, Only you, with the typing kept`, (await eyeLabel(page)).startsWith('Only you') && await until(async () => String(session.data?.objective || '').includes('2029') || (await page.locator('.ds-guide-body textarea').first().inputValue()).includes('2029'), 6000));
     pass(`${tag}, 045 lost answer: no page errors`, problems.length === 0, problems.join(' | '));
@@ -292,7 +292,7 @@ async function guest(browser, width, mode) {
     await onQuestion(page, 'Here’s your plan.');
     pass(`${tag}: Your plan’s eye says You and Tim`, (await eyeLabel(page)) === `You and ${M9.coach} can see this. Edit who can see this.`, await eyeLabel(page));
     await pressNext(page);
-    await page.waitForSelector('.ds-guest-question', { timeout: 15000 });
+    await page.waitForSelector('.hc-out-q', { timeout: 15000 });
     pass(`${tag}: finished, the saved item says You and Tim`, await until(() => state.rows[0]?.form_data?.shared_with_coach === true && state.rows[0]?.status === 'completed', 6000), JSON.stringify(state.rows[0]?.form_data?.shared_with_coach));
     pass(`${tag}: the end page’s eye says You and Tim`, (await eyeLabel(page)) === `You and ${M9.coach} can see this. Edit who can see this.`, await eyeLabel(page));
     await choose(page, 'Only you', `${tag}, at the end`, M9.coach);

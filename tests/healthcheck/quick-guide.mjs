@@ -87,7 +87,8 @@ async function open(engine, size) {
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)(?!.*supabase\.co)/, (r) => { got.outside.push(new URL(r.request().url()).host); return r.abort(); });
   await ctx.route(/\/api\//, (r) => { got.emails += 1; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   const SESSION = { email: 'sam.example@invented.test', code: 'ABC234' };
-  await ctx.route(/supabase\.co/, (r) => {
+  // The database: the hosted project's address, or the local stand-in's (tests/target.mjs, 25 Nov: suites run locally).
+  await ctx.route(/supabase\.co|127\.0\.0\.1:\d+\/rest\/v1\//, (r) => {
     const url = r.request().url();
     const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (url.endsWith('/rpc/alignment_open')) return json({ ok: true, status: 'invited', current_step: null, data: {}, version: 1, updated_at: '2026-10-29 09:30:00.123', completed_at: null, client_label: 'Kestrel Group', coach_name: 'Tim' });

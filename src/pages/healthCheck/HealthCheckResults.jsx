@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/design/Button';
 import Dropdown from '../../components/design/Dropdown';
+import { Card } from '../../components/design/Blocks';
 import { ResultsHeadline, ResultsSection, StartQuestions } from '../../components/design/Results';
 import StepBars from '../../components/design/StepBars';
 import { SentenceInfo } from '../../components/design/TermInfo';
@@ -96,8 +97,99 @@ export function ProjectList({ rows, theirs = false, onOpen }) {
  * @param {(projectId: string) => void} [props.onEditProject] a project's row
  * @param {() => void} [props.onExampleEdit] a row of the example report was pressed
  * @param {Object} [props.was] where each project stood in an earlier version (HealthCheckChart's `was`)
+ * @param {boolean} [props.cards] the outside Health Check's one-pager (M7b version 52.2, 27 Nov): the
+ *   headline at 20px, then each part a reference card with its small grey label (Edit at its right),
+ *   the chart's meanings behind the ⓘ beside its label. The inside keeps its sections until its own
+ *   rebuild (the restyle's Step 5).
  */
-export default function HealthCheckResults({ draft, asOf, theirs = false, sort = 'att', onSort, onLine, onEdit, onEditProject, onExampleEdit, was = null }) {
+export default function HealthCheckResults(props) {
+  if (props.cards) return <CardResults {...props} />;
+  return <SectionResults {...props} />;
+}
+
+/** A card's label row (the reference's .chead): the label, then Edit at the right where there is one. */
+function CardHeadRow({ label, action }) {
+  return (
+    <div className="ds-card-head hc-chead">
+      <h2 className="ds-label">{label}</h2>
+      {action}
+    </div>
+  );
+}
+
+function CardResults({ draft, asOf, theirs = false, sort = 'att', onSort, onLine, onEdit, onEditProject, onExampleEdit, was = null }) {
+  const phone = useIsPhone();
+  const model = useMemo(() => resultsModel(draft, { asOf, theirs }), [draft, asOf, theirs]);
+  const { rows, factors, line, headline, questions, gaps } = model;
+  const [lit, setLit] = useState(null);
+  const listed = sortRows(rows, sort);
+  const anyPlotted = rows.some((r) => r.progress != null);
+  const edit = (part, label) => (theirs ? null : <Button variant="text" className="hc-card-edit" aria-label={label} onClick={() => onEdit(part)}>Edit</Button>);
+  return (
+    <>
+      <p className="hc-headl">{headlineLine(headline, theirs)}</p>
+      {headline.important > 0 && headline.rest && <p className="hc-headl2">{headline.rest}</p>}
+      <Card className="hc-card hc-chart-card">
+        <CardHeadRow label={anyPlotted
+          ? <SentenceInfo explain={chartExplain(line)} helpKey="hc-chart" label="How to read the chart">{CHART_TITLE}</SentenceInfo>
+          : CHART_TITLE}
+        />
+        {!theirs && (
+          <div className="hc-ctl hc-ctl--card">
+            <Dropdown label="Important means above" value={line} options={LINE_OPTIONS} onChange={onLine} />
+          </div>
+        )}
+        {anyPlotted
+          ? <HealthCheckChart rows={rows} line={line} phone={phone} lit={lit} was={was} />
+          : <p className="hc-chart-empty">The chart shows each project once its progress is rated.</p>}
+      </Card>
+      <Card className="hc-card hc-projects">
+        <CardHeadRow label="Projects" action={edit('projects', 'Edit the list of projects')} />
+        <div className="hc-ctl hc-ctl--card">
+          <Dropdown label="Sort by" value={sort} options={SORTS.map(([value, label]) => ({ value, label }))} onChange={onSort} />
+        </div>
+        <ProjectList rows={listed} theirs={theirs} onOpen={(id) => (theirs ? onExampleEdit?.() : onEditProject(id))} />
+      </Card>
+      <Card className="hc-card">
+        <CardHeadRow label="Objective" action={edit('objective', 'Edit the objective')} />
+        <p className="hc-objt">{draft.objective}</p>
+      </Card>
+      <Card className="hc-card">
+        <CardHeadRow label="Success Factors" action={edit('csf', 'Edit the Success Factors')} />
+        {factors.map((f, i) => (
+          <div className="hc-csfr" key={f.id}>
+            <span className="hc-onum" aria-hidden="true">{i + 1}</span>
+            <div>
+              <span className="hc-k">{csfLevelName(csfLevel(f))}</span>
+              <p>{f.text}</p>
+              {gaps.includes(f.id) && <p className="hc-gap">No project strongly supports this yet.</p>}
+            </div>
+          </div>
+        ))}
+      </Card>
+      {/* Always the last part of the summary (Tim, 13 Nov, 18:11). With a mouse, pointing at a question about a project lights its dot. */}
+      {questions.length > 0 && (
+        <Card className="hc-card">
+          <CardHeadRow label="Questions to start with" />
+          {questions.map((q) => (
+            <div
+              className="hc-qi"
+              key={q.kind || q.question}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLit(q.projectId || null); }}
+              onPointerLeave={() => setLit(null)}
+            >
+              <span className="hc-k">{q.label}</span>
+              <p>{q.question}</p>
+              {q.reason && <p className="hc-w">{q.reason}</p>}
+            </div>
+          ))}
+        </Card>
+      )}
+    </>
+  );
+}
+
+function SectionResults({ draft, asOf, theirs = false, sort = 'att', onSort, onLine, onEdit, onEditProject, onExampleEdit, was = null }) {
   const phone = useIsPhone();
   const model = useMemo(() => resultsModel(draft, { asOf, theirs }), [draft, asOf, theirs]);
   const { rows, factors, line, headline, questions, gaps } = model;

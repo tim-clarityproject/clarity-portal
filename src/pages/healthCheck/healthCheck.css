@@ -385,7 +385,7 @@
 }
 
 .ui-root .hc-chart-area--soft {
-  fill: var(--coral-soft-text);
+  fill: var(--text-2);   /* M7b version 52.2: "Needs attention" is a grey label beside the text-colour double ring */
 }
 
 .ui-root .hc-chart-area--good {
@@ -864,14 +864,15 @@
   /* DM Sans in sentence case: no Nekst inside a control (Tim, 18 Nov, follow-up 1). */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
-  font-size: var(--fs-note);
+  font-size: var(--fs-body);   /* M7b version 52.2: "Watch this first" 16px at 500 */
+  line-height: 1.4;
   letter-spacing: normal;
   color: var(--text);
 }
 
 .ui-root .hc-bigplay small {
   max-width: var(--hc-bigplay-max);
-  font-size: var(--fs-secondary);
+  font-size: var(--fs-small);  /* M7b version 52.2: 13px grey */
   line-height: var(--lh-text);
   color: var(--text-2);
 }

@@ -57,6 +57,12 @@ import './healthCheck.css';
 //                         own in the portal frame (M7): reaching them (the
 //                         last answer, "Save my edit", "Back to results")
 //                         calls this instead of drawing them here
+//   whereOnTop            the outside page (M7b version 52.2): "Step n of 4", then
+//                         "Project n of 7" at the top right, and only the Success
+//                         Factor's place above the question
+//   toolClass             a class on the tool on every step (the outside page's
+//                         own look, .hc-out-tool in src/health-check/outside.css;
+//                         the tool draws itself on the page's top layer)
 //   editOn                with onResults, the part of the results to edit as
 //                         the tool opens: 'objective', 'csf', 'projects', or
 //                         { project: id } (a project's row); the tool opens on
@@ -68,6 +74,8 @@ import './healthCheck.css';
 // results has its own Edit, and "Save my edit" goes straight back with
 // "Saved"; a project's row opens that project's own questions.
 
+// The four steps before the projects' own (Objective, Success Factors, how much each matters, Projects).
+const LIST_STEPS = 4;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NEEDS = {
   objective: 'Type your objective to carry on.',
@@ -185,7 +193,7 @@ function WhenStep({ project, onDraft }) {
       {month && (
         <div className="hc-exact">
           {dates.dueOn && <span>{formatDocDate(dates.dueOn).slice(4)}</span>}
-          <Button ref={linkRef} variant="text" aria-haspopup="dialog" onClick={() => setPicking(true)}>{dates.dueOn ? 'Edit the exact date' : 'Add exact date'}</Button>
+          <Button ref={linkRef} variant="text" aria-haspopup="dialog" onClick={() => setPicking(true)}>{dates.dueOn ? 'Edit the exact date' : 'Add an exact date'}</Button>
           {dates.dueOn && <Button variant="text" onClick={() => set('fOn', undefined)}>Remove the exact date</Button>}
           <CalendarPopover
             open={picking}
@@ -275,6 +283,8 @@ export default function HealthCheckTool({
   lead = null,
   onResults,
   editOn = null,
+  toolClass = '',
+  whereOnTop = false,
 }) {
   const toast = useToast();
   // An edit asked for as the tool opened (inside the portal) is done once.
@@ -318,12 +328,17 @@ export default function HealthCheckTool({
     return { ...d, ratings: { ...d.ratings, [p.id]: { contrib: { ...(r.contrib || {}) }, progress: r.progress ?? null, resource: r.resource ?? null, ...patch(r) } } };
   }, true);
 
-  const counter = (pi, fi) => (
+  // M7b version 52.2 (the outside page, `whereOnTop`): "Step n of 4" on the four list steps, "Project n of 7" at
+  // the top right on a project's steps, and above the question only "Success Factor n of 4" (or the tool's name).
+  const counter = (pi, fi) => (whereOnTop ? (fi != null ? `Success Factor ${fi + 1} of ${factors.length}` : undefined) : (
     <span className="hc-count">
       <span>{`Project ${pi + 1} of ${projects.length}`}</span>
       {fi != null && <span>{`Success Factor ${fi + 1} of ${factors.length}`}</span>}
     </span>
-  );
+  ));
+  // The project's place, drawn at the bar's right where the shared tool would say "Step n of m" (outside.css).
+  const projectWhere = (pi) => (whereOnTop ? <span className="hc-where" aria-hidden="true">{`Project ${pi + 1} of ${projects.length}`}</span> : null);
+  const listPlace = (n) => (whereOnTop ? { place: { n, of: LIST_STEPS } } : {});
 
   const projectSteps = projects.flatMap((p, pi) => {
     const r = draft.ratings[p.id] || {};
@@ -337,7 +352,8 @@ export default function HealthCheckTool({
         onward: onwardFrom(step, p),
         back: backFrom(step, p),
         ...extra,
-        render: (tool) => <>{mark(step)}{body(tool)}</>,
+        ...(whereOnTop ? { className: 'hc-step-project' } : {}),
+        render: (tool) => <>{mark(step)}{projectWhere(pi)}{body(tool)}</>,
       };
     };
     const tap = (question, options, value, onPick) => (tool) => (
@@ -403,6 +419,8 @@ export default function HealthCheckTool({
       nudges: ['Write it in one sentence.'],
       eye: icons,
       required: true,
+      className: 'hc-step-objective',
+      ...listPlace(1),
       percent: percent(at('objective'), draft),
       check: () => (draft.objective.trim() ? null : NEEDS.objective),
       render: () => (
@@ -424,6 +442,7 @@ export default function HealthCheckTool({
       question: 'How will you achieve your objective?',
       nudges: ['List the 3 to 6 medium to long-term approaches that are critical for achieving your objective.'],
       required: true,
+      ...listPlace(2),
       percent: percent(at('csf'), draft),
       check: () => (factors.length ? null : NEEDS.csf),
       // Edited from the results: how much each matters comes next, then "Save my edit".
@@ -441,7 +460,7 @@ export default function HealthCheckTool({
             itemLabel={(n) => `Success Factor ${n}`}
             removeLabel={(n) => `Remove Success Factor ${n}`}
             placeholder="e.g. Win enterprise customers in the US"
-            addLabel="Add Success Factor"
+            addLabel="Add a Success Factor"
             removeAlways
             undo
           />
@@ -454,6 +473,7 @@ export default function HealthCheckTool({
       question: 'How much does each Success Factor matter to your objective?',
       nudges: ['Choose Critical for the one or two that matter most.'],
       required: true,
+      ...listPlace(3),
       percent: percent(at('weight'), draft),
       check: () => (factors.length ? null : NEEDS.csf),
       back: () => 'csf',
@@ -484,6 +504,7 @@ export default function HealthCheckTool({
       nudges: ['List every project or piece of work, now or planned.'],
       nudgeInfo: { label: 'What counts as a project', text: PROJECTS_SHORT },
       required: true,
+      ...listPlace(4),
       percent: percent(at('projects'), draft),
       check: () => (projects.length ? null : NEEDS.projects),
       onward: onwardToGap,
@@ -497,7 +518,7 @@ export default function HealthCheckTool({
             maxLength={MAX_ITEM}
             itemLabel={(n) => `Project ${n}`}
             placeholder="e.g. New CRM roll-out"
-            addLabel="Add project"
+            addLabel="Add a project"
             removeAlways
             undo
           />
@@ -537,11 +558,12 @@ export default function HealthCheckTool({
     },
   ];
 
+  const shown = toolClass ? steps.map((st) => ({ ...st, className: [st.className, toolClass].filter(Boolean).join(' ') })) : steps;
   return (
     <GuidedTool
       calm
       name={name}
-      steps={steps}
+      steps={shown}
       progress="percent"
       finishLabel="Download my PDF"
       initialStep={openOn}

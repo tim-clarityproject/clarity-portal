@@ -67,7 +67,10 @@ export function buttonProblems({ phone, scale = 1 }) {
     if (scale === 1) {
       if (!near(fs, 16)) bad.push(`words ${cs.fontSize}`);
       // Sign-in buttons are 56px, 52 on a phone (the 25 Nov reference; My Account's Password and Email pages use them too).
-      const want = el.matches('.si-btn') ? (phone ? 52 : 56) : phone ? 44 : 40;
+      // The outside Health Check's booking-page buttons are the same big button (M7b version 52.2's .btn.big: Start the
+      // Health Check, Pick up where you left off, and Begin on a phone).
+      const big = el.matches('.si-btn, .hc-out-big') || (phone && el.matches('.hc-out-begin .ds-btn'));
+      const want = big ? (phone ? 52 : 56) : phone ? 44 : 40;
       if (lines <= 1 && !near(b.height, want, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${want}`);
     }
     const filled = el.matches(PRIMARY);
@@ -91,10 +94,13 @@ export function buttonProblems({ phone, scale = 1 }) {
     const b = el.getBoundingClientRect();
     const mark = el.querySelector('.ds-addrow-mark')?.getBoundingClientRect();
     const bad = [];
-    // "+ Add" (25 Nov reference .addbtn): a 44px tap area, a 10px plus, 13px words.
+    // "+ Add" (25 Nov reference .addbtn): a 44px tap area, a 10px plus, 13px words. The outside Health Check's add row
+    // under a list of boxes is the reference's .addr as M7b version 52.2 draws it: 48px, a 14px plus, 16px grey words.
+    const addr = el.closest('.ds-guide.hc-out-tool');
     if (b.height < 43.5) bad.push(`${Math.round(b.height)}px high`);
-    if (!mark || !near(mark.width, 10) || !near(mark.height, 10)) bad.push('no 10px plus');
-    if (scale === 1 && cs.fontSize !== '13px') bad.push(`words ${cs.fontSize}`);
+    const plus = addr ? 14 : 10;
+    if (!mark || !near(mark.width, plus) || !near(mark.height, plus)) bad.push(`no ${plus}px plus`);
+    if (scale === 1 && cs.fontSize !== (addr ? '16px' : '13px')) bad.push(`words ${cs.fontSize}`);
     if (parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none')) bad.push('a box round it');
     if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) bad.push(`filled ${cs.backgroundColor}`);
     if (bad.length) out.push(`add row ${name(el)}: ${bad.join(', ')}`);
@@ -492,7 +498,7 @@ export function controlsFamily({ phone, scale = 1 }) {
     const r = parseFloat(st.borderTopLeftRadius) || 0;
     const bad = [];
     if (!near(r, 12)) bad.push(`corners ${st.borderTopLeftRadius}, not 12px`);
-    const wantHere = el.matches('.si-btn') ? (phone ? 52 : 56) : want;
+    const wantHere = el.matches('.si-btn, .hc-out-big') || (phone && el.matches('.hc-out-begin .ds-btn')) ? (phone ? 52 : 56) : want;
     if (!near(b.height, wantHere, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${wantHere}`);
     if (bad.length) out.push(`button ${name(el)}: ${bad.join(', ')}`);
   }

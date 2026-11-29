@@ -143,7 +143,8 @@ export async function appPage(browser, width, mode, opts = {}) {
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource|WebSocket|\[vite\]|Vite server/.test(m.text())) problems.push(`console: ${m.text().slice(0, 600)}`); });
   await page.goto(`${APP}/health-check/${TOKEN}`);
-  await page.locator('.ds-guest-title, .ds-guest-question').first().waitFor();
+  // The outside page's own frame (M7b version 52.2, outside.css): its title or its question.
+  await page.locator('.hc-out-t1, .hc-out-q').first().waitFor();
   return { ctx, page, session, problems };
 }
 
@@ -154,7 +155,8 @@ export async function signIn(page, session) {
   await page.getByLabel('Email').fill(session.email);
   await page.getByLabel('Access code').fill(session.code);
   await page.locator('form button[type=submit]').click();
-  await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title').first().waitFor();
+  // A guided step, or (52.2) the results, a page of their own.
+  await page.locator('.ds-guide .ds-guide-question, .ds-guide .ds-guide-title, .hc-out--results .hc-out-t1').first().waitFor();
   // The guided tool ignores a press in its first 400ms (the second half of a double tap).
   await page.waitForTimeout(500);
 }

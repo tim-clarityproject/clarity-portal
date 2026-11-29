@@ -6,18 +6,20 @@ import { loadWithReload } from '../lib/loadWithReload';
 import { requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
-import { at, clampStep, stepFromJson, stepToJson } from './flow';
+import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
 import { READING } from './words';
 import { Button } from '../components/design/Button';
 import ButtonNote from '../components/design/ButtonNote';
-import { CalmCard, GuestFrame, GuestMark, GuestTitle } from '../components/design/GuestPage';
+import { Card } from '../components/design/Blocks';
+import { titleWithAside } from '../components/design/keepWords';
+import TitleIcons, { PlayButton } from '../components/design/TitleIcons';
 import PdfPanel from '../components/design/PdfPanel';
-import { ResultsSection } from '../components/design/Results';
 import { ErrorMessage, Loading } from '../components/design/Status';
 import { SentenceInfo } from '../components/design/TermInfo';
 import TextField from '../components/design/TextField';
 import { useToast } from '../components/design/toastContext';
-import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthCheckTool, readWatched } from '../pages/healthCheck';
+import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthCheckResults, HealthCheckTool, readWatched } from '../pages/healthCheck';
+import OutsideFrame from './OutsideFrame';
 import { ReadingPanel } from './Reading';
 
 // The outside Strategic Alignment Health Check, built to the approved mock-up
@@ -135,6 +137,11 @@ function Page() {
   const sharedRef = useRef(shared);
   // The tool opens on a step once; a new opening (or another window's answers) starts it again there.
   const [tool, setTool] = useState({ n: 0, step: at('objective') });
+  // The results are a page of their own (M7b version 52.2: the crosshair,
+  // the title and Download my PDF near the top, then the cards); an Edit
+  // there opens the tool on that part, which comes back here when done.
+  const [edit, setEdit] = useState(null);
+  const [sort, setSort] = useState('att');
 
   const queueRef = useRef(null);
   const credsRef = useRef(firstAccess);
@@ -382,11 +389,14 @@ function Page() {
         : clampStep(stepRef.current, sd);
       stepRef.current = s2;
       setPanel(null);
+      setEdit(null);
       setTool((t) => ({ n: t.n + 1, step: s2 }));
+      setPhase(s2.screen === 'results' && !firstGap(sd) ? 'results' : 'flow');
       toast.show('Another window changed your answers.');
     });
     if (applyBackup) queue.queueSave({ data: dataFromDraft(d), currentStep: stepToJson(s), complete: s.screen === 'results' }, { immediate: true });
-    setPhase('flow');
+    setEdit(null);
+    setPhase(s.screen === 'results' && !firstGap(d) ? 'results' : 'flow');
   }, [token, leave, toast, tellCoach, sendChoice, onReplaced]);
 
   const openingRef = useRef(false); // one request per press
@@ -488,6 +498,18 @@ function Page() {
     window.open(`/auth/sign-up?email=${encodeURIComponent(e)}`, '_blank', 'noopener');
   };
 
+  // The last answer, "Save my edit" or "Back to results": the results page.
+  const onResults = useCallback(() => {
+    onStep(at('results'));
+    setEdit(null);
+    showPhase('results');
+  }, [onStep, showPhase]);
+  const openEdit = (what) => {
+    setEdit(what);
+    setTool((t) => ({ n: t.n + 1, step: at('results') }));
+    setPhase('flow');
+  };
+
   const frame = { markHref: SITE, markLabel: SITE_LABEL };
   const guide = <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => setWatched(true)} />;
   const reading = <ReadingPanel doc={panel?.startsWith('doc:') ? READING[panel.slice(4)] : null} onClose={() => setPanel(null)} />;
@@ -495,19 +517,17 @@ function Page() {
   if (phase === 'welcome') {
     return (
       <div className="ui-root">
-        <GuestFrame narrow="wide" {...frame}>
-          <div>
-          <GuestTitle headingRef={headingRef}>Strategic Alignment Health Check</GuestTitle>
-          <p className="hc-lead">Check whether the work your team does every day aligns with what it’s trying to achieve.</p>
+        <OutsideFrame width="wide" {...frame}>
+          <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1">Strategic Alignment Health Check</h1>
+          <p className="hc-out-lead">Check whether the work your team does every day aligns with what it’s trying to achieve.</p>
           {/* One job: watch the Quick guide. Begin stays quiet until it has been watched. */}
           <GuideCard onWatched={() => setWatched(true)} onOpenPanel={() => setPanel('guide')} />
-          <div className="hc-begin">
+          <div className="hc-out-begin">
             <ButtonNote beside note="~15 minutes">
               <Button variant={watched ? 'primary' : 'outline'} onClick={() => { setRet(false); showPhase('signin'); }}>Begin the Health Check</Button>
             </ButtonNote>
           </div>
-          </div>
-        </GuestFrame>
+        </OutsideFrame>
         {guide}
       </div>
     );
@@ -516,22 +536,22 @@ function Page() {
   if (phase === 'signin') {
     return (
       <div className="ui-root">
-        <GuestFrame {...frame}>
+        <OutsideFrame width="book" {...frame}>
           <form noValidate onSubmit={(e) => { e.preventDefault(); open(email, code); }}>
             {!ret && <BackLink onClick={() => showPhase('welcome')} />}
             {ret
-              ? <GuestTitle headingRef={headingRef}>Welcome back</GuestTitle>
-              : <h1 ref={headingRef} tabIndex={-1} className="ds-guest-question">What’s your email and access code?</h1>}
-            <p className="ds-guest-sub hc-sub">
+              ? <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1">Welcome back</h1>
+              : <h1 ref={headingRef} tabIndex={-1} className="hc-out-q">What’s your email and access code?</h1>}
+            <p className="hc-out-lead">
               {newCode === 'sent' ? 'We’ve emailed you a new access code, so only you can open your answers. Type it to carry on.'
                 : newCode === 'changed' ? 'Your access code has changed, so only you can open your answers. Type the new one to carry on.'
                   : newCode === 'unsent' ? 'Your access code has changed, but the email with the new one didn’t go. Send it again to carry on.'
                     : newCode === 'waiting' ? 'Your access code has changed, so only you can open your answers. Check your email for the new one.'
                   : ret ? 'Enter the same email and access code to pick up where you left off.' : 'Find your access code in the email with your link.'}
             </p>
-            <TextField className="ds-guest-field hc-first-field" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <TextField className="hc-out-field" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <TextField
-              className="ds-guest-field"
+              className="hc-out-field"
               label="Access code"
               autoComplete="one-time-code"
               autoCapitalize="characters"
@@ -541,14 +561,14 @@ function Page() {
               value={code}
               onChange={(e) => setCode(cleanCode(e.target.value))}
             />
-            {openError && <div className="ds-guest-problem"><ErrorMessage>{openError}</ErrorMessage></div>}
-            {['sent', 'unsent', 'waiting'].includes(newCode) && <p className="ds-guest-sentence"><Button variant="text" onClick={resendCode}>{newCode === 'unsent' ? 'Send it again' : 'Didn’t get it? Send it again'}</Button></p>}
-            <p className="ds-guest-sentence">
+            {openError && <div className="hc-out-problem"><ErrorMessage>{openError}</ErrorMessage></div>}
+            {['sent', 'unsent', 'waiting'].includes(newCode) && <p className="hc-out-sent"><Button variant="text" onClick={resendCode}>{newCode === 'unsent' ? 'Send it again' : 'Didn’t get it? Send it again'}</Button></p>}
+            <p className="hc-out-sent">
               <SentenceInfo explain={HOW_KEPT} helpKey="hc-how-kept" label="How your answers are kept">{shared === false ? 'Only you will see your answers.' : `Only you and ${coachName || 'your coach'} will see your answers.`}</SentenceInfo>
             </p>
-            <Button variant="primary" type="submit" className="hc-wide-btn" aria-busy={opening || undefined}>{ret ? 'Pick up where you left off' : 'Start the Health Check'}</Button>
+            <Button variant="primary" type="submit" className="hc-out-big" aria-busy={opening || undefined}>{ret ? 'Pick up where you left off' : 'Start the Health Check'}</Button>
           </form>
-          <div className="ds-guest-legal">
+          <div className="hc-out-legal">
             {!ret && <Button variant="text" onClick={() => showPhase('example')}>See an example report</Button>}
             {[READING.privacy, READING.dataStorage].map((d) => (
               <a
@@ -568,7 +588,7 @@ function Page() {
               </a>
             ))}
           </div>
-        </GuestFrame>
+        </OutsideFrame>
         {reading}
       </div>
     );
@@ -577,13 +597,13 @@ function Page() {
   if (phase === 'example') {
     return (
       <div className="ui-root">
-        <GuestFrame narrow={false} {...frame}>
+        <OutsideFrame {...frame}>
           {/* Back returns to the email and code screen, where the example was opened. */}
           <BackLink onClick={() => showPhase('signin')} />
-          <GuestTitle headingRef={headingRef}>Example report</GuestTitle>
-          <ExampleReport onEdit={() => toast.show('The example can’t be edited.')} />
-          <div className="hc-end"><Button variant="primary" onClick={() => showPhase('signin')}>Start my Health Check</Button></div>
-        </GuestFrame>
+          <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1 hc-out-t1--open">Example report</h1>
+          <ExampleReport cards onEdit={() => toast.show('The example can’t be edited.')} />
+          <div className="hc-out-end"><Button variant="primary" onClick={() => showPhase('signin')}>Start my Health Check</Button></div>
+        </OutsideFrame>
       </div>
     );
   }
@@ -591,26 +611,60 @@ function Page() {
   if (phase === 'boot') {
     return (
       <div className="ui-root">
-        <GuestFrame message {...frame}><div className="hc-loading"><Loading label="Loading" /></div></GuestFrame>
+        <OutsideFrame {...frame}><div className="hc-loading"><Loading label="Loading" /></div></OutsideFrame>
       </div>
     );
   }
 
   const done = serverCompletedAt || draft.completedAt;
-  const keep = (
-    <ResultsSection row title="Keep your results">
-      <div className="hc-keep">
-        <p>We’ll email you a link, so you can find your results again at any time.</p>
-        <Button variant="outline" onClick={emailLink}>Email my link</Button>
-        {linkMail.status === 'sent' && <p className="hc-keep-note" role="status">We’ve sent your link to {linkMail.to}.</p>}
-        {linkMail.status === 'limit' && <p className="hc-keep-note" role="status">You’ve asked for this a few times already. Try again tomorrow.</p>}
-        {linkMail.status === 'error' && <p className="hc-keep-note" role="status">That didn’t send. Check your connection and try again.</p>}
+  const eye = <HealthCheckEye coachName={coachName} shared={shared} onShare={onShare} />;
+  const pdfPanel = <PdfPanel open={panel === 'pdf'} onClose={() => setPanel(null)} getDocument={pdfDocument} />;
+
+  if (phase === 'results') {
+    const meta = [organisation, done ? shortDate(done) : null].filter(Boolean);
+    return (
+      <div className="ui-root">
+        <OutsideFrame {...frame} className="hc-out--results">
+          <div className="hc-out-open">
+            <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1">
+              {titleWithAside(PAGE_TITLE, <TitleIcons><PlayButton label="Quick guide" onClick={() => setPanel('guide')} />{eye}</TitleIcons>)}
+            </h1>
+            {meta.length > 0 && <div className="hc-meta hc-meta--open">{meta.map((m) => <span key={m}>{m}</span>)}</div>}
+            {/* The page's one main button, near the top (M7b version 52.2). */}
+            <div className="hc-out-act"><Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button></div>
+          </div>
+          <HealthCheckResults
+            cards
+            draft={draft}
+            asOf={done ? parseDbTimestamp(done) : getLocalDateKey()}
+            sort={sort}
+            onSort={setSort}
+            onLine={(line) => onDraft((d) => ({ ...d, importantLine: line }), true)}
+            onEdit={openEdit}
+            onEditProject={(id) => openEdit({ project: id })}
+          />
+          <Card className="hc-card hc-out-keep">
+            <div className="ds-card-head hc-chead"><h2 className="ds-label">Keep your results</h2></div>
+            <div className="hc-out-kp">
+              <p>We’ll email you a link, so you can find your results again at any time.</p>
+              <Button variant="outline" onClick={emailLink}>Email my link</Button>
+              {linkMail.status === 'sent' && <p className="hc-keep-note" role="status">We’ve sent your link to {linkMail.to}.</p>}
+              {linkMail.status === 'limit' && <p className="hc-keep-note" role="status">You’ve asked for this a few times already. Try again tomorrow.</p>}
+              {linkMail.status === 'error' && <p className="hc-keep-note" role="status">That didn’t send. Check your connection and try again.</p>}
+            </div>
+            <div className="hc-out-kp">
+              <p className="hc-out-kp-line">Keep all your work in The Clarity Portal, your personal performance tool.</p>
+              <p className="hc-out-kp-sub">It’s free, and this Health Check moves into it.</p>
+              <Button variant="outline" onClick={createAccount}>Create my free account</Button>
+            </div>
+          </Card>
+        </OutsideFrame>
+        {guide}
+        {pdfPanel}
       </div>
-      <CalmCard line="Keep all your work in The Clarity Portal, your personal performance tool." sub="It’s free, and this Health Check moves into it.">
-        <Button variant="outline" onClick={createAccount}>Create my free account</Button>
-      </CalmCard>
-    </ResultsSection>
-  );
+    );
+  }
+
   return (
     <div className="ui-root">
       <HealthCheckTool
@@ -618,22 +672,22 @@ function Page() {
         draft={draft}
         onDraft={onDraft}
         reached={reached}
-        initialStep={tool.step}
+        initialStep={edit ? undefined : tool.step}
         onStep={onStep}
         // The guest chooses who sees the answers (Tim, 14 Nov, 09:52).
-        eye={<HealthCheckEye coachName={coachName} shared={shared} onShare={onShare} />}
+        eye={eye}
         onGuide={() => setPanel('guide')}
-        resultsTop={<GuestMark href={SITE} label={SITE_LABEL} />}
-        resultsMeta={[organisation, done ? shortDate(done) : null]}
         // The Timing question counts months from the completed date, or today.
         asOf={done ? parseDbTimestamp(done) : getLocalDateKey()}
-        resultsAfter={keep}
-        onPdf={() => setPanel('pdf')}
+        onResults={onResults}
+        editOn={edit}
+        // The outside page's own look for the shared guided steps (outside.css).
+        toolClass="hc-out-tool"
+        whereOnTop
         onClose={close}
         onBack={backOut}
       />
       {guide}
-      <PdfPanel open={panel === 'pdf'} onClose={() => setPanel(null)} getDocument={pdfDocument} />
     </div>
   );
 }

@@ -1,0 +1,608 @@
+/* The outside Health Check's own look (M7b version 52.2, Tim, 27 Nov, 14:22 and 14:32), built from the 25 Nov
+   design reference's own values (design-reference-25nov.html, example-pages-25nov.html; the mock-up's .col, .pg,
+   .mkl, .book, .t1, .q, .lead, .field, .bsent, .legal, .back, .open, .meta, .headl, .card, .chead, .kp, .csfr, .qi,
+   .exb, .endb). Every rule is scoped to .hc-out (the outside page's own frame, OutsideFrame.jsx), so nothing in the
+   signed-in portal or the inside Health Check changes. The page's own measures are named here, once, as the
+   outside page's tokens; colours, type and the spacing scale come from tokens.css. */
+
+.ui-root .hc-out {
+  --hco-col: 720px;            /* the mock-up's .col */
+  --hco-side: 56px;            /* its sides on a laptop */
+  --hco-side-phone: 20px;
+  --hco-top: 40px;             /* .pg */
+  --hco-foot: 72px;
+  --hco-foot-phone: 56px;
+  --hco-book: 480px;           /* .book: the email and code screen */
+  --hco-book-wide: 560px;      /* .book.w: the welcome */
+  --hco-mark-in: -9px;         /* the crosshair's 44px link reaches past the column's edge so its ink sits on it: 8px to
+                                  the 28px drawing (the mock-up's .mkl), and 1px more for the drawing's own inset (sign-in rule 49) */
+  --hco-big: 56px;             /* .btn.big */
+  --hco-big-phone: 52px;
+  --hco-dd-min: 220px;         /* .dd.dsm */
+  --hco-row-gap: 14px;         /* rows in a card */
+  --hco-num: 24px;             /* .onum */
+  --hco-num-col: 28px;
+  --hco-num-radius: 6px;
+  --hco-ml-w: 128px;           /* a project's labelled lines on a phone: the label, then a 56px bar, 8px apart (HA's call */
+  --hco-lv-w: 56px;            /*   from M7b's .ph .prow, so "Very high" stays on one line at 390) */
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-text);
+  letter-spacing: normal;      /* the reference's body text (the mock-up's .frame), not the portal's slight tracking */
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ui-root .hc-out-pg {
+  padding: var(--hco-top) 0 var(--hco-foot);
+}
+
+.ui-root .hc-out-col {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--hco-col);
+  margin: 0 auto;
+  padding-inline: var(--hco-side);
+}
+
+/* The crosshair above (reference .mkl): a 44px link whose 28px drawing sits on the column's edge. */
+.ui-root .hc-out-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0 0 var(--space-4) var(--hco-mark-in);
+  border-radius: var(--radius-control);
+  color: var(--text);
+}
+
+.ui-root .hc-out-mark:focus-visible {
+  outline: var(--focus-w) solid var(--text);
+  outline-offset: var(--space-px2);
+}
+
+.ui-root .hc-out-body--book { max-width: var(--hco-book); }
+.ui-root .hc-out-body--wide { max-width: var(--hco-book-wide); }
+
+/* ---------- type (reference .t1 .q .lead) ---------- */
+.ui-root .hc-out .hc-out-t1 {
+  margin: 0 0 var(--space-px12) !important;  /* over the phone's older heading margins (mobile.css) */
+  font-family: var(--font-brand);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-page-title);
+  line-height: 1.2;
+  letter-spacing: var(--ls-page-title);
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--text);
+  outline: none;
+}
+
+.ui-root .hc-out .hc-out-q {
+  margin: 0 0 var(--space-px28) !important;   /* a question's own space before what follows (.q.tq) */
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-question) !important;
+  line-height: 1.35;
+  letter-spacing: normal;
+  color: var(--text);
+  outline: none;
+}
+
+.ui-root .hc-out-lead {
+  margin: 0 0 var(--space-px20);
+  text-wrap: pretty;
+  font-size: var(--fs-body);
+  line-height: var(--lh-text);
+  color: var(--text-2);
+}
+
+/* ---------- the email and code screen (reference .field .box .bsent .legal, .btn.full.big) ---------- */
+.ui-root .hc-out .hc-backrow {
+  margin: calc(var(--space-px12) * -1) 0 var(--space-px12);
+}
+
+.ui-root .hc-out-field {
+  margin: 0 0 var(--space-4);
+}
+
+.ui-root .hc-out-field .ds-label-row {
+  margin: 0 0 var(--space-2);
+}
+
+.ui-root .hc-out-field .ds-label-row-text {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+
+.ui-root .hc-out-problem {
+  margin: calc(var(--space-4) * -1 + var(--space-2)) 0 var(--space-4);
+}
+
+.ui-root .hc-out-sent {
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}
+
+/* :not(#_) as buttons.css's own rule, so the booking page's 56px button (52 on a phone) wins over the 40px row height. */
+.ui-root .hc-out .ds-btn.hc-out-big:not(#_) {
+  width: 100%;
+  min-height: var(--hco-big) !important;
+}
+
+.ui-root .hc-out-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-top: var(--space-px12);
+}
+
+.ui-root .hc-out-legal :is(.ds-link, a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--fs-small) !important;
+  color: var(--text-2) !important;
+}
+
+/* ---------- the welcome (reference .bnote) ---------- */
+.ui-root .hc-out .hc-vcard--inline {
+  margin-top: var(--space-px28);
+}
+
+/* The project list's last row closes the card: no line or space under it (.ptab .prow:last-child). */
+.ui-root .hc-out .hc-ptab .hc-prow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0 !important;
+}
+
+.ui-root .hc-out-begin {
+  margin-top: var(--space-px28);
+}
+
+.ui-root .hc-out-begin .ds-btn-note--beside .ds-btn-note-text {
+  font-size: var(--fs-small);
+}
+
+/* ---------- the results and the example report (reference .open .meta .act .headl .card) ---------- */
+.ui-root .hc-out-open {
+  margin-bottom: var(--space-5);
+}
+
+.ui-root .hc-out .hc-out-open .hc-out-t1,
+.ui-root .hc-out .hc-out-t1--open {
+  margin-bottom: var(--space-2) !important;
+}
+
+.ui-root .hc-out .hc-meta--open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-px2) var(--space-px20);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out-act {
+  margin-top: var(--space-4);
+}
+
+.ui-root .hc-out .hc-headl {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-question);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.ui-root .hc-out .hc-headl2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out .hc-card .hc-chead {
+  margin: 0 0 var(--space-2);
+}
+
+.ui-root .hc-out .hc-card .hc-chead .ds-label {
+  margin: 0;
+}
+
+/* Edit at a card label's right: 13px grey, its 44px tap area reaching above and below without moving the label (.chead .lk). */
+.ui-root .hc-out .hc-card .hc-card-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: calc(var(--space-px14) * -1) 0;
+  font-size: var(--fs-small) !important;
+  color: var(--text-2);
+}
+
+/* A drop-down in a card is a control in a row: 40px (44 on a phone), at least 220px wide, sized to its words. */
+.ui-root .hc-out .hc-ctl--card .ds-dd:not(#_) {
+  width: auto;
+  min-width: var(--hco-dd-min);
+  min-height: var(--btn-h) !important;
+  height: auto;   /* grows with the words at twice the text size, never cutting them off */
+}
+
+/* The drop-downs in a card (Important means above, Sort by): the label at the left, 13px grey, then a 40px box
+   (44 on a phone) at least 220px wide (.ctl, .dd.dsm). */
+.ui-root .hc-out .hc-ctl--card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-px14);
+  margin: 0 0 var(--space-2);
+}
+
+.ui-root .hc-out .hc-ctl--card .ds-label-row-text {
+  font-size: var(--fs-small);
+  font-weight: var(--fw-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-2);
+}
+
+.ui-root .hc-out .hc-objt {
+  margin: 0;
+}
+
+/* The Success Factors (reference .csfr .onum): a 24px numbered square, the level small and grey, the words. */
+.ui-root .hc-out .hc-csfr {
+  display: grid;
+  grid-template-columns: var(--hco-num-col) minmax(0, 1fr);
+  gap: var(--space-px12);
+  align-items: start;
+  padding: var(--hco-row-gap) 0;
+  border-top: var(--line-w) solid var(--line-soft);
+}
+
+.ui-root .hc-out .hc-chead + .hc-csfr,
+.ui-root .hc-out .hc-chead + .hc-qi {
+  border-top: 0;
+  padding-top: var(--space-px6);
+}
+
+.ui-root .hc-out .hc-csfr:last-child,
+.ui-root .hc-out .hc-qi:last-child {
+  padding-bottom: 0;
+}
+
+.ui-root .hc-out .hc-onum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--hco-num);
+  height: var(--hco-num);
+  margin-top: var(--line-w);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--hco-num-radius);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out :is(.hc-csfr, .hc-qi) .hc-k {
+  display: block;
+  margin-bottom: var(--space-px2);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out :is(.hc-csfr, .hc-qi) p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.ui-root .hc-out :is(.hc-csfr .hc-gap, .hc-qi .hc-w) {
+  margin-top: var(--space-px2);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+/* Questions to start with (reference .qi). */
+.ui-root .hc-out .hc-qi {
+  display: block;
+  padding: var(--hco-row-gap) 0;
+  border-top: var(--line-w) solid var(--line-soft);
+}
+
+/* Keep your results (reference .kp): two blocks, a hairline between. */
+.ui-root .hc-out-kp p {
+  margin: 0 0 var(--hco-row-gap);
+}
+
+.ui-root .hc-out-kp + .hc-out-kp {
+  margin-top: var(--space-px20);
+  padding-top: var(--space-px20);
+  border-top: var(--line-w) solid var(--line-soft);
+}
+
+.ui-root .hc-out-kp .hc-out-kp-line {
+  margin: 0 0 var(--hco-row-gap);   /* as the mock-up draws it: .kp p's 14px wins over .m0 */
+}
+
+.ui-root .hc-out-kp .hc-out-kp-sub {
+  margin: var(--space-px2) 0 var(--hco-row-gap);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out-kp .hc-keep-note {
+  margin: var(--space-px10) 0 0;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+/* The example report's introduction (reference .exb) and its closing button (.endb). */
+.ui-root .hc-out .hc-example-intro {
+  margin: var(--space-5) 0 var(--space-4);   /* .open's 32px, then .exb's 24px */
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ui-root .hc-out .hc-example-intro p {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--text-2);
+}
+
+.ui-root .hc-out-end {
+  margin-top: var(--space-5);
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 600px) {
+  .ui-root .hc-out-pg {
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) 0 var(--hco-foot-phone);
+  }
+
+  .ui-root .hc-out-col {
+    padding-inline: var(--hco-side-phone);
+  }
+
+  .ui-root .hc-out .ds-btn.hc-out-big:not(#_) {
+    min-height: var(--hco-big-phone) !important;
+  }
+
+  /* A full-width black button on a phone (the booking page), with the time centred under it (.ph .bnote). */
+  .ui-root .hc-out-begin .ds-btn-note--beside {
+    flex-direction: column;
+    gap: var(--space-px10);
+    width: 100%;
+  }
+
+  .ui-root .hc-out-begin .ds-btn:not(#_) {
+    width: 100%;
+    min-height: var(--hco-big-phone) !important;
+  }
+
+  .ui-root .hc-out-act .ds-btn,
+  .ui-root .hc-out-kp .ds-btn {
+    width: 100%;
+  }
+
+  .ui-root .hc-out .hc-ctl--card {
+    display: block;
+  }
+
+  .ui-root .hc-out .hc-vcard--inline {
+    margin-top: var(--space-px22);
+  }
+
+  .ui-root .hc-out .hc-pcell {
+    grid-template-columns: var(--hco-ml-w) var(--hco-lv-w) minmax(0, 1fr);
+    gap: 0 var(--space-2);
+  }
+
+  .ui-root .hc-out .hc-pcell .ds-stepbars {
+    width: var(--hco-lv-w);
+  }
+
+  .ui-root .hc-out .hc-ctl--card .ds-label-row {
+    margin-bottom: var(--space-2);
+  }
+
+  .ui-root .hc-out .hc-ctl--card .ds-dd:not(#_) {
+    width: 100%;
+    min-height: var(--btn-h-phone) !important;
+    height: auto;
+  }
+}
+
+/* ---------- the guided steps on the outside page (the shared HealthCheckTool's toolClass, .hc-out-tool on the tool itself) ----------
+   M7b version 52.2 draws the steps on the page itself, as the welcome: no panel round them on a laptop, the bar
+   8px above the column's top (.tbar's -8px), the questions' parts as the mock-up draws them. */
+@media (min-width: 1024px) {
+  .ui-root .ds-guide--fullscreen.hc-out-tool {
+    background: var(--bg);
+  }
+
+  .ui-root .ds-guide--fullscreen.hc-out-tool .ds-guide-frame {
+    min-height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* The objective's box starts two lines tall (.big-ta, 96px). */
+.ui-root .ds-guide.hc-out-tool.hc-step-objective textarea.ds-text {
+  min-height: calc(var(--space-6) * 2) !important;
+}
+
+/* "Success Factors" over its boxes, and Started and Due to finish: the 16px label in the text colour (.flab). */
+.ui-root .ds-guide.hc-out-tool .hc-flab,
+.ui-root .ds-guide.hc-out-tool .hc-dates .ds-label-row-text {
+  font-size: var(--fs-body) !important;
+  font-weight: var(--fw-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text) !important;
+}
+
+.ui-root .ds-guide.hc-out-tool .hc-flab {
+  margin: 0 0 var(--space-2);
+  line-height: var(--lh-text);
+}
+
+/* "+ Add a Success Factor", "+ Add a project" (.addr): 16px grey words, no underline, a 14px plus 16px before them,
+   48px high. */
+.ui-root .ds-guide.hc-out-tool .ds-rowlist-add:not(#_) {
+  gap: var(--space-3);
+  min-height: var(--space-6) !important;
+  margin-top: var(--space-2);
+  font-size: var(--fs-body) !important;
+}
+
+.ui-root .ds-guide.hc-out-tool .ds-rowlist-add .ds-addrow-words {
+  text-decoration: none;
+}
+
+.ui-root .ds-guide.hc-out-tool .ds-rowlist-add .ds-addrow-mark {
+  --add-plus: var(--space-px14);
+}
+
+/* A chosen answer box (.pick.on): its edge in the text colour, the words and their meaning as they were. */
+.ui-root .ds-guide.hc-out-tool .ds-answer:is([aria-checked='true'], [aria-pressed='true']) {
+  border-color: var(--text);
+  color: var(--text);
+  background: transparent;
+}
+
+.ui-root .ds-guide.hc-out-tool .ds-answer:is([aria-checked='true'], [aria-pressed='true']) .ds-answer-hint {
+  color: var(--text-2);
+}
+
+/* "Project 2 of 7" at the bar's right on a project's steps, in place of the shared tool's step count (which screen
+   readers still hear). 13px grey, level with the ×. */
+.ui-root .ds-guide.hc-out-tool .ds-guide-tool {
+  position: relative;
+}
+
+.ui-root .ds-guide.hc-out-tool.hc-step-project .ds-guide-where > span[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.ui-root .ds-guide.hc-out-tool .hc-where {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+/* "Add an exact date" straight under the two months (the mock-up's link, its 44px tap area its own spacing). */
+.ui-root .ds-guide.hc-out-tool .hc-exact {
+  margin-top: 0;
+}
+
+/* The card drop-downs are drawn 40px; their tap area stays 44px (rule 4a), an invisible ::after centred on them. */
+.ui-root .hc-out .hc-ctl--card .ds-dd {
+  position: relative;
+}
+
+.ui-root .hc-out .hc-ctl--card .ds-dd::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}
+
+/* Who can see this? (the shared eye's side panel, drawn on the page's top layer): the chosen answer as the mock-up's
+   .pick.on, its edge in the text colour and its words as they were. Scoped to the outside page by what it holds. */
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .ds-who-options .ds-answer:is([aria-checked='true'], [aria-pressed='true']) {
+  border-color: var(--text);
+  color: var(--text);
+  background: transparent;
+}
+
+/* The Quick guide's panel title: a 20px sentence, as every side panel's (the mock-up's .shh h2). */
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .hc-guide-panel .ds-dialog-title {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-question) !important;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+
+/* Every side panel's title on the outside page is a 20px sentence (the mock-up's .shh h2: Download PDF, the
+   Privacy Policy, an explanation). */
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .ds-panel .ds-dialog-title {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-question) !important;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}
+
+/* The toast (the reference's .toast): the card colour, a 1px line, 12px corners, 14px words, the mint tick. */
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .ds-toast {
+  padding: 0 var(--space-px18);
+  border-color: var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--text);
+  font-size: calc(14 * var(--u));
+}
+
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .ds-toast svg {
+  stroke: var(--good);
+}
+
+:root:has(.hc-out, .ds-guide.hc-out-tool) .ui-root .ds-toast :is(button, .ds-link) {
+  color: var(--text) !important;
+}
+
+/* The results' title keeps its play then eye icons on its last word, as every spaced Nekst page title does
+   (design.css .ds-page-title .ds-page-aside: 12px from the last capital's ink, level with the capitals). */
+.ui-root .hc-out .hc-out-t1 .ds-page-aside {
+  --aside-ls: var(--ls-page-title);
+  --aside-gap: var(--icon-title-gap-caps);
+  --aside-lift: 0.088em;
+}
+
+/* Download PDF's two versions: a box people choose from, so its edge keeps rule 8a's 3 to 1 (the lead's call of
+   25 Nov: --field-line where the reference draws --line). */
+:root:has(.hc-out) .ui-root .ds-pdfpanel {
+  border-color: var(--field-line);
+}
+
+/* The chart card's ⓘ (44px tall round its 13px label) and "Important means above" (44px round its 40px box) would
+   share 8px of tap area at the reference's 8px apart: 16px apart keeps every tap area its own. */
+.ui-root .hc-out .hc-chart-card .hc-chead + .hc-ctl--card {
+  margin-top: var(--space-3);
+}
+
+/* At twice the text size a card drop-down's words wrap onto a second line rather than being cut off (rule 4a: a
+   control grows taller, never cutting a word); at the standard size they always fit on one. */
+.ui-root .hc-out .hc-ctl--card .ds-dd-value {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+}

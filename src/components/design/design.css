@@ -10965,6 +10965,11 @@
   padding-inline: var(--space-3) !important;
   font-size: var(--fs-secondary) !important;
   line-height: 1.4;
+}
+
+/* Only the choices not chosen take the text colour: the chosen one keeps the main button's colours, so its words
+   stay readable (the Health Check restyle, HB: black on black before). */
+.ui-root .ds-who-options .ds-answer:not([aria-checked='true']) {
   color: var(--text);
 }
 
