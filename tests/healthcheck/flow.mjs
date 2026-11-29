@@ -902,7 +902,7 @@ part('example', async ({ browser, w, mode, phone, tag }) => {
   const { page, session } = b;
   await page.getByRole('button', { name: 'Begin the Health Check' }).click();
   await page.getByRole('button', { name: 'See an example report' }).click();
-  pass(`${tag}, example: “See an example report” opens it`, await onQuestion(page, 'Example report') && await until(async () => (await page.locator('button.hc-prow').count()) === 8, 5000));
+  pass(`${tag}, example: “See an example report” opens it`, await onQuestion(page, 'Example report') && await until(async () => (await page.locator('button.hc-prow').count()) === 7, 5000));
   await checkScreen(b, `${tag}, example report`, { layer: '.hc-out' });
   const e = await page.evaluate(() => ({
     edits: [...document.querySelectorAll('.hc-out .ds-link, .hc-out button')].filter((x) => /^edit/i.test(x.innerText.trim())).length,
@@ -916,7 +916,7 @@ part('example', async ({ browser, w, mode, phone, tag }) => {
     reasons: [...document.querySelectorAll('.hc-qi .hc-w')].map((x) => x.innerText.trim()),
   }));
   pass(`${tag}, example: read only, with no Edit links and no line to set`, e.edits === 0 && e.line === 0 && !/^Edit/.test(e.label), JSON.stringify([e.edits, e.line, e.label.slice(0, 20)]));
-  pass(`${tag}, example: Quillmark, its date and its three lines of introduction`, JSON.stringify(e.meta) === JSON.stringify(['Quillmark, leadership team', 'Mon 12 Oct']) && e.intro.length === 3 && e.intro[0] === 'Quillmark is an invented software company, to show what you’ll get.', JSON.stringify([e.meta, e.intro[0]]));
+  pass(`${tag}, example: Tessaline Partners, its date and its three lines of introduction`, JSON.stringify(e.meta) === JSON.stringify(['Tessaline Partners, investment committee', 'Mon 16 Nov']) && e.intro.length === 3 && e.intro[0] === 'Tessaline Partners is an invented private equity firm in New York, to show what you’ll get.', JSON.stringify([e.meta, e.intro[0]]));
   pass(`${tag}, example: the headline says “their”`, /^\d of their \d important projects (is|are) moving well\.$/.test(e.headline), e.headline);
   pass(`${tag}, example: its questions say “They”`, e.reasons.length > 0 && e.reasons.every((r) => /^They /.test(r) || /^None of them/.test(r)), JSON.stringify(e.reasons));
   pass(`${tag}, example: the same order, ending with Questions to start with`, JSON.stringify(e.heads) === JSON.stringify(['strategic importance against progress', 'projects', 'objective', 'success factors', 'questions to start with']), JSON.stringify(e.heads));

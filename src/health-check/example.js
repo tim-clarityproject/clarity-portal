@@ -1,35 +1,44 @@
-// The example report: Quillmark, an invented software company backed by
-// private equity (Tim, 27 Oct, 15:35), exactly as in the mock-up (M7b
-// version 46, with its CSF levels and the suggested line of 50%). A coach checks
-// it reads like a real leadership team.
+// The example report: Tessaline Partners, an invented private equity firm in
+// Hudson Yards, New York (Draft 8, approved 27 Nov 2026, 12:27;
+// health-check-example-tessaline.md), exactly as M7b version 52.2 draws it
+// (its EX), with its Success Factor levels and the suggested line of 50%.
+// Used for the example report outside and inside, and its PDF. Every figure
+// it must produce is checked word for word by tests/healthcheck/tessaline.test.mjs.
 
 const CSF = [
-  'Win enterprise customers in the US',
-  'A product customers can’t do without',
-  'An AI assistant customers use every week',
-  'A leadership team ready for twice the size',
-  'Cash to reach break-even without new funding',
+  'Win the best deals before they reach auction',
+  'Create value in every portfolio company',
+  'Earn the trust of top-tier investors',
+  'Keep our best dealmakers',
 ];
-// 3 Critical, 2 Very important, 1 Important, as the mock-up's EX.w.
-const LEVELS = [3, 2, 3, 2, 2];
+// Critical, Very important, Very important, Important (weights 1.4, 1.2, 1.2, 1.0).
+const LEVELS = [3, 2, 2, 1];
+// c: contribution to each Success Factor, 0 None to 3 High; p: progress, 1
+// Embryonic to 5 Excellent; r: resource required, 1 Minimal to 5 Very high.
 const PROJECTS = [
-  { t: 'US enterprise sales team', c: [3, 2, 2, 1, 2], p: 2, r: 5, s: '2026-02', f: '2027-06' },
-  { t: 'AI assistant launch', c: [2, 3, 3, 0, 1], p: 1, r: 4, s: '2026-09', f: '2027-03' },
-  { t: 'Self-serve onboarding', c: [1, 3, 2, 0, 2], p: 3, r: 3, s: '2026-03', f: '2026-12' },
-  { t: 'Leadership hiring', c: [2, 1, 0, 3, 1], p: 3, r: 3, s: '2026-05', f: 'open' },
-  { t: 'Customer success programme', c: [2, 3, 0, 1, 2], p: 4, r: 3, s: '2025-10', f: 'open' },
-  { t: 'Security certification', c: [3, 1, 0, 0, 1], p: 4, r: 2, s: '2026-01', f: '2026-11' },
-  { t: 'Pricing and packaging', c: [2, 2, 0, 0, 3], p: 5, r: 1, s: '2025-06', f: '2026-04' },
-  { t: 'Engineering hiring plan', c: [1, 3, 2, 2, 1], p: 5, r: 2, s: '2025-09', f: '2026-09' },
+  { t: 'Portfolio AI value programme', c: [2, 3, 2, 1], p: 3, r: 5, s: '2026-03', f: '2027-01' },
+  { t: 'Founder network for proprietary deals', c: [3, 2, 1, 0], p: 4, r: 3, s: '2026-01', f: '2027-06' },
+  { t: 'New sector thesis: longevity and human performance', c: [3, 1, 2, 0], p: 1, r: 2, s: '2026-11', f: '2027-09' },
+  { t: 'Fund IV first close and investor roadshow', c: [2, 0, 3, 1], p: 2, r: 4, s: '2026-04', f: '2027-03' },
+  { t: 'Investor portal with live reporting', c: [0, 2, 3, 1], p: 3, r: 4, s: '2026-06', f: '2027-06' },
+  { t: 'Analyst academy', c: [1, 0, 0, 2], p: 4, r: 3, s: '2026-09', f: '2027-08' },
+  { t: 'Hudson Yards office move', c: [0, 1, 1, 1], p: 3, r: 5, s: '2026-07', f: '2027-04' },
 ];
 
 export const EXAMPLE = {
-  org: 'Quillmark',
-  date: 'Mon 12 Oct',
+  org: 'Tessaline Partners',
+  team: 'investment committee',
+  date: 'Mon 16 Nov',
   // The report's own date, so its Timing question never changes with today's.
-  asOf: '2026-10-12',
+  asOf: '2026-11-16',
+  // The example page's introduction, three lines.
+  intro: [
+    'Tessaline Partners is an invented private equity firm in New York, to show what you’ll get.',
+    'It manages $4.1bn, and its last fund was $1.6bn.',
+    'Its investment committee rated 7 projects against 4 Success Factors.',
+  ],
   draft: {
-    objective: 'Reach £40m in recurring revenue by the end of 2027, with customers spending 15% more each year.',
+    objective: 'Close Fund IV at $2.5bn by the end of 2028.',
     csfs: CSF.map((text, i) => ({ id: `ex-f${i}`, text, level: LEVELS[i] })),
     projects: PROJECTS.map((p, i) => ({ id: `ex-p${i}`, text: p.t, started: p.s, due: p.f })),
     ratings: Object.fromEntries(PROJECTS.map((p, i) => [`ex-p${i}`, {

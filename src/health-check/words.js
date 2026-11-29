@@ -103,6 +103,9 @@ export function resultsModel(draft, { asOf, theirs = false } = {}) {
   };
 }
 
+/** A Success Factor no project rates High says so on its card, the PDF's too. */
+export const GAP_LINE = 'No project strongly supports this yet.';
+
 /** The state in a word or two, for the project list. */
 export function stateWords(row) {
   if (row.progress == null || !row.rated) return 'Not rated yet';

@@ -28,6 +28,7 @@ const [{ renderPdf }, { PAPER }, { samplePdf }, { healthCheckPdf }, { meetingPla
   load('/src/lib/pdf/docs/emotionalWash.js'),
 ]);
 const { draftFromData } = await load('/src/pages/alignment/alignmentFlow.js');
+const { EXAMPLE } = await load('/src/health-check/example.js');
 const [{ agreementPdf }, { agreementRows }, { clauses: agreementClauses }] = await Promise.all([
   load('/src/lib/pdf/docs/agreement.js'), load('/src/lib/coaching/agreementRules.js'), load('/src/lib/billing/agreementText.js'),
 ]);
@@ -80,6 +81,12 @@ function hcDraft({ objective, factors, projects, rate = true, emptyRatings = fal
 
 const longOrg = 'The Northfield Logistics and Regional Distribution Partnership (Yorkshire, Humberside and the North East) Limited';
 const HC = {
+  // The example report (Tessaline Partners, Draft 8 of 27 Nov), the PDF Tim checks.
+  'Health Check, Tessaline example': healthCheckPdf({
+    organisation: EXAMPLE.org,
+    completedAt: `${EXAMPLE.asOf}T09:00:00`,
+    draft: EXAMPLE.draft,
+  }),
   'Health Check, normal': healthCheckPdf({
     organisation: 'Northfield Logistics',
     completedAt: '2026-10-26T08:30:00',
@@ -123,7 +130,7 @@ const HC = {
     }),
   }),
   'Health Check, dates and states': healthCheckPdf({
-    organisation: 'Quillmark',
+    organisation: 'Tessaline Partners',
     completedAt: '2026-10-26T08:30:00',
     draft: (() => {
       const d = hcDraft({
@@ -210,7 +217,7 @@ for (const n of [8, 20, 40]) {
       projects: Array.from({ length: n }, (_, i) => `Project ${i + 1}`),
     });
     d.projects.forEach((pr) => { d.ratings[pr.id] = { contrib: Object.fromEntries(d.csfs.map((f) => [f.id, contrib])), progress, resource: 3 }; });
-    HC_SAME[`Health Check, ${n} the same, ${state}`] = healthCheckPdf({ organisation: 'Quillmark', completedAt: '2026-10-26T08:30:00', draft: d });
+    HC_SAME[`Health Check, ${n} the same, ${state}`] = healthCheckPdf({ organisation: 'Tessaline Partners', completedAt: '2026-10-26T08:30:00', draft: d });
   }
 }
 
@@ -323,7 +330,7 @@ const HC3_DRAFTS = {
   'Health Check 3, old wording': draftFromData(OLD_SAVED),
 };
 const HC3 = Object.fromEntries(Object.entries(HC3_DRAFTS).map(([name, draft]) => [name, healthCheckPdf({
-  organisation: name.endsWith('long names') ? longOrg : 'Quillmark', completedAt: '2026-10-26T08:30:00', draft,
+  organisation: name.endsWith('long names') ? longOrg : 'Tessaline Partners', completedAt: '2026-10-26T08:30:00', draft,
 })]));
 
 // ---- Get unstuck (mock-up M9): a plan as its saved row keeps it (planFrom) -------------

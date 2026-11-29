@@ -9,7 +9,7 @@ import { ExplainLink } from '../../components/design/Explain';
 import useIsPhone from '../../components/design/useIsPhone';
 import HealthCheckChart from './HealthCheckChart';
 import {
-  CHART_TITLE, IMPORTANCE_SHORT, LINE_OPTIONS, PROGS, RES, SORTS, chartExplain, csfLevel, csfLevelName, headlineLine, resultsModel, sortRows, stateWords,
+  CHART_TITLE, GAP_LINE, IMPORTANCE_SHORT, LINE_OPTIONS, PROGS, RES, SORTS, chartExplain, csfLevel, csfLevelName, headlineLine, resultsModel, sortRows, stateWords,
 } from '../../health-check/words';
 import './healthCheck.css';
 
@@ -162,7 +162,7 @@ function CardResults({ draft, asOf, theirs = false, sort = 'att', onSort, onLine
             <div>
               <span className="hc-k">{csfLevelName(csfLevel(f))}</span>
               <p>{f.text}</p>
-              {gaps.includes(f.id) && <p className="hc-gap">No project strongly supports this yet.</p>}
+              {gaps.includes(f.id) && <p className="hc-gap">{GAP_LINE}</p>}
             </div>
           </div>
         ))}
@@ -235,7 +235,7 @@ function SectionResults({ draft, asOf, theirs = false, sort = 'att', onSort, onL
               <div>
                 <span className="hc-factor-level">{csfLevelName(csfLevel(f))}</span>
                 <p>{f.text}</p>
-                {gaps.includes(f.id) && <p className="hc-factor-gap">No project strongly supports this yet.</p>}
+                {gaps.includes(f.id) && <p className="hc-factor-gap">{GAP_LINE}</p>}
               </div>
             </div>
           ))}

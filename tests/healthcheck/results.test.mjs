@@ -110,8 +110,8 @@ test('an older Health Check: every Success Factor reads Very important, the line
 
 test('the example report says "their" and "They"', () => {
   const e = resultsModel(EXAMPLE.draft, { asOf: EXAMPLE.asOf, theirs: true });
-  assert.equal(e.rows.length, 8);
-  assert.equal(headlineLine(e.headline, true), '2 of their 5 important projects are moving well.');
+  assert.equal(e.rows.length, 7);
+  assert.equal(headlineLine(e.headline, true), '1 of their 4 important projects is moving well.');
   assert.ok(e.questions.length >= 1 && e.questions.length <= 3);
   for (const q of e.questions) assert.match(q.reason, /^(They |None of them)/);
   assert.ok(!e.questions.some((q) => /\byou\b|\byour\b/i.test(`${q.question} ${q.reason}`)));
