@@ -176,7 +176,8 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     ...(t.adhoc === true ? [{ label: 'Between sessions', value: 'Ad hoc support by email and WhatsApp' }] : []),
     { label: 'Also included', value: upperFirst(andList(inc)) },
     ...(paused?.from && paused?.to ? [{ label: 'Paused', value: `${dayKeyWords(paused.from, { year: true })} to ${dayKeyWords(paused.to, { year: true })}` }] : []),
-    ...(endingOn ? [{ label: 'Ending', value: dayKeyWords(endingOn, { year: true }) }] : []),
+    // "Early end", not "Ending", beside the clause row "Ending early" (its notice): Stage E UI tester, item 16.
+    ...(endingOn ? [{ label: 'Early end', value: dayKeyWords(endingOn, { year: true }) }] : []),
     re,
     { label: 'Session summaries', value: 'Shared with you automatically' },
     commitment(t),
@@ -188,7 +189,9 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
  * investment" is "Investment", "Your coach" is "Coach" (and "Your coaching" "Coaching", for the same reason). The
  * client's copy, the PDF and See it as [name] sees it keep the client's words.
  */
-const COACH_LABELS = Object.freeze({ 'Your investment': 'Investment', 'Your coach': 'Coach', 'Your coaching': 'Coaching' });
+// A team programme's "What you’ll hear" speaks to the sponsor; the coach reads it as what the sponsor hears (Stage E UI
+// tester, item 12; Claude's words, as decision 4's).
+const COACH_LABELS = Object.freeze({ 'Your investment': 'Investment', 'Your coach': 'Coach', 'Your coaching': 'Coaching', 'What you’ll hear': 'What the sponsor hears' });
 export const forCoach = (rows) => (rows || []).map((r) => (COACH_LABELS[r.label] ? { ...r, label: COACH_LABELS[r.label] } : r));
 
 /** A team programme's Main points, for the sponsor (M28's teamPoints). */

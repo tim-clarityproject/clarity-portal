@@ -277,7 +277,7 @@ await everyLayout('today', async (page) => go(page, '/recovery/today', '.rec-ban
   await page.getByRole('button', { name: 'Show my results' }).click();
   const goods = await page.locator('.ds-sdial-seg--good').evaluateAll((els) => els.map((el) => getComputedStyle(el).fill));
   pass('Show my results: weeks at the standard are mint', goods.length > 0 && goods.every((f) => f === MINT.dark), goods.join(','));
-  pass('... with the average and the standard', /Your average performance score so far is \d+%\./.test(await text(page, '.rec-results')) && !(await text(page, '.rec-results')).includes('Your standard is'));
+  pass('... with the average and the standard', /Your average Performance score so far is \d+%\./.test(await text(page, '.rec-results')) && !(await text(page, '.rec-results')).includes('Your standard is'));
   await shot(page, 'paused-results-1280-dark');
   await page.reload();
   await page.waitForSelector('.ds-sdial--paused');

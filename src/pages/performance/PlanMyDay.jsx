@@ -10,8 +10,6 @@ import {
   Dropdown,
   ErrorMessage,
   Button,
-  Chip,
-  ChipRow,
   Choice,
   Collapsible,
   GuidedSummary,
@@ -75,8 +73,9 @@ import {
   splitPlanSave,
   isDayKey,
 } from '../../lib/performance';
-import { leadUpOn, noteLeadUp, peakTodoSource, usePeakMoments } from '../../lib/peakMoments/store';
-import { LEAD_UP_MAX, LEAD_UP_SUGGESTIONS, countdownLine, leadUpFor, leadUpQuestion, onBreak } from '../../lib/peakMoments/model';
+import { leadUpOn, noteLeadUp, peakTodoSource, recentLeadUps, usePeakMoments } from '../../lib/peakMoments/store';
+import { LEAD_UP_MAX, countdownLine, leadUpFor, leadUpQuestion, leadUpSuggestions, onBreak } from '../../lib/peakMoments/model';
+import useRoleWords from '../../lib/useRoleWords';
 import { PATH as TRAVEL_PATH, travelToday } from '../../lib/travel/model';
 import { useTravelPlans } from '../../lib/travel/store';
 import '../peakMoments/peakMoments.css';
@@ -172,6 +171,7 @@ function Shell({ children }) {
 
 function PlanFlow({ userId, date, today, loaded }) {
   const navigate = useNavigate();
+  const roleNow = useRoleWords();
   const location = useLocation();
   const toast = useToast();
   const queue = useQueueState();
@@ -629,7 +629,7 @@ function PlanFlow({ userId, date, today, loaded }) {
     // Always added to today too: there is no limit (Tim, 16 Nov).
     const now = viewRef.current;
     await applyPicks([...now.picks.filter((k) => k !== `todo:${id}`), `todo:${id}`], now.top || `todo:${id}`);
-    const where = view.running ? 'this week’s sprint' : 'your to-dos';
+    const where = view.running ? 'this week' : 'your to-dos';
     toast.show(`Added to today and ${where}.`);
   };
 
@@ -682,7 +682,10 @@ function PlanFlow({ userId, date, today, loaded }) {
     }
   };
   const askPeak = Boolean(leadUp) && !view.inRecovery && !onBreak(peak.moments, date) && !view.finished;
-  const peakSuggestions = leadUp ? LEAD_UP_SUGGESTIONS[leadUp.moment.kind] || LEAD_UP_SUGGESTIONS.perform : [];
+  // Examples in the person's own role words, behind See an example; their own recent answers behind Use a recent one
+  // (the Stage E UI tester, 19).
+  const peakSuggestions = leadUp ? leadUpSuggestions(leadUp.moment.kind, roleNow.person) : [];
+  const peakRecent = leadUp ? recentLeadUps(userId, date) : [];
 
   // ------------------------------------------------------------ the steps
 
@@ -758,20 +761,24 @@ function PlanFlow({ userId, date, today, loaded }) {
     ...(askPeak ? [{
       key: 'peak',
       name: 'Peak moment',
-      label: countdownLine(leadUp.moment.name, leadUp.on, date),
+      // A long name ends in "…" on one line and the countdown stays whole (label-wrap); the whole name is still in
+      // the words, so a screen reader reads it in full.
+      label: (
+        <span className="pm-peak-eyebrow">
+          <span className="pm-peak-eyebrow-name">{String(leadUp.moment.name || '').trim()}</span>
+          <span className="pm-peak-eyebrow-when">{countdownLine('', leadUp.on, date)}</span>
+        </span>
+      ),
       question: leadUpQuestion(leadUp.moment.kind, leadUp.moment.name),
       onNext: () => { commitPeak(); },
+      example: peakSuggestions,
       render: () => (
         <div>
           <TextBox ariaLabel={leadUpQuestion(leadUp.moment.kind, leadUp.moment.name)} lines="one" maxLength={LEAD_UP_MAX} value={peakText} onChange={setPeakText} />
-          {/* Peak moments' chips behind "Use a recent one" (Stage E, decision 10: nothing under the question by
-              default), open while one of them is the answer. */}
-          <RecentLink count={peakSuggestions.length} defaultOpen={peakSuggestions.includes(peakText.trim())}>
-            <ChipRow label="Suggestions" className="peak-chips">
-              {peakSuggestions.map((words) => (
-                <Chip key={words} pressed={peakText.trim() === words} onClick={() => setPeakText(words)}>{words}</Chip>
-              ))}
-            </ChipRow>
+          {/* Only their own recent answers sit behind "Use a recent one" (Stage E, decision 10), open while one of
+              them is the answer; the examples are behind See an example. */}
+          <RecentLink count={peakRecent.length} defaultOpen={peakRecent.includes(peakText.trim())}>
+            <Choice ariaLabel="Your recent answers" form="rows" options={peakRecent.map((w) => ({ value: w, label: w }))} value={peakRecent.find((w) => w === peakText.trim()) ?? null} onChange={setPeakText} />
           </RecentLink>
         </div>
       ),
@@ -842,8 +849,11 @@ function PlanFlow({ userId, date, today, loaded }) {
             {quickNeeds && !todoForm.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
             {(todoForm.text.trim() || quickNeeds) && (
               <div className="day-qa-more">
-                <Dropdown label="Which Strategy does it serve?" options={view.strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
-                {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+                {/* The box and its mistake line are one item, so the line sits straight under the box (Stage E UI tester, 6). */}
+                <div>
+                  <Dropdown label="Which Strategy does it serve?" options={view.strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
+                  {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+                </div>
               </div>
             )}
           </QuickAdd>
@@ -938,14 +948,11 @@ function PlanFlow({ userId, date, today, loaded }) {
                 { label: 'How you want to be', value: answers.way.trim(), step: stepIndex('be') },
                 {
                   label: 'To-dos',
-                  // The highest priority, with no tick box here: the small soft coral box before its title (Tim, 18 Nov, 12:55); the others keep the box's space, so the titles line up.
+                  // As the Do step shows it (Draft 11): the first numbered 1 with a small grey "Most important", no box (the Stage E UI tester's polish 9).
                   value: view.ordered.map((o, i) => (
-                    <span className={`ds-mark-row${i === 0 ? ' ds-mark-row--important' : ''}`}>
-                      <span className={i === 0 ? 'ds-important-mark' : 'ds-mark-space'} aria-hidden="true" />
-                      <span>
-                        {`${i + 1}. ${o.label}`}
-                        {i === 0 && <span className="ds-sr">, most important</span>}
-                      </span>
+                    <span key={o.value ?? i} className="day-sum-todo">
+                      {`${i + 1}. ${o.label}`}
+                      {i === 0 && <><span className="ds-sr">,</span> <small className="day-sum-most">{MOST_IMPORTANT}</small></>}
                     </span>
                   )),
                   step: stepIndex('do'),
@@ -956,7 +963,7 @@ function PlanFlow({ userId, date, today, loaded }) {
             />
             {view.score && (
               <div className="day-score">
-                <Stat label={<TermInfo explain={PERFORMANCE_SCORE_EXPLAIN} helpKey="performance-score" label="How your Performance score is worked out">Performance score this week so far</TermInfo>} value={view.score.value} good={view.score.good} />
+                <Stat label={<TermInfo explain={PERFORMANCE_SCORE_EXPLAIN} helpKey="performance-score" label="How your Performance score is worked out">Performance score this week so far</TermInfo>} value={view.score.value} good={view.score.good} empty="Your score starts with your first log." />
               </div>
             )}
             {own.summary}

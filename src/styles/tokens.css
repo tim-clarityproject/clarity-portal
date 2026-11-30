@@ -851,6 +851,12 @@
   --text-2: #5A5A58;         /* 25 Nov reference --t2 */
   --placeholder: #76766F;    /* 25 Nov reference --ph */
   --label: #5A5A58;          /* as --text-2 (walk item 4) */
+  /* The Life balance wheel's own colours in light (Stage E UI tester, 3: each mode its own; the panel was a black slab
+     in light). The wheel sits on the card surface like the panels round it; its labels are the text colour. */
+  --wol-panel: #FFFFFF;
+  --wol-dot: #CFCDC6;
+  --wol-label: #000000;
+  --wol-between: #B9B7B1;
   --on-text: #FFFFFF;
   /* --coral (#FF6F5C, buttons and ticks) and --on-coral (black) are the
      same in both modes. Coral and mint are too pale to read as text on

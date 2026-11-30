@@ -69,6 +69,8 @@ export const COACH_AUTH_WORDS = {
     tick: 'I’ve saved them somewhere safe.',
     tickLabel: 'I’ve saved them somewhere safe',
     button: 'Open the coach portal', // unavailable until ticked: the prompt says so
+    // After Make new codes in Sign-in security the button goes back there, so it says so (Stage E UI tester, item 15).
+    buttonSecurity: 'Back to Sign-in security',
     back: 'Back',
     // Back after Make new codes, before the box is ticked (Stage E, item 15; Claude's words).
     saveFirst: ['Your earlier codes stopped working when these were made.', 'Save these, then tick the box to go back.'],

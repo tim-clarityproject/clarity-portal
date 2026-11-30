@@ -4,8 +4,8 @@ import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
 import {
-  AddButton,
   Button,
+  Card,
   Collapsible,
   PeakYearList,
   EmptyState,
@@ -25,7 +25,7 @@ import { useQueueState } from '../../lib/syncQueue';
 import { isOnline } from '../../lib/connection';
 import { heldWeeks } from '../../lib/performance/year';
 import { usePeakMoments } from '../../lib/peakMoments/store';
-import { yearMonths } from '../../lib/peakMoments/model';
+import { ADD_LABEL, yearMonths } from '../../lib/peakMoments/model';
 import './performance.css';
 import { B1_LINES } from '../../content/pageLines/client';
 import '../../pages/hubs/clientPage.css';
@@ -176,12 +176,10 @@ export default function SprintYear() {
         </div>
 
         {peakMonths && (
-          <Section title="Peak moments" className="ipp-section year-peak">
+          // The add is the card head's 32px square, as on /peak-moments (the Stage E UI tester's leftover).
+          <Card label="Peak moments" className="year-peak" add={{ label: ADD_LABEL, onClick: () => navigate('/peak-moments/add', { state: { from: '/performance-sprint/year' } }) }}>
             <PeakYearList months={peakMonths} />
-            <div className="ds-actions ipp-actions">
-              <AddButton onClick={() => navigate('/peak-moments/add', { state: { from: '/performance-sprint/year' } })}>Add peak moment</AddButton>
-            </div>
-          </Section>
+          </Card>
         )}
 
         <Section title="Sprints this year" className="ipp-section">
@@ -199,7 +197,7 @@ export default function SprintYear() {
                   <div className="year-sprint-avg">
                     {view.hidden ? null : (
                       <>
-                        <span className="year-sprint-line">Average performance score</span>
+                        <span className="year-sprint-line">Average Performance score</span>
                         {s.average
                           ? <span className="year-sprint-figure">{s.average}</span>
                           : <span className="year-sprint-line">Your average appears after your first week.</span>}

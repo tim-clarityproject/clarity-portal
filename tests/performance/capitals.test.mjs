@@ -64,6 +64,14 @@ test('item 6: the allowed terms keep their capitals, inside a sentence too', () 
   }
 });
 
+test('Performance score keeps its capital P inside a sentence too; the lower-case form fails (Stage E, EV)', () => {
+  assert.deepEqual(rules('Average performance score since Thu 5 Nov'), ['lower-case: performance score']);
+  assert.deepEqual(rules('Week 3 performance score so far'), ['lower-case: performance score']);
+  assert.deepEqual(rules('Average Performance score since Thu 5 Nov'), []);
+  assert.deepEqual(rules('Weekly performance debrief'), [], 'another name that starts with performance');
+  assert.deepEqual(rules('performance-score'), [], 'a help key');
+});
+
 test('item 6: a name at the start of a sentence, a label or a string keeps its capital', () => {
   for (const text of [
     'Daily plan', 'Daily review', 'Confidence bank', 'Life balance review',

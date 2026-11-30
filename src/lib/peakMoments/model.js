@@ -19,9 +19,12 @@
 
 import { addDays, daysBetween, weekday } from '../scores/dates.js';
 import { cleanName } from '../signIn/words.js';
+import { roleWordsKey, withRoleWords } from '../roleWords.js';
 
 export const TOOL_NAME = 'Peak moments';
 export const ADD_NAME = 'Add peak moment';
+/** The list's add, the card head's square (AddLink names keep their "a": CLAUDE.md, Stage C walk). */
+export const ADD_LABEL = 'Add a peak moment';
 export const PATH = '/peak-moments';
 export const NAME_MAX = 80;
 export const LEAD_UP_MAX = 300;
@@ -498,12 +501,24 @@ export function leadUpQuestion(kind, name) {
   return `What will you do today to protect your energy for ${q}?`;
 }
 
-/** Full-sentence suggestions for the lead-up (M18 gives the perform set; the other two are Claude's, for Tim to confirm). */
+/**
+ * Full-sentence examples for the lead-up (M18 gives the perform set; the other two are Claude's, for Tim to confirm).
+ * Words that change by role are written as role words ([team]) and filled by `leadUpSuggestions`; "a lighter
+ * training day" is only for a head coach (sport), any other role reads "a lighter day" (the Stage E UI tester, 19).
+ */
 export const LEAD_UP_SUGGESTIONS = {
   perform: ['I’ll be in bed by 22:30', 'I’ll take a lighter training day', 'I’ll have no meetings after 16:00', 'I’ll take a proper break at lunch'],
-  present: ['I’ll leave work on time', 'I’ll put my phone away this evening', 'I’ll clear my diary the morning after', 'I’ll tell my team I’ll be offline'],
+  present: ['I’ll leave work on time', 'I’ll put my phone away this evening', 'I’ll clear my diary the morning after', 'I’ll tell my [team] I’ll be offline'],
   rested: ['I’ll hand over what’s left', 'I’ll finish work by 17:00', 'I’ll set my out-of-office', 'I’ll be in bed by 22:30'],
 };
+
+/** A kind's lead-up examples in one person's words (role and country: roleWords.js). */
+export function leadUpSuggestions(kind, person = {}) {
+  const sport = roleWordsKey(person).startsWith('sport');
+  return (LEAD_UP_SUGGESTIONS[kind] || LEAD_UP_SUGGESTIONS.perform)
+    .map((s) => (sport ? s : s.replace('a lighter training day', 'a lighter day')))
+    .map((s) => withRoleWords(s, person));
+}
 
 /** Home's countdown card's question (M18: "How are you protecting your energy for “Cup final”?"). */
 export function homeQuestion(kind, name) {

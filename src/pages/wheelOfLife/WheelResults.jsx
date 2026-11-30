@@ -4,13 +4,13 @@ import DesignHeader from '../../components/DesignHeader';
 import { B2_LINES } from '../../content/pageLines/client';
 import DeleteDialog from '../../components/ui/DeleteDialog';
 import {
-  Button, Card, ChartTips, Choice, DatePicker, Empty, EmptyState, MoreLink, PageOpening, useToast,
+  Button, Card, ChartTips, Choice, DatePicker, Empty, EmptyState, IconButton, MoreLink, PageOpening, SegmentedControl, useToast,
 } from '../../components/design';
 import WheelSectional from '../../components/wheelOfLife/WheelSectional';
 import WheelRadar from '../../components/wheelOfLife/WheelRadar';
 import WheelDelta from '../../components/wheelOfLife/WheelDelta';
 import WheelSpark from '../../components/wheelOfLife/WheelSpark';
-import { getLocalDateKey } from '../../lib/dateFormatter';
+import { formatClockTime, getLocalDateKey } from '../../lib/dateFormatter';
 import {
   DEFAULT_PRESET, RANGE_PRESETS, activeAreas, areaName, checkinAverage, computeStats,
   effectiveChartStyle, focusToShow, formatCheckinDate, inRange, isInRange, newestCheckin,
@@ -21,12 +21,16 @@ import useWheelData from './useWheelData';
 import useArrivalToast from './useArrivalToast';
 import useIsPhone from './useIsPhone';
 import WheelLoadState from './WheelLoadState';
-import {
-  BinIcon, DeltaIcon, RadarIcon, SectionalIcon,
-} from './icons';
 import '../../styles/wheelOfLife.css';
 
 const fd = formatCheckinDate;
+// A check-in named by its day, with its time when another check-in it's set beside is on the same day ("30 Nov, 09:12"),
+// so two the same day are never "30 Nov with 30 Nov" (the Stage E UI tester, 2).
+const named = (c, others = []) => (others.some((o) => o && o !== c && o.date === c.date) && c.checkinAt
+  ? `${fd(c.date)}, ${formatClockTime(c.checkinAt)}`
+  : fd(c.date));
+// The table's column heads: the day alone, or the time alone when both ends are on the same day.
+const head = (c, other) => (other && other !== c && other.date === c.date && c.checkinAt ? formatClockTime(c.checkinAt) : fd(c.date, false));
 const MINUS = '−';
 const PRESET_OPTIONS = RANGE_PRESETS.map((p) => ({ value: p.key, label: p.label }));
 
@@ -62,8 +66,9 @@ export default function WheelResults() {
 // its own pop-up.
 function WheelWords({ style, range, hasTargets }) {
   const one = range.length === 1;
-  const first = fd(range[0].date);
-  const last = fd(range[range.length - 1].date);
+  const ends = [range[0], range[range.length - 1]];
+  const first = named(ends[0], ends);
+  const last = named(ends[1], ends);
   const lines = [];
   if (style === 'sectional') {
     lines.push(`Each slice is filled to your score on ${last}.`);
@@ -84,6 +89,13 @@ function WheelWords({ style, range, hasTargets }) {
 // good: a rise, in green (Tim, 26 Oct).
 function Stat({ label, value, note, good = false }) {
   return <div><b>{label}</b><strong className={good ? 'wol-good' : undefined}>{value}</strong><span>{note}</span></div>;
+}
+
+// The average's line under it, a full sentence: up, down, or the same (never "Up 0.0 from 7.2"; the Stage E UI tester, 2).
+function averageLine(s) {
+  const move = oneDecimal(s.averageMove);
+  if (move === oneDecimal(0)) return `It's the same as at the start, ${oneDecimal(s.averageFrom)}.`;
+  return `It's ${s.averageUp ? 'up' : 'down'} ${move} from ${oneDecimal(s.averageFrom)}.`;
 }
 
 function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
@@ -160,7 +172,8 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
   };
 
   let summary;
-  if (rg.length > 1) summary = <>Comparing <b>{fd(rg[0].date)}</b> with <b>{fd(rg[rg.length - 1].date)}</b>{`, across ${rg.length} check-ins.`}</>;
+  const ends = [rg[0], rg[rg.length - 1]];
+  if (rg.length > 1) summary = <>Comparing <b>{named(ends[0], ends)}</b> with <b>{named(ends[1], ends)}</b>{`, across ${rg.length} check-ins.`}</>;
   else if (rg.length === 1) summary = <>One check-in in this range, <b>{fd(rg[0].date)}</b>. Widen the range to compare.</>;
   else summary = 'No check-ins in this range.';
 
@@ -208,6 +221,8 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
   const first = rg[0];
   const last = rg[rg.length - 1];
   const one = rg.length === 1;
+  const firstWhen = named(first, ends);
+  const lastWhen = named(last, ends);
   const view = effectiveChartStyle(style, areas.length, rg.length);
   const targets = Object.fromEntries(areas.map((a) => [a.key, a.target ?? null]));
   const hasTargets = areas.some((a) => a.target != null);
@@ -239,13 +254,13 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
         <Stat label="Average" value={oneDecimal(s.average)} note="out of 10" />
         <Stat label="Highest" value={s.highest ? s.highest.score : 'None'} note={name(s.highest)} />
         <Stat label="Lowest" value={s.lowest ? s.lowest.score : 'None'} note={name(s.lowest)} />
-        {fourth || <Stat label="Areas at 7+" value={s.atSevenPlus.count} note={`of ${s.atSevenPlus.of}`} />}
+        {fourth || <Stat label="Areas at 7+" value={s.atSevenPlus.count || 'None'} note={`of ${s.atSevenPlus.of}`} />}
       </>
     );
   } else {
     stats = (
       <>
-        <Stat label="Average" value={oneDecimal(s.average)} good={s.averageUp && s.averageMove > 0} note={`${s.averageUp ? 'Up ' : 'Down '}${oneDecimal(s.averageMove)} from ${oneDecimal(s.averageFrom)}`} />
+        <Stat label="Average" value={oneDecimal(s.average)} good={s.averageUp && s.averageMove > 0} note={averageLine(s)} />
         <Stat label="Biggest rise" value={s.biggestRise ? `+${s.biggestRise.change}` : 'None'} good={!!s.biggestRise} note={s.biggestRise ? name(s.biggestRise) : 'No rises'} />
         <Stat label="Biggest drop" value={s.biggestDrop ? `${MINUS}${Math.abs(s.biggestDrop.change)}` : 'None'} note={s.biggestDrop ? name(s.biggestDrop) : 'No drops'} />
         {fourth || <Stat label="Lowest now" value={s.lowest ? s.lowest.score : 'None'} note={name(s.lowest)} />}
@@ -268,13 +283,19 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
 
         <div className="wol-whd">
           <span className="wol-lab">Your wheel</span>
-          <div className="ds-seg wol-seg" role="group" aria-label="Chart style">
-            <button type="button" className="ds-seg-btn" aria-pressed={view.style === 'sectional'} onClick={() => chooseStyle('sectional')}><SectionalIcon />Sectional</button>
-            <i aria-hidden="true" />
-            <button type="button" className="ds-seg-btn" aria-pressed={view.style === 'radar'} disabled={!view.radarAllowed} aria-describedby={view.radarAllowed ? undefined : 'wol-why-radar'} onClick={() => chooseStyle('radar')}><RadarIcon />Radar</button>
-            <i aria-hidden="true" />
-            <button type="button" className="ds-seg-btn" aria-pressed={view.style === 'delta'} disabled={!view.deltaAllowed} aria-describedby={view.deltaAllowed ? undefined : 'wol-why-delta'} onClick={() => chooseStyle('delta')}><DeltaIcon />Delta</button>
-          </div>
+          {/* The one joined switch, its parts equal, rows when they won't fit (`fit`; the Stage E UI tester, 2). */}
+          <SegmentedControl
+            label="Chart style"
+            className="wol-style"
+            fit
+            value={view.style}
+            onChange={chooseStyle}
+            options={[
+              { value: 'sectional', label: 'Sectional' },
+              { value: 'radar', label: 'Radar', disabled: !view.radarAllowed, describedBy: view.radarAllowed ? undefined : 'wol-why-radar' },
+              { value: 'delta', label: 'Delta', disabled: !view.deltaAllowed, describedBy: view.deltaAllowed ? undefined : 'wol-why-delta' },
+            ]}
+          />
         </div>
         {/* Why a chart style can't be chosen, in words rather than the
             browser's own hover label (Tim, 26 Oct). */}
@@ -300,9 +321,9 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
               size={size}
               labels
               ticks
-              aria={`Life balance wheel, ${fd(last.date)}`}
-              when={fd(last.date)}
-              startWhen={one ? undefined : fd(first.date)}
+              aria={`Life balance wheel, ${lastWhen}`}
+              when={lastWhen}
+              startWhen={one ? undefined : firstWhen}
             />
             </ChartTips>
             <WheelWords style={view.style} range={rg} hasTargets={hasTargets} />
@@ -329,7 +350,7 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
         <span className="wol-lab">{one ? 'Your scores' : 'Area by area'}</span>
         <div className="wol-panel wol-tb">
           <div className="wol-th">
-            <span>Area</span><span>{fd(first.date, false)}</span><span>{fd(last.date, false)}</span><span>Change</span><span>Target</span><span>Over time</span>
+            <span>Area</span><span>{head(first, last)}</span><span>{head(last, first)}</span><span>Change</span><span>Target</span><span>Over time</span>
           </div>
           {rows.map((row) => {
             const tg = row.targetStatus ? <em className={row.targetStatus.met ? 'wol-ok' : undefined}>{row.targetStatus.text}</em> : null;
@@ -343,7 +364,8 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
                 <span className="wol-ch">
                   <span className="wol-v wol-v--s">{one ? '' : (row.isNew ? 'None' : row.start)}</span>
                   <span className="wol-v wol-v--n">{row.latest == null ? 'None' : row.latest}</span>
-                  <span className={`wol-dl wol-${row.changeClass}`}>{row.changeText}</span>
+                  {/* No change is said in words, never a bare 0 (the Stage E UI tester, 2). */}
+                  <span className={`wol-dl wol-${row.changeClass}`}>{row.changeClass === 'eq' ? 'No change' : row.changeText}</span>
                 </span>
                 <span className="wol-tgc">{row.target == null ? <span className="wol-nt">No target</span> : <><b>{row.target}</b>{tg}</>}</span>
                 <span className="wol-sp"><WheelSpark vals={row.history} w={phone ? 200 : 140} /></span>
@@ -366,11 +388,11 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
             return (
               <div className={`wol-hr${on ? '' : ' wol-hr--out'}`} key={c.id}>
                 <div className="wol-hw">
-                  <b>{fd(c.date)}{c.id === savedId ? <span className="wol-tg wol-tg--c">New</span> : null}</b>
+                  <b>{named(c, checkins)}{c.id === savedId ? <span className="wol-tg wol-tg--c">New</span> : null}</b>
                   <span>{on ? 'In this range' : 'Outside this range'}</span>
                 </div>
                 <span className="wol-avg">{`${oneDecimal(checkinAverage(c, areas))} avg`}</span>
-                <button type="button" className="wol-ib" aria-label={`Delete check-in, ${fd(c.date)}`} onClick={() => setToDelete(c.id)}><BinIcon /></button>
+                <IconButton label={`Delete check-in, ${named(c, checkins)}`} onClick={() => setToDelete(c.id)} />
               </div>
             );
           })}

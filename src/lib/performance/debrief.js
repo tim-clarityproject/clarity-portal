@@ -331,7 +331,7 @@ export function debriefView(d, { today }) {
     nextWeek,
     last,
     score,
-    scoreLabel: weekDone ? `Week ${number} performance score` : `Week ${number} performance score so far`,
+    scoreLabel: weekDone ? `Week ${number} Performance score` : `Week ${number} Performance score so far`,
     usualLine: usual ? `Your usual range is ${usual.low} to ${usual.high}%.` : `Your usual range appears after ${USUAL_RANGE_MIN_WEEKS} weeks.`,
     streak,
     streakLine: streakLine(streak),

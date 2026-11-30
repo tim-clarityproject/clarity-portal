@@ -235,11 +235,20 @@ export function agreementLine({ first = '', status = '', signedOn = '', end = ''
 // new organisation invoice and a block of hours. Each page's one line, in the portal's voice.
 const C2_NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
-/** Needs you's line (M28: "Five things are drafted and waiting for you. Nothing goes until you send it."). */
-export function needsYouLine(count) {
+/**
+ * Needs you's line (M28: "Five things are drafted and waiting for you. Nothing goes until you send it."). `drafted`: how
+ * many of them are drafted (needsYou.js draftedCount); the words never call more drafted than are (Tim, Stage E, item
+ * 13): when some aren't (an upload, a change asked for, a renewal still to draft), the line counts both.
+ */
+export function needsYouLine(count, drafted = count) {
   if (!count) return 'Nothing is waiting for you, and drafted reminders and invoices will show here.';
-  const n = count <= 10 ? C2_NUMBERS[count] : String(count);
-  return `${n} ${count === 1 ? 'thing is' : 'things are'} drafted and waiting for you. Nothing goes until you send it.`;
+  const word = (k) => (k <= 10 ? C2_NUMBERS[k] : String(k));
+  const n = word(count);
+  const d = Math.max(0, Math.min(count, Number(drafted) || 0));
+  if (d === count) return `${n} ${count === 1 ? 'thing is' : 'things are'} drafted and waiting for you. Nothing goes until you send it.`;
+  const needs = `${n} ${count === 1 ? 'thing needs' : 'things need'} you`;
+  if (!d) return `${needs}, and nothing is sent until you say so.`;
+  return `${needs}, and ${word(d).toLowerCase()} of them ${d === 1 ? 'is' : 'are'} drafted and waiting for you to send.`;
 }
 
 export const MONEY_LINES = Object.freeze({

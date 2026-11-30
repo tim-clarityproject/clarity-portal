@@ -136,6 +136,7 @@ export const EVERYWHERE = {
     // An associate: M11 gives Maya her own invented people; the test's associate keeps the owner's seed on the device.
     seed(/^(Nina Shah|Nina Shah in \d minutes|Nina Shah Starting now|Lakeside Rowing Club|Ross Kemp|Ella Fraser|13:00|16:30|Prepare for supervision with Tim|Send Nina the pressure plan worksheet|No next session is booked, and one is due by Fri \d+ Nov\.|Nothing here yet\.|Book a call|Season review with the board, 10:00|Season review with the board|6 of 12|5|Today|Self-funded|Wed 18 Nov|Zoom|60 minutes|Done)$/, null, 'M11 gives Maya her own invented clients and to-dos; the test’s associate keeps the owner’s seed on the device', { who: 'associate', quiet: true, say: 'Maya’s own clients and to-dos' }),
     [/^name: (Select|More for|Mark) .*(Prepare for supervision with Tim|Send Nina the pressure plan worksheet)/, null, 'the test’s data: Maya’s own to-dos', { who: 'associate', data: true, quiet: true, say: 'Maya’s own to-dos’ controls' }],
+    [/^(Boards|Leading Ideas|Library)$/, null, 'Boards are switched off until after go-live, and Leading Ideas and the Library leave the menu until Phase 6c builds them (Stage C walk, 27 Nov)', { quiet: true, say: 'Boards, Leading Ideas, Library in the menu' }],
     [/^(SUPERVISION|Hours since your last check-in|8 of 10|Next check-in with Tim|Thu 19 Nov, 16:00, Zoom|Thu 12 Nov, 16:00, Zoom|Join on Zoom|YOUR HOURS AND PAY|Coaching hours in November|24|Pay for November|£2,400|Download my November statement)$/, null, 'an associate’s Supervision and Your hours and pay are Phase 6b and 6c (coach rule 26)', { who: 'associate', quiet: true, say: 'Supervision, and Your hours and pay' }],
   ],
   added: [
@@ -154,6 +155,10 @@ export const EVERYWHERE = {
     [/^name: Edit capacity$/, 'an Edit link says what it edits to a screen reader (5e rule 29am)', null, { quiet: true, say: 'Edit capacity' }],
     [/^name: Remove /, 'the crosshair that removes a row is named for its row (rule 30)', null, { quiet: true, say: 'Remove …' }],
     [/^name: .+, important$/, 'Important is said to a screen reader wherever its box shows (rule 4a)', null, { quiet: true, say: '…, important' }],
+    [/^name: Add a (to-do|session)$/, 'the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov; CLAUDE.md, lasting check add)', null, { quiet: true, say: 'Add a to-do, Add a session' }],
+    [/^name: Search$/, 'Search is a magnifying glass named Search (Stage C walk, 27 Nov; coach-portal.md rule 3’s note)', null, { quiet: true, say: 'Search' }],
+    [/^(YOUR LISTS|\d+ to-dos?|Kestrel renewal|Northfield workshop|The book|Admin|Business|name: Open (Kestrel renewal|Northfield workshop|The book|Admin|Business))$/, 'the coach’s own to-do lists sit inside To-dos as the “Your lists” card, each a row with its count (Stage E, Tim’s answers of 30 Nov); the seed makes Admin and Business lists too', null, { quiet: true, say: 'Your lists in To-dos' }],
+    [/^(Next chance|Not answered yet)$/, 'a peak moment’s review shows its commit answer, “When’s your next chance to use that?” (Stage D, Draft 11; migration 070)', null, { quiet: true, say: 'Next chance' }],
     [/^Sam Okafor (in \d minutes|is starting now)$/, 'the test’s data: the test’s call is Sam’s for both roles, where M11 gives Maya one of her own', null, { who: 'associate', data: true, quiet: true, say: 'Sam’s call on the associate’s bar' }],
     [/^name: Close$/, 'on a phone a menu is the shared panel from the foot, with its own Close (the built design reference)', null, { on: 'p', quiet: true, say: 'Close, on a phone’s menu' }],
   ],
@@ -192,7 +197,7 @@ const TODAY = {
     [/’s recap from .+ hasn’t been sent yet\.$/, NUDGE, null, { say: 'Leo’s recap from Sun 15 Nov hasn’t been sent yet.' }], ['Send the recap', NUDGE],
     [/ has \d sessions? left\.$/, RENEW, null, { say: 'Jordan has 1 session left.' }], ['Offer a renewal', RENEW],
     [/^(Yesterday|Today)’s session is ready to write up\.$/, WRITEUP, null, { say: 'Yesterday’s session is ready to write up.' }], ['Write it up', WRITEUP],
-    ['Open Marcus’s page', 'time credit’s row opens the client’s page: Invoice a top-up is Finances, Phase 6b (coach rule 26)'], TAG_P,
+    ['Open Marcus’ page', 'one possessive helper, an apostrophe alone after a final s (Stage D, src/lib/possessive.js); time credit’s row opens the client’s page: Invoice a top-up is Finances, Phase 6b (coach rule 26)'], TAG_P,
     seeded(/^((Sun|Wed) \d+ Nov’s recap is ready to check\.|Show all \d|Jordan Reyes|Priya Nair|Marcus Bell|Leo Grant|Sam Okafor|Check the recap|2 hours 10 minutes of time credit are left\.)$/, 'the seed’s own rows in Who needs attention', { say: 'the seed’s own rows in Who needs attention' }),
   ],
   moved: [seeded(/^(check the recap|priya nair|leo grant|marcus bell|jordan reyes|sam okafor)$/, 'Who needs attention’s rows are the seed’s, in its own order', { say: 'a row of Who needs attention' })],
@@ -213,7 +218,7 @@ const SESSIONS = {
     [/^name: Select /, null, T_SELECT, { on: 'd', say: 'Select on a client’s to-do' }],
   ],
   added: [
-    ['Add session', ADDSESSION],
+    [/^name: Add a session$/, `${ADDSESSION}; the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)`, null, { say: 'Add a session' }],
     [/^(Sessions held|Take one off|Add one|\d+|\d+ recorded here, counted with the ones from before\.|Each session you write up is counted here\.)$/, HELD, null, { say: 'Sessions held, with Take one off and Add one' }],
     [/^name: One (fewer|more) session held$/, HELD, null, { say: 'One fewer and One more session held' }],
     seeded(/^((Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ Nov|To write up|Recap to send|Recap sent|30 minutes|60 minutes|Coaching session|SESSIONS AND RECAPS|Add an engagement to count sessions against it\.)$/, 'the seed’s own sessions, the ones to come included (every session is listed, newest first: the prompt)', { say: 'the seed’s own sessions' }),
@@ -233,9 +238,10 @@ const clientRow = (name, who, more = {}) => ({ name: `${name}’s sessions and t
 export const ROWS = [
   // ---- the frame
   { name: 'The menu', m11: 'menu', part: 'menu', built: 'm11-menu',
-    changes: [[/^(27|Speaking|Partners|name: Network, 27 due a catch-up)$/, null, 'the test’s data: run 2’s seed holds no Network people and no boards (the menu with them is held with RUN=4)', { who: 'owner', say: 'Network’s count, and the boards' }],
+    changes: [[/^(Kestrel renewal|Northfield workshop|The book)$/, null, 'the coach’s own to-do lists sit inside To-dos (“Your lists”), never the menu (Stage E, Tim’s answers of 30 Nov)', { say: 'the to-do lists' }],
+      [/^(27|Speaking|Partners|name: Network, 27 due a catch-up)$/, null, 'the test’s data: run 2’s seed holds no Network people and no boards (the menu with them is held with RUN=4)', { who: 'owner', say: 'Network’s count, and the boards' }],
       seed(/^(Renewals due|Quiet leads|Phone to-dos)$/, null, 'the favourite views are the seed’s own', { say: 'M11’s favourite views' })],
-    added: [seeded(/^(Admin|Business)$/, 'the seed makes Admin and Business to-do lists, so it has five; M11 has three lists (Kestrel renewal, Northfield workshop, The book), and Admin and Business there are only words on a to-do', { say: 'Admin, Business' })] },
+  },
   { name: 'A name’s note, from Today', m11: 'today:tue', clicks: ['sheet:bday'], part: 'sheet', built: 'm11-today-note', ...OWNER,
     changes: [[/^(How do you want to send it\?|Portal message|Priya sees this in her portal messages, with a notification on her phone\.|Send message)$/, null, 'there are no messages in the portal, so a note has one way to go: the coach’s own email (coach rule 11)', { say: 'Portal message' }],
       ['Call at 17:00', 'It’s their birthday today.', T_NOTE], [/^Happy birthday, Priya! .+ See you at 17:00, unless you’d rather move it\. Tim$/, 'Happy birthday, Priya! I hope you get some proper time off today.', T_NOTE, { say: 'See you at 17:00, unless you’d rather move it.' }]],
@@ -293,8 +299,8 @@ export const ROWS = [
   { name: 'Weekly review, step 5', m11: 'review', clicks: ['energy3:Good', ...steps(4)], part: 'sheet', built: 'today-review-5', shiftDays: -7,
     added: [seeded('Leave Thursday afternoon clear for writing.', 'what the test types in the box')] },
   { name: 'A week over capacity', m11: 'capover', sections: ['Capacity'], builtSections: ['This week'], built: 'today-cap', ...OWNER },
-  { name: 'Capacity’s Edit, in Settings', m11: 'capover', clicks: ['caps'], from: 'Capacity', built: 'settings-hours-capacity',
-    added: [['Each day has its own hours. Today’s over-full line and booking follow them, and they can be dragged on the calendar.', 'the page’s one line of help: the working day decides Today’s over-full line and booking, and is set on the calendar (coach rules 17 and 23; run 3)']] },
+  // Its one line of help ("Each day has its own hours…") is gone from the page (Polish 1: one line under the opening only).
+  { name: 'Capacity’s Edit, in Settings', m11: 'capover', clicks: ['caps'], from: 'Capacity', built: 'settings-hours-capacity' },
   { name: 'Today, the evening', m11: 'today:eve', built: 'today-eve', ...today({
     changes: [seed('Done', null, 'M11’s evening has every call written up, so each reads Done; the seed’s four aren’t yet, so each keeps its length and asks to be written up')],
     added: [seeded(/^(It’s Priya Nair’s birthday today\.|60 minutes|90 minutes)$/, 'the seed’s evening: the calls aren’t written up, and Priya’s birthday is always the pinned day', { say: 'the seed’s own evening' })],
@@ -371,7 +377,7 @@ export const ROWS = [
     added: [[/^name: (Testimonial|Results for case studies): I’ve asked Priya$/, ASKED, null, { say: 'I’ve asked Priya' }], ['What Priya most wanted from coaching, in their own words.', T_GOALS]] },
   { name: 'A group’s sessions', m11: 'group', sections: ['Next group session', 'Sessions and recaps'], built: 'group-sessions',
     changes: [['Open the brief', 'Open', T_GROUP], ['Join on Zoom', null, ZOOM], seed('One recap to all 6', 'One recap to all 3', 'the Kestrel group has 3 members, where M11’s has 6')],
-    added: [[/^name: Open the next group session$/, T_GROUP, null, { say: 'Open the next group session' }], ['Add session', ADDSESSION], ['Recap sent', 'a sent recap says so on its row, as a client’s session does (M11’s client pages)'],
+    added: [[/^name: Open the next group session$/, T_GROUP, null, { say: 'Open the next group session' }], [/^name: Add a session$/, `${ADDSESSION}; the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)`, null, { say: 'Add a session' }], ['Recap sent', 'a sent recap says so on its row, as a client’s session does (M11’s client pages)'],
       seeded('Tue 17 Nov', 'today’s group session is listed with the others (every session, newest first: the prompt)')] },
   clientRow('Sam', 'sam'), clientRow('Mia', 'mia'), clientRow('Leo', 'leo'), clientRow('Marcus', 'marcus'), clientRow('Jordan', 'jordan'),
 ];

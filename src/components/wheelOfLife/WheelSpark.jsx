@@ -1,8 +1,8 @@
 // "Over time" in the Area by area table, ported line for line from the
 // approved mock-up's spark() (wheel-of-life.html): one small bar per
 // check-in in the range on a 0 to 10 scale, the latest in the text colour
-// (coral is never a data colour, Tim 26 Oct), earlier ones in grey, each with its score above it (when the bars are wide
-// enough). A check-in with no score for the area shows a tiny dot.
+// (coral is never a data colour, Tim 26 Oct), earlier ones in grey, each with its score above it at 13px (when the bars are
+// wide enough). A check-in with no score for the area shows a tiny dot.
 
 /**
  * @param {object} props
@@ -11,14 +11,16 @@
  */
 export default function WheelSpark({ vals, w }) {
   const n = vals.length;
-  const top = 14;
+  // Room above the tallest bar for its 13px score (the Stage E UI tester: never under 13px on screen).
+  const top = 18;
   const h = top + 38;
   const gap = 5;
   const bw = Math.max(4, Math.min(16, (w - (n - 1) * gap) / n));
   const tw = n * bw + (n - 1) * gap;
   const base = h - 1;
   const sc = h - top - 2;
-  const lab = bw >= 9;
+  // A score shows only where its bar is wide enough to hold "10" at 13px without touching the next one.
+  const lab = bw >= 12;
   let lastI = -1;
   vals.forEach((v, k) => { if (v != null) lastI = k; });
 
@@ -41,10 +43,9 @@ export default function WheelSpark({ vals, w }) {
                 x={(x + bw / 2).toFixed(1)}
                 y={(base - bh - 3).toFixed(1)}
                 textAnchor="middle"
-                fontSize="12"
                 paintOrder="stroke"
                 strokeWidth="3"
-                style={{ fontFamily: 'var(--font-body)', stroke: 'var(--surface)', fill: colour }}
+                style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--fs-small)', fontVariantNumeric: 'lining-nums tabular-nums', stroke: 'var(--surface)', fill: colour }}
               >
                 {v}
               </text>

@@ -312,8 +312,26 @@ async function sendReview(userId, key, r) {
     if (now.gone) delete reviews[key];
     else reviews[key] = { ...now, sent: true, nextPending: now.nextPending && !nextKnown() };
     write(userId, { ...s, reviews });
+    // A first review has no row to learn 070 from before it is sent: read the one just saved back (select=*, never a
+    // probe of the column), and once it has the column send the next chance that waited with it (the Stage E EV fix).
+    if (!now.gone && !op.values?.next_chance && now.nextPending && now.nextChance?.trim() && !nextKnown()) {
+      const again = (await learnNextFrom(userId, r)) && read(userId).reviews[key];
+      if (again && !again.gone) return sendReview(userId, key, again);
+    }
   }
   return res?.status === 'queued' ? 'queued' : 'saved';
+}
+
+/** Read one saved review back with select=*: true when it shows 070's column is there now. Never throws. */
+async function learnNextFrom(userId, r) {
+  try {
+    const { data, error } = await supabase.from(REVIEWS_TABLE).select('*')
+      .eq('user_id', userId).eq('moment_id', r.momentId).eq('occurs_on', r.occursOn).limit(1);
+    if (error || !data?.length) return false;
+    return noteColumns('070', data[0], 'next_chance');
+  } catch {
+    return false;
+  }
 }
 
 async function quietly(fn) {
@@ -427,6 +445,22 @@ export function leadUpOn(userId, occurrenceKey, day) {
 export function leadUpsOf(userId, occurrenceKey) {
   const forOcc = ownEntry(read(userId).leadUps, occurrenceKey) || {};
   return Object.entries(forOcc).sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, ...v }));
+}
+
+/**
+ * The person's own recent lead-up answers, newest first, each once, leaving out the day given (today's own answer):
+ * the Daily plan's "Use a recent one" (the Stage E UI tester, 19: only their own answers sit there).
+ */
+export function recentLeadUps(userId, notDay, max = 5) {
+  const all = [];
+  for (const days of Object.values(read(userId).leadUps || {})) {
+    for (const [day, v] of Object.entries(days || {})) {
+      const text = typeof v?.text === 'string' ? v.text.trim() : '';
+      if (text && day !== notDay) all.push({ day, text });
+    }
+  }
+  all.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  return [...new Set(all.map((x) => x.text))].slice(0, max);
 }
 
 /** The lead-up (if any) whose to-do is this one, for Daily review's "Did you do it?". */

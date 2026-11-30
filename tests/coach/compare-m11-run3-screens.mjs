@@ -234,6 +234,7 @@ export const ROWS = [
     changes: [
       ['Second time zone', 'Time zones', 'the prompt names this section Time zones, with the editable list (run 1)', { on: 'd' }],
       ['Text messages', null, 'nothing in the portal sends a text message (builder D’s report)'],
+      ['Look', 'Appearance', 'Tim renamed the section Appearance (Stage D, item 12)', { on: 'd' }],
       ['Email 24 hours before', 'Email the day before', 'the switch says when the email goes: the day before (tidy follow-up 3, run 6’s 26)'],
       ['Your call with Tim is tomorrow at 9:00 your time.', 'is tomorrow at 09:00 UK time.', 'an email gives a clock time with its place, never “your time” (time zone rule 4; Emails rule 7); the test’s coaches are called Alex and Maya'],
       [/^(Join on Zoom|Reschedule|Cancel)$/, null, '“What the email says” is the one line; the email’s own buttons are in the email (builder D’s report; the template is in /email-preview)', { say: 'the email’s Join on Zoom, Reschedule and Cancel' }],
@@ -242,7 +243,9 @@ export const ROWS = [
       ['Each person reads the time in their own time zone.', 'the row’s one line of help (time zone rule 7)'],
       ['Copy link', 'each booking page’s own link can be copied from its row (the prompt: each with its own link)'],
       ['Booking pages and single-use links offer only your Open for calls times.', 'the section’s one line of help (builder A’s report)'],
-      [/^name: (Copy the (Chemistry|Connection) Call page’s link|Edit (Chemistry|Connection) Call page|Make a single-use link)$/, 'each Edit and Copy says what it is for to a screen reader (5e rule 29am)', null, { say: 'Edit and Copy, named for a screen reader' }],
+      ['Clients book their coaching sessions inside Clients’ booking hours, in Working hours.', 'the section’s second line of help, where the booking hours are set (bookingNote in src/lib/coach/calendar.js)', null, { on: 'd' }],
+      ['Sign-in security', 'Sign-in security is a coach Settings section after Your details (Stage D, Tim’s decisions of 27 Nov)', null, { on: 'd' }],
+      [/^name: (Copy the (Chemistry|Connection) [Cc]all page’s link|Edit (Chemistry|Connection) [Cc]all page|Make a single-use link)$/, 'each Edit and Copy says what it is for to a screen reader (5e rule 29am); the call type is sentence case, “Connection call” (the capitals rule, 27 Nov)', null, { say: 'Edit and Copy, named for a screen reader' }],
     ] },
   { name: 'Today, 5 minutes before a call: the next-call bar', m11: 'today:5', part: 'bar', built: 'bar-5', added: [BAR_NAME] },
   { name: 'Today, as a call starts: the next-call bar', m11: 'today:now', part: 'bar', built: 'bar-now',

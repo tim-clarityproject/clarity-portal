@@ -679,7 +679,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await settle(page, 900);
     pass('coaches: the owner approves a profile', Boolean(db.rows.coach_profiles[0].approved_at));
     await closePanel(page);
-    await button(page, 'Add coach').click();
+    await button(page, 'Add a coach').click(); // the 32px square in the card's head (Stage E UI tester, item 17)
     await settle(page, 500);
     await panel(page).getByRole('button', { name: 'Send the invite' }).click();
     pass('coaches: Add coach asks for a first name', /Type their first name to carry on\./.test(await panel(page).innerText()));

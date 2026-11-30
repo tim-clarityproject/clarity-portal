@@ -109,13 +109,14 @@ const ORGPAGE = {
     seeded(r(`^(Renews |Ends |Expires on )?${DAY}\\.?$|^(Spoke|Emailed) ${DAY}$`), `the seed’s days; ${YEAR}`, { say: 'Sat 6 Mar 2027' }),
     [/^(HR|Invoices)$/, 'a contact’s role is one of the account map’s roles (crm-additions 9; builder A)', null, { say: 'HR, Invoices' }], seeded(/^(Chief executive|Group of 3|Seats|20|City|London|Edit)$/, 'the seed’s Sam, group and the organisation’s own details (run 1)', { say: 'Chief executive, Group of 3' }),
     [/^(Active|6-month coaching for Sam|7 of 12 sessions to go)$/, TIM('Agreements and proposals lists the engagements as well as the deals (run 1 listed the engagements there; builder D added the deals)'), null, { say: '6-month coaching for Sam, under Agreements and proposals' }],
-    ['Add agreement or proposal', 'the add row at the end of the list (rule 29)'], ['Asked about team workshops', TIM('on a phone Who’s who keeps each contact’s note; M11’s phone leaves it out'), null, { on: 'p', maybe: true }], ['Owen’s coaching ends soon.', 'the seed holds no end day for Owen’s coaching on the device, so the line says “soon”'],
+    [/^name: Add an agreement or proposal$/, 'the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)', null, { say: 'Add an agreement or proposal' }], ['Asked about team workshops', TIM('on a phone Who’s who keeps each contact’s note; M11’s phone leaves it out'), null, { on: 'p', maybe: true }], ['Owen’s coaching ends soon.', 'the seed holds no end day for Owen’s coaching on the device, so the line says “soon”'],
     [/^(No access code is set\.|Make an access code)$/, HASHED], ['Prices and invoices arrive with Finances.', FINANCES], ['Delete', 'a document can be deleted, with Undo (run 1)'],
     [/^name: (Edit .+|Delete .+|Offer the seats: .+|Plan a renewal: .+|Add to the pipeline: .+)$/, 'each Edit, Delete and Room to grow action is named for what it is about (5e rule 29am)', null, { say: 'Edit Dana Whitfield, Offer the seeds: …' }]],
   moved: [seeded(/./, 'the seed’s organisation has its rows in another order where M11’s next sessions and Owen aren’t there', { say: 'the order of the rows' })],
 };
 
 import { THEY, THEY_NAMES } from './compare-m11-they.mjs';
+import { BOARDS_ON } from '../../src/lib/coach/navigation.js';
 
 export const EXTRA_GROUPS = [];
 
@@ -133,6 +134,8 @@ export const EVERYWHERE = {
   changes: [...THEY,
     [/^(name: )?Add (someone|lead|field|document|automation|client)$/, null, P1_ADD, { quiet: true, say: 'Add someone, Add lead and the like' }],
     [/(Chemistry Call|CHEMISTRY CALL)/, null, P1_DISCOVERY, { quiet: true, say: 'Chemistry Call' }],
+    [/Connection Call/, null, 'the call type is sentence case, “Connection call” (the capitals rule, Tim’s answers of 27 Nov)', { quiet: true, say: 'Connection Call' }],
+    ['Look', 'Appearance', 'Tim renamed the section Appearance (Stage D, item 12)', { quiet: true }],
     ['2 h 10 min credit', '2 hours 10 minutes credit', 'units are full words (26 Oct design rule 8)', { quiet: true }],
     [/^(All leads|Connection call|Brightwater Capital|Leadership Accelerator\. Opened 3 times\.|Leadership Accelerator, £13,500 \+ VAT\.|20 seats)$/, null, P1_ROWS, { quiet: true, say: 'a row’s third fact on a phone' }],
     [/^(Today|Finances|To-dos|Clients|Leads|Network|Boards|Calendar|Leading Ideas|Library|Settings|Sign out|FAVOURITE VIEWS|Executives|Speaking|Partners|Kestrel renewal|Northfield workshop|The book|\d+|name: Close the menu|name: To-dos, \d+ for today)$/, null, P1_MENU, { quiet: true, say: 'the old menu’s lines' }],
@@ -146,6 +149,8 @@ export const EVERYWHERE = {
     [/^(Agreements|Business)$/, 'Settings’ sections gained Agreements (Phase 6b run 3) and Business (Polish 1, Stage C, migration 068)', null, { quiet: true, say: 'Agreements and Business in Settings' }],
     [/^(\d+ days ago|2 hours 10 minutes credit)$/, 'a table’s cells are read one by one; units are full words (26 Oct design rule 8)', null, { quiet: true, say: '12 days ago, in its own cell' }],
     [/^(Needs you|Leading Ideas|Library|Admin|Business|Privacy|Search or do anything|name: Close the menu|name: Search, or do anything|name: Notifications, \d+ new)$/, `${P1_MENU}; on a phone the menu holds Search and Notifications at its top (Tim’s walk, item 21)`, null, { quiet: true, say: 'the frame menu’s lines' }],
+    [/^name: Add (a|an) (field|lead|client|automation|document|agreement or proposal)$/, 'the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov; lasting check add)', null, { quiet: true, say: 'Add a lead, Add a field and the like' }],
+    [/^(name: Search|Sign-in security)$/, 'Search is a magnifying glass named Search (Stage C walk, 27 Nov); Sign-in security is a coach Settings section after Your details (Stage D)', null, { quiet: true, say: 'Search, Sign-in security' }],
     [/^name: Who can see this: /, 'the eye says “Who can see this:” before its words to a screen reader (rule 24)', null, { quiet: true, say: 'Who can see this:' }],
     [/^name: Close$/, 'a panel and, on a phone, a menu has the shared Close (the built design reference)', null, { quiet: true, say: 'Close' }],
   ],
@@ -156,7 +161,10 @@ export const EVERYWHERE = {
   ],
 };
 
-export const ROWS = [
+// Boards is switched off until after go-live (walk of Stage C, item 1; BOARDS_ON): its screens are left out, as
+// screens.mjs leaves them out, until it comes back.
+const boardRow = (row) => /^boards?(-|$)/.test(row.built || '');
+const ALL_ROWS = [
   // ---- Leads
   { name: 'Leads, the board', m11: 'leads', built: 'leads-board', ...OWNER, ...LEADS_PAGE,
     added: [...LEADS_PAGE.added, seeded('4', 'New holds the seed’s two Chris Doyles as well as Elena and Jack, so its count is 4 where M11’s is 2')],
@@ -167,7 +175,7 @@ export const ROWS = [
     changes: [...LEADS_PAGE.changes, ['name: More for Leo Grant', null, 'a won lead has become a client: its row opens the client and has no More (builder C’s report: More is Edit details, Edit stage, Log a call, Select, Mark as cold, none of which apply)', { on: 'd', say: 'More for Leo Grant, on a laptop (a phone’s list shows no More on its rows)' }]] },
   { name: 'Leads as a table', m11: 'leadst', built: 'leads-table', ...OWNER, on: 'd', ...LEADS_PAGE,
     changes: [...LEADS_PAGE.changes, [/^name: Stage, .+\. Change$/, null, EDIT, { say: 'Stage, Proposal sent. Change' }], ['name: Next step, none. Edit', 'Next step, empty. Edit', 'an empty cell is read out as “empty”, as in every built table']],
-    added: [...LEADS_PAGE.added, [/^(.* Add( Add)*|New Add \d+ days ago Add Add Add|Won Fri 13 Nov Logistics £13,500 Add)$/, 'a row’s empty cells read “Add” on the row’s own line', null, { maybe: true, say: 'a row with its empty cells' }], ['Add lead', 'the add row under the table, as under the board and the list (rule 29)'],
+    added: [...LEADS_PAGE.added, [/^(.* Add( Add)*|New Add \d+ days ago Add Add Add|Won Fri 13 Nov Logistics £13,500 Add)$/, 'a row’s empty cells read “Add” on the row’s own line', null, { maybe: true, say: 'a row with its empty cells' }],
       [/^name: Stage, .+\. Edit$/, EDIT, null, { say: 'Stage, Proposal sent. Edit' }], [/^name: (Next step|Sector|Value|Renewal date), .+\. Edit$/, 'each cell is named with its value', null, { say: 'a cell’s spoken name' }]],
     moved: [...LEADS_PAGE.moved, [/./, TIM('the table opens soonest next step first (Tom’s overdue one at the top); M11 lists them in the order they were added'), null, { say: 'the table’s order' }]] },
   { name: 'A lead', m11: 'lead', built: 'lead-amy', ...OWNER,
@@ -272,3 +280,4 @@ export const ROWS = [
     changes: [[/^(Edit this board|Add card)$/, null, 'a shared board is read only for an associate (builder A’s decision 4)', { say: 'Edit this board, Add card' }], seed(r(`^${D} \\d+ ${M}, (£[\\d,]+|Sport leaders)$`), null, 'the seed’s dates are two days before M11’s', { say: 'Wed 10 Jun, £4,500' })],
     added: [['The owner’s board. You can see it and can’t edit it.', 'a shared board says whose it is and that it can’t be edited (builder D’s report); the test’s associate doesn’t hold the owner’s name'], seeded(r(`^${DAY}, (£[\\d,]+|Sport leaders)$`), `the seed’s dates; ${YEAR}`)] },
 ];
+export const ROWS = BOARDS_ON ? ALL_ROWS : ALL_ROWS.filter((row) => !boardRow(row));

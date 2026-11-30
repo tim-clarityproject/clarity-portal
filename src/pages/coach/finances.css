@@ -261,6 +261,9 @@
 .ui-root .fin-row-facts > span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) {
   .ui-root .fin-fig-stack { align-items: flex-start; }
+  /* On a phone the value is under the name, so the grey line has the column's whole width: a long fact wraps onto a
+     second line rather than ending in "…" (Stage E UI tester, item 14: By client's "instalment 5 …"). */
+  .ui-root .fin-row-facts > span { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
 /* A row that opens something (Your targets' value rows, M11's vr, opening the targets sheet; Coming in) is a plain list

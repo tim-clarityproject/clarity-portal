@@ -182,7 +182,7 @@ export function SummaryDemo() {
         onFormChange={setForm}
         strategies={STRATEGIES}
         todayNote="It’s added to today and to this week’s sprint."
-        onAdd={() => { setPanel(false); setForm((f) => ({ ...f, text: '' })); toast.show('Added to today and this week’s sprint.'); }}
+        onAdd={() => { setPanel(false); setForm((f) => ({ ...f, text: '' })); toast.show('Added to today and this week.'); }}
       />
     </div>
   );

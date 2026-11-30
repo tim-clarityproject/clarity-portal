@@ -1,7 +1,5 @@
 import { wrapLabel } from '../../lib/wheelOfLife';
-
-// The labels around the wheel, shared by WheelSectional and WheelRadar
-// (the mock-up's svgLab and its label loop, line for line).
+import { labelSize } from './wheelGeometry';
 
 /**
  * One area name around the wheel, on one to three lines, with the latest
@@ -22,7 +20,7 @@ export function WheelLabel({ x, y, anchor, pos, lines, fs, fill, val, rose = fal
           {k === n - 1 && val != null ? (
             <>
               {' '}
-              <tspan style={{ fill: rose ? 'var(--good)' : 'var(--text)', fontFamily: 'var(--font-display)' }} fontSize={Math.max(12, fs - 1)}>{val}</tspan>
+              <tspan style={{ fill: rose ? 'var(--good)' : 'var(--text)', fontFamily: 'var(--font-display)' }} fontSize={fs}>{val}</tspan>
             </>
           ) : null}
         </tspan>
@@ -35,7 +33,7 @@ export function WheelLabel({ x, y, anchor, pos, lines, fs, fill, val, rose = fal
  * The labels around a wheel, one per area. `extra` is added to the label
  * radius (the sectional adds 8, beyond its rim).
  */
-export function WheelLabels({ o, M, hlIndex, extra = 0 }) {
+export function WheelLabels({ o, M, hlIndex, extra = 0, k = 1 }) {
   const STP = 360 / M.N;
   const out = [];
   for (let i = 0; i < M.N; i += 1) {
@@ -55,7 +53,7 @@ export function WheelLabels({ o, M, hlIndex, extra = 0 }) {
         anchor={anchor}
         pos={pos}
         lines={wrapLabel(M.names[i], o.wrap || 40)}
-        fs={o.fs}
+        fs={labelSize(o.fs, k)}
         fill={hlIndex === i ? 'var(--coral)' : 'var(--wol-label)'}
         val={M.labVals ? M.labVals[i] : null}
         rose={M.rose ? M.rose[i] : false}

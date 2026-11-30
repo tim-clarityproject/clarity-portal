@@ -10,8 +10,9 @@ import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
 import { selfFunded } from '../../lib/agreements/terms';
 import { agreementNow } from '../../lib/agreements/duringAgreement';
+import { earlyEndLine } from '../../lib/coaching/coachingCard';
 import {
-  ALREADY_SIGNED, agreementSections, askForChange, glanceRows, loadSigning, markOpened, canSignVersion, signAgreementV2, signedLabel, tidyAgreements,
+  ALREADY_SIGNED, agreementSections, askForChange, glanceRows, loadSigning, markOpened, canSignVersion, signAgreementV2, signedCopyLine, tidyAgreements,
 } from '../../lib/coaching/agreements';
 import {
   AGREEMENT_TITLE, AGREE_TICK, FLOW, FULL_NAME, SIGN_NEEDS,
@@ -173,12 +174,16 @@ export default function SignAgreement() {
 
   // ---- A signed version: to read, with its PDF (from My Account, Coaching).
   if (version.signedAt) {
+    // An early end says who chose it (072's ending_by; before 072 there's none, and nothing is said).
+    const nowEnd = agreementNow(version.now || {}, terms);
+    const early = nowEnd.endingOn ? earlyEndLine({ endingOn: nowEnd.endingOn, endingBy: version.now?.ending_by, coachFirst, today, thisYear: Number(today.slice(0, 4)) }) : null;
     return (
       <div className="cl-flow">
         <ToolFrame step={steps} steps={steps} last stepWords={FLOW.signedSteps} name={eyebrow} question={AGREEMENT_TITLE} onClose={close}>
           <div className="cl-stack" role="status">
-            <p className="cl-say">{signedLabel(version.signedAt, today)}</p>
-            <p className="cl-hint">{words.signed}</p>
+            {/* "Signed" once, as the status at the top (Stage E UI tester, item 16): when, and who has a copy, in one line. */}
+            <p className="cl-say">{signedCopyLine(version.signedAt, coachFirst, today)}</p>
+            {early && <p className="cl-hint">{early}</p>}
             <PdfDownload lightOnly variant="text" getDocument={() => agreementDocument({ userId, version })} />
           </div>
           <PointsCard points={points} />

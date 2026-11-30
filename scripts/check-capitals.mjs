@@ -80,6 +80,13 @@ export const LIST_NAMES = [
 export const KEEPS_CAPITAL_MID_SENTENCE = new Set(['Breathe', 'Connection call', 'Discovery call']);
 
 /**
+ * Allowed terms whose first capital is never dropped, inside a sentence too
+ * (CLAUDE.md: "Performance score (a capital P only)"; Stage E): "Average
+ * performance score since …" fails, "Average Performance score since …" passes.
+ */
+export const ALWAYS_CAPITAL = ['Performance score'];
+
+/**
  * Old forms that fail wherever they are, as written (Tim's answers, 27 Nov):
  * the lists' old capitals, the old call type's, the life balance areas' old
  * names (sentence case with "and" for the slash), and the old plan's name,
@@ -236,6 +243,11 @@ export function problemsIn(text, { names, pageLine = false }) {
       const before = flat.slice(0, m.index + m[1].length);
       if (midSentence(before)) out.push({ rule: 'mid-sentence', found: got });
     }
+  }
+  for (const term of ALWAYS_CAPITAL) {
+    const lower = term[0].toLowerCase() + term.slice(1);
+    const m = flat.match(new RegExp(`(^|[^\\p{L}\\p{N}-])(${escape(lower)})(?![\\p{L}\\p{N}-])`, 'u'));
+    if (m) out.push({ rule: 'lower-case', found: m[2] });
   }
   for (const form of OLD_FORMS) {
     if (new RegExp(`(^|[^\\p{L}])${escape(form)}(?![\\p{L}])`, 'u').test(flat)) out.push({ rule: 'old-name', found: form });

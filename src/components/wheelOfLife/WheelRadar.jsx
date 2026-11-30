@@ -1,4 +1,4 @@
-import { areaTip, remap, sizeFor } from './wheelGeometry';
+import { areaTip, labelSize, remap, sizeFor, useLabelScale } from './wheelGeometry';
 import { WheelLabels } from './WheelLabels';
 import { tipProps } from '../design/ChartTips';
 
@@ -37,6 +37,7 @@ export default function WheelRadar({
   size = 'mini', labels = false, ticks = false, aria = 'Life balance wheel', when, startWhen,
 }) {
   const o = sizeFor(size, true);
+  const [svgRef, unitsPerPx] = useLabelScale(o.w);
   const M = remap(areas, series, targets, labels ? labelValues : null);
   const N = M.N;
   const STP = 360 / N;
@@ -87,7 +88,7 @@ export default function WheelRadar({
   // ring values: DM Sans at 10px (the mock-up's Nekst at fs-2 went below
   // Nekst's 10px minimum on phone)
   const tickLabels = ticks ? [2, 4, 6, 8].map((k) => (
-    <text key={k} x={o.cx + 4} y={(o.cy - (k / 10) * o.R - 3).toFixed(1)} fontSize="12" style={{ fill: 'var(--placeholder)', fontFamily: 'var(--font-body)' }}>{k}</text>
+    <text key={k} x={o.cx + 4} y={(o.cy - (k / 10) * o.R - 3).toFixed(1)} fontSize={labelSize(12, unitsPerPx)} style={{ fill: 'var(--text-2)', fontFamily: 'var(--font-body)' }}>{k}</text>
   )) : null;
 
   // series
@@ -155,13 +156,13 @@ export default function WheelRadar({
   }
 
   return (
-    <svg className="wol-rw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
+    <svg ref={svgRef} className="wol-rw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
       {rings}
       {spokes}
       {tickLabels}
       {groups}
       {targetMarks}
-      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} /> : null}
+      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} k={unitsPerPx} /> : null}
     </svg>
   );
 }

@@ -364,9 +364,14 @@ const TARGETS_NONE = 'Nothing settled yet, and no target set.';
 
 
 const PERIODS = [{ value: 'month', label: 'This month' }, { value: 'quarter', label: 'This quarter' }, { value: 'year', label: 'This year' }];
+// On a phone the three are a joined switch of equal parts (Stage E UI tester, item 14): "This month", "This quarter" and
+// "This year" can't sit side by side in 350px, so the switch reads Month, Quarter, Year under its name, Period.
+const PERIODS_SHORT = [{ value: 'month', label: 'Month' }, { value: 'quarter', label: 'Quarter' }, { value: 'year', label: 'Year' }];
+const PERIOD_WORDS = { month: 'this month', quarter: 'this quarter', year: 'this year' };
 
 function Money() {
   const fin = useFinance();
+  const isPhone = useIsPhone();
   const { model, todayKey, names, sectors, packages } = fin;
   const [period, setPeriod] = useState('month');
   // ?add=payment (Overview's empty chart, "Add a payment") opens Add bank payment straight away, once.
@@ -376,6 +381,7 @@ function Money() {
   const figures = useMemo(() => moneyFigures({ period, today: todayKey, lines: model.lines, invoices: fin.invoices || [], versions: model.versions, agreements: model.agreements, startMonth: model.startMonth }), [period, todayKey, model, fin.invoices]);
   const bySector = sectorsFor({ figures, lines: model.lines, sectors });
   const sectorMax = Math.max(1, ...bySector.map((s) => s.paid + s.toCome));
+  const sectorsShown = bySector.filter((s) => s.paid || s.toCome);
   const clients = clientRows(model.lines, figures.months);
   // A client's line: what the newest payment in the period was for, or what it was for as typed (else Paid to your
   // bank) and Added by you.
@@ -401,7 +407,7 @@ function Money() {
   const partial = Boolean(fin.partial);
   return (
     <>
-      <div className="fin-ctl fin-ctl--top"><SegmentedControl label="Period" options={PERIODS} value={period} onChange={setPeriod} /></div>
+      <div className="fin-ctl fin-ctl--top"><SegmentedControl label="Period" options={isPhone ? PERIODS_SHORT : PERIODS} value={period} onChange={setPeriod} /></div>
       <FinFigures items={[
         { label: 'Settled', value: poundsWords(figures.paid), empty: 'Nothing settled yet.' },
         { label: 'Due', value: poundsWords(figures.due), empty: 'Nothing due.' },
@@ -410,8 +416,12 @@ function Money() {
       ]} />
 
       <FinPart title="By sector" aside={shareWords(period, todayKey, model.startMonth)}>
-        <div className="fin-sector-head fin-hide-phone" aria-hidden="true"><span /><span /><span>Settled</span><span>To come</span></div>
-        {bySector.map((s) => (
+        {/* Nothing settled and nothing to come: the sentence, never a column of £0 (Stage E UI tester, item 14); a sector
+            with nothing in either column is left out. */}
+        {!sectorsShown.length ? <p className="cc-quiet">{`Nothing settled yet ${PERIOD_WORDS[period]}.`}</p> : (
+          <div className="fin-sector-head fin-hide-phone" aria-hidden="true"><span /><span /><span>Settled</span><span>To come</span></div>
+        )}
+        {sectorsShown.map((s) => (
           <div key={s.sector ?? 'none'} className="fin-sector">
             <span className="fin-sector-name">{s.sector ?? 'No sector'}</span>
             <span className="fin-track" aria-hidden="true">
@@ -435,7 +445,9 @@ function Money() {
 
       <FinPart title="Pro bono">
         {partial ? <Loading label="Loading your pro bono hours" />
-          : <FigRow title="Pro bono this year" facts={[`${hoursWords(pro.minutes)}, never counted towards targets`]} value={`Worth ${poundsWords(pro.worth)}`} />}
+          // No hours yet: a sentence, never "0 hours" and "Worth £0" (no bare zeros, Stage E).
+          : !pro.minutes ? <p className="cc-quiet">No pro bono hours yet this year.</p>
+            : <FigRow title="Pro bono this year" facts={[`${hoursWords(pro.minutes)}, never counted towards targets`]} value={`Worth ${poundsWords(pro.worth)}`} />}
       </FinPart>
       {fees > 0 && <p className="cc-note">{`Stripe took ${moneyWords(fees)} in fees this month.`}</p>}
       <p className="cc-note fin-footnote">Payments in other currencies show in pounds at the rate they landed, with the amount settled underneath.</p>

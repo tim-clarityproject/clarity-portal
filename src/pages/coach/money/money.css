@@ -17,6 +17,20 @@
    .card .li:first-of-type); the chosen item's name is the row name's 500. */
 .ui-root .cc-money-needs-list > .ds-rows-list > .ds-li:first-child { border-top: 0; }
 .ui-root .cc-money-chosen .ds-li-name { font-weight: var(--fw-medium); }
+/* Where the chosen item's detail sits above the list (the columns stacked: under 924px of room, and on a phone), its row
+   isn't listed a second time under it (Stage E UI tester, item 13: Rhys' hours twice); the next row takes the first
+   row's place, with no line above it, and a list holding only the chosen item steps aside. Side by side, the chosen
+   row stays in the list, marked by its 500 name, beside its detail (M28 v6 "needs"). */
+@container (max-width: 923.98px) {
+  .ui-root .cc-money-needs .cc-money-chosen { display: none; }
+  .ui-root .cc-money-needs-list > .ds-rows-list > .cc-money-chosen:first-child + .ds-li { border-top: 0; padding-top: 0; }
+  .ui-root .cc-money-needs > div:has(> .cc-money-needs-list > .ds-rows-list > .ds-li:only-child.cc-money-chosen) { display: none; }
+}
+@media (max-width: 1023px) {
+  .ui-root .cc-money-needs .cc-money-chosen { display: none; }
+  .ui-root .cc-money-needs-list > .ds-rows-list > .cc-money-chosen:first-child + .ds-li { border-top: 0; padding-top: 0; }
+  .ui-root .cc-money-needs > div:has(> .cc-money-needs-list > .ds-rows-list > .ds-li:only-child.cc-money-chosen) { display: none; }
+}
 
 /* New invoice (M28 "invoice"): each coaching session a tick row 56px high with no line between (M28 .tick), the tick
    box's square on the card's left edge (its 44px tap area reaching out to the left), its hours at the right; then the

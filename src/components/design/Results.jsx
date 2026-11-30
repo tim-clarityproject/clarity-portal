@@ -1,4 +1,5 @@
 import './design.css';
+import keepWords from './keepWords';
 
 // A results or summary page's parts (M10 "Your team"; rule 29ar): it opens
 // with one headline sentence, never a big figure, then the overview
@@ -7,7 +8,8 @@ import './design.css';
 
 /** The opening sentence. */
 export function ResultsHeadline({ children }) {
-  return <p className="ds-headline">{children}</p>;
+  // "high-performance" and its kind never break at the hyphen (rule 29x; the Stage E UI tester, 4).
+  return <p className="ds-headline">{keepWords(children)}</p>;
 }
 
 /**

@@ -11,6 +11,16 @@ import { possessive } from '../possessive.js';
 export const EMPTY_LINE = 'Nothing needs you right now.';
 export const ORDER = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'po', 'portal', 'price', 'renew', 'change', 'fx']);
 
+/**
+ * The kinds whose next step is already drafted and waiting to send (Stage E, item 13): an invoice, a reminder, a
+ * top-up invoice, an associate's agreement to approve and send, a price review's updated agreement (its new price
+ * filled in). The rest need the coach first: an upload to a supplier portal, a purchase order to ask for, a renewal
+ * still to draft, a change asked for, the pound moving. Needs you's line counts only these as drafted.
+ */
+export const DRAFTED = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'price']);
+/** How many of the items are drafted and waiting to send. */
+export const draftedCount = (items) => (items || []).filter((i) => DRAFTED.includes(i?.kind)).length;
+
 /** "Today", "Yesterday", a weekday within the week ("Mon"), else "Tue 17 Nov". */
 export function whenWords(day, today) {
   if (!day || !today) return '';

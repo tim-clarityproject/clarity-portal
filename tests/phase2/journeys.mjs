@@ -356,6 +356,11 @@ try {
   pass('journey 0 ran to the end', false, e.message.split('\n')[0]);
 }
 
+// Build your plan's commit (Stage D, Draft 11): a to-do in Sprint 1's week 1, ticked in journey 2 so week 1's score
+// so far and its finished score agree (open to-dos count only once the week finishes: scoring methods, M5).
+const FIRST_STEP = 'Plan the referral list on Monday';
+// Start a sprint's commit (Stage D, Draft 11): a to-do in Sprint 2's week 1, checked on its own in journey 6.
+const DAY_ONE = 'Send the workshop invitations on Monday';
 // ------------------------------------------------------------------ 1. build
 let at = 'build mission';
 try {
@@ -457,6 +462,10 @@ try {
   await next(page);
   await page.getByRole('radio', { name: '85%', exact: true }).click().catch(() => null);
   await next(page);
+  // The commit question (Stage D, Draft 11) comes before Ready and can't be skipped (as tests/phase2/build-plan.mjs).
+  pass('build: the commit question', (await heading(page)) === 'What will you do first, and when?', await heading(page));
+  await page.locator('.ds-guide-body textarea').first().fill(FIRST_STEP);
+  await next(page);
   const ready = await bodyText(page);
   pass('build: Ready lists both objectives with their figures', ready.includes('12 now, target 20, by 15 Jun 2027') && ready.includes('Good now, target Very good, by 30 Apr 2027'), ready.slice(0, 300));
   pass('build: Ready says 3 weeks from today', ready.includes('3 weeks') && /Today/.test(ready));
@@ -551,6 +560,10 @@ try {
   await page.waitForFunction(() => !/Saving|Will sync/.test(document.querySelector('.sprint-page')?.innerText || ''), null, { timeout: 30000 }).catch(() => null);
   const logs = (await sprintRows()).logs;
   pass('log a week: every entry saved once (4 notes, 2 runs, 5 energy, 1 weekly)', logs.length === 12, `${logs.length} logs`);
+  // The commit to-do from Build your plan, done in week 1.
+  await page.locator('.ds-todo').filter({ hasText: FIRST_STEP }).getByRole('checkbox').click();
+  await until(async () => (await q(db.from('todos').select('done_on').eq('user_id', me).eq('text', FIRST_STEP)))[0]?.done_on);
+  await page.waitForFunction(() => !/Saving|Will sync/.test(document.querySelector('.sprint-page')?.innerText || ''), null, { timeout: 30000 }).catch(() => null);
   const dupes = logs.length - new Set(logs.map((l) => `${l.sprint_habit_id}|${l.local_date}`)).size;
   pass('log a week: no day logged twice', dupes === 0, `${dupes}`);
   await shot(page, '2-week-logged');
@@ -582,10 +595,10 @@ try {
   const tips = await page.locator('.ds-sdial [data-tip]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || ''));
   pass('the dial: week 1’s pop-up matches', tips.some((t) => t.startsWith(`Performance score ${w1?.score}%, Week 1,`)), tips[0]);
   await page.getByText('Sprint details').click();
-  await page.waitForFunction(() => document.body.innerText.includes('Average performance score'), null, { timeout: 10000 }).catch(() => null);
+  await page.waitForFunction(() => document.body.innerText.includes('Average Performance score'), null, { timeout: 10000 }).catch(() => null);
   await calm(page);
   const details = await bodyText(page);
-  pass('Sprint details: the average is week 1’s score', details.includes(`Average performance score ${v2.average.value}`) && v2.average.value === `${w1?.score}%`, `${v2.average.value}`);
+  pass('Sprint details: the average is week 1’s score', details.includes(`Average Performance score ${v2.average.value}`) && v2.average.value === `${w1?.score}%`, `${v2.average.value}`);
   const frozen = await until(async () => (await q(db.from('week_scores').select('sprint_week, score').eq('sprint_id', firstSprint.id).eq('sprint_week', 1)))[0]);
   pass('the coach’s frozen week 1 matches', frozen && Math.round(Number(frozen.score)) === w1?.score, `${frozen?.score} vs ${w1?.score}`);
   await visit(page, '/performance-sprint/year', 'performance-year');
@@ -601,7 +614,8 @@ try {
 // Today is the last day of week 2.
 at = '';
 const todoRow = (text) => page.locator('.ds-todo').filter({ hasText: text });
-const todosOf = async () => q(db.from('todos').select('id, text, planned_week, done_on, sprint_id, deleted_at').eq('user_id', me));
+// The two commit to-dos (Sprint 1's week 1, done there, and Sprint 2's day one) are left out of the counts.
+const todosOf = async () => (await q(db.from('todos').select('id, text, planned_week, done_on, sprint_id, deleted_at').eq('user_id', me))).filter((t) => t.text !== FIRST_STEP && t.text !== DAY_ONE);
 const TA = 'Ask two clients for a referral';
 const TB = 'Book the workshop room';
 const TC = 'Draft the workshop outline';
@@ -844,6 +858,11 @@ try {
   // The sprint's peak moments (M18) come before Ready: none added here.
   at = 'start peak moments';
   if (await until(async () => /When do you need to be at your best/.test(await heading(page)), 4000)) await next(page);
+  // Stage D, Draft 11: the commit question ends the steps and can't be skipped (as tests/phase2/start-sprint.mjs).
+  at = 'start day one';
+  pass('start: the commit question', Boolean(await until(async () => /What will you do on day one\?/.test(await heading(page)), 4000)), await heading(page));
+  await page.locator('.ds-guide-body textarea').first().fill(DAY_ONE);
+  await next(page);
   const ready = await bodyText(page);
   pass('start: Ready sums it up', ready.includes('4 weeks') && ready.includes('Workshop month') && ready.includes('80%'), ready.slice(0, 300));
   await shot(page, '6-start-ready');
@@ -861,6 +880,8 @@ try {
   const st = await q(db.from('sprint_habit_settings').select('sprint_habit_id, target').in('sprint_habit_id', sh.map((h) => h.id)));
   pass('start: the changed target is this sprint’s', Number(st.find((x) => x.sprint_habit_id === sh.find((h) => h.name === 'Practice runs')?.id)?.target) === 2, JSON.stringify(st));
   // Sprint 1's open to-dos: still saved on Sprint 1 (none deleted).
+  const dayOne = await until(async () => (await q(db.from('todos').select('sprint_id, planned_week').eq('user_id', me).eq('text', DAY_ONE)))[0]);
+  pass('start: day one is a to-do in Sprint 2’s week 1', dayOne?.sprint_id === s2.id && dayOne?.planned_week === 1, JSON.stringify(dayOne));
   const todos = await todosOf();
   pass('end: no to-do lost (all four still saved)', todos.length === 4 && todos.every((t) => !t.deleted_at), JSON.stringify(todos.map((t) => [t.text, t.sprint_id === firstSprint.id, t.planned_week])));
   await page.goto(`${APP}/performance-plan`);

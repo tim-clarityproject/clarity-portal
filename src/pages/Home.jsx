@@ -518,8 +518,11 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           {quickNeeds && !todoForm.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
           {(todoForm.text.trim() || quickNeeds) && (
             <div className="home-qa-more">
-              <Dropdown label="Which Strategy does it serve?" options={strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
-              {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+              {/* The box and its mistake line are one item, so the line sits straight under the box (Stage E UI tester, 6). */}
+              <div>
+                <Dropdown label="Which Strategy does it serve?" options={strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
+                {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+              </div>
               <Dropdown label="Which week?" options={view.weekOptions} value={todoForm.week ?? view.current} onChange={(week) => setTodoForm((f) => ({ ...f, week }))} />
             </div>
           )}

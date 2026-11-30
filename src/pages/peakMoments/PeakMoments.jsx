@@ -4,8 +4,8 @@ import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { PageOpening,
-  AddButton,
   Button,
+  Card,
   ButtonNote,
   Choice,
   DatePicker,
@@ -16,7 +16,6 @@ import { PageOpening,
   PeakMomentList,
   PeakMomentRow,
   SearchField,
-  Section,
   TextBox,
   WhoSees,
   clearGuideDraft,
@@ -28,6 +27,7 @@ import { newId } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
 import { localToday } from '../../lib/performance';
 import {
+  ADD_LABEL,
   ADD_NAME,
   ADD_TIME,
   AREAS,
@@ -155,10 +155,9 @@ function PeakList() {
           </div>
         ) : (
           <>
-            <div className="peak-add">
-              <AddButton onClick={add}>{ADD_NAME}</AddButton>
-            </div>
-            <Section title="Coming up" className="ipp-section peak-section">
+            {/* The add is the card head's 32px square (AddLink), and each list is a card of shared list rows
+                (list-rows.md; the Stage E UI tester, 7). */}
+            <Card label="Coming up" className="peak-section" add={{ label: ADD_LABEL, onClick: add }}>
               {view.comingUp.length ? (
                 <PeakMomentList label="Coming up">
                   {view.comingUp.map((o) => (
@@ -172,9 +171,9 @@ function PeakList() {
                   ))}
                 </PeakMomentList>
               ) : <p className="ipp-muted">Nothing is coming up yet.</p>}
-            </Section>
+            </Card>
             {view.past.length > 0 && (
-              <Section title="Past" className="ipp-section peak-section">
+              <Card label="Past" className="peak-section">
                 <PeakMomentList label="Past">
                   {view.past.map((o) => (
                     <PeakMomentRow
@@ -188,7 +187,7 @@ function PeakList() {
                     />
                   ))}
                 </PeakMomentList>
-              </Section>
+              </Card>
             )}
           </>
         )}

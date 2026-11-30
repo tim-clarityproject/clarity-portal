@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { areaName } from '../../lib/wheelOfLife';
 
 // Shared by WheelSectional and WheelRadar: the size presets and the data
@@ -77,3 +78,41 @@ export function areaTip(M, i, { when, startWhen } = {}) {
   if (M.tgt && M.tgt[i] != null) rows.push(['Target', v != null && v >= M.tgt[i] ? `${M.tgt[i]} (reached)` : `${M.tgt[i]}`]);
   return { title: M.names[i], rows };
 }
+
+// The smallest a label is drawn on screen, in CSS pixels at the standard text size (the 13px small text; the Stage E UI
+// tester, 3: the labels came out at 10 to 12px once the drawing was scaled to its panel).
+export const LABEL_MIN_PX = 13;
+
+/**
+ * The SVG units that draw one CSS pixel of the standard small text: the drawing's viewBox width over its width on
+ * screen, times the device's text size (the root font size over 16). Gives [ref, unitsPerPx]; 1 until measured.
+ * @param {number} viewW - the viewBox's width
+ */
+export function useLabelScale(viewW) {
+  const ref = useRef(null);
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const w = el.getBoundingClientRect().width;
+      if (!w) return;
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const next = Math.round((viewW / w) * (root / 16) * 1000) / 1000;
+      setK((was) => (Math.abs(was - next) > 0.01 ? next : was));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewW]);
+  return [ref, k];
+}
+
+/** A label's font size in SVG units: the preset's, never under 13 CSS pixels on screen. */
+export const labelSize = (fs, k) => Math.max(fs, Math.ceil(LABEL_MIN_PX * k * 10) / 10);
+
+// The labels around the wheel, shared by WheelSectional and WheelRadar
+// (the mock-up's svgLab and its label loop, line for line).
+

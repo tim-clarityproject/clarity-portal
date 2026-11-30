@@ -924,7 +924,7 @@ export function dashboardView(d, { today, span = 'sprint', target, patterns = nu
     lead: ['Your Outcome Objectives are the results that show your Mission is moving.', 'Your Strategies are the work that drives them.'],
     closedLine: `${improvingCount} of ${numbers.length} Outcome ${numbers.length === 1 ? 'Objective is' : 'Objectives are'} improving this sprint.${lastWeekScores.length ? ` ${atStd} of ${lastWeekScores.length} Strategies ${lastWeekScores.length === 1 ? 'was' : 'were'} at your standard last week.` : ''}`,
     objectives: { summary: objSummary, rows: objectives },
-    strategies: { summary: strSummary, rows: strategies, heading: 'Weekly performance score' },
+    strategies: { summary: strSummary, rows: strategies, heading: 'Weekly Performance score' },
     spanLine: spanLine(span),
   };
 

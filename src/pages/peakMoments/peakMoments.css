@@ -6,11 +6,8 @@
 /* The calm card (M18 .calm: 28px under the title). */
 .ui-root .peak-page .peak-calm { margin-top: var(--space-px28); }
 
-/* One add button (M18 .acts: 28px under the title). */
-.ui-root .peak-page .peak-add { margin-top: var(--space-px28); }
-
-/* The sections (M18 .sh: 44px above). */
-.ui-root .peak-page .peak-section { margin-top: var(--space-px44); }
+/* The lists are cards (Stage E UI tester, 7): 32px from the opening to the first, then the cards' own 20px. */
+.ui-root .peak-page .peak-explain + .peak-section { margin-top: var(--space-5); }
 
 .ui-root .peak-dates,
 .ui-root .peak-until {
@@ -54,15 +51,13 @@
 }
 .ui-root .peak-leadup-line small.peak-leadup-good { color: var(--good); }
 
-/* The Daily plan's lead-up question's suggestions (M18 .chips), behind "Use a recent one" (RecentLink, Stage E):
-   the list it opens sets the gap. */
-.ui-root .peak-chips { margin-top: 0; }
-/* Each suggestion is a full 44px to tap (the UI tester, 18 Nov), so it needs no tap area beyond its edge. */
-.ui-root .peak-chips .ds-chip { min-height: var(--tap-min) !important; }
-.ui-root .peak-chips .ds-chip::after { content: none; }
-
 /* The sprint page's section and Sprint details' list. */
 .ui-root .peak-sprint-link { margin-top: var(--space-3); }
 .ui-root .peak-details-list { margin: 0; padding: 0; list-style: none; }
 .ui-root .peak-details-list li + li { margin-top: var(--space-1); }
 .ui-root .peak-details-list span { color: var(--text-2); margin-left: var(--space-2); }
+
+/* The Daily plan's lead-up eyebrow (Stage E): one line, a long name ending in "…", the countdown kept whole. */
+.ui-root .pm-peak-eyebrow { display: flex; min-width: 0; max-width: 100%; white-space: nowrap; }
+.ui-root .pm-peak-eyebrow-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-root .pm-peak-eyebrow-when { flex: none; white-space: pre; }

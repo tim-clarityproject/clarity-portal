@@ -639,7 +639,7 @@ function TagsAndFields() {
 }
 
 // ---------------------------------------------------------------- Coaches (owner)
-function Coaches() {
+function Coaches({ setAdd }) {
   const { coach, coaches, admin, reloadCoaches } = useCoachPortal();
   const finance = usePayData();
   const location = useLocation();
@@ -651,6 +651,12 @@ function Coaches() {
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const others = coaches.filter((c) => c.coach_id !== coach.id);
+  // "Add a coach" is the 32px square in the card's head (Stage E UI tester, item 17; Claude's walk of Stage C), not the
+  // old add row: the section's card is Settings', so the pane hands it its add.
+  useEffect(() => {
+    setAdd?.({ label: 'Add a coach', haspopup: 'dialog', onClick: () => setAdding(true) });
+    return () => setAdd?.(null);
+  }, [setAdd]);
   // Reset authenticator (Phase 6a run 5; M26 seq 7, "Tim resets an
   // associate's authenticator"): the owner only, never their own, through
   // the server (api/_routes/coach-auth-reset.js: the service key never reaches the
@@ -695,7 +701,9 @@ function Coaches() {
     </span>
   ));
   const facts = (c) => {
-    const words = [c.active ? 'Associate' : 'Switched off', c.clients == null ? null : `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}`].filter(Boolean).join(', ');
+    // No bare "0 clients" (Stage E UI tester, item 17): "no clients yet" until there's one.
+    const count = c.clients == null ? null : Number(c.clients) > 0 ? `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}` : 'no clients yet';
+    const words = [c.active ? 'Associate' : 'Switched off', count].filter(Boolean).join(', ');
     return c.hourly_rate == null ? words : <>{words}, {money(c)}</>;
   };
   const chosen = others.find((c) => c.coach_id === open) || null;
@@ -736,7 +744,6 @@ function Coaches() {
       <PopMenu open={Boolean(more)} onClose={() => setMore(null)} anchorRef={{ current: moreAt }} title="More">
         <MenuItem onClick={() => { setResetting(more); setMore(null); setResetProblem(null); setResetNote(null); }}>{COACH_AUTH_WORDS.reset.menu}</MenuItem>
       </PopMenu>
-      <div className="cc-add"><AddButton onClick={() => setAdding(true)}>Add coach</AddButton></div>
       {/* Each associate's hours and pay this month (Phase 6b run 2, step 5; M11 C12), once Finances' data is here. */}
       {finance.ready && others.filter((c) => c.active && c.role !== 'owner' && (c.hourly_rate != null || finance.statements.some((s) => s.associate_id === c.coach_id))).map((c) => (
         <AssociateSection key={`pay:${c.coach_id}`} associate={c} onOpenClients={() => setOpen(c.coach_id)} />
@@ -799,7 +806,7 @@ function Coaches() {
         )}
       </SlidePanel>
 
-      <SlidePanel draftKey="coach:new" open={adding} onClose={() => setAdding(false)} title="Add coach" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={add}>Send the invite</Button></div>}>
+      <SlidePanel draftKey="coach:new" open={adding} onClose={() => setAdding(false)} title="Add a coach" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={add}>Send the invite</Button></div>}>
         <div className="cc-field"><TextField label="First name" value={form.firstName} maxLength={60} autoComplete="off" onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setProblem(null); }} /></div>
         <div className="cc-field"><TextField label="Full name" value={form.fullName} maxLength={120} autoComplete="off" onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setProblem(null); }} /></div>
         <div className="cc-field"><TextField label="Email" type="email" value={form.email} autoComplete="off" onChange={(e) => { setForm({ ...form, email: e.target.value }); setProblem(null); }} /></div>
@@ -871,6 +878,8 @@ export default function Settings() {
   useEffect(() => { if (section && !known) navigate(alias ? `/coach/settings/${alias}` : '/coach/settings', { replace: true }); }, [section, known, alias, navigate]);
   const chosen = known || (isPhone ? null : sections[0]);
   const Pane = chosen ? PANES[chosen.key] : null;
+  // A pane's "+ Add" for its card's head (the 32px square, AddLink), set by the pane itself (Coaches' "Add a coach").
+  const [paneAdd, setPaneAdd] = useState(null);
 
   // Each section is a real link (rule 19): a plain click opens it here, a modified or middle click in a new tab.
   const go = (e, key) => {
@@ -897,7 +906,7 @@ export default function Settings() {
           <Back to="Settings" onClick={() => navigate('/coach/settings')} />
           <PageOpening title={chosen.label} line={chosen.key === 'sign-in-security' ? SIGN_IN_LINES.security : settingsSectionLine(chosen.label)} />
           {/* Each section's settings in one card (UI tester P12), as every other page's. */}
-          <div className="cc-settings">{OWN_CARDS.has(chosen.key) ? <section className="cc-setpane" aria-label={chosen.label}><Pane /></section> : <Card className="cc-setpane" aria-label={chosen.label}><Pane /></Card>}</div>
+          <div className="cc-settings">{OWN_CARDS.has(chosen.key) ? <section className="cc-setpane" aria-label={chosen.label}><Pane /></section> : <Card className="cc-setpane" aria-label={chosen.label} add={paneAdd}><Pane setAdd={setPaneAdd} /></Card>}</div>
         </div>
       </div>
     );
@@ -918,8 +927,8 @@ export default function Settings() {
               <Pane key={chosen.key} />
             </section>
           ) : (
-            <Card className="cc-setpane" label={chosen.label} aria-label={chosen.label}>
-              <Pane key={chosen.key} />
+            <Card className="cc-setpane" label={chosen.label} aria-label={chosen.label} add={paneAdd}>
+              <Pane key={chosen.key} setAdd={setPaneAdd} />
             </Card>
           )}
         </div>

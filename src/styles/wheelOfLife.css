@@ -1110,7 +1110,7 @@
 
 .ui-root .wol-focus p {
   margin: 0;
-  font-size: calc(17 * var(--u, 1px));
+  font-size: var(--fs-text); /* the 16px step (Stage E UI tester, 2: it was 17px) */
   line-height: 1.5;
 }
 
@@ -1192,7 +1192,7 @@
 
 .ui-root .wol-dl {
   font-family: var(--font-display);
-  font-size: calc(12 * var(--u, 1px));
+  font-size: var(--fs-meta); /* the 13px step (Stage E UI tester, 2: it was 12px) */
   text-align: center;
 }
 
@@ -1882,8 +1882,8 @@
   .ui-root .wol-page--open .wol-rtop { flex-direction: column; align-items: stretch; }
   .ui-root .wol-page--open .wol-rtop > * { width: 100%; }
 }
-/* The words under the wheel sit on its dark chart panel in both modes: they take the panel's own
-   label colour, so they read at 4.5 to 1 (the grey of light mode was 2.95 to 1 on it). */
+/* The words under the wheel take the panel's own label colour, so they read at 4.5 to 1 on it in both modes (the
+   panel has its own light value since Stage E, tokens.css). */
 .ui-root .wol-page--open .wol-wheel .wol-words { color: var(--wol-label); }
 
 /* The Life balance review's Draft 6 screens (Stage E): last time's answer faintly under the answer boxes, and Your
@@ -1896,7 +1896,15 @@
 .ui-root .wol-summary-rows dt { font-size: var(--fs-meta); color: var(--text-2); }
 .ui-root .wol-summary-rows dd { margin: var(--space-1) 0 0; font-size: var(--fs-text); color: var(--text); overflow-wrap: anywhere; }
 .ui-root .wol-summary-rows dd.wol-summary-sub { color: var(--text-2); }
-/* The wheel is drawn for its dark chart panel (its labels are --wol-label): inside that panel (the results' and Your
-   review's) its filled bands and centre take the panel's own light ink in both modes, so a light-mode page never draws
-   them dark on dark (Stage E: the results' wheel was empty in light mode). */
+/* Inside its chart panel (the results' and Your review's) the wheel's filled bands and centre take the panel's own ink
+   (--wol-label), each mode its own (tokens.css; Stage E UI tester, 3). */
 .ui-root .wol-wheel, .ui-root .wol-summary-wheel { --text: var(--wol-label); --bg: var(--wol-panel); }
+
+/* The chart style's joined switch (SegmentedControl, Stage E UI tester, 2) keeps the right of the label's row. */
+.ui-root .wol-whd .wol-style { flex: none; margin-left: auto; }
+@media (max-width: 600px) {
+  /* On a phone the label sits above the switch, which takes the column's width, so its equal parts fit on one line. */
+  .ui-root .wol-whd { flex-direction: column; align-items: stretch; }
+  .ui-root .wol-whd .wol-style { margin-left: 0; }
+  .ui-root .wol-whd .wol-style .ds-seg { width: 100%; }
+}

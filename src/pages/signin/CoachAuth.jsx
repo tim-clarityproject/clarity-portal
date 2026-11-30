@@ -275,7 +275,7 @@ export function CoachSetUp() {
 
 /**
  * /coach/sign-in/recovery-codes. 10 codes in two columns, the copy icon
- * and Download, then the tick box and "Open the coach portal", which
+ * and Download, then the tick box and "Open the coach portal" ("Back to Sign-in security" after Make new codes there), which
  * stays unavailable until the box is ticked (the prompt says so: the one
  * exception to "never greyed out"). Arriving with no codes in memory (a
  * reload, or the address typed) while the codes are owed makes a new set:
@@ -423,7 +423,7 @@ export function CoachCodes() {
       ) : (problem ? <Message lines={problem} /> : <Wait>{' '}</Wait>)}
       <TickRow checked={ticked} onChange={setTicked} label={W.tickLabel}>{W.tick}</TickRow>
       <Message lines={message} />
-      <MainButton disabled={!ticked} aria-disabled={!ticked}>{W.button}</MainButton>
+      <MainButton disabled={!ticked} aria-disabled={!ticked}>{fromSecurity ? W.buttonSecurity : W.button}</MainButton>
     </SignInPage>
   );
 }

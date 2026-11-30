@@ -234,7 +234,7 @@ function NotOpen({ view }) {
       {view.state === 'closed' && (
         <div className="deb-closed-score">
           <Stat
-            label={view.score ? <TermInfo explain={PERFORMANCE_SCORE_EXPLAIN} helpKey="performance-score" label="How your Performance score is worked out">{`Week ${view.week} performance score`}</TermInfo> : `Week ${view.week} performance score`}
+            label={view.score ? <TermInfo explain={PERFORMANCE_SCORE_EXPLAIN} helpKey="performance-score" label="How your Performance score is worked out">{`Week ${view.week} Performance score`}</TermInfo> : `Week ${view.week} Performance score`}
             value={view.score ? `${view.score.value}%` : 'None'}
             good={Boolean(view.score?.good)}
             note={view.score ? null : 'Nothing was planned this week.'}
@@ -1004,6 +1004,15 @@ function DebriefFlow({ userId, today, loaded, view }) {
       ),
     },
   ];
+  // The step count stays steady (the Stage E UI tester, 20): "Why not a …?" is counted from the start, so rating the
+  // week never moves "of 10" to "of 11"; while it isn't asked (no rating yet, or a 1) its number is passed over.
+  const listedCount = steps.filter((s) => !s.bare).length;
+  let listedAt = -1;
+  const shownSteps = notLower ? steps : steps.map((s) => {
+    if (s.bare) return s;
+    listedAt += 1;
+    return s.place ? s : { ...s, place: { n: listedAt === 0 ? 1 : listedAt + 2, of: listedCount + 1 } };
+  });
 
   const backTo = location.state?.from || '/performance-sprint';
   const draftKey = `debrief-${userId}-${key}`;
@@ -1049,7 +1058,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
     <div className="ui-root plan-builder-wait">
       <GuidedTool
         name="Weekly performance debrief"
-        steps={steps}
+        steps={shownSteps}
         progress="percent"
         skipLabel="Skip"
         finishLabel="Finish my debrief"

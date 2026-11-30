@@ -94,3 +94,11 @@ test('072: the client’s copy carries the pause, the moved end and an early end
   const [before] = agreementRows([{ ...base, id: '00000000-0000-4000-8000-000000000003' }]);
   assert.deepEqual(agreementNow(before.now, before.terms), { end: '2027-10-22', paused: null, endingOn: null });
 });
+
+test('life balance: a check-in date this year has no year (the Stage E UI tester, 2)', async () => {
+  const { formatCheckinDate } = await import('../../src/lib/wheelOfLife.js');
+  assert.equal(formatCheckinDate('2026-11-30', 'auto', '2026-11-30'), '30 Nov');
+  assert.equal(formatCheckinDate('2025-11-30', 'auto', '2026-11-30'), '30 Nov 2025');
+  assert.equal(formatCheckinDate('2026-05-08', false, '2025-01-01'), '8 May');
+  assert.equal(formatCheckinDate('2026-05-08', true, '2026-01-01'), '8 May 2026');
+});

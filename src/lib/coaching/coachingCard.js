@@ -26,10 +26,26 @@ export function sessionsWords(blocks) {
 }
 
 /**
+ * Who is ending an agreement early, and when (Stage E UI tester, item 16; agreements rule 28's early end: ending_on with
+ * ending_by, which 072's client view carries): "Alex is ending this agreement early, on Thu 31 Dec.", "You asked to end
+ * this agreement early, on …", in the past tense once the day has gone. Before 072 there's no ending_by, so nothing is
+ * said (the caller has no early end to give). A date this year has no year.
+ */
+export function earlyEndLine({ endingOn, endingBy, coachFirst, today = null, thisYear = new Date().getFullYear() }) {
+  if (!DAY.test(endingOn || '')) return null;
+  const day = dayKeyWords(endingOn, { year: Number(endingOn.slice(0, 4)) !== Number(thisYear) });
+  const past = Boolean(today && endingOn < today);
+  const coach = text(coachFirst) || 'Your coach';
+  if (endingBy === 'coach') return past ? `${coach} ended this agreement early, on ${day}.` : `${coach} is ending this agreement early, on ${day}.`;
+  if (endingBy === 'client') return past ? `You ended this agreement early, on ${day}.` : `You asked to end this agreement early, on ${day}.`;
+  return past ? `This agreement ended early, on ${day}.` : `This agreement ends early, on ${day}.`;
+}
+
+/**
  * The card's parts, or null with no agreement. version: a tidied version (agreementRules.tidyVersion).
  * Returns { title, figure: { value, unit } | null, rows: [{ key, name, value }], to }.
  */
-export function coachingCard(version, thisYear = new Date().getFullYear(), today = null) {
+export function coachingCard(version, thisYear = new Date().getFullYear(), today = null, coachName = '') {
   if (!version) return null;
   const t = version.terms || {};
   const title = text(t.coaching) || 'Your coaching agreement';
@@ -50,6 +66,8 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
     const moved = end !== t.endsOn;
     rows.push({ key: 'dates', name: `${words(t.startsOn)} to ${words(end)}`, value: !moved && Number(t.months) > 0 ? plural(Number(t.months), 'month', 'months') : null });
   }
+  // Ending early: who chose it, and when (Stage E UI tester, item 16), a row's words with no full stop.
+  if (now.endingOn) rows.push({ key: 'ending', name: earlyEndLine({ endingOn: now.endingOn, endingBy: version.now?.ending_by, coachFirst: text(t.coachFirst) || text(coachName).split(/\s+/)[0], today, thisYear }).replace(/\.$/, ''), value: null });
   // While paused (or the pause is still to come): its dates, as the coach's page and the email say them.
   if (now.paused && (!today || now.paused.to >= today)) rows.push({ key: 'paused', name: `Paused from ${words(now.paused.from)} to ${words(now.paused.to)}`, value: null });
   const sessions = sessionsWords(t.blocks);

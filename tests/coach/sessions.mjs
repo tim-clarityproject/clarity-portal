@@ -491,7 +491,7 @@ const has = (key, words, what) => { if (said[key] != null) report.pass(what, sai
 has('brief open', 'Sam added this on Sun 15 Nov.', 'the brief: For this call says when the client added it');
 has('brief open', 'I want to talk about the restructure, and how to bring the CFO with me.', 'the brief: the client’s own For next time shows');
 has('brief open', 'Agree decision rights with the COO', 'the brief: From last time lists the sent actions');
-has('brief open', 'Average performance score since', 'the brief: Since last time gives the average and since when');
+has('brief open', 'Average Performance score since', 'the brief: Since last time gives the average and since when');
 has('brief foot', 'After “Investor update” on Thu 12 Nov, Sam wrote this.', 'the brief: the debrief after a big moment shows when shared');
 has('brief foot', 'Board meeting, Wed 18 Nov', 'the brief: Coming up lists shared work peak moments');
 has('brief foot', 'Ask how the CFO conversation went.', 'the brief: the coach’s own note from last time shows');

@@ -272,19 +272,24 @@ export function differsFromStandard(areas) {
 // ---------------------------------------------------------------- dates
 
 /**
- * "15 Oct 2026" from a 'YYYY-MM-DD' date key, or "15 Oct" with withYear
- * false (the mock-up's fd). For check-in dates only: saved timestamps go
- * through dateFormatter.js.
+ * "15 Oct" from a 'YYYY-MM-DD' date key, with its year only outside the
+ * current year ("15 Oct 2025"; a date this year has no year, writing rule 28
+ * and the design check's `year`; the Stage E UI tester, 2), or never with
+ * withYear false, or always with withYear true (the mock-up's fd). For
+ * check-in dates only: saved timestamps go through dateFormatter.js.
  * @param {string} dateKey
- * @param {boolean} [withYear=true]
+ * @param {boolean|'auto'} [withYear='auto']
+ * @param {string} [today] - today's date key (the device's, by default)
  * @returns {string}
- * @example formatCheckinDate('2026-10-15') // '15 Oct 2026'
+ * @example formatCheckinDate('2026-10-15', 'auto', '2026-11-30') // '15 Oct'
+ * @example formatCheckinDate('2025-10-15', 'auto', '2026-11-30') // '15 Oct 2025'
  * @example formatCheckinDate('2026-05-08', false) // '8 May'
  */
-export function formatCheckinDate(dateKey, withYear = true) {
+export function formatCheckinDate(dateKey, withYear = 'auto', today = getLocalDateKey()) {
   if (!dateKey) return '';
   const p = String(dateKey).split('-');
-  return `${+p[2]} ${MON[+p[1] - 1]}${withYear === false ? '' : ` ${p[0]}`}`;
+  const shown = withYear === 'auto' ? p[0] !== String(today).slice(0, 4) : withYear !== false;
+  return `${+p[2]} ${MON[+p[1] - 1]}${shown ? ` ${p[0]}` : ''}`;
 }
 
 /**

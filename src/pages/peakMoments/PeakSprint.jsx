@@ -7,7 +7,8 @@ import './peakMoments.css';
 //
 // PeakSprintSection: the sprint's week bars as M18 draws them, with a ring
 //   above each week that holds a peak moment, then the sprint's peak moments
-//   and View your year. Its title is "Peak moments": on the sprint page "in
+//   and See all my peak moments. View your year is the page foot's alone
+//   (the same action once per screen; the Stage E UI tester, 5). Its title is "Peak moments": on the sprint page "in
 //   this sprint" is understood, and a title is at most three words (calm
 //   rules; the UI tester, 18 Nov). It shows only when the sprint holds a
 //   moment, so the page stays as M1 draws it otherwise. The big figure and
@@ -61,7 +62,6 @@ export function PeakSprintSection({ view, moments, reviews, today, navigate }) {
         })}
       </PeakMomentList>
       <div className="ds-actions peak-sprint-link">
-        <Button variant="text" onClick={() => navigate('/performance-sprint/year')}>View your year</Button>
         <Button variant="text" onClick={() => navigate(PATH)}>See all my peak moments</Button>
       </div>
     </Section>

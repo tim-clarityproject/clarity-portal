@@ -11,7 +11,7 @@ import './design.css';
 // semantics 'radio':   pick one (Choice). Arrow keys move and choose.
 // semantics 'pressed': a segmented control switching views.
 // form:                'pills' or 'rows' to force one form.
-// options:             [{ value, label, note, hint }], note being a small grey
+// options:             [{ value, label, note, hint, disabled, describedBy }], note being a small grey
 //                      word after the label, e.g. "suggested"; hint a line
 //                      of meaning under the word, on rows only (M10: Tim's
 //                      trust levels, the kinds of feeling). Never a line
@@ -129,6 +129,10 @@ export default function InlineChoice({
         type="button"
         className={form === 'pills' ? 'ds-seg-btn' : `ds-answer${form === 'boxes' ? ' ds-answer--box' : ''}${tick ? ' ds-answer--tick' : ''}`}
         {...stateProps}
+        // An option that can't be chosen yet says why in words beside the control (`describedBy`; the Life balance
+        // review's Radar and Delta, Stage E).
+        disabled={option.disabled || undefined}
+        aria-describedby={option.describedBy}
         onClick={() => { onChange(option.value); onChoose?.(option.value); }}
         onFocus={() => { focused.current = i; }}
         onBlur={(e) => { if (e.relatedTarget) focused.current = null; }}

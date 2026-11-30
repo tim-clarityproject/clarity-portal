@@ -57,19 +57,24 @@ const KEYS = 'no keyboard shortcut is shown anywhere (Tim, 18 Nov)';
 const ADD = '“+ Add” by a list’s label shows the word Add, its spoken name saying what it adds (CLAUDE.md, Polish 1 “Adding”; coach-portal.md rule 16’s Polish 1 note)';
 const DISCOVERY = 'Discovery call (Tim, 25 Nov; coach-portal.md rule 31’s Polish 1 note)';
 const M28CARDS = 'Polish 1, Stage C (M28 v6 “client”): a client’s page has the cards Agreements, Coaching sessions (Next session and Last session as rows, with their count), Money and Contact (the email as a row with the address, WhatsApp and iMessage as rows); with nothing booked the card offers “Book a coaching session”';
+// Claude's walk of Stage C (27 Nov; CLAUDE.md "The coach"): Search is a magnifying glass, Boards are switched off until
+// after go-live (BOARDS_ON) and Leading Ideas and the Library leave the menu until Phase 6c builds them.
+const SEARCH_GLASS = 'Search is a magnifying glass with no words (Stage C walk, 27 Nov; coach-portal.md rule 3’s note)';
+const BOARDS_OFF = 'Boards are switched off until after go-live (Stage C walk, 27 Nov; coach-portal.md rule 38’s note, BOARDS_ON)';
+const PHASE_6C = 'Leading Ideas and the Library leave the menu until Phase 6c builds them (Stage C walk, 27 Nov)';
 const MENU = 'Polish 1’s frame menu (CLAUDE.md, Polish 1 “Frame and menu”): groups by gaps, so favourite views are the last group with no heading';
 
 // [title, M11 screen, who, clicks in M11 (data-a), built screen, built role, same words, differences]
 const SCREENS = [
   ['The header, on Today', 'today:tue', 'owner', [], 'today', 'owner',
-    ['Search or do anything', 'Today', 'birthday today.'],
-    [['November so far', LATER]]],
+    ['Today', 'birthday today.'],
+    [['November so far', LATER], ['Search or do anything', SEARCH_GLASS]]],
   ['The next-call bar', 'today:tue', 'owner', [], 'callbar', 'owner', ['Open the brief', 'Join on Zoom', 'in 8 minutes'], []],
   ['The menu, owner', 'menu', 'owner', [], 'menu', 'owner',
-    ['Today', 'To-dos', 'Clients', 'Leads', 'Network', 'Boards', 'Calendar', 'Leading Ideas', 'Library', 'Executives', 'Settings', 'Sign out'],
-    [['Kestrel renewal', 'to-do lists arrive with To-dos, in run 2'], ['Speaking', 'the test’s data: run 1’s seed holds no boards (the menu with Boards is held with RUN=4)'], ['Favourite views', MENU]]],
+    ['Today', 'To-dos', 'Clients', 'Leads', 'Network', 'Calendar', 'Executives', 'Settings', 'Sign out'],
+    [['Boards', BOARDS_OFF], ['Leading Ideas', PHASE_6C], ['Library', PHASE_6C], ['Kestrel renewal', 'to-do lists arrive with To-dos, in run 2'], ['Speaking', 'the test’s data: run 1’s seed holds no boards (the menu with Boards is held with RUN=4)'], ['Favourite views', MENU]]],
   ['The menu, associate', 'menu', 'maya', [], 'menu', 'associate',
-    ['Today', 'To-dos', 'Clients', 'Calendar', 'Leading Ideas', 'Library', 'Settings', 'Sign out'], [['Favourite views', MENU]]],
+    ['Today', 'To-dos', 'Clients', 'Calendar', 'Settings', 'Sign out'], [['Leading Ideas', PHASE_6C], ['Library', PHASE_6C], ['Favourite views', MENU]]],
   ['Search', 'qj', 'owner', [], 'search', 'owner',
     ['Search or type an action', 'Actions', 'Book a call'],
     [['Join the next call', 'not built in run 3: a call is joined from the next-call bar, the brief or its calendar item (left for Tim to decide)'], ['Select several', KEYS], ['Undo the last change', KEYS]]],
@@ -129,7 +134,7 @@ const SCREENS = [
   ['Settings, My calendars', 'settings', 'owner', ['sets:cals'], 'settings-calendars', 'owner', ['My calendars', 'Work', 'Personal', 'Family', 'Titles for you, Busy to everyone else'], [['Google Calendar, tim@', 'no Google key exists yet, so the row reads “Connect Google Calendar” until one is added (run 3)']]],
   ['Settings, Tags and fields', 'settings', 'owner', ['sets:tags'], 'settings-tags', 'owner', ['Tags and fields', 'Tags', 'Executive', 'Sport', 'Finance sector', 'Kestrel', 'uses', 'Add tag', 'Custom fields', 'Sector', 'Choice from 6', 'Value', 'Number', 'Renewal date', 'Date', 'Add field'], []],
   ['Settings, Note layouts', 'settings', 'owner', ['sets:lay'], 'settings-layouts', 'owner', ['Note layouts', 'First session', 'What brought them to coaching, What good looks like in 6 months, What to watch for', 'Regular session', 'Focus, Insight, Next time', 'Review', 'Close'], []],
-  ['Settings, Coaches', 'settings', 'owner', ['sets:coaches'], 'settings-coaches', 'owner', ['Coaches', 'Maya Collins', 'Associate', 'Approve Maya’s profile', 'Add coach'], [['£100 an hour', 'a rate is written “£100/hr”, heard as “per hour” (Tim, 19 Nov)']]],
+  ['Settings, Coaches', 'settings', 'owner', ['sets:coaches'], 'settings-coaches', 'owner', ['Coaches', 'Maya Collins', 'Associate', 'Approve Maya’s profile'], [['£100 an hour', 'a rate is written “£100/hr”, heard as “per hour” (Tim, 19 Nov)'], ['Add coach', 'the 32px square in the card’s head, named “Add a coach” (Stage E UI tester, item 17; Claude’s walk of Stage C)']]],
   ['Settings, Activity log', 'settings', 'owner', ['sets:log'], 'settings-log', 'owner', ['Activity log', 'moved Owen Price to Maya Collins.'], []],
   ['Settings, Look', 'settings', 'owner', ['sets:look'], 'settings-appearance', 'owner', ['Match my device', 'Edit'], [['Look', LOOK_IS_APPEARANCE]]],
   ['Settings, associate', 'settings', 'maya', [], 'settings', 'associate', ['Your details', 'Away and cover', 'Notifications', 'Booking', 'Working hours', 'My calendars', 'Name clients see', 'Maya'], [['Look', LOOK_IS_APPEARANCE], ['Second time zone', 'the prompt names this section Time zones']]],

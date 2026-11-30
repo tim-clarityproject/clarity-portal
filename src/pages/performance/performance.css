@@ -1104,6 +1104,8 @@
 }
 
 .ui-root .day-score { margin-top: var(--space-5); }
+/* The summary's first to-do: "1." and a small grey "Most important", as the Do step shows it (Stage E UI tester, 9). */
+.ui-root .day-sum-most { font-size: var(--fs-meta); color: var(--text-2); white-space: nowrap; }
 
 
 /* ---------- Daily review (M5) ---------- */

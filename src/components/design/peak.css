@@ -1,66 +1,15 @@
 /* Peak moments' shared parts (M18, version 28; Phase 8b). Every value is a
    token (src/styles/tokens.css). */
 
-/* ---------- The list's rows (M18 .lr) ---------- */
-.ui-root .ds-peak-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ui-root .ds-peak-list > li { margin: 0; padding: 0; }
-.ui-root .ds-peak-row {
-  all: unset;
-  box-sizing: border-box;
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-px2) var(--space-3);
-  align-items: center;
-  min-height: var(--peak-row-min);
-  /* !important: src/styles/mobile.css pads every button 16px in at 768px and below (as components.css explains). */
-  padding: var(--space-px14) 0 !important;
-  border-bottom: var(--line-w) solid var(--line);
-  font-family: var(--font-body);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.ui-root .ds-peak-row--still { cursor: default; }
-.ui-root .ds-peak-main { min-width: 0; display: block; }
-.ui-root .ds-peak-name {
-  display: block;
-  font-size: var(--fs-text);
-  line-height: var(--lh-row);
-  color: var(--text);
-  overflow-wrap: break-word;
-  transition: color var(--dur) var(--ease);
-}
-.ui-root button.ds-peak-row:hover .ds-peak-name { color: var(--coral-text); }
-.ui-root .ds-peak-row:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
-  outline-offset: var(--space-px2);
-}
-/* The meta line's items, side by side with no dots between them. */
+/* ---------- The list's rows (M18 .lr), drawn as the shared list rows (.ds-li; Stage E UI tester, 7) ---------- */
+/* The meta line's items, side by side with no dots between them; the lesson on its own line under them. */
 .ui-root .ds-peak-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-px12);
-  font-size: var(--fs-meta);
-  color: var(--label);
 }
-.ui-root .ds-peak-lesson {
-  display: block;
-  margin-top: var(--space-1);
-  font-size: var(--fs-note);
-  color: var(--text-2);
-}
-.ui-root .ds-peak-date {
-  font-size: var(--fs-note);
-  color: var(--text-2);
-  white-space: nowrap;
-  grid-column: 2;
-  grid-row: 1;
-}
+.ui-root .ds-peak-lesson { display: block; margin-top: var(--space-1); }
+.ui-root .ds-peak-date { white-space: nowrap; }
 
 /* ---------- The sprint's week bars (M18 .bars) ---------- */
 .ui-root .ds-peakbars { max-width: var(--peak-chart-max); }
@@ -136,7 +85,7 @@
   .ui-root .ds-peakbars-ring--open .ds-peakbars-pk { fill: CanvasText; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ui-root .ds-peakbars-pk, .ui-root .ds-peak-name { transition: none; }
+  .ui-root .ds-peakbars-pk { transition: none; }
 }
 
 /* ---------- View your year's months (M18 .mon) ---------- */
@@ -153,6 +102,9 @@
   padding: var(--space-px14) 0;
   border-bottom: var(--line-w) solid var(--line);
 }
+/* In a card (View your year, Stage E): no line under the card's label, and the last month ends on the card's padding. */
+.ui-root .ds-card .ds-peak-year { border-top: 0; }
+.ui-root .ds-card .ds-peak-mon:last-child { padding-bottom: 0; border-bottom: 0; }
 @media (max-width: 600px) {
   .ui-root .ds-peak-mon { grid-template-columns: 1fr; }
 }

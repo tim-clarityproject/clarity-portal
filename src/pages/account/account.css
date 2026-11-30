@@ -37,6 +37,8 @@
 /* Profile's two questions with their boxes (walk item 25; the example's .field: 24px under each box, the
    label 8px over it), then Change my password 24px under the last box. */
 .ui-root .acct-field { margin-bottom: var(--space-4); }
+/* The role's rows take the column's width, as the boxes above and below do (Stage E UI tester, 10). */
+.ui-root .acct-field .ds-rows { max-width: none; }
 .ui-root .acct-fields + .acct-link { margin-top: 0; }
 .ui-root .acct-field-save { margin-top: var(--space-2); }
 .ui-root .acct-fields + .acct-link + .acct-foot,

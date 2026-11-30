@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loading, useIsPhone } from '../../../components/design';
 import { Card, PageOpening, Row, Rows, dayTitle } from '../../../components/design/Blocks';
 import { needsYouLine } from '../../../content/pageLines/coach';
+import { draftedCount } from '../../../lib/agreements/needsYou';
 import { useNeedsYouItems } from '../needsYou/NeedsYou';
 import { NeedsYouDetail } from '../needsYou/panels';
 import { Back, useCoachPortal } from '../parts';
@@ -38,7 +39,7 @@ export default function NeedsYouPage() {
     <div className="cc-page">
       <div className="cc-col cc-money-page">
         <Back to="Today" onClick={() => navigate('/coach')} />
-        <PageOpening label={dayTitle(p.todayKey)} title="Needs you" line={partial ? null : needsYouLine(items.length)} />
+        <PageOpening label={dayTitle(p.todayKey)} title="Needs you" line={partial ? null : needsYouLine(items.length, draftedCount(items))} />
         {/* Empty: the opening's one line alone, with no card repeating the title and no second way back under "‹ Today"
             (Tim, 27 Nov, walk item 22). */}
         {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? null : (

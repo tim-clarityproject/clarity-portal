@@ -262,7 +262,8 @@ const boardAs = async (page, size, layout) => {
 const boardsShown = ([name, route]) => BOARDS_ON || !(String(route).startsWith('/coach/boards') || /^boards?-/.test(name));
 const CRM_SCREENS = [
   ['automations', '/coach/leads/automations', null, { full: true, expects: ['automations'] }],
-  ['automations-add', '/coach/leads/automations', click('Add automation'), { expects: ['panel'] }],
+  // The card head's square is named by what it adds (Stage C walk, 27 Nov).
+  ['automations-add', '/coach/leads/automations', click('Add an automation'), { expects: ['panel'] }],
   ['automations-edit', '/coach/leads/automations', async (page) => { await page.getByRole('button', { name: /^Edit: When a lead moves to Proposal sent/ }).click(); await settle(page, 600); }, { expects: ['panel'] }],
   ['automations-stage', '/coach/leads/automations', async (page) => { await click('Add automation')(page); await pick(page, 'Then', 'Move the lead to a stage'); await settle(page, 300); }, { expects: ['panel'] }],
   ['boards', '/coach/boards', null, { expects: ['boards'] }],

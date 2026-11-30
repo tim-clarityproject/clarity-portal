@@ -237,6 +237,17 @@ export function signedLabel(signedAt, todayKey = getLocalDateKey()) {
   return `Signed ${dayKeyWords(key, { year: key.slice(0, 4) !== todayKey.slice(0, 4) })} at ${formatClockTime(signedAt)}`;
 }
 
+/**
+ * A signed agreement's one line as the client reads it again (Stage E UI tester, item 16: "Signed" once, as the
+ * status): "You signed it on Sun 30 Aug at 19:30, and Alex has a copy." On the device's own clock (rule 19).
+ */
+export function signedCopyLine(signedAt, coachFirst, todayKey = getLocalDateKey()) {
+  const who = text(coachFirst) || 'your coach';
+  if (!signedAt) return `You signed it, and ${who} has a copy.`;
+  const key = getLocalDateKey(parseDbTimestamp(signedAt));
+  return `You signed it on ${dayKeyWords(key, { year: key.slice(0, 4) !== todayKey.slice(0, 4) })} at ${formatClockTime(signedAt)}, and ${who} has a copy.`;
+}
+
 /** "Thank you, Ben." from the full name they signed with. */
 export function thankYou(name) {
   const first = text(name).split(/\s+/)[0];

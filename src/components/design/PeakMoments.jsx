@@ -1,17 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
 import { nearestRing, ringLabel, ringNote, whenWords } from '../../lib/peakMoments/model';
+import Chevron from './Chevron';
+import { Row, Rows } from './Blocks';
 import './design.css';
 import './peak.css';
 
 // Peak moments' shared parts (mock-up M18, version 28; Phase 8b part A),
 // each in the design gallery under "Peak moments".
 //
-// PeakMomentList, PeakMomentRow: the list's rows (M18 .lr): the name, the
-//   meta line (its kind's short name, Work or Personal, how it repeats, its
-//   city) as separate quiet items with no dots between them, the date on
-//   the right; a past one has its lesson as a third line. A row with
-//   onClick is one button; without, only words (M18: past rows can't be
-//   tapped).
+// PeakMomentList, PeakMomentRow: the list's rows (M18 .lr, drawn as the
+//   shared list rows since Stage E): the name, the meta line (its kind's
+//   short name, Work or Personal, how it repeats, its city) as separate
+//   quiet items with no dots between them, the date on the right; a past
+//   one has its lesson as a third line. A row with onClick is one button
+//   with its chevron; without, only words (M18: past rows can't be tapped).
 //
 // PeakWeekBars: the sprint's week bars as M18 draws them (viewBox 300 by
 //   150: bars from zero, mint at the standard and grey below it, this week
@@ -37,35 +39,41 @@ const REACH = 25; // each ring's tap area, in the drawing's units
 
 export function PeakMomentList({ label, children, className = '' }) {
   return (
-    <ul className={`ds-peak-list ${className}`.trim()} aria-label={label}>
+    <Rows label={label} className={`ds-peak-list ${className}`.trim()}>
       {children}
-    </ul>
+    </Rows>
   );
 }
 
+// The shared list row (list-rows.md; the Stage E UI tester, 7): the name at 500, the meta line and any lesson in 13px
+// grey under it, the date in 13px grey on the right (under the name on a phone), and, on a row that opens, the chevron
+// at the right end on the name's line. The whole row is the button; one hairline between rows.
 export function PeakMomentRow({ name, meta = [], date, lesson, onClick, ariaLabel }) {
-  const body = (
+  const sub = meta.length > 0 || lesson ? (
     <>
-      <span className="ds-peak-main">
-        <span className="ds-peak-name">{name}</span>
-        {meta.length > 0 && (
-          <span className="ds-peak-meta">
-            {meta.map((m) => <span key={m}>{m}</span>)}
-          </span>
-        )}
-        {lesson && <span className="ds-peak-lesson">{lesson}</span>}
-      </span>
-      {date && <span className="ds-peak-date">{date}</span>}
-    </>
-  );
-  return (
-    <li>
-      {onClick ? (
-        <button type="button" className="ds-peak-row" onClick={onClick} aria-label={ariaLabel}>{body}</button>
-      ) : (
-        <div className="ds-peak-row ds-peak-row--still">{body}</div>
+      {meta.length > 0 && (
+        <span className="ds-peak-meta">
+          {meta.map((m) => <span key={m}>{m}</span>)}
+        </span>
       )}
-    </li>
+      {lesson && <span className="ds-peak-lesson">{lesson}</span>}
+    </>
+  ) : null;
+  return (
+    <Row
+      className={`ds-peak-row${onClick ? '' : ' ds-peak-row--still'}`}
+      strong
+      name={<span className="ds-peak-name">{name}</span>}
+      sub={sub}
+      value={(date || onClick) ? (
+        <>
+          {date && <span className="ds-peak-date">{date}</span>}
+          {onClick && <Chevron direction="right" />}
+        </>
+      ) : null}
+      onClick={onClick}
+      label={ariaLabel}
+    />
   );
 }
 

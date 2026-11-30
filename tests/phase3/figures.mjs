@@ -220,7 +220,7 @@ await nextOnce();
 pass('debrief: the stress question comes second', (await heading()).startsWith('This past week'), await heading());
 await page.getByRole('radio', { name: 'A little', exact: true }).click();
 await toLastStep();
-const s1 = await stat('Week 1 performance score');
+const s1 = await stat('Week 1 Performance score');
 pass('debrief summary (M5-1): week 1 is 68%, grey, never coral', statOk(s1, 68, false), JSON.stringify(s1));
 const streak1 = await stat('Debrief streak');
 pass('debrief summary (M11): a first debrief starts the streak, 1 week', streak1 && /^1\s*week$/.test(streak1.text) && (await page.getByText('This week starts your streak.').count()) === 1, JSON.stringify(streak1));

@@ -343,7 +343,7 @@ export default function PerformanceSprint() {
             weeks={view.weeks}
             centre={{ small: 'Sprint average', big: view.average.value }}
             crossTip={{ value: 'Start and end of the sprint', when: view.dates.text }}
-            label={`${view.name}, finished${view.average.value ? `, average performance score ${view.average.value}` : ''}`}
+            label={`${view.name}, finished${view.average.value ? `, average Performance score ${view.average.value}` : ''}`}
           />
           <div className="sprint-side ipp-coming">
             <p>{`Your ${view.name} ended on ${view.endedOn}.`}</p>
@@ -527,7 +527,7 @@ function SprintBody({
           centre={centre}
           todayTip={{ value: 'Today', when: view.todayText }}
           crossTip={{ value: 'Start and end of the sprint', when: view.dates.text }}
-          label={`${view.name}, week ${view.current} of ${view.lengthWeeks}${view.soFar ? `, performance score this week so far ${view.soFar.value}%` : ''}`}
+          label={`${view.name}, week ${view.current} of ${view.lengthWeeks}${view.soFar ? `, Performance score this week so far ${view.soFar.value}%` : ''}`}
         />
         <div className="sprint-side">
           <div className="sprint-usual">
@@ -546,7 +546,7 @@ function SprintBody({
             <Collapsible summary="Sprint details">
               <dl className="sprint-dl">
                 <div>
-                  <dt>Average performance score</dt>
+                  <dt>Average Performance score</dt>
                   <dd>
                     {view.average.value ? <span className="sprint-figure">{view.average.value}</span> : null}
                     <span className="sprint-dd-note">{view.average.note}</span>
@@ -814,7 +814,7 @@ function SprintPaused({ view, working, onMore, onReady, onToday }) {
           {show ? (
             <div className="rec-results" aria-live="polite">
               <p className="rec-sprint-line">
-                {view.average ? <>Your average performance score so far is <span className="sprint-figure">{view.average}</span>.</> : 'No week of this sprint has a score yet.'}
+                {view.average ? <>Your average Performance score so far is <span className="sprint-figure">{view.average}</span>.</> : 'No week of this sprint has a score yet.'}
               </p>
             </div>
           ) : (

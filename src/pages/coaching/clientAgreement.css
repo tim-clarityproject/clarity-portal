@@ -82,7 +82,10 @@
 /* ---- Your plan (M28 s-levels): three cards, their parts lined up across */
 .ui-root .cl-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr auto; gap: 0 var(--space-px14); }
 .ui-root .cl-plan { display: grid; grid-row: span 4; grid-template-rows: subgrid; gap: var(--space-px10); align-content: start; border: var(--line-w) solid var(--line); border-radius: var(--radius-card); padding: var(--space-3); }
-.ui-root .cl-plan-name { margin: 0; font-family: var(--font-display); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--ls-section-title); font-size: var(--fs-note); color: var(--text); }
+/* A plan's name is a card label like every other (Stage E UI tester, item 11): DM Sans 13px spaced grey capitals
+   (blocks.css .ds-label). */
+.ui-root .cl-plan-name { margin: 0; font-family: var(--font-body); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--ls-section-title); font-size: var(--fs-meta); line-height: 1.3; color: var(--text-2); }
+.ui-root span.cl-plan-name:empty { display: block; min-height: calc(var(--fs-meta) * 1.3); }
 .ui-root .cl-plan-price { margin: 0; font-family: var(--font-display); font-weight: var(--fw-light); font-size: var(--fs-title-desktop); line-height: var(--lh-cal-one); color: var(--text); }
 .ui-root .cl-plan-line { margin: 0; font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text-2); }
 .ui-root .cl-plan-cur { align-self: end; display: flex; align-items: center; min-height: var(--btn-h); margin: 0; font-size: var(--fs-secondary); color: var(--mint-text); }
@@ -97,6 +100,8 @@
 @container (max-width: 43em) {
   .ui-root .cl-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--space-px14); }
   .ui-root .cl-plan { grid-row: auto; grid-template-rows: none; padding: var(--space-px20); }
+  /* One under another there's nothing to line up with: the Free card's empty name place goes. */
+  .ui-root span.cl-plan-name:empty { display: none; }
 }
 
 /* ---- A tool on the free plan (M28 s-locked) */
@@ -115,6 +120,7 @@
   .ui-root .cl-two, .ui-root .cl-tiles { grid-template-columns: minmax(0, 1fr); }
   .ui-root .cl-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--space-px14); }
   .ui-root .cl-plan { grid-row: auto; grid-template-rows: none; }
+  .ui-root span.cl-plan-name:empty { display: none; }
   .ui-root .cl-cover { padding: var(--space-px20); }
   /* Every button full width, one under another (M28's .phone .acts; rule 29v), Download PDF's included. */
   .ui-root .cl-acts > .ds-btn, .ui-root .cl-acts > .ds-pdfmenu { flex: 1 1 100%; }

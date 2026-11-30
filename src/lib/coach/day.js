@@ -774,7 +774,7 @@ export const clockTime = (at) => { const d = new Date(at); return Number.isNaN(d
 export function averageSince(weekScores, lastSessionAt, todayKey) {
   const since = lastSessionAt ? toDayKey(new Date(lastSessionAt)) : addDays(todayKey, -28);
   const rows = (weekScores || []).filter((w) => w.score != null && w.week_end > since && w.week_end <= todayKey);
-  const label = lastSessionAt ? `Average performance score since ${dayWords(since, todayKey)}` : 'Average performance score over the last 4 weeks';
+  const label = lastSessionAt ? `Average Performance score since ${dayWords(since, todayKey)}` : 'Average Performance score over the last 4 weeks';
   if (!rows.length) return { label, value: null, none: lastSessionAt ? `No check-ins since ${dayWords(since, todayKey)}.` : 'No check-ins in the last 4 weeks.' };
   const avg = rows.reduce((n, w) => n + Number(w.score), 0) / rows.length;
   return { label, value: `${Math.round(avg)}%`, none: '' };

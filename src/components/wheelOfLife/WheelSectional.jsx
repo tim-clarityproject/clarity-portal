@@ -1,5 +1,5 @@
 import { average, oneDecimal } from '../../lib/wheelOfLife';
-import { areaTip, remap, sizeFor } from './wheelGeometry';
+import { areaTip, labelSize, remap, sizeFor, useLabelScale } from './wheelGeometry';
 import { WheelLabels } from './WheelLabels';
 import { tipProps } from '../design/ChartTips';
 
@@ -31,6 +31,7 @@ export default function WheelSectional({
   size = 'mini', labels = false, aria = 'Life balance wheel', when, startWhen,
 }) {
   const o = sizeFor(size, false);
+  const [svgRef, unitsPerPx] = useLabelScale(o.w);
   const M = remap(areas, series, targets, labels ? labelValues : null);
   const N = M.N;
   const STP = 360 / N;
@@ -126,19 +127,19 @@ export default function WheelSectional({
       <>
         {/* The mock-up's small "AVERAGE" word under the number is left out:
             it was Nekst below 10px (CLAUDE.md rule 4). */}
-        <text x={cx} y={cy - 1} textAnchor="middle" style={{ fontFamily: 'var(--font-display)', fill: 'var(--text)' }} fontSize={R > 100 ? 18 : 13}>{oneDecimal(average(vals))}</text>
+        <text x={cx} y={cy - 1} textAnchor="middle" style={{ fontFamily: 'var(--font-display)', fill: 'var(--text)' }} fontSize={labelSize(R > 100 ? 18 : 13, unitsPerPx)}>{oneDecimal(average(vals))}</text>
       </>
     );
   }
 
   return (
-    <svg className="wol-sw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
+    <svg ref={svgRef} className="wol-sw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
       <circle cx={cx} cy={cy} r={(R + 6).toFixed(1)} fill="none" style={{ stroke: 'var(--line)' }} strokeWidth="1" />
       {ticks}
       {slices}
       <circle cx={cx} cy={cy} r={(H - 4).toFixed(1)} style={{ fill: 'var(--bg)', stroke: 'var(--line)' }} strokeWidth="1" />
       {centre}
-      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} extra={8} /> : null}
+      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} extra={8} k={unitsPerPx} /> : null}
     </svg>
   );
 }

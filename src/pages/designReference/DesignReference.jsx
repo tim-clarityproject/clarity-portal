@@ -226,7 +226,7 @@ function TypeDemo() {
       <div><small>Page title, Nekst capitals</small><span className="dr-type-page">Performance Sprint 4</span></div>
       <div><small>Screen question, sentence case</small><span className="dr-type-question">What 2 to 4 results would show your Mission is moving?</span></div>
       <div><small>Body, 17px</small><span>Enter today’s number for each habit.</span></div>
-      <div><small>Secondary, 15px</small><span className="dr-type-secondary">Your performance score updates as you go.</span></div>
+      <div><small>Secondary, 15px</small><span className="dr-type-secondary">Your Performance score updates as you go.</span></div>
       <div><small>Big number, Nekst Light</small><span className="dr-type-number">78%</span></div>
     </div>
   );
@@ -1100,7 +1100,7 @@ function CollapsibleDemo() {
   return (
     <div className="dr-stack dr-stack--fill">
       <Collapsible summary={`Sprint details: average ${average}%, ${left} weeks to go`}>
-        <p>{`Your average performance score so far is ${average}%, across ${finished.length} finished weeks.`}</p>
+        <p>{`Your average Performance score so far is ${average}%, across ${finished.length} finished weeks.`}</p>
         <p>{`Performance Sprint 4 has ${left} weeks to go after this one, then Recovery.`}</p>
       </Collapsible>
       {/* A name with a line under it: the arrow is centred on the two together (rule 29ao, 12 Nov). */}
@@ -1114,7 +1114,7 @@ function CollapsibleDemo() {
             </span>
           )}
         >
-          <p>{`Your average performance score so far is ${average}%, across ${finished.length} finished weeks.`}</p>
+          <p>{`Your average Performance score so far is ${average}%, across ${finished.length} finished weeks.`}</p>
         </Collapsible>
       </div>
     </div>
@@ -2126,7 +2126,7 @@ function Gallery() {
           <>
             <p><New /><b>The sprint in small</b> (M2): one thin segment per week, mint at or above the standard and grey below, this week filling in the text colour. No key.</p>
             <p>The date and the week sit beside it, and the whole thing opens the sprint.</p>
-            <p>The week line shows the performance score so far, in mint at or above the standard, with the usual range as a full sentence. It opens the sprint too.</p>
+            <p>The week line shows the Performance score so far, in mint at or above the standard, with the usual range as a full sentence. It opens the sprint too.</p>
           </>
         )} />
 

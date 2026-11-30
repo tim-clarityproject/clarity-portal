@@ -1483,6 +1483,9 @@
   outline-offset: var(--space-px2);
 }
 
+/* An option that can't be chosen yet (its reason in words beside the control): the disabled grey. */
+.ui-root .ds-seg .ds-seg-btn:disabled:not(#_) { cursor: default; color: var(--placeholder); }
+
 .ui-root .ds-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2350,6 +2353,13 @@
     top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
     bottom: auto;
     padding: 0 calc(var(--tap-min) + var(--space-px20) + var(--space-2));
+  }
+  /* Stage E UI tester, 8: in focus mode it sits under the tool's top row (the × and "Step n of m") and its
+     progress line, never over either, so it takes the page's own side margins. */
+  .ui-root .ds-toast-region--top,
+  :root:has(.ds-orb--fixed) .ui-root .ds-toast-region--top {
+    top: calc(env(safe-area-inset-top, 0px) + var(--tap-min) + var(--space-5));
+    padding: 0 var(--space-3);
   }
   :is(.ui-root .ds-toast-region--top, :root:has(.ds-pmenu) .ui-root .ds-toast-region) .ds-toast:not(.ds-toast--shown) {
     transform: translateY(calc(-1 * var(--space-2)));
@@ -6659,7 +6669,9 @@
   display: flex;
   align-items: stretch;
   height: var(--year-chart-h);
-  margin-top: var(--space-2);
+  /* The thin strip above the bars holds the standard's label at every width (Stage E UI tester, 18: inside the plot
+     a picked week's outline ran through it on a laptop), as the phone's has since 29 Oct. */
+  margin-top: calc(var(--space-2) + var(--fs-chart) * 1.2 + var(--space-2));
   border-bottom: var(--line-w) solid var(--line);
 }
 
@@ -6673,9 +6685,7 @@
 .ui-root .ds-ychart-std-label {
   position: absolute;
   right: 0;
-  bottom: var(--space-px3);
-  padding-left: var(--space-1);
-  background: var(--bg);
+  bottom: calc(var(--year-chart-h) * (100 - var(--std, 100)) / 100 + var(--space-2));
   font-size: var(--fs-chart);
   line-height: 1.2;
   color: var(--text-2);

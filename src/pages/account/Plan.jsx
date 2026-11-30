@@ -40,8 +40,11 @@ export default function Plan() {
           <div className="cl-plans-box"><div className="cl-plans">
             {PLANS.map((p) => (
               <div key={p.level} className="cl-plan">
-                <h2 className="cl-plan-name">{p.name}</h2>
-                <p className="cl-plan-price" data-price="">{p.price}</p>
+                {/* The Free plan says "Free" once, as its price (Stage E UI tester, item 11): its name's place is kept
+                    empty, so the three prices still line up, and the heading screen readers hear is the price itself. */}
+                {p.price === p.name ? <><span className="cl-plan-name" aria-hidden="true" /><h2 className="cl-plan-price" data-price="">{p.price}</h2></> : (
+                  <><h2 className="cl-plan-name">{p.name}</h2><p className="cl-plan-price" data-price="">{p.price}</p></>
+                )}
                 <p className="cl-plan-line">{p.line}</p>
                 {level === p.level ? <p className="cl-plan-cur">{PLAN_WORDS.current}</p>
                   : p.level === 'free' ? <p className="cl-plan-cur" aria-hidden="true" />

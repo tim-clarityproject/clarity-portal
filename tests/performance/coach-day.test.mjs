@@ -317,10 +317,10 @@ test('the recap nudge: a recap still unsent 24 hours after a call', () => {
 
 test('the brief: the average performance score since the last session', () => {
   const scores = [{ week_end: '2026-11-01', score: 10 }, { week_end: '2026-11-08', score: 80 }, { week_end: '2026-11-15', score: 82 }, { week_end: '2026-11-22', score: 99 }, { week_end: '2026-11-15', score: null }];
-  assert.deepEqual(averageSince(scores, at(5, 10), TODAY), { label: 'Average performance score since Thu 5 Nov', value: '81%', none: '' });
-  assert.deepEqual(averageSince([], at(5, 10), TODAY), { label: 'Average performance score since Thu 5 Nov', value: null, none: 'No check-ins since Thu 5 Nov.' });
+  assert.deepEqual(averageSince(scores, at(5, 10), TODAY), { label: 'Average Performance score since Thu 5 Nov', value: '81%', none: '' });
+  assert.deepEqual(averageSince([], at(5, 10), TODAY), { label: 'Average Performance score since Thu 5 Nov', value: null, none: 'No check-ins since Thu 5 Nov.' });
   const first = averageSince(scores, null, TODAY);
-  assert.deepEqual([first.label, first.value], ['Average performance score over the last 4 weeks', '57%'], 'a first session: the last 4 weeks');
+  assert.deepEqual([first.label, first.value], ['Average Performance score over the last 4 weeks', '57%'], 'a first session: the last 4 weeks');
   assert.equal(prepLine('Sam Okafor', at(15, 19), TODAY), 'Sam added this on Sun 15 Nov.');
 });
 

@@ -450,6 +450,8 @@ if (PARTS.includes('backnew')) {
   // 4. Back still reads Back to Sign-in security's words after the guard sent the coach here (the held set knows).
   await d.page.getByRole('link', { name: 'Back' }).first().click();
   pass(`${tag}: after the guard, Back still holds and says why`, (await same()) && (await waitMessage(d.page)) === flat(COACH_AUTH_WORDS.codes.saveFirst));
+  // The main button says where it goes: back to Sign-in security, never "Open the coach portal" (Stage E UI tester, item 15).
+  pass(`${tag}: the main button reads "Back to Sign-in security"`, (await d.page.getByRole('button', { name: 'Back to Sign-in security' }).count()) === 1 && (await d.page.getByRole('button', { name: 'Open the coach portal' }).count()) === 0);
   // 5. Ticked, Back saves this very set and returns to Sign-in security.
   await d.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
   await d.page.getByRole('link', { name: 'Back' }).first().click();
@@ -859,11 +861,11 @@ if (PARTS.includes('newcodes')) {
   const staleCodes = firstTab === 'a' ? a : b;
   pass(`${tag}: one set wins: the other tab's codes don't work`, world.left() === 10 && staleCodes.every((c) => !world.inForce(c)), `${world.left()} left`);
   await stalePage.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-  await press(stalePage, 'Open the coach portal');
+  await press(stalePage, 'Back to Sign-in security'); // the button says where it goes (Stage E UI tester, item 15)
   const said = await waitMessage(stalePage);
   pass(`${tag}: the replaced set's tick is refused, saying so: "${flat(CODES_REPLACED)}"`, said === flat(CODES_REPLACED) && !world.codesSaved && path(stalePage) === '/coach/sign-in/recovery-codes', `"${said}"`);
   await livePage.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-  await press(livePage, 'Open the coach portal');
+  await press(livePage, 'Back to Sign-in security');
   pass(`${tag}: the set in force is ticked, and Sign-in security says so`, (await waitPath(livePage, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved, path(livePage));
   // A replaced code, tried on another device.
   const other = await device(world, { width: 400, mode: 'light' });

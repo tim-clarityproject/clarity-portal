@@ -326,7 +326,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
   await panel.locator('input.ds-qa-box').fill(PANEL_TODO);
   pass(`${tag}: Quick add has no Which week`, (await panel.getByText('Which week?').count()) === 0);
   await panel.getByRole('button', { name: 'Add', exact: true }).click();
-  const toast = await until(async () => (await page.getByText('Added to today and this week’s sprint.').count()) > 0, 10000);
+  const toast = await until(async () => (await page.getByText('Added to today and this week.').count()) > 0, 10000);
   pass(`${tag}: a to-do added with three chosen joins today as well`, Boolean(toast) && (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) === 4);
   // Stage D, Draft 11 (Tim's answer 5): no priority screen. The first chosen is the most
   // important, with a small grey "Most important"; "Move to top" on the others; no stars.
@@ -368,8 +368,9 @@ async function playThrough(page, tag, { deep = false } = {}) {
   for (const words of ['8.5 hours, very good', 'Breakfast with my daughter before school.', 'Decisive', '1. Draft the Harbour case study', NIGHT, 'Training sessions', 'Grow through referrals', 'If it happens, block 11:00 to 12:00']) {
     pass(`${tag}: the summary shows "${words}"`, summary.includes(words));
   }
-  // The highest priority is the small box before its title, never a coral word (Tim, 18 Nov, 12:55).
-  pass(`${tag}: the highest priority is marked with the small box`, (await page.locator('.ds-guide-summary .ds-important-mark').count()) === 1);
+  // The first to-do is numbered 1 with a small grey "Most important", as the Do step shows it (Draft 11; the Stage E
+  // UI tester's polish 9), never the old box.
+  pass(`${tag}: the first to-do reads "Most important", with no box`, (await page.locator('.ds-guide-summary .day-sum-most').count()) === 1 && (await page.locator('.ds-guide-summary .ds-important-mark').count()) === 0);
   if (deep) {
     const v = sprintPageView(await rowsNow(), { today });
     const shown = (await page.locator('.day-score .ds-stat-value').textContent()).trim();

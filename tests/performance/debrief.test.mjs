@@ -116,7 +116,7 @@ test('the view: closed before and after its window; open from the last 3 days', 
   const early = debriefView(m51(), { today: '2026-10-09' });
   assert.equal(early.state, 'open');
   assert.equal(early.weekDone, false);
-  assert.equal(early.scoreLabel, 'Week 1 performance score so far');
+  assert.equal(early.scoreLabel, 'Week 1 Performance score so far');
   assert.deepEqual(early.days.filter((x) => x.later).map((x) => x.key), ['2026-10-10', '2026-10-11']);
   assert.equal(debriefView({ sprints: [], recoveries: [] }, { today: '2026-10-09' }).state, 'none');
   // An old week's page while another week's debrief is open says so.
@@ -131,7 +131,7 @@ test('M5-1: the debrief scores the week as the sprint does, 68%, below the stand
   assert.equal(v.state, 'open');
   assert.equal(v.weekDone, true);
   assert.deepEqual(v.score, { value: 68, good: false });
-  assert.equal(v.scoreLabel, 'Week 1 performance score');
+  assert.equal(v.scoreLabel, 'Week 1 Performance score');
   assert.equal(debriefHeading(v), 'Here’s your week, Sam.');
   assert.equal(finishToast(v, false), 'Week 1 debriefed at 68%.');
   assert.equal(finishToast(v, true), 'Week 1 debriefed at 68%. Shared with Alex.');

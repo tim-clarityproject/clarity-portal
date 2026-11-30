@@ -227,7 +227,7 @@ try {
     pass(`${tag}: Coming up lists them in date order`, JSON.stringify(coming) === JSON.stringify(['Board away-day', 'Cup final', 'Monthly board meeting', 'Mum’s 70th']), coming.join(' | '));
     const pastNames = (await page.locator('.peak-section').nth(1).locator('.ds-peak-name').allInnerTexts().catch(() => [])).map((t) => t.trim());
     pass(`${tag}: yesterday’s is under Past`, pastNames.includes('Investor call'), pastNames.join(' | '));
-    pass(`${tag}: one add button`, (await page.getByRole('button', { name: 'Add peak moment' }).count()) === 1);
+    pass(`${tag}: one add button`, (await page.getByRole('button', { name: 'Add a peak moment' }).count()) === 1);
     pass(`${tag}: no sideways scroll on the list`, await noSideScroll(page));
     await page.screenshot({ path: join(out, `list-${width}.png`), fullPage: true });
 
@@ -299,11 +299,13 @@ try {
     const asked = await onQ(page, 'What will you do today to protect your energy for “Board away-day”?');
     pass(`${tag}: Daily plan asks about the nearer moment straight after Sleep (two on one day: one question)`, Boolean(asked), await qText(page));
     pass(`${tag}: the small line counts down in days to go`, (await page.locator('.ds-tool .ds-open-label').textContent()).includes('Board away-day, 2 days to go'));
-    // Stage E (decision 10): nothing under the question by default; the chips open behind "Use a recent one".
-    pass(`${tag}: the suggestions wait behind “Use a recent one”`, (await page.locator('.peak-chips').count()) === 0 && (await page.getByRole('button', { name: 'Use a recent one' }).getAttribute('aria-expanded')) === 'false');
-    await page.getByRole('button', { name: 'Use a recent one' }).click();
-    pass(`${tag}: full-sentence suggestions`, (await page.locator('.peak-chips .ds-chip').allInnerTexts()).includes('I’ll be in bed by 22:30'));
-    await page.locator('.peak-chips .ds-chip', { hasText: 'I’ll be in bed by 22:30' }).click();
+    // Stage E (decision 10; the UI tester's 19): nothing under the question by default; the examples are behind
+    // "See an example" (in the person's role words), and only their own recent answers behind "Use a recent one".
+    pass(`${tag}: the examples wait behind “See an example”`, (await page.getByRole('button', { name: 'See an example' }).count()) === 1);
+    await page.getByRole('button', { name: 'See an example' }).click();
+    const examples = await page.locator('.ds-tool').innerText();
+    pass(`${tag}: full-sentence examples, in role words`, examples.includes('I’ll be in bed by 22:30') && !examples.includes('training day'), examples.slice(0, 300));
+    await page.locator('.ds-tool textarea, .ds-tool input[type="text"]').first().fill('I’ll be in bed by 22:30');
     await toolNext();
     await onQ(page, 'What’s one thing you’re grateful for today?');
     pass(`${tag}: only one lead-up question that day`, (await qText(page)).startsWith('What’s one thing'));

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EXPLAIN, KINDS, AREAS, LEAD_UP_SUGGESTIONS,
+  EXPLAIN, KINDS, AREAS, LEAD_UP_SUGGESTIONS, leadUpSuggestions,
   cleanMomentName, comesRoundOn, countdownLine, countdownWords, dayWords, ownEntry, repeatProblem, emptyMoment, firstUnanswered, homeCard, isComplete, leadUpFor, leadUpLines,
   leadUpQuestion, listView, metaItems, nearestRing, nextOccurrence, occurrences, onBreak, repeatOptions, repeatWords,
   reviewAnswers, reviewDay, reviewDue, reviewLine, reviewQuestion, ringLabel, ringNote, sprintMoments, summaryRows,
@@ -376,4 +376,15 @@ test('the page: its explanation, its tab and its menu place', () => {
   assert.equal(tabTitle('/peak-moments'), 'Peak moments, The Clarity Portal');
   assert.equal(tabTitle('/peak-moments/add'), 'Add peak moment, The Clarity Portal');
   assert.equal(areaOf('/peak-moments'), 'personal');
+});
+
+test('the lead-up examples are in the person’s role words (the Stage E UI tester, 19)', () => {
+  const leader = leadUpSuggestions('perform', { role: 'leader', timeZone: 'Europe/London' });
+  assert.ok(leader.includes('I’ll take a lighter day'), leader.join(' | '));
+  assert.ok(!leader.some((s) => /training/.test(s)), 'no training day for a leader');
+  const coach = leadUpSuggestions('perform', { role: 'head_coach', timeZone: 'Europe/London' });
+  assert.ok(coach.includes('I’ll take a lighter training day'));
+  assert.ok(leadUpSuggestions('present', { role: 'head_coach', timeZone: 'Europe/London' }).includes('I’ll tell my squad I’ll be offline'));
+  assert.ok(leadUpSuggestions('present', {}).includes('I’ll tell my team I’ll be offline'));
+  for (const kind of ['perform', 'present', 'rested']) for (const s of leadUpSuggestions(kind, {})) assert.doesNotMatch(s, /\[/);
 });

@@ -496,7 +496,7 @@ export function patternCardWords(card, names = {}) {
       : 'In weeks you rated how you wanted to be Very good or better on average';
     return {
       ...base,
-      line: `${when}, your performance score was ${points(card.gap)} higher.`,
+      line: `${when}, your Performance score was ${points(card.gap)} higher.`,
       question: card.id === 'L4' ? 'What keeps your stress low in those weeks?' : 'What helps you be that way?',
       action: card.id === 'L4' ? { label: 'Plan some recovery', to: '/personal/reset' } : { label: 'Start my daily plan', to: '/daily-plan' },
       how: [
@@ -505,7 +505,7 @@ export function patternCardWords(card, names = {}) {
           : `Compared ${times(inGroup, 'week', 'weeks')} when you averaged Very good or better with ${times(outGroup, 'week', 'weeks')} when you averaged less.`,
         card.values ? `Average ${pct(card.values[0])} against ${pct(card.values[1])}.` : null,
         trend(card.gap),
-        swingWords(card.gap, card.swing, 'performance score', true),
+        swingWords(card.gap, card.swing, 'Performance score', true),
         'Both are from the same weeks, so this one had to reach a Strong link to show.',
         chance,
         held,
