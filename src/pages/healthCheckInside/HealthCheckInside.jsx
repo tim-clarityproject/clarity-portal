@@ -20,7 +20,7 @@ import { dataFromDraft, draftFromData } from '../alignment/alignmentFlow';
 import { at, stepFromJson, stepToJson } from '../../health-check/flow';
 import {
   BASE, TOOL_NAME, TOOL_TYPE, claimedTip, compareVersions, copiedLine, hasAnswers, isWhole, nameTaken, newTeamVersion, newVersionFrom,
-  rowFrom, shortHeadline, teamOf, teamsFrom, versionDate, versionLabel, versionName,
+  rowFrom, shortHeadline, teamOf, teamsFrom, versionLabel, versionName, versionWhen,
 } from '../../lib/healthCheck/inside';
 import { BackLink, CardHeadRow, EXAMPLE_META, ExampleReport, GuidePanel, HealthCheckCompare, HealthCheckResults, HealthCheckTool } from '../healthCheck';
 import TextField from '../../components/design/TextField';
@@ -374,7 +374,7 @@ function TeamsPage({ store }) {
                   key={v.id}
                   name={versionName(v)}
                   line={shortHeadline(v.draft)}
-                  date={versionDate(v.date)}
+                  date={versionWhen(v, t.versions)}
                   onClick={() => navigate(`${BASE}/version/${v.id}`)}
                 />
               ))}
@@ -527,11 +527,17 @@ function Version({ store, start, team }) {
     if (done && readCache(userId, CURRENT)?.v?.id === item.id) writeCache(userId, CURRENT, null);
   };
 
+  // The change is worked out here, outside React's updater, as the outside page does: a step's own
+  // messages (the When step's) are then set from its handler rather than during a render, and what the
+  // step reads back (the exact date accepted or not) is known before this returns (the functionality
+  // tester, 30 Nov). itemRef follows at once, so two changes in one event build on each other.
   const onDraft = useCallback((fn) => {
-    setItem((s) => {
-      const next = fn(s.draft);
-      return next === s.draft ? s : { ...s, draft: next };
-    });
+    const now = itemRef.current;
+    const next = fn(now.draft);
+    if (next === now.draft) return;
+    const changed = { ...now, draft: next };
+    itemRef.current = changed;
+    setItem((s) => (s === now ? changed : { ...s, draft: next }));
   }, []);
 
   const keep = async (status, { quiet = false, words = 'Saved' } = {}) => {
@@ -662,7 +668,7 @@ function Version({ store, start, team }) {
           <>
             <div className="hc-example-intro hc-in-copied">
               <p className="hc-in-k2">{item.teamName}</p>
-              {source && <p>{`${versionName(source)}, ${versionDate(source.date)}`}</p>}
+              {source && <p>{`${versionName(source)}, ${versionWhen(source, teams.find((x) => x.versions.some((v) => v.id === source.id))?.versions)}`}</p>}
             </div>
             <p className="hc-lead">{copiedLine(item.draft)}</p>
             <p className="hc-lead hc-in-lead2">Your earlier ratings stay with your earlier version.</p>
@@ -730,7 +736,7 @@ function Version({ store, start, team }) {
       <PageOpening
         title={TITLE}
         aside={<TitleIcons><PlayButton label="Quick guide" onClick={() => setPanel('guide')} />{eye}</TitleIcons>}
-        line={<Meta items={[t.name, versionDate(item.date)]} />}
+        line={<Meta items={[t.name, versionWhen({ ...item, createdAt: item.createdAt || item.row?.created_at }, t.versions)]} />}
         action={<Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button>}
         className="hc-in-open"
       />
@@ -786,7 +792,7 @@ function ComparePage({ store }) {
   const b0 = byId(q.get('b')) || team.versions[0];
   // An address naming one version twice compares it with another (the break-it tester, 15 Nov).
   const a0 = (q.get('a') !== b0.id && byId(q.get('a'))) || team.versions.find((v) => v.id !== b0.id);
-  const model = compareVersions(a0, b0);
+  const model = compareVersions(a0, b0, undefined, team.versions);
   // Choosing a later version that's older than the earlier swaps the two (M7).
   // Choosing the version the other drop-down shows swaps the two, so a
   // version is never compared with itself (the functionality tester, 15 Nov).
@@ -798,7 +804,7 @@ function ComparePage({ store }) {
     const swap = chosen.id === other.id;
     const a = which === 'a' ? chosen : (swap ? mine : model.earlier);
     const b = which === 'b' ? chosen : (swap ? mine : model.later);
-    const m = compareVersions(a, b);
+    const m = compareVersions(a, b, undefined, team.versions);
     navigate(`${BASE}/compare?team=${encodeURIComponent(team.id)}&a=${m.earlier.id}&b=${m.later.id}`, { replace: true });
   };
   return (

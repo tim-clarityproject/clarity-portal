@@ -202,7 +202,8 @@ function WhenStep({ project, onDraft }) {
             value={dates.dueOn || `${month}-01`}
             min={`${month}-01`}
             max={`${month}-${String(lastDay).padStart(2, '0')}`}
-            onChange={(v) => { if (set('fOn', v)) setPicking(false); }}
+            refusable
+            onChange={(v) => set('fOn', v)}
           />
         </div>
       )}

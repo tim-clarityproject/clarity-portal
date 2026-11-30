@@ -134,7 +134,21 @@ export function stateSentence(row) {
 export function headlineSentence(headline) {
   if (!headline.important) return headline.line;
   if (headline.important === 1) return [headlineLine(headline), headline.rest].filter(Boolean).join(' ');
-  return [`${headline.big} ${headline.line}`, headline.rest].filter(Boolean).join(' ');
+  const all = allMovingWell(headline);
+  return [all ? `${all} important projects are moving well.` : `${headline.big} ${headline.line}`, headline.rest].filter(Boolean).join(' ');
+}
+
+/**
+ * When every important project is moving well, how many they are, said in words: "Both" for two, "All 3" for
+ * more (never "2 of your 2"; the functionality tester, 30 Nov; said as the Team performance check says it).
+ * Null otherwise, and for one (said as one).
+ * @param {{ important: number, movingWell: number }} headline
+ * @param {string} [whose] "your" or "their", for "Both of your", "All 3 of their"
+ */
+export function allMovingWell(headline, whose = '') {
+  if (headline.important < 2 || headline.movingWell !== headline.important) return null;
+  const of = whose ? ` of ${whose}` : '';
+  return headline.important === 2 ? `Both${of}` : `All ${headline.important}${of}`;
 }
 
 /**
@@ -150,6 +164,8 @@ export function headlineLine(headline, theirs = false) {
   if (headline.important === 1) {
     return `${theirs ? 'Their' : 'Your'} one important project ${headline.movingWell ? 'is' : 'isn’t'} moving well${headline.movingWell ? '' : ' yet'}.`;
   }
+  const all = allMovingWell(headline, theirs ? 'their' : 'your');
+  if (all) return `${all} important projects are moving well.`;
   return `${headline.movingWell} of ${theirs ? 'their' : 'your'} ${headline.important} important projects ${headline.movingWell === 1 ? 'is' : 'are'} moving well.`;
 }
 

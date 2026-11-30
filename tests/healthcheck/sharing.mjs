@@ -292,7 +292,7 @@ async function guest(browser, width, mode) {
     await onQuestion(page, 'Here’s your plan.');
     pass(`${tag}: Your plan’s eye says You and Tim`, (await eyeLabel(page)) === `You and ${M9.coach} can see this. Edit who can see this.`, await eyeLabel(page));
     await pressNext(page);
-    await page.waitForSelector('.hc-out-q', { timeout: 15000 });
+    await page.waitForSelector('.ds-guest-question', { timeout: 15000 });
     pass(`${tag}: finished, the saved item says You and Tim`, await until(() => state.rows[0]?.form_data?.shared_with_coach === true && state.rows[0]?.status === 'completed', 6000), JSON.stringify(state.rows[0]?.form_data?.shared_with_coach));
     pass(`${tag}: the end page’s eye says You and Tim`, (await eyeLabel(page)) === `You and ${M9.coach} can see this. Edit who can see this.`, await eyeLabel(page));
     await choose(page, 'Only you', `${tag}, at the end`, M9.coach);

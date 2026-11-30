@@ -86,6 +86,7 @@ const HC = {
     organisation: EXAMPLE.org,
     completedAt: `${EXAMPLE.asOf}T09:00:00`,
     draft: EXAMPLE.draft,
+    theirs: true, // the example's voice, as its page (the functionality tester, 30 Nov)
   }),
   'Health Check, normal': healthCheckPdf({
     organisation: 'Northfield Logistics',

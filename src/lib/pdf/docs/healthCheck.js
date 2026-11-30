@@ -46,14 +46,16 @@ export function changedSince(updatedAt, completedAt) {
  * @param {string|null} [input.timeZone] made on the server (follow-up 5): the zone its dates are read in
  *   (src/lib/time), so the date is the same whatever the server's own clock; the browser leaves it out
  *   and uses the device's own day, as before
+ * @param {boolean} [input.theirs] the example report's voice ("1 of their 4", "They rated…", "their line"), as the
+ *   example page says it (the functionality tester, 30 Nov); a person's own Health Check says "your" and "You"
  */
-export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, organisation = null, timeZone = null }) {
+export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, organisation = null, timeZone = null, theirs = false }) {
   // On the server the day comes from the time library, in the zone given (as the emails' asOf does).
   const day = timeZone ? dayIn(timeZone, completedAt ? parseDbTimestamp(completedAt) : new Date()) : null;
   // The Timing question counts from the Health Check's date: the completed
   // date, or today, as on the results page.
   const asOf = day || (completedAt ? parseDbTimestamp(completedAt) : new Date());
-  const model = resultsModel({ ...draft, csfs: draft.csfs || [], projects: draft.projects || [], ratings: draft.ratings || {} }, { asOf });
+  const model = resultsModel({ ...draft, csfs: draft.csfs || [], projects: draft.projects || [], ratings: draft.ratings || {} }, { asOf, theirs });
   const { rows, factors, line, headline, questions, gaps } = model;
   const n = rows.length;
   const org = organisation?.trim() || null;
@@ -89,7 +91,7 @@ export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, or
     // The headline alone, as on screen (PDF rule 12; Tim, 13 Nov; Phase 8a
     // follow-up, step 2): its one sentence, then what needs you under it.
     glance: [
-      { label: '', value: headlineLine(headline), note: headline.important > 0 && headline.rest ? headline.rest : null },
+      { label: '', value: headlineLine(headline, theirs), note: headline.important > 0 && headline.rest ? headline.rest : null },
     ],
     sections: [
       {

@@ -155,12 +155,17 @@ async function checkFonts(b, tag) {
 }
 
 /** Answers every question still to answer, choosing by the project's place, until the results show. */
-async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4] } = {}) {
+async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4], onWhen = null } = {}) {
+  let when = onWhen;
   for (let i = 0; i < 400; i += 1) {
     if (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) return true;
     const q = await questionText(page);
     if (!q) { await sleep(200); continue; }
-    if (/start, and when/i.test(q)) { await pressNext(page); continue; }
+    if (/start, and when/i.test(q)) {
+      if (when) { await when(); when = null; }
+      await pressNext(page);
+      continue;
+    }
     const opts = page.locator('.ds-guide [role=radio]');
     const n = await opts.count();
     if (n) {
@@ -212,6 +217,10 @@ part('empty', async ({ browser, w, mode, tag }) => {
   pass(`${tag}: the example’s questions come after its chart`, order.length === 0, order.join(' | '));
   await checkScreen(b, `${tag}, example`, { back: PAGE_BACK });
   await page.screenshot({ path: join(out, `example-${w}-${mode}.png`) });
+  // Read only (rule 11): pressing a project's row says so, and the page stays on the example.
+  await page.locator('main button.hc-prow').first().click();
+  pass(`${tag}: example: pressing a row says “The example can’t be edited.”`, await hasToast(page, 'The example can’t be edited.'), await toastText(page));
+  pass(`${tag}: example: and stays on the example`, (await text(page, '.ds-page-title')).toUpperCase() === 'EXAMPLE REPORT');
   await page.locator('.hc-back').click();
   pass(`${tag}: Back goes to Your teams`, await onPage(page, /^\/strategic-alignment$/));
   noProblems(b, `${tag}, empty`);
@@ -460,7 +469,29 @@ part('newteam', async ({ browser, w, mode, tag }) => {
   await pressNext(page); await pressNext(page);
   await typeRows(page, ['Regional office', 'Value selling course']);
   await pressNext(page);
-  const done = await answerAll(page);
+  // The When step's dates, inside (the functionality tester, 30 Nov): a refused finish says so under its box, an
+  // accepted one clears it, and the exact date's calendar closes once its day is taken, all with no console error
+  // ("Cannot update a component while rendering a different component" came from the change being worked out
+  // inside React's updater).
+  const done = await answerAll(page, { onWhen: async () => {
+    const year = new Date().getFullYear();
+    const pickMonth = async (nth, name) => {
+      await page.locator('.ds-guide .hc-dates .ds-dd').nth(nth).click();
+      await page.getByRole('option', { name, exact: true }).click();
+    };
+    await pickMonth(0, `Dec ${year + 1}`);
+    await pickMonth(1, `Jan ${year}`);
+    pass(`${tag}, dates: a finish before the start says so under Due to finish`, await until(async () => (await page.locator('.ds-guide .hc-dates .ds-error, .ds-guide .hc-dates [role=alert]').count()) === 1, 3000), await text(page, '.ds-guide .hc-dates'));
+    await pickMonth(0, `Jan ${year}`);
+    await pickMonth(1, `Dec ${year + 1}`);
+    pass(`${tag}, dates: an accepted finish clears the line`, await until(async () => (await page.locator('.ds-guide .hc-dates .ds-error, .ds-guide .hc-dates [role=alert]').count()) === 0, 3000), await text(page, '.ds-guide .hc-dates'));
+    await page.getByRole('button', { name: 'Add an exact date' }).click();
+    const day = page.locator('[role=dialog] .ds-cal-day:not([disabled]), [role=dialog] [role=gridcell] button:not([disabled])').nth(9);
+    await day.waitFor({ timeout: 4000 });
+    await day.click();
+    pass(`${tag}, dates: the exact date is taken and its calendar closes`, await until(async () => (await page.getByRole('button', { name: 'Edit the exact date' }).count()) === 1 && (await page.locator('[role=dialog]:not(.ds-guide)').count()) === 0, 3000));
+    pass(`${tag}, dates: no console error on the When step`, b.problems.length === 0, [...new Set(b.problems)].join(' | '));
+  } });
   pass(`${tag}: the new team’s results`, done && (await text(page, '.ds-open-line')).includes('Sales team'));
   pass(`${tag}: no Compare with one version`, await page.getByRole('button', { name: 'Compare two versions' }).count() === 0);
   await page.locator('.hc-back').click();

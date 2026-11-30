@@ -206,3 +206,25 @@ test('one important project is said as one (the break-it tester, 15 Nov)', () =>
   assert.equal(headlineLine({ important: 1, movingWell: 0 }), 'Your one important project isn’t moving well yet.');
   assert.equal(headlineLine({ important: 1, movingWell: 0 }, true), 'Their one important project isn’t moving well yet.');
 });
+
+test('every important project moving well is said in words, never “2 of your 2” (the functionality tester, 30 Nov)', () => {
+  assert.equal(headlineLine({ important: 2, movingWell: 2 }), 'Both of your important projects are moving well.');
+  assert.equal(headlineLine({ important: 3, movingWell: 3 }), 'All 3 of your important projects are moving well.');
+  assert.equal(headlineLine({ important: 7, movingWell: 7 }), 'All 7 of your important projects are moving well.');
+  // the example's voice
+  assert.equal(headlineLine({ important: 2, movingWell: 2 }, true), 'Both of their important projects are moving well.');
+  assert.equal(headlineLine({ important: 3, movingWell: 3 }, true), 'All 3 of their important projects are moving well.');
+  // the PDF's chart and the completion email, with what needs you after it (nothing, here)
+  assert.equal(headlineSentence({ important: 2, movingWell: 2, big: '2 of 2', line: 'important projects are moving well.', rest: '' }), 'Both important projects are moving well.');
+  assert.equal(headlineSentence({ important: 4, movingWell: 4, big: '4 of 4', line: 'important projects are moving well.', rest: '' }), 'All 4 important projects are moving well.');
+  // not all: the count as before
+  assert.equal(headlineLine({ important: 3, movingWell: 2 }), '2 of your 3 important projects are moving well.');
+  assert.equal(headlineLine({ important: 2, movingWell: 0 }), '0 of your 2 important projects are moving well.');
+  // from a real draft: every project above the line and moving well
+  const d = kestrel();
+  for (const r of Object.values(d.ratings)) r.progress = 5;
+  const { headline } = resultsModel(d, { asOf: AS_OF });
+  assert.ok(headline.important >= 2);
+  assert.equal(headlineLine(headline), headline.important === 2 ? 'Both of your important projects are moving well.' : `All ${headline.important} of your important projects are moving well.`);
+  assert.equal(headline.rest, '');
+});

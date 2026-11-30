@@ -80,18 +80,24 @@ test('the three questions to start with, word for word', () => {
 test('the example’s PDF says the same: the headline, every project, the gap line and the questions', async () => {
   const { healthCheckPdf } = await import('../../src/lib/pdf/docs/healthCheck.js');
   const { textOf } = await import('../../src/lib/pdf/emoji.js');
-  const spec = healthCheckPdf({ organisation: EXAMPLE.org, completedAt: `${EXAMPLE.asOf}T09:00:00`, draft: EXAMPLE.draft });
+  const spec = healthCheckPdf({ organisation: EXAMPLE.org, completedAt: `${EXAMPLE.asOf}T09:00:00`, draft: EXAMPLE.draft, theirs: true });
   const text = textOf(spec);
   const { headline, rows, questions } = model();
   const want = [
-    EXAMPLE.org, EXAMPLE.draft.objective, headlineLine(headline), headline.rest, GAP_LINE,
+    EXAMPLE.org, EXAMPLE.draft.objective, headlineLine(headline, true), headline.rest, GAP_LINE,
     ...rows.map((r) => r.text), ...rows.map((r) => `${r.pct}%`),
-    ...questions.flatMap((q) => [q.question]),
+    // in the example's voice, as the example page says it (the functionality tester, 30 Nov)
+    ...questions.flatMap((q) => [q.question, q.reason]),
     // After the chart, how to read it (PDF rules 20 and 21), not the headline again.
     'Projects higher up matter more to the Success Factors, and those further right are moving better.',
   ];
   for (const w of want) assert.ok(text.includes(w), `the PDF has “${w}”`);
   // The headline is stated once, in At a glance (the lead's call on the UI tester's finding 6, 30 Nov).
-  assert.equal(text.filter((t) => t.includes(headlineLine(headline))).length, 1, 'the headline is stated once');
+  assert.equal(text.filter((t) => t.includes(headlineLine(headline, true))).length, 1, 'the headline is stated once');
   assert.ok(!text.some((t) => t.includes(headlineSentence(headline))), 'the headline isn’t repeated as one sentence after the chart');
+  // The example's voice throughout: "1 of their 4", "They rated", "their line", never the reader's own.
+  assert.ok(text.some((t) => t.includes('1 of their 4 important projects is moving well.')), 'the headline says “their”');
+  assert.ok(text.filter((t) => /^They rated /.test(t)).length === questions.length, 'every reason says “They rated”');
+  assert.ok(text.some((t) => t.includes('above their line for important')));
+  for (const t of text) assert.ok(!/\b(your|You rated|you rated)\b/.test(t), `nothing in the example’s PDF says “your” or “You rated”: “${t}”`);
 });

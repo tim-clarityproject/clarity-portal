@@ -31,9 +31,9 @@
 // below. They are never written back unless the person changes something.
 
 import { cleanItems, draftFromData, dataFromDraft, emptyDraft, newId as flowId } from '../../pages/alignment/alignmentFlow.js';
-import { resultRows } from '../../health-check/words.js';
+import { allMovingWell, resultRows } from '../../health-check/words.js';
 import { m20Headline, m20ImportantLine } from '../scores/m20.js';
-import { getLocalDateKey, parseDbTimestamp } from '../dateFormatter.js';
+import { formatClockTime, getLocalDateKey, parseDbTimestamp } from '../dateFormatter.js';
 
 export const TOOL_TYPE = 'strategic-alignment';
 export const TOOL_NAME = 'Strategic Alignment Health Check';
@@ -107,20 +107,38 @@ export function versionName(version) {
 }
 
 /**
+ * A version's date, with the time it was made after it only when another of
+ * the team's versions was made on the same day ("Mon 30 Nov, 14:05"), so two
+ * versions of one day can be told apart (the functionality tester, 30 Nov;
+ * rules 16 to 19 are silent on it, so the safe choice). The time is the
+ * device's clock, through formatClockTime (rule 19).
+ */
+export function versionWhen(version, versions = [], today = getLocalDateKey()) {
+  const day = versionDate(version?.date, today);
+  if (!day) return '';
+  const twin = versions.some((v) => v && v.id !== version?.id && v.date === version.date);
+  const time = twin && version.createdAt ? formatClockTime(version.createdAt) : '';
+  return time ? `${day}, ${time}` : day;
+}
+
+/**
  * The name, with its date when another of the team's versions has the same
  * name ("October Health Check, 5 Oct 2026"), so two versions of one month
- * can be told apart in a drop-down (the functionality tester, 15 Nov).
+ * can be told apart in a drop-down (the functionality tester, 15 Nov), and
+ * its time too when they share a day ("November Health Check, Mon 30 Nov, 14:05").
  */
-export function versionLabel(version, versions = []) {
+export function versionLabel(version, versions = [], today = getLocalDateKey()) {
   const name = versionName(version);
   const twin = versions.some((v) => v && v.id !== version?.id && versionName(v) === name);
-  return twin && isDay(version?.date) ? `${name}, ${versionDate(version.date)}` : name;
+  return twin && isDay(version?.date) ? `${name}, ${versionWhen(version, versions, today)}` : name;
 }
 
 /** The headline as M7's team list shows it under a version's name. */
 export function shortHeadline(draft) {
   const h = m20Headline(resultRows(draft), { line: m20ImportantLine(draft) });
   if (!h.important) return 'None of the important projects is under way yet.';
+  const all = allMovingWell(h);
+  if (all) return `${all} important projects are moving well.`;
   return `${h.movingWell} of ${h.important} important projects ${h.movingWell === 1 ? 'is' : 'are'} moving well.`;
 }
 
@@ -328,7 +346,7 @@ function matcher(draft) {
  * falls), how many stayed, what was added and what is no longer listed, and
  * where each project was (the chart's dashed rings).
  */
-export function compareVersions(first, second, today = getLocalDateKey()) {
+export function compareVersions(first, second, today = getLocalDateKey(), versions = [first, second]) {
   const swap = first.date > second.date || (first.date === second.date && String(first.createdAt || '') > String(second.createdAt || ''));
   const a = swap ? second : first;
   const b = swap ? first : second;
@@ -340,8 +358,9 @@ export function compareVersions(first, second, today = getLocalDateKey()) {
   const findB = matcher(b.draft);
   const ha = m20Headline(ra, { line: m20ImportantLine(a.draft) });
   const hb = m20Headline(rb, { line: m20ImportantLine(b.draft) });
-  const da = versionDate(a.date, today);
-  const db = versionDate(b.date, today);
+  // Named as the drop-downs name them: the time joins the date when the team has two versions of that day.
+  const da = versionWhen(a, versions, today);
+  const db = versionWhen(b, versions, today);
   const diff = hb.movingWell - ha.movingWell;
   const sentence = diff > 0
     ? `${diff} more important project${diff === 1 ? ' is' : 's are'} moving well than on ${da}.`

@@ -6,10 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BASE, SHAPE, TOOL_TYPE, claimedTip, compareVersions, copiedLine, draftFromOld, formFrom, hasAnswers, isNewShape, isWhole, nameTaken,
-  newTeamVersion, newVersionFrom, oldTeamId, rowFrom, shortHeadline, teamsFrom, versionDate, versionFromRow, versionLabel, versionName,
+  newTeamVersion, newVersionFrom, oldTeamId, rowFrom, shortHeadline, teamsFrom, versionDate, versionFromRow, versionLabel, versionName, versionWhen,
 } from '../../src/lib/healthCheck/inside.js';
 import { cleanItems, dataFromDraft } from '../../src/pages/alignment/alignmentFlow.js';
 import { resultRows } from '../../src/health-check/words.js';
+import { formatClockTime } from '../../src/lib/dateFormatter.js';
 
 const TODAY = '2026-11-14';
 
@@ -243,4 +244,30 @@ test('two versions of one month are told apart by their date; others by their na
   assert.match(versionLabel(oct27, all), /^October Health Check, .*27 Oct/);
   assert.notEqual(versionLabel(oct5, all), versionLabel(oct27, all));
   assert.equal(versionLabel(oct5, [oct5]), 'October Health Check');
+});
+
+test('two versions made on the same day are told apart by the time they were made, everywhere they are named', () => {
+  // The functionality tester, 30 Nov: both read "November Health Check, Mon 30 Nov" on Your teams, in Compare's
+  // drop-downs and in its sentence. Rules 16 to 19 say nothing of it, so the time follows the date, only then.
+  const morning = versionFromRow({ ...row('m', '2026-11-09', LT2), created_at: '2026-11-09 09:05:00' });
+  const afternoon = versionFromRow({ ...row('n', '2026-11-09', LT3), created_at: '2026-11-09 14:40:00' });
+  const july = versionFromRow(row('j', '2026-07-14', LT2));
+  const all = [afternoon, morning, july];
+  const t1 = formatClockTime(morning.createdAt);
+  const t2 = formatClockTime(afternoon.createdAt);
+  assert.notEqual(t1, t2);
+  assert.equal(versionWhen(morning, all, TODAY), `Mon 9 Nov, ${t1}`);
+  assert.equal(versionWhen(afternoon, all, TODAY), `Mon 9 Nov, ${t2}`);
+  assert.equal(versionWhen(july, all, TODAY), 'Tue 14 Jul', 'a version alone on its day keeps the date alone');
+  assert.equal(versionLabel(morning, all, TODAY), `November Health Check, Mon 9 Nov, ${t1}`);
+  assert.equal(versionLabel(afternoon, all, TODAY), `November Health Check, Mon 9 Nov, ${t2}`);
+  assert.equal(versionLabel(july, all, TODAY), 'July Health Check');
+  const m = compareVersions(afternoon, morning, TODAY, all);
+  assert.equal(m.earlier.id, 'm', 'the earlier of one day is the one made first');
+  assert.equal(m.earlierDate, `Mon 9 Nov, ${t1}`);
+  assert.equal(m.laterDate, `Mon 9 Nov, ${t2}`);
+  assert.ok(m.sentence.endsWith(`on Mon 9 Nov, ${t1}.`), m.sentence);
+  assert.ok(m.counts.includes(`on Mon 9 Nov, ${t2}, and`) && m.counts.endsWith(`on Mon 9 Nov, ${t1}.`), m.counts);
+  // Compared with a version of another day, the dates alone (each is alone on its day in that pair's team).
+  assert.equal(compareVersions(july, morning, TODAY, [july, morning]).earlierDate, 'Tue 14 Jul');
 });

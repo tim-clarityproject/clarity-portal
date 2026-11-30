@@ -183,7 +183,9 @@ function CalendarGrid({ value, min, max, onPick, focusRef }) {
 
 // The calendar on its own, opened from any control (anchorRef), e.g. the
 // "Another day" row.
-export function CalendarPopover({ open, onClose, anchorRef, title, value, onChange, min = todayKey(), max }) {
+// refusable: onChange returns false when it refuses the day (the Health Check's exact finish date), and the
+// calendar then stays open on it; otherwise picking a day always closes it.
+export function CalendarPopover({ open, onClose, anchorRef, title, value, onChange, min = todayKey(), max, refusable = false }) {
   const focusRef = useRef(null);
   return (
     <Popover
@@ -195,7 +197,7 @@ export function CalendarPopover({ open, onClose, anchorRef, title, value, onChan
       width="css"
       initialFocusRef={focusRef}
     >
-      <CalendarGrid value={value} min={min} max={max} focusRef={focusRef} onPick={(key) => { onChange(key); onClose(); }} />
+      <CalendarGrid value={value} min={min} max={max} focusRef={focusRef} onPick={(key) => { if (onChange(key) === false && refusable) return; onClose(); }} />
     </Popover>
   );
 }
