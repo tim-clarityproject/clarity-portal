@@ -312,8 +312,19 @@ async function firstTomorrow(page) {
   const first = body(page).getByRole('textbox', { name: 'Priority 1 for tomorrow' });
   if ((await first.count()) && !(await first.inputValue()).trim()) await first.fill(`${TAG}: first thing tomorrow`);
 }
+// The debrief's scaling pair (Stage E, 069): 7 with one tap, then "Why not a 6?" answered, on to the numbers.
+async function pastScaling(page) {
+  if ((await heading(page)) !== DEBRIEF_Q.open) return;
+  await body(page).locator('.ds-answer', { hasText: /^7$/ }).click();
+  await until(async () => (await heading(page)) === 'Why not a 6?', 4000);
+  await body(page).locator('textarea').first().fill(`${TAG}: the referral calls landed`);
+  await next(page);
+}
 async function nextUntil(page, question) {
-  for (let i = 0; i < 10 && (await heading(page)) !== question; i += 1) await next(page);
+  for (let i = 0; i < 10 && (await heading(page)) !== question; i += 1) {
+    if ((await heading(page)) === DEBRIEF_Q.open) await pastScaling(page); // one tap, no Next (Stage E, 069)
+    else await next(page);
+  }
   if ((await heading(page)) !== question) throw new Error(`Never reached "${question}"`);
 }
 // The page has sent everything (no Saving, no Will sync).
@@ -364,7 +375,9 @@ const REVIEW_Q = {
   tomorrow: 'What will you do first tomorrow?',
 };
 const DEBRIEF_Q = {
-  numbers: `How did week ${DEBRIEF_WEEK} go?`,
+  // Stage E (069): the debrief opens on the scaling pair, then "Here's week 3 in numbers." (as debrief.mjs).
+  open: `Out of 10, how did week ${DEBRIEF_WEEK} go?`,
+  numbers: `Here’s week ${DEBRIEF_WEEK} in numbers.`,
   well: 'What went well this week?',
   way: 'What got in the way?',
   adjust: 'What will you change next week?',
@@ -513,7 +526,9 @@ if (run('taps')) {
 
     // ---- The debrief (week 3, the last day of its window)
     await open(page, '/performance-sprint/debrief');
-    pass('taps: the debrief opens on week 3', (await heading(page)) === DEBRIEF_Q.numbers, await heading(page));
+    pass('taps: the debrief opens on week 3', (await heading(page)) === DEBRIEF_Q.open, await heading(page));
+    await pastScaling(page);
+    pass('taps: the scaling moves on to the numbers', (await heading(page)) === DEBRIEF_Q.numbers, await heading(page));
     const block = page.locator('.ds-logweek', { hasText: 'Weekly strategic block' }).getByRole('checkbox').first();
     if (await block.count()) {
       await block.click({ clickCount: 3 });
@@ -704,15 +719,16 @@ if (run('text')) {
     await backUntil(page, PLAN_Q.do);
     if ((await heading(page)) === PLAN_Q.do) {
       await page.getByRole('button', { name: 'Add a to-do' }).click(); // walk item 4: the card's add is named "Add a to-do"
-      const tp = page.getByRole('dialog', { name: 'Add to-do' });
-      await tp.locator('textarea').first().fill('    ');
+      // Stage E, decision 5: the Daily plan's add is Quick add (as plan-my-day.mjs), not the side panel.
+      const tp = page.locator('#day-quick-add');
+      await tp.locator('input.ds-qa-box').fill('    ');
       // Never greyed out (Phase 8a follow-up, step 2): pressed, it says what's missing and adds nothing.
-      await tp.getByRole('button', { name: 'Add to-do' }).click();
+      await tp.getByRole('button', { name: 'Add', exact: true }).click();
       await sleep(600);
-      pass('text: a to-do of spaces only can\'t be added, and says so', !(await tp.getByRole('button', { name: 'Add to-do' }).isDisabled()) && (await tp.innerText()).includes('Type what needs doing to carry on.') && (await liveTodos('    ')).length === 0);
+      pass('text: a to-do of spaces only can\'t be added, and says so', !(await tp.getByRole('button', { name: 'Add', exact: true }).isDisabled()) && (await tp.innerText()).includes('Type what needs doing to carry on.') && (await liveTodos('    ')).length === 0);
       const TT = `${TAG} <script>window.__pwned=3</script> عربى 🧪`;
-      await tp.locator('textarea').first().fill(TT);
-      await tp.getByRole('button', { name: 'Add to-do' }).click();
+      await tp.locator('input.ds-qa-box').fill(TT);
+      await tp.getByRole('button', { name: 'Add', exact: true }).click();
       await until(async () => (await liveTodos(TT)).length === 1, 10000);
       pass('text: a to-do with tags is saved as typed', (await liveTodos(TT)).length === 1);
       pass('text: ... and listed as text', (await page.locator('.ds-answer--pick', { hasText: '<script>' }).count()) >= 1 && !(await injected()), await injected());
@@ -1172,8 +1188,8 @@ if (run('window')) {
       await page.waitForTimeout(800);
       const h = await heading(page);
       const words = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-      if (c.open) pass(`window: ${c.what}: week 3's debrief is open`, h === DEBRIEF_Q.numbers, h);
-      else pass(`window: ${c.what}: closed, and says so`, h !== DEBRIEF_Q.numbers && /No debrief is open today\.|closed on/.test(words), words.slice(0, 160));
+      if (c.open) pass(`window: ${c.what}: week 3's debrief is open`, h === DEBRIEF_Q.open, h);
+      else pass(`window: ${c.what}: closed, and says so`, h !== DEBRIEF_Q.open && /No debrief is open today\.|closed on/.test(words), words.slice(0, 160));
       await page.goto(`${APP}/performance-sprint/debrief/${sprint.id}/${DEBRIEF_WEEK}`);
       await page.waitForSelector('.ds-guide-question, .ds-tool-q, .plan-page', { timeout: 30000 });
       await page.waitForTimeout(800);
@@ -1325,7 +1341,8 @@ if (run('dayoff')) {
     pass('dayoff: the sprint page agrees', Boolean(sprintShown), await page.locator('.ds-sdial-big--score').textContent());
     // The debrief of week 3, whose Wednesday was a day off.
     await open(page, '/performance-sprint/debrief');
-    pass('dayoff: the debrief opens on week 3 with a day off in it', (await heading(page)) === DEBRIEF_Q.numbers, await heading(page));
+    pass('dayoff: the debrief opens on week 3 with a day off in it', (await heading(page)) === DEBRIEF_Q.open, await heading(page));
+    await pastScaling(page);
     await nextUntil(page, DEBRIEF_Q.next);
     await next(page);
     await monday(page);

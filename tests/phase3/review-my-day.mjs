@@ -296,7 +296,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
   pass(`${tag}: the % complete bar, never a step count`, await page.locator('.ds-guide-pct').isVisible());
   pass(`${tag}: the top bar has the tool's name only for today`, (await page.locator('.ds-guide-name').textContent()).trim() === 'Daily review');
   const first = (await page.locator('.ds-todo').first().innerText()).replace(/\s+/g, ' ');
-  pass(`${tag}: the highest priority comes first, tagged`, first.includes(DRAFT) && /highest priority/i.test(first), first);
+  pass(`${tag}: the highest priority comes first, tagged`, first.includes(DRAFT) && /most important/i.test(first), first);
   pass(`${tag}: the habit chosen in the morning is on today's list`, (await page.locator('.ds-todo', { hasText: 'Training sessions' }).count()) === 1);
   await checkScreen(page, `${tag} do`);
   await tickAndWait(page, DRAFT);
@@ -502,7 +502,10 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
     // Thursday was planned and not reviewed; at 00:30 on Friday the review is Thursday's.
     const thursday = dayKey(1);
     const friday = dayKey(2);
-    await db.from('day_plans').insert({ user_id: me, local_date: thursday, way_of_being: 'Patient', status: 'finished' });
+    // An upsert: the next day's part above opened Thursday's Daily plan and stepped through it, which
+    // saves its draft row as it goes, so a plain insert met the (user_id, local_date) row and quietly did nothing.
+    const thu = await db.from('day_plans').upsert({ user_id: me, local_date: thursday, way_of_being: 'Patient', status: 'finished' }, { onConflict: 'user_id,local_date' });
+    if (thu.error) pass('just after midnight: Thursday\'s plan is written', false, thu.error.message);
     const late = await signedIn({ width: 390, mode: 'dark', clock: londonInstant(friday, '00:30'), withPlanLocal: false });
     try {
       await open(late.page, '/daily-review');

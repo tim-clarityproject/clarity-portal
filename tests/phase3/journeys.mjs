@@ -280,10 +280,11 @@ async function planDay(day, i, { picks, lastNight = [], panel = false }) {
   if (panel) {
     // Polish 1: the + square in Your to-dos' head, named by what it adds.
     await page.getByRole('button', { name: 'Add a to-do' }).click();
-    const p = page.locator('[role=dialog]').last();
-    await p.locator('textarea').first().fill(PANEL_TODO);
-    await p.getByRole('button', { name: 'Add to-do' }).click();
-    await until(async () => (await page.getByText(/Added to (today and )?this week’s sprint/).count()) > 0, 10000);
+    // Stage E, decision 5: the Daily plan's add is Quick add (as plan-my-day.mjs), not the side panel.
+    const p = page.locator('#day-quick-add');
+    await p.locator('input.ds-qa-box').fill(PANEL_TODO);
+    await p.getByRole('button', { name: 'Add', exact: true }).click();
+    await until(async () => (await page.getByText(/Added to (today and )?this week/).count()) > 0, 10000);
   }
   await next();
   pass(`${tag}: Strategy`, (await heading()) === 'Which of your Strategies does today move forward?', await heading()); // Stage D, Draft 11: no priority screen
@@ -440,7 +441,13 @@ try {
   pass('Monday 26: the sprint page says the debrief is ready', Boolean(await until(async () => (await page.getByRole('button', { name: 'Start my debrief' }).count()) === 1, 20000)));
   await page.getByRole('button', { name: 'Start my debrief' }).click();
   await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
-  pass('debrief: opens on week 4', (await heading()) === `How did week ${WEEK} go?`, await heading());
+  // Stage E (069): the debrief opens on the scaling pair, "Out of 10, how did week 4 go?" (one tap), then "Why not a …?".
+  pass('debrief: opens on week 4 with the scaling', (await heading()) === `Out of 10, how did week ${WEEK} go?`, await heading());
+  await body().locator('.ds-answer', { hasText: /^7$/ }).click();
+  pass('debrief: one tap moves on to "Why not a 6?"', Boolean(await until(async () => (await heading()) === 'Why not a 6?', 4000)), await heading());
+  await body().locator('textarea').first().fill('The referral calls landed.');
+  await next();
+  pass('debrief: the numbers screen', (await heading()) === `Here’s week ${WEEK} in numbers.`, await heading());
   const steps = page.getByRole('textbox', { name: `Steps, Monday ${Number(MONDAY.slice(8))} Oct` });
   pass('debrief: Monday\'s steps from the review are there', (await steps.count()) === 1 && (await steps.inputValue()) === '9000', (await steps.count()) ? await steps.inputValue() : 'no box');
   await next();

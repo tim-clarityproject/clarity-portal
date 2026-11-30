@@ -2364,6 +2364,16 @@
   :is(.ui-root .ds-toast-region--top, :root:has(.ds-pmenu) .ui-root .ds-toast-region) .ds-toast:not(.ds-toast--shown) {
     transform: translateY(calc(-1 * var(--space-2)));
   }
+  /* Stage E final checks: a side panel open over a tool (Who can see this?, an explanation) is full screen on a phone
+     with its answers at the top, so its toast ("Saved") goes back to the foot, where the panel has nothing to tap. */
+  :root:has(.ds-modal--shown .ds-panel) .ui-root .ds-toast-region--top {
+    top: auto;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--space-3)) + var(--space-3));
+    padding: 0 var(--space-3);
+  }
+  :root:has(.ds-modal--shown .ds-panel) .ui-root .ds-toast-region--top .ds-toast:not(.ds-toast--shown) {
+    transform: translateY(var(--space-2));
+  }
 }
 
 .ui-root .ds-toast {
