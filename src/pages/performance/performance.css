@@ -1740,3 +1740,10 @@
 /* A list's label with its "+ Add" (rule 10) under the content before it in a step. */
 .ui-root .ds-guide-body > div > .ds-card-head:not(:first-child) { margin-top: var(--space-5); }
 
+
+/* The Daily plan's Quick add (Stage E, decision 5): the Strategy under the name, as Home's. */
+.ui-root .day-qa-more {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}

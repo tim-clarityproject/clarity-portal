@@ -41,6 +41,8 @@ import {
   PERSONAL_NOTE,
   REVIEW_HELPED,
   REVIEW_NEXT,
+  REVIEW_NEXT_CHANCE,
+  NEXT_CHANCE_NEEDED,
   REVIEW_SAVED,
   SPAN,
   SPANS,
@@ -541,7 +543,7 @@ function PeakReview() {
   // Only a day the moment really comes round on has a review (the break-it tester, 18 Nov).
   const moment = own && !own.gone && isDay(day) && comesRoundOn(own, day) ? own : null;
   const had = moment ? reviewOf(reviews, id, day) : null;
-  const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '' }));
+  const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '', nextChance: had?.nextChance || '' }));
   const busy = useRef(false);
   const backTo = location.state?.from || '/welcome';
 
@@ -571,7 +573,7 @@ function PeakReview() {
     if (busy.current) return false;
     busy.current = true;
     try {
-      await saveReview(userId, { momentId: id, occursOn: day, answer: r.answer, kept: r.kept.slice(0, LESSON_MAX), lesson: r.lesson.slice(0, LESSON_MAX) });
+      await saveReview(userId, { momentId: id, occursOn: day, answer: r.answer, kept: r.kept.slice(0, LESSON_MAX), lesson: r.lesson.slice(0, LESSON_MAX), nextChance: r.nextChance.slice(0, LESSON_MAX) });
       toast.show(REVIEW_SAVED);
       navigate(backTo, { replace: true });
       return true;
@@ -618,9 +620,22 @@ function PeakReview() {
       name: 'Next time',
       label: line,
       question: REVIEW_NEXT,
-      nextLabel: 'See my review',
       render: () => (
         <TextBox ariaLabel={REVIEW_NEXT} maxLength={LESSON_MAX} value={r.lesson} onChange={(lesson) => setR((x) => ({ ...x, lesson }))} />
+      ),
+    },
+    // The commit question, last (Stage D, Draft 11; question rules 14 and 34): it can't be skipped. A review saved
+    // before it was asked opens on its summary and keeps its answers.
+    {
+      key: 'nextChance',
+      name: 'Next chance',
+      label: line,
+      question: REVIEW_NEXT_CHANCE,
+      required: !had || Boolean(had.nextChance),
+      check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED),
+      nextLabel: 'See my review',
+      render: () => (
+        <TextBox ariaLabel={REVIEW_NEXT_CHANCE} maxLength={LESSON_MAX} value={r.nextChance} onChange={(nextChance) => setR((x) => ({ ...x, nextChance }))} />
       ),
     },
     {

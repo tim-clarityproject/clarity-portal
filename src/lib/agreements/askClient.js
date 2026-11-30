@@ -20,6 +20,7 @@ const LOCAL_WRITES = {
   'agreements.pause': (b) => (b.agreementId ? ['pause', { agreementId: b.agreementId, from: b.from, to: b.to }] : null),
   'agreements.extend': (b) => (b.agreementId ? ['extend', { agreementId: b.agreementId, endsOn: b.endsOn }] : null),
   'agreements.end_early': (b) => (b.agreementId ? ['end-early', { agreementId: b.agreementId, endsOn: b.endsOn, by: b.by }] : null),
+  'agreements.cancel_early_end': (b) => (b.agreementId ? ['cancel-early-end', { agreementId: b.agreementId }] : null),
   'billing.refund':(b) => ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'refund' }],
   'billing.credit': (b) => ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'credit' }],
 };

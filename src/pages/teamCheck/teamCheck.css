@@ -184,3 +184,6 @@
   .ui-root .tpc-light-dot--red { background: CanvasText; }
   .ui-root .tpc-light-dot--amber { border-width: var(--space-px3); }
 }
+
+/* "1 person skipped this question." under a part of the results (Stage E, decision 7). */
+.ui-root .tc-skipped { margin: var(--space-2) 0 0; }

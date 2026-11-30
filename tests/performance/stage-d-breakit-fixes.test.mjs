@@ -147,7 +147,9 @@ test('item 3: Needs you and Finances count days overdue on the payer’s clock, 
   assert.equal(reminderDue({ dueKey: inv.due_on, now, zone: inv.payer_zone, drafted: [] }), 7, 'the server: the 7-day one');
   assert.equal(d.owedReminder(inv, [], today, now).stage, 7, 'the device agrees');
   assert.equal(reminderLines({ invoice: inv, reminders: [], today, now }).owed, 7);
-  const items = d.needsYouItems({ coachId: COACH.id, today, now, invoices: [inv], invoiceReminders: [], clients: [{ id: 'p1', name: 'Nadia Kerr' }] }).filter((i) => i.kind === 'overdue');
+  // Needs you lists it once the nightly round has drafted the 7-day reminder (Stage E, item 13), counted on the payer's clock.
+  const drafted7 = [{ id: 'r7', invoice_id: inv.id, stage: 7, drafted_at: '2026-11-27T03:00:00Z' }];
+  const items = d.needsYouItems({ coachId: COACH.id, today, now, invoices: [inv], invoiceReminders: drafted7, clients: [{ id: 'p1', name: 'Nadia Kerr' }] }).filter((i) => i.kind === 'overdue');
   assert.equal(items[0].data.stage, 7);
   assert.match(items[0].line, /7 days overdue/);
   const fin = needsYouRows({ invoices: [inv], today, names: {}, now }).find((x) => x.invoiceId === 'i1');

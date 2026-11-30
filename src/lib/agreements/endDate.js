@@ -167,6 +167,12 @@ export function pauseMove(end, from, to, today = null) {
 /** A second pause arriving while one is being set (two tabs, a double press): nothing more is written (the server, the stand-in). */
 export const PAUSED_ALREADY = 'This agreement has just been paused, so nothing more has changed. Open it again to see its new dates.';
 
+/** Extend asked while an early end is kept (Stage E, item 16): the early end is cancelled first (the server, the stand-in). */
+export const EARLY_END_SET = 'This agreement is ending early. Cancel the early end first, then extend it.';
+
+/** Cancel the early end asked when none is kept (a second press, another tab): nothing changes. */
+export const NO_EARLY_END = 'This agreement isn’t ending early any more, so nothing has changed. Open it again to see its dates.';
+
 /** The latest Until a pause from `from` may run to: the longest the screens offer (pauseToOptions' last, 9 weeks on). */
 export const longestPauseTo = (from) => (from ? fridayOnOrAfter(addDays(from, 60)) : null);
 

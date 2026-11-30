@@ -20,7 +20,7 @@ export const HOW_IT_WORKS_SECTIONS = Object.freeze([
     key: 'sprints',
     label: 'Work in sprints',
     line: 'Put the plan to work, one week at a time.',
-    text: 'A Performance Sprint lasts anywhere from 2 to 16 weeks. Each morning, take 3 minutes to plan what matters most that day. Each evening, look back on what went well. At the end of the week, a short debrief gets you ready for the next one.',
+    text: 'A Performance Sprint lasts anywhere from 4 to 16 weeks. Each morning, take 3 minutes to plan what matters most that day. Each evening, look back on what went well. At the end of the week, a short debrief gets you ready for the next one.',
     cycle: true,
   },
   {

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddButton, Button, Checkbox, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Addressed, Button, Checkbox, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { workshopLine } from '../../content/pageLines/coach';
 import { supabase } from '../../lib/supabase';
 import { coachReadyNow, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -176,14 +176,14 @@ export default function WorkshopPage() {
           {list.map((a) => (
             <div key={a.id} className="cc-tickrow">
               <Checkbox checked={a.attended === true} onChange={(on) => done(() => saveRow(userId, 'workshop_attendees', { ...a, attended: on }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>
-                <span className="cc-tickrow-words">{a.name || a.email}{a.name && <small>{a.email}</small>}</span>
+                <span className="cc-tickrow-words"><Addressed>{a.name || a.email}</Addressed>{a.name && <small className="ds-address">{a.email}</small>}</span>
               </Checkbox>
             </div>
           ))}
           {registered.length > 8 && !all && <div className="cc-acts"><TextLink aria-expanded="false" onClick={() => setAll(true)}>Show all {countFigure(registered.length)}</TextLink></div>}
           {waiting.length > 0 && <p className="cc-small-label">Waiting list</p>}
           {waiting.map((a) => (
-            <Line key={a.id} title={a.name || a.email} small={a.name ? a.email : null}>
+            <Line key={a.id} title={<Addressed>{a.name || a.email}</Addressed>} small={a.name ? <span className="ds-address">{a.email}</span> : null}>
               <TextLink aria-label={`Give ${a.name || a.email} a place`} onClick={() => done(() => saveRow(userId, 'workshop_attendees', { ...a, status: 'registered' }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>Give a place</TextLink>
             </Line>
           ))}

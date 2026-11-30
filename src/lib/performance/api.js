@@ -20,6 +20,7 @@ import { newId, noteVersions, saveOrQueue } from '../syncQueue';
 import { nextVersion, planChangeKind } from './versions';
 import { pickDebriefWeek } from './debrief';
 import { CHECKIN_EXTRA_COLS, REVIEW_EXTRA_COLS, extrasReady, isMissingColumn } from './answerExtras';
+import { noteScaling } from './debriefScaling';
 import { ownProfileQuery, ownSettingsQuery } from '../sharedReads';
 import {
   DAY_PLAN_COLS, DAY_PLAN_WITH, HABITS_WITH, OBJECTIVE_COLS, PLAN_COLS, RECOVERY_COLS, SPRINT_COLS, STRATEGY_COLS, TODO_COLS,
@@ -1313,7 +1314,12 @@ export async function loadDayReviewRow(userId, date) {
 
 // ---------------------------------------------------------------- the weekly debrief
 
-const DEBRIEF_COLS = 'id, user_id, sprint_id, sprint_week, stress, unusual, went_well, got_in_way, adjust, shared_with_coach, status, finished_at, updated_at';
+// The week's debrief row: id, user_id, sprint_id, sprint_week, stress, unusual, went_well, got_in_way, adjust,
+// shared_with_coach, status, finished_at, updated_at, and 069's week_rating and not_lower once it has run.
+// With the scaling pair once migration 069 is there (debriefScaling.js); without it the row reads as before.
+// Read with select=* (Stage E follow-up): the scaling pair comes with the row once 069 is there, and a row that has it
+// says so (noteScaling), with no request of its own that a database without 069 would refuse.
+const readDebrief = (filter) => one(filter(supabase.from('weekly_debriefs').select('*'))).then((row) => { noteScaling(row); return row; });
 
 /**
  * Everything the Weekly performance debrief shows for one sprint week
@@ -1354,7 +1360,7 @@ export async function loadDebrief(userId, { sprintId = null, week = null, today 
   const sprint = which ? sprints.find((s) => s.id === which.sprintId) || null : null;
   if (!sprint) return { ...base, sprint: null, week: null };
   const [debrief, weekRows, reviewRows] = await Promise.all([
-    one(supabase.from('weekly_debriefs').select(DEBRIEF_COLS).eq('sprint_id', sprint.id).eq('sprint_week', which.week).limit(1)),
+    readDebrief((q) => q.eq('sprint_id', sprint.id).eq('sprint_week', which.week).limit(1)),
     loadSprintWeekRows(userId, sprint),
     rows(supabase.from('day_reviews').select('id, local_date, went_well, differently, status, day_review_strategies(day_review_id, strategy_id, level)')
       .eq('user_id', userId).gte('local_date', sprint.start_on)),
@@ -1394,7 +1400,7 @@ export function debriefAnswersOp(userId, sprintId, week, values) {
 
 /** The debrief row as it is now (when a first save found one already there). */
 export async function loadDebriefRow(userId, sprintId, week) {
-  return one(supabase.from('weekly_debriefs').select(DEBRIEF_COLS).eq('user_id', userId).eq('sprint_id', sprintId).eq('sprint_week', week).limit(1));
+  return readDebrief((q) => q.eq('user_id', userId).eq('sprint_id', sprintId).eq('sprint_week', week).limit(1));
 }
 
 /**

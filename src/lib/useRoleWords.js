@@ -15,6 +15,17 @@ import { roleWords, withRoleWords } from './roleWords';
 //   words.board          'board', 'board or owners', 'owners or front office'
 //   fill('Who in [team] will own it?')
 
+// A role changed in My Account › Profile (Stage E, Stage C's item 25) reaches every page using these words at
+// once: the device's copy is updated and each open hook hears of it.
+const listeners = new Set();
+export function noteRole(userId, role) {
+  if (!userId) return;
+  const was = readCache(userId, 'role-words')?.v || { timeZone: deviceZone() };
+  const next = { ...was, role: role || null };
+  writeCache(userId, 'role-words', next);
+  listeners.forEach((fn) => fn(userId, next));
+}
+
 const deviceZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -39,7 +50,9 @@ export default function useRoleWords() {
         writeCache(userId, 'role-words', next);
         setPerson(next);
       }, () => {});
-    return () => { live = false; };
+    const hear = (id, next) => { if (live && id === userId) setPerson(next); };
+    listeners.add(hear);
+    return () => { live = false; listeners.delete(hear); };
   }, [userId]);
 
   return { person, words: roleWords(person), fill: (text) => withRoleWords(text, person) };

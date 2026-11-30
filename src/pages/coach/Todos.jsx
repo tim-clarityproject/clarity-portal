@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { AddLink, Card, InlineChoice, PageOpening, SearchField } from '../../components/design';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AddLink, Card, Chevron, InlineChoice, PageOpening, Row, Rows, SearchField } from '../../components/design';
 import { TODOS_LINE } from '../../content/pageLines/coach';
 import { doneThisWeek, somedayTodos, todayTodos, upcomingGroups } from '../../lib/coach/day';
 import { Eye, Fold, TextLink, useCoachPortal } from './parts';
@@ -23,7 +23,8 @@ const DONE_FIRST = 5;
 const PANEL = 'cc-todo-tab';
 
 export default function Todos() {
-  const { todos, todayKey } = useCoachPortal();
+  const { todos, todayKey, todoLists } = useCoachPortal();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'today';
   const [show, setShow] = useState('list');
@@ -53,6 +54,10 @@ export default function Todos() {
   const upcomingCount = upcoming.reduce((n, g) => n + g.items.length, 0);
   const total = tab === 'upcoming' ? upcomingCount : tab === 'someday' ? someday.length : 0;
   const doneRows = found || (doneAll ? week : week.slice(0, DONE_FIRST));
+  // The coach's own lists sit here, not in the menu (Tim, Stage C's "your calls", 27 Nov, 11:36: the menu stays Today,
+  // Calendar, To-dos, Needs you, then the rest), each a row opening its page, with the to-dos still open on it.
+  const lists = useMemo(() => (todoLists || []).filter((l) => !l.finished_at)
+    .map((l) => ({ ...l, open: todos.filter((t) => t.list_id === l.id && !t.done_at).length })), [todoLists, todos]);
 
   return (
     <div className="cc-page">
@@ -109,6 +114,17 @@ export default function Todos() {
             </Card>
           )}
         </div>
+
+        {show === 'list' && lists.length > 0 && (
+          <Card label="Your lists" className="cc-part cc-todo-lists">
+            <Rows label="Your lists">
+              {lists.map((l) => (
+                <Row key={l.id} name={l.name} strong onClick={() => navigate(`/coach/todos/lists/${l.id}`)} label={`Open ${l.name}`}
+                  value={<>{l.open > 0 && <span>{l.open === 1 ? '1 to-do' : `${countFigure(l.open)} to-dos`}</span>}<Chevron direction="right" /></>} />
+              ))}
+            </Rows>
+          </Card>
+        )}
 
         {show === 'list' && (
           <div className="cc-folds">

@@ -199,7 +199,7 @@ function plan({ coachId, coachUser, client, coachName = 'Your coach', with065 = 
     add('invoices', {
       id: iid, coach_id: coachId, agreement_id: c.testClient ? id('ag', 1) : null, profile_id: c.pid, number: INVOICE_NUMBER_FROM + i,
       stripe_invoice_id: `in_practice_small_${i + 1}`, kind: 'instalment', status: paid ? 'paid' : 'sent', currency: 'GBP',
-      lines: [{ description: c.testClient ? 'Leadership coaching, payment 1 of 12' : 'Leadership coaching, November', amount }],
+      lines: [{ description: c.testClient ? 'Leadership coaching, instalment 1 of 12' : 'Leadership coaching, November', amount }],
       total_minor: amount, paid_minor: paid ? amount : 0, terms_days: terms, issued_on: issued, due_on: addDays(issued, terms), settles_to: 'client',
       payer_name: c.testClient ? client.name : c.name, payer_email: c.testClient ? null : `practice-small-${c.n}@example.com`, payer_zone: ZONE,
       hosted_url: `https://invoice.stripe.example/practice-small/${i + 1}`, instalment_n: 1, sent_at: at(issued, '08:00'), paid_at: paid ? at(addDays(issued, paidAfter), '10:12') : null,

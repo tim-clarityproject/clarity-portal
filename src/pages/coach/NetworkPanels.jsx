@@ -271,7 +271,7 @@ export function PersonPanel({ id, onClose }) {
         <Problem line={problem} />
 
         <Part title={PERSON_WORDS.contact}>
-          <KV label={PANEL_WORDS.email} quiet={!person.email}>{person.email || 'Not added yet'}</KV>
+          <KV label={PANEL_WORDS.email} quiet={!person.email}>{person.email ? <span className="ds-address">{person.email}</span> : 'Not added yet'}</KV>
           <KV label={PANEL_WORDS.phone} quiet={!person.phone}>{person.phone || 'Not added yet'}</KV>
           <div className="cc-acts"><TextLink onClick={() => open('contact')}>{PERSON_WORDS.editContact}</TextLink></div>
         </Part>

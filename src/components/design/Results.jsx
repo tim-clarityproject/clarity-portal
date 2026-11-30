@@ -3,7 +3,7 @@ import './design.css';
 // A results or summary page's parts (M10 "Your team"; rule 29ar): it opens
 // with one headline sentence, never a big figure, then the overview
 // visuals, each under a section named in small capitals, and "Questions to
-// start with:" always come last.
+// start with" always come last.
 
 /** The opening sentence. */
 export function ResultsHeadline({ children }) {
@@ -39,14 +39,14 @@ export function ResultsSection({ title, first = false, children, className = '',
 }
 
 /**
- * "Questions to start with:" (with its colon; Tim, 2 Nov): up to three
+ * "Questions to start with" (no colon: headings are names; Tim, Stage E, decision 8): up to three
  * questions, each naming who or what it is about. Always the last section
  * of the summary. Nothing shows when there are no questions.
  * A question can also be { key, label, question, reason, ...rest } (M7b's
  * Health Check): its topic small above it, and why it's asked under it,
  * every one alike. `onPoint(question|null)` says which one a mouse is on.
  */
-export function StartQuestions({ questions, title = 'Questions to start with:', onPoint, row = false }) {
+export function StartQuestions({ questions, title = 'Questions to start with', onPoint, row = false }) {
   if (!questions?.length) return null;
   return (
     <ResultsSection title={title} className="ds-startqs" row={row} rows>

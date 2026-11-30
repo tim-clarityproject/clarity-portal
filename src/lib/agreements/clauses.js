@@ -183,6 +183,14 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
   ].filter((r) => r.value);
 }
 
+/**
+ * Main points as the coach reads them on their own pages (Tim, Stage E, item 4): the coach is reading, so "Your
+ * investment" is "Investment", "Your coach" is "Coach" (and "Your coaching" "Coaching", for the same reason). The
+ * client's copy, the PDF and See it as [name] sees it keep the client's words.
+ */
+const COACH_LABELS = Object.freeze({ 'Your investment': 'Investment', 'Your coach': 'Coach', 'Your coaching': 'Coaching' });
+export const forCoach = (rows) => (rows || []).map((r) => (COACH_LABELS[r.label] ? { ...r, label: COACH_LABELS[r.label] } : r));
+
 /** A team programme's Main points, for the sponsor (M28's teamPoints). */
 export function teamPoints(t) {
   const c = t.currency || 'GBP';

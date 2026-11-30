@@ -11,6 +11,7 @@ import { useDraft } from '../lib/drafts';
 import { isNetworkError, isOnline } from '../lib/connection';
 import { saveOrQueue, useQueuedSave } from '../lib/syncQueue';
 import { readCache, writeCache } from '../lib/pageCache';
+import { JOURNAL_CHANGED, JOURNAL_CHECK_MS, journalChannelName, newerElsewhere, savedAt } from '../lib/journalTabs';
 import FormTool from './toolFocus/FormTool';
 import { JOURNAL_QUESTION, TOOL_CLOSED } from '../content/pageLines/client';
 
@@ -113,6 +114,9 @@ export default function DailyJournal() {
   const lastInputRef = useRef(null);
   // What the database holds for the day, so × knows whether a saved journal was edited.
   const savedTextRef = useRef(null);
+  // When the last row this page showed or saved was saved, to tell a newer save from elsewhere (Stage E, decision 14).
+  const knownAtRef = useRef(0);
+  const [changedElsewhere, setChangedElsewhere] = useState(false);
   const focusLastRef = useRef(false);
 
   useEffect(() => {
@@ -120,6 +124,7 @@ export default function DailyJournal() {
     (async () => {
       const show = (row) => {
         savedTextRef.current = textOf(row.body || []);
+        knownAtRef.current = savedAt(row);
         setExistingId(row.id);
         setExistingStatus(row.status === 'draft' ? 'draft' : 'final');
         setBlocks(row.body?.length ? row.body : [textBlock('')]);
@@ -185,6 +190,7 @@ export default function DailyJournal() {
   const tooLong = textOf(blocks).length > MAX_CHARS;
 
   const changeBlock = (index, value) => {
+    setChangedElsewhere(false);
     const updated = [...blocks];
     updated[index] = { ...updated[index], v: value };
     setBlocks(updated);
@@ -246,10 +252,61 @@ export default function DailyJournal() {
     setExistingId(saved.id);
     setExistingStatus(status);
     savedTextRef.current = textOf(blocks);
+    knownAtRef.current = savedAt(saved) || Date.now();
     writeCache(user.id, `journal:${dateKey}`, saved);
     clearDraft();
+    // Other tabs of this browser hear of it at once (Stage E, decision 14).
+    try { channelRef.current?.postMessage({ row: saved }); } catch { /* no channel: they read it on focus */ }
     return saved;
   };
+
+  // The latest writing wins (Stage E, decision 14): a save made in another tab or on another device after the last
+  // one this page knows of replaces what it shows, with one calm line, unless this page has typing of its own not yet
+  // saved, which then saves as the latest and reaches the other page the same way.
+  const channelRef = useRef(null);
+  const blocksRef = useRef(blocks);
+  blocksRef.current = blocks;
+  const takeLatest = (row) => {
+    if (!row || savingRef.current) return;
+    if (textOf(blocksRef.current) !== (savedTextRef.current ?? '')) return;
+    if (!newerElsewhere(row, textOf(row.body || []), { at: knownAtRef.current, text: savedTextRef.current })) return;
+    savedTextRef.current = textOf(row.body || []);
+    knownAtRef.current = savedAt(row);
+    setExistingId(row.id);
+    setExistingStatus(row.status === 'draft' ? 'draft' : 'final');
+    setBlocks(row.body?.length ? row.body : [textBlock('')]);
+    setSaveStatus(row.status === 'draft' ? 'Draft saved' : 'Saved');
+    writeCache(user.id, `journal:${dateKey}`, row);
+    setChangedElsewhere(true);
+  };
+  const takeLatestRef = useRef(takeLatest);
+  takeLatestRef.current = takeLatest;
+  useEffect(() => {
+    if (!user?.id || isLoading || !serverKnown) return undefined;
+    let channel = null;
+    try {
+      channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(journalChannelName(user.id, dateKey)) : null;
+    } catch { channel = null; }
+    channelRef.current = channel;
+    if (channel) channel.onmessage = (e) => takeLatestRef.current(e.data?.row);
+    let reading = false;
+    const check = async () => {
+      if (reading || document.visibilityState !== 'visible' || !isOnline()) return;
+      reading = true;
+      try { takeLatestRef.current(await loadJournalByDate(user.id, dateKey)); } catch { /* offline: the next look */ } finally { reading = false; }
+    };
+    const onShow = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', check);
+    const timer = setInterval(check, JOURNAL_CHECK_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', check);
+      clearInterval(timer);
+      channelRef.current = null;
+      try { channel?.close(); } catch { /* closed */ }
+    };
+  }, [user?.id, dateKey, isLoading, serverKnown]);
 
   // Saves as you type (Draft 6, Polish 1 Stage D: "Saves as you type; private and unlinked"): a quiet save a moment
   // after the typing stops, as a draft until Done finishes it (a finished journal stays finished). Nothing is said
@@ -373,6 +430,7 @@ export default function DailyJournal() {
             {!serverKnown && (
               <p className="jrn-unknown" role="status">This day hasn’t loaded, so you can write now and save once you’re back online.</p>
             )}
+            {changedElsewhere && <p className="jrn-unknown jrn-changed" role="status">{JOURNAL_CHANGED}</p>}
 
             <div className="jrn-paper-wrap">
               {blocks.map((b, i) => (

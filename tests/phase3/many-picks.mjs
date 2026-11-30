@@ -109,7 +109,7 @@ async function next(page) {
   throw new Error(`Next didn't move on from "${before}"`);
 }
 const shot = async (page, name) => { if (out) await page.screenshot({ path: `${out}/${name}.png`, fullPage: true }); };
-const names = (page, sel) => page.locator(`${sel} .ds-todo-text`).allInnerTexts().then((a) => a.map((t) => t.replace(/\s+/g, ' ').trim().replace(/\s*, highest priority$/, '')) /* the first row's screen-reader words */);
+const names = (page, sel) => page.locator(`${sel} .ds-todo-text`).allInnerTexts().then((a) => a.map((t) => t.replace(/\s+/g, ' ').trim().replace(/\s*, most important$/, '')) /* the first row's screen-reader words */);
 const ORDER = [TOP, ...TODOS.filter((t) => t !== TOP), ...HABITS];
 const SIZES = (process.env.SIZES || '1280,390,360').split(',').map(Number);
 
@@ -159,6 +159,8 @@ async function run(width, mode) {
 
     // Stage D, Draft 11 (Tim's answer 5): no priority screen; the top is chosen on the list with Move to top.
     pass(`${tag}: no priority screen`, (await heading(page)) === 'Which of your Strategies does today move forward?', await heading(page));
+    // A tap within 400ms of a step's move is ignored (TOOL_TAP_GUARD_MS, the final checks of 28 Nov): wait past it.
+    await sleep(450);
     await page.getByRole('button', { name: 'Back', exact: true }).click().catch(() => null);
     await until(async () => (await heading(page)) === 'What will you do today?', 4000);
     pass(`${tag}: Move to top on all but the first of the eight`, (await page.getByRole('button', { name: /^Move “.*” to the top$/ }).count()) === 7);
@@ -310,10 +312,10 @@ async function tester() {
       await sleep(2500);
       return route.fallback();
     });
-    await page.getByRole('button', { name: 'Add a to-do' }).click(); // Polish 1: the + square
-    const panel = page.locator('[role=dialog]').last();
-    await panel.locator('textarea').first().fill('Many seven: added in the panel');
-    await panel.getByRole('button', { name: 'Add to-do' }).click();
+    await page.getByRole('button', { name: 'Add a to-do' }).click(); // Polish 1: the + square; Quick add since Stage E
+    const panel = page.locator('#day-quick-add');
+    await panel.locator('input.ds-qa-box').fill('Many seven: added in the panel');
+    await panel.getByRole('button', { name: 'Add', exact: true }).click();
     await sleep(300);
     await pick(TODOS[5]).click();
     await sleep(4500);

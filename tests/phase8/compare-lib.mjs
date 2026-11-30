@@ -1,5 +1,6 @@
 // Comparing a built page with its mock-up, part by part (as compare-m9.mjs
-// does for M9; shared here so each mock-up's comparison lists only its own
+// did for M9 until Polish 1, Stage E retired it for tests/design/compare-25nov.mjs;
+// shared here so each mock-up's comparison lists only its own
 // screens, parts and meant differences). A part is
 //   [name, the mock-up's selector, the built page's selector, which one (0 = first), what to compare]
 // what: 'box' position and size; 'pos' where its words start; 'text' font,

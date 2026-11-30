@@ -40,7 +40,7 @@ export function yearExport({ yearLabel, startMonth = DEFAULT_YEAR_START_MONTH, t
     if (l.day < year.start || l.day > year.end) continue;
     const i = inv.get(l.invoice_id) || {};
     const w = who(l);
-    const what = l.kind === 'refund' ? `Refund${l.number ? `, ${l.number}` : ''}` : (i.lines?.[0]?.description || l.what_for || (l.added_by_coach ? 'Paid to your bank' : ''));
+    const what = l.kind === 'refund' ? `Refund${l.number ? `, ${l.number}` : ''}` : (i.lines?.[0]?.description || l.what_for || (l.added_by_coach ? 'Settled into your bank' : ''));
     rows.push([l.day, l.kind === 'refund' ? 'Refund' : 'Payment', w.name || '', w.country || '', what, i.number ? invoiceNumber(Number(i.number)) : '',
       l.sector || '', pounds(l.amount_minor), l.currency, pounds(l.pounds), l.rate ? Math.round(l.rate * 10000) / 10000 : null,
       l.fee_minor ? pounds(l.fee_minor) : null, (l.id && receipts[l.id]) || '']);

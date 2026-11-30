@@ -49,7 +49,7 @@ test('the preview: what would be added, what’s skipped and why, and "Individua
     [4, '2025-07-14', 'Rowan Example', 'Sport', 250000, 'USD'],
   ]);
   assert.deepEqual(p.skipped, [
-    { row: 5, reason: 'It isn’t marked as paid.' },
+    { row: 5, reason: 'It isn’t marked as settled.' },
     { row: 6, reason: 'Its date can’t be read.' },
     { row: 7, reason: 'Only pounds and dollars can be added.' },
     { row: 8, reason: 'It doesn’t say who it was from.' },
@@ -61,7 +61,7 @@ test('the preview: what would be added, what’s skipped and why, and "Individua
   assert.deepEqual(f.sectorFromSheet('Charity sector'), { sector: 'Charity sector', isNew: true });
   assert.deepEqual(f.sectorFromSheet('individuals'), { sector: 'Personal', isNew: false });
   const missing = f.importPreview({ rows, mapping: f.setField(mapping, 0, null) });
-  assert.deepEqual([missing.add.length, missing.missing], [0, ['When it was paid']]);
+  assert.deepEqual([missing.add.length, missing.missing], [0, ['When it was settled']]);
 });
 
 test('amounts and dates the way sheets write them', () => {

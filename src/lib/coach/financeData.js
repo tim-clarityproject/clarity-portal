@@ -135,7 +135,13 @@ export function renewalsSoon({ engagements = [], admin = [], versions = [], toda
 // ---------------------------------------------------------------- invoices
 
 /** What an invoice is for: its first line ("Team Workshop, November"), else "Invoice". */
-export const invoiceTitle = (inv) => String(inv?.lines?.[0]?.description || '').trim() || 'Invoice';
+/**
+ * An invoice's title on the coach's screens: its first line. An older stored line's "payment 2 of 3" reads "instalment
+ * 2 of 3" (Tim, Stage E, item 4; display only, as the code has written "instalment" since run 1 and the stored line keeps
+ * its words).
+ */
+export const shownInvoiceLine = (text) => String(text || '').replace(/\bpayment (\d+) of (\d+)\b/g, 'instalment $1 of $2');
+export const invoiceTitle = (inv) => shownInvoiceLine(String(inv?.lines?.[0]?.description || '').trim()) || 'Invoice';
 /** "CLARITY-1214", or '' before the database has given it a number. */
 export const invoiceNo = (inv) => (Number.isInteger(Number(inv?.number)) && Number(inv.number) >= 1201 ? invoiceNumber(Number(inv.number)) : '');
 /** Who an invoice is for, in words: the organisation, the client, or the payer's name. */
@@ -187,12 +193,12 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
       if (due < today) { group = 'overdue'; row.when = overdueWords(due, today); row.sort = due; }
       else { group = 'sent'; row.when = `Due ${dayWordsFrom(due, today)}`; row.sort = due; }
     } else if (inv.status === 'paid' && paidDay(inv, zone) && monthKey(paidDay(inv, zone)) === month) {
-      group = 'paid'; row.when = `Paid ${dayWordsFrom(paidDay(inv, zone), today)}`; row.sort = `~${String(inv.paid_at)}`;
+      group = 'paid'; row.when = `Settled ${dayWordsFrom(paidDay(inv, zone), today)}`; row.sort = `~${String(inv.paid_at)}`;
     }
     if (!group) {
       // Paid before this month: shown only when searched or filtered for.
       if (!(typed || who || status || year) || inv.status !== 'paid') continue;
-      group = 'paid'; row.when = paidDay(inv, zone) ? `Paid ${dayWordsFrom(paidDay(inv, zone), today)}` : 'Paid'; row.sort = `~${String(inv.paid_at || '')}`;
+      group = 'paid'; row.when = paidDay(inv, zone) ? `Settled ${dayWordsFrom(paidDay(inv, zone), today)}` : 'Settled'; row.sort = `~${String(inv.paid_at || '')}`;
     }
     if (who && who !== (inv.organisation_id ? `org:${inv.organisation_id}` : `person:${inv.profile_id}`)) continue;
     if (status && status !== group) continue;

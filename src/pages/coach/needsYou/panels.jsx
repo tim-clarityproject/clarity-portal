@@ -11,7 +11,7 @@ import { blockShort, balanceLine } from '../../../lib/agreements/hours';
 import { priceLine } from '../../../lib/agreements/renewals';
 import { fill } from '../../../lib/agreements/talkingPoints';
 import { sessionsToInvoice } from '../../../lib/agreements/delivered';
-import { mainPoints, resolveChoice } from '../../../lib/agreements/clauses';
+import { forCoach, mainPoints, resolveChoice } from '../../../lib/agreements/clauses';
 import AgreementView from '../../../components/agreements/AgreementView';
 import { calendarLink } from '../../../components/agreements/SessionCheckRow';
 import {
@@ -321,7 +321,7 @@ function ApprovalBody({ item, close }) {
   const t = info?.terms || {};
   const coachFirst = info?.coach_first || 'them';
   const rows = info ? differences(t, { overrides: info.overrides || {}, clientFirst: firstOf(info.client_name) }) : [];
-  const points = info ? mainPoints(t, {}).filter((r) => ['Coaching sessions', 'Your investment', 'Dates'].includes(r.label)) : [];
+  const points = info ? forCoach(mainPoints(t, {}).filter((r) => ['Coaching sessions', 'Your investment', 'Dates'].includes(r.label))) : [];
   const approve = () => send('agreements', 'approve', { agreementId: item.data.agreementId }, { item, message: `Approved and sent to ${firstOf(info?.client_name)}`, onProblem: setProblem }).then((ok) => ok && close());
   const askChange = () => {
     if (!note.trim()) { setProblem(`Type what ${coachFirst} should change to carry on.`); return; }

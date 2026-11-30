@@ -31,10 +31,13 @@ import { goToStop } from '../../lib/signIn/flow';
 // device and never in the history's state, so Back from set-up shows the
 // same set again while the tab is open.
 
-let held = null; // { userId, codes, madeAt, setId }
-/** The plain codes for this account, held in memory only (with the set's id, so the tick names it). */
-export function holdCodes(userId, codes, madeAt, setId = null) {
-  held = { userId, codes, madeAt: madeAt || new Date().toISOString(), setId };
+let held = null; // { userId, codes, madeAt, setId, from }
+/**
+ * The plain codes for this account, held in memory only (with the set's id, so the tick names it, and `from`:
+ * 'security' when they were made in Sign-in security, so the page still knows it after the guard sends it back).
+ */
+export function holdCodes(userId, codes, madeAt, setId = null, from = null) {
+  held = { userId, codes, madeAt: madeAt || new Date().toISOString(), setId, from };
 }
 const heldFor = (userId) => (held && held.userId === userId ? held : null);
 const letGo = () => { held = null; };
@@ -286,8 +289,10 @@ export function CoachCodes() {
   const goIn = useEnter();
   const toast = useToast();
   const W = COACH_AUTH_WORDS.codes;
-  const fromSecurity = location.state?.from === 'security';
   const userId = user?.id || null;
+  // Made in Sign-in security: said by the move there, or by the held set once the guard has sent the coach back here
+  // (Stage E, item 15: the browser's Back or a typed address while these codes are owed).
+  const fromSecurity = location.state?.from === 'security' || (userId ? heldFor(userId)?.from === 'security' : false);
   const [set, setSet] = useState(() => (userId ? heldFor(userId) : null));
   const [ticked, setTicked] = useState(false);
   const [message, setMessage] = useState(null);
@@ -360,7 +365,7 @@ export function CoachCodes() {
   };
 
   const open = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (!ticked || busy.current) return undefined;
     setMessage(null);
     if (!set) {
@@ -384,10 +389,20 @@ export function CoachCodes() {
     }
   };
 
+  // Back after Make new codes never skips "Have you saved your codes?" (Tim, Stage E, item 15): the earlier codes stopped
+  // working when these were made, so Back leaves only once the box is ticked, and then saves the set as the main
+  // button does; unticked, it stays and says why.
+  const backFromNew = (e) => {
+    e.preventDefault();
+    if (ticked) { open(); return; }
+    setMessage(W.saveFirst);
+    document.querySelector('.si-terms [role="checkbox"]')?.focus();
+  };
+
   return (
     // Back returns to set-up during a first set-up (sign-in rule 24), and to Sign-in security after Make new codes there
-    // (the Stage D break-it tester: it went to set-up, which offered a new phone instead).
-    <SignInPage title={W.title} onSubmit={open} back={fromSecurity ? { to: COACH_AUTH_PATHS.security, state: { from: 'codes' }, children: W.back } : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
+    // (the Stage D break-it tester: it went to set-up, which offered a new phone instead), only once they're saved.
+    <SignInPage title={W.title} onSubmit={open} back={fromSecurity ? { to: COACH_AUTH_PATHS.security, onClick: backFromNew, children: W.back } : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
       {W.lines.map((line) => <Line key={line}>{keepSixDigit(line)}</Line>)}
       {set ? (
         <>

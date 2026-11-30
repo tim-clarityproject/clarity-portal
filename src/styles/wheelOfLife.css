@@ -1885,3 +1885,18 @@
 /* The words under the wheel sit on its dark chart panel in both modes: they take the panel's own
    label colour, so they read at 4.5 to 1 (the grey of light mode was 2.95 to 1 on it). */
 .ui-root .wol-page--open .wol-wheel .wol-words { color: var(--wol-label); }
+
+/* The Life balance review's Draft 6 screens (Stage E): last time's answer faintly under the answer boxes, and Your
+   review's two rows under the wheel (the area to lift, the first step). */
+.ui-root .wol-tool .wol-last { margin-top: var(--space-3); }
+.ui-root .wol-tool .wol-summary-wheel { margin-top: 0; }
+.ui-root .wol-summary-rows { margin: var(--space-4) 0 0; padding: 0; }
+.ui-root .wol-summary-rows > div { padding: var(--space-px14) 0; border-top: var(--line-w) solid var(--line); }
+.ui-root .wol-summary-rows > div:last-child { border-bottom: var(--line-w) solid var(--line); }
+.ui-root .wol-summary-rows dt { font-size: var(--fs-meta); color: var(--text-2); }
+.ui-root .wol-summary-rows dd { margin: var(--space-1) 0 0; font-size: var(--fs-text); color: var(--text); overflow-wrap: anywhere; }
+.ui-root .wol-summary-rows dd.wol-summary-sub { color: var(--text-2); }
+/* The wheel is drawn for its dark chart panel (its labels are --wol-label): inside that panel (the results' and Your
+   review's) its filled bands and centre take the panel's own light ink in both modes, so a light-mode page never draws
+   them dark on dark (Stage E: the results' wheel was empty in light mode). */
+.ui-root .wol-wheel, .ui-root .wol-summary-wheel { --text: var(--wol-label); --bg: var(--wol-panel); }

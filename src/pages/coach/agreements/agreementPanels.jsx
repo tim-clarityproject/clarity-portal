@@ -160,6 +160,28 @@ function useEndEarly({ a, t, name, end, today, done }) {
   };
 }
 
+/**
+ * Cancel the early end (Tim, Stage E, item 16): the agreement runs to the end it had before the early end was set (the
+ * end it has now without it), the server's alone (`cancel_early_end`), with the extension's email to the client.
+ */
+function useCancelEarlyEnd({ a, name, end, today, done }) {
+  const [problem, setProblem] = useState(null);
+  const run = useAsk(done);
+  const first = whoOf(a, name);
+  const words = (d) => (d ? dayKeyWords(d, { year: true, today }) : '');
+  const early = earlyEnd(a);
+  return {
+    name: 'Cancel the early end',
+    problem,
+    steps: [],
+    facts: [early ? `It no longer ends on ${words(early)}.` : null, end ? `It runs to ${words(end)} again.` : 'It runs on as agreed.'].filter(Boolean),
+    say: `This applies straight away and ${first} gets an email.`,
+    finish: 'Cancel the early end',
+    go: () => run(() => ask('agreements', 'cancel_early_end', { agreementId: a.id }),
+      (ans) => `The early end is cancelled.${ans.endsOn || end ? ` It runs to ${words(ans.endsOn || end)}.` : ''} ${mailedWords(ans, first)}`, setProblem),
+  };
+}
+
 function useRefund({ a, name, done }) {
   const p = useCoachPortal();
   const list = settledInvoices(p.invoices, a.id, p.creditNotes);
@@ -296,7 +318,7 @@ export const sayLines = (say) => String(say || '').split(/(?<=[.!?])\s+(?=[A-Z0-
 
 export const pauseZone = (p, a) => (p.clients || []).find((c) => c.id === a?.profile_id)?.time_zone || 'Europe/London';
 
-const FLOWS = { extend: useExtend, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
+const FLOWS = { extend: useExtend, unend: useCancelEarlyEnd, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
 
 /** One change to a running agreement, in focus mode. `kind` picks it; `onClose` returns to the agreement's page. */
 export function AgreementChange({ kind, onClose, ...facts }) {
@@ -353,8 +375,9 @@ function Flow({ useFlow, facts, onClose }) {
       onSkip={skip}
       skipLabel="Leave it out"
       last={last}
-      stepWords={`Step ${at + 1} of ${total}`}
-      className="ap-flow"
+      // A change with no questions is its check alone: no "Step 1 of 1" and no progress line (ToolFrame).
+      stepWords={total > 1 ? `Step ${at + 1} of ${total}` : <span aria-hidden="true" />}
+      className={total > 1 ? 'ap-flow' : 'ap-flow ap-flow--one'}
     >
       {!last && step.body(next)}
       {last && (

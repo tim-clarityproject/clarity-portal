@@ -218,10 +218,10 @@ const BACK = '.ds-guide-back, .ds-tool-back';
 const heading = async (page) => ((await page.locator(Q).first().evaluate((el) => (el.classList.contains('ds-tool-q') ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : el.textContent)).catch(() => '')) || '').trim();
 const toolName = async (page) => ((await page.locator('.ds-guide-name, .ds-tool-step-body > .ds-open-label').first().textContent().catch(() => '')) || '').trim();
 const body = (page) => page.locator('.ds-guide-body, .ds-tool-step-body');
-// A to-do's tick box is named by its words, with ", highest priority" for the day's most important (TodoRow; Stage D,
-// Draft 11: the first chosen is the most important). Its ", highest priority" is a visually hidden span, which the
+// A to-do's tick box is named by its words, with ", most important" for the day's most important (TodoRow; Stage D,
+// Draft 11: the first chosen is the most important). Its ", most important" is a visually hidden span, which the
 // browser reads as a block of its own, so the name has a space before the comma ("… study , highest priority").
-const todoName = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( ?, highest priority)?$`);
+const todoName = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( ?, most important)?$`);
 const signedOut = (page) => /\/auth\/login/.test(page.url());
 // No sideways scroll, on the page or inside the tool; what sticks out, if anything.
 const sideways = (page) => page.evaluate(async () => {
@@ -413,9 +413,9 @@ if (run('taps')) {
     // Add to-do, Add to-do triple tapped.
     const PANEL = `${TAG}: ring the venue`;
     await page.getByRole('button', { name: 'Add a to-do' }).click(); // walk item 4: the card's add is named "Add a to-do"
-    const tpanel = page.locator('[role=dialog]').last();
-    await tpanel.locator('textarea').first().fill(PANEL);
-    await tpanel.getByRole('button', { name: 'Add to-do' }).click({ clickCount: 3 });
+    const tpanel = page.locator('#day-quick-add'); // Quick add since Stage E (decision 5)
+    await tpanel.locator('input.ds-qa-box').fill(PANEL);
+    await tpanel.getByRole('button', { name: 'Add', exact: true }).click({ clickCount: 3 });
     await until(async () => (await liveTodos(PANEL)).length >= 1, 10000);
     await settled(page);
     pass('taps: Add to-do triple tapped adds one to-do', (await liveTodos(PANEL)).length === 1, `${(await liveTodos(PANEL)).length}`);
@@ -611,17 +611,17 @@ if (run('back')) {
     await nextUntil(page, PLAN_Q.do);
     const PT = `${TAG}: half-typed to-do`;
     await page.getByRole('button', { name: 'Add a to-do' }).click(); // walk item 4: the card's add is named "Add a to-do"
-    await page.getByRole('dialog', { name: 'Add to-do' }).locator('textarea').first().fill(PT);
+    // Quick add since Stage E (decision 5): the Daily plan keeps the half-typed to-do itself (its `:todo` draft).
+    const QA = '#day-quick-add input.ds-qa-box';
+    await page.locator(QA).fill(PT);
     await page.waitForTimeout(600);
     await backAndForward();
-    // Back closes an open panel and keeps its typing (useDismissPanel, panelDraft.js; CLAUDE.md "A slide-in panel with
-    // boxes to type in keeps its draft", 22 Nov): the typing comes back the next time it opens.
-    const panelOpen = async () => (await page.getByRole('dialog', { name: 'Add to-do' }).locator('textarea').count()) > 0;
+    const panelOpen = async () => (await page.locator(QA).count()) > 0;
     if (!(await panelOpen()) && (await heading(page)) === PLAN_Q.do) await page.getByRole('button', { name: 'Add a to-do' }).click();
-    const panelBack = await until(async () => (await panelOpen()) && (await page.getByRole('dialog', { name: 'Add to-do' }).locator('textarea').first().inputValue()) === PT, 8000);
-    pass('back: the half-typed to-do comes back in its panel', Boolean(panelBack), `${await heading(page)}; open ${await panelOpen()}`);
+    const panelBack = await until(async () => (await panelOpen()) && (await page.locator(QA).inputValue()) === PT, 8000);
+    pass('back: the half-typed to-do comes back in Quick add', Boolean(panelBack), `${await heading(page)}; open ${await panelOpen()}`);
     pass('back: ... and nothing was saved from it', (await liveTodos(PT)).length === 0);
-    if (panelBack) await page.getByRole('dialog', { name: 'Add to-do' }).getByRole('button', { name: 'Cancel' }).click();
+    if (panelBack) await page.locator('#day-quick-add').getByRole('button', { name: 'Cancel' }).click();
     await clean(page, 'back, Daily plan');
 
     // Daily review.

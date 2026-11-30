@@ -282,3 +282,21 @@ test('one thing to work on: options with a kind, Already doing this for 90 days,
   assert.deepEqual(optionsToOffer('fuel', { 'fuel:af_days': '2026-10-01' }, TODAY).map((o) => o.key), ['water', 'meals', 'lunch']);
   assert.deepEqual(optionsToOffer('fuel', { 'fuel:af_days': '2026-07-01' }, TODAY).map((o) => o.key), ['af_days', 'water', 'meals']);
 });
+
+// Stage E, decision 10: definitions sit behind an ⓘ beside their term, never in "See an example" (examples only).
+test('a definition is behind the ⓘ beside its term, each with its own fixed help name', async () => {
+  const c = await import('../../src/lib/performance/checkin.js');
+  const { HELP_KEYS } = await import('../../src/lib/hiddenHelp.js');
+  const h9 = c.QUESTIONS.find((q) => q.code === 'H9');
+  assert.deepEqual(c.termParts(h9), { before: 'In the past month, on average, how often did you have a ', term: 'heavy drinking session', after: '?' });
+  assert.deepEqual(c.termExplain(h9), { title: 'What counts as a heavy drinking session', lines: ['Count 6 or more units for women, or 8 or more for men.', '8 units is about 4 pints of lower-strength beer.'] });
+  assert.deepEqual([...c.TERM_CODES], ['H1', 'H4', 'H5', 'H8', 'H9', 'H14']);
+  for (const code of c.TERM_CODES) {
+    const q = c.QUESTIONS.find((x) => x.code === code);
+    const p = c.termParts(q);
+    assert.equal(`${p.before}${p.term}${p.after}`, q.question, `${code}: the question's words are unchanged`);
+    assert.ok(HELP_KEYS[c.termHelpKey(q)], `${code}: ${c.termHelpKey(q)} is in HELP_KEYS`);
+    assert.ok(q.nudges.every((l) => /\.$/.test(l)), `${code}: full sentences`);
+  }
+  assert.equal(c.termParts(c.QUESTIONS.find((q) => q.code === 'H2')), null, 'a question with nothing to define has no ⓘ');
+});

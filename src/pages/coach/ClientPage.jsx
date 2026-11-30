@@ -703,7 +703,7 @@ export default function ClientPage() {
         title={profile.invited_at && !profile.user_id ? 'Send the invite again' : 'Invite to the portal'}
         footer={<div className="cc-panel-foot"><TextLink onClick={() => setPanel(null)}>Not now</TextLink><Button variant="primary" onClick={invite}>{profile.invited_at && !profile.user_id ? 'Send it again' : `Invite ${first}`}</Button></div>}
       >
-        <p className="cc-quiet">{first} gets an email at {profile.email}, with a link to create their account. The link works for 7 days{profile.invited_at && !profile.user_id ? ', and the one sent before stops working' : ''}.</p>
+        <p className="cc-quiet">{first} gets an email at <span className="ds-address">{profile.email}</span>, with a link to create their account. The link works for 7 days{profile.invited_at && !profile.user_id ? ', and the one sent before stops working' : ''}.</p>
         <p className="cc-note">When {first} accepts in The Clarity Portal, their account joins this page and you become their coach.</p>
       </SlidePanel>
       <SlidePanel

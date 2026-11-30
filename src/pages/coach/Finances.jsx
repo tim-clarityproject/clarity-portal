@@ -380,7 +380,7 @@ function Money() {
   // A client's line: what the newest payment in the period was for, or what it was for as typed (else Paid to your
   // bank) and Added by you.
   const forWhat = (c) => {
-    if (c.addedByCoach) return [c.whatFor || 'Paid to your bank', 'Added by you'];
+    if (c.addedByCoach) return [c.whatFor || 'Settled into your bank', 'Added by you'];
     const inv = (fin.invoices || []).filter((i) => (c.organisation_id ? i.organisation_id === c.organisation_id : i.profile_id === c.profile_id) && i.status === 'paid')
       .sort((a, b) => String(b.paid_at || '').localeCompare(String(a.paid_at || '')))[0];
     return [inv ? invoiceTitle(inv) : null];
@@ -403,14 +403,14 @@ function Money() {
     <>
       <div className="fin-ctl fin-ctl--top"><SegmentedControl label="Period" options={PERIODS} value={period} onChange={setPeriod} /></div>
       <FinFigures items={[
-        { label: 'Paid', value: poundsWords(figures.paid), empty: 'Nothing paid yet.' },
+        { label: 'Settled', value: poundsWords(figures.paid), empty: 'Nothing settled yet.' },
         { label: 'Due', value: poundsWords(figures.due), empty: 'Nothing due.' },
         { label: 'Overdue', value: poundsWords(figures.overdue), empty: 'Nothing overdue.' },
         { label: 'Not invoiced yet', value: poundsWords(figures.notInvoiced), empty: 'Everything is invoiced.' },
       ]} />
 
       <FinPart title="By sector" aside={shareWords(period, todayKey, model.startMonth)}>
-        <div className="fin-sector-head fin-hide-phone" aria-hidden="true"><span /><span /><span>Paid</span><span>To come</span></div>
+        <div className="fin-sector-head fin-hide-phone" aria-hidden="true"><span /><span /><span>Settled</span><span>To come</span></div>
         {bySector.map((s) => (
           <div key={s.sector ?? 'none'} className="fin-sector">
             <span className="fin-sector-name">{s.sector ?? 'No sector'}</span>
@@ -418,7 +418,7 @@ function Money() {
               <i className="fin-track-paid" style={{ width: `${(s.paid / sectorMax) * 100}%` }} />
               {s.toCome > 0 && <i className="fin-track-come" style={{ width: `${(s.toCome / sectorMax) * 100}%` }} />}
             </span>
-            <span className="fin-sector-fig" aria-label={`Paid ${poundsWords(s.paid)}, ${s.share}% of income`}>{poundsWords(s.paid)}</span>
+            <span className="fin-sector-fig" aria-label={`Settled ${poundsWords(s.paid)}, ${s.share}% of income`}>{poundsWords(s.paid)}</span>
             <span className="fin-sector-fig fin-sector-fig--come" aria-label={`To come ${poundsWords(s.toCome)}`}>{poundsWords(s.toCome)}</span>
           </div>
         ))}
@@ -428,7 +428,7 @@ function Money() {
         {partial && <Loading label="Loading your clients" />}
         {!partial && clients.length === 0 && <p className="cc-quiet">Nothing has come in yet in this period.</p>}
         {!partial && clients.slice(0, 30).map((c) => (
-          <FigRow key={c.key} title={(c.organisation_id && names.org[c.organisation_id]) || (c.profile_id && names.person[c.profile_id]) || c.payer_name || 'Paid to your bank'} facts={forWhat(c)} value={<PoundsWithOriginal pounds={c.pounds} originals={c.originals} />} />
+          <FigRow key={c.key} title={(c.organisation_id && names.org[c.organisation_id]) || (c.profile_id && names.person[c.profile_id]) || c.payer_name || 'Settled into your bank'} facts={forWhat(c)} value={<PoundsWithOriginal pounds={c.pounds} originals={c.originals} />} />
         ))}
         <div className="cc-acts"><TextLink onClick={() => setPanel('export')}>Export to a spreadsheet</TextLink></div>
       </FinPart>
@@ -438,7 +438,7 @@ function Money() {
           : <FigRow title="Pro bono this year" facts={[`${hoursWords(pro.minutes)}, never counted towards targets`]} value={`Worth ${poundsWords(pro.worth)}`} />}
       </FinPart>
       {fees > 0 && <p className="cc-note">{`Stripe took ${moneyWords(fees)} in fees this month.`}</p>}
-      <p className="cc-note fin-footnote">Payments in other currencies show in pounds at the rate they landed, with the amount paid underneath.</p>
+      <p className="cc-note fin-footnote">Payments in other currencies show in pounds at the rate they landed, with the amount settled underneath.</p>
       {waiting.count > 0 && <p className="cc-note">{waiting.words}</p>}
       {figures.notInPounds > 0 && <p className="cc-note">{figures.notInPounds === 1 ? 'One invoice in another currency is left out until it lands in pounds.' : `${figures.notInPounds} invoices in other currencies are left out until they land in pounds.`}</p>}
 

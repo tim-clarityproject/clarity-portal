@@ -5,7 +5,10 @@ import DesignHeader from '../../components/DesignHeader';
 import {
   AddLink,
   CardHead,
-  AddTodoPanel,
+  QuickAdd,
+  RecentLink,
+  Dropdown,
+  ErrorMessage,
   Button,
   Chip,
   ChipRow,
@@ -82,6 +85,7 @@ import './performance.css';
 import './stepFrame.css';
 import StepFrame from './StepFrame';
 import { DAILY_PLAN } from '../../content/pageLines/client';
+import { TODO_NEEDS } from '../../components/design/TodoPanels';
 
 // Daily plan (mock-up M5, version 19, approved by Tim on 23 Oct; read in
 // full with its notes). One guided tool, one question per screen on phone
@@ -103,7 +107,7 @@ import { DAILY_PLAN } from '../../content/pageLines/client';
 //   Strategy   "Which of your Strategies does today move forward?" two at most
 //   Risk       "What’s most likely to knock today off course?" then, under
 //              it, "If “[their answer]” happens, what will you do?", the
-//              commit question: it can't be skipped (Draft 11)
+//              commit question; the screen as a whole can be skipped (Stage E)
 //   Your day   the summary, with the score this week so far; Set my day
 //   Peak       (M18; Phase 8b) in the 3 days before a peak moment, straight
 //              after Sleep: one question in the moment's own words, with
@@ -584,6 +588,24 @@ function PlanFlow({ userId, date, today, loaded }) {
     });
   };
 
+  // Quick add (Stage E, decision 5): it never greys out; a press with something missing says what.
+  const [quickNeeds, setQuickNeeds] = useState(false);
+  const openQuick = () => {
+    if (panel) { setPanel(false); return; }
+    setQuickNeeds(false);
+    setPanel(true);
+  };
+  const closeQuick = useCallback(() => { setPanel(false); setQuickNeeds(false); }, []);
+  const quickBusy = useRef(false); // a triple tap on Add adds one to-do
+  const quickAdd = async () => {
+    if (quickBusy.current) return;
+    const form = { ...todoForm, impact: todoForm.impact || 2 };
+    if (!form.text.trim() || !form.strategyId) { setQuickNeeds(true); return; }
+    setQuickNeeds(false);
+    quickBusy.current = true;
+    try { await addTodo(form); } finally { quickBusy.current = false; }
+  };
+
   const addTodo = async (form) => {
     const id = newId();
     setPanel(false);
@@ -742,11 +764,15 @@ function PlanFlow({ userId, date, today, loaded }) {
       render: () => (
         <div>
           <TextBox ariaLabel={leadUpQuestion(leadUp.moment.kind, leadUp.moment.name)} lines="one" maxLength={LEAD_UP_MAX} value={peakText} onChange={setPeakText} />
-          <ChipRow label="Suggestions" className="peak-chips">
-            {peakSuggestions.map((words) => (
-              <Chip key={words} pressed={peakText.trim() === words} onClick={() => setPeakText(words)}>{words}</Chip>
-            ))}
-          </ChipRow>
+          {/* Peak moments' chips behind "Use a recent one" (Stage E, decision 10: nothing under the question by
+              default), open while one of them is the answer. */}
+          <RecentLink count={peakSuggestions.length} defaultOpen={peakSuggestions.includes(peakText.trim())}>
+            <ChipRow label="Suggestions" className="peak-chips">
+              {peakSuggestions.map((words) => (
+                <Chip key={words} pressed={peakText.trim() === words} onClick={() => setPeakText(words)}>{words}</Chip>
+              ))}
+            </ChipRow>
+          </RecentLink>
         </div>
       ),
     }] : []),
@@ -773,12 +799,10 @@ function PlanFlow({ userId, date, today, loaded }) {
         return (
           <div>
             <TextBox ariaLabel="How you want to be today" lines="one" maxLength={WAY_MAX} value={answers.way} onChange={(way) => change({ way })} />
-            {view.recent.length > 0 && (
-              <>
-                <p className="day-sgh">You’ve used these recently.</p>
-                {pick(view.recent, 'Ways of being you’ve used recently')}
-              </>
-            )}
+            {/* Behind a quiet link, never shown by default (Stage E, decision 10; question rule 9). */}
+            <RecentLink count={view.recent.length}>
+              {pick(view.recent, 'Ways of being you’ve used recently')}
+            </RecentLink>
           </div>
         );
       },
@@ -797,7 +821,32 @@ function PlanFlow({ userId, date, today, loaded }) {
               onOpen={() => navigate(travelDay.view.short ? `${TRAVEL_PATH}/${travelDay.plan.id}` : `${TRAVEL_PATH}/${travelDay.plan.id}/day/${date}`, { state: { from: location.pathname } })}
             />
           )}
-          <CardHead label="Your to-dos" add={<AddLink label="Add a to-do" onClick={() => setPanel(true)} />} as="h2" />
+          <CardHead label="Your to-dos" add={<AddLink label="Add a to-do" onClick={openQuick} expanded={panel} controls="day-quick-add" />} as="h2" />
+          {/* Quick add, as Home's (Stage E, decision 5): the name first, the Strategy once something is typed. */}
+          <QuickAdd id="day-quick-add" open={panel} onClose={closeQuick} onAdd={quickAdd} label="Add a to-do">
+            <input
+              className="ds-qa-box"
+              value={todoForm.text}
+              placeholder="What do you need to do?"
+              aria-label="What needs doing?"
+              autoComplete="off"
+              enterKeyHint="done"
+              autoFocus
+              maxLength={DAY_TEXT_MAX}
+              onChange={(e) => setTodoForm((f) => ({ ...f, text: e.target.value }))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); quickAdd(); }
+                if (e.key === 'Escape') { e.preventDefault(); closeQuick(); }
+              }}
+            />
+            {quickNeeds && !todoForm.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
+            {(todoForm.text.trim() || quickNeeds) && (
+              <div className="day-qa-more">
+                <Dropdown label="Which Strategy does it serve?" options={view.strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
+                {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
+              </div>
+            )}
+          </QuickAdd>
           {dayOptions.length ? (
             <MultiChoice
               variant="pick"
@@ -857,9 +906,9 @@ function PlanFlow({ userId, date, today, loaded }) {
       key: 'risk',
       name: 'Risk',
       question: RISK_QUESTION,
-      // The commit question is the second box (Draft 11): it can't be skipped.
-      required: true,
-      check: () => (answers.response.trim() ? null : RESPONSE_NEEDED),
+      // The two parts of one thing stay on one screen (experience rule 48), and the screen as a
+      // whole can be skipped (Tim, Stage E, decision 3). Next with a risk typed asks for its answer.
+      check: () => (answers.risk.trim() && !answers.response.trim() ? RESPONSE_NEEDED : null),
       render: () => (
         <div className="day-stack">
           <TextBox ariaLabel={RISK_QUESTION} maxLength={DAY_TEXT_MAX} value={answers.risk} onChange={(risk) => change({ risk })} />
@@ -895,7 +944,7 @@ function PlanFlow({ userId, date, today, loaded }) {
                       <span className={i === 0 ? 'ds-important-mark' : 'ds-mark-space'} aria-hidden="true" />
                       <span>
                         {`${i + 1}. ${o.label}`}
-                        {i === 0 && <span className="ds-sr">, highest priority</span>}
+                        {i === 0 && <span className="ds-sr">, most important</span>}
                       </span>
                     </span>
                   )),
@@ -1001,16 +1050,6 @@ function PlanFlow({ userId, date, today, loaded }) {
         initialStep={view.finished || date < today ? 'summary' : undefined}
         onClose={close}
         onFinish={finish}
-      />
-      <AddTodoPanel
-        open={panel}
-        onClose={() => setPanel(false)}
-        form={todoForm}
-        onFormChange={setTodoForm}
-        strategies={view.strategies}
-        todayNote={view.running ? 'It’s added to today and to this week’s sprint.' : 'It’s added to today and to your to-dos.'}
-        onAdd={addTodo}
-        draftKey={`day-plan-todo:${date}`}
       />
     </div>
   );

@@ -76,35 +76,44 @@ test('Send on an owed reminder drafts it on the spot (once, however often presse
   await assert.rejects(other.draftOwedReminder('i-nadia'), /isn’t yours/);
 });
 
-test('Needs you and Finances agree on an invoice 9 days overdue with no reminder drafted yet', () => {
+// Stage E, item 13 (Tim, 30 Nov; replaces Stage D's item 15 for Needs you): Needs you counts only what's actually
+// drafted. An owed reminder appears there, with the count, once the nightly round has drafted it; until then the
+// invoice is Who needs attention's, and Finances' own panel still offers to send it (Send drafts it first).
+test('an invoice 9 days overdue with no reminder drafted yet: Who needs attention, not Needs you, until it is drafted', () => {
   const today = '2026-11-27';
   const clients = [{ id: 'p-nadia', name: 'Nadia Kerr' }];
   const items = visible(d.needsYouItems({ coachId: COACH.id, today, now: Date.parse(NINE_DAYS_ON), invoices: [inv], invoiceReminders: [], clients }), [], today);
-  const overdue = items.filter((i) => i.kind === 'overdue');
-  assert.equal(overdue.length, 1, 'Needs you no longer says "Nothing needs you right now."');
-  assert.equal(overdue[0].title, 'Reminder ready for Nadia Kerr');
-  assert.equal(overdue[0].line, 'CLARITY-9703, £900, 9 days overdue');
-  assert.deepEqual([overdue[0].data.reminderId, overdue[0].data.stage], [null, 7], 'Send drafts the 7-day one');
+  assert.equal(items.filter((i) => i.kind === 'overdue').length, 0, 'nothing drafted, so nothing counted as drafted');
   const fin = needsYouRows({ invoices: [inv], today, names: {} }).filter((r) => r.invoiceId === 'i-nadia');
   assert.equal(fin.length, 1);
   assert.match(fin[0].title, /^An invoice for £900 is 9 days overdue\.$/);
-  // Today: never twice (Who needs attention leaves it to Needs you).
-  assert.equal(d.attentionInvoices([inv], { reminders: [], coachId: COACH.id, today }).length, 0);
+  // Today: in Who needs attention meanwhile, never in both.
+  assert.equal(d.attentionInvoices([inv], { reminders: [], coachId: COACH.id, today }).length, 1);
   // Finances' own panel says the reminder is ready and Send a reminder now sends it.
   const lines = reminderLines({ invoice: inv, reminders: [], today });
   assert.equal(lines.owed, 7);
   assert.deepEqual(lines.lines, ['None sent yet', 'The last one goes on Wed 2 Dec', 'The 7-day reminder is ready to send']);
+  // Drafted by the nightly round: now in Needs you, with its count, and out of Who needs attention.
+  const r7 = [{ id: 'r7', invoice_id: 'i-nadia', stage: 7, drafted_at: '2026-11-27T03:15:00Z' }];
+  const now = visible(d.needsYouItems({ coachId: COACH.id, today, now: Date.parse(NINE_DAYS_ON), invoices: [inv], invoiceReminders: r7, clients }), [], today).filter((i) => i.kind === 'overdue');
+  assert.equal(now.length, 1);
+  assert.equal(now[0].title, 'Reminder ready for Nadia Kerr');
+  assert.equal(now[0].line, 'CLARITY-9703, £900, 9 days overdue');
+  assert.deepEqual([now[0].data.reminderId, now[0].data.stage], ['r7', 7]);
+  assert.equal(d.attentionInvoices([inv], { reminders: r7, coachId: COACH.id, today }).length, 0);
 });
 
-test('once drafted, the same item (same key) stays; once sent, Needs you lets it go until the next stage', () => {
+test('once drafted, the item stays; once sent, Needs you lets it go until the next stage is drafted', () => {
   const today = '2026-11-27';
   const clients = [{ id: 'p-nadia', name: 'Nadia Kerr' }];
   const owed = d.needsYouItems({ coachId: COACH.id, today, invoices: [inv], invoiceReminders: [], clients }).find((i) => i.kind === 'overdue');
+  assert.equal(owed, undefined, 'owed only: not yet');
   const drafted = d.needsYouItems({ coachId: COACH.id, today, invoices: [inv], invoiceReminders: [{ id: 'r7', invoice_id: 'i-nadia', stage: 7, drafted_at: '2026-11-27T03:15:00Z' }], clients }).find((i) => i.kind === 'overdue');
-  assert.equal(owed.key, drafted.key, 'Done or Not now on the owed item holds once it is drafted');
   assert.equal(drafted.data.reminderId, 'r7');
   const sent = [{ id: 'r7', invoice_id: 'i-nadia', stage: 7, drafted_at: '2026-11-27T03:15:00Z', sent_at: '2026-11-27T09:00:00Z' }];
   assert.equal(d.overdueInNeedsYou(inv, { reminders: sent, coachId: COACH.id, today }), false);
-  assert.equal(d.overdueInNeedsYou(inv, { reminders: sent, coachId: COACH.id, today: '2026-12-02' }), true, 'the 14-day one is owed on its day');
-  assert.equal(d.overdueInNeedsYou(inv, { reminders: [], pauses: [{ profile_id: 'p-nadia' }], coachId: COACH.id, today }), false, 'paused: no reminder offered');
+  assert.equal(d.overdueInNeedsYou(inv, { reminders: sent, coachId: COACH.id, today: '2026-12-02' }), false, 'the 14-day one is owed on its day, but not drafted yet');
+  const r14 = [...sent, { id: 'r14', invoice_id: 'i-nadia', stage: 14, drafted_at: '2026-12-02T03:15:00Z' }];
+  assert.equal(d.overdueInNeedsYou(inv, { reminders: r14, coachId: COACH.id, today: '2026-12-02' }), true, 'drafted: in Needs you');
+  assert.equal(d.overdueInNeedsYou(inv, { reminders: r14, pauses: [{ profile_id: 'p-nadia' }], coachId: COACH.id, today: '2026-12-02' }), false, 'paused: no reminder offered');
 });

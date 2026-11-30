@@ -13,6 +13,7 @@ import {
   Collapsible,
   ExpandList,
   GuidedTool,
+  InlineChoice,
   Loading,
   LoggingWeekRow,
   ObjectiveFigureRow,
@@ -80,13 +81,29 @@ import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import { COMMIT_NEEDED, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import CommitTodo from './CommitTodo';
+import {
+  NOT_LOWER_MAX,
+  RATING_OPTIONS,
+  dropScaling,
+  keepScaling,
+  notLowerQuestion,
+  readScaling,
+  scalingKnown,
+  scalingQuestion,
+  scalingToRow,
+} from '../../lib/performance/debriefScaling';
 
 // The Weekly performance debrief (mock-up M1, R.debrief, read in full with
 // its notes; decisions "Weekly performance debrief"). One guided tool,
 // one question per screen on phone and desktop, with the % complete bar
 // (the approved rule over M1's step list) and "~5 minutes" ("No more than
 // 5 minutes"):
-//   Numbers     "How did week 3 go?" every habit's seven days, grouped by
+//   Scaling     "Out of 10, how did week 3 go?" (one tap, 1 to 10), then
+//               "Why not a [n-1]?" (Stage D, Draft 11; question rule 21;
+//               none after a 1), kept as week_rating and not_lower once
+//               migration 069 is there, on the device until then
+//               (debriefScaling.js)
+//   Numbers     "Here's week 3 in numbers.": every habit's seven days, grouped by
 //               Strategy, with its total and score; Unplanned wins
 //   Stress      the agreed question, Not at all to Very much, "Only you"
 //               always: it is never shared
@@ -269,7 +286,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
   if (!patFirst.current && patNow && !pat.checking) patFirst.current = patNow;
   const patShown = patFirst.current;
 
-  const [answers, setAnswers] = useState(() => debriefAnswersFromRow(data.debrief));
+  const [answers, setAnswers] = useState(() => debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week)));
   const [shared, setShared] = useState(() => Boolean(data.debrief?.shared_with_coach));
   const [save, setSave] = useState('idle');
   const [typed, setTyped] = useState({});      // habit:day -> what is in the box
@@ -293,7 +310,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
   useEffect(() => { if (data.debrief?.id) debriefId.current = data.debrief.id; }, [data.debrief?.id]);
   useEffect(() => {
     if (!typedYet.current && data.debrief?.updated_at) {
-      setAnswers(debriefAnswersFromRow(data.debrief));
+      setAnswers(debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week)));
       setShared(Boolean(data.debrief.shared_with_coach));
     }
   }, [data.debrief?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -369,7 +386,9 @@ function DebriefFlow({ userId, today, loaded, view }) {
     return creating.current;
   };
 
-  const answersOp = (a, extra = {}) => debriefAnswersOp(userId, sprintId, week, { ...debriefAnswersToRow(a), ...extra });
+  // The row's answers, with the scaling pair only once 069's columns are there (debriefScaling.js).
+  const rowOf = (a) => ({ ...debriefAnswersToRow(a), ...(scalingKnown() ? scalingToRow(a) : {}) });
+  const answersOp = (a, extra = {}) => debriefAnswersOp(userId, sprintId, week, { ...rowOf(a), ...extra });
 
   const sendAnswers = (extra = {}) => {
     clearTimeout(timer.current);
@@ -378,8 +397,11 @@ function DebriefFlow({ userId, today, loaded, view }) {
     const a = answersRef.current;
     return sent(async () => {
       await ensureDebrief();
-      setData((d) => ({ ...d, debrief: { ...(d.debrief || {}), ...debriefAnswersToRow(a), ...extra } }));
-      return saveOrQueue(userId, extra.status === 'finished' ? { ...answersOp(a, extra), newestWins: true } : answersOp(a, extra)) // Finish: newest choice wins;
+      setData((d) => ({ ...d, debrief: { ...(d.debrief || {}), ...rowOf(a), ...extra } }));
+      const r = await saveOrQueue(userId, extra.status === 'finished' ? { ...answersOp(a, extra), newestWins: true } : answersOp(a, extra)); // Finish: newest choice wins
+      // Saved (or waiting in the queue) with the row: the device's copy of the scaling pair goes.
+      if (scalingKnown() && r?.status !== 'superseded') dropScaling(userId, sprintId, week);
+      return r;
     });
   };
 
@@ -387,6 +409,22 @@ function DebriefFlow({ userId, today, loaded, view }) {
     typedYet.current = true;
     setAnswers((a) => ({ ...a, ...patch }));
   };
+
+  // Before 069, the scaling pair is kept on the device for this week (debriefScaling.js).
+  useEffect(() => {
+    keepScaling(userId, sprintId, week, answers);
+  }, [userId, sprintId, week, answers.weekRating, answers.notLower]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kept on this device before 069 ran, and the row has the columns now: sent once, with the row.
+  useEffect(() => {
+    const kept = readScaling(userId, sprintId, week);
+    if (!kept || !scalingKnown()) return;
+    if (data.debrief?.week_rating != null || data.debrief?.not_lower) {
+      dropScaling(userId, sprintId, week);
+      return;
+    }
+    if (kept.weekRating != null || kept.notLower) sendAnswers();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!typedYet.current) return;
@@ -686,11 +724,44 @@ function DebriefFlow({ userId, today, loaded, view }) {
   // the summary also gathers the week's answers to their daily ones.
   const own = useOwnToolSteps(userId, 'weekly_debrief', { sprintId, week, workingDays: view.workingDays });
 
+  const notLower = notLowerQuestion(answers.weekRating);
   const steps = [
+    // The scaling, the solution-focused way (Stage D, Draft 11; question rule 21): rate the week, then
+    // "Why not a [n-1]?" in their own words (none after a 1, which has nothing lower).
+    {
+      key: 'rating',
+      name: 'Your week',
+      question: scalingQuestion(week),
+      oneTap: true,
+      eye: eye(),
+      render: (tool) => (
+        <div className="day-narrow">
+          <InlineChoice
+            ariaLabel={scalingQuestion(week)}
+            form="boxes"
+            options={RATING_OPTIONS}
+            value={answers.weekRating}
+            onChange={(weekRating) => change({ weekRating })}
+            onChoose={() => tool.next()}
+          />
+        </div>
+      ),
+    },
+    ...(notLower ? [{
+      key: 'notLower',
+      name: 'Not lower',
+      question: notLower,
+      eye: eye(),
+      render: () => (
+        <TextBox ariaLabel={notLower} maxLength={NOT_LOWER_MAX} value={answers.notLower || ''} onChange={(v) => change({ notLower: v })} />
+      ),
+    }] : []),
     {
       key: 'numbers',
       name: 'Numbers',
-      question: `How did week ${week} go?`,
+      // Stage D, Draft 11: "Out of 10, how did week [3] go?" takes the old question's place, so the numbers screen
+      // carries its week as a title, one sentence.
+      title: `Here’s week ${week} in numbers.`,
       // The eye beside the question, never on its own row (rule 29d, Tim, 5 Nov).
       eye: eye(),
       render: () => (

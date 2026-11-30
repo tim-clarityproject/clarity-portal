@@ -44,7 +44,7 @@ export function adminInvoiceLines({ invoices = [], profileId, agreementIds = [],
     .sort((a, b) => String(b.issued_on || b.created_at || '').localeCompare(String(a.issued_on || a.created_at || '')))
     .map((i) => {
       const left = Math.max(0, Number(i.total_minor) - Number(i.paid_minor || 0));
-      const state = i.status === 'paid' ? `Paid${dayOf(i.paid_at) ? ` ${dayKeyWords(dayOf(i.paid_at))}` : ''}`
+      const state = i.status === 'paid' ? `Settled${dayOf(i.paid_at) ? ` ${dayKeyWords(dayOf(i.paid_at))}` : ''}`
         : i.status === 'draft' ? 'Waiting to send'
           : i.due_on && i.due_on < todayKey && left > 0 ? `Overdue since ${dayKeyWords(i.due_on)}`
             : i.due_on ? `Due ${dayKeyWords(i.due_on)}` : 'Sent';

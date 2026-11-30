@@ -520,7 +520,7 @@ function OrgQuestion({ t, save, soon, organisations, ownOrg, portal, label }) {
       <Choose label={label} still value={value} onPick={choose} options={[
         ...list.map((o) => {
           const prof = profiles.find((p) => p.organisation_id === o.id);
-          return { value: o.id, label: o.name, hint: prof?.invoices_email ? `Invoices to ${prof.invoices_email}` : undefined };
+          return { value: o.id, label: o.name, hint: prof?.invoices_email ? <>Invoices to <span className="ds-address">{prof.invoices_email}</span></> : undefined };
         }),
         { value: 'new', label: 'A new organisation', hint: 'Add their details next' },
       ]} />

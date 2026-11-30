@@ -19,8 +19,8 @@ import { download, FigRow, FinPart, InvoicePanels, useDone, useFinance } from '.
 
 // ---------------------------------------------------------------- Invoices (M11 C7)
 
-const STATUS_OPTIONS = [{ value: '', label: 'Every status' }, { value: 'waiting', label: 'Waiting to send' }, { value: 'overdue', label: 'Overdue' }, { value: 'sent', label: 'Sent and due' }, { value: 'paid', label: 'Paid' }];
-const GROUPS = [['waiting', 'Waiting to send'], ['overdue', 'Overdue'], ['sent', 'Sent and due'], ['paid', 'Paid this month']];
+const STATUS_OPTIONS = [{ value: '', label: 'Every status' }, { value: 'waiting', label: 'Waiting to send' }, { value: 'overdue', label: 'Overdue' }, { value: 'sent', label: 'Sent and due' }, { value: 'paid', label: 'Settled' }];
+const GROUPS = [['waiting', 'Waiting to send'], ['overdue', 'Overdue'], ['sent', 'Sent and due'], ['paid', 'Settled this month']];
 
 export function InvoicesTab() {
   const { invoices, todayKey, names, model } = useFinance();
@@ -64,7 +64,7 @@ export function InvoicesTab() {
       </div>
       {!any && <p className="cc-quiet">{q || applied ? 'No invoices match.' : 'No invoices yet.'}</p>}
       {GROUPS.map(([key, title]) => (groups[key].length > 0 && (
-        <FinPart key={key} title={key === 'paid' && (q || applied) ? 'Paid' : title}>
+        <FinPart key={key} title={key === 'paid' && (q || applied) ? 'Settled' : title}>
           {groups[key].map((r) => {
             return <FigRow key={r.id} title={r.title} facts={[r.number, r.who, r.when]} value={r.amount} onClick={() => open(r, key)} label={`${r.title}, ${r.amount}, ${r.when}`} />;
           })}

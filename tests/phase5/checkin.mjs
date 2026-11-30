@@ -536,7 +536,7 @@ if (part('D')) {
   const LATER = new Set(['Fair', '2 days or more']);
   // Later wording, Tim's of 5 Nov (decisions part 4, "Phase 5 preview check"): the
   // drinks question, the travel question first, and the fuel tip worded for the day.
-  const LATER_WORDS = new Set(['On average, what do you drink in a week?', 'Count a typical week in the past month.', 'Did you travel this month?']);
+  const LATER_WORDS = new Set(['On average, what do you drink in a week?', 'Count a typical week in the past month.', 'Did you travel this month?', 'Long drives count as long journeys.']); // the last: TRIP_NUDGE, behind H14's ⓘ since Stage E
   for (const q of QUESTIONS) {
     const words = q.question.slice(0, 40);
     if (LATER_WORDS.has(q.question)) { results.push(`NOTE  M12 words: ${q.code} question is Tim's of 5 Nov: ${q.question}`); for (const n of q.nudges || []) if (LATER_WORDS.has(n)) results.push(`NOTE  M12 words: ${q.code} nudge is Tim's of 5 Nov: ${n}`); }

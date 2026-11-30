@@ -281,8 +281,8 @@ async function checkScreen(page, tag, { eye = true, oneTap = false } = {}) {
 }
 
 const shot = async (page, name) => { if (out) await page.screenshot({ path: `${out}/${name}.png`, fullPage: false }); };
-// The highest priority's box is named with ", highest priority" after it (TodoRow, follow-up 1, 18 Nov).
-const checkbox = (page, name) => page.getByRole('checkbox', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, highest priority)?(\\b|$)`) }).first();
+// The highest priority's box is named with ", most important" after it (Stage E, decision 11) (TodoRow, follow-up 1, 18 Nov).
+const checkbox = (page, name) => page.getByRole('checkbox', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(, most important)?(\\b|$)`) }).first();
 async function tickAndWait(page, name) {
   await checkbox(page, name).click();
   await until(async () => (await checkbox(page, name).getAttribute('aria-checked')) === 'true', 5000);

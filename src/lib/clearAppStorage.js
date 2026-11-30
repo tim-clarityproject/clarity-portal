@@ -38,6 +38,8 @@ export const PERSONAL_KINDS = [
   'day-plan-local', // the day's plan: habits chosen and the order (dayPlanHabits.js)
   'day-review-local', // the Daily review's way of being (answerExtras.js, ReviewMyDay.jsx)
   'checkin-extras', // a monthly review's drinks and trip (answerExtras.js)
+  'debrief-scaling', // a weekly debrief's scaling pair until 069 (performance/debriefScaling.js)
+  'life-balance-local', // a Life balance review's Draft 6 answers until 071 (lifeBalance/answers.js)
   'checkin-added', // what a monthly review added to the plan (CheckIn.jsx)
   'checkin-doing', // a monthly review's "what I'm doing" (CheckIn.jsx)
   'checkin-nothing', // a monthly review's "nothing to add" (CheckIn.jsx)

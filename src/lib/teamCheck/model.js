@@ -109,9 +109,36 @@ export function isRated(p) {
   return Boolean(p && level(p.t) && level(p.a) && level(p.u));
 }
 
-/** The people with all three answers: only they are on the results. */
+/** The people with all three answers. */
 export function ratedPeople(check) {
   return (check?.people || []).filter(isRated);
+}
+
+/**
+ * Each part of the results shows the people who answered its questions (Stage E, decision 7):
+ * the chart and its table everyone with alignment and autonomy, Trust everyone with trust. A
+ * skipped answer is never made up, and the part says how many skipped it (`skippedLine`).
+ */
+export function chartPeople(check) {
+  return (check?.people || []).filter((p) => level(p?.a) && level(p?.u));
+}
+export function trustPeople(check) {
+  return (check?.people || []).filter((p) => level(p?.t));
+}
+/** Anyone on any part of the results. */
+export function shownPeople(check) {
+  return (check?.people || []).filter((p) => (level(p?.a) && level(p?.u)) || level(p?.t));
+}
+
+/** The question kinds behind each part of the results. */
+export const PART_KINDS = Object.freeze({ chart: ['a', 'u'], trust: ['t'] });
+
+/** How many people a part leaves out because they skipped its question: "1 person skipped this question." or ''. */
+export function skippedLine(check, part) {
+  const kinds = PART_KINDS[part] || [];
+  const n = (check?.people || []).filter((p) => kinds.some((k) => !level(p?.[k]) && skipsOf(p).includes(k))).length;
+  if (!n) return '';
+  return `${n} ${n === 1 ? 'person' : 'people'} skipped this question.`;
 }
 
 /**
@@ -195,7 +222,7 @@ export function setWorking(check, id, words) {
 export function commitPerson(check) {
   const people = check?.people || [];
   const named = startQuestions(check)[0]?.id;
-  return people.find((p) => p.id === named) || ratedPeople(check)[0] || people[0] || null;
+  return people.find((p) => p.id === named) || ratedPeople(check)[0] || shownPeople(check)[0] || people[0] || null;
 }
 
 /** The commit answer, for the person it names now. */
@@ -288,7 +315,7 @@ export function percentAt(at, peopleCount) {
 
 /** The opening sentence: never a big figure. */
 export function headline(check) {
-  const people = ratedPeople(check);
+  const people = chartPeople(check);
   const total = people.length;
   const n = people.filter((p) => areaOf(p) === 'hp').length;
   if (!total) return '';
@@ -416,7 +443,7 @@ const SHARED_GAP = 52; // between two dots that share a spot (M10)
  * stand in rows, one above another.
  */
 export function chartDots(check, frame) {
-  const people = ratedPeople(check);
+  const people = chartPeople(check);
   const { X, Y, R, W, PL, PT = 0, ph = Infinity } = frame;
   const wide = frame.nameWidth || (() => 0);
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -565,45 +592,53 @@ export function chartDots(check, frame) {
  * Chart dots are never coral: mint in High-performance, an outline elsewhere.
  */
 export function barColours(check) {
-  const people = ratedPeople(check);
-  const lowestTrust = people.reduce((k, p, i) => (k < 0 || p.t < people[k].t ? i : k), -1);
-  const chaotic = people.filter((p) => areaOf(p) === 'ch');
-  const lowestAlignment = people.length ? Math.min(...people.map((p) => p.a)) : 0;
-  return people.map((p, i) => {
-    const inChaos = areaOf(p) === 'ch';
-    const risk = chaotic.length ? inChaos : (p.a === lowestAlignment && lowestAlignment < 4);
+  // Trust among those who answered it, alignment and autonomy among those on the chart (Stage E, decision 7).
+  const trusted = trustPeople(check);
+  const charted = chartPeople(check);
+  const lowestTrustId = trusted.reduce((k, p) => (!k || p.t < k.t ? p : k), null)?.id ?? null;
+  const onChart = new Set(charted.map((p) => p.id));
+  const chaotic = charted.filter((p) => areaOf(p) === 'ch');
+  const lowestAlignment = charted.length ? Math.min(...charted.map((p) => p.a)) : 0;
+  return shownPeople(check).map((p) => {
+    const charts = onChart.has(p.id);
+    const inChaos = charts && areaOf(p) === 'ch';
+    const risk = charts && (chaotic.length ? inChaos : (p.a === lowestAlignment && lowestAlignment < 4));
     return {
       id: p.id,
-      trust: p.t === 5 ? 'good' : (i === lowestTrust ? 'low' : ''),
-      alignment: risk ? 'low' : (p.a >= 4 ? 'good' : ''),
-      autonomy: p.u >= 4 && !inChaos ? 'good' : '',
+      trust: !level(p.t) ? '' : (p.t === 5 ? 'good' : (p.id === lowestTrustId ? 'low' : '')),
+      alignment: !charts ? '' : (risk ? 'low' : (p.a >= 4 ? 'good' : '')),
+      autonomy: charts && p.u >= 4 && !inChaos ? 'good' : '',
     };
   });
 }
+const colourOf = (check) => {
+  const byId = new Map(barColours(check).map((c) => [c.id, c]));
+  return (p) => byId.get(p.id) || { trust: '', alignment: '', autonomy: '' };
+};
 
 /** The trust list: one row per rated person. */
 export function trustRows(check) {
-  const colours = barColours(check);
-  return ratedPeople(check).map((p, i) => ({
+  const colour = colourOf(check);
+  return trustPeople(check).map((p) => ({
     id: p.id,
     name: clean(p.name),
     role: clean(p.role),
     value: p.t,
     word: TRUST[p.t - 1].label,
-    tone: colours[i].trust,
+    tone: colour(p).trust,
     label: `${clean(p.name)}. Trust: ${TRUST[p.t - 1].label}.`,
   }));
 }
 
 /** The chart as a table: one row per rated person, each answer as five steps. */
 export function tableRows(check) {
-  const colours = barColours(check);
-  return ratedPeople(check).map((p, i) => ({
+  const colour = colourOf(check);
+  return chartPeople(check).map((p) => ({
     id: p.id,
     name: clean(p.name),
     role: clean(p.role),
-    alignment: { value: p.a, word: ALIGNMENT[p.a - 1], tone: colours[i].alignment },
-    autonomy: { value: p.u, word: AUTONOMY[p.u - 1], tone: colours[i].autonomy },
+    alignment: { value: p.a, word: ALIGNMENT[p.a - 1], tone: colour(p).alignment },
+    autonomy: { value: p.u, word: AUTONOMY[p.u - 1], tone: colour(p).autonomy },
   }));
 }
 
@@ -623,13 +658,15 @@ function ask(make, person) {
  * words or fewer: [{ kind: 'chaotic' | 'trust' | 'autonomy', id, text }].
  */
 export function startQuestions(check) {
-  const people = ratedPeople(check);
+  // Chaotic and Permission seekers from the chart's people, a fall in trust from trust's (Stage E, decision 7).
+  const people = chartPeople(check);
+  const trusted = trustPeople(check);
   const out = [];
   const chaotic = people.find((p) => areaOf(p) === 'ch');
   if (chaotic) {
     out.push({ kind: 'chaotic', id: chaotic.id, text: ask((n) => `What would help ${n} explain the organisation’s intent in their own words?`, chaotic) });
   }
-  const fell = people
+  const fell = trusted
     .map((p) => ({ p, was: before(check, p) }))
     .filter(({ p, was }) => was && p.t < was.t && p !== chaotic)
     .sort((x, y) => (x.p.t - x.was.t) - (y.p.t - y.was.t))[0]?.p;
@@ -711,7 +748,8 @@ export function hasAnswers(check) {
 
 /** Finished: at least one person rated, and every rating question answered or skipped. */
 export function isComplete(check) {
-  return hasAnswers(check) && ratedPeople(check).length > 0 && check.people.every((p) => KINDS.every((k) => settled(p, k)));
+  // Someone on the chart (Stage E: the parts show who answered them; the headline is the chart's).
+  return hasAnswers(check) && chartPeople(check).length > 0 && check.people.every((p) => KINDS.every((k) => settled(p, k)));
 }
 
 /**

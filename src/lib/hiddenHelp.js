@@ -51,6 +51,13 @@ export const HELP_KEYS = Object.freeze({
   'checkin-why-alcohol': ['Why we ask about alcohol'],
   'checkin-why-mood': ['Why we ask about mood and energy'],
   'checkin-why-health': ['Why we ask about health'],
+  // Definitions beside their terms (Stage E, decision 10): checkin.js termHelpKey.
+  'checkin-term-h1': ['What counts as sleep'],
+  'checkin-term-h4': ['What counts as moderate to hard exercise'],
+  'checkin-term-h5': ['What counts as strength training'],
+  'checkin-term-h8': ['Which week to count'],
+  'checkin-term-h9': ['What counts as a heavy drinking session'],
+  'checkin-term-h14': ['What counts as a long journey'],
   // Finances (Phase 6b run 2): the months chart, each month and running total, and VAT's What counts. New, so no older
   // title to move across (the Health Check's own "How to read the chart" stays its own).
   'finance-chart': [],

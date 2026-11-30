@@ -82,7 +82,7 @@ test('renewal a month before the 6 months end; price review 6 weeks before it is
   assert.equal(d.needsYouItems({ coachId, today: '2027-01-12', now, agreements: [...agreements, { id: 'a6', coach_id: coachId, renews_id: 'a4', status: 'draft' }], versions: [v('v4', 'a4', sessionsT)], clients }).filter((i) => i.kind === 'renew').length, 0);
 });
 
-test('overdue: in Needs you with a reminder waiting or owed, never also in Who needs attention', () => {
+test('overdue: in Needs you once its reminder is drafted and waiting, never also in Who needs attention', () => {
   const inv = { id: 'i1', coach_id: coachId, profile_id: 'p1', status: 'sent', number: 1243, total_minor: 300000, paid_minor: 0, due_on: '2026-11-11', currency: 'GBP' };
   const waiting = [{ id: 'r1', invoice_id: 'i1', stage: 14, drafted_at: '2026-11-25T03:15:00Z' }];
   assert.equal(d.overdueInNeedsYou(inv, { reminders: waiting, coachId, today }), true);
@@ -93,9 +93,10 @@ test('overdue: in Needs you with a reminder waiting or owed, never also in Who n
   assert.equal(d.overdueInNeedsYou(inv, { reminders: [...waiting, { id: 'r0', invoice_id: 'i1', stage: 7, sending_at: '2026-11-20T00:00:00Z' }], coachId, today }), false);
   assert.equal(d.overdueInNeedsYou(inv, { reminders: waiting, pauses: [{ profile_id: 'p1' }], coachId, today }), false);
   assert.equal(d.overdueInNeedsYou({ ...inv, coach_id: 'someone else' }, { reminders: waiting, coachId, today }), false);
-  // Stage D, item 15: owed and not drafted yet (the nightly round hadn't run) is in Needs you too, so it and Finances
-  // agree; under 3 days overdue nothing is owed yet, and Who needs attention keeps it.
-  assert.equal(d.overdueInNeedsYou(inv, { reminders: [], coachId, today }), true);
+  // Stage E, item 13 (Tim, 30 Nov; replaces Stage D's item 15 here): owed and not drafted yet (the nightly round hasn't
+  // run) isn't in Needs you, whose words say "drafted"; Who needs attention keeps it until it is drafted.
+  assert.equal(d.overdueInNeedsYou(inv, { reminders: [], coachId, today }), false);
+  assert.deepEqual(d.needsYouItems({ coachId, today, now, invoices: [inv], invoiceReminders: [], clients }), []);
   assert.equal(d.overdueInNeedsYou({ ...inv, due_on: '2026-11-23' }, { reminders: [], coachId, today }), false);
 });
 

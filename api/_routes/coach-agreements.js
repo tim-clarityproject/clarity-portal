@@ -24,7 +24,7 @@ import { addDays, dayIn, dayKeyWords, isZone } from '../../src/lib/time/index.js
 import { applies as coolingApplies, futureSessionRows, inWindow, ownSessions, refund14, sessionRanges } from '../../src/lib/agreements/coolingOff.js';
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
-import { endEarlyProblem, PAUSED_ALREADY, pauseMove, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
+import { EARLY_END_SET, endEarlyProblem, NO_EARLY_END, PAUSED_ALREADY, pauseMove, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
 import { quoteNumber, validUntil, VALID_DAYS } from '../../src/lib/agreements/quote.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
 import { firstPayment, firstSigning } from '../../src/lib/agreements/settling.js';
@@ -46,7 +46,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const LONDON = 'Europe/London';
 export const KINDS = Object.freeze(['send', 'reopen', 'approve', 'ask_change', 'send_sign_reminder', 'send_first_payment_reminder', 'extend', 'pause',
-  'end_early', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements']);
+  'end_early', 'cancel_early_end', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements']);
 
 /** A calm refusal: its status and words, passed to the page as they are (asks.js reads `calm: true`). */
 export function calm(status, message, extra = {}) {
@@ -128,6 +128,10 @@ export function askedFor(body) {
   if (k === 'pause') {
     const agreementId = id(b.agreementId);
     return agreementId && realDay(b.from) && realDay(b.to) && b.to > b.from ? { kind: k, agreementId, from: b.from, to: b.to } : null;
+  }
+  if (k === 'cancel_early_end') {
+    const agreementId = id(b.agreementId);
+    return agreementId ? { kind: k, agreementId } : null;
   }
   if (k === 'end_early') {
     const agreementId = id(b.agreementId);
@@ -548,6 +552,8 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
     async extend(asked) {
       const a = await mine('agreements', asked.agreementId);
       const { v, profile, c } = await this._current(a);
+      // An agreement ending early isn't extended: its early end is cancelled first (Stage E, item 16).
+      if (a.ending_by && a.ending_on) throw calm(409, EARLY_END_SET);
       const end = currentEnd(a, v);
       if (end && asked.endsOn <= end) throw calm(409, 'Choose an end date after the current one.');
       await moveEnd(a.id, asked.endsOn);
@@ -601,6 +607,23 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const outcome = profile?.email ? await mail(profile.email, endingEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
         endWords: dayKeyWords(asked.endsOn, { year: true }), by: asked.by }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
       return { endingOn: asked.endsOn, emailed: outcome === 'sent' };
+    },
+
+    /**
+     * Cancel the early end (Stage E, item 16): the agreement runs to the end it had before (`currentEnd` once ending_on
+     * and ending_by are cleared). Claimed once: only while an early end is kept, so a second press changes nothing.
+     * The client is told the end it runs to now, in the extension's words ("Your coaching now runs to …").
+     */
+    async cancelEarlyEnd(asked) {
+      const a = await mine('agreements', asked.agreementId);
+      const { v, profile, c } = await this._current(a);
+      if (!(a.ending_by && a.ending_on)) throw calm(409, NO_EARLY_END);
+      const cleared = await must(db.from('agreements').update({ ending_on: null, ending_by: null }).eq('id', a.id).eq('ending_on', a.ending_on).eq('ending_by', a.ending_by).select('id'));
+      if (!cleared?.length) throw calm(409, NO_EARLY_END);
+      const end = currentEnd({ ...a, ending_on: null, ending_by: null }, v);
+      const outcome = profile?.email && end ? await mail(profile.email, extendedEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
+        endWords: dayKeyWords(end, { year: true }) }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
+      return { endsOn: end || null, emailed: outcome === 'sent' };
     },
 
     async _current(a) {
@@ -910,7 +933,7 @@ export default async function handler(req, res, env = process.env) {
     const run = {
       send: () => api.send(asked), reopen: () => api.reopen(asked), approve: () => api.approve(asked), ask_change: () => api.askChange(asked),
       send_sign_reminder: () => api.sendReminder(asked), send_first_payment_reminder: () => api.sendReminder(asked), extend: () => api.extend(asked),
-      pause: () => api.pause(asked), end_early: () => api.endEarly(asked), cancel_14: () => api.cancel14(asked), answer_change: () => api.answerChange(asked),
+      pause: () => api.pause(asked), end_early: () => api.endEarly(asked), cancel_early_end: () => api.cancelEarlyEnd(asked), cancel_14: () => api.cancel14(asked), answer_change: () => api.answerChange(asked),
       sponsor_send: () => api.sponsorSend(asked), team_agreements: () => api.teamAgreements(asked),
     }[asked.kind];
     const out = await run();

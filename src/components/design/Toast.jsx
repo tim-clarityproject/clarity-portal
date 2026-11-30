@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERROR_MESSAGE, ToastContext } from './toastContext';
 import { POPUP_MS, TOAST_LONG_UNDO_MS, TOAST_MS, TOAST_UNDO_MS, prefersReducedMotion } from './timing';
+import { useFocusModeOn } from './Frame';
 import './design.css';
 
 // Toast (design reference: Feedback; decisions: "Motion and feedback",
@@ -128,13 +129,16 @@ export function ToastProvider({ children }) {
   };
 
   const hasUndo = toast?.kind === 'undo' && toast.onUndo;
+  // Stage D decision 6 (Tim, 30 Nov): inside a tool (focus mode) a phone shows the toast at the top of the screen, so it
+  // never covers an answer or the foot (design.css, .ds-toast-region--top). Outside focus mode it stays at the foot.
+  const focus = useFocusModeOn();
 
   return (
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
         <div className="ui-root ds-portal">
-          <div className="ds-toast-region" role="status" aria-live="polite" aria-atomic="true">
+          <div className={`ds-toast-region${focus ? ' ds-toast-region--top' : ''}`} role="status" aria-live="polite" aria-atomic="true">
             {toast && (
               <div
                 key={toast.id}

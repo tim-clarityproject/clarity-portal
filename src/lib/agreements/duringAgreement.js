@@ -214,14 +214,16 @@ export const remindersPaused = (invoice, pauses = []) => (pauses || []).some((p)
 const left = (inv) => Math.max(0, (Number(inv.total_minor) || 0) - (Number(inv.paid_minor) || 0));
 
 /**
- * Whether an overdue invoice is in Needs you (its reminder drafted and waiting for Send, or owed and not drafted yet:
- * Stage D, item 15): Who needs attention leaves
- * these out, so one invoice is never listed twice on Today (risk 11). The coach's own invoices only.
+ * Whether an overdue invoice is in Needs you: only once its reminder is drafted and waiting for Send (Tim, Stage E,
+ * item 13: Needs you counts only what's actually drafted, and an owed reminder appears, with the count, once the
+ * nightly round has drafted it; Stage D listed it while only owed). Who needs attention leaves these out, so one
+ * invoice is never listed twice on Today (risk 11), and keeps the overdue ones with nothing drafted yet. The coach's
+ * own invoices only.
  */
 export function overdueInNeedsYou(invoice, { reminders = [], pauses = [], coachId, today, now = null }) {
   if (!invoice || invoice.coach_id !== coachId || invoice.status !== 'sent' || invoice.number == null || invoice.voided_at || invoice.waived_at) return false;
   if (!invoice.due_on || !today || invoice.due_on >= payerToday(invoice, today, now) || left(invoice) === 0) return false;
-  return Boolean(reminderToOffer(invoice, reminders, today, now)) && !remindersPaused(invoice, pauses);
+  return Boolean(waitingReminder(invoice, reminders)) && !remindersPaused(invoice, pauses);
 }
 
 /**
@@ -340,12 +342,13 @@ export function needsYouItems(f) {
     }
   }
 
-  // Overdue invoices with a reminder drafted, or owed and not drafted yet (the coach's own; an associate's are theirs to send).
+  // Overdue invoices with a reminder drafted and waiting (the coach's own; an associate's are theirs to send). One owed
+  // and not drafted yet waits for the nightly round (Stage E, item 13), in Who needs attention meanwhile.
   for (const inv of f.invoices || []) {
     if (!overdueInNeedsYou(inv, { reminders: f.invoiceReminders, pauses: f.pauses, coachId, today, now: f.now ?? null })) continue;
     const name = payerName(inv, { clients, organisations });
     if (!name) continue;
-    const r = reminderToOffer(inv, f.invoiceReminders, today, f.now ?? null);
+    const r = waitingReminder(inv, f.invoiceReminders);
     const it = overdueItem({ invoiceId: inv.id, name, number: inv.number, amountMinor: left(inv), currency: inv.currency || 'GBP', daysOverdue: daysBetween(inv.due_on, payerToday(inv, today, f.now ?? null)), day: dayOfStamp(r.drafted_at) || today, today });
     out.push({ ...it, key: `${it.key}:${r.stage}`, data: { ...it.data, reminderId: r.id, stage: r.stage } });
   }

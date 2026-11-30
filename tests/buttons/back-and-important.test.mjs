@@ -82,10 +82,10 @@ test('Back: a calendar\'s Previous arrow is not a Back and is left alone', async
 // The shared to-do row's tick box (src/components/design/TodoRow.jsx).
 const TODO = (important, extra = '') => `<div class="ds-todos" role="list"><div class="ds-todo${important ? ' ds-todo--important' : ''}" role="listitem"><button type="button" role="checkbox" class="ds-check-box" aria-checked="false" aria-label="Call Evan"><span></span></button><span class="ds-todo-words"><span class="ds-todo-text">Call Evan before 09:00${extra}</span></span></div></div>`;
 // The Daily plan summary's lines (src/pages/performance/PlanMyDay.jsx): the box before the first, its space before the rest.
-const ROW = (important, words) => `<span class="ds-line" style="display:block"><span class="ds-mark-row${important ? ' ds-mark-row--important' : ''}"><span class="${important ? 'ds-important-mark' : 'ds-mark-space'}" aria-hidden="true"></span><span>${words}${important ? '<span class="ds-sr">, highest priority</span>' : ''}</span></span></span>`;
+const ROW = (important, words) => `<span class="ds-line" style="display:block"><span class="ds-mark-row${important ? ' ds-mark-row--important' : ''}"><span class="${important ? 'ds-important-mark' : 'ds-mark-space'}" aria-hidden="true"></span><span>${words}${important ? '<span class="ds-sr">, most important</span>' : ''}</span></span></span>`;
 const MARKED = (first = '1. Call Evan before 09:00') => `<div style="width:400px">${ROW(true, first)}${ROW(false, '2. Training sessions')}</div>`;
 // The old thin line of follow-up 1, at the item's left edge.
-const OLD_LINE = '<p style="width:400px;line-height:1.55"><span class="ds-old-line">1. Call Evan before 09:00<span class="ds-sr">, highest priority</span></span></p>';
+const OLD_LINE = '<p style="width:400px;line-height:1.55"><span class="ds-old-line">1. Call Evan before 09:00<span class="ds-sr">, most important</span></span></p>';
 const OLD_LINE_CSS = '.ui-root .ds-old-line { position: relative; display: block; padding-left: 10px; } .ui-root .ds-old-line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #FFBD9E; }';
 
 test('Important: the tick box\'s 2px soft coral edge, and the small soft coral box where there is no tick box, pass', async () => {

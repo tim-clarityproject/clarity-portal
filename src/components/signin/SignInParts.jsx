@@ -17,10 +17,11 @@ import './signin.css';
 const MARK_SIZE = 40;
 
 /** "Back to sign in": above the column, at its left edge, clear of a phone's notch. */
-export function BackTo({ to = SIGN_IN_PATHS.signIn, state, children = 'Back to sign in' }) {
+export function BackTo({ to = SIGN_IN_PATHS.signIn, state, onClick, children = 'Back to sign in' }) {
   return (
-    // On the column's left edge (rule 29t).
-    <Link className="si-back" to={to} state={state}>
+    // On the column's left edge (rule 29t). `onClick` may hold the step (it calls preventDefault): new recovery codes'
+    // Back never leaves before they're saved (Stage E, item 15).
+    <Link className="si-back" to={to} state={state} onClick={onClick}>
       <Chevron direction="left" size="sm" beside="words" />
       <span>{children}</span>
     </Link>

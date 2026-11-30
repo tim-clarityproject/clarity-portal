@@ -299,6 +299,9 @@ try {
     const asked = await onQ(page, 'What will you do today to protect your energy for “Board away-day”?');
     pass(`${tag}: Daily plan asks about the nearer moment straight after Sleep (two on one day: one question)`, Boolean(asked), await qText(page));
     pass(`${tag}: the small line counts down in days to go`, (await page.locator('.ds-tool .ds-open-label').textContent()).includes('Board away-day, 2 days to go'));
+    // Stage E (decision 10): nothing under the question by default; the chips open behind "Use a recent one".
+    pass(`${tag}: the suggestions wait behind “Use a recent one”`, (await page.locator('.peak-chips').count()) === 0 && (await page.getByRole('button', { name: 'Use a recent one' }).getAttribute('aria-expanded')) === 'false');
+    await page.getByRole('button', { name: 'Use a recent one' }).click();
     pass(`${tag}: full-sentence suggestions`, (await page.locator('.peak-chips .ds-chip').allInnerTexts()).includes('I’ll be in bed by 22:30'));
     await page.locator('.peak-chips .ds-chip', { hasText: 'I’ll be in bed by 22:30' }).click();
     await toolNext();
@@ -347,12 +350,28 @@ try {
     await onQ(page, 'What will you keep, and what will you change?'); // Stage D, Draft 11
     await page.locator('.ds-guide-body .ds-text').first().fill('Start the early nights a week out.');
     await pressNext(page);
+    // The commit question, last (Stage D, Draft 11; Stage E, 070): it can't be skipped.
+    await onQ(page, 'When’s your next chance to use that?');
+    pass(`${tag}: the next chance can't be skipped`, (await page.locator('.ds-guide-skip, .ds-tool-skip').count()) === 0);
+    await sleep(450);
+    await page.locator('.ds-guide-next').click();
+    pass(`${tag}: Next with nothing typed says what's missing`, Boolean(await until(async () => (await page.getByText('Type when your next chance is to carry on.').count()) === 1, 4000)));
+    await page.locator('.ds-guide-body .ds-text').first().fill('The board meeting on Thursday.');
+    await pressNext(page);
     await onQ(page, 'Your review');
-    pass(`${tag}: the summary shows each answer with Edit`, (await page.locator('.ds-guide-plan-row').count()) === 3);
+    pass(`${tag}: the summary shows each answer with Edit`, (await page.locator('.ds-guide-plan-row').count()) === 4);
     await pressNext(page);
     pass(`${tag}: “Saved for your next peak moment”`, Boolean(await sawToast(page, 'Saved for your next peak moment')));
     const after = await device(page);
     pass(`${tag}: the review and its lesson are kept`, Object.values(after.reviews || {}).some((r) => r.answer === 'very_well' && r.lesson === 'Start the early nights a week out.') && Object.values(after.moments).some((m) => m.name === 'Investor call' && m.lesson === 'Start the early nights a week out.'));
+    pass(`${tag}: the next chance is kept with the review`, Object.values(after.reviews || {}).some((r) => r.nextChance === 'The board meeting on Thursday.'));
+    // In the table once 070 is there; on the device until then (the review sent without it).
+    const nextRow = await until(async () => {
+      const r = await db.from('peak_reviews').select('next_chance').eq('user_id', me).eq('answer', 'very_well');
+      return r.error ? { error: r.error.code || 'missing' } : r.data?.find((x) => x.next_chance) || null;
+    }, 8000);
+    if (nextRow?.error) pass(`${tag}: without 070 the review waits with its next chance on the device`, Object.values(after.reviews || {}).some((r) => r.nextChance && r.nextPending === true), nextRow.error);
+    else pass(`${tag}: with 070 the next chance is in peak_reviews`, nextRow?.next_chance === 'The board meeting on Thursday.', JSON.stringify(nextRow));
     await page.goto(`${APP}/peak-moments`);
     await page.waitForSelector('.ds-peak-list');
     pass(`${tag}: Past shows the lesson`, (await page.locator('.ds-peak-lesson').allInnerTexts()).some((t) => t.includes('Start the early nights a week out.')));

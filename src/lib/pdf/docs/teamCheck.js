@@ -1,7 +1,7 @@
 import { formatDocDate } from '../../dateFormatter';
 import {
   ALIGNMENT, AUTONOMY, AREA_NAME, DECIDE_COLOURS, DECIDE_TITLE, TOOL_NAME, TRUST,
-  areaOf, before, commitPerson, commitText, dotTip, headline, lastWords, question, ratedPeople, startQuestions,
+  areaOf, before, chartPeople, commitPerson, commitText, dotTip, headline, lastWords, question, skippedLine, startQuestions, trustPeople,
 } from '../../teamCheck/model';
 
 // A Team performance check as a document for the shared PDF template
@@ -27,9 +27,11 @@ const KEY = [
 export function teamCheckPdf({ check, person = '', createdAt = null }) {
   const who = oneLine(person) || null;
   const date = createdAt || new Date();
-  const people = ratedPeople(check);
+  // Each part shows who answered its questions, and says how many skipped (Stage E, decision 7), as on screen.
+  const people = chartPeople(check);
+  const trusted = trustPeople(check);
   const said = lastWords(check.last, date);
-  const anyBefore = people.some((p) => before(check, p));
+  const anyBefore = trusted.some((p) => before(check, p));
 
   // The headline alone, as on screen (PDF rule 12; Phase 8a follow-up, step 2).
   const glance = [{ label: '', value: headline(check) }];
@@ -63,7 +65,7 @@ export function teamCheckPdf({ check, person = '', createdAt = null }) {
   const trust = {
     type: 'table',
     columns: trustColumns,
-    rows: people.map((p) => {
+    rows: trusted.map((p) => {
       const was = before(check, p);
       const row = [oneLine(p.name), TRUST[p.t - 1].label];
       if (anyBefore && said) row.push(was ? TRUST[was.t - 1].label : '');
@@ -102,9 +104,10 @@ export function teamCheckPdf({ check, person = '', createdAt = null }) {
             alt,
           },
           answers,
+          { type: 'text', tone: 'detail', text: skippedLine(check, 'chart') },
         ] : [],
       },
-      { title: 'Trust', blocks: people.length ? [trust] : [] },
+      { title: 'Trust', blocks: trusted.length ? [trust, { type: 'text', tone: 'detail', text: skippedLine(check, 'trust') }] : [] },
       // What's working well with each person (Stage D, Draft 11); a blank answer is left out.
       {
         title: 'What’s working well',

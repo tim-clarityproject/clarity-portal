@@ -1,32 +1,53 @@
-import { useContext, useLayoutEffect, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { Choice, MoreLink, TextBox, ToolFrame } from '../../components/design';
+import {
+  ChartTips, Choice, DatePicker, Dropdown, InlineChoice, MoreLink, TextBox, TodoWhere, ToolFrame, useToolTodo,
+} from '../../components/design';
+import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { LIFE_BALANCE_TOOL } from '../../content/pageLines/client';
 import DiscardDialog from '../../components/ui/DiscardDialog';
 import WheelSectional from '../../components/wheelOfLife/WheelSectional';
-import WheelRadar from '../../components/wheelOfLife/WheelRadar';
 import { getLocalDateKey } from '../../lib/dateFormatter';
+import { activeAreas, areaName, lastScoreFor, newestCheckin, reconcileInProgress } from '../../lib/wheelOfLife';
+import { clearInProgress, createCheckin, readInProgress, writeInProgress } from '../../lib/wheelOfLifeApi';
 import {
-  FOCUS_NOTE_MAX, NOTE_MAX, activeAreas, areaName, formatCheckinDate, lastScoreFor,
-  miniWheelStyle, questionFor, reconcileInProgress,
-} from '../../lib/wheelOfLife';
-import {
-  clearInProgress, createCheckin, readInProgress, writeInProgress,
-} from '../../lib/wheelOfLifeApi';
+  LB_QUESTIONS, LB_RATINGS, LB_TEXT_MAX, areasLowestFirst, lastTimeLine, liftQuestion, lifeBalanceAnswers,
+  notLowerQuestion, rateQuestion, ratingValue, ratingWord,
+} from '../../lib/lifeBalance/words';
+import { moveLifeBalanceAnswers, saveLifeBalanceAnswers } from '../../lib/lifeBalance/answers';
+import { TODO_WHERE } from '../../lib/performance/sprintPage';
+import { COMMIT_STRATEGY } from '../../lib/performance/commitQuestions';
 import useWheelData from './useWheelData';
 import WheelLoadState from './WheelLoadState';
+import useIsPhone from './useIsPhone';
 import '../../styles/wheelOfLife.css';
 import '../performance/stepFrame.css';
 
-const SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const SAVE_FAILED = 'Your check-in hasn’t saved yet. Check your connection and try again.';
+const FIRST_NEEDED = 'Type what you’ll do to carry on.';
+const RATE_NEEDED = 'Choose one to carry on.';
 
-// /life-balance-review/check-in - one rating screen per area on the wheel, then
-// Choose one area (the approved mock-up's R.rate and R.reflect). Nothing
-// reaches the database until Finish check-in; until then every tap and
-// keystroke is kept in this browser (wheelOfLifeApi in-progress helpers),
-// so a refresh resumes on the same screen.
+// /life-balance-review/check-in: the Life balance review, Draft 6's screens
+// (docs/rules/tool-questions.md; Tim's Stage E brief, migration 3), in focus
+// mode on ToolFrame, one thing per screen:
+//   1. "How's [area] right now?" one area a screen, Very poor to Very good as
+//      answer boxes (one tap moves on), saved on the wheel as 2, 4, 6, 8 and
+//      10, last time's answer shown faintly under them; no note box (Stage E)
+//   2. "Which area's going best for you?" (one tap)
+//   3. "Which area matters most to you this month?" the lowest first, no
+//      suggestion on a tie (one tap; the wheel's focus_area_key)
+//   4. "What makes [area] “[word]”, not “[one lower]”?" (none after Very poor)
+//   5. "What would lift [area] one step?" (the wheel's focus_note)
+//   6. "What gives you energy, and what drains it?" two boxes, Skip this step
+//   7. "What will you do first, and when?" box and day, and where the to-do
+//      goes (This week, Backlog or Don't add it); can't be skipped
+//   8. Your review: the wheel beside last time's, the area to lift and the
+//      first step; Save my review.
+// Nothing reaches the database until Save my review; until then every tap and
+// keystroke is kept in this browser (wheelOfLifeApi's in-progress copy), so a
+// refresh resumes on the same screen. 2 to 7 can be skipped but 7; the ratings
+// can't, since the wheel needs every area.
 export default function WheelCheckIn() {
   const { user } = useContext(AuthContext);
   const data = useWheelData({ withChartStyle: true });
@@ -34,77 +55,82 @@ export default function WheelCheckIn() {
   if (data.loading || data.error) {
     return <WheelLoadState loading={data.loading} error={data.error} onRetry={data.reload} />;
   }
-  return (
-    <CheckIn
-      userId={user?.id}
-      areas={activeAreas(data.areas.all)}
-      checkins={data.checkins}
-      chartStyle={data.chartStyle}
-    />
-  );
+  return <CheckIn userId={user?.id} areas={activeAreas(data.areas.all)} checkins={data.checkins} />;
 }
 
 function startState(userId, areas) {
   const saved = readInProgress(userId);
   if (!saved) {
     // Nothing is stored until the first tap; this is the start time it will carry.
-    return { startedAt: Date.now(), screenIndex: 0, scores: {}, notes: {}, focusAreaKey: null, focusNote: '' };
+    return { startedAt: Date.now(), screenIndex: 0, scores: {}, focusAreaKey: null, focusNote: '', extra: {} };
   }
   const r = reconcileInProgress(saved, areas);
+  // Every area scored: the saved place past the ratings stands (reconcileInProgress stops at the ratings' end).
+  const allScored = areas.every((a) => r.scores[a.key] != null);
   return {
     startedAt: saved.startedAt,
-    screenIndex: r.screenIndex,
+    screenIndex: allScored ? Math.max(r.screenIndex, saved.screenIndex) : r.screenIndex,
     scores: r.scores,
-    notes: r.notes,
     focusAreaKey: r.focusAreaKey,
     focusNote: r.focusNote,
+    extra: saved.extra || {},
   };
 }
 
-function CheckIn({ userId, areas, checkins, chartStyle }) {
+/** The screens, in order, for where the answers stand now. */
+function screensFor(areas, st) {
+  const focus = areas.find((a) => a.key === st.focusAreaKey) || null;
+  return [
+    ...areas.map((area) => ({ kind: 'rate', area })),
+    { kind: 'best' },
+    { kind: 'matters' },
+    ...(focus && notLowerQuestion(focus, st.scores[focus.key]) ? [{ kind: 'notLower', area: focus }] : []),
+    ...(focus ? [{ kind: 'lift', area: focus }] : []),
+    { kind: 'energy' },
+    { kind: 'first' },
+    { kind: 'summary' },
+  ];
+}
+
+function CheckIn({ userId, areas, checkins }) {
   const navigate = useNavigate();
+  const todo = useToolTodo();
   const [st, setSt] = useState(() => startState(userId, areas));
   const [discardOpen, setDiscardOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [need, setNeed] = useState(false);
+  const [need, setNeed] = useState('');
+  const moving = useRef(null);
+  const phone = useIsPhone();
 
-  const N = areas.length;
-  const i = st.screenIndex;
-  const onReflect = i >= N;
-  const area = onReflect ? null : areas[i];
+  const screens = screensFor(areas, st);
+  const i = Math.min(st.screenIndex, screens.length - 1);
+  const screen = screens[i];
+  const last = screen.kind === 'summary';
+  const extra = st.extra || {};
+  const focus = areas.find((a) => a.key === st.focusAreaKey) || null;
 
-  // A new screen opens at the top (the route does not change, so the
-  // portal's ScrollToTop does not fire).
+  // A new screen opens at the top (the route does not change, so the portal's ScrollToTop does not fire).
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [i]);
+  // Answers kept on this device from an earlier review go across once 071 is there (quietly).
+  useLayoutEffect(() => { if (userId) moveLifeBalanceAnswers(userId).catch(() => {}); }, [userId]);
 
   // Every change is kept in this browser straight away.
   const update = (patch) => {
-    const next = { ...st, ...patch };
-    setSt(next);
-    writeInProgress(userId, next);
+    setSt((now) => {
+      const next = { ...now, ...(typeof patch === 'function' ? patch(now) : patch) };
+      writeInProgress(userId, next);
+      return next;
+    });
   };
-
-  const score = area ? st.scores[area.key] : null;
-  const setScore = (v) => update({ scores: { ...st.scores, [area.key]: v } });
-  const setNote = (v) => {
-    const notes = { ...st.notes };
-    if (v) notes[area.key] = v; else delete notes[area.key];
-    update({ notes });
-  };
-
-  const goBack = () => {
-    if (i === 0) {
-      navigate('/life-balance-review');
-      return;
-    }
-    update({ screenIndex: i - 1 });
-  };
-  const goNext = () => {
-    if (score == null) return;
-    update({ screenIndex: i + 1 });
+  const setExtra = (patch) => update((now) => ({ extra: { ...(now.extra || {}), ...patch } }));
+  const go = (to) => { setNeed(''); update({ screenIndex: to }); };
+  // One tap moves on after the answer has shown as chosen (rule 21).
+  const tapOn = () => {
+    clearTimeout(moving.current);
+    moving.current = setTimeout(() => go(i + 1), ONE_TAP_MS);
   };
 
   const discard = () => {
@@ -113,6 +139,9 @@ function CheckIn({ userId, areas, checkins, chartStyle }) {
     navigate('/life-balance-review');
   };
 
+  const where = todo.canAdd ? (todo.whereOptions.some((o) => o.value === extra.where) ? extra.where : todo.startWhere) : TODO_WHERE.none;
+  const strategyId = todo.strategies.some((s) => s.value === extra.strategyId) ? extra.strategyId : todo.strategies[0]?.value || null;
+
   const finish = async () => {
     if (busy) return;
     setBusy(true);
@@ -120,15 +149,22 @@ function CheckIn({ userId, areas, checkins, chartStyle }) {
     const res = await createCheckin({
       scores: st.scores,
       areas,
-      notes: st.notes,
+      notes: {},
       focusAreaKey: st.focusAreaKey,
-      focusNote: st.focusNote,
+      focusNote: (st.focusNote || '').slice(0, LB_TEXT_MAX),
       checkinDate: getLocalDateKey(),
     });
     if (res.error) {
       setBusy(false);
       setError(res.error.code === 'network' ? SAVE_FAILED : res.error.message);
       return;
+    }
+    // Draft 6's other answers (071's tool_answers row; on this device until it's there).
+    await saveLifeBalanceAnswers(userId, res.data.id, lifeBalanceAnswers(extra, res.data.id));
+    // The first step as a to-do, where they chose (Action first, rule 2).
+    const first = (extra.first || '').trim();
+    if (first && where !== TODO_WHERE.none && strategyId) {
+      await todo.add({ text: first.slice(0, 300), strategyId, where, source: 'other_tool', sourceId: res.data.id });
     }
     clearInProgress(userId);
     // savedId: the one-pager tags this check-in "New" in its list.
@@ -139,122 +175,147 @@ function CheckIn({ userId, areas, checkins, chartStyle }) {
     // Every tap is already kept on this device: × only goes back (rule 21).
     navigate('/life-balance-review', { state: { toast: LIFE_BALANCE_TOOL.closed } });
   };
+
   const next = () => {
-    if (onReflect) { finish(); return; }
-    if (score == null) { setNeed(true); return; }
-    setNeed(false);
-    goNext();
+    if (last) { finish(); return; }
+    if (screen.kind === 'rate' && st.scores[screen.area.key] == null) { setNeed(RATE_NEEDED); return; }
+    if (screen.kind === 'first' && !(extra.first || '').trim()) { setNeed(FIRST_NEEDED); return; }
+    go(i + 1);
   };
+  const oneTap = screen.kind === 'rate' || screen.kind === 'best' || screen.kind === 'matters';
+  const skippable = ['best', 'matters', 'notLower', 'lift', 'energy'].includes(screen.kind);
   const discardLink = (
     <div className="wol-discard">
       <MoreLink small bare onClick={() => setDiscardOpen(true)}>Discard this check-in</MoreLink>
     </div>
   );
+  const needLine = need ? <p className="ds-error wol-need" role="alert">{need}</p> : null;
+  const box = (label, value, onChange) => (
+    <TextBox ariaLabel={label} maxLength={LB_TEXT_MAX} value={value || ''} onChange={(v) => { setNeed(''); onChange(v); }} />
+  );
 
-  let body;
   let question;
-  let eyebrow;
-  if (!onReflect) {
-    const name = areaName(area);
-    const last = lastScoreFor(checkins, area.key);
-    const MiniWheel = miniWheelStyle(chartStyle, N) === 'radar' ? WheelRadar : WheelSectional;
-    const sig = areas.map((a) => (st.scores[a.key] ?? '-')).join('');
-    eyebrow = name;
-    question = questionFor(area);
+  let body;
+  if (screen.kind === 'rate') {
+    const { area } = screen;
+    const lastTime = lastScoreFor(checkins, area.key);
+    question = rateQuestion(area);
     body = (
       <div className="wol-tool-step">
-        {/* The scale: 0 to 10 as one joined row (rule 7's joined switch), the last check-in's score marked with a dot. */}
-        <div className="ds-seg wol-scale" role="radiogroup" aria-label={name}>
-          {SCORES.map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={score === v}
-              aria-label={`${v} out of 10`}
-              className={last && last.score === v ? 'wol-prev' : undefined}
-              onClick={() => { setScore(v); setNeed(false); }}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-        <div className="wol-ends"><span>0, not at all</span><span>10, completely</span></div>
-        {last ? (
-          <p className="wol-note-line">
-            {`Last check-in, ${formatCheckinDate(last.date)}: ${last.score}.`}
-            {area.target != null ? ` Your target is ${area.target}.` : null}
-          </p>
-        ) : null}
-        {need ? <p className="ds-error wol-need" role="alert">Choose a score to carry on.</p> : null}
-        <div className="wol-note">
-          <TextBox
-            id={`wol-note-${area.key}`}
-            label="Is there anything behind this score?"
-            lines="many"
-            focusMode
-            who="me"
-            maxLength={NOTE_MAX}
-            placeholder="What’s behind this score?"
-            value={st.notes[area.key] || ''}
-            onChange={setNote}
-          />
-          <p className="wol-note-line">Optional</p>
-        </div>
-        <div className="wol-mini wol-mini--tool">
-          <span className="ds-label">This check-in</span>
-          <MiniWheel key={sig} areas={areas} series={[{ cls: 'now', scores: st.scores }]} highlightKey={area.key} size="mini" />
-        </div>
+        <InlineChoice
+          ariaLabel={question}
+          form="boxes"
+          options={LB_RATINGS}
+          value={ratingValue(st.scores[area.key])}
+          onChange={(v) => { setNeed(''); update((now) => ({ scores: { ...now.scores, [area.key]: v } })); }}
+          onChoose={tapOn}
+        />
+        {/* Draft 6: last time's answer shown faintly, as its word (an older figure reads as its word too). */}
+        {lastTime ? <p className="wol-note-line wol-last">{lastTimeLine(lastTime.score)}</p> : null}
+        {needLine}
+        {discardLink}
+      </div>
+    );
+  } else if (screen.kind === 'best' || screen.kind === 'matters') {
+    const best = screen.kind === 'best';
+    question = best ? LB_QUESTIONS.best : LB_QUESTIONS.matters;
+    const list = best ? areas : areasLowestFirst(areas, st.scores);
+    body = (
+      <div className="wol-tool-step">
+        <Choice
+          ariaLabel={question}
+          form="rows"
+          options={list.map((a) => ({ value: a.key, label: areaName(a), note: ratingWord(st.scores[a.key]) }))}
+          value={best ? extra.best || null : st.focusAreaKey}
+          onChange={(key) => (best ? setExtra({ best: key }) : update({ focusAreaKey: key }))}
+          onChoose={tapOn}
+        />
+        {discardLink}
+      </div>
+    );
+  } else if (screen.kind === 'notLower') {
+    question = notLowerQuestion(screen.area, st.scores[screen.area.key]);
+    body = <div className="wol-tool-step">{box(question, extra.whyNotLower, (whyNotLower) => setExtra({ whyNotLower }))}{discardLink}</div>;
+  } else if (screen.kind === 'lift') {
+    question = liftQuestion(screen.area);
+    body = <div className="wol-tool-step">{box(question, st.focusNote, (focusNote) => update({ focusNote }))}{discardLink}</div>;
+  } else if (screen.kind === 'energy') {
+    question = LB_QUESTIONS.energy;
+    body = (
+      <div className="wol-tool-step day-stack">
+        <TextBox label="What gives you energy?" maxLength={LB_TEXT_MAX} value={extra.gives || ''} onChange={(gives) => setExtra({ gives })} />
+        <TextBox label="What drains it?" maxLength={LB_TEXT_MAX} value={extra.drains || ''} onChange={(drains) => setExtra({ drains })} />
+        {discardLink}
+      </div>
+    );
+  } else if (screen.kind === 'first') {
+    question = LB_QUESTIONS.first;
+    body = (
+      <div className="wol-tool-step day-stack">
+        {box(question, extra.first, (first) => setExtra({ first }))}
+        {needLine}
+        <DatePicker label="When?" value={extra.firstOn || null} min={getLocalDateKey()} onChange={(firstOn) => setExtra({ firstOn })} />
+        {todo.canAdd && (
+          <>
+            <TodoWhere options={todo.whereOptions} value={where} onChange={(to) => setExtra({ where: to })} />
+            {where !== TODO_WHERE.none && todo.strategies.length > 1 && (
+              <Dropdown label={COMMIT_STRATEGY} options={todo.strategies} value={strategyId} onChange={(s) => setExtra({ strategyId: s })} />
+            )}
+          </>
+        )}
         {discardLink}
       </div>
     );
   } else {
-    eyebrow = 'Life balance review';
-    question = 'If one area moved up by a single point, which would make the biggest difference to everything else?';
+    question = 'Your review';
+    const before = newestCheckin(checkins);
     body = (
-      <div className="wol-tool-step">
-        {/* Each area with its score from this check-in. Choosing the chosen area again clears it. */}
-        <Choice
-          ariaLabel="Area to focus on"
-          form={areas.length > 5 ? 'rows' : 'auto'}
-          options={areas.map((a) => ({ value: a.key, label: areaName(a), note: String(st.scores[a.key] ?? 'None') }))}
-          value={st.focusAreaKey}
-          onChange={(key) => update({ focusAreaKey: st.focusAreaKey === key ? null : key })}
-        />
-        <div className="wol-note">
-          <TextBox
-            id="wol-focus-note"
-            label="What is one small thing you could do about it?"
-            lines="many"
-            focusMode
-            who="me"
-            maxLength={FOCUS_NOTE_MAX}
-            placeholder="One small, specific step"
-            value={st.focusNote}
-            onChange={(v) => update({ focusNote: v })}
+      <div className="wol-tool-step wol-summary">
+        {/* The results keep the wheel (Stage E: a special picture under the graphs rule): this review beside last time's. */}
+        <div className="wol-wheel wol-summary-wheel">
+          <ChartTips>
+          <WheelSectional
+            areas={areas}
+            series={[...(before ? [{ cls: 'start', scores: before.scores }] : []), { cls: 'now', scores: st.scores }]}
+            size={phone ? 'phone' : 'desktop'}
+            labels
+            aria={before ? 'Your wheel, with last time’s as a fine line' : 'Your wheel'}
           />
-          <p className="wol-note-line">Optional</p>
+          </ChartTips>
         </div>
+        {before ? <p className="wol-note-line">The fine line in each slice is last time’s answer.</p> : null}
+        <dl className="wol-summary-rows">
+          <div>
+            <dt>The area to lift</dt>
+            <dd>{focus ? areaName(focus) : 'Not chosen'}</dd>
+            {focus && st.focusNote?.trim() ? <dd className="wol-summary-sub">{st.focusNote.trim()}</dd> : null}
+          </div>
+          <div>
+            <dt>Your first step</dt>
+            <dd>{(extra.first || '').trim() || 'Not answered yet'}</dd>
+          </div>
+        </dl>
         {error ? <p className="ds-error wol-need" role="alert">{error}</p> : null}
         {discardLink}
       </div>
     );
   }
 
-  // Focus mode (Polish 1, rule 21): × at the top left, "Step n of m", the progress line, the
-  // question at 20px, Next and Back at the foot, the last step Finish check-in.
+  // Focus mode (Polish 1, rule 21): × at the top left, "Step n of m", the progress line, the question at 20px;
+  // a one-tap screen has no Next (its Back, and Skip this step where it can be skipped, in the foot).
   return (
     <div className="ui-root plan-builder-wait sf-page">
       <ToolFrame
         step={i + 1}
-        steps={N + 1}
-        name={eyebrow}
+        steps={screens.length - 1}
+        name={LIFE_BALANCE_TOOL.name}
         question={question}
         onClose={close}
-        onNext={next}
-        nextLabel={onReflect ? (busy ? 'Saving' : 'Finish check-in') : (i === N - 1 ? 'Continue' : 'Next area')}
-        onBack={i > 0 ? goBack : undefined}
-        last={onReflect}
+        onNext={oneTap ? undefined : next}
+        nextLabel={last ? (busy ? 'Saving' : 'Save my review') : undefined}
+        onBack={i > 0 ? () => go(i - 1) : undefined}
+        onSkip={skippable ? () => go(i + 1) : undefined}
+        last={last}
         className="sf-tool wol-tool"
       >
         {body}

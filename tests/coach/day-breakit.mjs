@@ -200,11 +200,14 @@ export async function runDayBreak({ browser, report, parts }) {
         const text = await words(page);
         pass(`reach, ${who}${phase}: ${what} shows nothing of the other coach’s`, calm.test(text) && !SECRET.test(text) && (await page.locator('.ds-modal--shown').count()) === 0, `${path}: ${flat(text).slice(0, 110)}`);
       }
-      // The menu lists the coach's own to-do lists only, and search finds nothing.
+      // To-dos lists the coach's own to-do lists only (Stage E: inside To-dos, never in the menu), and search finds nothing.
+      await go(page, '/coach/todos', 900);
+      const listsCard = await page.locator('.cc-todo-lists').innerText().catch(() => '');
+      pass(`reach, ${who}${phase}: To-dos lists only their own to-do lists`, !SECRET.test(listsCard) && /Kestrel renewal/.test(listsCard), flat(listsCard).slice(0, 110));
       await go(page, '/coach');
       await page.getByRole('button', { name: /^(Open the menu|Menu)/ }).first().click().catch(() => null);
       await settle(page, 400);
-      pass(`reach, ${who}${phase}: the menu lists only their own to-do lists`, !SECRET.test(await page.locator('.cc-menu').innerText().catch(() => '')) && /Kestrel renewal/.test(await page.locator('.cc-menu').innerText().catch(() => '')));
+      pass(`reach, ${who}${phase}: the menu lists no to-do lists`, !/Kestrel renewal/.test(await page.locator('.cc-menu').innerText().catch(() => '')) && !SECRET.test(await page.locator('.cc-menu').innerText().catch(() => '')));
       await page.keyboard.press('Escape'); await settle(page, 300);
       await openSearch(page); await settle(page, 300);
       await page.keyboard.type('secret'); await settle(page, 400);

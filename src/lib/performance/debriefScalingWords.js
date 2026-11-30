@@ -1,0 +1,44 @@
+// The Weekly performance debrief's scaling, its words and its values (Stage D,
+// Draft 11; Tim's answer 1): "Out of 10, how did week [3] go?" and "Why not
+// a [your number less one]?". Pure code, tested in tests/performance; where
+// they are kept is debriefScaling.js.
+
+export const RATING_MIN = 1;
+export const RATING_MAX = 10;
+export const NOT_LOWER_MAX = 4000;
+
+/** "Out of 10, how did week 3 go?" */
+export const scalingQuestion = (week) => `Out of 10, how did week ${week} go?`;
+/** "Why not a 6?" for a 7, "Why not an 8?" for a 9; none for a 1, which has nothing lower. */
+export function notLowerQuestion(rating) {
+  const n = Number(rating);
+  if (!Number.isInteger(n) || n <= RATING_MIN || n > RATING_MAX) return null;
+  const lower = n - 1;
+  return `Why not ${lower === 8 ? 'an' : 'a'} ${lower}?`;
+}
+
+/** The ten answers, 1 to 10, as the answer boxes show them. */
+export const RATING_OPTIONS = Object.freeze(Array.from({ length: RATING_MAX }, (_, i) => ({ value: i + 1, label: String(i + 1) })));
+
+/** A rating as it is kept: a whole number 1 to 10, else null. */
+export function cleanRating(v) {
+  const n = typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v.trim()) : v;
+  return Number.isInteger(n) && n >= RATING_MIN && n <= RATING_MAX ? n : null;
+}
+
+/** The row's own, where it has them, else the device's: { weekRating, notLower }. */
+export function scalingFrom(row, kept) {
+  const has = row && Object.prototype.hasOwnProperty.call(row, 'week_rating');
+  const rowRating = has ? cleanRating(row.week_rating) : null;
+  const rowWords = has && typeof row.not_lower === 'string' ? row.not_lower : '';
+  return {
+    weekRating: rowRating ?? kept?.weekRating ?? null,
+    notLower: rowWords || kept?.notLower || '',
+  };
+}
+
+/** The row's values for the two answers (only once 069's columns are there). */
+export function scalingToRow(a) {
+  const words = typeof a?.notLower === 'string' ? a.notLower.slice(0, NOT_LOWER_MAX) : '';
+  return { week_rating: cleanRating(a?.weekRating), not_lower: words.trim() ? words : null };
+}

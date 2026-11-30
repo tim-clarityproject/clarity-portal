@@ -173,6 +173,16 @@ export function Row({ name, value, sub, dot = false, onClick, href, strong = fal
   );
 }
 
+/**
+ * Words with any email address in them set to break anywhere (`.ds-address`): an address is one long "word" that would
+ * run past a phone's column ("Sent to …", "gets an email at …"; Stage E). Every other word keeps rule 20's whole words.
+ */
+const ADDRESS_IN = /([^\s@<>()“”"',;:]+@[^\s@<>()“”"',;:]+\.[^\s@<>()“”"',;:.]+)/;
+export function Addressed({ children }) {
+  if (typeof children !== 'string' || !children.includes('@')) return children ?? null;
+  return children.split(ADDRESS_IN).map((part, i) => (i % 2 ? <span key={i} className="ds-address">{part}</span> : part));
+}
+
 /** Rows in a list; inside a Card the first row has no line above it. */
 export function Rows({ children, className = '', label }) {
   return <div className={`ds-rows-list ${className}`.trim()} role={label ? 'list' : undefined} aria-label={label}>{children}</div>;

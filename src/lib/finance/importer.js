@@ -7,7 +7,7 @@ import { DEFAULT_SECTORS } from './income.js';
 // Personal. Checked by tests/performance/finance-import.test.mjs with an invented sheet.
 
 export const IMPORT_FIELDS = Object.freeze([
-  { key: 'day', label: 'When it was paid', required: true, words: ['date', 'paid date', 'date paid', 'payment date', 'paid on', 'received', 'date received', 'invoice date', 'month'] },
+  { key: 'day', label: 'When it was settled', required: true, words: ['date', 'paid date', 'date paid', 'payment date', 'paid on', 'received', 'date received', 'invoice date', 'month'] },
   { key: 'client', label: 'Who', required: true, words: ['client', 'client name', 'customer', 'name', 'organisation', 'organization', 'company', 'who'] },
   { key: 'description', label: 'What for', required: false, words: ['programme', 'program', 'package', 'service', 'description', 'what for', 'details', 'item', 'product', 'engagement', 'work'] },
   { key: 'sector', label: 'Sector', required: false, words: ['sector', 'category', 'segment', 'market', 'type', 'area'] },
@@ -152,7 +152,7 @@ export function importPreview({ rows = [], mapping, existing = [], sectors = DEF
   (rows || []).forEach((r, i) => {
     const row = i + 2;
     if (!(r || []).some((x) => String(x ?? '').trim())) return;
-    if (col.status != null && NOT_PAID.test(cell(r, 'status'))) { skipped.push({ row, reason: 'It isn’t marked as paid.' }); return; }
+    if (col.status != null && NOT_PAID.test(cell(r, 'status'))) { skipped.push({ row, reason: 'It isn’t marked as settled.' }); return; }
     const day = parseSheetDay(cell(r, 'day'));
     if (!day) { skipped.push({ row, reason: 'Its date can’t be read.' }); return; }
     const amountText = cell(r, 'amount');

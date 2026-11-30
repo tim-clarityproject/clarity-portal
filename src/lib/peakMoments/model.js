@@ -627,6 +627,10 @@ export function reviewAnswers(kind) {
 export const REVIEW_HELPED = 'What helped your energy and focus most?';
 export const REVIEW_NEXT = 'What will you keep, and what will you change?';
 export const REVIEW_SAVED = 'Saved for your next peak moment';
+/** The review's commit question, last (Stage D, Draft 11): it can't be skipped. Kept as next_chance (070). */
+export const REVIEW_NEXT_CHANCE = 'When’s your next chance to use that?';
+/** Said under the box when Next is pressed with it empty. */
+export const NEXT_CHANCE_NEEDED = 'Type when your next chance is to carry on.';
 
 /** The review's summary rows (M18 "Your review"), the lead-up last and with no Edit: it's a record. */
 export function reviewRows(kind, review, leadUps) {
@@ -635,6 +639,7 @@ export function reviewRows(kind, review, leadUps) {
     { key: 'answer', label: 'How it went', step: 'answer', lines: [{ text: answer || 'Skipped' }] },
     { key: 'kept', label: 'What helped', step: 'kept', lines: [{ text: review.kept?.trim() || 'Skipped' }] },
     { key: 'lesson', label: 'Next time', step: 'lesson', lines: [{ text: review.lesson?.trim() || 'Skipped' }] },
+    { key: 'nextChance', label: 'Next chance', step: 'nextChance', lines: [{ text: review.nextChance?.trim() || 'Not answered yet' }] },
   ];
   return { rows, leadUp: leadUpLines(leadUps) };
 }

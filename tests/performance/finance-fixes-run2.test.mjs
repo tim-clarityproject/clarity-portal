@@ -285,7 +285,7 @@ test('10. Paid this month and paid days are on Tim’s clock, never paid_at’s 
   const inv = { id: 'i1', status: 'paid', total_minor: 1000, paid_minor: 1000, currency: 'GBP', paid_at: '2026-09-30T23:30:00Z', lines: [{ description: 'Coaching' }] };
   assert.equal(paidDay(inv), '2026-10-01');
   const g = invoiceGroups({ invoices: [inv], today: '2026-10-05' });
-  assert.deepEqual(g.paid.map((r) => r.when), ['Paid Thu 1 Oct']);
+  assert.deepEqual(g.paid.map((r) => r.when), ['Settled Thu 1 Oct']);
   assert.equal(invoiceGroups({ invoices: [inv], today: '2026-09-30' }).paid.length, 0);
 });
 

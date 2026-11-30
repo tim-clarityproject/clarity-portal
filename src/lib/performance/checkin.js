@@ -63,15 +63,15 @@ export function whyExplain(kind, coachName) {
  * score and store (0, 1, 2 or more days), see the report.
  */
 export const QUESTIONS = Object.freeze([
-  { code: 'H1', label: 'Hardware · Sleep', question: `${PAST}how many hours of sleep did you get a night?`, nudges: ['Count actual sleep, not time in bed.'],
+  { code: 'H1', label: 'Hardware · Sleep', question: `${PAST}how many hours of sleep did you get a night?`, nudges: ['Count actual sleep, not time in bed.'], term: 'hours of sleep', termTitle: 'What counts as sleep',
     options: opts([['under_5', 'Under 5 hours'], ['h5_6', '5 to 6 hours'], ['h6_7', '6 to 7 hours'], ['h7_8', '7 to 8 hours'], ['h8_9', '8 to 9 hours'], ['over_9', 'Over 9 hours']]) },
   { code: 'H2', label: 'Hardware · Sleep', question: `${PAST}how would you rate the quality of your sleep?`, options: QUALITY },
   { code: 'H3', label: 'Hardware · Stress', question: `${PAST}how often did you feel tense, restless, nervous or anxious, or find it hard to switch off at night?`, options: OFTEN },
   { code: 'H4', label: 'Hardware · Movement', question: `${PAST}how much moderate to hard exercise did you do a week?`,
-    nudges: ['Count anything that gets you breathing harder, like a run, a spin or high-intensity class, a hike or sport.', 'The guideline is at least 2½ hours a week.'],
+    nudges: ['Count anything that gets you breathing harder, like a run, a spin or high-intensity class, a hike or sport.', 'The guideline is at least 2½ hours a week.'], term: 'moderate to hard exercise', termTitle: 'What counts as moderate to hard exercise',
     options: opts([['none', 'None'], ['under_1', 'Under 1 hour'], ['h1_2_5', '1 to 2½ hours'], ['h2_5_5', '2½ to 5 hours'], ['over_5', 'Over 5 hours']]) },
   { code: 'H5', label: 'Hardware · Movement', question: `${PAST}on how many days a week did you do strength training?`,
-    nudges: ['Count weights, resistance bands or bodyweight training.', 'The guideline is at least 2 days.'],
+    nudges: ['Count weights, resistance bands or bodyweight training.', 'The guideline is at least 2 days.'], term: 'strength training', termTitle: 'What counts as strength training',
     options: opts([['d0', '0 days'], ['d1', '1 day'], ['d2_plus', '2 days or more']]) },
   { code: 'H6', label: 'Hardware · Movement', question: 'On a typical workday, how many hours do you spend sitting?',
     options: opts([['under_4', 'Under 4 hours'], ['h4_6', '4 to 6 hours'], ['h6_8', '6 to 8 hours'], ['h8_10', '8 to 10 hours'], ['over_10', 'Over 10 hours']]) },
@@ -80,10 +80,10 @@ export const QUESTIONS = Object.freeze([
   // does the maths): one row per drink, the units added up live and saved
   // as the band below (029 takes only these answers).
   { code: 'H8', label: 'Hardware · Alcohol', question: 'On average, what do you drink in a week?',
-    nudges: ['Count a typical week in the past month.'], why: 'alcohol', drinks: true,
+    nudges: ['Count a typical week in the past month.'], term: 'in a week', termTitle: 'Which week to count', why: 'alcohol', drinks: true,
     options: opts([['none', 'None'], ['u1_7', '1 to 7 units'], ['u8_14', '8 to 14 units'], ['u15_21', '15 to 21 units'], ['u22_35', '22 to 35 units'], ['over_35', 'Over 35 units']]) },
   { code: 'H9', label: 'Hardware · Alcohol', question: `${PAST}how often did you have a heavy drinking session?`,
-    nudges: ['Count 6 or more units for women, or 8 or more for men.', '8 units is about 4 pints of lower-strength beer.'], why: 'alcohol',
+    nudges: ['Count 6 or more units for women, or 8 or more for men.', '8 units is about 4 pints of lower-strength beer.'], term: 'heavy drinking session', termTitle: 'What counts as a heavy drinking session', why: 'alcohol',
     options: opts([['never', 'Never'], ['less_than_monthly', 'Less than monthly'], ['monthly', 'Monthly'], ['weekly', 'Weekly'], ['daily', 'Daily or almost daily']]) },
   { code: 'H10', label: 'Hardware · Mood and energy', question: `${PAST}how has your mood been?`, why: 'mood', options: LEVEL },
   { code: 'H11', label: 'Hardware · Mood and energy', question: `${PAST}how have your energy levels been?`, why: 'mood', options: LEVEL },
@@ -92,7 +92,7 @@ export const QUESTIONS = Object.freeze([
   // Asked of everyone as one tap first; the recovery question only after
   // a trip (Tim, 5 Nov, 10:27). The three answers are kept as H14 and H15
   // (tripAnswers), the only values 029 takes.
-  { code: 'H14', label: 'Hardware · Travel', question: 'Did you travel this month?', trip: true, options: opts([['no', 'No'], ['yes', 'Yes']]) },
+  { code: 'H14', label: 'Hardware · Travel', question: 'Did you travel this month?', trip: true, nudges: ['Long drives count as long journeys.'], term: 'travel', termTitle: 'What counts as a long journey', options: opts([['no', 'No'], ['yes', 'Yes']]) },
   { code: 'H15', label: 'Hardware · Travel', question: 'How many trips crossed 3 or more time zones?', travel: true, longOnly: true,
     options: opts([['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4 or more']]) },
   { code: 'H16', label: 'Hardware · Travel', question: 'How well did you recover after travelling?', travel: true,
@@ -109,6 +109,25 @@ export const QUESTIONS = Object.freeze([
 ]);
 
 const BY_CODE = new Map(QUESTIONS.map((q) => [q.code, q]));
+
+/**
+ * Definitions go behind an ⓘ beside the term (5e rule 3; Stage E, decision 10), never in
+ * "See an example", which holds examples only. A question's term, split out of its words:
+ * { before, term, after }, or null when it has none. Each opens the side panel under its own
+ * fixed name (`checkin-term-<code>` in HELP_KEYS).
+ */
+export function termParts(q) {
+  if (!q?.term || !q.nudges?.length) return null;
+  const at = q.question.indexOf(q.term);
+  if (at < 0) return null;
+  return { before: q.question.slice(0, at), term: q.term, after: q.question.slice(at + q.term.length) };
+}
+export function termExplain(q) {
+  return termParts(q) ? { title: q.termTitle, lines: [...q.nudges] } : null;
+}
+export const termHelpKey = (q) => `checkin-term-${String(q.code).toLowerCase()}`;
+/** Every question with a term, for HELP_KEYS and the tests. */
+export const TERM_CODES = Object.freeze(QUESTIONS.filter((q) => termParts(q)).map((q) => q.code));
 
 /** The questions asked, in order: the trips across time zones only after long journeys, how you recovered only after a trip. */
 export function questionsFor(answers = {}) {

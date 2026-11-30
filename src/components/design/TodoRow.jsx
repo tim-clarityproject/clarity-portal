@@ -40,7 +40,7 @@ export default function TodoRow({ text, strategyName, tags = [], done = false, o
   const [open, setOpen] = useState(false);
   const words = (
     <>
-      <span id={textId} className="ds-todo-text">{keepWords(text)}{important && <span className="ds-sr">, highest priority</span>}</span>
+      <span id={textId} className="ds-todo-text">{keepWords(text)}{important && <span className="ds-sr">, most important</span>}</span>
       <span className="ds-todo-line">
         {lead && <span className="ds-todo-lead">{lead}</span>}
         {strategyName && <span>{strategyName}</span>}

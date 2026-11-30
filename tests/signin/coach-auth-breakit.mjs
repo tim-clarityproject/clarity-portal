@@ -10,7 +10,7 @@
 // token or email address is printed.
 //
 //   APP_URL=http://localhost:4317 node --import ./tests/scores/register.mjs tests/signin/coach-auth-breakit.mjs
-//   PARTS=reuse,twotabs,sixtabs,wait,recwait,skip,back,server,offline,resetoffline,stale,typed,sixletters,file,newcodes,secrets,sw,text
+//   PARTS=reuse,twotabs,sixtabs,wait,recwait,skip,back,backnew,server,offline,resetoffline,stale,typed,sixletters,file,newcodes,secrets,sw,text
 //
 //   reuse        a recovery code used, then tried again: on the same device, on another
 //   twotabs      two tabs pressing Sign in with the same recovery code at the same instant
@@ -21,6 +21,7 @@
 //   skip         typing /coach, /coach/settings or a deep link while set-up, the code or
 //                the codes are owed
 //   back         Back from the codes screen, then forward (the page's Back and the browser's)
+//   backnew      every way out of new codes made in Sign-in security before they're ticked (Stage E, item 15)
 //   server       the reset and the "recovered" call from the wrong people, with forged bodies
 //   offline      each screen with no connection, then the connection back
 //   resetoffline the owner's Reset it with no connection, then back (the owner's real
@@ -49,7 +50,7 @@ import {
 import { CODE_SIX_DIGITS } from '../../src/lib/signIn/words.js';
 import { RESET_WORDS } from '../../api/_routes/coach-auth-reset.js';
 
-const ALL = 'reuse,twotabs,sixtabs,wait,recwait,skip,back,server,offline,resetoffline,stale,typed,sixletters,file,newcodes,secrets,sw,text';
+const ALL = 'reuse,twotabs,sixtabs,wait,recwait,skip,back,backnew,server,offline,resetoffline,stale,typed,sixletters,file,newcodes,secrets,sw,text';
 const PARTS = (process.env.PARTS || ALL).split(',');
 const { pass, done } = makeChecks();
 const browser = await chromium.launch();
@@ -402,6 +403,63 @@ if (PARTS.includes('back')) {
   await d.page.goto(`${APP}/coach/sign-in/recovery-codes`);
   await sleep(2500);
   pass(`${tag}: nor does the codes address typed once they are saved: the saved codes still work`, world.madeSets === 2 && world.codesSaved && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
+  pass(`${tag}: no page errors`, d.errors.length === 0, d.errors.slice(0, 2).join(' | '));
+  await d.ctx.close();
+}
+
+// ---------------------------------------------------------------- every way out of new codes, before they're saved
+// Tim, Stage E, item 15: Back from new recovery codes must never skip "Have you saved your codes?". In Stage D the page's
+// Back passed the codes stop for one step, so a coach could leave with the earlier codes already dead and the new ones
+// never saved. Each way out is tried before the box is ticked; each must end on the same codes, unsaved, none made again.
+if (PARTS.includes('backnew')) {
+  const tag = 'Back from new codes';
+  const world = makeWorld({ factor: 'verified', codesLeft: 9, live: true, firstMake: 'random' });
+  const d = await device(world, { signedIn: true, aal: 'aal2' });
+  await d.page.goto(`${APP}/coach/settings/sign-in-security`);
+  await d.page.waitForSelector('.si-srow', { timeout: 20000 });
+  await d.page.getByRole('button', { name: 'Make new codes' }).click();
+  await giveCode(d.page, M26_KEY, 'Carry on');
+  await waitPath(d.page, /recovery-codes$/);
+  const fresh = await codesOnPage(d.page);
+  const same = async () => (path(d.page) === '/coach/sign-in/recovery-codes' ? (await codesOnPage(d.page)).join() === fresh.join() : false);
+  const coachSeen = () => d.page.evaluate(() => window.__coachShown || 0);
+  // 1. The page's own Back, twice, and with the keyboard.
+  for (const how of ['click', 'again', 'keyboard']) {
+    if (how === 'keyboard') { await d.page.getByRole('link', { name: 'Back' }).first().focus(); await d.page.keyboard.press('Enter'); }
+    else await d.page.getByRole('link', { name: 'Back' }).first().click();
+    const said = await waitMessage(d.page);
+    pass(`${tag}: the page's Back (${how}) stays and says why`, (await same()) && said === flat(COACH_AUTH_WORDS.codes.saveFirst) && !world.codesSaved, `${path(d.page)} "${said}"`);
+  }
+  const shownBefore = await coachSeen();
+  // 2. The browser's back, then forward.
+  await d.page.goBack().catch(() => null);
+  await sleep(1500);
+  await waitPath(d.page, /recovery-codes$/);
+  pass(`${tag}: the browser's back returns to the same codes, never Sign-in security`, (await same()) && world.madeSets === 1 && !world.codesSaved, `${path(d.page)}, ${world.madeSets} sets`);
+  await d.page.goForward().catch(() => null);
+  await sleep(1000);
+  pass(`${tag}: forward again: still the same codes`, (await waitPath(d.page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes' && world.madeSets === 1, path(d.page));
+  // 3. Links inside the app: the guard holds every coach address while the codes are owed.
+  for (const to of ['/coach/settings/sign-in-security', '/coach', '/coach/settings']) {
+    await d.page.evaluate((u) => { window.history.pushState({}, '', u); window.dispatchEvent(new PopStateEvent('popstate')); }, to);
+    await sleep(1500);
+    await waitPath(d.page, /recovery-codes$/);
+    pass(`${tag}: moving to ${to} inside the tab comes back to the same codes`, (await same()) && world.madeSets === 1 && !world.codesSaved, `${path(d.page)}, ${world.madeSets} sets`);
+  }
+  pass(`${tag}: nothing of the coach portal showed meanwhile`, (await coachSeen()) === shownBefore, `${await coachSeen()} vs ${shownBefore}`);
+  // 4. Back still reads Back to Sign-in security's words after the guard sent the coach here (the held set knows).
+  await d.page.getByRole('link', { name: 'Back' }).first().click();
+  pass(`${tag}: after the guard, Back still holds and says why`, (await same()) && (await waitMessage(d.page)) === flat(COACH_AUTH_WORDS.codes.saveFirst));
+  // 5. Ticked, Back saves this very set and returns to Sign-in security.
+  await d.page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
+  await d.page.getByRole('link', { name: 'Back' }).first().click();
+  pass(`${tag}: ticked, Back saves the set and returns to Sign-in security`, (await waitPath(d.page, /sign-in-security$/)) === '/coach/settings/sign-in-security' && world.codesSaved && world.madeSets === 1, `${path(d.page)}, saved ${world.codesSaved}`);
+  await d.page.getByText('Your new recovery codes are in force.').waitFor({ timeout: 10000 }).catch(() => null);
+  pass(`${tag}: "Your new recovery codes are in force."`, await d.page.getByText('Your new recovery codes are in force.').isVisible().catch(() => false));
+  // 6. Once saved, the browser's back never makes or shows codes again.
+  await d.page.goBack().catch(() => null);
+  await sleep(1500);
+  pass(`${tag}: once saved, the browser's back makes no new codes and shows none`, world.madeSets === 1 && (await d.page.locator('.si-rc li').count()) === 0, `${path(d.page)}, ${world.madeSets} sets`);
   pass(`${tag}: no page errors`, d.errors.length === 0, d.errors.slice(0, 2).join(' | '));
   await d.ctx.close();
 }

@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { getLocalDateKey, parseDbTimestamp } from './dateFormatter';
+import { dropLifeBalanceAnswers } from './lifeBalance/answers';
 import {
   STANDARD_AREAS, CHART_STYLES, DEFAULT_CHART_STYLE, FOCUS_NOTE_MAX, NOTE_MAX,
   areaFromRow, areaName, sortAreas, isDuplicateName, validateOwnName,
@@ -297,6 +298,8 @@ export async function deleteCheckin(id) {
       .select('id');
     if (error) throw error;
     if (!data || !data.length) return fail('not_found', MSG.delete);
+    // Its Draft 6 answers go with it (071's tool_answers row, or this device's copy).
+    await dropLifeBalanceAnswers(userId, id).catch(() => {});
     return ok({ id });
   });
 }
@@ -418,6 +421,8 @@ export function readInProgress(userId) {
       notes: v.notes && typeof v.notes === 'object' ? v.notes : {},
       focusAreaKey: typeof v.focusAreaKey === 'string' ? v.focusAreaKey : null,
       focusNote: typeof v.focusNote === 'string' ? v.focusNote : '',
+      // Draft 6's other answers (Stage E: the best area, what makes it its word, energy, the first step and its day).
+      extra: v.extra && typeof v.extra === 'object' && !Array.isArray(v.extra) ? v.extra : {},
     };
   } catch {
     return null;
@@ -441,6 +446,7 @@ export function writeInProgress(userId, state) {
       notes: state.notes || {},
       focusAreaKey: state.focusAreaKey || null,
       focusNote: state.focusNote || '',
+      extra: state.extra && typeof state.extra === 'object' ? state.extra : {},
     };
     window.localStorage.setItem(inProgressKey(userId), JSON.stringify(value));
     return true;

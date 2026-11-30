@@ -473,7 +473,7 @@ export function InvoicePanels({ panel, onClose }) {
         <p className="cc-quiet fin-meta">{who}</p>
         {invoiceNo(inv) && <FigRow title="Invoice" value={invoiceNo(inv)} />}
         <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')} />
-        {inv.status === 'paid' && paidOn ? <FigRow title="Paid" value={dayWordsFrom(paidOn, todayKey)} />
+        {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />
           : inv.due_on ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}
       </SlidePanel>
     );

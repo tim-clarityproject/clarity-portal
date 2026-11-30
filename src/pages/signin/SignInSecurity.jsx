@@ -77,7 +77,7 @@ function SecurityPage() {
       if (isOffline()) return setMessage(needsConnection(COACH_AUTH_WORDS.offline.security));
       const made = await makeRecoveryCodes(supabase);
       if (made.status === 'made') {
-        holdCodes(user.id, made.codes, made.madeAt, made.setId);
+        holdCodes(user.id, made.codes, made.madeAt, made.setId, 'security');
         return navigate(COACH_AUTH_PATHS.codes, { state: { from: 'security' } });
       }
       if (made.status === 'signed_out') return goToStop(supabase, navigate, 'signedOut');

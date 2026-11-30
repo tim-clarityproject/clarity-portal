@@ -10,7 +10,7 @@ Source files: `~/Downloads/clarity-phase-6a/stage-d/question-rules.md` and `draf
 - **Journal:** one screen, "What’s on your mind?", saving as you type, no commit question, Done (`src/pages/DailyJournal.jsx`). "Need a prompt?" stays behind its quiet link (Tim’s walk of Stage B).
 - **Pre-mortem, Pressure plan and Meeting planner:** rebuilt to Draft 6 in the same stage (Stage D helper DQ2a; see its notes).
 - **Give difficult feedback** and the other built tools: Draft 11 (Stage D helper DQ1).
-- **Life balance review:** not yet. Draft 6’s screens need somewhere to keep the answers that `wheel_of_life_checkins` has no column for (the best area, "What would lift it?", what gives and drains energy, the first step’s day), so it waits for a migration (Stage D, DQ2b’s report).
+- **Life balance review:** built (Stage E, 30 Nov; migration 071): Draft 6’s screens in focus mode, Very poor to Very good saved as 2, 4, 6, 8 and 10 (older 1 to 10 reviews still compare), no per-area note box and no mini wheel, the results keeping the wheel; its other answers in `tool_answers` as 'life_balance', kept on the device until 071 has run (`src/lib/lifeBalance/answers.js`). The area ratings can't be skipped (the wheel needs every area; for Tim to confirm against rule 34).
 - **Not built, built from this file later:** Delegation audit, Identity beyond the role, After-action review (today a Journal review type only), Above or below the line, Prepare for a difficult conversation, Prepare for a pitch, Map my stakeholders, Understand their sweet spot, Decide who decides, Strategy on a page and Pre-mortem for an initiative.
 
 ## The 40 question rules (Tim’s answers, 27 Nov 2026)

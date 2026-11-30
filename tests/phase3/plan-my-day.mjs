@@ -291,7 +291,12 @@ async function playThrough(page, tag, { deep = false } = {}) {
 
   // 3. Be
   pass(`${tag}: Be`, (await heading(page)) === 'How do you want to be today?');
-  pass(`${tag}: a way of being used recently is offered`, await page.getByRole('radio', { name: 'Calm under pressure' }).isVisible());
+  // Stage E, decision 10: the recent ones sit behind a quiet link under the question, "Use a recent one", opening in place.
+  pass(`${tag}: recent ways of being are hidden until asked`, (await page.getByRole('radio', { name: 'Calm under pressure' }).count()) === 0 && (await page.getByText('You’ve used these recently.').count()) === 0);
+  const recentLink = page.getByRole('button', { name: 'Use a recent one' });
+  pass(`${tag}: "Use a recent one" says it opens something in place`, (await recentLink.getAttribute('aria-expanded')) === 'false');
+  await recentLink.click();
+  pass(`${tag}: a way of being used recently is offered`, await page.getByRole('radio', { name: 'Calm under pressure' }).isVisible() && (await page.getByRole('button', { name: 'Hide the recent ones' }).getAttribute('aria-expanded')) === 'true');
   await checkScreen(page, `${tag} be`);
   // Stage D, Q1 (question rules 9 and 10): the suggestions are behind "See an example", all three at once.
   pass(`${tag}: no suggestions under the question until asked`, (await page.getByRole('radio', { name: 'Decisive' }).count()) === 0 && (await page.getByText('Try one of these.').count()) === 0);
@@ -314,12 +319,13 @@ async function playThrough(page, tag, { deep = false } = {}) {
   pass(`${tag}: three chosen, nothing greys out, no nudge or count`, (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) === 3 && !(await page.locator('.ds-answer--pick', { hasText: 'Reflective notes' }).isDisabled())
     && (await page.locator('.ds-tool-hint, .ds-pick-count').count()) === 0);
   await shot(page, `${tag}-4-do`);
-  // Add a to-do from the panel: no "Which week?", and it joins today too (no limit).
+  // Add a to-do from Quick add (Stage E, decision 5): no "Which week?", and it joins today too (no limit).
   await page.getByRole('button', { name: 'Add a to-do' }).click(); // walk item 4: the card's add is named "Add a to-do"
-  const panel = page.locator('[role=dialog]').last();
-  await panel.locator('textarea').first().fill(PANEL_TODO);
-  pass(`${tag}: the panel has no Which week`, (await panel.getByText('Which week?').count()) === 0 && (await panel.getByText('It’s added to today and to this week’s sprint.').count()) === 1);
-  await panel.getByRole('button', { name: 'Add to-do' }).click();
+  const panel = page.locator('#day-quick-add');
+  pass(`${tag}: the add opens Quick add, not the side panel`, (await panel.locator('input.ds-qa-box').count()) === 1 && (await page.locator('.ds-slide-panel, [role=dialog][aria-label="Add to-do"]').count()) === 0);
+  await panel.locator('input.ds-qa-box').fill(PANEL_TODO);
+  pass(`${tag}: Quick add has no Which week`, (await panel.getByText('Which week?').count()) === 0);
+  await panel.getByRole('button', { name: 'Add', exact: true }).click();
   const toast = await until(async () => (await page.getByText('Added to today and this week’s sprint.').count()) > 0, 10000);
   pass(`${tag}: a to-do added with three chosen joins today as well`, Boolean(toast) && (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) === 4);
   // Stage D, Draft 11 (Tim's answer 5): no priority screen. The first chosen is the most
@@ -341,9 +347,10 @@ async function playThrough(page, tag, { deep = false } = {}) {
   await checkScreen(page, `${tag} strategy`);
   await next(page);
 
-  // 6. Risk, with the commit question under it (Stage D, Draft 11): it can't be skipped.
+  // 6. Risk, with the commit question under it on one screen (experience rule 48); the screen
+  // as a whole can be skipped (Tim, Stage E, decision 3), and Next with a risk typed asks for its answer.
   pass(`${tag}: Risk`, (await heading(page)) === 'What’s most likely to knock today off course?', await heading(page));
-  pass(`${tag}: the commit can't be skipped`, (await page.getByRole('button', { name: /^Skip/ }).count()) === 0);
+  pass(`${tag}: the risk screen can be skipped as a whole`, (await page.getByRole('button', { name: 'Skip this step' }).count()) === 1);
   await checkScreen(page, `${tag} risk`);
   await body(page).locator('textarea').nth(0).fill('Back-to-back calls run over and the proposal slips.');
   pass(`${tag}: the commit quotes their answer`, (await page.getByText('If “Back-to-back calls run over and the proposal slips” happens, what will you do?', { exact: true }).count()) === 1);

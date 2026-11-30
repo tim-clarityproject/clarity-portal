@@ -71,6 +71,11 @@ const TEST_REF = TARGET_HOST;
 const TEST_HOST = TARGET_HOST;
 const out = process.argv[2] || null;
 if (out) mkdirSync(out, { recursive: true });
+// No numbered ratings (rule 26c). Two things that aren't one: the weekly debrief's scaling question, Tim's own
+// "Out of 10, how did week 3 go?" with its "Why not a …?" (docs/rules/tool-questions.md, the debrief's questions 5 and 6;
+// Stage E, 069), and a span of weeks ("Weeks 1 to 5"), which the "1 to 5" pattern would otherwise catch (the lead, 30 Nov).
+const NUMBERED_RATING = /out of 10\b|\b\d+(\.\d+)?\/10\b|(?<!weeks?\s)\b1 to 5\b|rated 1\b/i;
+const scalingAside = (text) => String(text || '').replace(/Out of 10, how did (?:week \d+|your week|you perform)[^?\n]*\?/gi, ' ');
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 let failures = 0;
 let passes = 0;
@@ -599,7 +604,7 @@ for (const width of PAGES.length ? WIDTHS : []) {
         pass(`${tag}: no "Performance Sprint" followed by a number`, !numbered, numbered?.[0]);
         // A person's own objective (M7's invented "…above 9 out of 10.") is their words, not a rating the portal shows.
         const ownWords = insideRows ? await page.evaluate(() => [...document.querySelectorAll('.hc-objective, .hc-objt')].map((e) => e.innerText).join('\n')) : '';
-        const rating = /out of 10\b|\b\d+(\.\d+)?\/10\b|\b1 to 5\b|rated 1\b/i.exec(ownWords ? r.text.split(ownWords.trim()).join(' ') : r.text);
+        const rating = NUMBERED_RATING.exec(scalingAside(ownWords ? r.text.split(ownWords.trim()).join(' ') : r.text));
         pass(`${tag}: no numbered ratings`, !rating, rating ? `"${r.text.slice(Math.max(0, rating.index - 30), rating.index + 30).replace(/\n/g, ' ')}"` : '');
         pass(`${tag}: no second line that repeats its answer`, r.repeats.length === 0, r.repeats.slice(0, 4).join('; '));
         const lowEdges = await page.evaluate(outlinedEdges);
@@ -960,7 +965,8 @@ if (CHEVRONS) {
         hc = await hcPage(browser, width, 'light', { complete: true, step: { screen: 'done' }, scale: 2 });
         const page2 = hc.page;
         await page2.getByRole('button', { name: 'Begin the Health Check' }).click();
-        await page2.locator('.ds-guest-question').waitFor({ timeout: 10000 });
+        // The email and code screen's question (M7b version 52.2's outside frame, .hc-out-q; it was .ds-guest-question).
+        await page2.locator('.hc-out-q').waitFor({ timeout: 10000 });
         await page2.evaluate(() => document.fonts.ready);
         await sleep(600);
         const signIn = await measureChevrons(page2);
@@ -984,17 +990,19 @@ if (CHEVRONS) {
           await page2.keyboard.press('Escape');
           await sleep(400);
         }
-        // A question: Back beside the tool's name in capitals.
+        // A question: Back at the foot since Polish 1, Stage B (rule 29t's note; Stage E item 4: this read Back beside the
+        // tool's name at the top, where it no longer is): on a laptop its chevron is centred on the word "Back".
         await page2.getByRole('button', { name: 'Edit the objective' }).click();
-        await page2.locator('.ds-guide-back').waitFor({ timeout: 10000 });
+        await page2.locator('.ds-tool-foot .ds-guide-back').waitFor({ timeout: 10000 });
         await page2.mouse.move(2, 2);
         await sleep(700);
         const question = await measureChevrons(page2);
-        if (width >= 1024) pass(`chevrons, Health Check question ${width}px: Back's chevron is centred on the tool's name`, question.length >= 1 && chevronsOff(question).length === 0, question.length ? chevronsOff(question).join('; ') : 'no chevron found');
+        const footBack = question.filter((c) => /ds-tool-back|ds-guide-back|^ds-more "Back"/.test(c.label));
+        if (width >= 1024) pass(`chevrons, Health Check question ${width}px: the foot's Back chevron is centred on its word`, footBack.length === 1 && chevronsOff(question).length === 0, footBack.length ? chevronsOff(question).join('; ') : 'Back was not found at the foot');
         // On a phone the foot's Back is the word alone (rule 29t's Polish 1 note): no chevron to centre, and none drawn.
         else pass(`chevrons, Health Check question ${width}px: the foot's Back is the word alone`, (await page2.locator('.ds-tool-foot .ds-tool-back').first().isVisible().catch(() => false)) && chevronsOff(question).length === 0, chevronsOff(question).join('; '));
         // The dates: two drop-downs with their arrows.
-        await page2.locator('.ds-guide-back').click();
+        await page2.locator('.ds-tool-foot .ds-guide-back').click();
         await page2.locator('button.hc-prow').first().waitFor({ timeout: 10000 });
         await sleep(500);
         await page2.locator('button.hc-prow').first().click();
@@ -1130,7 +1138,7 @@ if (COACH_AUTH) {
           const folds = await page.evaluate(chevronOnlyFolds);
           pass(`${tag}: every fold opens from its whole heading row (button check)`, folds.length === 0, folds.slice(0, 4).join('; '));
           pass(`${tag}: at most one eye per page or section, beside its title`, r.eyeNotes.length === 0, r.eyeNotes.slice(0, 4).join('; '));
-          const rating = /out of 10\b|\b\d+(\.\d+)?\/10\b|\b1 to 5\b|rated 1\b/i.exec(r.text);
+          const rating = NUMBERED_RATING.exec(scalingAside(r.text));
           pass(`${tag}: no numbered ratings`, !rating, rating?.[0]);
           pass(`${tag}: no second line that repeats its answer`, r.repeats.length === 0, r.repeats.slice(0, 4).join('; '));
           const lowEdges = await page.evaluate(outlinedEdges);

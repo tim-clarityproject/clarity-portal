@@ -313,7 +313,6 @@ export default function MyAccount() {
         {!preparing && (
           <SwitchRow
             label="Show the Breathe button"
-            note="On a phone, it sits at the bottom right of every page."
             checked={breatheButton}
             onChange={changeBreatheButton}
           />

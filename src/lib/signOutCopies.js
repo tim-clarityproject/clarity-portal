@@ -48,7 +48,10 @@ function extrasWaiting(userId) {
     const v = readJson(deviceKey('checkin-extras', userId, m));
     return v && typeof v === 'object' && (v._drinks != null || v._trip);
   });
-  return ways.length + months.length;
+  // A weekly debrief's scaling pair and a Life balance review's answers, kept until 069 and 071 (Stage E).
+  const scaling = namesOf('debrief-scaling', userId).length;
+  const lifeBalance = Object.values(readJson(deviceKey('life-balance-local', userId)) || {}).filter((r) => r && typeof r === 'object' && r.sent !== true).length;
+  return ways.length + months.length + scaling + lifeBalance;
 }
 
 /** How many of the person's own copies on this device haven't reached the account. Pure reads. */
@@ -87,6 +90,7 @@ export async function sendCopiesBeforeSignOut(userId, { loadCoach = null } = {})
   // The Daily review's way of being and a monthly review's extras: moved
   // to their rows where the rows are there (cleared with the rest).
   await quietly(async () => (await import('./performance/answerExtras')).moveAnswerExtras(userId));
+  await quietly(async () => (await import('./lifeBalance/answers')).moveLifeBalanceAnswers(userId));
   // A coach's waiting changes (and Network's from before 052): one more load sends them across, parents first
   // (coach/store.js moveAcross). Only when there are some, so a client's Sign out never loads the coach store.
   if (coachRowsWaiting(readJson(deviceKey('coach-local', userId))) + networkRowsWaiting(readJson(deviceKey('coach-network-local', userId))) > 0) {

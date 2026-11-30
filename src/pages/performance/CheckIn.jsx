@@ -55,7 +55,6 @@ import {
   DRINKS,
   SCORE_EXPLAIN,
   DRINK_MAX,
-  TRIP_NUDGE,
   TRIP_OPTIONS,
   addedLine,
   answerWords,
@@ -91,6 +90,9 @@ import {
   whoSeesLines,
   whyExplain,
   withMeasure,
+  termParts,
+  termExplain,
+  termHelpKey,
 } from '../../lib/performance';
 import { exampleRole } from '../../content/planBuilder';
 import { PORTAL_NAME } from '../../lib/navigation';
@@ -497,10 +499,9 @@ function CheckinFlow({ userId, today, month, loaded }) {
     // so the two are separate labels, 20px apart.
     label: <AreaLabel label={q.label} />,
     info: q.why ? { explain: whyExplain(q.why, sharing ? coach : null), helpKey: `checkin-why-${q.why}` } : undefined,
-    question: q.question,
-    // Nothing under a question (question rule 9; Stage D, Q2): the lines that help someone
-    // answer are behind "See an example", word for word, all at once.
-    example: q.trip ? [TRIP_NUDGE] : q.nudges,
+    // Nothing under a question (question rule 9). A definition sits behind an ⓘ beside its
+    // term (5e rule 3; Stage E, decision 10): "See an example" holds examples only.
+    question: questionWithTerm(q),
     ...(first ? { skipLabel: 'Skip this step', skipMoves: true } : {}),
     // One answer moves on by itself, with no Next (Tim, 5 Nov, 10:23); the drinks keep Next.
     oneTap: !q.drinks,
@@ -670,6 +671,19 @@ function QuestionBody({ q, value, onAnswer, onNext, eye }) {
       />
       {eye}
     </div>
+  );
+}
+
+/** A question with its term's ⓘ (checkin.js termParts): the words as they are where it has none. */
+function questionWithTerm(q) {
+  const parts = termParts(q);
+  if (!parts) return q.question;
+  return (
+    <>
+      {parts.before}
+      <TermInfo explain={termExplain(q)} helpKey={termHelpKey(q)} label={q.termTitle}>{parts.term}</TermInfo>
+      {parts.after}
+    </>
   );
 }
 

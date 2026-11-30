@@ -4,7 +4,7 @@ import { Chevron, Loading, useToast } from '../../../components/design';
 import { Card, Empty, Figure, PageOpening, Row } from '../../../components/design/Blocks';
 import { calendarLink } from '../../../components/agreements/SessionCheckRow';
 import { AGREEMENT_LINES, agreementLine, insideNote } from '../../../content/pageLines/coach';
-import { hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
+import { forCoach, hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
 import { offered } from '../../../lib/agreements/coolingOff';
 import { pausePeople, sessionsInPause } from '../../../lib/agreements/endDate';
 import { balanceLine } from '../../../lib/agreements/hours';
@@ -72,8 +72,9 @@ export default function AgreementPage() {
   // by a pause, else as signed (duringAgreement.agreementNow, as the client reads it).
   const { end, paused } = agreementNow(a, t);
   const shownTerms = end && end !== t.endsOn ? { ...t, endsOn: end } : t;
-  const points = k === 'team' ? teamPoints(shownTerms) : k === 'hours' ? hoursPoints(shownTerms)
-    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a) });
+  // The coach is reading: "Investment" and "Coach", never "Your …" (Stage E, item 4; clauses.forCoach).
+  const points = forCoach(k === 'team' ? teamPoints(shownTerms) : k === 'hours' ? hoursPoints(shownTerms)
+    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a) }));
   const today = p.todayKey;
   // The 14 days count from the agreement's FIRST signing; a later signed version is an amendment (agreements rule 12).
   const firstV = firstSignedVersion(p.agreementVersions || [], a.id) || v;
@@ -96,7 +97,9 @@ export default function AgreementPage() {
   });
 
   const actions = [
-    live && end && k !== 'hours' && k !== 'oneoff' && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
+    // Once an early end is set, Extend is hidden and "Cancel the early end" takes its place (Tim, Stage E, item 16).
+    live && end && k !== 'hours' && k !== 'oneoff' && !earlyEnd(a) && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
+    live && earlyEnd(a) && { key: 'unend', title: 'Cancel the early end', line: end ? `It runs to ${words(end)} again` : 'It runs on as agreed' },
     // Pause only where the server would take it (F6, pauseProblem): one pause per agreement, a day to start it before the
     // end, and never once it is ending early (the Stage D break-it tester: the early end would still stop it).
     live && t.pausing !== false && k !== 'hours' && k !== 'oneoff' && end && !a.paused_from && !earlyEnd(a) && pauseFromOptions(today, end).length > 0 && { key: 'pause', title: 'Pause coaching', line: k === 'retainer' ? 'Dates and invoices move on by the pause' : 'Dates move on by the pause' },

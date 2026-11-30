@@ -725,6 +725,24 @@ const R3 = {
     signature: { kind: 'drawn', image: signaturePng() }, coachSignature: { kind: 'drawn', image: signaturePng(220, 64) },
   }),
 };
+// Stage E item 12 (Tim, 30 Nov): a team programme's sponsor agreement. Its "2. The coaching" speaks about the people
+// coached ("Each person has …"), never to the sponsor as if they were coached; checked word for word below.
+const TEAM065 = {
+  ...terms065.blankTerms('team'), coaching: 'Harbour Rowing leadership programme', orgName: 'Harbour Rowing', fundedBy: 'Harbour Rowing', clientName: 'Harbour Rowing',
+  coachName: 'Dr. Tim Dutton', coachFirst: 'Tim', noticeHours: 48, startsOn: '2027-01-04', endsOn: '2027-07-02',
+  team: { ...terms065.blankTerms('team').team, people: [{ name: 'Rhys Evans' }, { name: 'Jo Lake' }, { name: 'Priya Shah' }], totalMinor: 2400000,
+    invoicesEmail: 'accounts@example.invalid', sponsor: { name: 'Ana Ruiz', role: 'Head of rowing', email: 'ana@example.invalid' } },
+};
+R3['Coaching agreement, team programme (sponsor)'] = agreementPdf({
+  version: agreementVersion({ clauses: clauses065.forStorage(TEAM065), funded_by: 'Harbour Rowing', currency: 'GBP', total_minor: 2400000 }, { ...TEAM065, total_minor: 2400000 }),
+  seesMoney: true, signature: { kind: 'typed', typed_name: 'Ana Ruiz' }, coachSignature: { kind: 'typed', typed_name: 'Dr. Tim Dutton' },
+});
+const TEAM_COACHING_WORDS = [
+  'Each person has 12 coaching sessions of 60 minutes, every 2 weeks, on Zoom.',
+  'The Clarity Portal is included for each person for the length of this agreement, at the Executive level.',
+  'Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.',
+  'Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.',
+];
 
 // ---- Polish 1, Stage C: the 25 Nov PDFs (pdfs-25nov) and their stress cases ------------------------------------
 // The business's details as Settings, Business holds them (068); invented. Every invoice, quotation, credit note and
@@ -1239,6 +1257,28 @@ if (!only || 'Invoice, long timesheet (stress)'.includes(only)) {
     if (problems.length) failed += 1;
     report.push(`${fname}\n  ${pages} page(s) (${res.pages} of the invoice and timesheet, 1 image, 2 of a PDF), ${(bytes.length / 1024).toFixed(0)} KB${problems.length ? `\n  PROBLEMS:\n    ${problems.join('\n    ')}` : '\n  one file, under 1 MB'}`);
   }
+}
+
+// Stage E item 12: the team agreement's "2. The coaching", word for word in the PDF's own text, and none of the old
+// words that spoke to the sponsor as if they were coached.
+if (!only || 'Coaching agreement, team programme (sponsor)'.includes(only)) {
+  const spec = R3['Coaching agreement, team programme (sponsor)'];
+  const res = await renderPdf(spec, { variant: 'light', paper: PAPER.A4, assets: assetsFor(spec) });
+  const fname = 'Coaching agreement, team programme (sponsor), words check.pdf';
+  writeFileSync(join(out, fname), res.bytes);
+  const problems = [];
+  try {
+    const text = squash(run('pdftotext', [join(out, fname), '-']));
+    // Word for word and in order; a paragraph may run over a page, where the next page's running head comes between.
+    const all = text.split(' ');
+    const inOrder = (w) => { let at = 0; for (const x of squash(w).split(' ')) { at = all.indexOf(x, at); if (at < 0) return false; at += 1; } return true; };
+    for (const w of TEAM_COACHING_WORDS) if (!text.includes(squash(w)) && !(inOrder(w) && text.includes(squash(w).split(' ').slice(0, 6).join(' ')))) problems.push(`the PDF doesn't say "${w}"`);
+    for (const w of ['Your coaching sessions are recorded', 'Coaching for Rhys Evans', 'you can reach your coach']) if (text.includes(w)) problems.push(`the PDF still says "${w}"`);
+  } catch {
+    toolsMissing = true;
+  }
+  if (problems.length) failed += 1;
+  report.push(`${fname}\n  ${problems.length ? `PROBLEMS:\n    ${problems.join('\n    ')}` : 'clause 2 speaks about each person, word for word'}`);
 }
 
 writeFileSync(join(out, 'break-report.txt'), `${report.join('\n')}\n`);

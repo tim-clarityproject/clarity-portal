@@ -5,6 +5,14 @@ import { isMissingTable, tableReady } from '../performance/tableReady';
 import { parseDbTimestamp } from '../dateFormatter';
 import { deviceKey, readJson, writeJson } from '../deviceStore';
 import { cleanMomentName, ownEntry, tidyMoment, tidyRepeat } from './model';
+import { columnsKnown, noteColumns } from '../performance/columnReady';
+
+// The review's commit answer, "When's your next chance to use that?" (Stage
+// D, Draft 11), is peak_reviews.next_chance once Tim has run migration 070.
+// Until then it stays with the review on the device (nextPending), and the
+// review is sent without it; once a review read back (select=*, refreshPeak) has the column, it is sent with it.
+// No request of its own is ever made to find out (a database without 070 would refuse it).
+const nextKnown = () => columnsKnown('070');
 
 // Where peak moments are kept (migration 048: public.peak_moments and
 // public.peak_reviews; Phase 8b part A).
@@ -75,6 +83,8 @@ export function tidyState(raw) {
       answer: typeof r.answer === 'string' ? r.answer : '',
       kept: typeof r.kept === 'string' ? r.kept : '',
       lesson: typeof r.lesson === 'string' ? r.lesson : '',
+      nextChance: typeof r.nextChance === 'string' ? r.nextChance : '',
+      nextPending: r.nextPending === true,
       updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : null,
       sent: r.sent === true,
       gone: r.gone === true,
@@ -237,6 +247,7 @@ function reviewRow(userId, r) {
     answer: r.answer,
     kept: r.kept?.trim() ? r.kept.trim().slice(0, 600) : null,
     lesson: r.lesson?.trim() ? r.lesson.trim().slice(0, 600) : null,
+    ...(nextKnown() ? { next_chance: r.nextChance?.trim() ? r.nextChance.trim().slice(0, 600) : null } : {}),
   };
 }
 
@@ -248,6 +259,9 @@ function reviewFrom(row) {
     answer: row.answer || '',
     kept: row.kept || '',
     lesson: row.lesson || '',
+    nextChance: row.next_chance || '',
+    // Whether the row has 070's column at all (a row from before it has no such key).
+    hasNext: Object.prototype.hasOwnProperty.call(row, 'next_chance'),
     updatedAt: iso(row.updated_at),
     sent: true,
   };
@@ -260,8 +274,8 @@ function sameMoment(userId, here, there) {
 
 function sameReview(userId, here, there) {
   const row = (r) => {
-    const { user_id: who, moment_id: momentId, occurs_on: on, answer, kept, lesson } = reviewRow(userId, r);
-    return JSON.stringify([who, momentId, on, answer, kept, lesson]);
+    const { user_id: who, moment_id: momentId, occurs_on: on, answer, kept, lesson, next_chance: next = null } = reviewRow(userId, r);
+    return JSON.stringify([who, momentId, on, answer, kept, lesson, next]);
   };
   return row(here) === row(there);
 }
@@ -296,7 +310,7 @@ async function sendReview(userId, key, r) {
   if (res?.status === 'saved' && now && now.updatedAt === r.updatedAt) {
     const reviews = { ...s.reviews };
     if (now.gone) delete reviews[key];
-    else reviews[key] = { ...now, sent: true };
+    else reviews[key] = { ...now, sent: true, nextPending: now.nextPending && !nextKnown() };
     write(userId, { ...s, reviews });
   }
   return res?.status === 'queued' ? 'queued' : 'saved';
@@ -357,6 +371,8 @@ export async function saveReview(userId, review) {
   const s = read(userId);
   const had = s.reviews[key];
   const r = { ...had, ...review, id: had?.id || review.id || null, updatedAt: now, sent: false, gone: false, refused: false };
+  // Before 070 the next chance can't reach the table yet: it waits here with the review.
+  r.nextPending = Boolean(r.nextChance?.trim()) && !nextKnown();
   let moments = s.moments;
   const m = s.moments[review.momentId];
   // The lesson is saved for the next peak moment (M18): the moment keeps the newest one.
@@ -480,6 +496,8 @@ export async function refreshPeak(userId) {
     ]);
     if (mRes.error) throw mRes.error;
     if (rRes.error) throw rRes.error;
+    // A review read back with select=* says whether 070's column is there.
+    if (rRes.data?.length) noteColumns('070', rRes.data[0], 'next_chance');
     if (waitingBefore || waitingToSend(userId)) return false;
     const s = read(userId);
     const moments = { ...s.moments };
@@ -504,8 +522,14 @@ export async function refreshPeak(userId) {
       if (key === '__proto__') continue;
       keys.add(key);
       const here = reviews[key];
-      if (!here || here.sent === true) reviews[key] = r;
-      else if (!here.gone && sameReview(userId, here, r)) reviews[key] = { ...here, id: r.id, sent: true, refused: false };
+      const { hasNext, ...review } = r;
+      // A row from before 070 has no next chance: this device's own stays with it.
+      const mine = hasNext ? review : { ...review, nextChance: here?.nextChance || '', nextPending: Boolean(here?.nextPending) };
+      if (here?.nextPending && here.nextChance && hasNext && !review.nextChance && !here.gone) {
+        // Kept here before 070 ran, and the column is there now: sent with the review on the next move.
+        reviews[key] = { ...here, id: review.id, sent: false, refused: false };
+      } else if (!here || here.sent === true) reviews[key] = mine;
+      else if (!here.gone && sameReview(userId, here, mine)) reviews[key] = { ...here, id: review.id, sent: true, refused: false, nextPending: here.nextPending && !hasNext };
     }
     for (const [key, r] of Object.entries(reviews)) if (!keys.has(key) && (r.sent === true || r.gone === true)) delete reviews[key];
     write(userId, { ...s, moments, reviews });

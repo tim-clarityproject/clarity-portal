@@ -47,3 +47,6 @@
 }
 
 /* On a phone, Change sits under its sentence, on the left, as M28 v6's check (body.phone .li) and the builder's. */
+
+/* A change with no questions (Cancel the early end; Stage E) is its check alone: one screen, so no progress line. */
+.ui-root .ap-flow--one .ds-tool-prog { display: none; }

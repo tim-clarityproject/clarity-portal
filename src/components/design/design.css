@@ -2341,6 +2341,19 @@
   :root:has(.ds-orb--fixed) .ui-root .ds-toast-region {
     bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--space-3)) + var(--space-3) + max(var(--ds-toast-offset, 0px), var(--tabbar-height, 0px), calc(var(--breathe-h) + var(--space-2))));
   }
+  /* Stage D decision 6 (Tim, 30 Nov): inside a tool (focus mode) the toast sits at the top of the screen on a phone,
+     so it never covers an answer or the foot; its sides keep clear of the × at the top left (a 44px tap area). Stage E:
+     the open phone menu is the same, so a toast never sits on its foot (Breathe, My Account, Sign out, Privacy). */
+  .ui-root .ds-toast-region--top,
+  :root:has(.ds-orb--fixed) .ui-root .ds-toast-region--top,
+  :root:has(.ds-pmenu) .ui-root .ds-toast-region {
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+    bottom: auto;
+    padding: 0 calc(var(--tap-min) + var(--space-px20) + var(--space-2));
+  }
+  :is(.ui-root .ds-toast-region--top, :root:has(.ds-pmenu) .ui-root .ds-toast-region) .ds-toast:not(.ds-toast--shown) {
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
 }
 
 .ui-root .ds-toast {
@@ -11433,3 +11446,26 @@
   .ui-root .ds-pick-act::after { content: ''; position: absolute; left: calc(-1 * var(--space-2)); right: calc(-1 * var(--space-2)); top: 50%; height: var(--tap-min); transform: translateY(-50%); }
 }
 .ui-root .ds-pick-act:focus-visible { outline: var(--focus-w) solid var(--text); border-radius: var(--space-1); }
+
+/* "Use a recent one" (Stage E, decision 10; RecentLink): one quiet link under the answer box,
+   drawn as "See an example" is; the recent answers open in place under it. */
+.ui-root .ds-recent { margin-top: var(--space-2); }
+.ui-root .ds-recent-link {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min) !important;
+  padding: 0 !important;
+  font-family: var(--font-body);
+  font-size: var(--fs-text) !important;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-w);
+  text-underline-offset: var(--space-1);
+}
+.ui-root .ds-recent-link:focus-visible {
+  outline: var(--focus-w) solid var(--text);
+  border-radius: var(--space-1);
+}
+.ui-root .ds-recent-list { margin-top: var(--space-2); }

@@ -476,3 +476,38 @@ test('a skipped rating: off the results, the check still finishes, kept round tr
   assert.equal(m.firstUnanswered(none), null);
   assert.equal(m.isComplete(none), false);
 });
+
+// Stage E, decision 7: each part of the results shows who answered its questions and says how many skipped,
+// on screen and in the PDF ("1 person skipped this question." or "2 people…"), never leaving someone off without a word.
+test('a skipped answer is said: "1 person skipped this question.", per part, on screen and in the PDF', async () => {
+  const m = await import('../../src/lib/teamCheck/model.js');
+  const { teamCheckPdf } = await import('../../src/lib/pdf/docs/teamCheck.js');
+  let c = m.emptyCheck();
+  for (const [id, name] of [['p1', 'Priya Shah'], ['p2', 'Tom Ellis'], ['p3', 'Ana Ruiz']]) c = m.addPerson(c, { id, name });
+  for (const k of ['t', 'a', 'u']) c = m.setRating(c, 'p1', k, 4);
+  c = m.skipRating(m.setRating(m.setRating(c, 'p2', 'a', 5), 'p2', 'u', 5), 'p2', 't');
+  c = m.skipRating(m.skipRating(m.setRating(c, 'p3', 't', 2), 'p3', 'a'), 'p3', 'u');
+  assert.equal(m.isComplete(c), true);
+  assert.deepEqual(m.chartPeople(c).map((p) => p.id), ['p1', 'p2'], 'the chart has whoever answered alignment and autonomy');
+  assert.deepEqual(m.trustPeople(c).map((p) => p.id), ['p1', 'p3'], 'Trust has whoever answered it');
+  assert.equal(m.skippedLine(c, 'chart'), '1 person skipped this question.');
+  assert.equal(m.skippedLine(c, 'trust'), '1 person skipped this question.');
+  assert.equal(m.headline(c), 'Both of your people are in the high-performance area right now.');
+  assert.deepEqual(m.tableRows(c).map((r) => r.id), ['p1', 'p2']);
+  assert.deepEqual(m.trustRows(c).map((r) => [r.id, r.tone]), [['p1', ''], ['p3', 'low']], 'the lowest trust among those who answered it');
+  // Two people.
+  let d = m.emptyCheck();
+  for (const id of ['a', 'b', 'c']) d = m.addPerson(d, { id, name: id.toUpperCase() });
+  for (const k of ['t', 'a', 'u']) d = m.setRating(d, 'a', k, 3);
+  for (const id of ['b', 'c']) d = m.skipRating(m.setRating(m.setRating(d, id, 'a', 2), id, 'u', 2), id, 't');
+  assert.equal(m.skippedLine(d, 'trust'), '2 people skipped this question.');
+  assert.equal(m.skippedLine(d, 'chart'), '');
+  // Answered later, the line goes.
+  assert.equal(m.skippedLine(m.setRating(c, 'p2', 't', 3), 'trust'), '');
+  // The PDF says the same under each part.
+  const pdf = teamCheckPdf({ check: c, person: 'Sam Carter', createdAt: new Date('2026-11-30T10:00:00Z') });
+  const texts = (title) => pdf.sections.find((s) => s.title === title).blocks.filter((b) => b.type === 'text').map((b) => b.text);
+  assert.deepEqual(texts('Alignment and autonomy'), ['1 person skipped this question.']);
+  assert.deepEqual(texts('Trust'), ['1 person skipped this question.']);
+  assert.equal(pdf.sections.find((s) => s.title === 'Trust').blocks[0].rows.length, 2);
+});

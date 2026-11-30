@@ -43,7 +43,7 @@ test('the export’s income total is the Finances figure for the same year, refu
   assert.deepEqual([usd[2], usd[3], usd[7], usd[8], usd[10]], ['Jo Invented', 'US', 2540, 'USD', 1.27]);
   assert.equal(exp.rows.find((r) => r[1] === 'Refund')[4], 'Refund, CLARITY-CN-0002');
   assert.equal(exp.rows.find((r) => r[2] === 'Zoom')[12], 'zoom.pdf');
-  assert.equal(exp.rows.find((r) => r[12] === 'bank-slip.jpg')[4], 'Paid to your bank');
+  assert.equal(exp.rows.find((r) => r[12] === 'bank-slip.jpg')[4], 'Settled into your bank');
   assert.ok(exp.rows.every((r, i) => i === 0 || exp.rows[i - 1][0] <= r[0]));
   assert.equal(exp.rows[0][0], '2026-05-01');
   assert.equal(f.exportFileName(exp), 'finances-2026-to-2027.csv');

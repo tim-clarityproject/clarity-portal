@@ -623,6 +623,13 @@
    hover showed nothing; Stage D, DG item 7). */
 @media (hover: hover) {
   .ui-root .dash-fold-h:hover .dash-fold-mark { color: var(--text); }
+  /* Stage E: and the name is underlined, as the reference's row that opens something (.li.go:hover, 4px under the
+     words), so a fold with a long line and a mini chart shows its hover on its name too. */
+  .ui-root .dash-fold-h:hover .dash-fold-t {
+    text-decoration: underline;
+    text-decoration-thickness: var(--line-w);
+    text-underline-offset: var(--space-1);
+  }
 }
 .ui-root .dash-fold-h:focus-visible .dash-fold-mark { color: var(--text); }
 

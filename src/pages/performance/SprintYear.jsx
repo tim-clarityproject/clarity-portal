@@ -154,7 +154,9 @@ export default function SprintYear() {
             <div className="year-sel-text">
               <p className="year-sel-title">{sel.title}</p>
               {sel.lines.map((l) => <p key={l} className="year-sel-line">{l}</p>)}
-              {sel.score != null && (
+              {/* No bare zeros (Stage E): a week with nothing counted says so in words, never "0%". */}
+              {sel.score === 0 && <p className="year-sel-line">Nothing counted towards this week’s score.</p>}
+              {sel.score != null && sel.score !== 0 && (
                 <p className="year-sel-score">
                   Performance score
                   <span className={`year-sel-figure${selSlot?.state === 'good' ? ' year-sel-figure--good' : ''}`}>{`${sel.score}%`}</span>

@@ -9,6 +9,7 @@
 // for the debrief streak. What the methods don't define is a screen
 // choice made here and listed in progress.md (CHOICE or UNDEFINED).
 
+import { scalingFrom } from './debriefScalingWords';
 import { weekday } from '../scores/dates.js';
 import {
   m0AtStandard,
@@ -119,12 +120,18 @@ export function streakLine(n) {
 
 // ---------------------------------------------------------------- answers
 
-export function debriefAnswersFromRow(row) {
+/**
+ * The debrief's answers from its row. `kept` is the device's copy of the
+ * scaling pair while migration 069 isn't there (debriefScaling.js): the
+ * row's own values win once it has them.
+ */
+export function debriefAnswersFromRow(row, kept = null) {
   return {
     stress: row?.stress || null,
     wentWell: row?.went_well || '',
     inTheWay: row?.got_in_way || '',
     adjust: row?.adjust || '',
+    ...scalingFrom(row, kept),
   };
 }
 

@@ -84,6 +84,9 @@ const SAT = dayKey(5, weekStart);
 const WIN = 'Ran a workshop that led to two referrals';
 const TODO = 'Send the Harbour proposal';
 const MONDAY = 'Call Harbour about the proposal at 09:00';
+// Stage E (069): the scaling pair, "Out of 10, how did week 3 go?" then "Why not a 6?".
+const SCALE = { rating: 7, notLower: 'Two of the three referral calls landed.' };
+const SCALING_Q = `Out of 10, how did week 3 go?`;
 const ANSWERS = { well: 'Two referral calls landed and the Harbour proposal is close.', way: 'Late finishes on Tuesday and Thursday.', adjust: 'Stop work by 18:30 on weekdays.' };
 const strategies = (await db.from('plan_strategies').select('id, name').eq('plan_id', sprint.plan_id).is('archived_at', null)).data;
 const sid = (name) => strategies.find((s) => s.name === name).id;
@@ -328,8 +331,17 @@ async function checkHabitColours(page, tag) {
 // The whole tool, first screen to Finish my debrief.
 async function playThrough(page, tag, { deep = false } = {}) {
   await open(page, '/performance-sprint/debrief');
+  // 0. The scaling (Stage D, Draft 11; Stage E, 069): rate the week out of 10 (one tap), then "Why not a 6?".
+  pass(`${tag}: opens on week 3 with the scaling, with no time on the first screen (10 Nov)`, (await heading(page)) === SCALING_Q && !/~\d+ minutes/.test(await page.locator('.ds-guide').innerText()), await heading(page));
+  pass(`${tag}: the scaling is ten answer boxes, 1 to 10`, (await body(page).locator('.ds-answer').allInnerTexts()).map((t) => t.trim()).join(',') === '1,2,3,4,5,6,7,8,9,10');
+  await checkScreen(page, `${tag} scaling`);
+  await body(page).locator('.ds-answer', { hasText: /^7$/ }).click();
+  pass(`${tag}: one tap moves on to "Why not a 6?"`, Boolean(await until(async () => (await heading(page)) === 'Why not a 6?', 4000)), await heading(page));
+  await body(page).locator('textarea').first().fill(SCALE.notLower);
+  await checkScreen(page, `${tag} not lower`);
+  await next(page);
   // 1. Numbers
-  pass(`${tag}: opens on week 3, with no time on the first screen (10 Nov)`, (await heading(page)) === `How did week ${WEEK} go?` && !/~\d+ minutes/.test(await page.locator('.ds-guide').innerText()), await heading(page));
+  pass(`${tag}: the numbers screen carries its week as a title`, (await heading(page)) === `Here’s week ${WEEK} in numbers.`, await heading(page));
   pass(`${tag}: the % complete bar, never a step count`, await page.locator('.ds-guide-pct').isVisible());
   // Stage D (question rule 9): nothing sits under a question.
   pass(`${tag}: nothing under the question`, (await page.locator('.ds-guide-nudge').count()) === 0);
@@ -472,7 +484,9 @@ async function playThrough(page, tag, { deep = false } = {}) {
     await checkScreen(page, `${tag} stress, shared`, { eye: 'Only you' });
     await back(page);
     await checkScreen(page, `${tag} numbers, shared`, { eye: `You and ${COACH}` });
-    for (let i = 0; i < 8; i += 1) await next(page);
+    await back(page);
+    pass('shared: the scaling\'s follow-up keeps its words', (await heading(page)) === 'Why not a 6?' && (await body(page).locator('textarea').first().inputValue()) === SCALE.notLower);
+    for (let i = 0; i < 9; i += 1) await next(page);
     await sw.click();
     pass('switched off: saved at once', Boolean(await sharedNow(false)));
     await sw.click();
@@ -515,11 +529,18 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
       pass('the sprint page says the weekly debrief is ready', Boolean(await until(async () => (await page.getByRole('button', { name: 'Start my debrief' }).count()) === 1, 20000)));
       await page.getByRole('button', { name: 'Start my debrief' }).click();
       await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
-      pass('Start my debrief opens the debrief', (await heading(page)) === `How did week ${WEEK} go?`);
+      pass('Start my debrief opens the debrief', (await heading(page)) === SCALING_Q);
     }
     const row = await playThrough(page, tag, { deep });
     if (deep) {
       pass('saved: stress and the three answers', row.stress === 'a_little' && row.went_well === ANSWERS.well && row.got_in_way === ANSWERS.way && row.adjust === ANSWERS.adjust, JSON.stringify(row));
+      // The scaling pair (Stage E): in the row once 069 is there, on the device until then.
+      const scaled = await db.from('weekly_debriefs').select('week_rating, not_lower').eq('sprint_id', sprint.id).eq('sprint_week', WEEK);
+      if (!scaled.error) pass('saved: the scaling pair, with 069', scaled.data?.[0]?.week_rating === SCALE.rating && scaled.data?.[0]?.not_lower === SCALE.notLower, JSON.stringify(scaled.data?.[0]));
+      else {
+        const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('clarity-debrief-scaling:')).map((k) => localStorage.getItem(k)));
+        pass('without 069: the scaling pair waits on the device, and the row saved without it', kept.some((v) => v.includes('"weekRating":7') && v.includes('referral calls landed')), JSON.stringify(kept).slice(0, 200));
+      }
       // What the shared row holds (Phase 6a reads it through a checked read that leaves stress out).
       pass('shared: the row is marked shared, by the person\'s choice', row.shared_with_coach === true);
       pass('the habit log typed in the debrief is in the sprint', Number((await db.from('habit_logs').select('value').eq('sprint_habit_id', hid('Focus')).eq('local_date', SAT)).data?.[0]?.value) === 4);
@@ -573,7 +594,7 @@ for (const [day, want] of windowDays) {
     await w.page.goto(`${APP}/performance-sprint/debrief`);
     await w.page.waitForSelector('.ds-guide-question, .deb-closed', { timeout: 30000 });
     if (want === 'open') {
-      pass(`window on ${day}: open on week 3`, (await heading(w.page)) === `How did week ${WEEK} go?`, await w.page.locator('body').innerText().then((t) => t.slice(0, 80)));
+      pass(`window on ${day}: open on week 3`, (await heading(w.page)) === SCALING_Q, await w.page.locator('body').innerText().then((t) => t.slice(0, 80)));
     } else {
       const words = await w.page.locator('.deb-closed').innerText();
       pass(`window on ${day}: closed, and it says when the next opens`, words.includes('No debrief is open today.') && words.includes('Your next debrief opens on'), words);

@@ -236,7 +236,7 @@ export const ENGAGEMENT_KINDS = [
   { value: 'sessions', label: 'A set of sessions' },
   { value: 'fixed_period', label: 'A fixed period' },
   { value: 'ongoing', label: 'Ongoing' },
-  { value: 'pay_as_you_go', label: 'Pay as you go' },
+  { value: 'pay_as_you_go', label: 'Per session' },
   { value: 'pro_bono', label: 'Pro bono' },
 ];
 

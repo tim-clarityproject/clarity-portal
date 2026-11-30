@@ -102,6 +102,7 @@ export function AssociateSection({ associate, onOpenClients }) {
   const theirs = useMemo(() => (admin || []).filter((a) => a.coach_id === associate.coach_id && a.status !== 'past'), [admin, associate.coach_id]);
   const paid = useMemo(() => theirClientsPaid({ payments, invoices, profileIds: theirs.map((a) => a.profile_id), month }), [payments, invoices, theirs, month]);
   const labels = payLabels(month);
+  const hasHours = Boolean(pay.delivered) && Number(pay.delivered.minutes) > 0;
   const words = payWords({ name, month, readyOn: pay.readyOn });
   const clients = associate.clients == null ? theirs.length : Number(associate.clients);
   const markPaid = () => {
@@ -120,9 +121,10 @@ export function AssociateSection({ associate, onOpenClients }) {
         <span className="cc-pay-aside">Associate</span>
       </div>
       <PayFigures label={`${name}, ${labels.hours}`}>
-        {pay.delivered && <Stat className="cc-pay-hours" label={labels.hours} value={hoursFigure(pay.delivered.minutes)} />}
-        {pay.delivered && <Stat label={labels.owed} value={poundsWords(pay.delivered.payMinor)} unit={rateUnit} />}
-        <Stat label="What their clients paid" value={poundsWords(paid)} />
+        {/* No bare zeros (Stage E): the month's hours and the pay they bring show once there's some coaching to count. */}
+        {hasHours && <Stat className="cc-pay-hours" label={labels.hours} value={hoursFigure(pay.delivered.minutes)} />}
+        {hasHours && <Stat label={labels.owed} value={poundsWords(pay.delivered.payMinor)} unit={rateUnit} />}
+        <Stat label="What their clients settled" value={poundsWords(paid)} empty="Nothing settled yet this month." />
       </PayFigures>
       <div className="cc-rows cc-pay-rows">
         <Row title="Their clients" facts={[clients === 1 ? '1 client' : `${clients} clients`]} when="Open" label={`Their clients, ${clients === 1 ? '1 client' : `${clients} clients`}. Open`} onClick={onOpenClients} />

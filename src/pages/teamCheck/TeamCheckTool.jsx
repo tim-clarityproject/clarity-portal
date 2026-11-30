@@ -52,6 +52,7 @@ import {
   restorePerson,
   setRating,
   startQuestions,
+  skippedLine,
   tableRows,
   trustRows,
 } from '../../lib/teamCheck/model';
@@ -131,9 +132,12 @@ function Results({ check, tool, onResults, onEditList }) {
             },
           }))}
         />
+        {skippedLine(check, 'chart') && <p className="ds-hint tc-skipped">{skippedLine(check, 'chart')}</p>}
       </ResultsSection>
       <ResultsSection title="Trust" rows>
         <StepBarRows rows={trustRows(check).map((r) => ({ id: r.id, title: r.name, sub: r.role, value: r.value, word: r.word, tone: r.tone, label: r.label }))} />
+        {/* Who skipped a question is said, never left off without a word (Stage E, decision 7). */}
+        {skippedLine(check, 'trust') && <p className="ds-hint tc-skipped">{skippedLine(check, 'trust')}</p>}
         <div className="ds-results-link">
           <Button variant="text" onClick={onEditList}>Edit who’s on the list</Button>
         </div>

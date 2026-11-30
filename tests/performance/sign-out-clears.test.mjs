@@ -37,6 +37,7 @@ const NOT_PERSONAL = {
   'clarity-hidden-help': 'hidden help with nobody signed in (a signed-in person’s is in the account)',
   'clarity-offers': 'offers with nobody signed in (a signed-in person’s are in the account)',
   'clarity-extras-040': 'only that the database has 040’s columns',
+  'clarity-columns-': 'only that the database has 069’s, 070’s or 071’s columns (performance/columnReady.js)',
   'clarity-coach-crm-seen': 'only that 052’s tables have answered',
   'clarity-left-at': 'a time: when the portal was last left',
   'clarity-coach-low-codes-told': 'that this sign-in was told its recovery codes are low',

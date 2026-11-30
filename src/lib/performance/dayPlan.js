@@ -386,7 +386,7 @@ export function sleepWords(a) {
 export const RISK_QUESTION = 'What’s most likely to knock today off course?';
 /** The small grey word on the first of the day's to-dos (Draft 11; no stars). */
 export const MOST_IMPORTANT = 'Most important';
-/** Said under the commit box when Next is pressed with it empty: it can't be skipped. */
+/** Said under the commit box when Next is pressed with a risk typed and no answer (the screen itself can be skipped, Stage E). */
 export const RESPONSE_NEEDED = 'Type what you’ll do to carry on.';
 
 /**

@@ -1,5 +1,5 @@
 import { dayKeyWords } from '../time/index.js';
-import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
+import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
 import { kindOf, PLACES, selfFunded } from './terms.js';
@@ -30,6 +30,20 @@ const MONTH_WORDS = { 3: 'three', 6: 'six', 12: 'twelve' };
 
 /** "1 of 90 minutes, then 15 of 60 minutes, on Zoom or in person, weekly for 6 weeks, then every 2 weeks" (M28's sessText). */
 export const sessionsText = (t) => `${blocksText(t.blocks)}, ${where(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}`;
+
+/**
+ * A team programme's coaching sessions for each person: "12 coaching sessions of 60 minutes" from the builder's
+ * "12 of 60 minutes each" (TEAM_SESSIONS), else from its blocks, else the words as the coach typed them.
+ */
+export function teamSessionsWords(t) {
+  const one = (n, m) => `${n} coaching ${Number(n) === 1 ? 'session' : 'sessions'} of ${m} minutes`;
+  const said = String(t?.team?.sessions || '').trim();
+  const m = /^(\d+) of (\d+) minutes( each)?$/.exec(said);
+  if (m) return one(m[1], m[2]);
+  const blocks = (t?.blocks || []).filter((b) => Number(b?.n) > 0 && Number(b?.minutes) > 0);
+  if (!said && blocks.length) return blocks.map((b) => one(b.n, b.minutes)).join(', then ');
+  return lowerFirst(said.replace(/\.$/, '')) || 'coaching sessions as agreed';
+}
 
 // Each clause: its title and paragraphs for these terms. `ctx.choice` is the client's way of settling (the investment
 // clause differs between up front and the plan; clauses.js stores both where the client chooses).
@@ -70,12 +84,22 @@ export const STANDARD = {
         ],
       };
     }
+    if (k === 'team') {
+      // Tim, Stage E item 12 (30 Nov): the sponsor signs, so clause 2 speaks about the people coached, never to the
+      // sponsor as if they were coached, in the same pattern as the five approved team clauses ("each person").
+      return {
+        title: 'The coaching',
+        paragraphs: [
+          P(`Each person has ${teamSessionsWords(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, ${where(t)}.`),
+          ...(t.portal !== false ? [P(`The Clarity Portal is included for each person for the length of this agreement, at the ${t.level || 'Executive'} level.`)] : []),
+          ...(t.adhoc !== false ? [P('Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.')] : []),
+          P('Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.'),
+        ],
+      };
+    }
     const first = k === 'retainer'
       ? P(`You have ${lowerFirst(t.retainer?.sessions || '')}, ${where(t)}, for as long as this agreement runs.`)
-      : k === 'team'
-        // CLAUDE: the sponsor's agreement names who is coached.
-        ? P(`Coaching for ${andList((t.team?.people || []).map((p) => p.name))}: ${t.team?.sessions || ''}, ${where(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}.`)
-        : P(`You have ${sessionsText(t)}.`);
+      : P(`You have ${sessionsText(t)}.`);
     return {
       title: 'The coaching',
       paragraphs: [

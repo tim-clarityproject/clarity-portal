@@ -121,15 +121,17 @@ export const menuFor = ({ isOwner, hasShared = false } = {}) => COACH_MENU.filte
  * The coach portal's menu in the frame (25 Nov design reference and example pages, "Coach: Today"; polish 1, rule 19):
  * groups separated by gaps, not names, in Tim's order (walk of Stage C, item 2): Today, Calendar, To-dos, Needs you;
  * Clients, Leads, Network (and Boards once it is on); Finances, Leading Ideas, Library (once they are built). The
- * coach's own to-do lists under To-dos and favourite views as a last group; Settings in the foot.
+ * coach's own to-do lists sit inside the To-dos page, never here (Stage E); favourite views are a last group; Settings
+ * in the foot.
  * `pathname` marks the page the coach is on.
  */
 export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'network', 'boards'], ['finances', 'leading-ideas', 'library']];
 
-export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathname = '', lists = [], favourites = [] }) {
+export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathname = '', favourites = [] }) {
   const items = menuFor({ isOwner, live, hasShared });
   const current = (to) => (to === '/coach' ? pathname === '/coach' || pathname === '/coach/' : pathname === to || pathname.startsWith(`${to}/`));
-  const row = (i) => ({ key: i.key, name: i.label, to: i.to, current: i.key === 'todos' ? pathname === i.to : current(i.to) });
+  // To-dos is current on its own lists' pages too: the lists sit inside To-dos, never in the menu (Stage E).
+  const row = (i) => ({ key: i.key, name: i.label, to: i.to, current: current(i.to) });
   const placed = new Set(COACH_MENU_GROUPS.flat());
   const groups = COACH_MENU_GROUPS.map((keys, n) => {
     const rows = [];
@@ -138,7 +140,6 @@ export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathn
     inGroup.sort((a, b) => at(a.key) - at(b.key));
     for (const i of inGroup) {
       rows.push(row(i));
-      if (i.key === 'todos') lists.forEach((l) => rows.push({ key: `list-${l.id}`, name: l.name, to: `/coach/todos/lists/${l.id}`, current: pathname === `/coach/todos/lists/${l.id}` }));
     }
     return rows;
   });

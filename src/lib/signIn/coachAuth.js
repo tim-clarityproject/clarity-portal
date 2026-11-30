@@ -70,6 +70,8 @@ export const COACH_AUTH_WORDS = {
     tickLabel: 'I’ve saved them somewhere safe',
     button: 'Open the coach portal', // unavailable until ticked: the prompt says so
     back: 'Back',
+    // Back after Make new codes, before the box is ticked (Stage E, item 15; Claude's words).
+    saveFirst: ['Your earlier codes stopped working when these were made.', 'Save these, then tick the box to go back.'],
   },
   lost: {
     title: 'Lost your authenticator app?',

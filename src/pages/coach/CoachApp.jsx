@@ -351,13 +351,12 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
   useGreyLines(mainRef, useIsPhone());
   // The menu (polish 1, rules 18 and 19): the frame's column on a laptop, the header's crosshair on a phone. Its rows
   // are worked out from what's already here, never asked for as it draws.
-  const { isOwner, views, todoLists, boards } = useCoachPortal();
+  const { isOwner, views, boards } = useCoachPortal();
   const menu = useMemo(() => {
-    const lists = (todoLists || []).filter((l) => !l.finished_at);
     const favourites = favouriteViews(views || []).filter((v) => v.list !== 'leads' || isOwner);
     const hasShared = BOARDS_ON && !isOwner && (boards || []).length > 0;
-    return coachFrameMenu({ isOwner, live: LIVE, hasShared, pathname, lists, favourites });
-  }, [isOwner, views, todoLists, boards, pathname]);
+    return coachFrameMenu({ isOwner, live: LIVE, hasShared, pathname, favourites });
+  }, [isOwner, views, boards, pathname]);
   const onGo = useCallback((item) => navigate(item.to), [navigate]);
   return (
     <PortalFrame

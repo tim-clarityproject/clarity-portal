@@ -41,10 +41,10 @@ test('Invoices: Waiting to send, Overdue, Sent and due, Paid this month, with CL
     inv('i8', 'void'),
   ] });
   assert.deepEqual([g.waiting[0].title, g.waiting[0].number, g.waiting[0].who, g.waiting[0].when, g.waiting[0].amount],
-    ['Leadership Sprint, payment 2 of 3', 'CLARITY-1214', 'Kestrel Group', 'Due Tue 1 Dec', '£1,950']);
+    ['Leadership Sprint, instalment 2 of 3', 'CLARITY-1214', 'Kestrel Group', 'Due Tue 1 Dec', '£1,950']);
   assert.deepEqual([g.overdue[0].when, g.overdue[0].amount], ['7 days overdue', '£940']);
   assert.deepEqual([g.sent[0].who, g.sent[0].when], ['Jordan Reyes', 'Due Mon 30 Nov']);
-  assert.deepEqual(g.paid.map((r) => r.when), ['Paid Thu 5 Nov'], 'paid before this month shows only when searched for');
+  assert.deepEqual(g.paid.map((r) => r.when), ['Settled Thu 5 Nov'], 'paid before this month shows only when searched for');
   const found = d.invoiceGroups({ today: TODAY, names, q: 'workshop', invoices: [inv('i12', 'sent', { due_on: '2026-11-17' }), inv('i9', 'paid', { paid_at: '2026-10-02T10:00:00' })] });
   assert.equal(found.overdue.length + found.paid.length, 2);
   const filtered = d.invoiceGroups({ today: TODAY, names, status: 'overdue', invoices: [inv('i12', 'sent', { due_on: '2026-11-17' }), inv('i14', 'draft')] });

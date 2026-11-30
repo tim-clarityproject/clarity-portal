@@ -591,7 +591,7 @@ function TodosDemo() {
       </TodoList>
       {/* Important where there is no tick box (Tim, 18 Nov, 12:55): the small soft coral box before the title, drawn as the tick box's square, as the Daily plan's summary shows the highest priority; the next title keeps the box's space. */}
       <div className="dr-stack">
-        <span className="ds-mark-row ds-mark-row--important"><span className="ds-important-mark" aria-hidden="true" /><span>1. Call Evan before 09:00 about the referral<span className="ds-sr">, highest priority</span></span></span>
+        <span className="ds-mark-row ds-mark-row--important"><span className="ds-important-mark" aria-hidden="true" /><span>1. Call Evan before 09:00 about the referral<span className="ds-sr">, most important</span></span></span>
         <span className="ds-mark-row"><span className="ds-mark-space" aria-hidden="true" /><span>2. Training sessions</span></span>
       </div>
       <div className="dr-row">
@@ -1945,7 +1945,7 @@ function Gallery() {
         <GallerySection id="c73" title="Results pages" demo={ResultsDemo} rules={(
           <>
             <p><New /><b>A results page opens with one sentence</b>, never a big figure (<code>ResultsHeadline</code>), then the visuals under names in small capitals (<code>ResultsSection</code>).</p>
-            <p>“Questions to start with:” always come last (<code>StartQuestions</code>, rule 29ar), each naming who it is about.</p>
+            <p>“Questions to start with” always come last (<code>StartQuestions</code>, rule 29ar), each naming who it is about.</p>
           </>
         )} />
 

@@ -2,7 +2,7 @@
 // as the invented test client on the TEST database only (every other host
 // and every email call is blocked).
 //
-//   MOCKUPS=<folder with m3-hub-pages.html> node --import ./tests/scores/register.mjs tests/phase4/nav.mjs [folder]
+//   node --import ./tests/scores/register.mjs tests/phase4/nav.mjs [folder]
 //
 // 1. The laptop's menu (Polish 1, Stage B, "Frame and menu"; replaces the
 //    slim panel of 9 Nov): the frame's column, always in view, its items in
@@ -22,16 +22,15 @@
 //    and its tile menu are gone): the header's crosshair, 44px, opens the
 //    frame's menu (Home, pins, the areas, the foot), no sideways scrolling,
 //    each item opening its route, Escape and the × closing it.
-// 6. Measured against M3 at desktop and phone, dark and light (the mock-up
-//    opened as a page, with the real fonts; nothing in it is run but its
-//    own drawing). Known, approved differences are listed as NOTE.
+// (Part 6, measured against M3, was retired in Polish 1, Stage E: the 25 Nov
+// reference replaced M3, and tests/design/compare-25nov.mjs measures the
+// frame, its menu and the pages against it.)
 //
 // The clock is fixed (tests/phase2/fixed-day.mjs) and nothing is seeded:
 // only the person's pins change, and they are put back at the end.
 import { accountsText, TEST_HOST as TARGET_HOST } from '../target.mjs';
 import { chromium } from 'playwright';
-import { readFileSync, mkdirSync, existsSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { fixClock } from '../phase2/fixed-day.mjs';
@@ -39,18 +38,12 @@ import { fixClock } from '../phase2/fixed-day.mjs';
 const APP = process.env.APP_URL || 'http://localhost:5173';
 const TEST_REF = TARGET_HOST;
 const TEST_HOST = TARGET_HOST;
-const MOCKS = process.env.MOCKUPS || join(homedir(), 'Downloads', 'clarity-phase-4');
-const FONTS = join(process.cwd(), 'node_modules', '@fontsource', 'dm-sans', 'files');
-// The portal's DM Sans (Phase 8a follow-up, 17 Nov): the variable font with optical sizes Google Fonts serves,
-// self-hosted; the mock-up is given the same file for both weights, so both sides measure one font.
-const DM_SANS_FILE = join(process.cwd(), 'node_modules', '@fontsource-variable', 'dm-sans', 'files', 'dm-sans-latin-opsz-normal.woff2');
 const out = process.argv[2] || null;
 if (out) mkdirSync(out, { recursive: true });
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 const part = (n) => !ONLY || ONLY.has(String(n));
 
 const results = [];
-const notes = [];
 let failures = 0;
 const pass = (name, ok, detail = '') => {
   if (!ok) failures += 1;
@@ -471,105 +464,9 @@ if (part(5)) {
   }
 }
 
-// ---------------------------------------------------------------- 6: measured against M3
-const fontCss = `
-@font-face{font-family:'DM Sans';font-weight:400;font-style:normal;src:url(https://fonts.gstatic.com/local/400.woff2) format('woff2')}
-@font-face{font-family:'DM Sans';font-weight:500;font-style:normal;src:url(https://fonts.gstatic.com/local/500.woff2) format('woff2')}`;
-
-const MEASURE = (sel) => {
-  const el = document.querySelector(sel);
-  if (!el) return null;
-  const s = getComputedStyle(el);
-  const r = el.getBoundingClientRect();
-  return {
-    w: r.width, h: r.height, fs: parseFloat(s.fontSize), ls: s.letterSpacing, ff: s.fontFamily.split(',')[0].replace(/["']/g, ''),
-    pt: parseFloat(s.paddingTop), pl: parseFloat(s.paddingLeft), radius: parseFloat(s.borderTopLeftRadius), minH: parseFloat(s.minHeight) || 0,
-    bg: s.backgroundColor, color: s.color, stroke: s.stroke, tt: s.textTransform, gap: parseFloat(s.columnGap) || 0,
-  };
-};
-
-// [what, mock selector, app selector, fields, known difference]
-const PARTS = {
-  desktop: [
-    // The desktop menu is measured against option A in part 1 (it replaced M3's menu on 9 Nov).
-    ['hub tile', '#dk .page .hub .ht:not(.big)', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big)', ['minH', 'pt', 'radius', 'bg']],
-    ['hub tile name', '#dk .page .hub .ht:not(.big) b', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big) .ds-hub-tile-name', ['fs', 'color']],
-    ['hub tile line', '#dk .page .hub .ht:not(.big) small', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big) .ds-hub-tile-line', ['fs', 'color']],
-    ['hub tile time', '#dk .page .hub .ht:not(.big) .tm', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big) .ds-hub-tile-foot', ['fs', 'color']],
-    ['hub grid', '#dk .page .hub', '.ds-hub-grid', ['gap']],
-    ['group title', '#dk .page .grp h3', '.ds-hub-group-title', ['fs', 'ff', 'tt']],
-    ['page title', '#dk .page h2.t', '.ds-hub-page .ds-page-title', ['fs', 'ff'], 'The shared PageHeader title is 24px on every page (rule 7); M3 drew 28px.'],
-  ],
-  phone: [
-    ['hub tile (phone)', '#ph .page .hub .ht:not(.big)', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big)', ['pt', 'pl', 'radius', 'bg']],
-    ['hub tile name (phone)', '#ph .page .hub .ht:not(.big) b', '.ds-hub-grid .ds-hub-tile:not(.ds-hub-tile--big) .ds-hub-tile-name', ['fs']],
-  ],
-};
-
-function compare(view, mode, what, mock, app, fields, known) {
-  if (!mock || !app) {
-    pass(`M3 ${view} ${mode}: ${what} found on both sides`, false, `mock ${Boolean(mock)}, app ${Boolean(app)}`);
-    return;
-  }
-  const diffs = fields.filter((f) => (typeof mock[f] === 'number' ? Math.abs(mock[f] - app[f]) > 0.6 : mock[f] !== app[f]))
-    .map((f) => `${f} mock ${mock[f]} app ${app[f]}`);
-  if (known && diffs.length) {
-    notes.push(`NOTE  M3 ${view} ${mode}: ${what}: ${diffs.join('; ')}. ${known}`);
-    pass(`M3 ${view} ${mode}: ${what} (known difference noted)`, true);
-    return;
-  }
-  pass(`M3 ${view} ${mode}: ${what} matches (${fields.join(', ')})`, diffs.length === 0, diffs.join('; '));
-}
-
-if (part(6)) {
-  const file = join(MOCKS, 'm3-hub-pages.html');
-  if (!existsSync(file)) {
-    pass('M3 found', false, file);
-  } else {
-    for (const mode of ['dark', 'light']) {
-      // The mock-up's frames.
-      const mp = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
-      await mp.route(/fonts\.googleapis\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: fontCss }));
-      await mp.route(/fonts\.gstatic\.com\/local\/(400|500)/, (r) => {
-        const w = /500/.test(r.request().url()) ? 500 : 400;
-        r.fulfill({ status: 200, contentType: 'font/woff2', body: readFileSync(DM_SANS_FILE) });
-      });
-      await mp.route(/^https?:/, (r) => (/fonts\./.test(r.request().url()) ? r.fallback() : r.abort()));
-      await mp.goto(`file://${file}`);
-      await mp.evaluate(() => document.fonts.ready);
-      await mp.click(`button[data-m="${mode === 'dark' ? 1 : 0}"]`);
-      await mp.click('button[data-k="plan"]');
-      const mockHub = {};
-      for (const [what, ms] of [...PARTS.desktop, ...PARTS.phone].map((p) => [p[0], p[1]])) mockHub[what] = await mp.evaluate(MEASURE, ms);
-      await mp.click('button[data-om]');
-      await sleep(900);
-      for (const [what, ms] of [...PARTS.desktop, ...PARTS.phone].map((p) => [p[0], p[1]])) if (!mockHub[what] || /menu|Log today/.test(what)) mockHub[what] = await mp.evaluate(MEASURE, ms);
-      await mp.close();
-
-      // The app: desktop at 1280, phone at 360.
-      const dk = await signedIn({ width: 1280, mode });
-      await goHub(dk.page, '/personal/plan');
-      const appDesk = {};
-      for (const [what, , as] of PARTS.desktop) if (!/menu|Log today/.test(what)) appDesk[what] = await dk.page.evaluate(MEASURE, as);
-      // No menu to open on a laptop (Polish 1, Stage B: the frame's column), and no M3 menu rows are measured.
-      for (const [what, , , fields, known] of PARTS.desktop) compare('desktop', mode, what, mockHub[what], appDesk[what], fields, known);
-      await dk.context.close();
-
-      const ph = await signedIn({ width: 360, mode, height: 780 });
-      await goHub(ph.page, '/personal/plan');
-      const appPhone = {};
-      for (const [what, , as] of PARTS.phone) if (!/menu tile/.test(what)) appPhone[what] = await ph.page.evaluate(MEASURE, as);
-      // The phone bar and M3's tile menu are gone (Polish 1, "Frame and menu"): part 5 checks the phone menu.
-      for (const [what, , , fields, known] of PARTS.phone) compare('phone', mode, what, mockHub[what], appPhone[what], fields, known);
-      await ph.context.close();
-    }
-  }
-}
-
 // ---------------------------------------------------------------- the end
 await browser.close();
 await restore();
 console.log(results.join('\n'));
-if (notes.length) console.log(`\n${notes.join('\n')}`);
 console.log(`\n${results.length - failures} of ${results.length} passed`);
 process.exit(failures ? 1 : 0);

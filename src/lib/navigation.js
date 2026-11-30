@@ -473,6 +473,7 @@ const PAGE_NAMES = [
   ['/how-it-works', 'How it works'],
   ['/my-plans', 'My plans'],
   ['/my-reviews', 'My reviews'],
+  ['/mission-progress-review', 'Individual Performance Plan review'],
   ['/daily-journals', 'Journal'],
   ['/performance-plan/build', 'Build my plan'],
   ['/performance-plan/edit', 'Edit my plan'],
