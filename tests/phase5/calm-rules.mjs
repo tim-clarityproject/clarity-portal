@@ -75,7 +75,11 @@ if (out) mkdirSync(out, { recursive: true });
 // "Out of 10, how did week 3 go?" with its "Why not a …?" (docs/rules/tool-questions.md, the debrief's questions 5 and 6;
 // Stage E, 069), and a span of weeks ("Weeks 1 to 5"), which the "1 to 5" pattern would otherwise catch (the lead, 30 Nov).
 const NUMBERED_RATING = /out of 10\b|\b\d+(\.\d+)?\/10\b|(?<!weeks?\s)\b1 to 5\b|rated 1\b/i;
-const scalingAside = (text) => String(text || '').replace(/Out of 10, how did (?:week \d+|your week|you perform)[^?\n]*\?/gi, ' ');
+// The debrief summary's own line for that answer, "Week 3: 7 out of 10", on a line of its own and nowhere else (Tim's
+// answer, Stage E Q1: the summary only, plain text).
+const scalingAside = (text) => String(text || '')
+  .replace(/Out of 10, how did (?:week \d+|your week|you perform)[^?\n]*\?/gi, ' ')
+  .replace(/(^|\n)Week \d+: (?:10|[1-9]) out of 10(?=\n|$)/g, '$1 ');
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 let failures = 0;
 let passes = 0;

@@ -74,7 +74,7 @@ export default function AgreementPage() {
   const shownTerms = end && end !== t.endsOn ? { ...t, endsOn: end } : t;
   // The coach is reading: "Investment" and "Coach", never "Your …" (Stage E, item 4; clauses.forCoach).
   const points = forCoach(k === 'team' ? teamPoints(shownTerms) : k === 'hours' ? hoursPoints(shownTerms)
-    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a) }));
+    : mainPoints(shownTerms, { choice: v?.settle_choice || t.choice, seesMoney: true, clauses: v?.clauses, paused, endingOn: earlyEnd(a), today: p.todayKey }));
   const today = p.todayKey;
   // The 14 days count from the agreement's FIRST signing; a later signed version is an amendment (agreements rule 12).
   const firstV = firstSignedVersion(p.agreementVersions || [], a.id) || v;
@@ -93,7 +93,7 @@ export default function AgreementPage() {
   const words = (day) => (day ? dayKeyWords(day, { year: true, today: p.todayKey }) : '');
   const line = agreementLine({
     first, status: a.status, signedOn: signed ? words(signedDay(v) || signDay) : '', end: words(end),
-    pausedTo: paused && paused.to >= today ? words(paused.to) : '', endingOn: words(earlyEnd(a)),
+    pausedTo: paused && paused.to >= today ? words(paused.to) : '', pausedFrom: paused && paused.from > today ? words(paused.from) : '', endingOn: words(earlyEnd(a)),
   });
 
   const actions = [

@@ -130,6 +130,11 @@ export function dayPicks(dayTodos = [], local = {}, liveKeys = null) {
   return { picks, top };
 }
 
+/** Move to top: `key` first, the others in the order shown (`shown`, topFirst's). */
+export function movedToTop(shown, key) {
+  return [key, ...shown.filter((k) => k !== key)];
+}
+
 /** The picks with the highest priority first (M5 order()). */
 export function topFirst(picks, top) {
   return [...picks].sort((a, b) => (b === top) - (a === top));

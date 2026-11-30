@@ -61,9 +61,11 @@ export async function serveBuild({ root, port }) {
     const url = new URL(req.url, 'http://x');
     const path = decodeURIComponent(url.pathname);
     hits.push({ path, method: req.method });
+    // A bare 404, as the dev server gives: no answer of ours, so asks.js treats the route as not built here and the
+    // stand-in's own writes (askClient.js LOCAL_WRITES) answer, as on Vite (the functionality tester, Stage E, Q4).
     if (path.startsWith('/api/')) {
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end('{"ok":false,"error":"failed"}');
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not found');
       return;
     }
     let file = join(dir, normalize(path).replace(/^(\.\.[/\\])+/, ''));

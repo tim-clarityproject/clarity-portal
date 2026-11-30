@@ -90,7 +90,9 @@ export async function sendCopiesBeforeSignOut(userId, { loadCoach = null } = {})
   // The Daily review's way of being and a monthly review's extras: moved
   // to their rows where the rows are there (cleared with the rest).
   await quietly(async () => (await import('./performance/answerExtras')).moveAnswerExtras(userId));
-  await quietly(async () => (await import('./lifeBalance/answers')).moveLifeBalanceAnswers(userId));
+  await quietly(async () => (await import('./lifeBalance/answers')).moveLifeBalanceAnswers(userId, { signingOut: true }));
+  // A weekly debrief's scaling pair kept before 069: sent to its row once the row shows the columns (Stage E, P2).
+  await quietly(async () => (await import('./performance/moveScaling')).moveScaling(userId));
   // A coach's waiting changes (and Network's from before 052): one more load sends them across, parents first
   // (coach/store.js moveAcross). Only when there are some, so a client's Sign out never loads the coach store.
   if (coachRowsWaiting(readJson(deviceKey('coach-local', userId))) + networkRowsWaiting(readJson(deviceKey('coach-network-local', userId))) > 0) {

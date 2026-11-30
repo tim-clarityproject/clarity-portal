@@ -57,7 +57,7 @@ export function clientAgreement({ agreements = [], versions = [], profileId }) {
 }
 
 const termsOf = (version) => (isObj(version?.terms) ? version.terms : {});
-const coachingName = (terms, engagement) => text(terms.coaching) || text(engagement?.name) || 'Coaching';
+const coachingName = (terms, engagement) => text(terms.coaching) || text(shownEngagementName(engagement?.name)) || 'Coaching';
 
 /** "every 2 weeks", "every week": an engagement's rhythm when the terms don't say. */
 const everyWords = (weeks) => (weeks === 1 ? 'every week' : `every ${weeks} weeks`);

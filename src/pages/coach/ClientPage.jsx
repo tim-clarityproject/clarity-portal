@@ -15,7 +15,7 @@ import { formatClockTime, getLocalDateKey, parseDbTimestamp } from '../../lib/da
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
 import {
-  birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, fieldFromTyped, fieldValue, fieldWords, firstName,
+  birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
   gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft, START_ZONES,
   timeCredit, timeline, TIMELINE_KINDS, viewAskState,
 } from '../../lib/coach/model';
@@ -164,7 +164,7 @@ export default function ClientPage() {
   const portal = useCoachPortal();
   const { userId, coach, isOwner, coaches, state, clients, organisations, tags, fields, settings, todayKey, reloadCoaches, sessions: allSessions, sessionPeople, sessionsOlder, todos } = portal;
   const { leads, leadEvents, emails, emailLinks, callTypes = [], partial, agreements = [], agreementVersions = [], invoices = [], payments = [] } = portal;
-  const loaded = useCoachFirstLoaded(userId);
+  useCoachFirstLoaded(userId);
   const profile = clients.find((p) => p.id === id) || null;
   // Every one of this client's sessions at once, on a first visit to the device too (057: the older ones otherwise follow later).
   useEffect(() => { if (id) ensureClientSessions(userId, id); }, [userId, id]);
@@ -450,7 +450,7 @@ export default function ClientPage() {
   // Emails logged with this client (the copy-in address or Gmail; run 4) sit on the same timeline, each in its place by time.
   const mails = kind === 'all' ? emailsOn(emails, emailLinks, 'client', profile.id, todayKey, profile).filter((r) => !clean(q) || r.title.toLowerCase().includes(clean(q).toLowerCase())) : [];
   const timelineRows = [...everything.map((i) => ({ sort: String(i.at || i.day || ''), item: i })), ...mails.map((m) => ({ sort: String(m.at || ''), mail: m }))].sort((a, b) => b.sort.localeCompare(a.sort));
-  const engagementWords = engagement ? [ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label, engagement.name].filter(Boolean).join(', ') : 'None yet';
+  const engagementWords = engagement ? [ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label, shownEngagementName(engagement.name)].filter((x, i, all) => x && all.indexOf(x) === i).join(', ') : 'None yet';
   const others = coaches.filter((c) => c.active && c.coach_id !== coach.id);
 
   return (
@@ -541,7 +541,7 @@ export default function ClientPage() {
                   const on = running && running.engagement_id === engagement.id && (running.project_id || null) === p.id;
                   const total = minutesClocked(entries, { engagementId: engagement.id, projectId: p.id }, now);
                   return (
-                    <Line key={p.id || 'none'} title={p.name} small={on ? <>Clocked in for <span className="cc-clock">{clockWords(running.started_at, now)}</span></> : `${minutesWords(total)} so far`}>
+                    <Line key={p.id || 'none'} title={p.name} small={on ? <>Clocked in for <span className="cc-clock">{clockWords(running.started_at, now)}</span></> : total ? `${minutesWords(total)} so far` : 'Nothing clocked yet.'}>
                       <TextLink aria-label={`${on ? 'Clock out of' : 'Clock in to'} ${p.name}`} onClick={() => clock(p.id)}>{on ? 'Clock out' : 'Clock in'}</TextLink>
                     </Line>
                   );
@@ -569,7 +569,7 @@ export default function ClientPage() {
                 )}
                 {!engagement && <p className="cc-quiet">Add an engagement to count sessions against it.</p>}
               </Fold>
-              <Fold title="Private notes" eye={<Eye sentence="Only you can see these." />} open={Boolean(folds.notes)} onToggle={() => toggle('notes')} summary={!notes.length && !loaded ? '' : `${countWords(notes.length, 'note')}${pinned.length ? `, ${countFigure(pinned.length)} pinned` : ''}`}>
+              <Fold title="Private notes" eye={<Eye sentence="Only you can see these." />} open={Boolean(folds.notes)} onToggle={() => toggle('notes')} summary={!notes.length ? '' : `${countWords(notes.length, 'note')}${pinned.length ? `, ${countFigure(pinned.length)} pinned` : ''}`}>
                 {notes.map((n) => (
                   <Line key={n.id} title={n.pinned ? 'Pinned' : dayWords(n.noted_on, todayKey)} small={n.body}>
                     <span className="cc-line-actions">
@@ -589,7 +589,7 @@ export default function ClientPage() {
                 {myTodos.length > 0 && <TodoList todos={myTodos} view="list" label={`Your to-dos for ${first}`} onOpen={setOpenTodo} />}
                 <div className="cc-fold-add"><AddLink square={false} label="Add a to-do" onClick={() => setPanel('todo')} /></div>
               </Fold>
-              <Fold title="Files" eye={<Eye sentence={`You and ${first} can see these.`} shared />} open={Boolean(folds.files)} onToggle={() => toggle('files')} summary={countWords(files.length, 'file')}>
+              <Fold title="Files" eye={<Eye sentence={`You and ${first} can see these.`} shared />} open={Boolean(folds.files)} onToggle={() => toggle('files')} summary={files.length ? countWords(files.length, 'file') : ''}>
                 {files.map((f) => (
                   <Line key={f.id} title={f.name} small={`Added by ${f.added_by === 'client' ? first : 'you'}, ${dayWords(String(f.created_at).slice(0, 10), todayKey)}`}>
                     <span className="cc-line-actions">
@@ -617,7 +617,7 @@ export default function ClientPage() {
                   {engagement ? (
                     <>
                       <Detail label="Kind">{ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label}</Detail>
-                      {engagement.name && <Detail label="Name">{engagement.name}</Detail>}
+                      {engagement.name && <Detail label="Name">{shownEngagementName(engagement.name)}</Detail>}
                       {sessions && <Detail label="Coaching sessions">{`${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`}</Detail>}
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
                       {engagement.funded_by && <Detail label="Funded by">{engagement.funded_by}</Detail>}

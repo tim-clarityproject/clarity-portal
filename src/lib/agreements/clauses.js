@@ -133,7 +133,7 @@ const commitment = (t) => (kindOf(t) === 'retainer'
  * Main points, at a glance (M28's points(), teamPoints(), hoursPoints()). A client funded by an organisation sees
  * Funded by in place of the money. `rearrangingEdited` adds ", as clause N sets out".
  */
-export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = selfFunded(t), clauses = null, paused = null, endingOn = null } = {}) {
+export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = selfFunded(t), clauses = null, paused = null, endingOn = null, today = null } = {}) {
   const k = kindOf(t);
   // Before the client chooses (Q1): both ways, up front first.
   const invest = () => (choice === 'either'
@@ -175,7 +175,8 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     seesMoney ? { label: 'Your investment', value: invest() } : { label: 'Funded by', value: t.fundedBy || '' },
     ...(t.adhoc === true ? [{ label: 'Between sessions', value: 'Ad hoc support by email and WhatsApp' }] : []),
     { label: 'Also included', value: upperFirst(andList(inc)) },
-    ...(paused?.from && paused?.to ? [{ label: 'Paused', value: `${dayKeyWords(paused.from, { year: true })} to ${dayKeyWords(paused.to, { year: true })}` }] : []),
+    // A pause that hasn't started is "Pause"; "Paused" once it has (the functionality tester, Stage E, P3).
+    ...(paused?.from && paused?.to ? [{ label: today && paused.from > today ? 'Pause' : 'Paused', value: `${dayKeyWords(paused.from, { year: true })} to ${dayKeyWords(paused.to, { year: true })}` }] : []),
     // "Early end", not "Ending", beside the clause row "Ending early" (its notice): Stage E UI tester, item 16.
     ...(endingOn ? [{ label: 'Early end', value: dayKeyWords(endingOn, { year: true }) }] : []),
     re,

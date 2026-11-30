@@ -113,9 +113,15 @@ export default function SleepWindDown() {
   };
 
   // A moment after each change, the thoughts are saved for the night.
+  // "Saving" is set where the typing happens (a sync update) and the effect sets it only when it isn't already: a state
+  // set in an effect is a default-priority update, and one left waiting while keystrokes keep coming (each a sync
+  // render) is counted by React as a nested update, so ~50 characters typed in one burst threw "Maximum update depth
+  // exceeded" and lost a character (the functionality tester, Stage E, F2).
+  const saveNow = useRef(save);
+  saveNow.current = save;
   useEffect(() => {
     if (!typed.current) return undefined;
-    setSave('saving');
+    if (saveNow.current !== 'saving') setSave('saving');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => { sendNow(); }, SAVE_AFTER_MS);
     return undefined;
@@ -133,6 +139,7 @@ export default function SleepWindDown() {
 
   const change = (rows) => {
     typed.current = true;
+    setSave('saving');
     setThoughts(rows);
   };
 

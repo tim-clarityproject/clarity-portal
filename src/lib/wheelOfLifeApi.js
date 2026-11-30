@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { getLocalDateKey, parseDbTimestamp } from './dateFormatter';
-import { dropLifeBalanceAnswers } from './lifeBalance/answers';
+import { dropLifeBalanceAnswers, restoreLifeBalanceAnswers } from './lifeBalance/answers';
 import {
   STANDARD_AREAS, CHART_STYLES, DEFAULT_CHART_STYLE, FOCUS_NOTE_MAX, NOTE_MAX,
   areaFromRow, areaName, sortAreas, isDuplicateName, validateOwnName,
@@ -23,6 +23,7 @@ const MSG = {
   change: "That change hasn't saved. Check your connection and try again.",
   checkin: "Your check-in hasn't saved yet. Check your connection and try again.",
   delete: "That check-in hasn't been deleted. Check your connection and try again.",
+  restore: 'That check-in didn’t come back. Check your connection and try again.',
   targets: "Your targets haven't saved yet. Check your connection and try again.",
   lastArea: 'Keep at least one area on your wheel.',
 };
@@ -295,12 +296,42 @@ export async function deleteCheckin(id) {
       .delete()
       .eq('id', id)
       .eq('user_id', userId)
-      .select('id');
+      .select('*');
     if (error) throw error;
     if (!data || !data.length) return fail('not_found', MSG.delete);
-    // Its Draft 6 answers go with it (071's tool_answers row, or this device's copy).
-    await dropLifeBalanceAnswers(userId, id).catch(() => {});
-    return ok({ id });
+    // Its Draft 6 answers go with it (071's tool_answers row, or this device's copy); both are handed back for Undo.
+    const answers = await dropLifeBalanceAnswers(userId, id).catch(() => null);
+    return ok({ id, row: data[0], answers });
+  });
+}
+
+/**
+ * Undo after a delete (Tim's answer, Stage E Q2: deleted at once, "Deleted" with Undo, no dialog): the same row again,
+ * with its own id, date and notes, and its Draft 6 answers (lifeBalance/answers.js restoreLifeBalanceAnswers).
+ * @param {{ row: object, answers?: object|null }} deleted - deleteCheckin's data
+ * @returns {Promise<{ data: object|null, error: object|null }>} data in the listCheckins shape
+ */
+export async function restoreCheckin({ row, answers = null } = {}) {
+  if (!row?.id) return fail('not_found', MSG.restore);
+  return asUser(MSG.restore, async (userId) => {
+    const { data, error } = await supabase
+      .from('wheel_of_life_checkins')
+      .insert({
+        id: row.id,
+        user_id: userId,
+        checkin_at: row.checkin_at,
+        checkin_date: row.checkin_date,
+        scores: row.scores || {},
+        areas: Array.isArray(row.areas) ? row.areas : [],
+        notes: row.notes || {},
+        focus_area_key: row.focus_area_key || null,
+        focus_note: row.focus_note || null,
+      })
+      .select(CHECKIN_COLUMNS);
+    if (error) throw error;
+    if (!data || !data.length) return fail('network', MSG.restore);
+    await restoreLifeBalanceAnswers(userId, row.id, answers);
+    return ok(checkinFromRow(data[0]));
   });
 }
 

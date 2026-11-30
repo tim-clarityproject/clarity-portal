@@ -33,6 +33,7 @@ import { maySend } from '../_guestEmails.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { moneyWords } from '../../src/lib/billing/money.js';
+import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { stripeApi, keyAllowed } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
@@ -575,7 +576,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (list.some((x) => !open.has(x.id))) throw calm(409, 'One of those coaching sessions was settled when the agreement was signed.');
       const per = perSession(terms);
       const lines = deliveredLines(list.sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at)), per, zone)
-        .map((l) => ({ description: l.description, amount: l.amount }));
+        .map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount }));
       return this._invoiceAndSend({ ...ctx, kind: 'delivered', lines, termsDays: Number(terms.dueDays) || 14,
         sources: list.map((x) => ({ session_id: x.id, minutes: Number(x.minutes) || 60 })) });
     },

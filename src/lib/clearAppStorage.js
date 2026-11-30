@@ -40,6 +40,7 @@ export const PERSONAL_KINDS = [
   'checkin-extras', // a monthly review's drinks and trip (answerExtras.js)
   'debrief-scaling', // a weekly debrief's scaling pair until 069 (performance/debriefScaling.js)
   'life-balance-local', // a Life balance review's Draft 6 answers until 071 (lifeBalance/answers.js)
+  'tool-commit', // a tool's commit answer and the to-do it made (performance/commitKept.js)
   'checkin-added', // what a monthly review added to the plan (CheckIn.jsx)
   'checkin-doing', // a monthly review's "what I'm doing" (CheckIn.jsx)
   'checkin-nothing', // a monthly review's "nothing to add" (CheckIn.jsx)

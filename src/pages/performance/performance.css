@@ -1206,6 +1206,8 @@
   margin-top: var(--space-4);
 }
 .ui-root .deb-share { margin-top: var(--space-px22); }
+/* The out-of-10 answer, one plain line under the facts (Tim's answer, Stage E Q1). */
+.ui-root .deb-scaling-line { margin: var(--space-3) 0 0; color: var(--text); }
 /* The debrief's Download my PDF, under its summary (Polish 1, Stage C). */
 .ui-root .deb-pdf { margin-top: var(--space-3); }
 .ui-root .deb-pattern { margin-top: var(--space-5); }

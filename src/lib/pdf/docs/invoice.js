@@ -1,5 +1,6 @@
 import { businessOf } from '../theme.js';
 import { fromColumn, hours, longDay, money, monthYear, one, vatRow } from './money.js';
+import { shownInvoiceLine } from '../../billing/invoiceLine.js';
 
 // An invoice as a document for the shared PDF template, to the approved 25 Nov PDFs (Polish 1; pdfs-25nov: "Invoice
 // CLARITY-0151, Sam Carter" to a person and "Invoice CLARITY-1251, Cymru Active" to an organisation, with its
@@ -67,7 +68,7 @@ export function invoicePdf({
     ? [{ label: 'Description', width: 1 }, { label: 'Hours', mm: 16, align: 'right' }, { label: 'Rate', mm: 22, align: 'right' }, { label: 'Amount', mm: 26, align: 'right' }]
     : [{ label: 'Description', width: 1 }, { label: 'Qty', mm: 14, align: 'right' }, { label: 'Unit price', mm: 26, align: 'right' }, { label: 'Amount', mm: 26, align: 'right' }];
   const rows = items.map((l) => {
-    const desc = { text: one(l.description), detail: one(l.detail) };
+    const desc = { text: one(shownInvoiceLine(l.description)), detail: one(l.detail) };
     if (anyHours) {
       return [desc, Number(l.minutes) > 0 ? hours(l.minutes) : '', Number(l.rateMinor) > 0 ? money(l.rateMinor, currency) : '', money(l.amount, currency)];
     }

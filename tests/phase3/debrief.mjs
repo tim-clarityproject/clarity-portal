@@ -288,7 +288,9 @@ async function checkScreen(page, tag, { eye = 'Only you' } = {}) {
   pass(`${tag}: 44px tap areas`, facts.small.length === 0, JSON.stringify(facts.small));
   pass(`${tag}: no sideways scroll`, facts.sideways <= 0 && facts.scrollSideways <= 0, `${facts.sideways} ${facts.scrollSideways}`);
   const text = facts.text.replace(/\d{1,2}:\d{2}/g, '');
-  pass(`${tag}: no colons or brackets in its words`, !/[:()[\]]/.test(text), (text.match(/.{0,20}[:()[\]].{0,20}/) || [''])[0]);
+  // Tim's answer (Stage E Q1) words the summary's out-of-10 line "Week 3: 7 out of 10": that line alone keeps its colon.
+  const plain = text.replace(/(^|\n)Week \d+: (?:10|[1-9]) out of 10(?=\n|$)/g, '$1');
+  pass(`${tag}: no colons or brackets in its words`, !/[:()[\]]/.test(plain), (plain.match(/.{0,20}[:()[\]].{0,20}/) || [''])[0]);
   pass(`${tag}: no banned words`, !/\bmissed\b|\bfail(ed)?\b|\bstep \d+ of\b|\babout \d+ minutes?\b|\btap\b|\bclick\b|\bpurpose\b|…|\bhrs?\b|\bwks\b/i.test(facts.text), facts.text.slice(0, 80));
   const bad = facts.lines.filter((l) => !/[.?!]$/.test(l));
   pass(`${tag}: every sentence ends with a full stop or a question mark`, bad.length === 0, bad.join(' | '));
@@ -456,6 +458,8 @@ async function playThrough(page, tag, { deep = false } = {}) {
   const h = await heading(page);
   pass(`${tag}: the summary greets by first name`, /^(Here’s your week, \S+\.|Great week, \S+! You smashed your standard\.)$/.test(h), h);
   pass(`${tag}: the streak counts this one`, (await page.locator('.ds-stat', { hasText: 'Debrief streak' }).innerText()).includes('You’ve debriefed 3 weeks in a row, including this one.'));
+  // Tim's answer (Stage E Q1): the out-of-10 answer as one plain line, in the summary only (before 069, the device's copy).
+  pass(`${tag}: the summary says "Week ${WEEK}: ${SCALE.rating} out of 10"`, (await page.locator('.deb-scaling-line').innerText().catch(() => '')).trim() === `Week ${WEEK}: ${SCALE.rating} out of 10`);
   await checkScreen(page, `${tag} summary`, { eye: null });
   if (deep) {
     const v = sprintPageView(await rowsNow(), { today });

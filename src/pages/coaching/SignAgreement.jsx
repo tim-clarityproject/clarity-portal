@@ -60,7 +60,7 @@ function readerPoints(version, choice, clauses) {
     // the coach's page and See it as [name] sees it show them. The clauses keep the wording as signed.
     const now = version.signedAt ? agreementNow(version.now || {}, t) : null;
     const shown = now?.end && now.end !== t.endsOn ? { ...t, endsOn: now.end } : t;
-    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null }); } catch { /* the older rows below */ }
+    try { return mainPoints(shown, { choice, seesMoney: !version.fundedBy, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today: getLocalDateKey() }); } catch { /* the older rows below */ }
   }
   return glanceRows(version);
 }

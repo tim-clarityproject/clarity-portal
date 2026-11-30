@@ -64,6 +64,7 @@ import {
   localToday,
   nightBefore,
   responseQuestion,
+  movedToTop,
   topFirst,
   WIND_DOWN_SOURCES,
   thingKey,
@@ -376,14 +377,21 @@ function PlanFlow({ userId, date, today, loaded }) {
 
   const change = (patch) => {
     typedYet.current = true;
+    setSave('saving');
     if ('hours' in patch || 'quality' in patch) sleepChangedOn.current = localToday();
     setAnswers((a) => ({ ...a, ...patch }));
   };
 
   // A moment after each change, the answers go to the day's row.
+  // "Saving" is set where the typing happens (a sync update) and the effect sets it only when it isn't already: a state
+  // set in an effect is a default-priority update, and one left waiting while keystrokes keep coming (each a sync
+  // render) is counted by React as a nested update, so ~50 characters typed in one burst threw "Maximum update depth
+  // exceeded" and lost a character (the functionality tester, Stage E, F2).
+  const saveNow = useRef(save);
+  saveNow.current = save;
   useEffect(() => {
     if (!typedYet.current) return;
-    setSave('saving');
+    if (saveNow.current !== 'saving') setSave('saving');
     waiting.current = answers;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => sendAnswers(), SAVE_AFTER_MS);
@@ -559,9 +567,12 @@ function PlanFlow({ userId, date, today, loaded }) {
     }
   };
 
-  const chooseTop = (key) => applyPicks(view.picks, key);
   // The first chosen is the most important (Draft 11): the list numbers it 1, with "Move to top" on the others.
   const pickOrder = topFirst(view.picks, view.top);
+  // Move to top puts the row first and keeps the others as they are shown, so [Two hours, Call, Send] with Send moved
+  // reads [Send, Two hours, Call] on every device (the order is the day's own, dayPlanHabits.js; the functionality
+  // tester, Stage E, Q5: the old top used to drop back to where it was first picked).
+  const chooseTop = (key) => applyPicks(movedToTop(pickOrder, key), key);
   const pickSide = (option, on) => {
     if (!on || pickOrder.length < 2) return null;
     if (option.value === pickOrder[0]) return { text: MOST_IMPORTANT };

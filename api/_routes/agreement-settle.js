@@ -23,6 +23,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { asCallerClient, supabaseOf } from '../_coachEmails.js';
 import { dayIn, isZone, addDays } from '../../src/lib/time/index.js';
+import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
 import { firstPayment, firstSigning, hasRest, isAmendment, schedule, scheduleLine } from '../../src/lib/agreements/settling.js';
@@ -61,7 +62,7 @@ export async function myInvoiceIds(asCaller) {
 export function clientMoneyApi({ server }) {
   const { invoiceDoc, creditDoc } = {
     invoiceDoc: (i, p) => ({ number: i.number, issuedOn: i.issued_on || String(i.sent_at || i.created_at).slice(0, 10), dueOn: i.due_on || i.issued_on,
-      termsDays: i.terms_days || 14, orgName: p?.name || i.payer_name || '', lines: (i.lines || []).map((l) => ({ description: l.description, amount: l.amount })),
+      termsDays: i.terms_days || 14, orgName: p?.name || i.payer_name || '', lines: (i.lines || []).map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount })),
       currency: i.currency || 'GBP', bank: null, timesheet: null,
       // Polish 1, Stage C (C5's request 2): Bill to's email and, while it is still to settle, the portal's card line.
       email: p?.email || i.payer_email || '', inPortal: i.status === 'sent' }),

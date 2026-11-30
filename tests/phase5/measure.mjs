@@ -157,7 +157,9 @@ export function measure({ CORAL, MINT, BANNED, scope, exempt }) {
   // celebration word for word (writing rule 19), the stepper's empty value,
   // and M12's fold line word for word ("Lowest: Movement 45/100"), a label
   // and one of the few colons writing rule 26 allows (Phase 5 step 1).
-  const approved = [/^For example: /, /^Great (week|sprint)(, [^!]+)?! You (smashed your standard|averaged \d+%)\.$/, /^–$/, /^Lowest: [A-Z][a-z ]+ \d+\/100$/];
+  const approved = [/^For example: /, /^Great (week|sprint)(, [^!]+)?! You (smashed your standard|averaged \d+%)\.$/, /^–$/, /^Lowest: [A-Z][a-z ]+ \d+\/100$/,
+    // The debrief summary's out-of-10 line, Tim's words (Stage E Q1).
+    /^Week \d+: (?:10|[1-9]) out of 10$/];
   const seen = new Map();
   const may = exempt ? new RegExp(exempt) : null;
   for (const l of lines) {

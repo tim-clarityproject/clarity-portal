@@ -387,13 +387,20 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
 
   const change = (patch) => {
     typedYet.current = true;
+    setSave('saving');
     setAnswers((a) => ({ ...a, ...patch }));
   };
 
   // A moment after each change, the answers go to the day's row.
+  // "Saving" is set where the typing happens (a sync update) and the effect sets it only when it isn't already: a state
+  // set in an effect is a default-priority update, and one left waiting while keystrokes keep coming (each a sync
+  // render) is counted by React as a nested update, so ~50 characters typed in one burst threw "Maximum update depth
+  // exceeded" and lost a character (the functionality tester, Stage E, F2).
+  const saveNow = useRef(save);
+  saveNow.current = save;
   useEffect(() => {
     if (!typedYet.current) return;
-    setSave('saving');
+    if (saveNow.current !== 'saving') setSave('saving');
     waiting.current = answers;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => sendAnswers(), SAVE_AFTER_MS);

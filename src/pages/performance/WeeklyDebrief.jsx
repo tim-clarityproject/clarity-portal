@@ -80,6 +80,7 @@ import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import { COMMIT_NEEDED, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { commitToShow, keepCommit, readCommit } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import {
   NOT_LOWER_MAX,
@@ -90,6 +91,7 @@ import {
   readScaling,
   scalingKnown,
   scalingQuestion,
+  scalingSummaryLine,
   scalingToRow,
 } from '../../lib/performance/debriefScaling';
 
@@ -286,7 +288,16 @@ function DebriefFlow({ userId, today, loaded, view }) {
   if (!patFirst.current && patNow && !pat.checking) patFirst.current = patNow;
   const patShown = patFirst.current;
 
-  const [answers, setAnswers] = useState(() => debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week)));
+  // The commit's to-do, once made: its words and Strategy come back with the answers, and an edit edits it (F1).
+  const commitName = `debrief:${sprintId}:${week}`;
+  const madeCommit = (d = data) => commitToShow({ todos: d.todos, source: 'debrief', sourceId: d.debrief?.id || debriefId.current, kept: readCommit(userId, commitName) });
+  const withCommit = (a, d = data) => {
+    if (a.mondayTodo) return a;
+    const c = madeCommit(d);
+    return c ? { ...a, monday: a.monday || c.text, mondayStrategy: a.mondayStrategy || c.strategyId, mondayTodo: c } : a;
+  };
+  const debriefId = useRef(data.debrief?.id || null);
+  const [answers, setAnswers] = useState(() => withCommit(debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week))));
   const [shared, setShared] = useState(() => Boolean(data.debrief?.shared_with_coach));
   const [save, setSave] = useState('idle');
   const [typed, setTyped] = useState({});      // habit:day -> what is in the box
@@ -295,7 +306,6 @@ function DebriefFlow({ userId, today, loaded, view }) {
   const [winForm, setWinForm] = useState(() => emptyWin(view.winDays[view.winDays.length - 1]?.value));
   const [todoForm, setTodoForm] = useState(() => emptyTodo(view.nextWeek?.number ?? null));
 
-  const debriefId = useRef(data.debrief?.id || null);
   const creating = useRef(null);
   const typedYet = useRef(false);
   const timer = useRef(null);
@@ -310,7 +320,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
   useEffect(() => { if (data.debrief?.id) debriefId.current = data.debrief.id; }, [data.debrief?.id]);
   useEffect(() => {
     if (!typedYet.current && data.debrief?.updated_at) {
-      setAnswers(debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week)));
+      setAnswers(withCommit(debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week))));
       setShared(Boolean(data.debrief.shared_with_coach));
     }
   }, [data.debrief?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -328,7 +338,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
     onRestore: (d) => {
       if (!d || typeof d !== 'object') return;
       typedYet.current = true;
-      setAnswers((a) => ({ ...a, ...d }));
+      setAnswers((a) => withCommit({ ...a, ...d }));
     },
   });
   const { clear: clearWinDraft } = useDraft({
@@ -407,6 +417,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
 
   const change = (patch) => {
     typedYet.current = true;
+    setSave('saving');
     setAnswers((a) => ({ ...a, ...patch }));
   };
 
@@ -415,20 +426,31 @@ function DebriefFlow({ userId, today, loaded, view }) {
     keepScaling(userId, sprintId, week, answers);
   }, [userId, sprintId, week, answers.weekRating, answers.notLower]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Kept on this device before 069 ran, and the row has the columns now: sent once, with the row.
+  // Kept on this device before 069 ran, and the row has the columns now: sent once, with the row. Looked at again
+  // whenever the row arrives or changes, so the fresh row that first shows 069 sends them on that same visit (the
+  // functionality tester, Stage E, P1: it waited for the next visit when the page opened on its cached copy).
+  const scalingSent = useRef(false);
+  const knownNow = scalingKnown();
   useEffect(() => {
+    if (scalingSent.current) return;
     const kept = readScaling(userId, sprintId, week);
-    if (!kept || !scalingKnown()) return;
+    if (!kept || !knownNow) return;
+    scalingSent.current = true;
     if (data.debrief?.week_rating != null || data.debrief?.not_lower) {
       dropScaling(userId, sprintId, week);
       return;
     }
     if (kept.weekRating != null || kept.notLower) sendAnswers();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [knownNow, data.debrief?.updated_at, data.debrief?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Set only when it isn't already: a state set in an effect is a default-priority update, and one left waiting while
+  // keystrokes keep coming (each a sync render) is counted by React as a nested update, so ~50 characters typed in one
+  // burst threw "Maximum update depth exceeded" and lost a character (the functionality tester, Stage E, F2).
+  const saveNow = useRef(save);
+  saveNow.current = save;
   useEffect(() => {
     if (!typedYet.current) return;
-    setSave('saving');
+    if (saveNow.current !== 'saving') setSave('saving');
     waiting.current = answers;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => sendAnswers(), SAVE_AFTER_MS);
@@ -602,15 +624,20 @@ function DebriefFlow({ userId, today, loaded, view }) {
   const commitMonday = async () => {
     const t = commitTodo(answersRef.current.monday, answersRef.current.mondayStrategy, view.strategies);
     if (!t || committingMonday.current) return;
-    const had = answersRef.current.mondayTodo;
-    if (had && had.text === t.text && had.strategyId === t.strategyId) return;
+    // The to-do it already made (answers, the rows on screen or this device), so a reopened debrief never makes a second.
+    const had = answersRef.current.mondayTodo || madeCommit();
+    if (had && had.text === t.text && had.strategyId === t.strategyId) {
+      if (!answersRef.current.mondayTodo) change({ mondayTodo: had });
+      return;
+    }
     committingMonday.current = true;
     try {
       const id = had?.id || newId();
       const week = view.nextWeek?.number ?? null;
-      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', move_on: null, deleted_at: null };
+      const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null };
       setData((d) => ({ ...d, todos: [...(d.todos || []).filter((x) => x.id !== id), row] }));
       change({ mondayTodo: { id, text: t.text, strategyId: t.strategyId } });
+      keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
       await sent(async () => {
         const source = await ensureDebrief();
         return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'debrief', sourceId: source });
@@ -970,6 +997,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
             />
             <Stat panel label="Debrief streak" value={String(view.streak)} unit={view.streak === 1 ? 'week' : 'weeks'} note={view.streakLine} />
           </StatGroup>
+          {/* The out-of-10 answer, plain text, here only (Tim's answer, Stage E Q1); before 069 the device's copy. */}
+          {scalingSummaryLine(week, answers.weekRating) && <p className="deb-scaling-line">{scalingSummaryLine(week, answers.weekRating)}</p>}
           {view.coach && (
             <div className="deb-share">
               <SwitchRow label={`Share with ${view.coach}`} note={shareLine(view.coach, shared)} checked={shared} onChange={share} />

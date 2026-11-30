@@ -17,6 +17,15 @@ export function notLowerQuestion(rating) {
   return `Why not ${lower === 8 ? 'an' : 'a'} ${lower}?`;
 }
 
+/**
+ * The debrief summary's line for the answer, plain text: "Week 3: 7 out of 10" (Tim's answer, Stage E Q1: in the
+ * summary only, never the Dashboard or the coach). Null with no answer.
+ */
+export function scalingSummaryLine(week, rating) {
+  const n = cleanRating(rating);
+  return n == null || week == null ? null : `Week ${week}: ${n} out of 10`;
+}
+
 /** The ten answers, 1 to 10, as the answer boxes show them. */
 export const RATING_OPTIONS = Object.freeze(Array.from({ length: RATING_MAX }, (_, i) => ({ value: i + 1, label: String(i + 1) })));
 

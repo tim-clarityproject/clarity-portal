@@ -6,6 +6,7 @@ import {
   addMonths, cashFlow, dayOnTimsClock, DEFAULT_YEAR_START_MONTH, financialYear, incomeLines, monthKey, overdueCount, perHourWords, poundsWords, todayFinanceLine,
 } from '../finance/index.js';
 import { leadValue } from './crm.js';
+import { shownInvoiceLine } from '../billing/invoiceLine.js';
 import { countFigure, countWords } from './numbers.js';
 
 // Finances' screens, put together from the coach store's rows (Phase 6b run 2; M11 C1 to C9). Every sum is
@@ -135,12 +136,8 @@ export function renewalsSoon({ engagements = [], admin = [], versions = [], toda
 // ---------------------------------------------------------------- invoices
 
 /** What an invoice is for: its first line ("Team Workshop, November"), else "Invoice". */
-/**
- * An invoice's title on the coach's screens: its first line. An older stored line's "payment 2 of 3" reads "instalment
- * 2 of 3" (Tim, Stage E, item 4; display only, as the code has written "instalment" since run 1 and the stored line keeps
- * its words).
- */
-export const shownInvoiceLine = (text) => String(text || '').replace(/\bpayment (\d+) of (\d+)\b/g, 'instalment $1 of $2');
+/** An invoice's title on the coach's screens: its first line, read through shownInvoiceLine (billing/invoiceLine.js). */
+export { shownInvoiceLine };
 export const invoiceTitle = (inv) => shownInvoiceLine(String(inv?.lines?.[0]?.description || '').trim()) || 'Invoice';
 /** "CLARITY-1214", or '' before the database has given it a number. */
 export const invoiceNo = (inv) => (Number.isInteger(Number(inv?.number)) && Number(inv.number) >= 1201 ? invoiceNumber(Number(inv.number)) : '');

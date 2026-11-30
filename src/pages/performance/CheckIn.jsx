@@ -100,6 +100,7 @@ import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { commitToShow, keepCommit, readCommit } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 
 // The Hardware and Software check-in (mock-up M12 version 14, read in full
@@ -276,7 +277,16 @@ function CheckinFlow({ userId, today, month, loaded }) {
   // migration 040 is there (checkins.drinks, checkins.trip), so another
   // device sees them; until then on this device only (answerExtras.js).
   // The row's own wins over the device's.
-  const [answers, setAnswers] = useState(() => ({ ...(readCheckinExtras(userId, month) || {}), ...(row?.answers || {}), ...extrasFromRow(row) }));
+  // The commit's to-do, once made (kept on this device: it carries no source id): its words and Strategy come back with
+  // the answers, and an edit edits it, never a second to-do (the functionality tester, Stage E, F1).
+  const commitName = `checkin:${month}`;
+  const madeCommit = () => commitToShow({ todos: sprint.data?.todos, source: 'other_tool', sourceId: null, kept: readCommit(userId, commitName) });
+  const withFirst = (a) => {
+    if (a._firstTodo) return a;
+    const c = madeCommit();
+    return c ? { ...a, _first: a._first || c.text, _firstStrategy: a._firstStrategy || c.strategyId, _firstTodo: c } : a;
+  };
+  const [answers, setAnswers] = useState(() => withFirst({ ...(readCheckinExtras(userId, month) || {}), ...(row?.answers || {}), ...extrasFromRow(row) }));
   const [goals, setGoals] = useState(() => ({ ...(row?.goals || {}) }));
   const [save, setSave] = useState('idle');
   const checkinId = useRef(row?.id || null);
@@ -290,7 +300,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
   // Another device's answers, until this one changes something.
   useEffect(() => {
     if (!typedYet.current && row?.updated_at) {
-      setAnswers((a) => ({ _drinks: a._drinks, _trip: a._trip, ...(row.answers || {}), ...extrasFromRow(row) }));
+      setAnswers((a) => withFirst({ _drinks: a._drinks, _trip: a._trip, _first: a._first, _firstStrategy: a._firstStrategy, _firstTodo: a._firstTodo, ...(row.answers || {}), ...extrasFromRow(row) }));
       setGoals({ ...(row.goals || {}) });
     }
   }, [row?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -383,9 +393,15 @@ function CheckinFlow({ userId, today, month, loaded }) {
     });
   };
 
+  // "Saving" is set where the typing happens (a sync update) and the effect sets it only when it isn't already: a state
+  // set in an effect is a default-priority update, and one left waiting while keystrokes keep coming (each a sync
+  // render) is counted by React as a nested update, so ~50 characters typed in one burst threw "Maximum update depth
+  // exceeded" and lost a character (the functionality tester, Stage E, F2).
+  const saveNow = useRef(save);
+  saveNow.current = save;
   useEffect(() => {
     if (!typedYet.current) return;
-    setSave('saving');
+    if (saveNow.current !== 'saving') setSave('saving');
     waiting.current = true;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => send(), SAVE_AFTER_MS);
@@ -421,16 +437,19 @@ function CheckinFlow({ userId, today, month, loaded }) {
   }, [answers._drinks, answers._trip]); // eslint-disable-line react-hooks/exhaustive-deps
   const patchAnswers = (fn) => {
     typedYet.current = true;
+    setSave('saving');
     setAnswers((a) => fn(a));
   };
   const answer = (code, value) => {
     // The same answer again (moving on with one tap) changes nothing, so nothing is saved.
     if (latest.current.answers[code] === value) return;
     typedYet.current = true;
+    setSave('saving');
     setAnswers((a) => ({ ...a, [code]: value }));
   };
   const setGoal = (code, value) => {
     typedYet.current = true;
+    setSave('saving');
     setGoals((g) => ({ ...g, [code]: value }));
   };
 
@@ -562,7 +581,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
     const t = commitTodo(latest.current.answers._first, latest.current.answers._firstStrategy, planStrategies);
     const sv = sprint.data ? sprintPageView(sprint.data, { today }) : null;
     if (!t || committing.current || !sv) return;
-    const had = latest.current.answers._firstTodo;
+    const had = latest.current.answers._firstTodo || madeCommit();
     if (had && had.text === t.text && had.strategyId === t.strategyId) return;
     committing.current = true;
     try {
@@ -571,6 +590,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
       const sprintId = running ? sv.sprintId : null;
       const week = running ? sv.current : null;
       patchAnswers((a) => ({ ...a, _firstTodo: { id, text: t.text, strategyId: t.strategyId } }));
+      keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
       sprint.setData((d) => ({
         ...d,
         todos: [...(d.todos || []).filter((x) => x.id !== id), { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: sprintId, planned_week: week, created_on: today, done_on: null, source: 'other_tool', source_id: null, move_on: null, deleted_at: null }],

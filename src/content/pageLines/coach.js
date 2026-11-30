@@ -221,11 +221,13 @@ export const insideNote = (first) => `Move or cancel each one, and ${first || 't
 export const insideToast = (n) => (n === 1 ? '1 coaching session is still booked inside it.' : `${n} coaching sessions are still booked inside it.`);
 
 /** An agreement's own page: where it stands, in one sentence. Days are already in words. */
-export function agreementLine({ first = '', status = '', signedOn = '', end = '', pausedTo = '', endingOn = '' } = {}) {
+export function agreementLine({ first = '', status = '', signedOn = '', end = '', pausedTo = '', pausedFrom = '', endingOn = '' } = {}) {
   if (status === 'cancelled') return 'It was cancelled within the 14 days.';
   if (status === 'ended' || status === 'ended_not_renewed' || status === 'expired') return end ? `It ended on ${end}.` : 'It has ended.';
   if (!signedOn) return first ? `${first} hasn’t signed it yet.` : 'It hasn’t been signed yet.';
   if (endingOn) return `It was signed on ${signedOn}, and it ends early, on ${endingOn}.`;
+  // `pausedFrom` only while the pause hasn't started (the functionality tester, Stage E, P3): it pauses, not is paused.
+  if (pausedTo && pausedFrom) return end ? `Coaching pauses from ${pausedFrom} until ${pausedTo}, and it now runs until ${end}.` : `Coaching pauses from ${pausedFrom} until ${pausedTo}.`;
   if (pausedTo) return `Coaching is paused until ${pausedTo}, and it now runs until ${end}.`;
   return end ? `It was signed on ${signedOn}, and it runs until ${end}.` : `It was signed on ${signedOn}.`;
 }

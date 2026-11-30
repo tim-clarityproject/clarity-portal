@@ -127,7 +127,9 @@ function usePause({ a, t, name, end, today, done }) {
       run(() => ask('agreements', 'pause', { agreementId: a.id, from, to }), (ans) => {
         // The server's own count of those inside (its answer's ids); a stand-in answers none, so the device's.
         const n = Array.isArray(ans?.inside) ? ans.inside.length : inside.length;
-        const said = ans.endsOn || moved.end ? `Paused. It now ends on ${words(ans.endsOn || moved.end)}.` : 'Paused.';
+        // A pause that starts later is set, not yet running (the functionality tester, Stage E, P3).
+        const done = from > today ? `Coaching pauses from ${words(from)}.` : 'Paused.';
+        const said = ans.endsOn || moved.end ? `${done} It now ends on ${words(ans.endsOn || moved.end)}.` : done;
         return n ? `${said} ${insideToast(n)}` : said;
       }, setProblem);
     },

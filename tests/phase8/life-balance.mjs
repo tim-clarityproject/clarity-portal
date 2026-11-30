@@ -159,6 +159,28 @@ for (const width of SIZES) {
       const here = kept[row?.id];
       pass(`${tag}: without 071, the Draft 6 answers wait on the device`, here && here.sent === false && here.answers.first === FIRST && here.answers.whyNotLower === WHY, JSON.stringify(here || kept).slice(0, 300));
     }
+    // Tim's answer (Stage E Q2): deleted at once, no dialog, "Deleted" with Undo; Undo brings back the check-in and its
+    // answers (071's row, or the device's copy before it).
+    if (row) {
+      const hadAnswers = Boolean(mine);
+      await page.getByRole('button', { name: /^Delete check-in/ }).first().click();
+      await sleep(900);
+      pass(`${tag}: delete asks nothing and never says "cannot be undone"`, (await page.locator('[role=dialog], [role=alertdialog]').count()) === 0 && !/cannot be undone/i.test(await page.locator('body').innerText()));
+      pass(`${tag}: the toast says Deleted with Undo`, /Deleted/.test(await page.locator('.ds-toast-region').innerText().catch(() => '')) && (await page.getByRole('button', { name: /^Undo/ }).count()) === 1);
+      const gone = (await db.from('wheel_of_life_checkins').select('id').eq('id', row.id)).data || [];
+      pass(`${tag}: deleted at once`, gone.length === 0);
+      await page.getByRole('button', { name: /^Undo/ }).first().click();
+      await until(async () => ((await db.from('wheel_of_life_checkins').select('id').eq('id', row.id)).data || []).length === 1, 6000);
+      const again = (await db.from('wheel_of_life_checkins').select('id, scores, focus_note').eq('id', row.id)).data?.[0];
+      pass(`${tag}: Undo brings the check-in back as it was`, again && again.focus_note === LIFT && JSON.stringify(again.scores) === JSON.stringify(row.scores), JSON.stringify(again));
+      if (hadAnswers) {
+        const back = await until(async () => ((await db.from('tool_answers').select('answers').eq('user_id', me).eq('tool', 'life_balance')).data || []).find((x) => x.answers?.checkinId === row.id), 6000);
+        pass(`${tag}: with 071, Undo brings its answers back too`, back && back.answers.first === FIRST, JSON.stringify(back?.answers || null));
+      } else {
+        const kept = await page.evaluate((id) => JSON.parse(localStorage.getItem(`clarity-life-balance-local:${id}`) || '{}'), me);
+        pass(`${tag}: without 071, Undo keeps its answers on the device`, kept[row.id]?.answers?.first === FIRST, JSON.stringify(kept).slice(0, 300));
+      }
+    }
     pass(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await context.close();
   }

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DesignHeader from '../../components/DesignHeader';
 import { B2_LINES } from '../../content/pageLines/client';
-import DeleteDialog from '../../components/ui/DeleteDialog';
 import {
   Button, Card, ChartTips, Choice, DatePicker, Empty, EmptyState, IconButton, MoreLink, PageOpening, SegmentedControl, useToast,
 } from '../../components/design';
@@ -16,7 +15,7 @@ import {
   effectiveChartStyle, focusToShow, formatCheckinDate, inRange, isInRange, newestCheckin,
   oneDecimal, presetRange, rangeEndingOn, removedAreaNames, tableRows,
 } from '../../lib/wheelOfLife';
-import { deleteCheckin, setChartStyle } from '../../lib/wheelOfLifeApi';
+import { deleteCheckin, restoreCheckin, setChartStyle } from '../../lib/wheelOfLifeApi';
 import useWheelData from './useWheelData';
 import useArrivalToast from './useArrivalToast';
 import useIsPhone from './useIsPhone';
@@ -94,8 +93,8 @@ function Stat({ label, value, note, good = false }) {
 // The average's line under it, a full sentence: up, down, or the same (never "Up 0.0 from 7.2"; the Stage E UI tester, 2).
 function averageLine(s) {
   const move = oneDecimal(s.averageMove);
-  if (move === oneDecimal(0)) return `It's the same as at the start, ${oneDecimal(s.averageFrom)}.`;
-  return `It's ${s.averageUp ? 'up' : 'down'} ${move} from ${oneDecimal(s.averageFrom)}.`;
+  if (move === oneDecimal(0)) return `It’s the same as at the start, ${oneDecimal(s.averageFrom)}.`;
+  return `It’s ${s.averageUp ? 'up' : 'down'} ${move} from ${oneDecimal(s.averageFrom)}.`;
 }
 
 function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
@@ -107,7 +106,6 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
   const [checkins, setCheckins] = useState(initialCheckins);
   const [rangeChoice, setRangeChoice] = useState(() => (initialTo ? rangeEndingOn(initialTo) : { preset: DEFAULT_PRESET }));
   const [style, setStyle] = useState(initialStyle);
-  const [toDelete, setToDelete] = useState(null);
 
   const areas = activeAreas(all);
   const today = getLocalDateKey();
@@ -120,26 +118,26 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
     </div>
   );
 
-  const confirmDelete = async () => {
-    const id = toDelete;
-    setToDelete(null);
+  // Deleted at once, "Deleted" with Undo, like every other saved item (Tim's answer, Stage E Q2: no dialog). Undo brings
+  // back the check-in and its Draft 6 answers (071's row, or this device's copy before it).
+  const remove = async (id) => {
     const res = await deleteCheckin(id);
     if (res.error) {
       toast.error(res.error.message);
       return;
     }
     setCheckins((list) => list.filter((c) => c.id !== id));
-    toast.show('Deleted');
+    toast.saved({
+      message: 'Deleted',
+      onUndo: async () => {
+        const back = await restoreCheckin(res.data);
+        if (back.error) { toast.error(back.error.message); return; }
+        // Back in its place, newest first as listCheckins gives them.
+        setCheckins((list) => (list.some((c) => c.id === back.data.id) ? list
+          : [...list, back.data].sort((a, b) => (b.checkinAt?.getTime?.() || 0) - (a.checkinAt?.getTime?.() || 0))));
+      },
+    });
   };
-  const deleteDialog = (
-    <DeleteDialog
-      open={!!toDelete}
-      title="Delete this check-in?"
-      body="This cannot be undone."
-      onConfirm={confirmDelete}
-      onCancel={() => setToDelete(null)}
-    />
-  );
 
   // No check-ins at all.
   if (!checkins.length) {
@@ -156,7 +154,6 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
             <Empty>No check-ins yet. Your wheel shows after your first check-in.</Empty>
           </Card>
         </main>
-        {deleteDialog}
       </div>
     );
   }
@@ -213,7 +210,6 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
           <EmptyState question="No check-ins between these dates. Choose a wider range, or start a new check-in." />
           {acts}
         </div>
-        {deleteDialog}
       </div>
     );
   }
@@ -392,7 +388,7 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
                   <span>{on ? 'In this range' : 'Outside this range'}</span>
                 </div>
                 <span className="wol-avg">{`${oneDecimal(checkinAverage(c, areas))} avg`}</span>
-                <IconButton label={`Delete check-in, ${named(c, checkins)}`} onClick={() => setToDelete(c.id)} />
+                <IconButton label={`Delete check-in, ${named(c, checkins)}`} onClick={() => remove(c.id)} />
               </div>
             );
           })}
@@ -400,7 +396,6 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
 
         {acts}
       </div>
-      {deleteDialog}
     </div>
   );
 }

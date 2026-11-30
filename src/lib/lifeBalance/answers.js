@@ -103,10 +103,14 @@ export async function saveLifeBalanceAnswers(userId, checkinId, answers) {
   }
 }
 
-/** Send whatever still waits on this device (a later visit, once 071 is there). Quiet; resolves how many went. */
-export async function moveLifeBalanceAnswers(userId) {
+/**
+ * Send whatever still waits on this device (a later visit, once 071 is there). Quiet; resolves how many went.
+ * `signingOut`: Sign out is a deliberate act, so it tries once more even inside the day's limit (one request: the first
+ * refusal stops it), and "Wait" can then help once 071 has run (the functionality tester, Stage E, P2).
+ */
+export async function moveLifeBalanceAnswers(userId, { signingOut = false } = {}) {
   let moved = 0;
-  if (!mayTry()) return 0;
+  if (!signingOut && !mayTry()) return 0;
   for (const [checkinId, r] of Object.entries(lifeBalanceKept(userId))) {
     if (r.sent) continue;
     try {
@@ -119,16 +123,33 @@ export async function moveLifeBalanceAnswers(userId) {
   return moved;
 }
 
-/** A check-in deleted: its answers go too (here, and from the table where they reached it). */
+/** A check-in deleted: its answers go too (here, and from the table where they reached it). Resolves what went, for Undo. */
 export async function dropLifeBalanceAnswers(userId, checkinId) {
   const all = readAll(userId);
   const had = all[checkinId];
-  if (!had) return;
+  if (!had) return null;
   const { [checkinId]: _gone, ...rest } = all;
   writeJson(keyOf(userId), rest);
   try {
     await supabase.from(TABLE).delete().eq('id', had.id).eq('user_id', userId);
   } catch {
     // Offline: the row stays until it can go; nothing shows it without its check-in.
+  }
+  return had;
+}
+
+/**
+ * Undo after a delete (Tim's answer, Stage E Q2): the answers come back on this device with their own id and are sent
+ * again (071's tool_answers row, the same id), or wait on the device before 071 as they did. Never throws.
+ */
+export async function restoreLifeBalanceAnswers(userId, checkinId, record) {
+  if (!userId || !checkinId || !record || typeof record !== 'object' || !record.answers) return 'none';
+  const back = { id: record.id || newId(), answers: record.answers, sent: false };
+  writeJson(keyOf(userId), { ...readAll(userId), [checkinId]: back });
+  if (!mayTry()) return 'device';
+  try {
+    return (await send(userId, checkinId, back)) ? 'saved' : 'device';
+  } catch {
+    return 'device';
   }
 }

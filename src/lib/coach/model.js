@@ -240,6 +240,17 @@ export const ENGAGEMENT_KINDS = [
   { value: 'pro_bono', label: 'Pro bono' },
 ];
 
+/**
+ * An engagement's name as people read it (the functionality tester, Stage E, P4): older rows were named after their
+ * kind's former words ("Pay as you go"), now "Per session" on every coach screen (Tim, Stage E: Settled, Per session and
+ * instalment). Display only; the stored name keeps its words.
+ */
+export function shownEngagementName(name) {
+  const t = String(name || '').trim();
+  if (/^pay[ -]as[ -]you[ -]go$/i.test(t)) return 'Per session';
+  return t.replace(/\bpayment (\d+) of (\d+)\b/g, 'instalment $1 of $2');
+}
+
 const packsOf = (engagement, packs) => (packs || []).filter((p) => p.engagement_id === engagement.id);
 
 /** Sessions in total (the engagement's and its packs'), held, and to go; null when it isn't counted in sessions. */
