@@ -44,7 +44,7 @@ function facts() {
 
 const browser = await chromium.launch();
 try {
-  for (const w of [1440, 400]) {
+  for (const w of (process.env.SIZES || '1440,400').split(',').map(Number)) {
     for (const [name, path, wait] of SCREENS) {
       const tag = `${w} ${name}, twice the text size`;
       const b = await insidePage(browser, w, 'dark', { rows: m7Rows(null), textTwice: true, dir: out });

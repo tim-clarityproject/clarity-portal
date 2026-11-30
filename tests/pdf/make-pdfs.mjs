@@ -888,8 +888,12 @@ function checkWords(file, spec, res) {
   if (/…|\.\.\./.test(text)) problems.push('the text holds "…": something was cut off');
   // The very long organisation name shows in full in the footer.
   if (spec.who && spec.confidential && !text.includes(squash(`Confidential: for ${seen(spec.who)}`).replace(/\s+/g, ' '))) {
-    const words = squash(seen(spec.who)).split(' ').filter(Boolean);
-    if (!words.every((w) => text.includes(w))) problems.push(`the footer doesn't show "${spec.who}" in full`);
+    // Letters no PDF font has shapes for yet (Arabic, Hebrew and the like; pdf.md rule 30b's "Not built yet") draw as
+    // boxes and carry no text, so they are set aside here; every other word must be there (HZ, 30 Nov).
+    const NO_FONT = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Thai}\p{Script=Hangul}]/u;
+    const words = squash(seen(spec.who)).split(' ').filter((w) => w && !NO_FONT.test(w));
+    // An emoji keeps its joiners in the PDF (rule 30b) while seen() takes them out of the name, so both are read without.
+    if (!words.every((w) => seen(text).includes(w))) problems.push(`the footer doesn't show "${spec.who}" in full`);
   }
   if (title !== res.title) problems.push(`title property is "${title}", not "${res.title}"`);
   if (title && title === title.toUpperCase() && /[a-z]/i.test(title)) problems.push(`title property is in capitals: "${title}"`);
@@ -1065,7 +1069,9 @@ for (const [name, spec] of Object.entries(DOCS)) {
     // aside before its words are read, and each must still be there in full.
     const typed = name.endsWith('old wording') ? [OLD_TYPED.objective, ...OLD_TYPED.csfs, ...OLD_TYPED.projects] : [];
     const without = (all, parts, flat) => parts.slice().sort((a, b) => b.length - a.length).reduce((t, part) => t.split(flat(part)).join(''), all);
-    const OLD_WORDS = /critical\s*success\s*factor|\bCSFs?\b|(your|their)\s*projects/i;
+    // "None of your projects is above your line of importance yet." is the headline with no project above the line
+    // (docs/scoring-methods.md, the break-it tester, 30 Nov), a sentence, not the old heading.
+    const OLD_WORDS = /critical\s*success\s*factor|\bCSFs?\b|(?<!none\s*of\s*)(your|their)\s*projects/i;
     const specWords = without(JSON.stringify(spec), typed, (x) => JSON.stringify(x).slice(1, -1));
     if (OLD_WORDS.test(specWords)) problems.push(`a heading or label still has the old words: "${specWords.match(OLD_WORDS)[0]}"`);
     if (sec('Success Factors').blocks[0].columns[1].label !== 'Success Factor') problems.push('the column isn’t named "Success Factor"');
@@ -1088,7 +1094,7 @@ for (const [name, spec] of Object.entries(DOCS)) {
       // cells, so its own words are checked in its document, above.
       if (!typed.length) {
         const laid = seen(run('pdftotext', ['-layout', join(out, `${name}, A4.pdf`), '-']));
-        const old = laid.match(/critical[ \t]+success[ \t]+factor|\bCSFs?\b|\b(your|their)[ \t]+projects\b/i);
+        const old = laid.match(/critical[ \t]+success[ \t]+factor|\bCSFs?\b|(?<!none[ \t]+of[ \t]+)\b(your|their)[ \t]+projects\b/i);
         if (old) problems.push(`the PDF still says "${old[0]}"`);
       }
     }

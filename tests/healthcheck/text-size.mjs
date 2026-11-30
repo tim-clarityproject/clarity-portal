@@ -71,7 +71,13 @@ function measure({ layer }) {
     const r = (el.matches('.ds-guide-back') ? el.querySelector('.ds-chevron') : el).getBoundingClientRect();
     const name = (el.getAttribute('aria-label') || el.textContent || el.className).toString().trim().slice(0, 40);
     // A button's words stay inside its pill.
-    if (el.matches('.ds-btn, .ds-seg-btn, .ds-dd')) {
+    // A drop-down's words are one line ending in "…" when they don't fit (rule 7; the UI tester's fixes, 30 Nov), so a
+    // drop-down whose value is cut with an ellipsis is as it should be (HZ, 30 Nov).
+    const ellipsed = (x) => {
+      const v = x?.matches('.ds-dd') ? x.querySelector('.ds-dd-value') : x;
+      return !!v && v.matches('.ds-dd-value') && getComputedStyle(v).textOverflow === 'ellipsis';
+    };
+    if (el.matches('.ds-btn, .ds-seg-btn, .ds-dd') && !(el.matches('.ds-dd') && ellipsed(el))) {
       const range = document.createRange();
       range.selectNodeContents(el);
       const w = range.getBoundingClientRect();
@@ -80,7 +86,7 @@ function measure({ layer }) {
     if (r.left < -0.5 || r.right > wide + 0.5) outp.off.push(`${name} ${r.left.toFixed(0)} to ${r.right.toFixed(0)}`);
     // Words cut off inside their own box.
     const cs = getComputedStyle(el);
-    if (el.scrollWidth - el.clientWidth > 1 && cs.overflowX !== 'visible' && !el.matches('textarea, input')) outp.off.push(`${name} is cut off by ${el.scrollWidth - el.clientWidth}px`);
+    if (el.scrollWidth - el.clientWidth > 1 && cs.overflowX !== 'visible' && !el.matches('textarea, input') && !ellipsed(el)) outp.off.push(`${name} is cut off by ${el.scrollWidth - el.clientWidth}px`);
     if (el.scrollHeight - el.clientHeight > 1 && cs.overflowY === 'hidden' && !el.matches('textarea, input')) outp.off.push(`${name} is cut off below by ${el.scrollHeight - el.clientHeight}px`);
     if (el.matches('textarea') && el.scrollHeight - el.clientHeight > 1) outp.off.push(`${name}: the box doesn’t show all of its text`);
     const reach = (ps) => (ps.content !== 'none' && ps.position === 'absolute' ? { w: parseFloat(ps.width) || 0, h: parseFloat(ps.height) || 0 } : { w: 0, h: 0 });
