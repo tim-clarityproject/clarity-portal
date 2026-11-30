@@ -126,63 +126,6 @@
   font-size: var(--fs-option) !important;
 }
 
-.ui-root .hc-objective {
-  max-width: var(--hc-objective-max);
-  margin: 0;
-  font-size: var(--fs-empty-title);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-/* Success Factors on the results (M7b .csfr). */
-.ui-root .hc-factor {
-  display: grid;
-  grid-template-columns: var(--space-5) minmax(0, 1fr);
-  gap: var(--space-px12);
-  align-items: start;
-  padding: var(--space-px12) 0;
-  border-bottom: var(--line-w) solid var(--line-soft);
-}
-
-.ui-root .hc-factor:last-child {
-  border-bottom: 0;
-}
-
-.ui-root .hc-factor-n {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--onum-size);
-  height: var(--onum-size);
-  margin-top: var(--space-px2);
-  border: var(--line-w) solid var(--quiet-line);
-  border-radius: 50%;
-  font-family: var(--font-display);
-  font-size: var(--fs-glyph);
-  color: var(--text-2);
-}
-
-.ui-root .hc-factor-level {
-  display: block;
-  margin-bottom: var(--space-px2);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-text);
-  color: var(--text-2);
-}
-
-.ui-root .hc-factor p {
-  margin: 0;
-  font-size: var(--fs-text);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.ui-root .hc-factor .hc-factor-gap {
-  margin-top: var(--space-1);
-  font-size: var(--fs-secondary);
-  color: var(--text-2);
-}
-
 /* ---------- the project list (M7b .ptab, .prow) ---------- */
 .ui-root .hc-ptab {
   margin-top: var(--space-px12);
@@ -220,12 +163,12 @@
 
 @media (hover: hover) {
   .ui-root button.hc-prow:hover .hc-pt b {
-    color: var(--coral-text);
+    color: var(--text);
   }
 }
 
 .ui-root button.hc-prow:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
+  outline: var(--focus-w) solid var(--text);
   outline-offset: var(--space-px2);
   border-radius: var(--space-px6);
 }
@@ -253,12 +196,12 @@
 }
 
 .ui-root .hc-q--co {
-  color: var(--coral-soft-text);
+  color: var(--text);
 }
 
 /* The number: mint filled when moving well, the text colour's outline when
-   it needs managing, a soft coral double ring when it needs attention, a
-   grey ring otherwise. */
+   it needs managing, a double ring in the text colour when it needs attention
+   (M7b version 52.2: no coral but a mistake), a grey ring otherwise. */
 .ui-root .hc-pn {
   box-sizing: border-box;
   display: flex;
@@ -285,10 +228,10 @@
 }
 
 .ui-root .hc-pn--co {
-  border: var(--line-w-strong) solid var(--coral-soft-text);
-  outline: var(--line-w) solid var(--coral-soft-text);
+  border: var(--line-w-strong) solid var(--text);
+  outline: var(--line-w) solid var(--text);
   outline-offset: var(--space-px2);
-  color: var(--coral-soft-text);
+  color: var(--text);
 }
 
 .ui-root .hc-pcell {
@@ -444,7 +387,7 @@
 
 .ui-root .hc-dot--co .hc-dot-mark,
 .ui-root .hc-dot-ring {
-  stroke: var(--coral-soft-text);
+  stroke: var(--text);
 }
 
 .ui-root .hc-dot-ring {
@@ -453,17 +396,17 @@
 }
 
 .ui-root .hc-dot--co .hc-dot-n {
-  fill: var(--coral-soft-text);
+  fill: var(--text);
 }
 
 @media (hover: hover) {
   .ui-root .hc-dot:hover .hc-dot-mark {
-    stroke: var(--coral-text);
+    stroke: var(--text);
   }
 }
 
 .ui-root .hc-dot:focus-visible .hc-dot-mark {
-  stroke: var(--coral-text);
+  stroke: var(--text);
   stroke-width: var(--focus-w);
 }
 
@@ -511,7 +454,7 @@
   margin-top: var(--space-px28);
 }
 
-/* Begin keeps one width, quiet before the guide is watched and coral after (M7b .btn.quiet). */
+/* Begin keeps one width, quiet before the guide is watched and the main button after (M7b .btn.quiet). */
 .ui-root .hc-begin .ds-btn--outline {
   padding: 0 var(--space-4) !important;
 }
@@ -534,7 +477,7 @@
 /* Back above a page with no guided bar (M7b .bkl, as the sign-in pages'
    Back): the chevron's visible edge on the content's left edge, 10px
    (--back-gap; Tim, 18 Nov, follow-up 1) before its label (rule 29t); only
-   the chevron and the word turn coral. */
+   the chevron and the word turn the text colour (no coral but a mistake). */
 .ui-root .hc-back {
   all: unset;
   box-sizing: border-box;
@@ -571,25 +514,25 @@
 @media (hover: hover) {
   .ui-root .hc-back:hover,
   .ui-root .hc-back:hover .ds-chevron {
-    color: var(--coral-text);
+    color: var(--text);
   }
 
   .ui-root .hc-back:hover .ds-chevron {
-    background-color: var(--coral-text);
+    background-color: var(--text);
   }
 }
 
 .ui-root .hc-back:focus-visible,
 .ui-root .hc-back:focus-visible .ds-chevron {
-  color: var(--coral-text);
+  color: var(--text);
 }
 
 .ui-root .hc-back:focus-visible .ds-chevron {
-  background-color: var(--coral-text);
+  background-color: var(--text);
 }
 
 .ui-root .hc-back:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
+  outline: var(--focus-w) solid var(--text);
   outline-offset: var(--space-px2);
   border-radius: var(--space-1);
 }
@@ -726,11 +669,11 @@
 
 .ui-root .hc-vbtn:hover,
 .ui-root .hc-vbtn:focus-visible {
-  color: var(--coral-text);
+  color: var(--text);
 }
 
 .ui-root .hc-vbtn:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
+  outline: var(--focus-w) solid var(--text);
   outline-offset: calc(-1 * var(--focus-w));
 }
 
@@ -779,12 +722,12 @@
 .ui-root .hc-scrub:hover .hc-scrub-thumb,
 .ui-root .hc-scrub:focus-visible .hc-scrub-thumb,
 .ui-root .hc-scrub--drag .hc-scrub-thumb {
-  background: var(--coral-text);
+  background: var(--text);
   transform: scale(1.15);
 }
 
 .ui-root .hc-scrub:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
+  outline: var(--focus-w) solid var(--text);
   outline-offset: var(--space-px2);
   border-radius: var(--space-2);
 }
@@ -876,7 +819,7 @@
 }
 
 .ui-root .hc-bigplay:focus-visible {
-  outline: var(--focus-w) solid var(--coral-text);
+  outline: var(--focus-w) solid var(--text);
   outline-offset: calc(-2 * var(--focus-w));
 }
 
@@ -912,10 +855,6 @@
 
   .ui-root .hc-ctl .ds-dd {
     width: 100%;
-  }
-
-  .ui-root .hc-objective {
-    font-size: var(--fs-text);
   }
 
   /* No heading row: each project has three labelled lines under its name
@@ -1048,7 +987,7 @@
 
 .ui-root .hc-read-link:hover,
 .ui-root .hc-read-link:focus-visible {
-  color: var(--coral-text);
+  color: var(--text);
 }
 
 /* ---------- Compare two versions (M7 version 8.2) ---------- */

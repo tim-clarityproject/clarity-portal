@@ -244,6 +244,10 @@
   min-width: var(--hco-dd-min);
   min-height: var(--btn-h) !important;
   height: auto;   /* grows with the words at twice the text size, never cutting them off */
+  /* The reference's 40px box (.dd.dsm) at the standard size: the box's own 10px top and bottom (healthCheck.css)
+     made it 43.6px, so only a little is kept round the words for when they grow (the restyle's Step 6). */
+  padding-top: var(--space-1) !important;
+  padding-bottom: var(--space-1) !important;
 }
 
 /* The drop-downs in a card (Important means above, Sort by): the label at the left, 13px grey, then a 40px box
@@ -266,6 +270,7 @@
 
 .ui-root :is(.hc-out, .hc-in) .hc-objt {
   margin: 0;
+  line-height: var(--lh-text);
 }
 
 /* The Success Factors (reference .csfr .onum): a 24px numbered square, the level small and grey, the words. */
@@ -312,12 +317,14 @@
 
 .ui-root :is(.hc-out, .hc-in) :is(.hc-csfr, .hc-qi) p {
   margin: 0;
+  line-height: var(--lh-text);   /* the reference's 1.55 (a paragraph elsewhere in the portal is 1.5; Step 6's comparison) */
   text-wrap: pretty;
 }
 
 .ui-root :is(.hc-out, .hc-in) :is(.hc-csfr .hc-gap, .hc-qi .hc-w) {
   margin-top: var(--space-px2);
   font-size: var(--fs-small);
+  line-height: var(--lh-text);
   color: var(--text-2);
 }
 
@@ -331,6 +338,7 @@
 /* Keep your results (reference .kp): two blocks, a hairline between. */
 .ui-root :is(.hc-out-kp, .hc-in-kp) p {
   margin: 0 0 var(--hco-row-gap);
+  line-height: var(--lh-text);
 }
 
 .ui-root :is(.hc-out-kp, .hc-in-kp) + :is(.hc-out-kp, .hc-in-kp) {
@@ -366,11 +374,13 @@
 .ui-root :is(.hc-out, .hc-in) .hc-example-intro p {
   margin: 0;
   font-size: var(--fs-body);
+  line-height: var(--lh-text);
   color: var(--text-2);
 }
 
-.ui-root .hc-out-end {
-  margin-top: var(--space-5);
+.ui-root .hc-out-end,
+.ui-root .hc-in--cards > .hc-end {
+  margin-top: var(--space-5);   /* the reference's .endb: 32px under the last card (the example, outside and inside) */
 }
 
 /* ---------- phones ---------- */
@@ -406,6 +416,11 @@
 
   .ui-root :is(.hc-out, .hc-in) .hc-ctl--card {
     display: block;
+  }
+
+  /* 44px on a phone (.ph .dd.dsm). */
+  .ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd:not(#_) {
+    min-height: var(--btn-h-phone) !important;
   }
 
   .ui-root .hc-out .hc-vcard--inline {

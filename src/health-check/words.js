@@ -42,7 +42,7 @@ export const SORTS = [
   ['res', 'Resource required', 'The one needing the most resource comes first.'],
 ];
 
-/** The drawing class for each state: mint filled, an outline, a soft coral double ring, a grey ring. */
+/** The drawing class for each state: mint filled, an outline, a double ring in the text colour, a grey ring. */
 const Q = { moving_well: 'mi', needs_managing: 'pe', needs_attention: 'co', less_important: '' };
 
 /** The ranked rows the results, the chart and the PDF draw from, against the Health Check's own line. */

@@ -47,7 +47,7 @@ import './healthCheck.css';
 //   asOf                  the Health Check's date, for the Timing question
 //   resultsAfter          what follows Questions to start with (Keep your
 //                         results outside; Versions inside)
-//   onPdf                 the results' one coral button, "Download my PDF"
+//   onPdf                 the results' one main button, "Download my PDF"
 //   onClose, onBack       Close on every step; Back on the first
 //   lead                  inside the portal (M7): a step before the objective,
 //                         { key, question, nudges, eye, check, nextLabel,
@@ -562,7 +562,7 @@ export default function HealthCheckTool({
       onClose={onClose}
       onBack={onBack}
       onEdited={onEdited || (() => toast.show('Saved'))}
-      // The results' coral button downloads the PDF; it never ends the tool.
+      // The results' main button downloads the PDF; it never ends the tool.
       onFinish={() => { onPdf?.(); return false; }}
     />
   );

@@ -411,7 +411,7 @@ function ExamplePage() {
     <Frame back cards>
       {/* M7b version 52.2's example report: Back, the title, the meta line, the introduction, then the cards. */}
       <PageOpening title="Example report" line={<Meta items={EXAMPLE_META} />} className="hc-in-open" />
-      <ExampleReport cards meta={false} onEdit={() => toast.show('The example can’t be edited.')} />
+      <ExampleReport meta={false} onEdit={() => toast.show('The example can’t be edited.')} />
       <div className="hc-end"><Button variant="primary" onClick={() => navigate(`${BASE}/new-team`)}>Start my Health Check</Button></div>
     </Frame>
   );
@@ -735,7 +735,6 @@ function Version({ store, start, team }) {
         className="hc-in-open"
       />
       <HealthCheckResults
-        cards
         draft={item.draft}
         // The Timing question counts from the version's own day (M7's d.ym).
         asOf={item.date}

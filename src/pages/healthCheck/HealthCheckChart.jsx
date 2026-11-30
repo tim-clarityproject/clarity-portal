@@ -7,7 +7,7 @@ import './healthCheck.css';
 // 26 Oct design rules), one shared drawing for the outside Health Check, the
 // example report and the Health Check inside the portal: thin lines and space
 // on a fine dotted background; a filled mint dot is moving well; needs
-// attention is a soft coral outline with a second fine ring, never a fill;
+// attention is an outline in the text colour with a second fine ring, never a fill (no coral);
 // needs managing is an outline in the text colour; less important or too
 // early to tell is a grey ring. Every outline is 1.5px. Dot size shows
 // resource (m20DotSize). One line at Fair and one at the Health Check's own

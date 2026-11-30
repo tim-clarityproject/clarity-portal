@@ -25,7 +25,8 @@ import { overlappingTaps } from '../phase5/taps.mjs';
 import { outlinedEdges } from '../phase5/edges.mjs';
 import { questionsBeforeCharts } from '../phase5/summary-order.mjs';
 import { CSF, PR, STEPS, appPage, kestrel, signIn } from './hc-shared.mjs';
-import { backChevron, titleIcons } from './hc-measure.mjs';
+import { titleIcons } from './hc-measure.mjs';
+import { backGaps } from '../buttons/buttons-check.mjs';
 
 const out = process.argv[2] || join(process.cwd(), 'tmp-hc-flow');
 mkdirSync(out, { recursive: true });
@@ -35,6 +36,9 @@ const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const DIALOG = '[role=dialog]:not(.ds-guide)';
 const CORAL = 'rgb(255,111,92)';
+// M7b version 52.2 (27 Nov; the 25 Nov reference): the one main button is black with white words in light, white
+// with black words in dark. Coral is for a mistake only.
+const MAIN = (mode) => (mode === 'dark' ? 'rgb(255,255,255)' : 'rgb(0,0,0)');
 const DONE = { complete: true, step: { screen: 'done' } };
 
 const results = [];
@@ -80,7 +84,7 @@ const hasToast = (page, words, ms = 4000) => until(async () => (await toastText(
 function facts({ layer }) {
   const root = [...document.querySelectorAll(layer)].filter((e) => e.getBoundingClientRect().width > 0).pop();
   if (!root) return null;
-  const o = { small: [], narrowPlay: [], coral: 0 };
+  const o = { small: [], narrowPlay: [], coral: 0, main: 0 };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -106,12 +110,14 @@ function facts({ layer }) {
   for (const el of root.querySelectorAll('*')) {
     if (visible(el) && rgb(getComputedStyle(el).backgroundColor) === 'rgb(255,111,92)' && !(el.parentElement && rgb(getComputedStyle(el.parentElement).backgroundColor) === 'rgb(255,111,92)')) o.coral += 1;
   }
+  // The main button (52.2: black, white in dark), one a screen.
+  o.main = [...root.querySelectorAll('.ds-btn--primary')].filter(visible).length;
   const scroller = root.querySelector('.ds-guide-scroll, .ds-dialog-body') || root;
   o.sideways = Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, scroller.scrollWidth - scroller.clientWidth, 0);
   return o;
 }
 
-async function checkScreen(b, tag, { layer = '.ds-guide', coral = 1, back = false } = {}) {
+async function checkScreen(b, tag, { layer = '.ds-guide', main = 1, back = false, oneTap = false } = {}) {
   const { page } = b;
   await page.mouse.move(2, 2);
   await sleep(500);
@@ -120,7 +126,9 @@ async function checkScreen(b, tag, { layer = '.ds-guide', coral = 1, back = fals
   pass(`${tag}: no sideways scroll`, f.sideways <= 0, `${f.sideways}px`);
   pass(`${tag}: every tap area is 44px each way`, f.small.length === 0, f.small.join(' | '));
   if (f.narrowPlay.length) figure('The play icon’s tap area beside the eye', `${f.narrowPlay[0].replace(/^Quick guide /, '')} (44px tall, 32px wide: the two icons are 16px apart, so two 44px areas would overlap by 12px)`);
-  pass(`${tag}: at most one coral button${coral === 0 ? ' (none here)' : ''}`, f.coral <= coral, `found ${f.coral}`);
+  // M7b version 52.2: no coral but a mistake (was "at most one coral button", the October main button).
+  pass(`${tag}: nothing is filled coral (coral is for a mistake only)`, f.coral === 0, `found ${f.coral}`);
+  pass(`${tag}: at most one main button${main === 0 ? ' (none here)' : ''}`, f.main <= main, `found ${f.main}`);
   // Two chart dots that sit close share part of their 44px tap circles: a chart's marks are where the answers put them.
   const all = await page.evaluate(overlappingTaps);
   const overlaps = all.filter((o) => !/^hc-dot .* \+ hc-dot /.test(o));
@@ -128,13 +136,47 @@ async function checkScreen(b, tag, { layer = '.ds-guide', coral = 1, back = fals
   pass(`${tag}: no two tap areas overlap`, overlaps.length === 0, overlaps.join(' | '));
   const edges = await page.evaluate(outlinedEdges);
   pass(`${tag}: every outlined edge reaches 3 to 1`, edges.length === 0, edges.join(' | '));
-  if (back) {
-    const c = await backChevron(page, { button: '.ds-guide-back', label: '.ds-guide-name', content: '.ds-guide-pct-track' });
-    pass(`${tag}: Back’s chevron has its visible edge on the content’s left edge`, c && Math.abs(c.edge) <= 0.5, JSON.stringify(c));
-    // 10px from Back's chevron to its words on every page (Tim, 18 Nov, follow-up 1; was 14px).
-    pass(`${tag}: the tool’s name is 10px after it`, c && Math.abs(c.gap - 10) <= 0.5, JSON.stringify(c));
-    pass(`${tag}: Back’s tap area is 44px`, c && c.tapW >= 44 && c.tapH >= 44, JSON.stringify(c));
-    if (c) figure('Back’s chevron on a guided screen', `visible edge ${c.edge.toFixed(2)}px from the content’s left edge, the name ${c.gap.toFixed(2)}px after it (read at two screen pixels a point)`);
+  if (back) await checkFoot(page, tag, { oneTap });
+}
+
+// Back lives in the foot (M7b version 52.2's .stepfoot, the portal's focus mode since Polish 1 Stage B; replaces
+// the October rule 29o's Back at the top beside the tool's name): Next with Back beside it on a laptop, Next with
+// Back under it on a phone (the word alone, centred), and Back alone on a one-answer step, which moves straight on.
+async function checkFoot(page, tag, { oneTap }) {
+  const g = await page.evaluate(() => {
+    const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[hidden], [inert]'); };
+    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, mid: r.top + r.height / 2 }; };
+    const backs = [...document.querySelectorAll('.ds-guide .ds-guide-back')].filter(vis);
+    const back = backs.find((x) => x.closest('.ds-guide-foot'));
+    const next = [...document.querySelectorAll('.ds-guide-foot .ds-guide-next')].find(vis);
+    const foot = back?.closest('.ds-guide-foot');
+    let words = null;
+    if (back) {
+      const walk = document.createTreeWalker(back, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect(); words = { l: q.left, r: q.right, text: n.textContent.trim() }; break; }
+    }
+    const chev = back?.querySelector('.ds-chevron');
+    return {
+      elsewhere: backs.filter((x) => !x.closest('.ds-guide-foot')).length,
+      back: back ? box(back) : null, next: next ? box(next) : null, foot: foot ? box(foot) : null, words,
+      chevron: Boolean(chev && vis(chev)),
+    };
+  });
+  const said = JSON.stringify(g);
+  const phone = (await page.viewportSize()).width <= 600;
+  pass(`${tag}: Back is in the foot, never at the top`, g.back && g.elsewhere === 0 && g.words?.text === 'Back', said);
+  pass(`${tag}: Back’s tap area is 44px`, g.back && g.back.w >= 44 && g.back.h >= 44, said);
+  if (oneTap) {
+    pass(`${tag}: a one-answer question has no Next, only Back in the foot`, !g.next && g.back, said);
+  } else if (phone) {
+    pass(`${tag}: on a phone Back is under Next, the word alone, centred`, g.next && g.back && g.back.t >= g.next.b - 0.5 && !g.chevron && g.words && Math.abs((g.words.l + g.words.r) / 2 - (g.foot.l + g.foot.r) / 2) <= 1, said);
+  } else {
+    pass(`${tag}: on a laptop Back sits beside Next, to its right, on one row`, g.next && g.back && g.back.l >= g.next.r && Math.abs(g.back.mid - g.next.mid) <= 1, said);
+  }
+  if (!phone) {
+    // Its chevron's ink 10px from the word (rule 29t; Tim, 18 Nov, follow-up 1), as backGaps reads it everywhere.
+    const gaps = await page.evaluate(backGaps);
+    pass(`${tag}: Back’s chevron is 10px from its word`, g.chevron && gaps.checked >= 1 && gaps.problems.length === 0, JSON.stringify(gaps));
   }
 }
 const noProblems = (b, tag) => {
@@ -143,10 +185,12 @@ const noProblems = (b, tag) => {
 };
 
 // The play icon and the eye beside a title: 12px, then 16px, each on the middle of the capitals.
-async function checkIcons(page, tag, head) {
+// gap: 12px after a title's last letter; 11px after a question's "?" (M7b version 52.2 measures 11.0 there at 1440
+// and 400 with the app's own fonts: the icon's box 11px after the sentence's last letter, --icon-title-gap).
+async function checkIcons(page, tag, head, gap = 12) {
   const m = await titleIcons(page, { heading: head, play: `${head} .ds-play svg`, eye: `${head} .ds-who:not(.ds-play) svg` });
   const said = JSON.stringify(m);
-  pass(`${tag}: the play icon is 12px after the title’s last letter (ink to visible edge)`, m && Math.abs(m.gapTitle - 12) <= 0.5, said);
+  pass(`${tag}: the play icon is ${gap}px after the title’s last letter (ink to visible edge)`, m && Math.abs(m.gapTitle - gap) <= 0.5, said);
   pass(`${tag}: the eye is 16px after the play icon (visible edge to visible edge)`, m && Math.abs(m.gapPair - 16) <= 0.5, said);
   pass(`${tag}: both icons are centred on the middle of the capitals within 0.5px`, m && Math.abs(m.offPlay) <= 0.5 && Math.abs(m.offEye) <= 0.5, said);
   pass(`${tag}: both icons are 16px`, m && m.sizePlay === '16x16' && m.sizeEye === '16x16', said);
@@ -227,7 +271,7 @@ part('welcome', async ({ browser, w, mode, phone, tag }) => {
   let p = await place();
   checkPlace(p, 'before the guide is watched');
   pass(`${tag}, welcome: the card shows only Watch before it plays`, p.preHidden && /watch this first/i.test(p.watch || ''), JSON.stringify([p.preHidden, p.watch]));
-  pass(`${tag}, welcome: Begin is quiet (outlined) until the guide is watched, and never switched off`, p.fill !== CORAL && !p.disabled, p.fill);
+  pass(`${tag}, welcome: Begin is quiet (outlined) until the guide is watched, and never switched off`, p.fill !== MAIN(mode) && p.fill !== CORAL && !p.disabled, p.fill);
   if (phone) pass(`${tag}, welcome: the card is square on a phone`, Math.abs(p.stage.w - p.stage.h) <= 0.5, JSON.stringify(p.stage));
   // Watch: on a phone it opens the panel full screen; on a laptop it plays in the card.
   await page.locator('.hc-bigplay').click();
@@ -237,7 +281,7 @@ part('welcome', async ({ browser, w, mode, phone, tag }) => {
     await sleep(600);
     const d = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight, title: document.querySelector(`${sel} h2`)?.innerText }; }, DIALOG);
     pass(`${tag}, welcome: the panel is full screen on a phone`, d.l <= 0.5 && d.t <= 0.5 && d.w >= d.vw - 0.5 && d.h >= d.vh - 0.5 && /quick guide/i.test(d.title || ''), JSON.stringify(d));
-    await checkScreen(b, `${tag}, the Quick guide’s panel from Watch`, { layer: DIALOG, coral: 0 });
+    await checkScreen(b, `${tag}, the Quick guide’s panel from Watch`, { layer: DIALOG, main: 0 });
     await page.locator(`${DIALOG} [aria-label=Close]`).click();
     pass(`${tag}, welcome: Close shuts the panel`, await until(async () => (await page.locator(DIALOG).count()) === 0, 5000));
     p = await place();
@@ -249,7 +293,7 @@ part('welcome', async ({ browser, w, mode, phone, tag }) => {
   }
   noProblems(b, `${tag}, welcome`);
   await b.ctx.close();
-  // Once the guide has been watched, Begin is the one coral button.
+  // Once the guide has been watched, Begin is the one main button.
   b = await appPage(browser, w, mode, { watched: true });
   p = await b.page.evaluate(() => ({ fill: getComputedStyle(document.querySelector('.hc-out-begin .ds-btn')).backgroundColor.replace(/\s+/g, '') }));
   pass(`${tag}, welcome: Begin is the main button's black (white in dark) once the guide has been watched (M7b 52.2)`, p.fill === (mode === 'dark' ? 'rgb(255,255,255)' : 'rgb(0,0,0)'), p.fill);
@@ -338,13 +382,16 @@ part('new', async ({ browser, w, mode, tag }) => {
   await signIn(page, session);
   pass(`${tag}, new: it opens on the first question`, await onQuestion(page, 'What’s your team trying to achieve?'));
   await checkScreen(b, `${tag}, objective`, { back: true });
-  await checkIcons(page, `${tag}, the first question`, '.ds-guide-question');
-  await checkFonts(b, `${tag}, the first question`, [['the question', '.ds-guide-question', 'DM Sans'], ['the line under it', '.ds-guide-nudge', 'DM Sans'], ['the tool’s name', '.ds-guide-name', 'Nekst'], ['Next', '.ds-guide-next', 'DM Sans'], ['the box', '.ds-guide-body textarea', 'DM Sans']]);
+  await checkIcons(page, `${tag}, the first question`, '.ds-guide-question', 11);
+  // M7b version 52.2: the tool's name above the question in small grey capitals, DM Sans 13px (Nekst only for page titles).
+  await checkFonts(b, `${tag}, the first question`, [['the question', '.ds-guide-question', 'DM Sans'], ['the line under it', '.ds-guide-nudge', 'DM Sans'], ['the tool’s name', '.ds-guide-label', 'DM Sans'], ['Next', '.ds-guide-next', 'DM Sans'], ['the box', '.ds-guide-body textarea', 'DM Sans']]);
+  const eyebrow = await page.evaluate(() => { const e = document.querySelector('.ds-guide-label'); const c = getComputedStyle(e); return { text: e.innerText.trim(), size: c.fontSize, case: c.textTransform }; });
+  pass(`${tag}, the first question: the tool’s name above it reads “Health Check” in 13px capitals`, /^health check$/i.test(eyebrow.text) && eyebrow.size === '13px' && eyebrow.case === 'uppercase', JSON.stringify(eyebrow));
   const notOff = async (what) => {
     await page.mouse.move(2, 2); // the button's own colour, not its hover
     await sleep(350);
     const s = await page.evaluate(() => { const n = document.querySelector('.ds-guide-next'); return { d: n.disabled || n.getAttribute('aria-disabled') === 'true', o: getComputedStyle(n).opacity, fill: getComputedStyle(n).backgroundColor.replace(/\s+/g, '') }; });
-    pass(`${tag}, ${what}: Next is never switched off or greyed`, !s.d && s.o === '1' && s.fill === CORAL, JSON.stringify(s));
+    pass(`${tag}, ${what}: Next is never switched off or greyed, and is the main button’s black (white in dark)`, !s.d && s.o === '1' && s.fill === MAIN(mode), JSON.stringify(s));
   };
   const calm = async (what, words) => {
     await notOff(what);
@@ -391,8 +438,10 @@ part('new', async ({ browser, w, mode, tag }) => {
   // Each project: one Success Factor a screen, the dates, progress, resource.
   const choose = async (index, expectNext, what) => {
     const before = await questionText(page);
-    const bar = await page.locator('.ds-guide-foot').count();
-    pass(`${tag}, ${what}: no bottom bar on a one-answer question`, bar === 0, `${bar}`);
+    // M7b version 52.2: a one-answer step moves straight on and shows only Back (no Next) in its foot.
+    const nexts = await page.locator('.ds-guide-foot .ds-guide-next').count();
+    const backs = await page.locator('.ds-guide-foot .ds-guide-back').count();
+    pass(`${tag}, ${what}: no Next on a one-answer question, only Back`, nexts === 0 && backs === 1, `${nexts} Next, ${backs} Back`);
     await sleep(450);
     const t0 = Date.now();
     await page.locator('.ds-answer').nth(index).click();
@@ -414,7 +463,7 @@ part('new', async ({ browser, w, mode, tag }) => {
       if (pi === 0 && fi === 0) {
         const words = await page.evaluate(() => [...document.querySelectorAll('.ds-answer')].map((a) => a.innerText.replace(/\s+/g, ' ').trim()));
         pass(`${tag}, contribution: four answers, each with its meaning`, words.length === 4 && words[0].startsWith('None It doesn’t move this Success Factor.') && words[3].startsWith('High This Success Factor would be hard to achieve without it.'), JSON.stringify(words));
-        await checkScreen(b, `${tag}, contribution`, { back: true, coral: 0 });
+        await checkScreen(b, `${tag}, contribution`, { back: true, main: 0, oneTap: true });
       }
       await choose(PR[pi].c[fi], fi === 0 ? `contribute to “${CSF[1]}”` : `When did ${name} start`, `contribution ${pi + 1}.${fi + 1}`);
     }
@@ -434,9 +483,9 @@ part('new', async ({ browser, w, mode, tag }) => {
     }
     await pressNext(page);
     pass(`${tag}, new: then progress`, await onQuestion(page, `How far along is ${name}?`), await questionText(page));
-    if (pi === 0) await checkScreen(b, `${tag}, progress`, { back: true, coral: 0 });
+    if (pi === 0) await checkScreen(b, `${tag}, progress`, { back: true, main: 0, oneTap: true });
     await choose(PR[pi].p - 1, `How much resource does ${name} need?`, `progress ${pi + 1}`);
-    if (pi === 0) await checkScreen(b, `${tag}, resource required`, { back: true, coral: 0 });
+    if (pi === 0) await checkScreen(b, `${tag}, resource required`, { back: true, main: 0, oneTap: true });
     await choose(PR[pi].r - 1, pi === 0 ? `How much does “${PR[1].t}” contribute` : 'Strategic Alignment Health Check', pi === 0 ? 'resource 1' : 'resource 2 (the last one goes straight to the results)');
   }
   pass(`${tag}, new: the results show both projects`, await until(async () => (await page.locator('button.hc-prow').count()) === 2, 6000));
@@ -666,7 +715,7 @@ part('results', async ({ browser, w, mode, phone, tag }) => {
       };
     });
     const headRow = document.querySelector('.hc-prow--head');
-    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--good);color:var(--coral-text)';
+    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--good);color:var(--error-text)'; // coral now lives only in the mistake colour
     document.querySelector('.hc-out').appendChild(probe);
     const good = rgb(getComputedStyle(probe).backgroundColor); const coralText = rgb(getComputedStyle(probe).color); probe.remove();
     return { rows, head: headRow ? vis(headRow) : false, headWords: headRow && vis(headRow) ? [...headRow.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) : [], good, coralText, page: rgb(getComputedStyle(document.querySelector('.hc-out')).backgroundColor) };
@@ -806,7 +855,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, keep: “Download my PDF” opens “Download PDF”`, await until(async () => /download pdf/i.test(await page.locator(`${DIALOG} h2`).innerText()), 5000));
   const versions = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .ds-option`)].map((x) => x.innerText.trim()), DIALOG);
   pass(`${tag}, keep: with “Light, for printing” and “Dark, for sharing”`, JSON.stringify(versions) === JSON.stringify(['Light, for printing', 'Dark, for sharing']), JSON.stringify(versions));
-  await checkScreen(b, `${tag}, the PDF panel`, { layer: DIALOG, coral: 0 });
+  await checkScreen(b, `${tag}, the PDF panel`, { layer: DIALOG, main: 0 });
   const download = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
   await page.getByRole('button', { name: 'Light, for printing' }).click();
   const file = await download;
@@ -965,7 +1014,7 @@ part('guide', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, guide: the caption bar is ${phone ? 78 : 56}px or taller, under the picture`, d.cap >= (phone ? 78 : 56) - 0.5, `${d.cap}`);
   pass(`${tag}, guide: the picture is ${phone ? '3 by 5' : '16 by 10'}`, Math.abs(d.ratio - (phone ? 3 / 5 : 16 / 10)) < 0.01, `${d.ratio.toFixed(3)}`);
   pass(`${tag}, guide: captions are in English (UK), and the time reads from 0:00`, d.track === 'en-GB' && /^0:0\d \/ 1:0\d$/.test(d.time), JSON.stringify([d.track, d.time]));
-  await checkScreen(b, `${tag}, the Quick guide’s panel`, { layer: DIALOG, coral: 0 });
+  await checkScreen(b, `${tag}, the Quick guide’s panel`, { layer: DIALOG, main: 0 });
   // The slider moves with the arrow keys.
   await page.locator(`${DIALOG} [role=slider]`).focus();
   await page.keyboard.press('ArrowRight');
@@ -997,7 +1046,7 @@ part('panels', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, who: it offers Only you or You and Tim, with the line under the choice`, words === 'Only you You and Tim' && whole.includes('Tim sent you the link and will see your results.'), whole);
   const label = await page.locator('.ds-guide-question .ds-who:not(.ds-play)').getAttribute('aria-label');
   pass(`${tag}, who: a screen reader hears who can see it`, /You and Tim/.test(label || ''), label);
-  await checkScreen(b, `${tag}, who can see this`, { layer: DIALOG, coral: 0 });
+  await checkScreen(b, `${tag}, who can see this`, { layer: DIALOG, main: 0 });
   await page.keyboard.press('Escape');
   pass(`${tag}, who: Escape closes it`, await until(async () => (await page.locator(DIALOG).count()) === 0, 4000));
   // The eye and the play icon show on the first question and the results only.

@@ -48,7 +48,11 @@ async function load(body, extra = '') {
 const CHEVRON = '<span class="ds-chevron-line ds-chevron-line--sm" aria-hidden="true"><span class="ds-chevron-base"><span class="ds-chevron ds-chevron--left ds-chevron--sm ui-back-link-icon" aria-hidden="true"></span></span></span>';
 const BACKLINK = `<button type="button" class="ui-back-link">${CHEVRON}<span>Back to Home</span></button>`;
 // A guided tool's Back (Polish 1, Stage B: focus mode): the foot's MoreLink, the chevron then the word "Back".
-const GUIDE = '<div class="ds-tool-foot ds-guide-foot"><button type="button" class="ds-more ds-tool-back ds-guide-back"><span class="ds-chevron ds-chevron--left ds-more-back" aria-hidden="true"></span><span>Back</span></button></div>';
+// MoreLink's Back chevron stands on the word's line (`beside="words"`, Stage D's DG leftover), so its markup is the
+// chevron inside .ds-chevron-line, and the 10px comes from that line's margin (blocks.css,
+// `.ds-more .ds-chevron-line:has(.ds-more-back)`). The bare chevron this fixture drew before that change has no such
+// margin and read 9.20px (Health Check restyle, Step 6: the fault was this fixture's, not the app's).
+const GUIDE = '<div class="ds-tool-foot ds-guide-foot"><button type="button" class="ds-more ds-tool-back ds-guide-back"><span class="ds-chevron-line" aria-hidden="true"><span class="ds-chevron-base"><span class="ds-chevron ds-chevron--left ds-more-back" aria-hidden="true"></span></span></span><span>Back</span></button></div>';
 
 test('Back: the shared BackLink and a guided tool\'s Back are 10px from their words', async () => {
   await load(BACKLINK + GUIDE);
@@ -62,7 +66,7 @@ test('Back: the old 14px gap fails, and so does 6px', async () => {
   let r = await tab.evaluate(backGaps);
   assert.equal(r.problems.length, 1);
   assert.match(r.problems[0], /"Back to Home": its label is 14\.0[01]px from the chevron, not 10px/);
-  await load(GUIDE, '.ui-root .ds-guide-back .ds-more-back { margin-right: -4px !important; }');
+  await load(GUIDE, '.ui-root .ds-guide-back .ds-chevron-line { margin-right: -4px !important; }');
   r = await tab.evaluate(backGaps);
   assert.equal(r.problems.length, 1);
   assert.match(r.problems[0], /ds-more "Back": its label is [56]\.\d\dpx from the chevron, not 10px/);

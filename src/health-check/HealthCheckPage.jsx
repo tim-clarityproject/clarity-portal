@@ -601,7 +601,7 @@ function Page() {
           {/* Back returns to the email and code screen, where the example was opened. */}
           <BackLink onClick={() => showPhase('signin')} />
           <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1 hc-out-t1--open">Example report</h1>
-          <ExampleReport cards onEdit={() => toast.show('The example can’t be edited.')} />
+          <ExampleReport onEdit={() => toast.show('The example can’t be edited.')} />
           <div className="hc-out-end"><Button variant="primary" onClick={() => showPhase('signin')}>Start my Health Check</Button></div>
         </OutsideFrame>
       </div>
@@ -634,7 +634,6 @@ function Page() {
             <div className="hc-out-act"><Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button></div>
           </div>
           <HealthCheckResults
-            cards
             draft={draft}
             asOf={done ? parseDbTimestamp(done) : getLocalDateKey()}
             sort={sort}

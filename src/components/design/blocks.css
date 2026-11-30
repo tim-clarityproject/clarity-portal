@@ -1149,6 +1149,9 @@
   .ui-root .ds-tool-foot .ds-more { justify-content: center; }
   /* Words stacked under each other share one centre (rule 11): Back is words only here. */
   .ui-root .ds-tool-foot .ds-chevron { display: none; }
+  /* Back's chevron stands in its word's line since Stage D (MoreLink's beside="words"): the line goes too, or its
+     12px and the gap after it push the word 9.4px right of the shared centre (the Health Check restyle, Step 6). */
+  .ui-root .ds-tool-foot .ds-chevron-line:has(.ds-chevron) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

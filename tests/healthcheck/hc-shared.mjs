@@ -104,6 +104,13 @@ export async function appPage(browser, width, mode, opts = {}) {
       if (b.p_complete) session.status = 'complete';
       return json({ ok: true, version: session.version, updated_at: '2026-10-27 10:00:00', status: session.status });
     }
+    // The PDF's footer asks the database for the business's facts (business_facts(), 068). It is granted to people
+    // signed in only, so the database refuses a guest, as here, and the footer shows the company's name alone
+    // (src/lib/pdf/business.js). A database call, not an outside address (the local stand-in is 127.0.0.1).
+    if (url.endsWith('/rpc/business_facts')) {
+      session.businessFacts = (session.businessFacts || 0) + 1;
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: '42501', details: null, hint: null, message: 'permission denied for function business_facts' }) });
+    }
     session.outside.push(url.replace(/\?.*$/, ''));
     return route.abort();
   });
