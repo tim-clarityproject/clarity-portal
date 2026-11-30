@@ -1568,21 +1568,26 @@
   .ui-root .wol-tb { padding: 2px var(--space-3); }
   .ui-root .wol-th { display: none; }
 
+  /* The name keeps its longest word whole and the figures wrap beside it, at twice the text size too (the Stage E
+     break-it tester, P4: the name broke a letter a line). An unbroken name longer than the row still breaks. */
   .ui-root .wol-tr {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
     grid-template-areas: "nm ch" "nm sp";
     gap: 6px 12px;
     align-items: start;
   }
 
-  .ui-root .wol-tr .wol-nm { grid-area: nm; }
+  .ui-root .wol-tr .wol-nm { grid-area: nm; overflow-wrap: break-word; min-width: 0; }
 
   .ui-root .wol-tr .wol-ch {
     grid-area: ch;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     justify-self: end;
     align-items: center;
-    gap: 10px;
+    gap: 0 10px;
+    min-width: 0;
   }
 
   .ui-root .wol-tr .wol-sp {
@@ -1908,3 +1913,27 @@
   .ui-root .wol-whd .wol-style { margin-left: 0; }
   .ui-root .wol-whd .wol-style .ds-seg { width: 100%; }
 }
+
+/* The area names under the wheel when they would crowd it (a large device text size; WheelLabelList, the Stage E
+   break-it tester, P4): one per line, the score at the right, names breaking anywhere rather than running off. */
+.ui-root .wol-label-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  font-size: var(--fs-meta);
+  color: var(--wol-label);
+}
+
+.ui-root .wol-label-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--line);
+}
+
+.ui-root .wol-label-list li:first-child { border-top: 0; }
+.ui-root .wol-label-list-name { min-width: 0; overflow-wrap: anywhere; }
+.ui-root .wol-label-list--hl .wol-label-list-name { color: var(--text); }
+.ui-root .wol-label-list-val { font-variant-numeric: lining-nums tabular-nums; color: var(--text); }
+.ui-root .wol-label-list-val--up { color: var(--good); }

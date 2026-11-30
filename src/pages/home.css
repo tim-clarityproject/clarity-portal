@@ -79,6 +79,13 @@
   margin-top: var(--space-2);
 }
 
+/* At twice the text size on a 360px phone the link is wider than its column: it wraps rather than run past the edge
+   (the Stage E break-it tester, P6). */
+.ui-root .home-help .ds-more {
+  max-width: 100%;
+  white-space: normal;
+}
+
 
 .ui-root .home-qa-more {
   display: grid;

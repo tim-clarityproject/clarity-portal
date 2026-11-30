@@ -3607,6 +3607,15 @@
   color: var(--text-2);
 }
 
+/* One line, ending in "…" when it won't fit (a long name in the eyebrow, at twice the text size: the Stage E break-it
+   tester, P5); a screen reader still hears it all. */
+.ui-root .ds-guide-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The one "i", 16px, in a 44px button whose padding gives the tap area.
    The negative margins keep the label line its own height. */
 .ui-root .ds-guide-i {

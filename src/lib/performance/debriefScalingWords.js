@@ -3,6 +3,8 @@
 // a [your number less one]?". Pure code, tested in tests/performance; where
 // they are kept is debriefScaling.js.
 
+import { parseDbTimestamp } from '../dateFormatter';
+
 export const RATING_MIN = 1;
 export const RATING_MAX = 10;
 export const NOT_LOWER_MAX = 4000;
@@ -44,6 +46,30 @@ export function scalingFrom(row, kept) {
     weekRating: rowRating ?? kept?.weekRating ?? null,
     notLower: rowWords || kept?.notLower || '',
   };
+}
+
+/** A saved time as milliseconds, read through parseDbTimestamp (rule 19). */
+const msOf = (value) => (typeof value === 'string' && value ? parseDbTimestamp(value).getTime() : NaN);
+
+/**
+ * What a device does with the pair it kept before 069, once 069 is there, given the row read fresh (the break-it
+ * tester, Stage E, F1 and Q1): 'wait' with no row yet (the page's first save sends them with it); 'send' when the
+ * row has no answer of its own, or when this device answered after the row last changed (the latest answer wins);
+ * 'drop' otherwise, quietly: the row's answer is the newer one, or the same. The row's updated_at is the measure:
+ * 069 keeps no time of its own for the answer, and the database stamps every change (p1_touch).
+ */
+export function scalingChoice(kept, row) {
+  const keptRating = cleanRating(kept?.weekRating);
+  const keptWords = typeof kept?.notLower === 'string' ? kept.notLower : '';
+  if (keptRating == null && !keptWords.trim()) return 'drop';
+  if (!row) return 'wait';
+  const rowRating = cleanRating(row.week_rating);
+  const rowWords = typeof row.not_lower === 'string' ? row.not_lower : '';
+  if (rowRating == null && !rowWords.trim()) return 'send';
+  if (rowRating === keptRating && rowWords.trim() === keptWords.trim()) return 'drop';
+  const keptAt = msOf(kept?.at);
+  const rowAt = msOf(row.updated_at);
+  return Number.isFinite(keptAt) && Number.isFinite(rowAt) && keptAt > rowAt ? 'send' : 'drop';
 }
 
 /** The row's values for the two answers (only once 069's columns are there). */

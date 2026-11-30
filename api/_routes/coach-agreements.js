@@ -601,7 +601,9 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const a = await mine('agreements', asked.agreementId);
       const { v, profile, c } = await this._current(a);
       // Today or later, and before the end it has now (F6): an "early" end after it would lengthen the agreement.
-      const stop = endEarlyProblem({ on: asked.endsOn, today: today(), end: currentEnd(a, v), earlyEnd: a.ending_by ? a.ending_on : null });
+      // After a pause, never inside or before it (the Stage E break-it tester, Q2), as the device asks.
+      const stop = endEarlyProblem({ on: asked.endsOn, today: today(), end: currentEnd(a, v), earlyEnd: a.ending_by ? a.ending_on : null,
+        paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null });
       if (stop) throw calm(409, stop);
       await must(db.from('agreements').update({ ending_on: asked.endsOn, ending_by: asked.by }).eq('id', a.id));
       const outcome = profile?.email ? await mail(profile.email, endingEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,

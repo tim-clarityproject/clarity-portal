@@ -917,6 +917,21 @@ export function moveTodo(userId, todoId, { sprintId, week, on }) {
   });
 }
 
+/**
+ * A tool's commit to-do edited from its tool (the break-it tester, Stage E, F2 and F3): only its words and Strategy,
+ * never its sprint, week or day (Tim, 30 Nov: a move the person made always wins), and never a deleted row. Resolves
+ * { status: 'saved', data: [] } when the to-do has gone (deleted on any device), so the tool makes a new one.
+ */
+export function editCommitTodo(userId, todoId, { text, strategyId }) {
+  return saveOrQueue(userId, {
+    table: 'todos',
+    kind: 'update',
+    match: { id: todoId, user_id: userId, deleted_at: null },
+    values: { text, strategy_id: strategyId },
+    quietIfGone: true,
+  });
+}
+
 /** A to-do's words, following the next step it came from (Phase 8a follow-up, step 4). */
 export function setTodoText(userId, todoId, text) {
   return saveOrQueue(userId, {

@@ -456,21 +456,25 @@ function withVersion(op) {
 // "Only if the row is still at the version it was based on": an update
 // matched by its row and its updated_at. Nothing matched: the row has
 // moved on (superseded), unless it already holds what was being saved.
+// A match on null is "is null" (a to-do not deleted: deleted_at null), never "= null", which matches nothing.
+const matchOn = (query, k, v) => (v === null ? query.is(k, null) : query.eq(k, v));
+
 async function performBased(op, retried = false) {
   const cols = ROW_KEYS[op.table] || ['id'];
   const fields = { ...(op.values || {}), ...(op.match || {}) };
   const match = op.kind === 'update' ? { ...(op.match || {}) } : Object.fromEntries(cols.map((c) => [c, fields[c]]));
   let query = supabase.from(op.table).update(op.values);
-  Object.entries(match).forEach(([k, v]) => { query = query.eq(k, v); });
+  Object.entries(match).forEach(([k, v]) => { query = matchOn(query, k, v); });
   const { data, error, status } = await query.eq('updated_at', op.basedOn).select();
   if (error) throw withStatus(error, status);
   if (data?.length) return data;
   let now = supabase.from(op.table).select('*');
-  Object.entries(match).forEach(([k, v]) => { now = now.eq(k, v); });
+  Object.entries(match).forEach(([k, v]) => { now = matchOn(now, k, v); });
   const { data: rows, error: readError, status: readStatus } = await now.limit(1);
   if (readError) throw withStatus(readError, readStatus);
   const row = rows?.[0];
   if (!row) {
+    if (op.kind === 'update' && op.quietIfGone) return [];
     if (op.kind === 'update') throw Object.assign(new Error('Nothing was found to update.'), { code: 'NOT_FOUND' });
     throw new SupersededError(op.table, null, fields.id); // taken away in another window since
   }
@@ -511,7 +515,7 @@ async function perform(op) {
     query = query.upsert(op.values, Object.keys(options).length ? options : undefined);
   } else if (op.kind === 'update') {
     query = query.update(op.values);
-    Object.entries(op.match || {}).forEach(([k, v]) => { query = query.eq(k, v); });
+    Object.entries(op.match || {}).forEach(([k, v]) => { query = matchOn(query, k, v); });
   } else if (op.kind === 'delete') {
     query = query.delete();
     Object.entries(op.match || {}).forEach(([k, v]) => { query = query.eq(k, v); });
@@ -520,6 +524,9 @@ async function perform(op) {
   }
   const { data, error, status } = await query.select();
   if (error) throw withStatus(error, status);
+  // An edit to a row that may have gone since (a tool's commit to-do deleted on another device): nothing to edit,
+  // answered with no rows, never refused (op.quietIfGone; the break-it tester, Stage E, F3).
+  if (op.kind === 'update' && (!data || data.length === 0) && op.quietIfGone) return [];
   if (op.kind === 'update' && (!data || data.length === 0)) {
     throw Object.assign(new Error('Nothing was found to update.'), { code: 'NOT_FOUND' });
   }
@@ -564,6 +571,12 @@ export function sendingNow() {
 /** Saves still waiting on the device to be sent (not the refused ones). */
 export function waitingToSend(userId = currentUser) {
   return read(userId).some((x) => !x.failed);
+}
+
+/** Whether a save to one row (by its id) still waits on this device (a tool's commit to-do made offline). */
+export function waitingFor(userId, table, id) {
+  if (!userId || !id) return false;
+  return read(userId).some((x) => !x.failed && x.table === table && (x.values?.id === id || x.match?.id === id));
 }
 
 /** Tell a listener whenever the queue changes. */

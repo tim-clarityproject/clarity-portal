@@ -1,6 +1,6 @@
 import { deviceKey, readJson, removeKey, writeJson } from '../deviceStore';
 import { columnsKnown, noteColumns } from './columnReady';
-import { NOT_LOWER_MAX, cleanRating } from './debriefScalingWords';
+import { NOT_LOWER_MAX, cleanRating, scalingToRow } from './debriefScalingWords';
 
 export * from './debriefScalingWords';
 
@@ -22,22 +22,46 @@ export const scalingKnown = () => columnsKnown('069');
 
 const keyOf = (userId, sprintId, week) => deviceKey(SCALING_KEY, userId, `${sprintId}:${week}`);
 
-/** The device's copy for one week ({ weekRating, notLower }), or null. */
+/** The device's copy for one week ({ weekRating, notLower, at }), or null. `at` is when this device answered. */
 export function readScaling(userId, sprintId, week) {
   if (!userId || !sprintId) return null;
   const v = readJson(keyOf(userId, sprintId, week));
   if (!v || typeof v !== 'object') return null;
-  return { weekRating: cleanRating(v.weekRating), notLower: typeof v.notLower === 'string' ? v.notLower.slice(0, NOT_LOWER_MAX) : '' };
+  return {
+    weekRating: cleanRating(v.weekRating),
+    notLower: typeof v.notLower === 'string' ? v.notLower.slice(0, NOT_LOWER_MAX) : '',
+    at: typeof v.at === 'string' ? v.at : null,
+  };
 }
 
-/** Kept on the device only while 069 isn't there; once it is, the row holds them. */
-export function keepScaling(userId, sprintId, week, answers) {
+/**
+ * Kept on the device only while 069 isn't there; once it is, the row holds them. The time this device answered is
+ * kept with them (the break-it tester, Stage E, Q1: the latest answer wins once 069 is there), stamped only when
+ * the answer itself changes, never when the page merely opens again.
+ */
+export function keepScaling(userId, sprintId, week, answers, now = Date.now()) {
   if (!userId || !sprintId || scalingKnown()) return;
   const weekRating = cleanRating(answers?.weekRating);
   const notLower = typeof answers?.notLower === 'string' ? answers.notLower.slice(0, NOT_LOWER_MAX) : '';
-  if (weekRating == null && !notLower.trim()) removeKey(keyOf(userId, sprintId, week));
-  else writeJson(keyOf(userId, sprintId, week), { weekRating, notLower });
+  if (weekRating == null && !notLower.trim()) {
+    removeKey(keyOf(userId, sprintId, week));
+    return;
+  }
+  const was = readScaling(userId, sprintId, week);
+  const same = was && was.weekRating === weekRating && was.notLower === notLower;
+  writeJson(keyOf(userId, sprintId, week), { weekRating, notLower, at: same && was.at ? was.at : new Date(now).toISOString() });
 }
+
+/**
+ * The save that sends a kept pair once 069 is there: only week_rating and not_lower, on the row that is there,
+ * never the other answers (the break-it tester, Stage E, F1: a cached copy's answers once wrote over newer ones).
+ */
+export const scalingOp = (userId, sprintId, week, kept) => ({
+  table: 'weekly_debriefs',
+  kind: 'update',
+  match: { user_id: userId, sprint_id: sprintId, sprint_week: week },
+  values: scalingToRow(kept),
+});
 
 /** The row has them now: the device's copy goes. */
 export function dropScaling(userId, sprintId, week) {

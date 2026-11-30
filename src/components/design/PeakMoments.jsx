@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { nearestRing, ringLabel, ringNote, whenWords } from '../../lib/peakMoments/model';
 import Chevron from './Chevron';
-import { Row, Rows } from './Blocks';
+import { LongWords, Row, Rows } from './Blocks';
 import './design.css';
 import './peak.css';
 
@@ -63,7 +63,7 @@ export function PeakMomentRow({ name, meta = [], date, lesson, onClick, ariaLabe
     <Row
       className={`ds-peak-row${onClick ? '' : ' ds-peak-row--still'}`}
       strong
-      name={<span className="ds-peak-name">{name}</span>}
+      name={<span className="ds-peak-name"><LongWords>{name}</LongWords></span>}
       sub={sub}
       value={(date || onClick) ? (
         <>

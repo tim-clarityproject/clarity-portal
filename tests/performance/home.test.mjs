@@ -212,6 +212,8 @@ test("today's to-dos: the picks with the highest priority first, ticks from the 
   assert.equal(items[2].done, false);
   assert.deepEqual(dayStrategyNames([{ strategy_id: 's1' }, { strategy_id: 'gone' }], [{ id: 's1', name: 'Grow' }]), ['Grow']);
   assert.equal(weeklyFoldLine([{ bar: 1 }, { bar: 0.2 }, { bar: 0 }]), '3 weekly habits, 1 done');
+  // Never a bare 0 (the Stage E break-it tester, P6).
+  assert.equal(weeklyFoldLine([{ bar: 0.2 }, { bar: 0 }, { bar: 0 }]), '3 weekly habits to do');
 });
 
 test('Not tonight is kept in the account for every device: the evenings, cleaned, two weeks at most', () => {

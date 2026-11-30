@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { TOAST_UNDO_MS } from '../../components/design/timing';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DesignHeader from '../../components/DesignHeader';
 import { B2_LINES } from '../../content/pageLines/client';
@@ -119,7 +120,10 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
   );
 
   // Deleted at once, "Deleted" with Undo, like every other saved item (Tim's answer, Stage E Q2: no dialog). Undo brings
-  // back the check-in and its Draft 6 answers (071's row, or this device's copy before it).
+  // back the check-in and its Draft 6 answers (071's row, or this device's copy before it). Deletes made while the
+  // last one's Undo still shows join it: one toast, "2 deleted", whose Undo brings every one back (the Stage E break-it
+  // tester, P1: the second toast used to replace the first, which then couldn't be undone).
+  const recentDeletes = useRef({ items: [], until: 0 });
   const remove = async (id) => {
     const res = await deleteCheckin(id);
     if (res.error) {
@@ -127,14 +131,24 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
       return;
     }
     setCheckins((list) => list.filter((c) => c.id !== id));
+    const now = Date.now();
+    const items = now < recentDeletes.current.until ? [...recentDeletes.current.items, res.data] : [res.data];
+    recentDeletes.current = { items, until: now + TOAST_UNDO_MS };
     toast.saved({
-      message: 'Deleted',
+      message: items.length > 1 ? `${items.length} deleted` : 'Deleted',
       onUndo: async () => {
-        const back = await restoreCheckin(res.data);
-        if (back.error) { toast.error(back.error.message); return; }
-        // Back in its place, newest first as listCheckins gives them.
-        setCheckins((list) => (list.some((c) => c.id === back.data.id) ? list
-          : [...list, back.data].sort((a, b) => (b.checkinAt?.getTime?.() || 0) - (a.checkinAt?.getTime?.() || 0))));
+        recentDeletes.current = { items: [], until: 0 };
+        const backs = [];
+        let problem = null;
+        for (const deleted of items) {
+          const back = await restoreCheckin(deleted);
+          if (back.error) problem = back.error.message;
+          else backs.push(back.data);
+        }
+        if (problem) toast.error(problem);
+        // Back in their places, newest first as listCheckins gives them.
+        setCheckins((list) => [...list, ...backs.filter((b) => !list.some((c) => c.id === b.id))]
+          .sort((a, b) => (b.checkinAt?.getTime?.() || 0) - (a.checkinAt?.getTime?.() || 0)));
       },
     });
   };

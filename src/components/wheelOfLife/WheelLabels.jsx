@@ -62,3 +62,21 @@ export function WheelLabels({ o, M, hlIndex, extra = 0, k = 1 }) {
   }
   return out;
 }
+
+
+/** The area names and their latest scores under the wheel, one per line, when they would crowd it. */
+export function WheelLabelList({ M, hlIndex = -1 }) {
+  return (
+    <ul className="wol-label-list">
+      {M.names.map((name, i) => {
+        const val = M.labVals ? M.labVals[i] : null;
+        return (
+          <li key={name} className={hlIndex === i ? 'wol-label-list--hl' : undefined}>
+            <span className="wol-label-list-name">{name}</span>
+            {val != null ? <span className={`wol-label-list-val${M.rose && M.rose[i] ? ' wol-label-list-val--up' : ''}`}>{val}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

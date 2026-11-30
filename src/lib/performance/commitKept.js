@@ -45,16 +45,28 @@ export function committedTodo(todos, source, sourceId) {
 }
 
 /**
- * The commit to show again: the to-do on screen wins, then the device's copy
- * while its to-do is still among the rows (not deleted), else nothing. A
- * device copy whose to-do isn't loaded at all (offline, nothing cached) still
- * counts, so an edit never makes a second one.
+ * The commit to show again: the to-do on screen wins, then the device's copy while its to-do is still among the rows
+ * (not deleted), else nothing. A device copy whose to-do isn't among rows that have loaded has gone (the loaders
+ * leave a deleted to-do out: the break-it tester, Stage E, F3), so the box comes back empty and the next commit makes
+ * a new one; it still counts while nothing has loaded (offline, nothing cached) or its save still waits on this
+ * device, so an edit never makes a second.
  */
-export function commitToShow({ todos, source, sourceId, kept }) {
+export function commitToShow({ todos, source, sourceId, kept, loaded = Array.isArray(todos), waiting = false }) {
   const fromRows = committedTodo(todos, source, sourceId);
   if (fromRows) return fromRows;
   if (!kept) return null;
   const row = (todos || []).find((t) => t && t.id === kept.id);
   if (row) return row.deleted_at ? null : { id: row.id, text: row.text, strategyId: row.strategy_id || kept.strategyId };
-  return kept;
+  return loaded && !waiting ? null : kept;
 }
+
+/** Whether a commit held in the answers (a draft's, say) still has its to-do: false once loaded rows show it gone (F3). */
+export function commitStillThere(todos, commit, { loaded = Array.isArray(todos), waiting = false } = {}) {
+  if (!commit?.id) return false;
+  const row = (todos || []).find((t) => t && t.id === commit.id);
+  if (row) return !row.deleted_at;
+  return !loaded || waiting;
+}
+
+/** A to-do's words and Strategy edited in the page's own rows, its week and day untouched (F2). */
+export const withCommitEdited = (list, id, { text, strategyId }) => (list || []).map((x) => (x && x.id === id ? { ...x, text, strategy_id: strategyId } : x));

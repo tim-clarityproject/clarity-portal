@@ -58,8 +58,12 @@ test('F1: the device keeps the commit for a to-do with no source id (the Monthly
     { id: 't5', text: 'Book the dentist today', strategyId: 's2' });
   // Deleted: nothing comes back, so the next commit makes a new one.
   assert.equal(commitToShow({ todos: [{ id: 't5', text: 'x', strategy_id: 's1', deleted_at: '2026-11-30' }], source: 'other_tool', sourceId: null, kept }), null);
-  // Not loaded (offline): the device's copy, so an edit still edits the same to-do.
-  assert.deepEqual(commitToShow({ todos: [], source: 'other_tool', sourceId: null, kept }), kept);
+  // Not loaded (offline, nothing cached): the device's copy, so an edit still edits the same to-do.
+  assert.deepEqual(commitToShow({ todos: undefined, source: 'other_tool', sourceId: null, kept }), kept);
+  // Loaded without it (deleted on another device; the loaders leave deleted rows out): gone (the break-it tester, F3),
+  // unless its save still waits on this device.
+  assert.equal(commitToShow({ todos: [], source: 'other_tool', sourceId: null, kept }), null);
+  assert.deepEqual(commitToShow({ todos: [], source: 'other_tool', sourceId: null, kept, waiting: true }), kept);
   assert.ok(PERSONAL_KINDS.includes('tool-commit'), 'Sign out clears it');
 });
 
@@ -112,7 +116,10 @@ test('P2: Sign out sends a waiting debrief pair once the row shows 069, and keep
   moved = await moveScaling('me', { load: async () => { const row = { id: 'd1', week_rating: null, not_lower: null }; noteScaling(row); return row; }, save: async (u, op) => { saved.push(op); return { status: 'saved' }; } });
   assert.equal(moved, 1);
   assert.equal(saved[0].table, 'weekly_debriefs');
-  assert.deepEqual([saved[0].values.sprint_id, saved[0].values.sprint_week, saved[0].values.week_rating, saved[0].values.not_lower], ['sp1', 2, 6, 'Two calm days.']);
+  // Only the pair, on the row there (the break-it tester, Stage E, F1).
+  assert.equal(saved[0].kind, 'update');
+  assert.deepEqual([saved[0].match.sprint_id, saved[0].match.sprint_week, saved[0].values.week_rating, saved[0].values.not_lower], ['sp1', 2, 6, 'Two calm days.']);
+  assert.deepEqual(Object.keys(saved[0].values).sort(), ['not_lower', 'week_rating']);
   assert.equal(readScaling('me', 'sp1', 2), null, 'the device copy is gone');
 });
 

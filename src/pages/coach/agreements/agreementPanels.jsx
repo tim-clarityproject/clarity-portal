@@ -137,7 +137,8 @@ function usePause({ a, t, name, end, today, done }) {
 }
 
 function useEndEarly({ a, t, name, end, today, done }) {
-  const options = endEarlyOptions(today, end);
+  const paused = a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null;
+  const options = endEarlyOptions(today, end, paused?.to);
   const first = whoOf(a, name);
   const [who, setWho] = useState('client');
   const [on, setOn] = useState(options[0]?.value);
@@ -155,7 +156,7 @@ function useEndEarly({ a, t, name, end, today, done }) {
     say: `${endEarlySentence(t)} ${first} gets an email.`,
     finish: `End on ${label}`,
     go: () => {
-      const stop = endEarlyProblem({ on, today, end, earlyEnd: earlyEnd(a) });
+      const stop = endEarlyProblem({ on, today, end, earlyEnd: earlyEnd(a), paused });
       if (stop) { setProblem(stop); return; }
       run(() => ask('agreements', 'end_early', { agreementId: a.id, endsOn: on, by: who }), (ans) => `It ends on ${label}. ${mailedWords(ans, first)}`, setProblem);
     },

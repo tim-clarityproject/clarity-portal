@@ -1,5 +1,5 @@
-import { areaTip, labelSize, remap, sizeFor, useLabelScale } from './wheelGeometry';
-import { WheelLabels } from './WheelLabels';
+import { areaTip, labelSize, labelsCrowded, remap, sizeFor, useLabelScale } from './wheelGeometry';
+import { WheelLabelList, WheelLabels } from './WheelLabels';
 import { tipProps } from '../design/ChartTips';
 
 // The radar wheel, ported line for line from the approved mock-up's
@@ -38,6 +38,8 @@ export default function WheelRadar({
 }) {
   const o = sizeFor(size, true);
   const [svgRef, unitsPerPx] = useLabelScale(o.w);
+  // Too big to sit round the wheel (a large device text size): listed under it instead (P4).
+  const crowded = labelsCrowded(o, unitsPerPx);
   const M = remap(areas, series, targets, labels ? labelValues : null);
   const N = M.N;
   const STP = 360 / N;
@@ -156,13 +158,16 @@ export default function WheelRadar({
   }
 
   return (
+    <>
     <svg ref={svgRef} className="wol-rw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
       {rings}
       {spokes}
       {tickLabels}
       {groups}
       {targetMarks}
-      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} k={unitsPerPx} /> : null}
+      {labels && !crowded ? <WheelLabels o={o} M={M} hlIndex={hlIndex} k={unitsPerPx} /> : null}
     </svg>
+    {labels && crowded ? <WheelLabelList M={M} hlIndex={hlIndex} /> : null}
+    </>
   );
 }

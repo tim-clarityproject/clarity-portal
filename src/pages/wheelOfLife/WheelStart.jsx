@@ -6,6 +6,7 @@ import { Button, Card, MoreLink, PageOpening, Row, useToast } from '../../compon
 import { B2_LINES } from '../../content/pageLines/client';
 import { activeAreas, areaName, formatCheckinDate, newestCheckin } from '../../lib/wheelOfLife';
 import { readInProgress } from '../../lib/wheelOfLifeApi';
+import { TOOLS } from '../../lib/navigation';
 import useWheelData from './useWheelData';
 import useArrivalToast from './useArrivalToast';
 import WheelLoadState from './WheelLoadState';
@@ -49,7 +50,8 @@ export default function WheelStart() {
 
         <div className="wol-cards">
           <Card label="Your check-ins" link={count > 0 ? { children: 'See your wheel', onClick: () => navigate('/life-balance-review/results') } : undefined}>
-            <Row name="Takes" value="~3 minutes" />
+            {/* The tool's one time (rule 26a), so the start page and its tile never disagree. */}
+            <Row name="Takes" value={TOOLS.lbr.time} />
             <Row name="Last check-in" value={newest ? formatCheckinDate(newest.date) : 'None yet'} />
             {/* Never a bare 0 (rule 16): with none yet, the row above already says so. */}
             {count > 0 && <Row name="Check-ins so far" value={String(count)} />}
@@ -57,9 +59,10 @@ export default function WheelStart() {
 
           <Card label="How it works">
             <ol className="wol-how">
-              <li><span className="wol-how-n">1</span><span>Rate each area from 0, not at all satisfied, to 10, completely satisfied.</span></li>
+              {/* Draft 6 (docs/rules/tool-questions.md): each area in words, Very poor to Very good, last time's faintly. */}
+              <li><span className="wol-how-n">1</span><span>Rate each area from Very poor to Very good.</span></li>
               <li><span className="wol-how-n">2</span><span>Go with your first answer. Rate how it is right now, not how you think it should be.</span></li>
-              <li><span className="wol-how-n">3</span><span>Your last score shows as a small dot under the scale, so you can see what has moved.</span></li>
+              <li><span className="wol-how-n">3</span><span>Last time’s answer shows faintly under each one, so you can see what has moved.</span></li>
             </ol>
           </Card>
 

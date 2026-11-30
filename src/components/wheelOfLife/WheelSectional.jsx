@@ -1,6 +1,6 @@
 import { average, oneDecimal } from '../../lib/wheelOfLife';
-import { areaTip, labelSize, remap, sizeFor, useLabelScale } from './wheelGeometry';
-import { WheelLabels } from './WheelLabels';
+import { areaTip, labelSize, labelsCrowded, remap, sizeFor, useLabelScale } from './wheelGeometry';
+import { WheelLabelList, WheelLabels } from './WheelLabels';
 import { tipProps } from '../design/ChartTips';
 
 // The sectional wheel, ported line for line from the approved mock-up's
@@ -32,6 +32,8 @@ export default function WheelSectional({
 }) {
   const o = sizeFor(size, false);
   const [svgRef, unitsPerPx] = useLabelScale(o.w);
+  // Too big to sit round the wheel (a large device text size): listed under it instead (P4).
+  const crowded = labelsCrowded(o, unitsPerPx);
   const M = remap(areas, series, targets, labels ? labelValues : null);
   const N = M.N;
   const STP = 360 / N;
@@ -127,19 +129,22 @@ export default function WheelSectional({
       <>
         {/* The mock-up's small "AVERAGE" word under the number is left out:
             it was Nekst below 10px (CLAUDE.md rule 4). */}
-        <text x={cx} y={cy - 1} textAnchor="middle" style={{ fontFamily: 'var(--font-display)', fill: 'var(--text)' }} fontSize={labelSize(R > 100 ? 18 : 13, unitsPerPx)}>{oneDecimal(average(vals))}</text>
+        <text x={cx} y={cy - 1} textAnchor="middle" style={{ fontFamily: 'var(--font-display)', fill: 'var(--text)' }} fontSize={Math.min(labelSize(R > 100 ? 18 : 13, unitsPerPx), (H - 4) * 1.2)}>{oneDecimal(average(vals))}</text>
       </>
     );
   }
 
   return (
+    <>
     <svg ref={svgRef} className="wol-sw" viewBox={`0 0 ${o.w} ${o.h}`} role={labels ? 'group' : 'img'} aria-label={aria}>
       <circle cx={cx} cy={cy} r={(R + 6).toFixed(1)} fill="none" style={{ stroke: 'var(--line)' }} strokeWidth="1" />
       {ticks}
       {slices}
       <circle cx={cx} cy={cy} r={(H - 4).toFixed(1)} style={{ fill: 'var(--bg)', stroke: 'var(--line)' }} strokeWidth="1" />
       {centre}
-      {labels ? <WheelLabels o={o} M={M} hlIndex={hlIndex} extra={8} k={unitsPerPx} /> : null}
+      {labels && !crowded ? <WheelLabels o={o} M={M} hlIndex={hlIndex} extra={8} k={unitsPerPx} /> : null}
     </svg>
+    {labels && crowded ? <WheelLabelList M={M} hlIndex={hlIndex} /> : null}
+    </>
   );
 }

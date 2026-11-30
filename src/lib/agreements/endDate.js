@@ -201,11 +201,19 @@ export function pauseProblem({ from, to, today, end = null, paused = null, early
 
 /**
  * Why an early end can't be set, or null (F6): the last day is today or later and before the end the agreement has now
- * (`end`; an early end already set counts when it is sooner).
+ * (`end`; an early end already set counts when it is sooner). With a pause (`paused`, { from, to }), the last day comes
+ * after the pause (the Stage E break-it tester, Q2: an early end inside a pause left the client a pause past the end).
+ * An early end on or before the pause's first day is refused too: nothing ends a pause, so it would be left the same.
  */
-export function endEarlyProblem({ on, today, end = null, earlyEnd = null }) {
+export function endEarlyProblem({ on, today, end = null, earlyEnd = null, paused = null }) {
   if (!on) return 'Choose the last day.';
   if (today && on < today) return 'Choose today or a later day.';
+  if (paused?.from && paused?.to && on <= paused.to) {
+    const after = dayKeyWords(paused.to, { year: true, today });
+    return on >= paused.from
+      ? `That day is inside the pause. Choose a day after ${after}.`
+      : `That day comes before the pause, which runs to ${after}. Choose a day after ${after}.`;
+  }
   const until = [end, earlyEnd].filter(Boolean).sort()[0] || null;
   if (until && on >= until) return `It already ends on ${dayKeyWords(until, { year: true, today })}. Choose a last day before then.`;
   return null;

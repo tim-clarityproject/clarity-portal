@@ -50,7 +50,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function triedToday() {
   try {
     const at = Number(window.localStorage.getItem(NOT_YET_KEY) || 0);
-    return Date.now() - at < DAY_MS;
+    // A try kept with a time still to come (the clock was set ahead, then put right) counts as no try: it would
+    // otherwise hold every send back until that time and a day more (the Stage E break-it tester, Q3).
+    const age = Date.now() - at;
+    return Number.isFinite(age) && age >= 0 && age < DAY_MS;
   } catch {
     return false;
   }
@@ -123,19 +126,33 @@ export async function moveLifeBalanceAnswers(userId, { signingOut = false } = {}
   return moved;
 }
 
-/** A check-in deleted: its answers go too (here, and from the table where they reached it). Resolves what went, for Undo. */
+/**
+ * A check-in deleted: its answers go too, from this device and from the table, found there by the person and the
+ * check-in's id (answers.checkinId), so a device that never held them leaves none behind (the Stage E break-it tester,
+ * P2). Before 071 the table has none to find. Resolves what went, for Undo: this device's copy, else the table's.
+ */
 export async function dropLifeBalanceAnswers(userId, checkinId) {
+  if (!userId || !checkinId) return null;
   const all = readAll(userId);
-  const had = all[checkinId];
-  if (!had) return null;
-  const { [checkinId]: _gone, ...rest } = all;
-  writeJson(keyOf(userId), rest);
+  const had = all[checkinId] || null;
+  if (had) {
+    const { [checkinId]: _gone, ...rest } = all;
+    writeJson(keyOf(userId), rest);
+  }
+  let fromTable = null;
   try {
-    await supabase.from(TABLE).delete().eq('id', had.id).eq('user_id', userId);
+    const { data, error } = await supabase.from(TABLE).delete()
+      .eq('user_id', userId).eq('tool', 'life_balance').eq('answers->>checkinId', checkinId)
+      .select('*');
+    const row = !error && Array.isArray(data) ? data[0] : null;
+    if (row && row.answers && typeof row.answers === 'object') {
+      const { checkinId: _id, ...answers } = row.answers;
+      fromTable = { id: row.id, answers, sent: false };
+    }
   } catch {
     // Offline: the row stays until it can go; nothing shows it without its check-in.
   }
-  return had;
+  return had || fromTable;
 }
 
 /**

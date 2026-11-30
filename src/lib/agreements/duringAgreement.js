@@ -147,12 +147,14 @@ export function pauseToOptions(from, today = null) {
   return [25, 39, 60].map((n) => fridayOnOrAfter(addDays(from, n))).map((v) => ({ value: v, label: dayKeyWords(v, { year: true, today }) }));
 }
 /** What's the last day? Fridays from 30 days' notice, then 4 and 8 weeks later; never after the end already set. */
-export function endEarlyOptions(today, end = null) {
-  const first = fridayOnOrAfter(addDays(today, 30));
+export function endEarlyOptions(today, end = null, pausedTo = null) {
+  // After a pause, if there is one (the Stage E break-it tester, Q2: the server refuses a day up to its last).
+  const from = pausedTo && pausedTo >= today ? addDays(pausedTo, 1) : today;
+  const first = fridayOnOrAfter(addDays(from, 30));
   let days = [first, addDays(first, 28), addDays(first, 56)].filter((d) => !end || d < end);
   // Less than 30 days left: the Fridays before the end, from next week's (F6: never the end itself or after it, which the
   // server refuses). None at all: End early isn't offered.
-  if (!days.length && end) days = [7, 14, 21].map((n) => fridayOnOrAfter(addDays(today, n))).filter((d) => d < end);
+  if (!days.length && end) days = [7, 14, 21].map((n) => fridayOnOrAfter(addDays(from, n))).filter((d) => d < end);
   return days.map((v) => ({ value: v, label: dayKeyWords(v, { year: true, today }) }));
 }
 /** The line under End early on the agreement's page, and the panel's own sentence. */

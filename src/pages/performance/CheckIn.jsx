@@ -34,7 +34,7 @@ import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { useCachedLoad, readCache, writeCache } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
-import { newId, keepForLater, saveOrQueue, useQueueState } from '../../lib/syncQueue';
+import { newId, keepForLater, saveOrQueue, useQueueState, waitingFor } from '../../lib/syncQueue';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { dropCheckinExtras, extrasKnown, keepCheckinExtras, readCheckinExtras } from '../../lib/performance/answerExtras';
 import {
@@ -43,6 +43,7 @@ import {
   createCheckin,
   loadCheckinPage,
   loadCheckinRow,
+  editCommitTodo,
   saveSharing,
   saveTodo,
 } from '../../lib/performance/api';
@@ -100,7 +101,7 @@ import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
-import { commitToShow, keepCommit, readCommit } from '../../lib/performance/commitKept';
+import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 
 // The Hardware and Software check-in (mock-up M12 version 14, read in full
@@ -280,11 +281,20 @@ function CheckinFlow({ userId, today, month, loaded }) {
   // The commit's to-do, once made (kept on this device: it carries no source id): its words and Strategy come back with
   // the answers, and an edit edits it, never a second to-do (the functionality tester, Stage E, F1).
   const commitName = `checkin:${month}`;
-  const madeCommit = () => commitToShow({ todos: sprint.data?.todos, source: 'other_tool', sourceId: null, kept: readCommit(userId, commitName) });
+  // The sprint's to-dos and the Backlog: a commit moved to the Backlog is still the commit (the break-it tester,
+  // Stage E, F2); gone from both once deleted on any device, so the box comes back empty and the next commit makes a
+  // new one (F3). Nothing loaded yet: the device's copy still counts.
+  const commitRows = () => (Array.isArray(sprint.data?.todos) ? [...sprint.data.todos, ...(sprint.data.backlogTodos || [])] : undefined);
+  const madeCommit = () => {
+    const kept = readCommit(userId, commitName);
+    return commitToShow({ todos: commitRows(), source: 'other_tool', sourceId: null, kept, waiting: Boolean(kept && waitingFor(userId, 'todos', kept.id)) });
+  };
+  const commitLive = (c) => commitStillThere(commitRows(), c, { waiting: waitingFor(userId, 'todos', c?.id) });
   const withFirst = (a) => {
-    if (a._firstTodo) return a;
+    if (a._firstTodo && commitLive(a._firstTodo)) return a;
+    const base = a._firstTodo ? { ...a, _firstTodo: null } : a;
     const c = madeCommit();
-    return c ? { ...a, _first: a._first || c.text, _firstStrategy: a._firstStrategy || c.strategyId, _firstTodo: c } : a;
+    return c ? { ...base, _first: base._first || c.text, _firstStrategy: base._firstStrategy || c.strategyId, _firstTodo: c } : base;
   };
   const [answers, setAnswers] = useState(() => withFirst({ ...(readCheckinExtras(userId, month) || {}), ...(row?.answers || {}), ...extrasFromRow(row) }));
   const [goals, setGoals] = useState(() => ({ ...(row?.goals || {}) }));
@@ -581,16 +591,36 @@ function CheckinFlow({ userId, today, month, loaded }) {
     const t = commitTodo(latest.current.answers._first, latest.current.answers._firstStrategy, planStrategies);
     const sv = sprint.data ? sprintPageView(sprint.data, { today }) : null;
     if (!t || committing.current || !sv) return;
-    const had = latest.current.answers._firstTodo || madeCommit();
+    const inAnswers = latest.current.answers._firstTodo;
+    const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
     if (had && had.text === t.text && had.strategyId === t.strategyId) return;
     committing.current = true;
     try {
-      const id = had?.id || newId();
+      const commit = (id) => {
+        patchAnswers((a) => ({ ...a, _firstTodo: { id, text: t.text, strategyId: t.strategyId } }));
+        keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
+      };
+      // An edit edits its to-do in place: only the words and Strategy, so a week or the Backlog the person moved it
+      // to stays (Tim, 30 Nov; the break-it tester, Stage E, F2). One deleted since (any device) is never edited: the
+      // edit finds nothing and a new to-do is made (F3).
+      const editId = had?.id || inAnswers?.id || readCommit(userId, commitName)?.id || null;
+      if (editId) {
+        sprint.setData((d) => ({ ...d, todos: withCommitEdited(d.todos, editId, t), backlogTodos: d.backlogTodos ? withCommitEdited(d.backlogTodos, editId, t) : d.backlogTodos }));
+        commit(editId);
+        let gone = false;
+        await sent(async () => {
+          const r = await editCommitTodo(userId, editId, t);
+          gone = r?.status === 'saved' && !r.data?.length;
+          return r;
+        });
+        if (!gone) return;
+        sprint.setData((d) => ({ ...d, todos: (d.todos || []).filter((x) => x.id !== editId), backlogTodos: d.backlogTodos ? d.backlogTodos.filter((x) => x.id !== editId) : d.backlogTodos }));
+      }
+      const id = newId();
       const running = sv.state === 'running';
       const sprintId = running ? sv.sprintId : null;
       const week = running ? sv.current : null;
-      patchAnswers((a) => ({ ...a, _firstTodo: { id, text: t.text, strategyId: t.strategyId } }));
-      keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
+      commit(id);
       sprint.setData((d) => ({
         ...d,
         todos: [...(d.todos || []).filter((x) => x.id !== id), { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: sprintId, planned_week: week, created_on: today, done_on: null, source: 'other_tool', source_id: null, move_on: null, deleted_at: null }],

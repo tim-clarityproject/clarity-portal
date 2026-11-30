@@ -228,7 +228,7 @@ async function standIn(req, res, path) {
       patch = { ends_on: body.endsOn };
       answer = { endsOn: body.endsOn, emailed: false };
     } else {
-      const stop = endEarlyProblem({ on: body.endsOn, today, end, earlyEnd: a.ending_by ? a.ending_on : null });
+      const stop = endEarlyProblem({ on: body.endsOn, today, end, earlyEnd: a.ending_by ? a.ending_on : null, paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null });
       if (stop) return send(res, 409, { ok: false, message: stop, calm: true });
       patch = { ending_on: body.endsOn, ending_by: body.by === 'coach' ? 'coach' : 'client' };
       answer = { endingOn: body.endsOn, emailed: false };

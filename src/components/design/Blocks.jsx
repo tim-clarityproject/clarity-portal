@@ -183,6 +183,18 @@ export function Addressed({ children }) {
   return children.split(ADDRESS_IN).map((part, i) => (i % 2 ? <span key={i} className="ds-address">{part}</span> : part));
 }
 
+/**
+ * Words in a name set to break anywhere only where one is too long for a phone's line (LONG_WORD letters or more, an
+ * invented or pasted name with no spaces: the Stage E break-it tester, P5); every other word stays whole (rule 20).
+ */
+const LONG_WORD = 20;
+export function LongWords({ children }) {
+  if (typeof children !== 'string') return children ?? null;
+  const parts = children.split(/(\s+)/);
+  if (!parts.some((w) => w.length >= LONG_WORD)) return children;
+  return parts.map((w, i) => (w.length >= LONG_WORD ? <span key={i} className="ds-address">{w}</span> : w));
+}
+
 /** Rows in a list; inside a Card the first row has no line above it. */
 export function Rows({ children, className = '', label }) {
   return <div className={`ds-rows-list ${className}`.trim()} role={label ? 'list' : undefined} aria-label={label}>{children}</div>;

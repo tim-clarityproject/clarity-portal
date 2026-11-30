@@ -10,8 +10,9 @@
 -- WHAT IT DOES (additive, safe to run twice)
 --   tool_answers (043, own rows only) takes tool = 'life_balance'. The check
 --   tool_answers_tool is made again with every tool it already takes plus
---   'life_balance' (read from the check as it stands, so a tool added there
---   since 043 is kept). Nothing else changes: the row's rules, grants, the
+--   'life_balance' (read from the check as it stands, in either of the two
+--   forms Postgres writes it back, so a tool added there since 043 is kept;
+--   once 'life_balance' is there a rerun returns at once and drops nothing). Nothing else changes: the row's rules, grants, the
 --   other checks (the Emotional wash stays private) and its trigger are 043's.
 --   The wheel's own rows (scores, areas, the area chosen, "What would lift
 --   it?") stay in wheel_of_life_checkins, unchanged: an answer of Very poor to
@@ -42,12 +43,21 @@ declare
 begin
   select pg_get_constraintdef(oid) into v_def
     from pg_constraint where conrelid = 'public.tool_answers'::regclass and conname = 'tool_answers_tool';
-  if v_def is not null and v_def like '%''life_balance''%' then
-    return; -- already taken: nothing to do
+  -- Every tool the check takes today, read in either form Postgres writes it back: 043's list as
+  -- ARRAY['team_check'::text, 'emotional_wash'::text], or this migration's own as '{emotional_wash,…}'::text[]
+  -- (the break-it tester, Stage E, F4: a rerun read only the first form and rebuilt the check from three tools).
+  select coalesce(array_agg(distinct x order by x), '{}') into v_tools
+    from (
+      select m[1] as x from regexp_matches(coalesce(v_def, ''), '''([a-z_]+)''', 'g') as m
+      union
+      select trim(both '"' from e) from regexp_matches(coalesce(v_def, ''), '''\{([^}]*)\}''', 'g') as b,
+        unnest(string_to_array(b[1], ',')) as e
+    ) s
+    where x ~ '^[a-z_]+$';
+  if v_def is not null and 'life_balance' = any (v_tools) then
+    return; -- already taken: nothing to do, nothing dropped, the table not locked again
   end if;
-  -- Every tool the check takes today ('team_check', 'emotional_wash', and any added since), plus 'life_balance'.
-  select coalesce(array_agg(distinct m[1] order by m[1]), '{}') into v_tools
-    from regexp_matches(coalesce(v_def, ''), '''([a-z_]+)''', 'g') as m;
+  -- Plus 'team_check' and 'emotional_wash' (043's) and 'life_balance'.
   v_tools := array(select distinct t from unnest(v_tools || array['team_check', 'emotional_wash', 'life_balance']) t order by t);
   if v_def is not null then
     alter table public.tool_answers drop constraint tool_answers_tool;

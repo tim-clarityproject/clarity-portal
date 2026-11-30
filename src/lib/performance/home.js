@@ -442,8 +442,11 @@ export function splitHabits(d, sprintView) {
   return { daily, weekly };
 }
 
-/** "5 weekly habits, 1 done" (M2's folded This week line); done is a habit at its full M1 score. */
+/** "5 weekly habits, 1 done", or "5 weekly habits to do" (M2's folded This week line); done is a habit at its full M1 score. */
 export function weeklyFoldLine(weekly = []) {
   const done = weekly.filter((h) => h.bar >= 1).length;
-  return `${weekly.length} weekly habit${weekly.length === 1 ? '' : 's'}, ${done} done`;
+  // Never a bare 0 (the Stage E break-it tester, P6): with none done, "5 weekly habits to do", no longer than the line it
+  // replaces ("none done yet" wrapped inside Home's fold head at 360 and 390, where words never wrap in a control).
+  const n = `${weekly.length} weekly habit${weekly.length === 1 ? '' : 's'}`;
+  return done ? `${n}, ${done} done` : `${n} to do`;
 }

@@ -240,6 +240,9 @@
 .ui-root .fin-fig-card .ds-bar { margin-top: var(--space-2); }
 @media (max-width: 600px) {
   .ui-root .fin-figs { grid-template-columns: minmax(0, 1fr); }
+  /* "£136,905 of £197,000" wraps after the figure rather than reach the card's edge at twice the text size (the Stage E
+     break-it tester, P7). */
+  .ui-root .fin-fig-card .ds-fig { white-space: normal; }
 }
 /* Two or three figures side by side wrap to fewer in a row rather than wrap a label (the lead, 27 Nov: "THIS MONTH SO
    FAR" and "CASH IN 6 MONTHS" at 1024): each card is at least as wide as its label on one line. */

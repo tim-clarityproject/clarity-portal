@@ -19,12 +19,12 @@ const CHECKIN_COLUMNS = 'id, checkin_at, checkin_date, scores, areas, focus_area
 
 const MSG = {
   signedOut: 'Please sign in again to use your life balance review.',
-  load: "We couldn't load your life balance review. Check your connection and try again.",
-  change: "That change hasn't saved. Check your connection and try again.",
-  checkin: "Your check-in hasn't saved yet. Check your connection and try again.",
-  delete: "That check-in hasn't been deleted. Check your connection and try again.",
+  load: "We couldn’t load your life balance review. Check your connection and try again.",
+  change: "That change hasn’t saved. Check your connection and try again.",
+  checkin: "Your check-in hasn’t saved yet. Check your connection and try again.",
+  delete: "That check-in hasn’t been deleted. Check your connection and try again.",
   restore: 'That check-in didn’t come back. Check your connection and try again.',
-  targets: "Your targets haven't saved yet. Check your connection and try again.",
+  targets: "Your targets haven’t saved yet. Check your connection and try again.",
   lastArea: 'Keep at least one area on your wheel.',
 };
 

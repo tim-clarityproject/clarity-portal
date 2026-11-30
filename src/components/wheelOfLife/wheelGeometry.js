@@ -116,3 +116,10 @@ export const labelSize = (fs, k) => Math.max(fs, Math.ceil(LABEL_MIN_PX * k * 10
 // The labels around the wheel, shared by WheelSectional and WheelRadar
 // (the mock-up's svgLab and its label loop, line for line).
 
+
+/**
+ * Whether the labels would crowd the wheel: drawn at more than 1.6 times their preset size (a larger device text
+ * size, or a narrow panel), they collide and run off the edges (the Stage E break-it tester, P4, twice the text size
+ * at 360 and 390). The wheel then draws none, and lists them under it instead (WheelLabelList).
+ */
+export const labelsCrowded = (o, k) => labelSize(o.fs, k) > o.fs * 1.6;

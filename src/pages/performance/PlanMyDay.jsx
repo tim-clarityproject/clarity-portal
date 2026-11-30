@@ -576,7 +576,10 @@ function PlanFlow({ userId, date, today, loaded }) {
   const pickSide = (option, on) => {
     if (!on || pickOrder.length < 2) return null;
     if (option.value === pickOrder[0]) return { text: MOST_IMPORTANT };
-    return { action: 'Move to top', ariaLabel: `Move “${option.label}” to the top`, onClick: () => chooseTop(option.value) };
+    // Two chosen to-dos with the same words are told apart by their place (the Stage E break-it tester, Q4).
+    const twin = pickOrder.some((k) => k !== option.value && (view?.options || []).find((o) => o.value === k)?.label === option.label);
+    const place = twin ? `, ${pickOrder.indexOf(option.value) + 1} of ${pickOrder.length}` : '';
+    return { action: 'Move to top', ariaLabel: `Move “${option.label}” to the top${place}`, onClick: () => chooseTop(option.value) };
   };
   // The chosen rows lead, in their order, so the most important is the first in the list and "Move to top" moves the
   // row there (Draft 11 and Tim's answer 5; the Stage D UI tester's polish 2). The group holding it comes first, so its

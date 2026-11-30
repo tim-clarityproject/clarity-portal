@@ -38,7 +38,7 @@ import { useCachedLoad } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
 import { isOnline } from '../../lib/connection';
-import { keepForLater, newId, saveOrQueue, useQueueState, waitingToSend } from '../../lib/syncQueue';
+import { keepForLater, newId, saveOrQueue, useQueueState, waitingFor, waitingToSend } from '../../lib/syncQueue';
 import { toStored } from '../../lib/units';
 import {
   createDebrief,
@@ -51,6 +51,7 @@ import {
   saveHabitLog,
   saveMilestoneReached,
   saveTodo,
+  editCommitTodo,
   saveWin,
   setTodoDeleted,
   setWinDeleted,
@@ -80,7 +81,7 @@ import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import { COMMIT_NEEDED, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
-import { commitToShow, keepCommit, readCommit } from '../../lib/performance/commitKept';
+import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import {
   NOT_LOWER_MAX,
@@ -90,6 +91,9 @@ import {
   notLowerQuestion,
   readScaling,
   scalingKnown,
+  scalingChoice,
+  scalingFrom,
+  scalingOp,
   scalingQuestion,
   scalingSummaryLine,
   scalingToRow,
@@ -290,11 +294,19 @@ function DebriefFlow({ userId, today, loaded, view }) {
 
   // The commit's to-do, once made: its words and Strategy come back with the answers, and an edit edits it (F1).
   const commitName = `debrief:${sprintId}:${week}`;
-  const madeCommit = (d = data) => commitToShow({ todos: d.todos, source: 'debrief', sourceId: d.debrief?.id || debriefId.current, kept: readCommit(userId, commitName) });
+  // The sprint's to-dos and the Backlog: a commit moved to the Backlog is still the commit (F2). Gone from both once
+  // deleted on any device, so the box comes back empty and the next commit makes a new one (F3).
+  const commitRows = (d) => (Array.isArray(d.todos) ? [...d.todos, ...(d.backlogTodos || [])] : undefined);
+  const madeCommit = (d = data) => {
+    const kept = readCommit(userId, commitName);
+    return commitToShow({ todos: commitRows(d), source: 'debrief', sourceId: d.debrief?.id || debriefId.current, kept, waiting: Boolean(kept && waitingFor(userId, 'todos', kept.id)) });
+  };
+  const commitLive = (c, d = data) => commitStillThere(commitRows(d), c, { waiting: waitingFor(userId, 'todos', c?.id) });
   const withCommit = (a, d = data) => {
-    if (a.mondayTodo) return a;
+    if (a.mondayTodo && commitLive(a.mondayTodo, d)) return a;
+    const base = a.mondayTodo ? { ...a, mondayTodo: null } : a;
     const c = madeCommit(d);
-    return c ? { ...a, monday: a.monday || c.text, mondayStrategy: a.mondayStrategy || c.strategyId, mondayTodo: c } : a;
+    return c ? { ...base, monday: base.monday || c.text, mondayStrategy: base.mondayStrategy || c.strategyId, mondayTodo: c } : base;
   };
   const debriefId = useRef(data.debrief?.id || null);
   const [answers, setAnswers] = useState(() => withCommit(debriefAnswersFromRow(data.debrief, readScaling(userId, sprintId, week))));
@@ -426,9 +438,11 @@ function DebriefFlow({ userId, today, loaded, view }) {
     keepScaling(userId, sprintId, week, answers);
   }, [userId, sprintId, week, answers.weekRating, answers.notLower]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Kept on this device before 069 ran, and the row has the columns now: sent once, with the row. Looked at again
-  // whenever the row arrives or changes, so the fresh row that first shows 069 sends them on that same visit (the
-  // functionality tester, Stage E, P1: it waited for the next visit when the page opened on its cached copy).
+  // Kept on this device before 069 ran, and the row has the columns now: sent once. Looked at again whenever the row
+  // arrives or changes, so the fresh row that first shows 069 sends them on that same visit (the functionality tester,
+  // Stage E, P1). Decided on a fresh read of the row, never the page's cached copy, and only the pair is sent, never
+  // the other answers (the break-it tester, Stage E, F1); the latest answer wins, and an older one is dropped quietly
+  // (Q1; scalingChoice).
   const scalingSent = useRef(false);
   const knownNow = scalingKnown();
   useEffect(() => {
@@ -436,11 +450,33 @@ function DebriefFlow({ userId, today, loaded, view }) {
     const kept = readScaling(userId, sprintId, week);
     if (!kept || !knownNow) return;
     scalingSent.current = true;
-    if (data.debrief?.week_rating != null || data.debrief?.not_lower) {
+    (async () => {
+      let row;
+      try {
+        row = await loadDebriefRow(userId, sprintId, week);
+      } catch {
+        scalingSent.current = false; // offline: looked at again when the row next arrives
+        return;
+      }
+      const choice = scalingChoice(kept, row);
+      if (choice === 'wait') {
+        scalingSent.current = false; // no row yet: the page's first save sends them with it
+        return;
+      }
+      const pair = choice === 'send' ? scalingFrom(null, kept) : scalingFrom(row, null);
+      if (choice === 'send') {
+        try {
+          const r = await saveOrQueue(userId, scalingOp(userId, sprintId, week, kept));
+          if (r?.status === 'superseded') { scalingSent.current = false; return; }
+        } catch {
+          scalingSent.current = false;
+          return;
+        }
+      }
       dropScaling(userId, sprintId, week);
-      return;
-    }
-    if (kept.weekRating != null || kept.notLower) sendAnswers();
+      setData((d) => ({ ...d, debrief: d.debrief ? { ...d.debrief, ...scalingToRow(pair) } : d.debrief }));
+      setAnswers((a) => (a.weekRating === pair.weekRating && a.notLower === pair.notLower ? a : { ...a, ...pair }));
+    })();
   }, [knownNow, data.debrief?.updated_at, data.debrief?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Set only when it isn't already: a state set in an effect is a default-priority update, and one left waiting while
@@ -625,19 +661,39 @@ function DebriefFlow({ userId, today, loaded, view }) {
     const t = commitTodo(answersRef.current.monday, answersRef.current.mondayStrategy, view.strategies);
     if (!t || committingMonday.current) return;
     // The to-do it already made (answers, the rows on screen or this device), so a reopened debrief never makes a second.
-    const had = answersRef.current.mondayTodo || madeCommit();
+    const inAnswers = answersRef.current.mondayTodo;
+    const had = (inAnswers && commitLive(inAnswers) ? inAnswers : null) || madeCommit();
     if (had && had.text === t.text && had.strategyId === t.strategyId) {
       if (!answersRef.current.mondayTodo) change({ mondayTodo: had });
       return;
     }
     committingMonday.current = true;
     try {
-      const id = had?.id || newId();
+      const commit = (id) => {
+        change({ mondayTodo: { id, text: t.text, strategyId: t.strategyId } });
+        keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
+      };
+      // An edit edits its to-do in place: only the words and Strategy, so a week or the Backlog the person moved it
+      // to stays (Tim, 30 Nov; the break-it tester, Stage E, F2). One deleted since (any device) is never edited: the
+      // edit finds nothing and a new to-do is made (F3).
+      const editId = had?.id || readCommit(userId, commitName)?.id || null;
+      if (editId) {
+        setData((d) => ({ ...d, todos: withCommitEdited(d.todos, editId, t), backlogTodos: d.backlogTodos ? withCommitEdited(d.backlogTodos, editId, t) : d.backlogTodos }));
+        commit(editId);
+        let gone = false;
+        await sent(async () => {
+          const r = await editCommitTodo(userId, editId, t);
+          gone = r?.status === 'saved' && !r.data?.length;
+          return r;
+        });
+        if (!gone) return;
+        setData((d) => ({ ...d, todos: (d.todos || []).filter((x) => x.id !== editId), backlogTodos: d.backlogTodos ? d.backlogTodos.filter((x) => x.id !== editId) : d.backlogTodos }));
+      }
+      const id = newId();
       const week = view.nextWeek?.number ?? null;
       const row = { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: week == null ? null : sprintId, planned_week: week, created_on: today, done_on: null, source: 'debrief', source_id: debriefId.current, move_on: null, deleted_at: null };
       setData((d) => ({ ...d, todos: [...(d.todos || []).filter((x) => x.id !== id), row] }));
-      change({ mondayTodo: { id, text: t.text, strategyId: t.strategyId } });
-      keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
+      commit(id);
       await sent(async () => {
         const source = await ensureDebrief();
         return saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'debrief', sourceId: source });
