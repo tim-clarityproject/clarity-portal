@@ -1098,6 +1098,18 @@
   transition: width var(--dur-prog) var(--ease);
 }
 
+/* Windows high-contrast mode (rule 8b): the line keeps its track and the part done (as GuidedTool's, design.css). */
+@media (forced-colors: active) {
+  .ui-root .ds-tool-prog {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .ui-root .ds-tool-prog > i {
+    background: CanvasText;
+  }
+}
+
 .ui-root .ds-tool-step-body {
   animation: ds-settle var(--dur-slow) var(--ease-settle) both;
 }

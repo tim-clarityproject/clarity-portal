@@ -84,9 +84,14 @@ test('the example’s PDF says the same: the headline, every project, the gap li
   const text = textOf(spec);
   const { headline, rows, questions } = model();
   const want = [
-    EXAMPLE.org, EXAMPLE.draft.objective, headlineSentence(headline), GAP_LINE,
+    EXAMPLE.org, EXAMPLE.draft.objective, headlineLine(headline), headline.rest, GAP_LINE,
     ...rows.map((r) => r.text), ...rows.map((r) => `${r.pct}%`),
     ...questions.flatMap((q) => [q.question]),
+    // After the chart, how to read it (PDF rules 20 and 21), not the headline again.
+    'Projects higher up matter more to the Success Factors, and those further right are moving better.',
   ];
   for (const w of want) assert.ok(text.includes(w), `the PDF has “${w}”`);
+  // The headline is stated once, in At a glance (the lead's call on the UI tester's finding 6, 30 Nov).
+  assert.equal(text.filter((t) => t.includes(headlineLine(headline))).length, 1, 'the headline is stated once');
+  assert.ok(!text.some((t) => t.includes(headlineSentence(headline))), 'the headline isn’t repeated as one sentence after the chart');
 });

@@ -6,7 +6,12 @@
 //   - every tap area is 44px each way (the same reading as calm-rules: the box, or an invisible ::before or
 //     ::after laid round it; the play icon beside the eye is 32px wide by 44, so the two never overlap; a link
 //     inside a sentence is as tall as its line, WCAG's inline exception);
-//   - no sideways scroll, of the page or of the layer on top.
+//   - no sideways scroll, of the page or of the layer on top;
+//   - at the standard text size and at twice it, no two words of the chart overlap or spill, every dot's number
+//     stays in its dot, a project's labelled lines never put a label under its bar or value, a drop-down is one line,
+//     and no word breaks inside itself (tests/healthcheck/collisions.mjs and brokenWords; the UI tester's findings 1
+//     and 2, 30 Nov): the results, the example and Compare two versions, in the first mode only (twice the text size
+//     changes the layout, not the colours).
 //
 // A mistake line is shown on purpose on two screens (a wrong access code, Next with nothing typed), so the one
 // allowed coral is read too.
@@ -23,6 +28,8 @@ import { join } from 'node:path';
 import { STEPS, appPage, signIn } from './hc-shared.mjs';
 import { BASE, IDS, insidePage, m7Row, m7Rows, open, sleep } from './inside-shared.mjs';
 import { PAINT_SCOPES, collectPaint, paintProblems } from '../../scripts/check-health-check-style.mjs';
+import { textCollisions } from './collisions.mjs';
+import { brokenWords } from '../buttons/buttons-check.mjs';
 
 const out = process.argv[2] || join(process.cwd(), 'tmp-hc-screens');
 mkdirSync(out, { recursive: true });
@@ -78,6 +85,18 @@ async function check(page, tag, layer) {
   const t = await page.evaluate(taps, { layer });
   pass(`${tag}: every tap area is 44px each way`, t.small.length === 0, t.small.slice(0, 6).join(' | '));
   pass(`${tag}: no sideways scroll`, t.sideways <= 0, `${t.sideways}px`);
+  const c = await page.evaluate(textCollisions);
+  pass(`${tag}: no words overlap in the chart or the project rows, and drop-downs are one line`, c.length === 0, c.slice(0, 6).join(' | '));
+}
+
+/** Twice the text size: what must not collide, and no word broken inside itself (rule 20), outside the menu and header. */
+async function checkTwice(page, tag) {
+  await page.evaluate(() => document.fonts.ready);
+  await sleep(500);
+  const c = await page.evaluate(textCollisions);
+  pass(`${tag}: no words overlap in the chart or the project rows, and drop-downs are one line`, c.length === 0, c.slice(0, 6).join(' | '));
+  const broken = (await page.evaluate(brokenWords)).filter((b) => !/^(hdr-|ds-menu|ds-frame)/.test(b));
+  pass(`${tag}: no word is broken inside itself`, broken.length === 0, broken.slice(0, 6).join(' | '));
 }
 
 // ---------------------------------------------------------------- the outside Health Check (M7b version 52.2's switcher)
@@ -134,6 +153,10 @@ const INSIDE = [
   ['Download my PDF', 'm7', `${BASE}/version/${IDS.lt3}`, async (p) => { await p.getByRole('button', { name: 'Download my PDF' }).click(); await p.locator(DIALOG).waitFor({ timeout: 10000 }); await sleep(400); }, DIALOG],
 ];
 
+// Twice the text size (the UI tester's findings 1 and 2): the screens with the chart and the project rows.
+const TWICE_OUTSIDE = OUTSIDE.filter(([name]) => name === 'results' || name === 'example report');
+const TWICE_INSIDE = INSIDE.filter(([name]) => ['a version’s results', 'the example', 'compare two versions'].includes(name));
+
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 try {
   for (const width of WIDTHS) {
@@ -167,6 +190,35 @@ try {
         } finally {
           await b?.ctx.close();
         }
+      }
+    }
+    const mode = MODES[0];
+    for (const [name, opts, reach] of TWICE_OUTSIDE) {
+      const tag = `outside, ${name}, twice the text size, ${width} ${mode}`;
+      if (ONLY && !ONLY.test(tag)) continue;
+      let b = null;
+      try {
+        b = await appPage(browser, width, mode, { ...opts, textTwice: true });
+        await reach(b.page, b.session);
+        await checkTwice(b.page, tag);
+      } catch (e) {
+        pass(`${tag}: ran`, false, e.message.split('\n')[0]);
+      } finally {
+        await b?.ctx.close();
+      }
+    }
+    for (const [name, held, path] of TWICE_INSIDE) {
+      const tag = `inside, ${name}, twice the text size, ${width} ${mode}`;
+      if (ONLY && !ONLY.test(tag)) continue;
+      let b = null;
+      try {
+        b = await insidePage(browser, width, mode, { rows: held === 'm7' ? m7Rows(null) : held, dir: join(out, 'auth'), scale: width <= 600 ? 2 : 1, textTwice: true });
+        await open(b.page, path);
+        await checkTwice(b.page, tag);
+      } catch (e) {
+        pass(`${tag}: ran`, false, e.message.split('\n')[0]);
+      } finally {
+        await b?.ctx.close();
       }
     }
   }

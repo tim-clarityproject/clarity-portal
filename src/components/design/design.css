@@ -3555,6 +3555,20 @@
   .ui-root .ds-guide-pct-track > span { transition: none; }
 }
 
+/* Windows high-contrast mode (rule 8b) drops background colours, so the progress line vanished: its track takes the
+   system's grey and the part done the text colour (the Health Check UI tester's finding 4, 30 Nov; ToolFrame's line
+   in blocks.css too). */
+@media (forced-colors: active) {
+  .ui-root .ds-guide-pct-track {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .ui-root .ds-guide-pct-track > span {
+    background: CanvasText;
+  }
+}
+
 /* The step's head: the small grey eyebrow (.eyebrow), the 20px question
    (.q.tq, 28px under it), its grey lines 8px under the question and 20px
    over the step. */

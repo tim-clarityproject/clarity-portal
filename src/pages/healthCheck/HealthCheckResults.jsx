@@ -55,11 +55,11 @@ function ProjectRow({ row, onOpen, theirs }) {
       </span>
       <span className="hc-pcell" aria-hidden="true">
         <span className="hc-ml">Progress</span>
-        <StepBars value={row.progress} tone={row.progress >= 4 ? 'good' : ''} word={progress} under strong />
+        <span className="hc-lv"><StepBars value={row.progress} tone={row.progress >= 4 ? 'good' : ''} word={progress} under strong /></span>
       </span>
       <span className="hc-pcell" aria-hidden="true">
         <span className="hc-ml">Resource required</span>
-        <StepBars value={row.resource} word={resource} under strong />
+        <span className="hc-lv"><StepBars value={row.resource} word={resource} under strong /></span>
       </span>
     </button>
   );

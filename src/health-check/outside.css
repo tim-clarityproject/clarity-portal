@@ -29,8 +29,9 @@
   --hco-num: 24px;             /* .onum */
   --hco-num-col: 28px;
   --hco-num-radius: 6px;
-  --hco-ml-w: 128px;           /* a project's labelled lines on a phone: the label, then a 56px bar, 8px apart (HA's call */
-  --hco-lv-w: 56px;            /*   from M7b's .ph .prow, so "Very high" stays on one line at 390) */
+  --hco-ml-w: calc(128 * var(--u)); /* a project's labelled lines on a phone: the label, then a 56px bar, 8px apart (HA's */
+  --hco-lv-w: 56px;            /*   call from M7b's .ph .prow, so "Very high" stays on one line at 390); the label grows */
+  --hco-word-w: calc(52 * var(--u)); /* with the text, and a value's least room for its word (Very high, Embryonic) */
   box-sizing: border-box;
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -427,15 +428,6 @@
     margin-top: var(--space-px22);
   }
 
-  .ui-root :is(.hc-out, .hc-in) .hc-pcell {
-    grid-template-columns: var(--hco-ml-w) var(--hco-lv-w) minmax(0, 1fr);
-    gap: 0 var(--space-2);
-  }
-
-  .ui-root :is(.hc-out, .hc-in) .hc-pcell .ds-stepbars {
-    width: var(--hco-lv-w);
-  }
-
   .ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-label-row {
     margin-bottom: var(--space-2);
   }
@@ -600,11 +592,50 @@
   margin-top: var(--space-3);
 }
 
-/* At twice the text size a card drop-down's words wrap onto a second line rather than being cut off (rule 4a: a
-   control grows taller, never cutting a word); at the standard size they always fit on one. */
-.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd-value {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: break-word;
+/* A card drop-down's words are one line, ending in "…" when they don't fit, as every drop-down's (words never wrap
+   inside a control; the Health Check UI tester's finding 2, 30 Nov), and the box never runs past its card. */
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd {
+  max-width: 100%;
+}
+
+/* A project's labelled lines, wherever the list stacks (healthCheck.css's hc-ptab container). */
+@container hc-ptab (max-width: 34em) {
+  /* Each labelled line is the label, then its bars and value. Where the two won't fit side by side (a 360px phone,
+     or larger text), every line's bars and value go under its label alike: each value asks for the same room, so
+     the three lines wrap together. The label never sits under a bar or a value, and the value's word never breaks
+     (the Health Check UI tester's finding 1, 30 Nov). */
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-px2) var(--space-2);
+  }
+
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .hc-ml {
+    flex: none;
+    width: var(--hco-ml-w);
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell :is(.hc-lv, .hc-imb) {
+    display: flex;
+    align-items: center;
+    flex: 1 0 calc(var(--hco-lv-w) + var(--space-2) + var(--hco-word-w));
+    min-width: 0;
+  }
+
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .hc-lv {
+    gap: var(--space-2);
+  }
+
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .ds-stepbars-word,
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .hc-imb-figure {
+    white-space: nowrap;
+  }
+
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .ds-stepbars {
+    flex: none;
+    width: var(--hco-lv-w);
+  }
 }

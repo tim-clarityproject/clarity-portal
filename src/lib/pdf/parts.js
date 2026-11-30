@@ -384,7 +384,11 @@ function tableBlock(L, b, parent, title) {
   const total = b.columns.reduce((s, c) => s + (c.mm ? 0 : (c.width || 1)), 0);
   const widths = b.columns.map((c) => (c.mm ? c.mm * MM : ((c.width || 1) / (total || 1)) * (L.contentW - fixed)));
   const padR = 8;
-  const cellW = (i) => widths[i] - (i < widths.length - 1 ? padR : 0);
+  // A left-aligned column straight after a right-aligned one starts further in, so the two keep the table's column
+  // gap between them (COL_GAP), never a gap no wider than a word space (the Health Check's Strategic importance
+  // against Progress: the UI tester's finding 7, 30 Nov).
+  const padL = (i) => (i > 0 && b.columns[i - 1].align === 'right' && b.columns[i].align !== 'right' ? COL_GAP - padR : 0);
+  const cellW = (i) => widths[i] - (i < widths.length - 1 ? padR : 0) - padL(i);
   const xs = widths.map((_, i) => widths.slice(0, i).reduce((s, w) => s + w, 0));
   const headLines = b.columns.map((c, i) => (blank(c.label) ? [] : ts.wrap(c.label, STYLES.th, cellW(i))));
   const headN = Math.max(...headLines.map((l) => l.length));
@@ -396,7 +400,7 @@ function tableBlock(L, b, parent, title) {
 
   const drawCell = (ctx, lines, style, i, x, y, colour) => lines.forEach((line, k) => {
     const right = b.columns[i].align === 'right';
-    ts.draw(line, right ? x + xs[i] + cellW(i) : x + xs[i], y + k * style.lh + ts.baseline(style), style, colour, right ? 'right' : 'left');
+    ts.draw(line, right ? x + xs[i] + padL(i) + cellW(i) : x + xs[i] + padL(i), y + k * style.lh + ts.baseline(style), style, colour, right ? 'right' : 'left');
   });
 
   const headUnit = (artifact) => ({

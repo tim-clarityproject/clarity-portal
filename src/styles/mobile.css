@@ -53,8 +53,9 @@
   /* ====== Typography ====== */
 
   /* Older pages' headings on a phone, in the 25 Nov type scale (polish 1, rule 1: 22px titles, 16px below them).
-     The shared parts (ds-*, cc-*) set their own sizes and margins, so these leave them alone. */
-  h1:not([class*="ds-"]):not([class*="cc-"]) {
+     The shared parts (ds-*, cc-*) and the outside Health Check's own headings (hc-out-*: 24px to 600px, 22px on a
+     phone, from --fs-page-title) set their own sizes and margins, so these leave them alone. */
+  h1:not([class*="ds-"]):not([class*="cc-"]):not([class*="hc-out-"]) {
     font-size: calc(22 * var(--u-big, 1px)) !important;
     margin: 16px 0 !important;
     scroll-margin-top: calc(var(--header-height, 56px) + 16px);

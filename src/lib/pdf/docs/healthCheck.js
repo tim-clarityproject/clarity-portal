@@ -4,7 +4,7 @@ import { PROGRESS_WORDS } from '../../../pages/alignment/chartLayout.js';
 import { formatDocDate, parseDbTimestamp } from '../../dateFormatter.js';
 import { dayIn } from '../../time/instants.js';
 import {
-  GAP_LINE, csfLevel, csfLevelName, headlineLine, headlineSentence, importanceLines, PROGS, RES, resultsModel, stateSentence, stateWords,
+  GAP_LINE, csfLevel, csfLevelName, headlineLine, importanceLines, PROGS, RES, resultsModel, stateSentence, stateWords,
 } from '../../../health-check/words.js';
 
 // The Strategic Alignment Health Check as a document for the shared PDF template.
@@ -62,7 +62,10 @@ export function healthCheckPdf({ draft, completedAt = null, updatedAt = null, or
   const dotSentence = () => {
     const missing = n - plotted.length;
     const rest = missing ? ` ${missing} ${missing === 1 ? 'project has' : 'projects have'} no progress rating yet, so ${missing === 1 ? 'it isn’t' : 'they aren’t'} on the chart.` : '';
-    return headlineSentence(headline) + rest;
+    // How to read the chart (PDF rules 20 and 21: a sentence after the chart saying what it means). The headline is
+    // stated once, in At a glance at the top, as M7b version 52.2 states it once (the lead's call on the Health Check
+    // UI tester's finding 6, 30 Nov).
+    return `Projects higher up matter more to the Success Factors, and those further right are moving better.${rest}`;
   };
   // "Strategic importance is how much a project helps the Success Factors, out of 100%. High on every
   // Success Factor scores 100%.": the column ⓘ's lines as full sentences (the weights are no longer explained: Tim, 14 Nov, 09:46)

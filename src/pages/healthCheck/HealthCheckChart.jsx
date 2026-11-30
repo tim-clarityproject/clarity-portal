@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import ChartTips, { tipProps } from '../../components/design/ChartTips';
 import { stateSentence } from '../../health-check/words';
 import './healthCheck.css';
@@ -93,15 +93,15 @@ export function dotTip(row, note = null) {
   };
 }
 
-function Dot({ dot, lit, hit, note }) {
+function Dot({ dot, lit, hit, note, k = 1 }) {
   const { row, x, y, r } = dot;
   const q = row.q || 'no';
   return (
     <g className={`hc-dot hc-dot--${q}${lit ? ' hc-dot--lit' : ''}`} data-n={row.n} {...tipProps(dotTip(row, note))} role="button" aria-label={`Project ${row.n}, ${row.text}. ${stateSentence(row)}`}>
       <circle className="hc-dot-tap" cx={x} cy={y} r={hit} />
-      {row.q === 'co' && <circle className="hc-dot-ring" cx={x} cy={y} r={r + 4} />}
+      {row.q === 'co' && <circle className="hc-dot-ring" cx={x} cy={y} r={r + 4 * k} />}
       <circle className="hc-dot-mark" cx={x} cy={y} r={r} />
-      <text className={`hc-dot-n${r < 11 ? ' hc-dot-n--small' : ''}`} x={x} y={y + 4} textAnchor="middle">{row.n}</text>
+      <text className={`hc-dot-n${r < 11 * k ? ' hc-dot-n--small' : ''}`} x={x} y={y + 4 * k} textAnchor="middle">{row.n}</text>
     </g>
   );
 }
@@ -117,32 +117,143 @@ export function chartFrame(phone) {
   return { W, H, PL, PR, PT, PB, pw: W - PL - PR, ph: H - PT - PB, IN: phone ? 20 : 26 };
 }
 
+const GAP = 8; // the least room between two of the chart's words, and between a word and the plot
+
+/**
+ * Where the chart's words go, and how big its dots are, for the words as the page draws them (the Health Check UI
+ * tester's finding 1, 30 Nov). At the standard text size every place is M7b's own (chartFrame), so nothing moves.
+ * As the device's text size grows (up to twice), the words grow with it, inside the same width:
+ *   - the dots grow with their numbers (k: the text's own scale; each by what the smallest needs), so each number
+ *     stays inside its dot;
+ *   - "High" and "Low" sit between the turned axis title and the plot when they would meet the title or run off
+ *     the left edge, and the plot starts after them;
+ *   - the two area names take a line each, over their own halves, when they would meet on one;
+ *   - "Embryonic" and "Excellent" take a line each when they would meet, and "Progress" goes under them;
+ *   - the top and the foot grow to hold what is above and under the plot. The plot's height never changes.
+ * m: the words' measures in the drawing's own units ({ fs, w: { high, low, emb, exc, soft, good, prog, axis } }),
+ * read from the drawn words (HealthCheckChart's measure); null before they are read.
+ */
+function chartLayout(phone, m) {
+  const f = chartFrame(phone);
+  const k = m ? Math.max(1, m.fs / 13) : 1;
+  const base = {
+    ...f,
+    k,
+    axisY: { x: phone ? 12 : 14 },
+    ends: { x: f.PL - 8, highY: f.PT + 12, lowY: f.PT + f.ph },
+    areaY: [f.PT - 14, f.PT - 14],
+    rows: { emb: f.PT + f.ph + 18, exc: f.PT + f.ph + 18, prog: f.PT + f.ph + 40 },
+    split: { left: false, top: false, foot: false },
+  };
+  if (!m || k <= 1) return base;
+  const { fs, w } = m;
+  const asc = fs * 0.75; // the words' own ascent and descent, near enough for room (DM Sans)
+  const desc = fs * 0.25;
+  const lh = fs * 1.3;
+  let { PL, PT, PB, IN } = f;
+  const { W, H, PR } = f;
+  const ph = f.ph;
+  // Left: the turned title against "High" and "Low".
+  const ax = phone ? 12 : 14;
+  const endW = Math.max(w.high, w.low);
+  const titleTop = PT + ph / 2 - w.axis / 2;
+  const titleBottom = PT + ph / 2 + w.axis / 2;
+  const meetsTitle = ax + desc + GAP / 2 > PL - 8 - endW && (titleTop < PT + 12 + desc + GAP / 2 || titleBottom > PT + ph - asc - GAP / 2);
+  const splitLeft = meetsTitle || PL - 8 - endW < 0;
+  let axX = ax;
+  if (splitLeft) {
+    axX = Math.ceil(asc + 1);
+    PL = Math.max(PL, Math.ceil(axX + desc + GAP + endW + 8));
+  }
+  // The dots grow with their numbers, and sit in from the plot's edges by at least the largest.
+  IN = Math.max(IN, Math.ceil(dotRadius('large', phone) + (k - 1) * dotRadius('small', phone) + 2));
+  const pw = W - PL - PR;
+  const X = (pg) => PL + IN + ((pg - 1) / 4) * (pw - 2 * IN);
+  // Top: the two area names.
+  const soft = [X(2) - w.soft / 2, X(2) + w.soft / 2];
+  const good = phone ? [PL + pw - w.good, PL + pw] : [X(4.5) - w.good / 2, X(4.5) + w.good / 2];
+  const splitTop = soft[1] + GAP > good[0] || soft[0] < 0 || good[1] > W;
+  PT = Math.max(PT, Math.ceil(14 + asc + 2 + (splitTop ? lh : 0)));
+  // The foot: the axis's two ends, then its title.
+  const splitFoot = w.emb + GAP * 2 + w.exc > pw;
+  const bottom = PT + ph;
+  const emb = bottom + Math.max(18, Math.ceil(asc + 6));
+  const exc = splitFoot ? emb + lh : emb;
+  const prog = exc + Math.max(22, Math.ceil(lh + 2));
+  PB = Math.max(PB, Math.ceil(prog - bottom + desc + 4));
+  return {
+    W, H: Math.max(H, PT + ph + PB), PL, PR, PT, PB, pw, ph, IN, k,
+    axisY: { x: axX },
+    ends: { x: PL - 8, highY: PT + 12 * k, lowY: bottom },
+    areaY: splitTop ? [PT - 14 - lh, PT - 14] : [PT - 14, PT - 14],
+    rows: { emb, exc, prog },
+    split: { left: splitLeft, top: splitTop, foot: splitFoot },
+  };
+}
+
+/** Reads the drawn words' measures, in the drawing's own units (they don't depend on where the words are). */
+function measureWords(svg) {
+  const get = (key) => svg.querySelector(`[data-measure="${key}"]`);
+  const high = get('high');
+  if (!high || typeof high.getBBox !== 'function') return null;
+  const fs = parseFloat(getComputedStyle(high).fontSize);
+  if (!fs) return null;
+  const w = {};
+  for (const key of ['high', 'low', 'emb', 'exc', 'soft', 'good', 'prog', 'axis']) {
+    const el = get(key);
+    w[key] = el ? Math.ceil(el.getBBox().width) : 0;
+  }
+  return { fs: Math.round(fs * 4) / 4, w };
+}
+
 export default function HealthCheckChart({ rows, line, phone, lit = null, was = null, notes = null }) {
   const gid = `hc-dots-${useId().replace(/:/g, '')}`;
-  const { W, H, PL, PT, pw, ph, IN } = chartFrame(phone);
+  // The words' measures, read once they are drawn (and again when the fonts arrive or the chart's width changes):
+  // at the standard text size the layout is chartFrame's own; larger words get room (chartLayout).
+  const [measured, setMeasured] = useState(null);
+  const L = chartLayout(phone, measured);
+  const { W, H, PL, PT, pw, ph, IN, k } = L;
   // Dots sit inset from the plot's edges.
   const X = (pg) => PL + IN + ((pg - 1) / 4) * (pw - 2 * IN);
   const Y = (im) => PT + (1 - im / 100) * ph;
   const cx = X(3);
   const cy = Y(line);
-  const dots = placeDots(rows, { X, Y, PL, PT, pw, ph, cx, cy, line, radius: (row) => dotRadius(row.size, phone) });
+  // Larger words: every dot grows by what the smallest needs to hold its number, so bigger dots still need more
+  // resource at a glance.
+  const radius = (size) => dotRadius(size, phone) + (k - 1) * dotRadius('small', phone);
+  const dots = placeDots(rows, { X, Y, PL, PT, pw, ph, cx, cy, line, radius: (row) => radius(row.size) });
   // Every dot keeps a 44px tap area, even when the chart is drawn smaller
   // than its own size (between a phone and a laptop). M7b draws 48px.
   const ref = useRef(null);
   const [scale, setScale] = useState(1);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const svg = ref.current;
-    if (!svg || typeof ResizeObserver === 'undefined') return undefined;
+    if (!svg) return undefined;
+    let gone = false;
+    const read = () => {
+      if (gone) return;
+      const m = measureWords(svg);
+      setMeasured((was0) => (JSON.stringify(was0) === JSON.stringify(m) ? was0 : m));
+    };
+    read();
+    document.fonts?.ready?.then(read).catch(() => {});
+    if (typeof ResizeObserver === 'undefined') return () => { gone = true; };
     const ro = new ResizeObserver(() => {
       const w = svg.getBoundingClientRect().width;
       if (w) setScale(Math.max(1, W / w));
+      read();
     });
     ro.observe(svg);
-    return () => ro.disconnect();
+    return () => { gone = true; ro.disconnect(); };
   }, [W]);
-  const hit = Math.ceil(24 * scale);
+  const hit = Math.max(Math.ceil(24 * scale), ...dots.map((d) => Math.ceil(d.r + 4 * k)));
   const bottom = PT + ph;
   const small = phone ? ' hc-chart-area--phone' : '';
+  // Where the words go: M7b's own places at the standard size (chartLayout keeps them), moved only to make room.
+  const wid = measured?.w || {};
+  const big = k > 1 && measured;
+  const softX = big ? Math.max(1, Math.min(X(2) - wid.soft / 2, W - wid.soft - 1)) : X(2);
+  const goodX = phone ? PL + pw : (big ? Math.min(W - 1, X(4.5) + wid.good / 2) : X(4.5));
   return (
     <ChartTips className="hc-chart" nearest>
       <svg ref={ref} className={lit ? 'hc-chart--lit' : undefined} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Strategic importance against progress, one numbered dot for each project">
@@ -158,14 +269,14 @@ export default function HealthCheckChart({ rows, line, phone, lit = null, was = 
           <line x1={PL} x2={PL + pw} y1={bottom} y2={bottom} />
         </g>
         <g aria-hidden="true">
-          <text className="hc-chart-axis" transform={`translate(${phone ? 12 : 14} ${PT + ph / 2}) rotate(-90)`} textAnchor="middle">Strategic importance</text>
-          <text className="hc-chart-end" x={PL - 8} y={PT + 12} textAnchor="end">High</text>
-          <text className="hc-chart-end" x={PL - 8} y={bottom} textAnchor="end">Low</text>
-          <text className="hc-chart-end" x={PL} y={bottom + 18}>Embryonic</text>
-          <text className="hc-chart-end" x={PL + pw} y={bottom + 18} textAnchor="end">Excellent</text>
-          <text className="hc-chart-axis" x={PL + pw / 2} y={bottom + 40} textAnchor="middle">Progress</text>
-          <text className={`hc-chart-area hc-chart-area--soft${small}`} data-chart-label x={X(2)} y={PT - 14} textAnchor="middle">Needs attention</text>
-          <text className={`hc-chart-area hc-chart-area--good${small}`} data-chart-label x={phone ? PL + pw : X(4.5)} y={PT - 14} textAnchor={phone ? 'end' : 'middle'}>Moving well</text>
+          <text className="hc-chart-axis" data-measure="axis" transform={`translate(${L.axisY.x} ${PT + ph / 2}) rotate(-90)`} textAnchor="middle">Strategic importance</text>
+          <text className="hc-chart-end" data-measure="high" x={L.ends.x} y={L.ends.highY} textAnchor="end">High</text>
+          <text className="hc-chart-end" data-measure="low" x={L.ends.x} y={L.ends.lowY} textAnchor="end">Low</text>
+          <text className="hc-chart-end" data-measure="emb" x={PL} y={L.rows.emb}>Embryonic</text>
+          <text className="hc-chart-end" data-measure="exc" x={PL + pw} y={L.rows.exc} textAnchor="end">Excellent</text>
+          <text className="hc-chart-axis" data-measure="prog" x={PL + pw / 2} y={L.rows.prog} textAnchor="middle">Progress</text>
+          <text className={`hc-chart-area hc-chart-area--soft${small}`} data-measure="soft" data-chart-label x={softX} y={L.areaY[0]} textAnchor={big ? 'start' : 'middle'}>Needs attention</text>
+          <text className={`hc-chart-area hc-chart-area--good${small}`} data-measure="good" data-chart-label x={goodX} y={L.areaY[1]} textAnchor={phone || big ? 'end' : 'middle'}>Moving well</text>
         </g>
         {was && (
           <g aria-hidden="true">
@@ -174,17 +285,17 @@ export default function HealthCheckChart({ rows, line, phone, lit = null, was = 
               const wx = X(w.progress);
               const wy = Y(w.importance);
               // M7: drawn only where the project has moved, at the size it had then.
-              if (Math.hypot(wx - d.x, wy - d.y) <= 8) return null;
+              if (Math.hypot(wx - d.x, wy - d.y) <= 8 * k) return null;
               return (
                 <g key={d.row.id}>
                   <line className="hc-chart-moved" x1={wx} y1={wy} x2={d.x} y2={d.y} />
-                  <circle className="hc-chart-was" cx={wx} cy={wy} r={w.size ? dotRadius(w.size, phone) : d.r} />
+                  <circle className="hc-chart-was" cx={wx} cy={wy} r={w.size ? radius(w.size) : d.r} />
                 </g>
               );
             })}
           </g>
         )}
-        {dots.map((d) => <Dot key={d.row.id} dot={d} lit={lit === d.row.id} hit={hit} note={notes?.[d.row.id] || null} />)}
+        {dots.map((d) => <Dot key={d.row.id} dot={d} lit={lit === d.row.id} hit={hit} note={notes?.[d.row.id] || null} k={k} />)}
       </svg>
     </ChartTips>
   );

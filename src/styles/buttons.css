@@ -291,4 +291,9 @@
   .ui-root :is(.ds-btn--primary, .ui-btn-primary, .auth-btn-primary, .si-btn):is(button, a, label, span):not(#_) {
     border: var(--line-w) solid ButtonText !important;
   }
+  /* Every other button's hairline is an inset shadow, which this mode drops: it keeps a 1px edge in the button text
+     colour too (the Health Check UI tester's finding 5, 30 Nov). */
+  .ui-root :is(.ds-btn--outline, .ui-btn-ghost, .auth-btn-ghost, .ds-focus-done, .dng):is(button, a, label, span):not(#_) {
+    border: var(--line-w) solid ButtonText !important;
+  }
 }
