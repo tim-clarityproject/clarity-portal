@@ -2,10 +2,16 @@
    design reference's own values (design-reference-25nov.html, example-pages-25nov.html; the mock-up's .col, .pg,
    .mkl, .book, .t1, .q, .lead, .field, .bsent, .legal, .back, .open, .meta, .headl, .card, .chead, .kp, .csfr, .qi,
    .exb, .endb). Every rule is scoped to .hc-out (the outside page's own frame, OutsideFrame.jsx), so nothing in the
-   signed-in portal or the inside Health Check changes. The page's own measures are named here, once, as the
-   outside page's tokens; colours, type and the spacing scale come from tokens.css. */
+   signed-in portal changes. The page's own measures are named here, once, as the outside page's tokens; colours,
+   type and the spacing scale come from tokens.css.
+   The inside Health Check (Step 5 of the restyle, 29 Nov) shares the same parts: the results' and the example's
+   cards under .hc-in (its pages in the portal frame, src/pages/healthCheckInside), and the questions' look under
+   .hc-in-tool (the shared tool in the portal's own focus mode), each written once here as :is(.hc-out, .hc-in) or
+   :is(.hc-out-tool, .hc-in-tool), so the outside page matches exactly as before. What is the outside page's alone
+   (its frame, the welcome, the email and code screen, the panel-less steps on a laptop, its toast and panels)
+   stays scoped to .hc-out. */
 
-.ui-root .hc-out {
+.ui-root :is(.hc-out, .hc-in) {
   --hco-col: 720px;            /* the mock-up's .col */
   --hco-side: 56px;            /* its sides on a laptop */
   --hco-side-phone: 20px;
@@ -26,15 +32,18 @@
   --hco-ml-w: 128px;           /* a project's labelled lines on a phone: the label, then a 56px bar, 8px apart (HA's call */
   --hco-lv-w: 56px;            /*   from M7b's .ph .prow, so "Very high" stays on one line at 390) */
   box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--bg);
-  color: var(--text);
   font-family: var(--font-body);
   font-size: var(--fs-body);
   line-height: var(--lh-text);
   letter-spacing: normal;      /* the reference's body text (the mock-up's .frame), not the portal's slight tracking */
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ui-root .hc-out {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .ui-root .hc-out-pg {
@@ -160,7 +169,7 @@
 }
 
 /* The project list's last row closes the card: no line or space under it (.ptab .prow:last-child). */
-.ui-root .hc-out .hc-ptab .hc-prow:last-child {
+.ui-root :is(.hc-out, .hc-in) .hc-ptab .hc-prow:last-child {
   border-bottom: 0;
   padding-bottom: 0 !important;
 }
@@ -183,7 +192,7 @@
   margin-bottom: var(--space-2) !important;
 }
 
-.ui-root .hc-out .hc-meta--open {
+.ui-root :is(.hc-out, .hc-in) .hc-meta--open {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-px2) var(--space-px20);
@@ -196,29 +205,29 @@
   margin-top: var(--space-4);
 }
 
-.ui-root .hc-out .hc-headl {
+.ui-root :is(.hc-out, .hc-in) .hc-headl {
   margin: 0 0 var(--space-1);
   font-size: var(--fs-question);
   line-height: 1.35;
   color: var(--text);
 }
 
-.ui-root .hc-out .hc-headl2 {
+.ui-root :is(.hc-out, .hc-in) .hc-headl2 {
   margin: 0 0 var(--space-4);
   font-size: var(--fs-body);
   color: var(--text-2);
 }
 
-.ui-root .hc-out .hc-card .hc-chead {
+.ui-root :is(.hc-out, .hc-in) .hc-card .hc-chead {
   margin: 0 0 var(--space-2);
 }
 
-.ui-root .hc-out .hc-card .hc-chead .ds-label {
+.ui-root :is(.hc-out, .hc-in) .hc-card .hc-chead .ds-label {
   margin: 0;
 }
 
 /* Edit at a card label's right: 13px grey, its 44px tap area reaching above and below without moving the label (.chead .lk). */
-.ui-root .hc-out .hc-card .hc-card-edit {
+.ui-root :is(.hc-out, .hc-in) .hc-card .hc-card-edit {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -230,7 +239,7 @@
 }
 
 /* A drop-down in a card is a control in a row: 40px (44 on a phone), at least 220px wide, sized to its words. */
-.ui-root .hc-out .hc-ctl--card .ds-dd:not(#_) {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd:not(#_) {
   width: auto;
   min-width: var(--hco-dd-min);
   min-height: var(--btn-h) !important;
@@ -239,7 +248,7 @@
 
 /* The drop-downs in a card (Important means above, Sort by): the label at the left, 13px grey, then a 40px box
    (44 on a phone) at least 220px wide (.ctl, .dd.dsm). */
-.ui-root .hc-out .hc-ctl--card {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -247,7 +256,7 @@
   margin: 0 0 var(--space-2);
 }
 
-.ui-root .hc-out .hc-ctl--card .ds-label-row-text {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-label-row-text {
   font-size: var(--fs-small);
   font-weight: var(--fw-regular);
   letter-spacing: normal;
@@ -255,12 +264,12 @@
   color: var(--text-2);
 }
 
-.ui-root .hc-out .hc-objt {
+.ui-root :is(.hc-out, .hc-in) .hc-objt {
   margin: 0;
 }
 
 /* The Success Factors (reference .csfr .onum): a 24px numbered square, the level small and grey, the words. */
-.ui-root .hc-out .hc-csfr {
+.ui-root :is(.hc-out, .hc-in) .hc-csfr {
   display: grid;
   grid-template-columns: var(--hco-num-col) minmax(0, 1fr);
   gap: var(--space-px12);
@@ -269,18 +278,18 @@
   border-top: var(--line-w) solid var(--line-soft);
 }
 
-.ui-root .hc-out .hc-chead + .hc-csfr,
-.ui-root .hc-out .hc-chead + .hc-qi {
+.ui-root :is(.hc-out, .hc-in) .hc-chead + .hc-csfr,
+.ui-root :is(.hc-out, .hc-in) .hc-chead + .hc-qi {
   border-top: 0;
   padding-top: var(--space-px6);
 }
 
-.ui-root .hc-out .hc-csfr:last-child,
-.ui-root .hc-out .hc-qi:last-child {
+.ui-root :is(.hc-out, .hc-in) .hc-csfr:last-child,
+.ui-root :is(.hc-out, .hc-in) .hc-qi:last-child {
   padding-bottom: 0;
 }
 
-.ui-root .hc-out .hc-onum {
+.ui-root :is(.hc-out, .hc-in) .hc-onum {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -294,67 +303,67 @@
   color: var(--text-2);
 }
 
-.ui-root .hc-out :is(.hc-csfr, .hc-qi) .hc-k {
+.ui-root :is(.hc-out, .hc-in) :is(.hc-csfr, .hc-qi) .hc-k {
   display: block;
   margin-bottom: var(--space-px2);
   font-size: var(--fs-small);
   color: var(--text-2);
 }
 
-.ui-root .hc-out :is(.hc-csfr, .hc-qi) p {
+.ui-root :is(.hc-out, .hc-in) :is(.hc-csfr, .hc-qi) p {
   margin: 0;
   text-wrap: pretty;
 }
 
-.ui-root .hc-out :is(.hc-csfr .hc-gap, .hc-qi .hc-w) {
+.ui-root :is(.hc-out, .hc-in) :is(.hc-csfr .hc-gap, .hc-qi .hc-w) {
   margin-top: var(--space-px2);
   font-size: var(--fs-small);
   color: var(--text-2);
 }
 
 /* Questions to start with (reference .qi). */
-.ui-root .hc-out .hc-qi {
+.ui-root :is(.hc-out, .hc-in) .hc-qi {
   display: block;
   padding: var(--hco-row-gap) 0;
   border-top: var(--line-w) solid var(--line-soft);
 }
 
 /* Keep your results (reference .kp): two blocks, a hairline between. */
-.ui-root .hc-out-kp p {
+.ui-root :is(.hc-out-kp, .hc-in-kp) p {
   margin: 0 0 var(--hco-row-gap);
 }
 
-.ui-root .hc-out-kp + .hc-out-kp {
+.ui-root :is(.hc-out-kp, .hc-in-kp) + :is(.hc-out-kp, .hc-in-kp) {
   margin-top: var(--space-px20);
   padding-top: var(--space-px20);
   border-top: var(--line-w) solid var(--line-soft);
 }
 
-.ui-root .hc-out-kp .hc-out-kp-line {
+.ui-root :is(.hc-out-kp, .hc-in-kp) .hc-out-kp-line {
   margin: 0 0 var(--hco-row-gap);   /* as the mock-up draws it: .kp p's 14px wins over .m0 */
 }
 
-.ui-root .hc-out-kp .hc-out-kp-sub {
+.ui-root :is(.hc-out-kp, .hc-in-kp) .hc-out-kp-sub {
   margin: var(--space-px2) 0 var(--hco-row-gap);
   font-size: var(--fs-small);
   color: var(--text-2);
 }
 
-.ui-root .hc-out-kp .hc-keep-note {
+.ui-root :is(.hc-out-kp, .hc-in-kp) .hc-keep-note {
   margin: var(--space-px10) 0 0;
   font-size: var(--fs-small);
   color: var(--text-2);
 }
 
 /* The example report's introduction (reference .exb) and its closing button (.endb). */
-.ui-root .hc-out .hc-example-intro {
+.ui-root :is(.hc-out, .hc-in) .hc-example-intro {
   margin: var(--space-5) 0 var(--space-4);   /* .open's 32px, then .exb's 24px */
   padding: 0;
   border: 0;
   background: none;
 }
 
-.ui-root .hc-out .hc-example-intro p {
+.ui-root :is(.hc-out, .hc-in) .hc-example-intro p {
   margin: 0;
   font-size: var(--fs-body);
   color: var(--text-2);
@@ -391,11 +400,11 @@
   }
 
   .ui-root .hc-out-act .ds-btn,
-  .ui-root .hc-out-kp .ds-btn {
+  .ui-root :is(.hc-out-kp, .hc-in-kp) .ds-btn {
     width: 100%;
   }
 
-  .ui-root .hc-out .hc-ctl--card {
+  .ui-root :is(.hc-out, .hc-in) .hc-ctl--card {
     display: block;
   }
 
@@ -403,20 +412,20 @@
     margin-top: var(--space-px22);
   }
 
-  .ui-root .hc-out .hc-pcell {
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell {
     grid-template-columns: var(--hco-ml-w) var(--hco-lv-w) minmax(0, 1fr);
     gap: 0 var(--space-2);
   }
 
-  .ui-root .hc-out .hc-pcell .ds-stepbars {
+  .ui-root :is(.hc-out, .hc-in) .hc-pcell .ds-stepbars {
     width: var(--hco-lv-w);
   }
 
-  .ui-root .hc-out .hc-ctl--card .ds-label-row {
+  .ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-label-row {
     margin-bottom: var(--space-2);
   }
 
-  .ui-root .hc-out .hc-ctl--card .ds-dd:not(#_) {
+  .ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd:not(#_) {
     width: 100%;
     min-height: var(--btn-h-phone) !important;
     height: auto;
@@ -440,13 +449,13 @@
 }
 
 /* The objective's box starts two lines tall (.big-ta, 96px). */
-.ui-root .ds-guide.hc-out-tool.hc-step-objective textarea.ds-text {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool).hc-step-objective textarea.ds-text {
   min-height: calc(var(--space-6) * 2) !important;
 }
 
 /* "Success Factors" over its boxes, and Started and Due to finish: the 16px label in the text colour (.flab). */
-.ui-root .ds-guide.hc-out-tool .hc-flab,
-.ui-root .ds-guide.hc-out-tool .hc-dates .ds-label-row-text {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .hc-flab,
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .hc-dates .ds-label-row-text {
   font-size: var(--fs-body) !important;
   font-weight: var(--fw-regular);
   letter-spacing: normal;
@@ -454,72 +463,50 @@
   color: var(--text) !important;
 }
 
-.ui-root .ds-guide.hc-out-tool .hc-flab {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .hc-flab {
   margin: 0 0 var(--space-2);
   line-height: var(--lh-text);
 }
 
 /* "+ Add a Success Factor", "+ Add a project" (.addr): 16px grey words, no underline, a 14px plus 16px before them,
    48px high. */
-.ui-root .ds-guide.hc-out-tool .ds-rowlist-add:not(#_) {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-rowlist-add:not(#_) {
   gap: var(--space-3);
   min-height: var(--space-6) !important;
   margin-top: var(--space-2);
   font-size: var(--fs-body) !important;
 }
 
-.ui-root .ds-guide.hc-out-tool .ds-rowlist-add .ds-addrow-words {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-rowlist-add .ds-addrow-words {
   text-decoration: none;
 }
 
-.ui-root .ds-guide.hc-out-tool .ds-rowlist-add .ds-addrow-mark {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-rowlist-add .ds-addrow-mark {
   --add-plus: var(--space-px14);
 }
 
 /* A chosen answer box (.pick.on): its edge in the text colour, the words and their meaning as they were. */
-.ui-root .ds-guide.hc-out-tool .ds-answer:is([aria-checked='true'], [aria-pressed='true']) {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-answer:is([aria-checked='true'], [aria-pressed='true']) {
   border-color: var(--text);
   color: var(--text);
   background: transparent;
 }
 
-.ui-root .ds-guide.hc-out-tool .ds-answer:is([aria-checked='true'], [aria-pressed='true']) .ds-answer-hint {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-answer:is([aria-checked='true'], [aria-pressed='true']) .ds-answer-hint {
   color: var(--text-2);
-}
-
-/* "Project 2 of 7" at the bar's right on a project's steps, in place of the shared tool's step count (which screen
-   readers still hear). 13px grey, level with the ×. */
-.ui-root .ds-guide.hc-out-tool .ds-guide-tool {
-  position: relative;
-}
-
-.ui-root .ds-guide.hc-out-tool.hc-step-project .ds-guide-where > span[aria-hidden='true'] {
-  visibility: hidden;
-}
-
-.ui-root .ds-guide.hc-out-tool .hc-where {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-size: var(--fs-small);
-  color: var(--text-2);
-  pointer-events: none;
 }
 
 /* "Add an exact date" straight under the two months (the mock-up's link, its 44px tap area its own spacing). */
-.ui-root .ds-guide.hc-out-tool .hc-exact {
+.ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .hc-exact {
   margin-top: 0;
 }
 
 /* The card drop-downs are drawn 40px; their tap area stays 44px (rule 4a), an invisible ::after centred on them. */
-.ui-root .hc-out .hc-ctl--card .ds-dd {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd {
   position: relative;
 }
 
-.ui-root .hc-out .hc-ctl--card .ds-dd::after {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd::after {
   content: '';
   position: absolute;
   left: 0;
@@ -594,13 +581,13 @@
 
 /* The chart card's ⓘ (44px tall round its 13px label) and "Important means above" (44px round its 40px box) would
    share 8px of tap area at the reference's 8px apart: 16px apart keeps every tap area its own. */
-.ui-root .hc-out .hc-chart-card .hc-chead + .hc-ctl--card {
+.ui-root :is(.hc-out, .hc-in) .hc-chart-card .hc-chead + .hc-ctl--card {
   margin-top: var(--space-3);
 }
 
 /* At twice the text size a card drop-down's words wrap onto a second line rather than being cut off (rule 4a: a
    control grows taller, never cutting a word); at the standard size they always fit on one. */
-.ui-root .hc-out .hc-ctl--card .ds-dd-value {
+.ui-root :is(.hc-out, .hc-in) .hc-ctl--card .ds-dd-value {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;

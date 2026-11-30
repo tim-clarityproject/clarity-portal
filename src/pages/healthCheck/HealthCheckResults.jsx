@@ -99,8 +99,9 @@ export function ProjectList({ rows, theirs = false, onOpen }) {
  * @param {Object} [props.was] where each project stood in an earlier version (HealthCheckChart's `was`)
  * @param {boolean} [props.cards] the outside Health Check's one-pager (M7b version 52.2, 27 Nov): the
  *   headline at 20px, then each part a reference card with its small grey label (Edit at its right),
- *   the chart's meanings behind the ⓘ beside its label. The inside keeps its sections until its own
- *   rebuild (the restyle's Step 5).
+ *   the chart's meanings behind the ⓘ beside its label. The inside Health Check takes the same cards
+ *   (the restyle's Step 5, 29 Nov), so every page now passes it; the older sections stay only for a page
+ *   that doesn't.
  */
 export default function HealthCheckResults(props) {
   if (props.cards) return <CardResults {...props} />;
@@ -108,7 +109,7 @@ export default function HealthCheckResults(props) {
 }
 
 /** A card's label row (the reference's .chead): the label, then Edit at the right where there is one. */
-function CardHeadRow({ label, action }) {
+export function CardHeadRow({ label, action }) {
   return (
     <div className="ds-card-head hc-chead">
       <h2 className="ds-label">{label}</h2>

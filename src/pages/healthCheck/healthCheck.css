@@ -6,12 +6,6 @@
    the Health Check inside the portal. Every value is a token. Class prefix hc-. */
 
 /* ---------- questions ---------- */
-.ui-root .hc-count {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--icon-item-gap);
-}
-
 .ui-root .hc-flab {
   margin: 0 0 var(--space-2);
   font-size: var(--fs-note);

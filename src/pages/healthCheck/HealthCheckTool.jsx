@@ -57,12 +57,11 @@ import './healthCheck.css';
 //                         own in the portal frame (M7): reaching them (the
 //                         last answer, "Save my edit", "Back to results")
 //                         calls this instead of drawing them here
-//   whereOnTop            the outside page (M7b version 52.2): "Step n of 4", then
-//                         "Project n of 7" at the top right, and only the Success
-//                         Factor's place above the question
-//   toolClass             a class on the tool on every step (the outside page's
-//                         own look, .hc-out-tool in src/health-check/outside.css;
-//                         the tool draws itself on the page's top layer)
+//   toolClass             a class on the tool on every step: M7b version 52.2's
+//                         look for the questions (src/health-check/outside.css),
+//                         .hc-out-tool on the outside page (no panel round the
+//                         steps on a laptop) and .hc-in-tool inside the portal
+//                         (the portal's own focus mode)
 //   editOn                with onResults, the part of the results to edit as
 //                         the tool opens: 'objective', 'csf', 'projects', or
 //                         { project: id } (a project's row); the tool opens on
@@ -284,7 +283,6 @@ export default function HealthCheckTool({
   onResults,
   editOn = null,
   toolClass = '',
-  whereOnTop = false,
 }) {
   const toast = useToast();
   // An edit asked for as the tool opened (inside the portal) is done once.
@@ -328,17 +326,13 @@ export default function HealthCheckTool({
     return { ...d, ratings: { ...d.ratings, [p.id]: { contrib: { ...(r.contrib || {}) }, progress: r.progress ?? null, resource: r.resource ?? null, ...patch(r) } } };
   }, true);
 
-  // M7b version 52.2 (the outside page, `whereOnTop`): "Step n of 4" on the four list steps, "Project n of 7" at
-  // the top right on a project's steps, and above the question only "Success Factor n of 4" (or the tool's name).
-  const counter = (pi, fi) => (whereOnTop ? (fi != null ? `Success Factor ${fi + 1} of ${factors.length}` : undefined) : (
-    <span className="hc-count">
-      <span>{`Project ${pi + 1} of ${projects.length}`}</span>
-      {fi != null && <span>{`Success Factor ${fi + 1} of ${factors.length}`}</span>}
-    </span>
-  ));
-  // The project's place, drawn at the bar's right where the shared tool would say "Step n of m" (outside.css).
-  const projectWhere = (pi) => (whereOnTop ? <span className="hc-where" aria-hidden="true">{`Project ${pi + 1} of ${projects.length}`}</span> : null);
-  const listPlace = (n) => (whereOnTop ? { place: { n, of: LIST_STEPS } } : {});
+  // M7b version 52.2 (outside and inside alike, the Health Check restyle, 29 Nov): "Step n of 4" on the four list
+  // steps, "Project n of 7" at the bar's right on a project's steps (GuidedTool's whereWords), and above the
+  // question only "Success Factor n of 4" (or the tool's name).
+  const counter = (fi) => (fi != null ? `Success Factor ${fi + 1} of ${factors.length}` : undefined);
+  // Inside the portal a new version or a new team asks one question first (M7's lead), counted as step 1.
+  const ahead = lead ? 1 : 0;
+  const listPlace = (n) => ({ place: { n: n + ahead, of: LIST_STEPS + ahead } });
 
   const projectSteps = projects.flatMap((p, pi) => {
     const r = draft.ratings[p.id] || {};
@@ -352,8 +346,8 @@ export default function HealthCheckTool({
         onward: onwardFrom(step, p),
         back: backFrom(step, p),
         ...extra,
-        ...(whereOnTop ? { className: 'hc-step-project' } : {}),
-        render: (tool) => <>{mark(step)}{projectWhere(pi)}{body(tool)}</>,
+        whereWords: `Project ${pi + 1} of ${projects.length}`,
+        render: (tool) => <>{mark(step)}{body(tool)}</>,
       };
     };
     const tap = (question, options, value, onPick) => (tool) => (
@@ -366,7 +360,7 @@ export default function HealthCheckTool({
       ...factors.map((f, fi) => one('contrib', {
         fi,
         name: `contribution to ${f.text}`,
-        label: counter(pi, fi),
+        label: counter(fi),
         question: contribQ(f),
         nudges: ['Rate the level of impact.'],
         oneTap: true,
@@ -375,8 +369,7 @@ export default function HealthCheckTool({
       })),
       one('when', {
         name: 'dates',
-        label: counter(pi),
-        question: `When did ${named} start, and when is it due to finish?`,
+                question: `When did ${named} start, and when is it due to finish?`,
         nudges: ['Choose a month for each.'],
         required: true,
         // "Back to results" beside Next, once the results have been seen.
@@ -385,8 +378,7 @@ export default function HealthCheckTool({
       }),
       one('progress', {
         name: 'progress',
-        label: counter(pi),
-        question: progressQ,
+                question: progressQ,
         nudges: ['Choose the one that fits best.'],
         oneTap: true,
         required: true,
@@ -394,8 +386,7 @@ export default function HealthCheckTool({
       }),
       one('resource', {
         name: 'resource required',
-        label: counter(pi),
-        question: resourceQ,
+                question: resourceQ,
         nudges: ['Consider time, people, money and technology.'],
         oneTap: true,
         required: true,
@@ -409,6 +400,7 @@ export default function HealthCheckTool({
     ...(lead ? [{
       percent: 0,
       required: true,
+      place: { n: 1, of: LIST_STEPS + 1 },
       ...lead,
       render: (tool) => <>{mark(at('lead'))}{lead.render(tool)}</>,
     }] : []),

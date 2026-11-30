@@ -30,7 +30,7 @@ async function until(fn, ms = 8000) {
   }
 }
 const text = (page, sel) => page.locator(sel).first().innerText().then((t) => t.replace(/\s+/g, ' ').trim()).catch(() => '');
-const resultsShown = (page) => until(async () => (await page.locator('main.hc-in-page .ds-headline').count()) > 0, 15000);
+const resultsShown = (page) => until(async () => (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) > 0, 15000);
 const pressNext = async (page) => { await sleep(450); await page.locator('.ds-guide-next').click({ timeout: 10000 }); await sleep(200); };
 const toastText = (page) => page.evaluate(() => [...document.querySelectorAll('.ds-toast')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
 
@@ -72,7 +72,7 @@ for (const w of SIZES) {
   await second.waitForLoadState('domcontentloaded');
   await resultsShown(second);
   await sleep(800);
-  const now = await text(second, '.hc-objective');
+  const now = await text(second, '.hc-objt');
   pass(`${tag}: “Reload to see it” shows the first tab's version`, now.includes('Tab one') && !now.includes('Tab two'), now);
   pass(`${tag}: … and the message has gone`, (await second.getByText('This version changed in another tab.').count()) === 0);
 
@@ -163,7 +163,7 @@ for (const w of SIZES) {
     await one.locator('.ds-version-row').filter({ hasText: 'September' }).first().click();
     await resultsShown(one);
     await sleep(800);
-    pass(`${tag}, came back: tab one shows the newest version`, (await text(one, '.hc-objective')).includes('Tab two edited'), await text(one, '.hc-objective'));
+    pass(`${tag}, came back: tab one shows the newest version`, (await text(one, '.hc-objt')).includes('Tab two edited'), await text(one, '.hc-objt'));
     await editObjective(one, 'Tab one, on the newest version.');
     pass(`${tag}, came back: tab one saves on it, never refused`, await until(async () => c.store.rows.find((r) => r.id === IDS.pt1).form_data.data.objective === 'Tab one, on the newest version.') && (await one.getByText('This version changed in another tab.').count()) === 0);
     // A later visit opens from the device's copy first: its first save is never refused.

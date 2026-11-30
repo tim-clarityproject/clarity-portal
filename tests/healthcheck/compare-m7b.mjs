@@ -58,8 +58,8 @@ const BAR = [
   ['the % bar’s filled part', '.qpct i', '.ds-guide-pct-track > span', 0, ['box', 'fill']],
 ];
 const HEAD = [
-  ['the project counter', '.cnt span', '.hc-count > span', 0, ['pos', 'text']],
-  ['the Success Factor counter', '.cnt span', '.hc-count > span', 1, ['pos', 'text']],
+  ['the project counter', '.cnt span', '.ds-guide-where > span[aria-hidden]', 0, ['pos', 'text']],
+  ['the Success Factor counter', '.cnt span', '.ds-guide-label', 0, ['pos', 'text']],
   ['the question', '#h1', '.ds-guide-question', 0, ['pos', 'text']],
   ['the line under it', '.nudge', '.ds-guide-nudge', 0, ['words', 'text']],
 ];

@@ -98,6 +98,8 @@ import './design.css';
 //   noProgress: no % bar on this step (a results page with its own title);
 //   place:     { n, of }, the step's own "Step n of m" where the screens grow as answers come in (the Emotional
 //              wash counts its nine kinds of screen, so the total stays steady: Stage D, P3); the line follows it;
+//   whereWords: the step's own words at the bar's right in place of "Step n of m" (the Health Check's "Project 2 of 7",
+//              M7b version 52.2; the Health Check restyle, 29 Nov), said to screen readers as the step count is;
 //   footAside: a quiet link at the bottom bar's left, where Skip would be
 //              ("Download my PDF" beside "Add to-do");
 //   onward:    () => the key of the step Next goes to from here, or null
@@ -572,9 +574,10 @@ export default function GuidedTool({
   const stepPercent = steps.length > 1 ? Math.round((i / (steps.length - 1)) * 100) : 100;
   // One question opened from the summary: the plan is whole, so the bar is full (M9).
   const percent = calm && returnTo != null && returnTo !== i ? 100 : (Number.isFinite(step.percent) ? step.percent : stepPercent);
+  const whereWords = typeof step.whereWords === 'string' && step.whereWords ? step.whereWords : null;
   const positionText = progress === 'percent'
     ? `${percent}% complete`
-    : `Step ${position + 1} of ${countOf}: ${step.name}`;
+    : `${whereWords || `Step ${position + 1} of ${countOf}`}: ${step.name}`;
 
   // A titled step (a screen, not a question) has no Skip unless it says so (`skippable`: the Daily review's Log today).
   const showSkip = !(step.required || (step.title && !last && !step.skippable) || (last && !step.skippable));
@@ -639,7 +642,7 @@ export default function GuidedTool({
   const firstShare = Math.max(8, 100 / Math.max(1, steps.length) / 3);
   const lineWidth = last ? 100 : progress === 'percent' ? Math.max(firstShare, percent)
     : place ? Math.min(100, (position / Math.max(1, countOf)) * 100 + firstShare) : Math.min(100, (i / Math.max(1, steps.length)) * 100 + firstShare);
-  const stepWords = step.noProgress ? '' : `Step ${position + 1} of ${countOf}`;
+  const stepWords = step.noProgress ? '' : (whereWords || `Step ${position + 1} of ${countOf}`);
   const progressLine = (
     <div
       id={progress === 'percent' ? positionId : undefined}

@@ -683,7 +683,6 @@ function Page() {
         editOn={edit}
         // The outside page's own look for the shared guided steps (outside.css).
         toolClass="hc-out-tool"
-        whereOnTop
         onClose={close}
         onBack={backOut}
       />

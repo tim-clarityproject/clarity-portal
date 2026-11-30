@@ -408,8 +408,8 @@ part('new', async ({ browser, w, mode, tag }) => {
     const name = `“${PR[pi].t}”`;
     for (let fi = 0; fi < 2; fi += 1) {
       pass(`${tag}, new: contribution names the project and the Success Factor`, await onQuestion(page, `How much does ${name} contribute to “${CSF[fi]}”?`), await questionText(page));
-      // M7b 52.2: "Project n of 2" at the top right (.hc-where), "Success Factor n of 2" above the question.
-      const counter = `${await page.locator('.hc-where').innerText()} ${await page.locator('.ds-guide-label').innerText()}`.replace(/\s+/g, ' ');
+      // M7b 52.2: "Project n of 2" at the top right (GuidedTool's whereWords), "Success Factor n of 2" above the question.
+      const counter = `${await page.locator('.ds-guide-where > span[aria-hidden]').innerText()} ${await page.locator('.ds-guide-label').innerText()}`.replace(/\s+/g, ' ');
       pass(`${tag}, contribution: the counters read “Project ${pi + 1} of 2” and “Success Factor ${fi + 1} of 2”`, counter.toLowerCase().includes(`project ${pi + 1} of 2`) && counter.toLowerCase().includes(`success factor ${fi + 1} of 2`), counter);
       if (pi === 0 && fi === 0) {
         const words = await page.evaluate(() => [...document.querySelectorAll('.ds-answer')].map((a) => a.innerText.replace(/\s+/g, ' ').trim()));

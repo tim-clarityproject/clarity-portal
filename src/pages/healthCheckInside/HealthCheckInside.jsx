@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { PageOpening,
-  AddButton, BottomBar, Button, CalmCard, LoadError, Loading, OfferRow, OneOffTip, PageHeader, PdfPanel, PlayButton, ResultsSection,
+  AddButton, Button, CalmCard, Card, LoadError, Loading, OfferRow, OneOffTip, PdfPanel, PlayButton, ResultsSection,
   TitleIcons, VersionList, VersionRow, WhoSees, useCoachName, useOffer, useToast,
 } from '../../components/design';
 import { HEALTH_CHECK_GUIDE_OFFER } from '../../lib/offers';
@@ -22,8 +22,10 @@ import {
   BASE, TOOL_NAME, TOOL_TYPE, claimedTip, compareVersions, copiedLine, hasAnswers, isWhole, nameTaken, newTeamVersion, newVersionFrom,
   rowFrom, shortHeadline, teamOf, teamsFrom, versionDate, versionLabel, versionName,
 } from '../../lib/healthCheck/inside';
-import { BackLink, ExampleReport, GuidePanel, HealthCheckCompare, HealthCheckResults, HealthCheckTool } from '../healthCheck';
+import { BackLink, CardHeadRow, EXAMPLE_META, ExampleReport, GuidePanel, HealthCheckCompare, HealthCheckResults, HealthCheckTool } from '../healthCheck';
 import TextField from '../../components/design/TextField';
+// M7b version 52.2's shared parts (the results' cards, the questions' look), then the inside's own.
+import '../../health-check/outside.css';
 import './inside.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 
@@ -33,6 +35,13 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 // a new version from a copy of the last; a new team; Compare two versions;
 // and the example report. The guided screens and the one-pager are the
 // outside Health Check's own, word for word (src/pages/healthCheck).
+// The Health Check restyle, Step 5 (29 Nov; M7b version 52.2): the questions
+// in the portal's own focus mode with 52.2's look (toolClass hc-in-tool:
+// × and "Step n of 4" or "Project n of 7", the menu hidden); a version's
+// results and the example as 52.2's reference cards (HealthCheckResults'
+// cards), the title, the team and date, and Download my PDF near the top as
+// the page's one main button, then Versions as a card after Questions to
+// start with. The inside's own differences stay as M7 approved them.
 //
 // Addresses (the older pages' seven addresses and /decision-summary come
 // here with their query, hash and state):
@@ -197,20 +206,25 @@ export default function HealthCheckInside() {
   );
 }
 
-/** A page in the portal frame (M7: the menu crosshair, My Mission, Chat to Tim, the phone bar). */
-function Frame({ children, back = false, foot = null }) {
+/**
+ * A page in the portal frame (M7: the menu crosshair, My Mission, Chat to Tim). `cards`: a page of M7b version
+ * 52.2's reference cards (a version's results, the example), on 52.2's own column width.
+ */
+function Frame({ children, back = false, cards = false }) {
   const navigate = useNavigate();
   return (
     <div className="ui-root">
       <DesignHeader />
-      <main className={`hc-in-page${foot ? ' hc-in-page--foot' : ''}`}>
+      <main className={`hc-in-page hc-in${cards ? ' hc-in--cards' : ''}`}>
         {back && <BackLink onClick={() => navigate(BASE)} />}
         {children}
       </main>
-      {foot}
     </div>
   );
 }
+
+/** The meta line under a page's title (the team and the version's date; 52.2's .meta: 13px grey, 20px apart). */
+const Meta = ({ items }) => <span className="hc-meta hc-meta--open">{items.filter(Boolean).map((m) => <span key={m}>{m}</span>)}</span>;
 
 // ------------------------------------------------------------ saving
 
@@ -394,9 +408,10 @@ function ExamplePage() {
   const navigate = useNavigate();
   const toast = useToast();
   return (
-    <Frame back>
-      <PageHeader title="Example report" />
-      <ExampleReport onEdit={() => toast.show('The example can’t be edited.')} />
+    <Frame back cards>
+      {/* M7b version 52.2's example report: Back, the title, the meta line, the introduction, then the cards. */}
+      <PageOpening title="Example report" line={<Meta items={EXAMPLE_META} />} className="hc-in-open" />
+      <ExampleReport cards meta={false} onEdit={() => toast.show('The example can’t be edited.')} />
       <div className="hc-end"><Button variant="primary" onClick={() => navigate(`${BASE}/new-team`)}>Start my Health Check</Button></div>
     </Frame>
   );
@@ -674,6 +689,8 @@ function Version({ store, start, team }) {
           onResults={onResults}
           onEdited={() => {}}
           editOn={edit}
+          // M7b version 52.2's look for the questions, in the portal's own focus mode (outside.css).
+          toolClass="hc-in-tool"
           onClose={close}
           onBack={close}
         />
@@ -707,16 +724,18 @@ function Version({ store, start, team }) {
   };
 
   return (
-    <Frame
-      back
-      foot={<BottomBar><Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button></BottomBar>}
-    >
-      <PageHeader
+    <Frame back cards>
+      {/* M7b version 52.2's results (Tim, 27 Nov): the title with play then the eye, the team and the version's
+          date, and Download my PDF near the top as the page's one main button (it replaces M7's bottom bar). */}
+      <PageOpening
         title={TITLE}
         aside={<TitleIcons><PlayButton label="Quick guide" onClick={() => setPanel('guide')} />{eye}</TitleIcons>}
-        meta={[t.name, versionDate(item.date)]}
+        line={<Meta items={[t.name, versionDate(item.date)]} />}
+        action={<Button variant="primary" onClick={() => setPanel('pdf')}>Download my PDF</Button>}
+        className="hc-in-open"
       />
       <HealthCheckResults
+        cards
         draft={item.draft}
         // The Timing question counts from the version's own day (M7's d.ym).
         asOf={item.date}
@@ -726,20 +745,22 @@ function Version({ store, start, team }) {
         onEdit={openEdit}
         onEditProject={(pid) => openEdit({ project: pid })}
       />
-      <ResultsSection row title="Versions" className="hc-in-versions">
-        <div className="hc-keep">
+      {/* Versions, after Questions to start with (M7), as 52.2's Keep your results card. */}
+      <Card className="hc-card hc-in-versions">
+        <CardHeadRow label="Versions" />
+        <div className="hc-in-kp">
           <p>Start a new version from a copy of your latest answers, and change only what has moved.</p>
           {t.draft
             ? <Button variant="outline" onClick={() => navigate(`${BASE}/version/${t.draft.id}`)}>Carry on with my new version</Button>
             : <Button variant="outline" onClick={() => navigate(`${BASE}/new?team=${encodeURIComponent(t.id)}`)}>Start a new version</Button>}
         </div>
         {t.versions.length > 1 && (
-          <div className="hc-keep hc-in-compare">
+          <div className="hc-in-kp hc-in-compare">
             <p>See how your projects have moved since an earlier version.</p>
             <Button variant="outline" onClick={() => navigate(`${BASE}/compare?team=${encodeURIComponent(t.id)}`)}>Compare two versions</Button>
           </div>
         )}
-      </ResultsSection>
+      </Card>
       {/* M7 draws no delete: the portal's quiet Delete, inside the opened item (Tim, 5 Nov). */}
       {/* Deleted straight away, with "Deleted" and Undo: no "Delete this?" (writing rule 14; Phase 8a follow-up, step 2). */}
       <div className="hc-in-delete no-print">
@@ -783,7 +804,7 @@ function ComparePage({ store }) {
   };
   return (
     <Frame back>
-      <PageHeader title="Compare two versions" meta={[team.name]} />
+      <PageOpening title="Compare two versions" line={team.name} />
       <HealthCheckCompare
         model={model}
         options={team.versions.map((v) => ({ value: v.id, label: versionLabel(v, team.versions) }))}

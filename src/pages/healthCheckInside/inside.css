@@ -9,17 +9,9 @@
   padding: var(--space-px44) var(--guide-calm-pad) var(--space-px64);
 }
 
-.ui-root .hc-in-page--foot {
-  padding-bottom: calc(var(--space-px64) + var(--bottom-bar-h, 0px));
-}
-
 @media (max-width: 600px) {
   .ui-root .hc-in-page {
     padding: var(--space-px22) max(var(--space-3), env(safe-area-inset-right, 0px)) var(--space-px40) max(var(--space-3), env(safe-area-inset-left, 0px));
-  }
-
-  .ui-root .hc-in-page--foot {
-    padding-bottom: calc(var(--space-px40) + var(--bottom-bar-h, 0px));
   }
 }
 
@@ -57,11 +49,6 @@
   margin-top: var(--space-4);
 }
 
-/* Versions, after the questions (M7 .kp) */
-.ui-root .hc-in-compare {
-  margin-top: var(--space-px28);
-}
-
 /* The quiet Delete at the foot of a version (the portal's, inside the opened item) */
 .ui-root .hc-in-delete {
   display: flex;
@@ -70,28 +57,12 @@
   margin-top: var(--space-px40);
 }
 
-/* M7's own type on these pages, as the calm guided screens take it: words
-   with no added letter-spacing, the title at 22px (M7 .ptl), the buttons'
-   words at 12px (M9's), and the title's own space under it given by what
-   follows (M7: the tip 16px under it, the meta line 10px). */
+/* The words on these pages: no added letter-spacing, as 52.2's (the type itself is the portal's own: the
+   Health Check restyle, Step 5, 29 Nov, took away M7's 22px title and spaced button words). */
 .ui-root .hc-in-page {
   font-size: var(--fs-text);
   line-height: var(--lh-text);
   letter-spacing: normal;
-}
-
-.ui-root .hc-in-page .ds-page-header {
-  padding-bottom: 0;
-}
-
-.ui-root .hc-in-page .ds-page-header .ds-page-title,
-.ui-root .hc-in-page .ds-page-title-row {
-  font-size: var(--fs-si-title) !important;
-}
-
-.ui-root .hc-in-page .ds-btn {
-  font-size: var(--fs-si-btn) !important;
-  letter-spacing: var(--ls-si-btn);
 }
 
 /* New team's one box: its label 14px in the secondary grey (M7 .field label). */
@@ -102,4 +73,24 @@
 
 .ui-root .hc-in-page .hc-backrow {
   margin-bottom: var(--space-px17);
+}
+
+/* ---------- M7b version 52.2's pages inside the portal (the Health Check restyle, Step 5, 29 Nov) ----------
+   A version's results and the example report are 52.2's reference cards (outside.css, under .hc-in), on 52.2's own
+   column: 608px of cards (its 720px column less 56px each side), so the chart and the project list are drawn at
+   the size the mock-up draws them. Under 1024px the frame's own phone page (20px sides) stands, as 52.2's phone. */
+@media (min-width: 1024px) {
+  .ui-root:not(.ds-frame-root--focus) .ds-frame-main .hc-in-page.hc-in--cards {
+    max-width: calc(var(--hco-col) - 2 * var(--hco-side));
+  }
+}
+
+/* The opening's meta line (52.2's .meta): 13px grey, the team and the date 20px apart, 8px under the title. */
+.ui-root .hc-in-open .ds-open-line {
+  font-size: var(--fs-small);
+}
+
+/* The quiet Delete under the last card (the card's own 20px under it, then these 12px). */
+.ui-root .hc-in--cards .hc-in-delete {
+  margin-top: var(--space-px12);
 }

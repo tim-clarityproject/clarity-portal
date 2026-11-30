@@ -8,12 +8,13 @@ import './healthCheck.css';
 // title and the button that starts a Health Check.
 export const EXAMPLE_META = [`${EXAMPLE.org}, ${EXAMPLE.team}`, EXAMPLE.date];
 
-// cards: the outside Health Check's reference cards (M7b version 52.2); the inside keeps its sections for now.
-export default function ExampleReport({ onEdit, cards = false }) {
+// cards: the reference cards of M7b version 52.2 (outside and inside alike). meta: false when the page shows the
+// meta line itself (inside the portal it is the page opening's line).
+export default function ExampleReport({ onEdit, cards = false, meta = true }) {
   const [sort, setSort] = useState('att');
   return (
     <>
-      <div className={cards ? 'hc-meta hc-meta--open' : 'hc-meta'}>{EXAMPLE_META.map((m) => <span key={m}>{m}</span>)}</div>
+      {meta && <div className={cards ? 'hc-meta hc-meta--open' : 'hc-meta'}>{EXAMPLE_META.map((m) => <span key={m}>{m}</span>)}</div>}
       <div className="hc-example-intro">
         {EXAMPLE.intro.map((line) => <p key={line}>{line}</p>)}
       </div>

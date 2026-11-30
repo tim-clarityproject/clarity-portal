@@ -58,7 +58,7 @@ const pressNext = async (page) => { await sleep(450); await page.locator('.ds-gu
 const toastText = (page) => page.evaluate(() => [...document.querySelectorAll('.ds-toast')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
 const hasToast = (page, words, ms = 5000) => until(async () => (await toastText(page)).includes(words), ms);
 const onPage = (page, re, ms = 10000) => until(async () => re.test(new URL(page.url()).pathname), ms);
-const resultsShown = (page) => until(async () => (await page.locator('main.hc-in-page .ds-headline').count()) > 0, 15000);
+const resultsShown = (page) => until(async () => (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) > 0, 15000);
 
 // ---------------------------------------------------------------- measured on every screen (runs in the page)
 function facts({ layer }) {
@@ -157,7 +157,7 @@ async function checkFonts(b, tag) {
 /** Answers every question still to answer, choosing by the project's place, until the results show. */
 async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4] } = {}) {
   for (let i = 0; i < 400; i += 1) {
-    if (await page.locator('main.hc-in-page .ds-headline').count()) return true;
+    if (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) return true;
     const q = await questionText(page);
     if (!q) { await sleep(200); continue; }
     if (/start, and when/i.test(q)) { await pressNext(page); continue; }
@@ -166,7 +166,7 @@ async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4] } = {}) {
     if (n) {
       await sleep(420);
       await opts.nth(Math.min(n - 1, pick(i))).click({ timeout: 3000 }).catch(() => null);
-      await until(async () => (await questionText(page)) !== q || (await page.locator('main.hc-in-page .ds-headline').count()) > 0, 4000);
+      await until(async () => (await questionText(page)) !== q || (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) > 0, 4000);
       continue;
     }
     // Between screens (the tool closing for the results): look again.
@@ -206,6 +206,8 @@ part('empty', async ({ browser, w, mode, tag }) => {
   await until(async () => (await text(page, '.ds-page-title')).toUpperCase() === 'EXAMPLE REPORT');
   pass(`${tag}: the example report opens`, (await text(page, '.ds-page-title')).toUpperCase() === 'EXAMPLE REPORT');
   pass(`${tag}: the example says what Tessaline Partners is`, (await text(page, '.hc-example-intro')).includes('Tessaline Partners is an invented private equity firm'));
+  // M7b version 52.2's example (the restyle, Step 5): the meta line under the title, then the same cards, read only.
+  pass(`${tag}: the example's meta line, then its five cards with no Edit`, (await text(page, '.ds-open-line')).includes('Tessaline Partners') && await page.locator('main .ds-card.hc-card').count() === 5 && await page.locator('main .hc-card-edit').count() === 0);
   const order = await page.evaluate(questionsBeforeCharts);
   pass(`${tag}: the example’s questions come after its chart`, order.length === 0, order.join(' | '));
   await checkScreen(b, `${tag}, example`, { back: PAGE_BACK });
@@ -323,19 +325,24 @@ part('results', async ({ browser, w, mode, tag, phone }) => {
   await open(page, `${BASE}/version/${IDS.lt3}`);
   await resultsShown(page);
   pass(`${tag}: the title`, (await text(page, '.ds-page-title')).toUpperCase().startsWith('STRATEGIC ALIGNMENT HEALTH CHECK'));
-  pass(`${tag}: the team and the date under it`, JSON.stringify(await page.locator('.ds-page-meta span').allInnerTexts()) === JSON.stringify(['Leadership team', 'Tue 27 Oct']));
-  const heads = (await page.locator('main .ds-results-head').allInnerTexts()).map((h) => h.trim().toUpperCase());
+  // M7b version 52.2 (the restyle, Step 5, 29 Nov): the team and the date as the opening's 13px meta line, the cards' labels.
+  pass(`${tag}: the team and the date under it`, JSON.stringify(await page.locator('.ds-open-line .hc-meta span').allInnerTexts()) === JSON.stringify(['Leadership team', 'Tue 27 Oct']));
+  const heads = (await page.locator('main .hc-chead .ds-label').allInnerTexts()).map((h) => h.trim().toUpperCase());
   const want = ['STRATEGIC IMPORTANCE AGAINST PROGRESS', 'PROJECTS', 'OBJECTIVE', 'SUCCESS FACTORS', 'QUESTIONS TO START WITH', 'VERSIONS'];
   pass(`${tag}: the order: chart, Projects, Objective, Success Factors, Questions to start with, then Versions`, JSON.stringify(heads) === JSON.stringify(want), JSON.stringify(heads));
   const order = await page.evaluate(questionsBeforeCharts);
   pass(`${tag}: the questions come after the chart`, order.length === 0, order.join(' | '));
   pass(`${tag}: Versions offers a new version and Compare (three versions)`, await page.getByRole('button', { name: 'Start a new version' }).count() === 1 && await page.getByRole('button', { name: 'Compare two versions' }).count() === 1);
-  pass(`${tag}: Download my PDF in the bottom bar`, (await text(page, '.ds-bottombar .ds-btn')).toUpperCase() === 'DOWNLOAD MY PDF');
-  if (phone) {
-    pass(`${tag}: the phone bar steps back while the bottom bar shows`, !(await page.locator('.ds-bar-btn').first().isVisible().catch(() => false)));
-  }
+  // 52.2: Download my PDF is the one main button, near the top (replaces M7's bottom bar).
+  pass(`${tag}: Download my PDF near the top, the page's one main button`, (await text(page, '.ds-open-act .ds-btn--primary')).toUpperCase() === 'DOWNLOAD MY PDF' && await page.locator('main .ds-btn--primary').count() === 1 && await page.locator('.ds-bottombar').count() === 0);
+  pass(`${tag}: Download my PDF comes before the headline`, await page.evaluate(() => {
+    const btn = document.querySelector('.ds-open-act .ds-btn');
+    const head = document.querySelector('main .hc-headl');
+    return Boolean(btn && head && btn.getBoundingClientRect().bottom <= head.getBoundingClientRect().top);
+  }));
+  pass(`${tag}: each part is a card (52.2), Versions the last`, await page.locator('main .ds-card.hc-card').count() === 6 && await page.locator('main .ds-card.hc-card').last().locator('.hc-chead').innerText().then((t) => t.trim().toUpperCase() === 'VERSIONS'));
   pass(`${tag}: no ⓘ beside Sort by`, await page.locator('.hc-projects .hc-ctl .ds-guide-i').count() === 0);
-  pass(`${tag}: the list is named Projects`, await page.locator('.hc-projects .ds-results-head').innerText().then((t) => t.trim().toUpperCase() === 'PROJECTS'));
+  pass(`${tag}: the list is named Projects`, await page.locator('.hc-projects .hc-chead .ds-label').innerText().then((t) => t.trim().toUpperCase() === 'PROJECTS'));
   pass(`${tag}: chart dots have 44px tap areas`, await page.evaluate(() => [...document.querySelectorAll('.hc-dot-tap')].every((c) => c.getBoundingClientRect().width >= 43.5)));
   await checkScreen(b, `${tag}, results`, { back: PAGE_BACK });
   await checkIcons(page, `${tag}, results`, '.ds-page-title');
@@ -348,11 +355,11 @@ part('results', async ({ browser, w, mode, tag, phone }) => {
   pass(`${tag}: the eye's choice saves at once with "Saved"`, await hasToast(page, 'Saved'));
   pass(`${tag}: … kept on the version as shared_with_coach`, await until(async () => b.store.writes.some((r) => r.id === IDS.lt3 && r.form_data.shared_with_coach === false)));
   // The line for important: saved.
-  await page.locator('.hc-chart-section .ds-dropdown-btn, .hc-chart-section button[aria-haspopup=listbox]').first().click();
+  await page.locator('.hc-chart-card .ds-dropdown-btn, .hc-chart-card button[aria-haspopup=listbox]').first().click();
   await page.getByRole('option', { name: '60%' }).click();
   pass(`${tag}: a new line is saved`, await until(async () => b.store.writes.some((r) => r.id === IDS.lt3 && r.form_data.data.importantLine === 60)));
   // The PDF, light, from the panel.
-  await page.locator('.ds-bottombar .ds-btn').click();
+  await page.locator('.ds-open-act .ds-btn').click();
   const dl = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
   await page.getByRole('button', { name: 'Light, for printing' }).click();
   const file = await dl;
@@ -454,7 +461,7 @@ part('newteam', async ({ browser, w, mode, tag }) => {
   await typeRows(page, ['Regional office', 'Value selling course']);
   await pressNext(page);
   const done = await answerAll(page);
-  pass(`${tag}: the new team’s results`, done && (await text(page, '.ds-page-meta')).includes('Sales team'));
+  pass(`${tag}: the new team’s results`, done && (await text(page, '.ds-open-line')).includes('Sales team'));
   pass(`${tag}: no Compare with one version`, await page.getByRole('button', { name: 'Compare two versions' }).count() === 0);
   await page.locator('.hc-back').click();
   await onPage(page, /^\/strategic-alignment$/);
@@ -516,7 +523,7 @@ part('edit', async ({ browser, w, mode, tag }) => {
   pass(`${tag}: … with Save my edit`, (await text(page, '.ds-guide-next')).toUpperCase() === 'SAVE MY EDIT');
   await page.locator('.ds-guide-body textarea').fill('Make Kestrel the product customers recommend first in Europe.');
   await pressNext(page);
-  pass(`${tag}: Save my edit goes straight back to the results`, await resultsShown(page) && (await text(page, '.hc-objective')).includes('first in Europe'));
+  pass(`${tag}: Save my edit goes straight back to the results`, await resultsShown(page) && (await text(page, '.hc-objt')).includes('first in Europe'));
   pass(`${tag}: … with "Saved"`, await hasToast(page, 'Saved'));
   pass(`${tag}: … and saves the version, still finished`, await until(async () => b.store.writes.some((r) => r.id === IDS.pt1 && r.status === 'completed' && r.form_data.data.objective.includes('first in Europe'))));
   // A project's row opens its own questions, then the results again.
@@ -558,7 +565,7 @@ part('old', async ({ browser, w, mode, tag }) => {
   pass(`${tag}: an older page’s Health Check is a team with one version`, (await text(page, 'main .ds-results-head')).toLowerCase() === 'board of directors' && await page.locator('.ds-version-row').count() === 1);
   await page.locator('.ds-version-row').click();
   await resultsShown(page);
-  pass(`${tag}: it opens on its results`, (await text(page, '.hc-objective')) === 'Grow the business to £20m by 2027');
+  pass(`${tag}: it opens on its results`, (await text(page, '.hc-objt')) === 'Grow the business to £20m by 2027');
   pass(`${tag}: resource it never had reads Not rated`, (await text(page, '.hc-ptab')).includes('Not rated'));
   pass(`${tag}: nothing is written by opening it`, b.store.writes.length === 0);
   await page.screenshot({ path: join(out, `old-${w}-${mode}.png`) });

@@ -20,9 +20,9 @@ mkdirSync(out, { recursive: true });
 const LT = '7a000000-0000-4000-8000-00000000a001';
 const SCREENS = [
   ['teams', BASE, '.ds-page-title'],
-  ['results', `${BASE}/version/${IDS.lt3}`, '.ds-headline'],
+  ['results', `${BASE}/version/${IDS.lt3}`, '.hc-headl'],
   ['compare', `${BASE}/compare?team=${LT}&a=${IDS.lt2}&b=${IDS.lt3}`, '.ds-headline'],
-  ['example', `${BASE}/example`, '.ds-headline'],
+  ['example', `${BASE}/example`, '.hc-headl'],
   ['new version', `${BASE}/new?team=${LT}`, '.ds-guide-question'],
   ['new team', `${BASE}/new-team`, '.ds-guide-question'],
 ];
