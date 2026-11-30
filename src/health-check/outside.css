@@ -639,3 +639,12 @@
     width: var(--hco-lv-w);
   }
 }
+
+/* Between a phone and a laptop (a phone turned on its side, a tablet): the steps' column sits in the middle of
+   the screen, as on a laptop, rather than against its left edge, whether the page opened that way or was turned
+   mid-step (the break-it tester, 30 Nov). A phone's own width is narrower than the column, so it is unchanged. */
+@container guide (max-width: 1023px) {
+  .ui-root .ds-guide:is(.hc-out-tool, .hc-in-tool) .ds-tool {
+    margin-inline: auto;
+  }
+}

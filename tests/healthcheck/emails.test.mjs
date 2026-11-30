@@ -110,7 +110,7 @@ test('an older Health Check (no levels, no line) and an empty one still make an 
   assert.equal(s.line, 50);
   assert.ok(s.questions.length >= 1);
   const empty = completionSummary({}, COMPLETED);
-  assert.equal(empty.headline, 'None of their important projects is under way yet.');
+  assert.equal(empty.headline, 'None of their projects is above their line of importance yet.');
   assert.deepEqual(empty.questions.map((q) => q.label), ['On track']);
   assert.ok(render({ objective: '' }).html.includes('On track'));
 });

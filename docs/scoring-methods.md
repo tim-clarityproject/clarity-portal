@@ -598,7 +598,7 @@ Four states (Tim, 27 Oct, 08:33 and 14:36, after a coach's feedback; was three).
 - Large: "[moving well] of [important]", for example "2 of 5".
 - Then "important projects are moving well." ("is" when 1 is moving well).
 - Then one line of the rest, in this order, each only when there is one: "1 needs managing, 1 needs attention and 1 is too early to tell." ("need" and "are" for more than one).
-- With none important: "0", then "None of your important projects is under way yet."
+- With none important (no project above the line): "0", then "None of your projects is above your line of importance yet." ("their" on the example report and in the coach's email; the break-it tester, 30 Nov: "is under way yet" was false there).
 - Example (the mock-up's invented results, line 50%): "2 of 5", "important projects are moving well.", "1 needs managing, 1 needs attention and 1 is too early to tell."
 
 **The questions to start with (Tim, 28 Oct, 14:00 to 15:26; version 1.4):** up to three, the most urgent first, in this order. Each kind is asked about at most once, and a project named once isn't named again. Each reason says what was rated, as a mirror, never that something doesn't matter (rule 65). Dates read as Mon YYYY.

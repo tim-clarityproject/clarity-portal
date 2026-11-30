@@ -62,7 +62,7 @@ test('the headline is one sentence, never a big figure, with what needs you on i
   assert.equal(headlineSentence(headline), '2 of 5 important projects are moving well. 1 needs managing, 1 needs attention and 1 is too early to tell.');
 });
 
-test('the headline agrees with its number, and says so when nothing important is under way', () => {
+test('the headline agrees with its number, and says so when no project is above the line', () => {
   const at70 = resultsModel(kestrel({ line: 70 }), { asOf: AS_OF });
   assert.equal(at70.line, 70);
   assert.equal(headlineLine(at70.headline), '1 of your 2 important projects is moving well.');
@@ -70,8 +70,19 @@ test('the headline agrees with its number, and says so when nothing important is
   const none = kestrel();
   Object.values(none.ratings).forEach((r) => { r.contrib = { f0: 0, f1: 0, f2: 0, f3: 0 }; });
   const m = resultsModel(none, { asOf: AS_OF });
-  assert.equal(headlineLine(m.headline), 'None of your important projects is under way yet.');
+  // Never "is under way yet": with nothing above the line that would be false (the break-it tester, 30 Nov).
+  assert.equal(headlineLine(m.headline), 'None of your projects is above your line of importance yet.');
   assert.equal(headlineLine(m.headline, true), headlineLine(m.headline));
+  assert.equal(headlineSentence(m.headline), 'None of your projects is above your line of importance yet.');
+  // The example's own voice, as the PDF and the coach's email say it.
+  const theirs = resultsModel(none, { asOf: AS_OF, theirs: true });
+  assert.equal(headlineLine(theirs.headline, true), 'None of their projects is above their line of importance yet.');
+  // Every project at Embryonic but above the line is important (too early to tell), so not "none".
+  const early = kestrel();
+  Object.values(early.ratings).forEach((r) => { r.progress = 1; });
+  const e = resultsModel(early, { asOf: AS_OF });
+  assert.ok(e.headline.important > 0);
+  assert.doesNotMatch(headlineLine(e.headline), /^None/);
 });
 
 test('the line for important: 30% to 80%, 50% suggested, and the line moves the states', () => {
@@ -227,4 +238,14 @@ test('every important project moving well is said in words, never “2 of your 2
   assert.ok(headline.important >= 2);
   assert.equal(headlineLine(headline), headline.important === 2 ? 'Both of your important projects are moving well.' : `All ${headline.important} of your important projects are moving well.`);
   assert.equal(headline.rest, '');
+});
+
+test('a one-line name with a line break reads as one line, on screen and in the PDF (the break-it tester, 30 Nov)', async () => {
+  const { oneLine, draftFromData } = await import('../../src/pages/alignment/alignmentFlow.js');
+  assert.equal(oneLine('Win and keep\nenterprise clients'), 'Win and keep enterprise clients');
+  assert.equal(oneLine('Two \r\n\r\n lines'), 'Two lines');
+  assert.equal(oneLine('No break'), 'No break');
+  const d = draftFromData({ csfs: [{ id: 'f0', text: 'A\nB' }], projects: [{ id: 'p0', text: 'Data platform' }] });
+  assert.equal(d.csfs[0].text, 'A B');
+  assert.equal(d.projects[0].text, 'Data platform');
 });

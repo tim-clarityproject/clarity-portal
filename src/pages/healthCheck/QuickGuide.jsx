@@ -66,6 +66,20 @@ const activeText = (track) => {
   return best.text;
 };
 
+/**
+ * The caption for a time: the latest line that has started by then, read from the captions themselves, so it
+ * follows a seek (End, or dragging back) at once, playing or paused (the break-it tester, 30 Nov: the active
+ * cues lagged a seek and kept the line from before). '' before the first line, or before the cues have loaded.
+ */
+function captionAt(cues, t) {
+  let best = null;
+  for (let i = 0; i < (cues?.length || 0); i++) {
+    const c = cues[i];
+    if (c.startTime <= t + 0.001 && (!best || c.startTime >= best.startTime)) best = c;
+  }
+  return best ? best.text : '';
+}
+
 /** The video's captions, set to load their cues without showing them on the picture (the bar shows them). */
 function captionsTrack(v) {
   const track = v.textTracks?.[0];
@@ -110,6 +124,11 @@ function Player({ inline, autoPlay, onWatched, onOpenPanel }) {
       scrubRef.current.setAttribute('aria-valuenow', String(Math.round(t)));
       scrubRef.current.setAttribute('aria-valuetext', `${clock(t)} of ${clock(d)}`);
       timeRef.current.textContent = `${clock(t)} / ${clock(d)}`;
+    }
+    // The line for the time showing now (a seek included).
+    const cues = v.textTracks?.[0]?.cues;
+    if (cues?.length) {
+      setCap(captionAt(cues, t));
     }
   }, []);
 

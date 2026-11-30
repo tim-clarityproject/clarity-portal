@@ -137,7 +137,15 @@ test('names, dates and the headline under a version', () => {
   assert.equal(versionDate('2026-10-27', TODAY), 'Tue 27 Oct');
   assert.equal(versionDate('2025-04-03', TODAY), '3 Apr 2025');
   assert.match(shortHeadline(v.draft), /^\d+ of \d+ important projects (is|are) moving well\.$/);
-  assert.equal(shortHeadline(newTeamVersion().draft), 'None of the important projects is under way yet.');
+  assert.equal(shortHeadline(newTeamVersion().draft), 'None of the projects is above the line of importance yet.');
+  // One important project is said as one, as the results say it (the break-it tester, 30 Nov): never "0 of 1 … are".
+  const one = versionFromRow(row('lt3', '2026-10-27', LT3)).draft;
+  const keep = one.projects.filter((p) => p.text.trim())[0];
+  one.projects = [keep];
+  one.ratings = { [keep.id]: { ...one.ratings[keep.id], progress: 2 } };
+  const line = shortHeadline(one);
+  assert.ok(['The one important project isn’t moving well yet.', 'None of the projects is above the line of importance yet.'].includes(line), line);
+  assert.doesNotMatch(line, /\b0 of 1\b|1 important projects/);
 });
 
 test('a new version carries the last version’s answers, every rating blank (M7 version 8.2)', () => {

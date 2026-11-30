@@ -37,6 +37,50 @@ export function seenSpec(value) {
   return value;
 }
 
+// Right-to-left letters (Hebrew, Arabic and the scripts written with them), numbers, and letters that run left
+// to right. A light form of the Unicode bidirectional rules for a left-to-right document: each stretch from a
+// right-to-left letter to the last one before a left-to-right letter is read right to left as a whole, its
+// numbers kept left to right inside it.
+const RTL_LETTER = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+const kindOf = (g) => {
+  if (/\p{Nd}/u.test(g)) return 'N';
+  if (RTL_LETTER.test(g) && /[\p{L}\p{M}]/u.test(g)) return 'R';
+  if (/\p{L}/u.test(g)) return 'L';
+  return 'O';
+};
+
+/**
+ * Graphemes as units in the order they are drawn: { gs, rtl }. With no right-to-left letter, one unit as written.
+ * @param {string[]} gs
+ */
+export function bidiUnits(gs) {
+  const kinds = gs.map(kindOf);
+  if (!kinds.includes('R')) return [{ gs, rtl: false }];
+  const units = [];
+  let i = 0;
+  while (i < gs.length) {
+    if (kinds[i] !== 'R') {
+      units.push({ gs: [gs[i]], rtl: false });
+      i += 1;
+      continue;
+    }
+    // The stretch: to the last right-to-left letter before a left-to-right one.
+    let end = i;
+    for (let k = i + 1; k < gs.length && kinds[k] !== 'L'; k += 1) if (kinds[k] === 'R') end = k;
+    // Its pieces: numbers (with a point or comma between digits) and the rest, read right to left.
+    const pieces = [];
+    for (let k = i; k <= end; k += 1) {
+      const num = kinds[k] === 'N' || (/^[.,]$/.test(gs[k]) && kinds[k - 1] === 'N' && kinds[k + 1] === 'N');
+      const last = pieces[pieces.length - 1];
+      if (last && last.num === num) last.gs.push(gs[k]);
+      else pieces.push({ num, gs: [gs[k]] });
+    }
+    pieces.reverse().forEach((p) => units.push({ gs: p.gs, rtl: !p.num }));
+    i = end + 1;
+  }
+  return units;
+}
+
 /** Text styles, in points. `font` names a chain in FONT_CHAINS. */
 // The 25 Nov PDFs (Polish 1, approved by Tim, 16:54; pdfs-25nov/pdf-examples-25nov.html holds their CSS): black and
 // grey only; Nekst only for the title and the lockup; the title 18pt, headings 13pt, text 9.5 to 10pt, small 8.5pt;
@@ -113,14 +157,48 @@ export function createTypesetter(doc, chains) {
     return name;
   };
 
-  /** The text split into runs that each use one font. */
+  // An emoji sequence no one font draws whole (a family, a person with a job: its parts sit in different parts of
+  // the emoji font) is drawn as its first emoji, then as that emoji's base, never as empty boxes (the break-it
+  // tester, 30 Nov).
+  const shownCache = new Map();
+  const shown = (chainName, g) => {
+    if (g.length < 2 || !/\p{Extended_Pictographic}|\u200D|\p{Emoji_Modifier}|\u20E3/u.test(g)) return g;
+    const key = `${chainName}\u0000${g}`;
+    if (shownCache.has(key)) return shownCache.get(key);
+    const chain = chains[chainName];
+    const drawable = (x) => x && chain.some((n) => has(n, x));
+    const first = g.split('\u200D')[0];
+    const base = first.replace(/[\p{Emoji_Modifier}\uFE0F\uFE0E]/gu, '');
+    const out = drawable(g) ? g : drawable(first) ? first : drawable(base) ? base : g;
+    shownCache.set(key, out);
+    return out;
+  };
+
+  /**
+   * The text split into runs that each use one font, in the order they are drawn. Right-to-left words (Arabic,
+   * Hebrew) inside a line are put in their reading order as a whole, each run of them laid out right to left by
+   * the font, and a number beside them is its own run, so its digits never turn round ("17." never "71.";
+   * the break-it tester, 30 Nov). The line itself stays left to right.
+   */
   function runs(text, style) {
+    const gs = graphemes(text).map((g) => shown(style.font, g));
     const out = [];
-    for (const g of graphemes(text)) {
+    for (const unit of bidiUnits(gs)) {
+      const mine = [];
+      for (const g of unit.gs) {
+        const name = pick(style.font, g);
+        const last = mine[mine.length - 1];
+        if (last && last.font === name) last.text += g;
+        else mine.push({ font: name, text: g, rtl: unit.rtl });
+      }
+      // Inside right-to-left words, a change of font (an emoji among them) is read right to left too.
+      if (unit.rtl) mine.reverse();
       const last = out[out.length - 1];
-      const name = pick(style.font, g);
-      if (last && last.font === name) last.text += g;
-      else out.push({ font: name, text: g });
+      if (mine.length && last && !last.rtl && !unit.rtl && last.font === mine[0].font) {
+        last.text += mine[0].text;
+        mine.shift();
+      }
+      out.push(...mine);
     }
     return out;
   }

@@ -127,8 +127,8 @@ export function stateSentence(row) {
 /**
  * The headline as one or two sentences, for the PDF's chart and the
  * completion email: "2 of 5 important projects are moving well. 1 needs
- * managing and 2 need attention.", or "None of your important projects is
- * under way yet."
+ * managing and 2 need attention.", or "None of your projects is above your
+ * line of importance yet."
  * @param {ReturnType<typeof m20Headline>} headline
  */
 export function headlineSentence(headline) {
@@ -154,7 +154,7 @@ export function allMovingWell(headline, whose = '') {
 /**
  * The results' opening sentence (M7b version 51: one sentence, never a big
  * figure): "2 of your 5 important projects are moving well.", "their" on the
- * example report, or "None of your important projects is under way yet."
+ * example report, or "None of your projects is above your line of importance yet."
  * What needs you follows on its own line (headline.rest).
  */
 export function headlineLine(headline, theirs = false) {

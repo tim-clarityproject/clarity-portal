@@ -136,7 +136,10 @@ export function versionLabel(version, versions = [], today = getLocalDateKey()) 
 /** The headline as M7's team list shows it under a version's name. */
 export function shortHeadline(draft) {
   const h = m20Headline(resultRows(draft), { line: m20ImportantLine(draft) });
-  if (!h.important) return 'None of the important projects is under way yet.';
+  // No project above the line, and one important project, said as the results say them (the break-it
+  // tester, 30 Nov): never "is under way yet" when nothing is important, never "0 of 1 … are".
+  if (!h.important) return 'None of the projects is above the line of importance yet.';
+  if (h.important === 1) return `The one important project ${h.movingWell ? 'is' : 'isn’t'} moving well${h.movingWell ? '' : ' yet'}.`;
   const all = allMovingWell(h);
   if (all) return `${all} important projects are moving well.`;
   return `${h.movingWell} of ${h.important} important projects ${h.movingWell === 1 ? 'is' : 'are'} moving well.`;

@@ -1110,7 +1110,7 @@ part('sizes', async ({ browser, w, mode, phone, tag }) => {
   await signIn(b.page, b.session);
   pass(`${tag}, one project: the results open with its one row and one dot`, await until(async () => (await b.page.locator('button.hc-prow').count()) === 1 && (await b.page.locator('.hc-dot').count()) === 1, 6000));
   const head = (await b.page.locator('.hc-headl').innerText()).trim();
-  pass(`${tag}, one project: the headline is a full sentence`, /^(\d of your \d important projects (is|are) moving well\.|None of your important projects is under way yet\.)$/.test(head), head);
+  pass(`${tag}, one project: the headline is a full sentence`, /^(\d of your \d important projects (is|are) moving well\.|None of your projects is above your line of importance yet\.|Your one important project (is|isn’t) moving well( yet)?\.)$/.test(head), head);
   await checkScreen(b, `${tag}, one project`, { back: false, layer: '.hc-out' });
   noProblems(b, `${tag}, one project`);
   await b.ctx.close();
@@ -1133,6 +1133,72 @@ part('sizes', async ({ browser, w, mode, phone, tag }) => {
   pass(`${tag}, 40 projects: no bar is squashed by a long name`, m.squashed === 0, `${m.squashed}`);
   noProblems(b, `${tag}, 40 projects`);
   await b.ctx.close();
+});
+
+// The break-it tester's (30 Nov): "Save my edit" says "Saved" only once the save has landed; "Email my link"
+// never sends answers from before an edit (rule 22) and says why under its button; a reload part-way through an
+// Edit comes back to the results.
+part('saves that don’t land', async ({ browser, w, mode, tag }) => {
+  const b = await appPage(browser, w, mode, { complete: true, step: { screen: 'results' } });
+  const { page, ctx, session } = b;
+  await signIn(page, session);
+  await ctx.route('**/rpc/alignment_save', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.getByRole('button', { name: 'Edit the objective' }).click();
+  await page.locator('.ds-guide-body textarea').first().fill('Changed while saves are refused.');
+  await sleep(600); // a press straight after the step opened is a double tap, and is let go
+  await page.getByRole('button', { name: 'Save my edit' }).click();
+  const toast = () => page.evaluate(() => [...document.querySelectorAll('.ds-toast')].map((t) => t.innerText).join(' | '));
+  pass(`${tag}, saves refused: “Save my edit” says “Will sync”, never “Saved”`, await until(async () => /Will sync/.test(await toast()), 20000) && !/Saved/.test(await toast()), await toast());
+  const link = page.getByRole('button', { name: 'Email my link' });
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  const mistake = page.locator('.hc-out-keep .ds-error');
+  pass(`${tag}, saves refused: “Email my link” sends nothing and says why under its button`, await until(async () => (await mistake.count()) > 0, 25000) && !session.emails.includes('link'), `${JSON.stringify(session.emails)} ${await mistake.innerText().catch(() => '')}`);
+  pass(`${tag}, saves refused: the mistake says what happened, then what to do`, (await mistake.innerText().catch(() => '')).trim() === 'Your latest answers haven’t saved yet, so we didn’t send your link. Check your connection and try again.');
+  await ctx.unroute('**/rpc/alignment_save');
+  await link.click();
+  pass(`${tag}, saves land: the link is sent, with the edited answers`, await until(async () => session.emails.includes('link'), 25000) && session.data.objective === 'Changed while saves are refused.', `${JSON.stringify(session.emails)} ${session.data.objective}`);
+  // A reload part-way through an Edit comes back to the results, never to the whole walk.
+  await until(async () => (await page.locator('.hc-out--results').count()) > 0, 10000);
+  await page.getByRole('button', { name: 'Edit the objective' }).click();
+  await page.locator('.ds-guide-body textarea').first().fill('Typed, then reloaded.');
+  await sleep(1800);
+  await page.reload();
+  pass(`${tag}, reload during an Edit: back on the results`, await until(async () => (await page.locator('.hc-out--results').count()) > 0, 10000) && (await page.locator('.ds-guide').count()) === 0, JSON.stringify(session.current_step));
+  noProblems(b, `${tag}, saves that don’t land`);
+  await ctx.close();
+});
+
+// The browser's Back and Forward step within the Health Check (the lead's call, 30 Nov).
+part('browser Back', async ({ browser, w, mode, tag }) => {
+  const b = await appPage(browser, w, mode, { step: { screen: 'objective' } });
+  const { page, session } = b;
+  await signIn(page, session);
+  const q = () => page.locator('.ds-guide-question').first().innerText().catch(() => '');
+  const seen = [await q()];
+  for (let i = 0; i < 2; i += 1) { await sleep(450); await page.locator('.ds-guide-next').click(); await until(async () => (await q()) !== seen[seen.length - 1], 5000); seen.push(await q()); }
+  await page.goBack();
+  pass(`${tag}, browser Back: steps to the question before`, await until(async () => (await q()) === seen[1], 5000), await q());
+  await page.goForward();
+  pass(`${tag}, browser Forward: steps on again`, await until(async () => (await q()) === seen[2], 5000), await q());
+  await page.goBack(); await page.goBack();
+  pass(`${tag}, browser Back: to the first question`, await until(async () => (await q()) === seen[0], 5000), await q());
+  await page.goBack();
+  pass(`${tag}, browser Back from the first question: the email and code screen, still on the page`, await until(async () => (await page.locator('.hc-out-q, .hc-out-t1').count()) > 0 && /health-check/.test(page.url()), 5000), page.url());
+  noProblems(b, `${tag}, browser Back`);
+  await b.ctx.close();
+  // From the results: Back from an Edit returns to the results; Forward opens the Edit again.
+  const c = await appPage(browser, w, mode, { complete: true, step: { screen: 'results' } });
+  await signIn(c.page, c.session);
+  await c.page.getByRole('button', { name: 'Edit the objective' }).click();
+  await until(async () => (await c.page.locator('.ds-guide').count()) > 0, 5000);
+  await sleep(600);
+  await c.page.goBack();
+  pass(`${tag}, browser Back from an Edit: the results`, await until(async () => (await c.page.locator('.hc-out--results').count()) > 0, 5000));
+  await c.page.goForward();
+  pass(`${tag}, browser Forward: the Edit again, with “Save my edit”`, await until(async () => (await c.page.getByRole('button', { name: 'Save my edit' }).count()) > 0, 5000));
+  noProblems(c, `${tag}, browser Back from an Edit`);
+  await c.ctx.close();
 });
 
 // ---------------------------------------------------------------- the run

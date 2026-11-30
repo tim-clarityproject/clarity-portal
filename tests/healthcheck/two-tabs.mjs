@@ -174,6 +174,59 @@ for (const w of SIZES) {
     pass(`${tag}, a later visit: its first save goes`, await until(async () => c.store.rows.find((r) => r.id === IDS.pt1).form_data.data.objective === 'A later visit.') && (await one.getByText('This version changed in another tab.').count()) === 0);
     await c.ctx.close();
   }
+  {
+    // 7. The break-it tester's (30 Nov): a second offline edit, made after the queue sent the first, then the
+    // tab closed. The queue's send moves the version's base on, so the second lands when the next tab opens.
+    const c = await insidePage(browser, w, 'dark', { rows: m7Rows(null), dir: out });
+    const one = c.page;
+    const objective = () => c.store.rows.find((r) => r.id === IDS.pt1).form_data.data.objective;
+    await open(one, `${BASE}/version/${IDS.pt1}`);
+    await resultsShown(one);
+    await c.ctx.setOffline(true);
+    await editObjective(one, 'First offline edit.');
+    await until(async () => (await toastText(one)).includes('Will sync'), 8000);
+    await c.ctx.setOffline(false);
+    pass(`${tag}, two offline edits: the queue sends the first`, await until(async () => objective() === 'First offline edit.', 15000), objective());
+    await sleep(800);
+    await c.ctx.setOffline(true);
+    await editObjective(one, 'Second offline edit.');
+    await until(async () => (await toastText(one)).includes('Will sync'), 8000);
+    const two = await c.ctx.newPage();
+    await one.close();
+    await c.ctx.setOffline(false);
+    await open(two, `${BASE}/version/${IDS.pt1}`);
+    pass(`${tag}, two offline edits: the second lands after its tab closed`, await until(async () => objective() === 'Second offline edit.', 20000), objective());
+    pass(`${tag}, two offline edits: … and is never called another tab's change`, (await two.getByText('This version changed in another tab.').count()) === 0);
+    await c.ctx.close();
+  }
+  {
+    // 8. A queued save refused after its tab closed (the version changed elsewhere meanwhile) is said by the
+    // next Health Check page to open, never lost without a word; 9. deleted elsewhere says so.
+    for (const how of ['changed', 'deleted']) {
+      const c = await insidePage(browser, w, 'dark', { rows: m7Rows(null), dir: out });
+      const one = c.page;
+      const id = how === 'deleted' ? IDS.lt2 : IDS.pt1;
+      await open(one, `${BASE}/version/${id}`);
+      await resultsShown(one);
+      await c.ctx.setOffline(true);
+      await editObjective(one, `Offline, then ${how} elsewhere.`);
+      await until(async () => (await toastText(one)).includes('Will sync'), 8000);
+      const i = c.store.rows.findIndex((r) => r.id === id);
+      if (how === 'deleted') c.store.rows.splice(i, 1);
+      else c.store.rows[i] = { ...c.store.rows[i], form_data: { ...c.store.rows[i].form_data, data: { ...c.store.rows[i].form_data.data, objective: 'From another device.' } }, updated_at: new Date().toISOString() };
+      const two = await c.ctx.newPage();
+      await one.close();
+      await c.ctx.setOffline(false);
+      await two.goto(`${APP}/welcome`);
+      await sleep(5000); // the queue is sent from Home, before any Health Check page is open
+      await open(two, how === 'deleted' ? BASE : `${BASE}/version/${id}`);
+      const words = how === 'deleted' ? 'This version has been deleted in another tab.' : 'This version changed in another tab.';
+      pass(`${tag}, refused after its tab closed (${how}): the next Health Check page says “${words}”`, await until(async () => (await two.getByText(words).count()) > 0, 10000), await toastText(two));
+      if (how === 'changed') pass(`${tag}, refused after its tab closed: nothing written over`, c.store.rows.find((r) => r.id === id).form_data.data.objective === 'From another device.');
+      else pass(`${tag}, deleted elsewhere: never made again`, !c.store.rows.some((r) => r.id === id));
+      await c.ctx.close();
+    }
+  }
 }
 await browser.close();
 const failed = results.filter((r) => !r.ok).length;

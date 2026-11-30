@@ -297,7 +297,9 @@ const joinAnd = (parts) => (parts.length === 1 ? parts[0] : `${parts.slice(0, -1
  * too early to tell, so the parts always add up to the total.
  *   big   "2 of 5" ("0" with none important)
  *   line  "important projects are moving well." ("is" when 1 is moving well),
- *         or "None of your important projects is under way yet."
+ *         or, with no project above the line, "None of your projects is above
+ *         your line of importance yet." (the break-it tester, 30 Nov: "is
+ *         under way yet" was false there)
  *   rest  "1 needs managing, 1 needs attention and 1 is too early to tell.",
  *         or "" when every important project is moving well
  * @param {ReturnType<typeof rankProjects>} ranked
@@ -319,7 +321,7 @@ export function headline(ranked, { line = IMPORTANT_ABOVE, theirs = false } = {}
   if (counts.tooEarly) parts.push(`${counts.tooEarly} ${counts.tooEarly === 1 ? 'is' : 'are'} too early to tell`);
   const rest = parts.length ? `${joinAnd(parts)}.` : '';
   if (!important) {
-    return { ...counts, important, big: '0', line: `None of ${theirs ? 'their' : 'your'} important projects is under way yet.`, rest: '' };
+    return { ...counts, important, big: '0', line: `None of ${theirs ? 'their' : 'your'} projects is above ${theirs ? 'their' : 'your'} line of importance yet.`, rest: '' };
   }
   return {
     ...counts,

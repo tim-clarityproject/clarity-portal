@@ -15,7 +15,7 @@ import { formatDocDate } from '../../lib/dateFormatter';
 import { projectDates } from '../../lib/projectDates';
 import { m20WithCsfLevel } from '../../lib/scores/m20.js';
 import {
-  MAX_FACTORS, MAX_ITEM, MAX_OBJECTIVE, MAX_PROJECTS, blankRow, cleanItems, setProjectDates,
+  MAX_FACTORS, MAX_ITEM, MAX_OBJECTIVE, MAX_PROJECTS, blankRow, cleanItems, oneLine, setProjectDates,
 } from '../alignment/alignmentFlow';
 import { at, firstGap, nextStep, percent, prevStep, stepKey } from '../../health-check/flow';
 import { CON, CSF_LEVELS, PROG, PROJECTS_SHORT, RES, SUCCESS_FACTOR_EXPLAIN, csfLevel } from '../../health-check/words';
@@ -117,7 +117,8 @@ function monthOptions(kind, current) {
  * back, and a new box is a new row.
  */
 function rowsChanged(list, texts, change, bin) {
-  const clean = (t) => clip(t, MAX_ITEM);
+  // A name is one line: a line break typed or pasted is a space (oneLine).
+  const clean = (t) => clip(oneLine(t), MAX_ITEM);
   if (change?.removed != null) {
     bin.current = list[change.removed] || null;
     const rest = list.filter((_, j) => j !== change.removed);

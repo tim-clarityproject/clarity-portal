@@ -178,7 +178,9 @@ export async function insidePage(browser, width, mode, opts = {}) {
           const real = await route.fetch();
           const body = await real.json().catch(() => []);
           if (!Array.isArray(body)) return route.fulfill({ response: real });
-          return json([...body.filter((r) => r.tool_type !== 'strategic-alignment'), ...store.rows]);
+          const all = [...body.filter((r) => r.tool_type !== 'strategic-alignment'), ...store.rows];
+          // Asked for one row by its id (one deleted here, say): only that row, never the others.
+          return json(idEq ? all.filter((r) => r.id === idEq) : all);
         } catch {
           // The page closed (or went offline) while it was asked.
           return route.abort().catch(() => {});
@@ -216,6 +218,8 @@ export async function insidePage(browser, width, mode, opts = {}) {
         store.writes.push(row);
         return json([row]);
       }
+      // A Health Check this stand-in doesn't hold (deleted here): nothing matches, never the real database's row.
+      if (req.method() === 'PATCH' && idEq && JSON.parse(req.postData() || '{}').tool_type === 'strategic-alignment') return json([]);
       if (req.method() === 'DELETE' && idEq && store.rows.some((r) => r.id === idEq)) {
         const gone = store.rows.filter((r) => r.id === idEq);
         store.rows = store.rows.filter((r) => r.id !== idEq);

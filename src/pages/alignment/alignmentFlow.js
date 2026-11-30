@@ -101,13 +101,22 @@ export function emptyDraft() {
   };
 }
 
+/**
+ * A one-line name (a Success Factor, a project) as it is kept and shown: a line break typed or pasted into it
+ * is a space, so it reads the same on screen and in the PDF (the break-it tester, 30 Nov). Older answers saved
+ * with one read the same way.
+ */
+export function oneLine(text) {
+  return String(text ?? '').replace(/[ \t]*[\r\n\u2028\u2029\u0085\v\f]+[ \t]*/g, ' ');
+}
+
 /** Builds the draft from saved data. */
 export function draftFromData(data) {
   const d = data || {};
   // A damaged item (not an object) is skipped rather than stopping the page.
   const items = (list) => (Array.isArray(list)
     ? list.filter((i) => i && typeof i === 'object')
-      .map((i) => ({ id: String(i.id), text: String(i.text ?? ''), ...projectDates(i), ...keptLevel(i) }))
+      .map((i) => ({ id: String(i.id), text: oneLine(i.text), ...projectDates(i), ...keptLevel(i) }))
     : []);
   const owner = d.ratings?.[OWNER] || {};
   const ratings = {};

@@ -20,6 +20,7 @@ import TextField from '../components/design/TextField';
 import { useToast } from '../components/design/toastContext';
 import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthCheckResults, HealthCheckTool, readWatched } from '../pages/healthCheck';
 import OutsideFrame from './OutsideFrame';
+import { useStepHistory } from './stepHistory';
 import { ReadingPanel } from './Reading';
 
 // The outside Strategic Alignment Health Check, built to the approved mock-up
@@ -142,6 +143,9 @@ function Page() {
   // there opens the tool on that part, which comes back here when done.
   const [edit, setEdit] = useState(null);
   const [sort, setSort] = useState('att');
+  // The question showing (its place as saved), for the browser's Back and Forward (stepHistory.js).
+  const [shownStep, setShownStep] = useState(null);
+  const editOpenRef = useRef(null); // an Edit just opened from the results, until its first question shows
 
   const queueRef = useRef(null);
   const credsRef = useRef(firstAccess);
@@ -178,10 +182,14 @@ function Page() {
     }
     draftRef.current = d;
     setDraft(d);
+    // A finished Health Check's place is always its results: a reload or ×
+    // part-way through an Edit (or a question Back stepped to) comes back to
+    // the results, never to the whole walk (the break-it tester, 30 Nov).
+    const place = completeRef.current ? at('results') : step;
     queueRef.current?.queueSave({
       data: dataFromDraft(d),
-      currentStep: stepToJson(step),
-      complete: step.screen === 'results',
+      currentStep: stepToJson(place),
+      complete: place.screen === 'results',
     }, { immediate });
   }, []);
 
@@ -196,6 +204,14 @@ function Page() {
     const before = stepRef.current;
     const same = before.screen === step.screen && before.pi === step.pi && before.fi === step.fi;
     stepRef.current = step;
+    // An Edit's first question remembers the Edit, so Forward opens it as an Edit again.
+    // (Kept for that question alone: it may be told twice.)
+    const json = JSON.stringify(stepToJson(step));
+    const open = editOpenRef.current;
+    if (open && step.screen !== 'results' && open.at == null) open.at = json;
+    const editing = open && open.at === json ? open.what : null;
+    if (open && open.at != null && open.at !== json) editOpenRef.current = null;
+    setShownStep(step.screen === 'results' ? null : JSON.stringify({ step: stepToJson(step), ...(editing ? { edit: editing } : {}) }));
     if (step.screen === 'results') setReached(true);
     if (same && !(step.screen === 'results' && !draftRef.current.completedAt)) return;
     commit(draftRef.current, step, true);
@@ -471,6 +487,63 @@ function Page() {
     else toast.error();
   };
 
+  // "Save my edit": "Saved" only once the save has reached the server, "Will
+  // sync" while it waits on the device, as × says it (rule 21; the break-it
+  // tester, 30 Nov: it said "Saved" while the save was refused or hung).
+  const onEdited = useCallback(async () => {
+    const outcome = await settledSave(queueRef.current);
+    if (outcome === 'saved') toast.show('Saved');
+    else if (outcome === 'waiting') toast.show('Will sync');
+    else toast.error();
+  }, [toast]);
+
+  // ---- the browser's Back and Forward (stepHistory.js) ----
+  // Each screen is a history entry: Back and Forward (and a phone's swipe
+  // back) step through the questions, an Edit and the results; the first
+  // screen's Back leaves the page (the lead's call, 30 Nov).
+  const shownEntry = phase === 'boot' ? null
+    : phase === 'flow' ? (shownStep ? { phase, ...JSON.parse(shownStep) } : null)
+      : phase === 'signin' ? { phase, ret: Boolean(ret) } : { phase };
+  useStepHistory({
+    shown: shownEntry,
+    apply: (entry) => {
+      setPanel(null);
+      window.scrollTo(0, 0);
+      if (entry.phase === 'welcome' || entry.phase === 'example') { setPhase(entry.phase); return; }
+      if (entry.phase === 'signin') {
+        queueRef.current?.flush();
+        setRet(Boolean(entry.ret));
+        setPhase('signin');
+        return;
+      }
+      // Answers that aren't open on this page (the code was asked for again) show the email and code screen.
+      if (!credsRef.current) { setRet(true); setPhase('signin'); return; }
+      const d = draftRef.current;
+      const gap = firstGap(d);
+      if (entry.phase === 'results' && !gap) {
+        onStep(at('results'));
+        setEdit(null);
+        setPhase('results');
+        return;
+      }
+      if (entry.edit && !gap) {
+        // An Edit's first question, opened as the Edit again ("Save my edit").
+        editOpenRef.current = { what: entry.edit, at: null };
+        setShownStep(JSON.stringify({ step: entry.step, edit: entry.edit }));
+        setEdit(entry.edit);
+        setTool((t) => ({ n: t.n + 1, step: at('results') }));
+        setPhase('flow');
+        return;
+      }
+      const s = entry.phase === 'results' ? gap : stepFromJson(entry.step, d, false);
+      stepRef.current = s;
+      setShownStep(JSON.stringify({ step: stepToJson(s) }));
+      setEdit(null);
+      setTool((t) => ({ n: t.n + 1, step: s }));
+      setPhase('flow');
+    },
+  });
+
   // ---- results actions ----
   const pdfDocument = async () => {
     const { healthCheckPdf } = await loadWithReload(() => import('../lib/pdf/docs/healthCheck'));
@@ -483,8 +556,16 @@ function Page() {
     if (!creds || mailBusy.current) return;
     mailBusy.current = true;
     setLinkMail({ status: 'sending' });
-    // The finished answers reach the database first, so the email carries the results PDF (follow-up 5).
-    await settledSave(queueRef.current);
+    // The finished answers reach the database first, so the email carries the results PDF (follow-up 5;
+    // rule 22). A save that doesn't land (no answer, or refused) sends nothing, so the PDF is never of
+    // the answers from before an edit: the mistake line under the button says so (rule 28; the break-it
+    // tester, 30 Nov).
+    const outcome = await settledSave(queueRef.current);
+    if (outcome !== 'saved') {
+      mailBusy.current = false;
+      setLinkMail({ status: 'unsaved' });
+      return;
+    }
     let timeZone = null;
     try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { /* the PDF's paper then follows the browser's language alone */ }
     const r = await requestAlignmentEmail({ token, email: creds.email, code: creds.code, kind: 'link', timeZone });
@@ -505,6 +586,7 @@ function Page() {
     showPhase('results');
   }, [onStep, showPhase]);
   const openEdit = (what) => {
+    editOpenRef.current = { what, at: null };
     setEdit(what);
     setTool((t) => ({ n: t.n + 1, step: at('results') }));
     setPhase('flow');
@@ -650,6 +732,7 @@ function Page() {
               {linkMail.status === 'sent' && <p className="hc-keep-note" role="status">We’ve sent your link to {linkMail.to}.</p>}
               {linkMail.status === 'limit' && <p className="hc-keep-note" role="status">You’ve asked for this a few times already. Try again tomorrow.</p>}
               {linkMail.status === 'error' && <p className="hc-keep-note" role="status">That didn’t send. Check your connection and try again.</p>}
+              {linkMail.status === 'unsaved' && <ErrorMessage className="hc-keep-mistake">Your latest answers haven’t saved yet, so we didn’t send your link. Check your connection and try again.</ErrorMessage>}
             </div>
             <div className="hc-out-kp">
               <p className="hc-out-kp-line">Keep all your work in The Clarity Portal, your personal performance tool.</p>
@@ -679,6 +762,7 @@ function Page() {
         // The Timing question counts months from the completed date, or today.
         asOf={done ? parseDbTimestamp(done) : getLocalDateKey()}
         onResults={onResults}
+        onEdited={onEdited}
         editOn={edit}
         // The outside page's own look for the shared guided steps (outside.css).
         toolClass="hc-out-tool"

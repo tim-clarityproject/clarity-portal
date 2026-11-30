@@ -30,6 +30,7 @@ import { deviceKey, readJson, removeKey, writeJson } from './deviceStore';
 
 const listeners = new Set();
 const supersededListeners = new Set();
+const landedListeners = new Set();
 let flushPromise = null;
 let currentUser = null;
 // Bumped by stopSyncQueue (Sign out), so a send already under way never
@@ -313,12 +314,14 @@ const isOwn = (k, at) => Boolean(k && at && own.get(k)?.has(at));
 
 /** Thrown inside the queue when a save's row has moved on since it was read. */
 export class SupersededError extends Error {
-  constructor(table, row) {
+  constructor(table, row, id = null) {
     super('This was changed in another window.');
     this.name = 'SupersededError';
     this.code = 'SUPERSEDED';
     this.table = table;
     this.row = row;
+    // The row's id, also when it has been taken away (row null): deleted in another tab.
+    this.id = row?.id ?? id ?? null;
   }
 }
 
@@ -329,7 +332,48 @@ export function onSuperseded(fn) {
 }
 
 function announceSuperseded(error) {
-  supersededListeners.forEach((fn) => fn(error));
+  let heard = false;
+  supersededListeners.forEach((fn) => { if (fn(error) === true) heard = true; });
+  return heard;
+}
+
+// A queued save refused as superseded while no page that asked to hear of it
+// later (`tellLater`) was open to say so (the tab that made it closed, and the
+// queue was sent by the next page before the Health Check had opened; the
+// break-it tester, 30 Nov): kept on the device until such a page opens
+// (useSuperseded's `replay`), so it never vanishes without a word. A week at most.
+const TOLD_LATER_MS = 7 * 24 * 60 * 60 * 1000;
+const laterKey = (userId) => deviceKey('cache', userId, 'superseded');
+function keepToTellLater(userId, error) {
+  if (!userId) return;
+  const now = Date.now();
+  const kept = (readJson(laterKey(userId)) || []).filter((x) => x && now - x.at < TOLD_LATER_MS);
+  kept.push({ at: now, table: error.table, row: error.row || null, id: error.id || null });
+  writeJson(laterKey(userId), kept.slice(-20));
+}
+function takeToldLater(userId, tables) {
+  if (!userId) return [];
+  const kept = readJson(laterKey(userId));
+  if (!Array.isArray(kept) || !kept.length) return [];
+  const now = Date.now();
+  const mine = kept.filter((x) => x && now - x.at < TOLD_LATER_MS && tables.includes(x.table));
+  const left = kept.filter((x) => x && now - x.at < TOLD_LATER_MS && !tables.includes(x.table));
+  if (left.length) writeJson(laterKey(userId), left);
+  else removeKey(laterKey(userId));
+  return mine.map((x) => Object.assign(new SupersededError(x.table, x.row, x.id), { later: true }));
+}
+
+/**
+ * Tell a page when one of its own saves has landed, whichever way it went
+ * (sent at once, or by the queue later, from this tab or another): `fn({
+ * table, id, at, basedOn, mine })`, `mine` when the save was made in this tab.
+ * A page that bases its saves on a version (the inside Health Check) moves its
+ * base on, so its next save never carries the version from before (the
+ * break-it tester, 30 Nov: a second offline edit was refused and lost).
+ */
+export function onSaveLanded(fn) {
+  landedListeners.add(fn);
+  return () => landedListeners.delete(fn);
 }
 
 // The same value as the server holds (numbers and times compare by
@@ -379,6 +423,8 @@ function rebase(userId, op, data) {
   const at = data?.[0]?.updated_at;
   if (!at) return;
   const mineHere = !op.tab || op.tab === thisTab();
+  const landed = { table: op.table, id: (op.values || {}).id ?? (op.match || {}).id ?? null, at, basedOn: op.basedOn || null, mine: mineHere };
+  landedListeners.forEach((fn) => { try { fn(landed); } catch { /* a page's listener never stops the queue */ } });
   if (mineHere) noteOwn(k, at);
   noteVersion(k, at, { mine: mineHere });
   if (!userId) return;
@@ -426,7 +472,7 @@ async function performBased(op, retried = false) {
   const row = rows?.[0];
   if (!row) {
     if (op.kind === 'update') throw Object.assign(new Error('Nothing was found to update.'), { code: 'NOT_FOUND' });
-    throw new SupersededError(op.table, null); // taken away in another window since
+    throw new SupersededError(op.table, null, fields.id); // taken away in another window since
   }
   if (Object.entries(op.values || {}).every(([k, v]) => same(v, row[k]))) return [row];
   // Moved on only by this window's own earlier save (its answer reached
@@ -643,7 +689,7 @@ export function flush(userId = currentUser, { now = false } = {}) {
         if (error instanceof SupersededError) {
           supersededQids.add(item.qid);
           write(userId, read(userId).filter((x) => x.qid !== item.qid));
-          announceSuperseded(error);
+          if (!announceSuperseded(error) && item.tellLater) keepToTellLater(userId, error);
           continue;
         }
         if (retryable(error)) {
@@ -797,13 +843,20 @@ function subscribe(fn) {
  * `tables`) was refused because the row had moved on in another window.
  * The page shows the friendly message and reloads the newest version.
  */
-export function useSuperseded(tables, onLatest) {
+export function useSuperseded(tables, onLatest, { replay = false } = {}) {
   const ref = useRef(onLatest);
   useEffect(() => { ref.current = onLatest; });
   const list = tables.join(',');
-  useEffect(() => onSuperseded((error) => {
-    if (list.split(',').includes(error.table)) ref.current?.(error);
-  }), [list]);
+  useEffect(() => {
+    const off = onSuperseded((error) => {
+      if (!list.split(',').includes(error.table)) return false;
+      // The page's own answer: false when the refusal isn't one of its own rows.
+      return ref.current?.(error) !== false;
+    });
+    // A refusal kept for a page like this one (`tellLater`) is said now.
+    if (replay) takeToldLater(currentUser, list.split(',')).forEach((error) => ref.current?.(error));
+    return off;
+  }, [list, replay]);
 }
 
 /** For a component: { waiting, failed } for the signed-in person. */

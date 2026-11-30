@@ -196,9 +196,9 @@ test('the headline: none important', () => {
   const h = S.m20Headline(low);
   assert.equal(h.important, 0);
   assert.equal(h.big, '0');
-  assert.equal(h.line, 'None of your important projects is under way yet.');
+  assert.equal(h.line, 'None of your projects is above your line of importance yet.');
   assert.equal(h.rest, '');
-  assert.equal(S.m20Headline(low, { theirs: true }).line, 'None of their important projects is under way yet.');
+  assert.equal(S.m20Headline(low, { theirs: true }).line, 'None of their projects is above their line of importance yet.');
   assert.equal(S.m20Headline([]).big, '0');
 });
 

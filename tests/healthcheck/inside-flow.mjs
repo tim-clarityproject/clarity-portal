@@ -304,7 +304,7 @@ part('teams', async ({ browser, w, mode, tag, phone }) => {
   const dates = await page.locator('.ds-version-date').allInnerTexts();
   pass(`${tag}: the dates on the right`, JSON.stringify(dates) === JSON.stringify(['Tue 27 Oct', 'Tue 14 Jul', 'Fri 3 Apr', 'Wed 2 Sep']), JSON.stringify(dates));
   const lines = await page.locator('.ds-version-row small').allInnerTexts();
-  pass(`${tag}: the headline under each`, lines.every((l) => /^(\d+ of \d+ important projects (is|are) moving well\.|None of the important projects is under way yet\.)$/.test(l)), JSON.stringify(lines));
+  pass(`${tag}: the headline under each`, lines.every((l) => /^(\d+ of \d+ important projects (is|are) moving well\.|None of the projects is above the line of importance yet\.|The one important project (is|isn’t) moving well( yet)?\.)$/.test(l)), JSON.stringify(lines));
   pass(`${tag}: one quiet Start a new version per team`, await page.locator('.hc-in-tacts button').count() === 2 && (await page.locator('.hc-in-tacts button').allInnerTexts()).every((t) => t.trim() === 'Start a new version'));
   pass(`${tag}: Add another team is the one add button`, await page.getByRole('button', { name: 'Add another team' }).count() === 1);
   pass(`${tag}: no coral start card or example once there are teams`, await page.locator('.ds-calm-card').count() === 0 && await page.getByRole('button', { name: 'See an example report' }).count() === 0);
@@ -694,6 +694,31 @@ part('real', async ({ browser, w, mode, tag }) => {
     pass(`${tag}: what the test made is deleted`, (data || []).length === 0);
     await b.ctx.close();
   }
+});
+
+// The browser's Back and Forward step within a version (the lead's call, 30 Nov): Back from an Edit returns to the
+// results, Forward opens the Edit again, and Back from the results leaves for Your teams as before.
+part('browser Back', async ({ browser, w, mode, tag }) => {
+  const b = await insidePage(browser, w, mode, { rows: m7Rows(null), dir: out });
+  const { page } = b;
+  await open(page);
+  await open(page, `${BASE}/version/${IDS.lt3}`);
+  await resultsShown(page);
+  await page.getByRole('button', { name: 'Edit the objective' }).click();
+  await until(async () => (await page.getByRole('button', { name: 'Save my edit' }).count()) > 0, 8000);
+  await sleep(600);
+  await page.goBack();
+  pass(`${tag}, browser Back from an Edit: the version's results`, await resultsShown(page) && /\/version\//.test(page.url()));
+  await page.goForward();
+  pass(`${tag}, browser Forward: the Edit again`, await until(async () => (await page.getByRole('button', { name: 'Save my edit' }).count()) > 0, 8000));
+  await sleep(600);
+  await page.getByRole('button', { name: 'Save my edit' }).click();
+  await resultsShown(page);
+  await sleep(600);
+  await page.goBack();
+  pass(`${tag}, browser Back from the results: Your teams`, await until(async () => /\/strategic-alignment\/?$/.test(new URL(page.url()).pathname), 8000), page.url());
+  noProblems(b, `${tag}, browser Back`);
+  await b.ctx.close();
 });
 
 // ---------------------------------------------------------------- the run

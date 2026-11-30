@@ -130,6 +130,18 @@ const HC = {
       projects: ['企业销售团队', '定价审查与套餐调整', 'Data platform 数据平台'],
     }),
   }),
+  // The break-it tester, 30 Nov: right-to-left names beside the chart key's numbers and in the table, and emoji
+  // sequences no one font draws whole. The numbers keep their order; an emoji sequence draws as its first emoji or
+  // its base. (Arabic and Hebrew letters draw as boxes until their fonts are added: written down for Tim.)
+  'Health Check, right to left and emoji': healthCheckPdf({
+    organisation: 'شركة الأفق 👩‍💼',
+    completedAt: '2026-10-26T08:30:00',
+    draft: hcDraft({
+      objective: 'Double revenue by 2028 with خطة 2027 للنمو and צוות חדש 👨‍👩‍👧‍👦.',
+      factors: ['منصة البيانات', 'פלטפורמת נתונים 2026', 'People 🧑🏽‍🚒 and 👩🏻‍🔬'],
+      projects: ['مشروع 17', 'פרויקט 4', 'Data platform 🏳️‍🌈', 'تطوير المنتج', 'בדיקת מחירים', 'Hiring 👨‍👩‍👧'],
+    }),
+  }),
   'Health Check, dates and states': healthCheckPdf({
     organisation: 'Tessaline Partners',
     completedAt: '2026-10-26T08:30:00',

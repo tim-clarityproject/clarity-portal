@@ -13,11 +13,12 @@ import { useStartChat } from '../../components/coach/startChat';
 import { supabase } from '../../lib/supabase';
 import { useCachedLoad, readCache, writeCache } from '../../lib/pageCache';
 import { clearDraft, readDraft, useDraft } from '../../lib/drafts';
-import { guardRows, newId, saveOrQueue, useSuperseded } from '../../lib/syncQueue';
+import { guardRows, newId, onSaveLanded, saveOrQueue, useSuperseded } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
 import { loadWithReload } from '../../lib/loadWithReload';
 import { dataFromDraft, draftFromData } from '../alignment/alignmentFlow';
 import { at, stepFromJson, stepToJson } from '../../health-check/flow';
+import { useStepHistory } from '../../health-check/stepHistory';
 import {
   BASE, TOOL_NAME, TOOL_TYPE, claimedTip, compareVersions, copiedLine, hasAnswers, isWhole, nameTaken, newTeamVersion, newVersionFrom,
   rowFrom, shortHeadline, teamOf, teamsFrom, versionLabel, versionName, versionWhen,
@@ -70,6 +71,9 @@ const sharedPref = (userId) => readCache(userId, SHARE_PREF)?.v !== false;
 const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const draftName = (id) => `health-check:${id}`;
 const CHANGED_ELSEWHERE = 'This version changed in another tab.';
+// Taken away in another tab while this one was changing it (the break-it tester, 30 Nov: never "changed").
+const DELETED_ELSEWHERE = 'This version has been deleted in another tab.';
+const refusedWords = (row) => (row ? CHANGED_ELSEWHERE : DELETED_ELSEWHERE);
 
 // Two tabs on one version (follow-up 1, step 3): each save is sent as "only
 // if the version is still as this tab opened it" (or as this tab last saved
@@ -84,6 +88,23 @@ const bases = new Map();
 const openNow = new Map(); // id -> how many of its pages are open in this tab
 const createdHere = new Set();
 const sayChanged = { current: () => {} };
+// The device's rows of the page that is open (its updated_at follows a save the queue sent later).
+const landedRows = { current: null };
+
+// A save of this tab's that the queue sent later (it was kept offline, or the
+// page had moved on) moves the version's base on, exactly as a save sent at
+// once does (useSaver), so the next save is based on what this tab last saved,
+// never on the version before it: a second offline edit was refused and lost
+// after the tab closed (the break-it tester, 30 Nov). Only this tab's own
+// saves, and only one that followed on from this tab's base: another tab's
+// change is never taken as this tab's.
+onSaveLanded(({ table, id, at, basedOn, mine }) => {
+  if (table !== 'decisions' || !mine || !id || !at) return;
+  if ((bases.get(id) ?? null) !== (basedOn ?? null)) return;
+  if (!basedOn) createdHere.add(id);
+  bases.set(id, at);
+  landedRows.current?.((list) => (list || []).map((r) => (r?.id === id ? { ...r, updated_at: at } : r)));
+});
 
 async function loadRows(userId) {
   const { data, error } = await supabase.from('decisions')
@@ -151,23 +172,33 @@ export default function HealthCheckInside() {
   // A save refused because the version changed in another tab: said calmly,
   // with a way to see it. The typing kept on the device for that version
   // goes, so the reload shows the other tab's version, not this one again.
-  const [changed, setChanged] = useState(false);
+  // 'changed' or 'deleted' (in another tab), or null.
+  const [changed, setChanged] = useState(null);
   // A new version another tab made first (useSaver): the device's copy goes
   // back to the database's on the reload.
+  const setData = load.setData;
   useEffect(() => {
-    sayChanged.current = () => setChanged(true);
-    return () => { sayChanged.current = () => {}; };
-  }, []);
+    sayChanged.current = () => setChanged('changed');
+    landedRows.current = setData;
+    return () => { sayChanged.current = () => {}; if (landedRows.current === setData) landedRows.current = null; };
+  }, [setData]);
+  // `replay`: a save refused after its tab closed, before this page opened, is said too (the break-it
+  // tester, 30 Nov), so a queued save never vanishes without a word.
   useSuperseded(['decisions'], (error) => {
-    if (error.row && error.row.tool_type !== TOOL_TYPE) return;
-    if (error.row?.id) {
-      clearDraft(userId, draftName(error.row.id));
+    if (error.row && error.row.tool_type !== TOOL_TYPE) return false;
+    const id = error.row?.id || error.id;
+    if (id) {
+      clearDraft(userId, draftName(id));
       // The device's copy goes back to the database's version, so "Reload to
-      // see it" shows that, never this tab's refused change.
-      load.setData((list) => (list || []).map((r) => (r?.id === error.row.id ? error.row : r)));
+      // see it" shows that, never this tab's refused change; a version deleted
+      // in another tab leaves the list.
+      load.setData((list) => (error.row
+        ? (list || []).map((r) => (r?.id === id ? error.row : r))
+        : (list || []).filter((r) => r?.id !== id)));
     }
-    setChanged(true);
-  });
+    setChanged(error.row ? 'changed' : 'deleted');
+    return true;
+  }, { replay: Boolean(userId) });
 
   // An older page's address, or My plans, handing over a saved Health Check.
   const handed = location.state?.decisionId;
@@ -196,8 +227,8 @@ export default function HealthCheckInside() {
         <div className="ui-root ds-portal">
           <div className="ds-toast-region hc-in-changed" role="alert">
             <div className="ds-toast ds-toast--shown">
-              <span className="ds-toast-text">{CHANGED_ELSEWHERE}</span>
-              <button type="button" className="ds-toast-undo" onClick={() => window.location.reload()}>Reload to see it</button>
+              <span className="ds-toast-text">{changed === 'deleted' ? DELETED_ELSEWHERE : CHANGED_ELSEWHERE}</span>
+              {changed !== 'deleted' && <button type="button" className="ds-toast-undo" onClick={() => window.location.reload()}>Reload to see it</button>}
             </div>
           </div>
         </div>
@@ -249,9 +280,11 @@ function useSaver(store) {
     const result = await saveOrQueue(userId, {
       table: 'decisions', kind: 'upsert', onConflict: 'id', values,
       ...(basedOn ? { basedOn } : {}), ...(first ? { ignoreDuplicates: true } : {}),
+      // Refused after this page has gone: said by the next Health Check page to open.
+      tellLater: true,
     });
-    // Changed in another tab since: nothing was written (the page says so).
-    if (result?.status === 'superseded') throw Object.assign(new Error(CHANGED_ELSEWHERE), { superseded: true });
+    // Changed (or deleted) in another tab since: nothing was written (the page says so).
+    if (result?.status === 'superseded') throw Object.assign(new Error(refusedWords(result.row)), { superseded: true, deleted: !result.row });
     if (first && result?.status === 'saved' && Array.isArray(result.data) && result.data.length === 0) {
       // Another tab made it first: nothing was written over.
       clearDraft(userId, draftName(values.id));
@@ -349,7 +382,7 @@ function TeamsPage({ store }) {
     const went = await Promise.allSettled(changed.map((v) => save({ ...v, shared: on }, v.status === 'draft' ? 'draft' : 'completed', v.step)));
     const missed = went.filter((r) => r.status === 'rejected');
     if (missed.some((r) => !r.reason?.superseded)) throw missed.find((r) => !r.reason?.superseded).reason;
-    if (missed.length) return { say: CHANGED_ELSEWHERE };
+    if (missed.length) return { say: missed[0].reason.message };
     return undefined;
   };
 
@@ -484,10 +517,20 @@ function Version({ store, start, team }) {
   // device's copy, the draft row and opening again.
   const stepRef = useRef(start.step);
   const [step, setStep] = useState(start.step);
+  // The question showing, for the browser's Back and Forward (stepHistory.js); an Edit's first question
+  // remembers the Edit (it may be told twice), so Forward opens it as an Edit again.
+  const [shownStep, setShownStep] = useState(null);
+  const editOpenRef = useRef(null);
   const onStep = useCallback((st) => {
     const json = stepToJson(st);
     stepRef.current = json;
     setStep(json);
+    const key = JSON.stringify(json);
+    const open = editOpenRef.current;
+    if (open && st.screen !== 'results' && open.at == null) open.at = key;
+    const editing = open && open.at === key ? open.what : null;
+    if (open && open.at != null && open.at !== key) editOpenRef.current = null;
+    setShownStep(st.screen === 'results' ? null : JSON.stringify({ step: json, ...(editing ? { edit: editing } : {}) }));
   }, []);
   const made = item.status !== 'completed';
   // The results show as a page; the questions show while it is being made, or edited.
@@ -618,13 +661,43 @@ function Version({ store, start, team }) {
       try {
         result = await save(next, next.status === 'completed' ? 'completed' : 'draft', stepRef.current || stepToJson(at('objective')));
       } catch (error) {
-        if (error?.superseded) return { say: CHANGED_ELSEWHERE };
+        if (error?.superseded) return { say: error.message };
         throw error;
       }
       setItem((s) => ({ ...s, status: s.status === 'new' ? 'draft' : s.status, createdAt: s.createdAt || result.row.created_at, row: result.row }));
     }
   };
   const eye = <Eye shared={item.shared} onShare={share} />;
+
+  // ---- the browser's Back and Forward (stepHistory.js; the lead's call, 30 Nov) ----
+  // Each question, an Edit and the results is a history entry at this address: Back and Forward (and a
+  // phone's swipe back) step between them, and the first screen's Back leaves for Your teams as before.
+  useStepHistory({
+    shown: mode === 'results' ? { mode } : (shownStep ? { mode, ...JSON.parse(shownStep) } : null),
+    apply: (entry) => {
+      setPanel(null);
+      window.scrollTo(0, 0);
+      if (entry.mode === 'results') {
+        // Back to the results from a question: as "Back to results", the answers saved.
+        if (itemRef.current.status === 'completed' || isWhole(itemRef.current.draft)) onResults();
+        return;
+      }
+      if (entry.edit && itemRef.current.status === 'completed') {
+        editOpenRef.current = { what: entry.edit, at: null };
+        setShownStep(JSON.stringify({ step: entry.step, edit: entry.edit }));
+        setEdit(entry.edit);
+        setToolN((n) => n + 1);
+        setMode('tool');
+        return;
+      }
+      stepRef.current = entry.step;
+      setStep(entry.step);
+      setShownStep(JSON.stringify({ step: entry.step }));
+      setEdit(null);
+      setToolN((n) => n + 1);
+      setMode('tool');
+    },
+  });
 
   // ---- the guided screens ----
   if (mode === 'tool') {
@@ -708,6 +781,8 @@ function Version({ store, start, team }) {
   // ---- the results, in the portal frame ----
   const t = team || { id: item.teamId, name: item.teamName, versions: [item], draft: null };
   const openEdit = (what) => {
+    editOpenRef.current = { what, at: null };
+    setShownStep(null);
     setEdit(what);
     setToolN((n) => n + 1);
     setMode('tool');
