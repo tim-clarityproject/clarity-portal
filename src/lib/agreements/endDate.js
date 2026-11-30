@@ -173,6 +173,67 @@ export const EARLY_END_SET = 'This agreement is ending early. Cancel the early e
 /** Cancel the early end asked when none is kept (a second press, another tab): nothing changes. */
 export const NO_EARLY_END = 'This agreement isn’t ending early any more, so nothing has changed. Open it again to see its dates.';
 
+/** Cancel the pause or End the pause today asked when no pause is kept (a second press, another tab): nothing changes. */
+export const NO_PAUSE = 'This agreement isn’t paused any more, so nothing has changed. Open it again to see its dates.';
+
+/** The Friday on or before a day. */
+const fridayOnOrBefore = (day) => addDays(day, -((weekdayOf(day) - FRIDAY + 7) % 7));
+
+/**
+ * Where a kept pause stands on `today`: 'coming' before its first day, 'running' from its first day until the day
+ * before its last, 'last' on its last day, 'over' after it, or null with none. "Cancel the pause" is for 'coming',
+ * "End the pause today" for 'running' (on its last day it ends today already).
+ */
+export function pauseStage(paused, today) {
+  if (!paused?.from || !paused?.to || !today) return null;
+  if (today < paused.from) return 'coming';
+  if (today < paused.to) return 'running';
+  return today === paused.to ? 'last' : 'over';
+}
+
+/**
+ * The end an agreement had before its pause moved it (pauseMove: on by pauseDays, to the Friday on or after). The day
+ * isn't kept, so it is worked back: the one Friday in the week before the end less the pause's length, which is the
+ * end exactly whenever it was a Friday (every end the builder, Extend and a pause make); a signed end in that same week
+ * that isn't a Friday is taken as it is. Never later than the end now.
+ */
+export function endBeforePause(end, from, to, signedEnd = null) {
+  const days = pauseDays(from, to);
+  if (!end || !days) return end || null;
+  const back = addDays(end, -days);
+  if (signedEnd && signedEnd <= back && signedEnd >= addDays(back, -6)) return signedEnd;
+  return fridayOnOrBefore(back);
+}
+
+/**
+ * Cancel the pause (`how: 'cancel'`, before it starts) or End the pause today (`how: 'today'`, once it has started):
+ * Tim, 30 Nov. Cancelled, the pause is gone and the end goes back to what it was before the pause (endBeforePause);
+ * ended today, today is its last day, coaching starts again on the next weekday (resumeDay) and the end moves to where
+ * a pause to today would have put it. A pause that started today and ends today is cancelled (a pause keeps at least
+ * one night: paused_to after paused_from). Refused, in calm words: no pause kept, the wrong one of the two for the
+ * day (a stale tab), a pause already ending today or over, or an early end set (cancelled first, as Extend).
+ * The device (before the step is offered), the server and the stand-in (before anything is written) ask the same.
+ * Returns { ok: true, clear, to, end, line } or { ok: false, line }.
+ */
+export function pauseUndo({ how, paused, today, end = null, signedEnd = null, earlyEnd = null }) {
+  const stage = pauseStage(paused, today);
+  if (!stage) return { ok: false, line: NO_PAUSE };
+  if (earlyEnd) return { ok: false, line: `This agreement ends early on ${dayKeyWords(earlyEnd, { year: true, today })}. Cancel the early end first, then change the pause.` };
+  if (stage === 'last' || stage === 'over') return { ok: false, line: `This pause ${stage === 'last' ? 'ends today' : 'has ended'} already, so nothing has changed. Open it again to see its dates.` };
+  if (how === 'cancel' && stage !== 'coming') return { ok: false, line: 'This pause has started, so it can’t be cancelled. End the pause today instead.' };
+  if (how === 'today' && stage !== 'running') return { ok: false, line: 'This pause hasn’t started yet. Cancel the pause instead.' };
+  if (how !== 'cancel' && how !== 'today') return { ok: false, line: NO_PAUSE };
+  const before = endBeforePause(end, paused.from, paused.to, signedEnd);
+  const words = (d) => dayKeyWords(d, { year: true, today });
+  if (how === 'cancel' || today === paused.from) {
+    return { ok: true, clear: true, to: null, end: before, line: before ? `The end date goes back to ${words(before)}.` : 'Coaching carries on as agreed.' };
+  }
+  const moved = before ? fridayOnOrAfter(addDays(before, pauseDays(paused.from, today))) : null;
+  const again = resumeDay(today);
+  const starts = again === addDays(today, 1) ? 'tomorrow' : `on ${words(again)}`;
+  return { ok: true, clear: false, to: today, end: moved, line: `Coaching starts again ${starts}${moved ? `, so the end date moves to ${words(moved)}` : ''}.` };
+}
+
 /** The latest Until a pause from `from` may run to: the longest the screens offer (pauseToOptions' last, 9 weeks on). */
 export const longestPauseTo = (from) => (from ? fridayOnOrAfter(addDays(from, 60)) : null);
 

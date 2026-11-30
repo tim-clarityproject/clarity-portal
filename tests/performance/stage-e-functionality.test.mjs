@@ -119,7 +119,7 @@ test('P2: Sign out sends a waiting debrief pair once the row shows 069, and keep
   // Only the pair, on the row there (the break-it tester, Stage E, F1).
   assert.equal(saved[0].kind, 'update');
   assert.deepEqual([saved[0].match.sprint_id, saved[0].match.sprint_week, saved[0].values.week_rating, saved[0].values.not_lower], ['sp1', 2, 6, 'Two calm days.']);
-  assert.deepEqual(Object.keys(saved[0].values).sort(), ['not_lower', 'week_rating']);
+  assert.deepEqual(Object.keys(saved[0].values).sort(), ['not_lower', 'week_rating', 'week_rating_at']);
   assert.equal(readScaling('me', 'sp1', 2), null, 'the device copy is gone');
 });
 

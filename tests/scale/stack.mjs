@@ -192,7 +192,7 @@ async function standIn(req, res, path) {
   const body = JSON.parse(String(await readBody(req)) || '{}');
   const id = String(body.quoteId || body.invoiceId || body.agreementId || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return send(res, 400, { ok: false, message: 'That isn’t here.' });
-  if (path === '/pause' || path === '/extend' || path === '/end-early' || path === '/cancel-early-end') {
+  if (path === '/pause' || path === '/extend' || path === '/end-early' || path === '/cancel-early-end' || path === '/cancel-pause' || path === '/end-pause') {
     // The changes to a running agreement, written as api/_routes/coach-agreements.js writes them (its pause, extend and
     // endEarly), so a pause can be followed on the dev server (the Stage D UI tester's fault 2): the same refusals, the
     // same columns, no email and no session touched.
@@ -203,7 +203,7 @@ async function standIn(req, res, path) {
     const vs = await rest('GET', `/agreement_versions?agreement_id=eq.${id}&version=eq.${a.current_version}&select=terms`, undefined, tok);
     const end = a.ends_on || (a.ending_on && !a.ending_by ? a.ending_on : null) || vs.json?.[0]?.terms?.endsOn || null;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
-    const { pauseMove, pauseProblem, endEarlyProblem, PAUSED_ALREADY, EARLY_END_SET, NO_EARLY_END } = await import('../../src/lib/agreements/endDate.js');
+    const { pauseMove, pauseProblem, pauseUndo, endEarlyProblem, PAUSED_ALREADY, EARLY_END_SET, NO_EARLY_END, NO_PAUSE } = await import('../../src/lib/agreements/endDate.js');
     let patch;
     let answer;
     if (path === '/pause') {
@@ -216,6 +216,13 @@ async function standIn(req, res, path) {
       const moved = pauseMove(end, body.from, body.to);
       patch = { paused_from: body.from, paused_to: body.to, ends_on: moved.end };
       answer = { endsOn: moved.end, emailed: false };
+    } else if (path === '/cancel-pause' || path === '/end-pause') {
+      // As the server's changePause (Tim, 30 Nov): pauseUndo decides, claimed on the pause's own days.
+      const undo = pauseUndo({ how: path === '/cancel-pause' ? 'cancel' : 'today', paused: a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null,
+        today, end, signedEnd: vs.json?.[0]?.terms?.endsOn || null, earlyEnd: a.ending_by ? a.ending_on : null });
+      if (!undo.ok) return send(res, 409, { ok: false, message: undo.line, calm: true });
+      patch = { ...(undo.clear ? { paused_from: null, paused_to: null } : { paused_to: undo.to }), ...(undo.end ? { ends_on: undo.end } : {}) };
+      answer = { endsOn: undo.end || null, pausedTo: undo.clear ? null : undo.to, cleared: undo.clear, emailed: false };
     } else if (path === '/cancel-early-end') {
       // As the server's cancelEarlyEnd (Stage E, item 16): only while an early end is kept, claimed on its own values.
       if (!(a.ending_on && a.ending_by)) return send(res, 409, { ok: false, message: NO_EARLY_END, calm: true });
@@ -234,10 +241,12 @@ async function standIn(req, res, path) {
       answer = { endingOn: body.endsOn, emailed: false };
     }
     const claim = path === '/pause' ? '&paused_from=is.null'
-      : path === '/cancel-early-end' ? `&ending_on=eq.${a.ending_on}&ending_by=eq.${a.ending_by}` : '';
+      : path === '/cancel-early-end' ? `&ending_on=eq.${a.ending_on}&ending_by=eq.${a.ending_by}`
+        : path === '/cancel-pause' || path === '/end-pause' ? `&paused_from=eq.${a.paused_from}&paused_to=eq.${a.paused_to}` : '';
     const up = await rest('PATCH', `/agreements?id=eq.${id}${claim}`, patch, SERVICE);
     if (up.status >= 300) return send(res, 409, { ok: false, message: 'That change wasn’t kept on the stand-in.' });
     if (path === '/cancel-early-end' && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_EARLY_END, calm: true });
+    if ((path === '/cancel-pause' || path === '/end-pause') && !(Array.isArray(up.json) && up.json.length)) return send(res, 409, { ok: false, message: NO_PAUSE, calm: true });
     if (path === '/pause' && !(Array.isArray(up.json) && up.json.length)) {
       return send(res, 409, { ok: false, message: PAUSED_ALREADY, calm: true });
     }

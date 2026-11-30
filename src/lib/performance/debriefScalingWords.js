@@ -37,14 +37,22 @@ export function cleanRating(v) {
   return Number.isInteger(n) && n >= RATING_MIN && n <= RATING_MAX ? n : null;
 }
 
-/** The row's own, where it has them, else the device's: { weekRating, notLower }. */
+/**
+ * The row's own, where it has them, else the device's: { weekRating, notLower, weekRatingAt }. `weekRatingAt` is when
+ * the answer shown was given (069's week_rating_at, else the device's own time of answering), or null when nobody has
+ * answered: a page sends the pair only once it has a time (scalingToRow), so a tab that never answered never sends an
+ * empty pair over someone's answer (Tim, 30 Nov: the later answer wins).
+ */
 export function scalingFrom(row, kept) {
   const has = row && Object.prototype.hasOwnProperty.call(row, 'week_rating');
   const rowRating = has ? cleanRating(row.week_rating) : null;
   const rowWords = has && typeof row.not_lower === 'string' ? row.not_lower : '';
+  const rowAnswered = rowRating != null || Boolean(rowWords);
+  const rowAt = rowAnswered && typeof row?.week_rating_at === 'string' ? row.week_rating_at : null;
   return {
     weekRating: rowRating ?? kept?.weekRating ?? null,
     notLower: rowWords || kept?.notLower || '',
+    weekRatingAt: rowAnswered ? rowAt : (typeof kept?.at === 'string' ? kept.at : null),
   };
 }
 
@@ -55,8 +63,9 @@ const msOf = (value) => (typeof value === 'string' && value ? parseDbTimestamp(v
  * What a device does with the pair it kept before 069, once 069 is there, given the row read fresh (the break-it
  * tester, Stage E, F1 and Q1): 'wait' with no row yet (the page's first save sends them with it); 'send' when the
  * row has no answer of its own, or when this device answered after the row last changed (the latest answer wins);
- * 'drop' otherwise, quietly: the row's answer is the newer one, or the same. The row's updated_at is the measure:
- * 069 keeps no time of its own for the answer, and the database stamps every change (p1_touch).
+ * 'drop' otherwise, quietly: the row's answer is the newer one, or the same. The measure is 069's week_rating_at, when
+ * the row's answer was given (Tim, 30 Nov), so a device that answered later wins even when it opens second; a row
+ * without one is measured by its updated_at. The database keeps the same rule (069's weekly_debriefs_rating_newest).
  */
 export function scalingChoice(kept, row) {
   const keptRating = cleanRating(kept?.weekRating);
@@ -67,13 +76,23 @@ export function scalingChoice(kept, row) {
   const rowWords = typeof row.not_lower === 'string' ? row.not_lower : '';
   if (rowRating == null && !rowWords.trim()) return 'send';
   if (rowRating === keptRating && rowWords.trim() === keptWords.trim()) return 'drop';
+  // 069's week_rating_at, the time the row's answer was given (Tim, 30 Nov); a row without it, its updated_at.
   const keptAt = msOf(kept?.at);
-  const rowAt = msOf(row.updated_at);
+  const rowAt = msOf(row.week_rating_at || row.updated_at);
   return Number.isFinite(keptAt) && Number.isFinite(rowAt) && keptAt > rowAt ? 'send' : 'drop';
 }
 
-/** The row's values for the two answers (only once 069's columns are there). */
+/** A time given as an ISO string, or null. */
+const isoOrNull = (v) => (typeof v === 'string' && v && Number.isFinite(Date.parse(v)) ? v : null);
+
+/**
+ * The row's values for the two answers and when they were given (only once 069's columns are there): week_rating_at is
+ * the page's `weekRatingAt` or the device copy's `at`. The database keeps the later answer by it.
+ */
 export function scalingToRow(a) {
   const words = typeof a?.notLower === 'string' ? a.notLower.slice(0, NOT_LOWER_MAX) : '';
-  return { week_rating: cleanRating(a?.weekRating), not_lower: words.trim() ? words : null };
+  return { week_rating: cleanRating(a?.weekRating), not_lower: words.trim() ? words : null, week_rating_at: isoOrNull(a?.weekRatingAt) || isoOrNull(a?.at) };
 }
+
+/** Whether a page's answers carry an answer time, so the pair goes with its save (never an untouched empty pair). */
+export const scalingAnswered = (a) => Boolean(isoOrNull(a?.weekRatingAt));

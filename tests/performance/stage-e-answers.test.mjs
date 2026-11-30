@@ -27,15 +27,15 @@ test('debrief scaling: only 1 to 10 is kept, as 069 checks', () => {
   for (const bad of [0, 11, -1, 7.5, '7.5', 'seven', null, undefined, NaN]) assert.equal(cleanRating(bad), null, String(bad));
   assert.equal(cleanRating(1), 1);
   assert.equal(cleanRating('10'), 10);
-  assert.deepEqual(scalingToRow({ weekRating: 7, notLower: '  ' }), { week_rating: 7, not_lower: null });
+  assert.deepEqual(scalingToRow({ weekRating: 7, notLower: '  ' }), { week_rating: 7, not_lower: null, week_rating_at: null });
   assert.equal(scalingToRow({ weekRating: 7, notLower: 'a'.repeat(5000) }).not_lower.length, 4000);
 });
 
 test('debrief scaling: the row wins once 069 is there; before it, the device copy', () => {
-  assert.deepEqual(scalingFrom({ week_rating: 6, not_lower: 'Two calm days.' }, { weekRating: 3, notLower: 'old' }), { weekRating: 6, notLower: 'Two calm days.' });
+  assert.deepEqual(scalingFrom({ week_rating: 6, not_lower: 'Two calm days.' }, { weekRating: 3, notLower: 'old' }), { weekRating: 6, notLower: 'Two calm days.', weekRatingAt: null });
   // A row read without 069's columns has no such keys: the device's copy shows.
-  assert.deepEqual(scalingFrom({ stress: 'a_little' }, { weekRating: 3, notLower: 'kept' }), { weekRating: 3, notLower: 'kept' });
-  assert.deepEqual(debriefAnswersFromRow(null, null), { stress: null, wentWell: '', inTheWay: '', adjust: '', weekRating: null, notLower: '' });
+  assert.deepEqual(scalingFrom({ stress: 'a_little' }, { weekRating: 3, notLower: 'kept' }), { weekRating: 3, notLower: 'kept', weekRatingAt: null });
+  assert.deepEqual(debriefAnswersFromRow(null, null), { stress: null, wentWell: '', inTheWay: '', adjust: '', weekRating: null, notLower: '', weekRatingAt: null });
 });
 
 test('peak moments: the review ends on its next chance', () => {

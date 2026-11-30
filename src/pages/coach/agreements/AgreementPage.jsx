@@ -6,7 +6,7 @@ import { calendarLink } from '../../../components/agreements/SessionCheckRow';
 import { AGREEMENT_LINES, agreementLine, insideNote } from '../../../content/pageLines/coach';
 import { forCoach, hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
 import { offered } from '../../../lib/agreements/coolingOff';
-import { pausePeople, sessionsInPause } from '../../../lib/agreements/endDate';
+import { pausePeople, pauseStage, pauseUndo, sessionsInPause } from '../../../lib/agreements/endDate';
 import { balanceLine } from '../../../lib/agreements/hours';
 import { hoursWords } from '../../../lib/agreements/currency';
 import { outcomeLabel, rowAction, usedLine } from '../../../lib/agreements/sessionOutcome';
@@ -96,10 +96,19 @@ export default function AgreementPage() {
     pausedTo: paused && paused.to >= today ? words(paused.to) : '', pausedFrom: paused && paused.from > today ? words(paused.from) : '', endingOn: words(earlyEnd(a)),
   });
 
+  // The row's line for Cancel the pause and End the pause today: where the end goes, one sentence without its stop.
+  const pauseLine = (how) => {
+    const undo = pauseUndo({ how, paused, today, end, signedEnd: t.endsOn || null });
+    return undo.ok && undo.end ? `It runs to ${words(undo.end)}` : 'Coaching carries on as agreed';
+  };
   const actions = [
     // Once an early end is set, Extend is hidden and "Cancel the early end" takes its place (Tim, Stage E, item 16).
     live && end && k !== 'hours' && k !== 'oneoff' && !earlyEnd(a) && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
     live && earlyEnd(a) && { key: 'unend', title: 'Cancel the early end', line: end ? `It runs to ${words(end)} again` : 'It runs on as agreed' },
+    // A pause still to come can be cancelled, and a running one ended today (Tim, 30 Nov; pauseUndo), never while an
+    // early end is set (cancelled first, as Extend) and not on the pause's last day, when it ends today already.
+    live && paused && !earlyEnd(a) && pauseStage(paused, today) === 'coming' && { key: 'unpause', title: 'Cancel the pause', line: pauseLine('cancel') },
+    live && paused && !earlyEnd(a) && pauseStage(paused, today) === 'running' && { key: 'endpause', title: 'End the pause today', line: pauseLine('today') },
     // Pause only where the server would take it (F6, pauseProblem): one pause per agreement, a day to start it before the
     // end, and never once it is ending early (the Stage D break-it tester: the early end would still stop it).
     live && t.pausing !== false && k !== 'hours' && k !== 'oneoff' && end && !a.paused_from && !earlyEnd(a) && pauseFromOptions(today, end).length > 0 && { key: 'pause', title: 'Pause coaching', line: k === 'retainer' ? 'Dates and invoices move on by the pause' : 'Dates move on by the pause' },

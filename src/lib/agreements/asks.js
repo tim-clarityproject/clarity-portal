@@ -30,6 +30,8 @@ export const ASKS = Object.freeze({
     pause: { who: 'coach', body: 'agreementId, from, to', answer: 'endsOn, emailed, inside (the ids of the coaching sessions booked inside it, none changed)' },
     end_early: { who: 'coach', body: 'agreementId, endsOn, by: client|coach', answer: 'endingOn, emailed' },
     cancel_early_end: { who: 'coach', body: 'agreementId', answer: 'endsOn, emailed' }, // Stage E, item 16
+    cancel_pause: { who: 'coach', body: 'agreementId', answer: 'endsOn, pausedTo, cleared, emailed' }, // Tim, 30 Nov: before the pause starts
+    end_pause: { who: 'coach', body: 'agreementId', answer: 'endsOn, pausedTo, cleared, emailed' }, // Tim, 30 Nov: once it has started
     cancel_14: { who: 'coach', body: 'agreementId', answer: 'refundMinor, currency, creditNoteNumber, emailed, sessionsOff (null: the device removes them), removed [[table, id]], calls [{ id, google_event_id, meeting_id }]' },
     answer_change: { who: 'coach', body: 'requestIds, reply?', answer: 'emailed?' },
     sponsor_send: { who: 'coach', body: 'agreementId, versionId, sponsor { name, email, role }', answer: 'sentAt, expiresAt, emailed, link? (off the live site only)' },
@@ -97,6 +99,8 @@ export const STAND_INS = Object.freeze({
     pause: () => ({ endsOn: null, emailed: false }),
     end_early: (b) => ({ endingOn: b.endsOn || null, emailed: false }),
     cancel_early_end: () => ({ endsOn: null, emailed: false }),
+    cancel_pause: () => ({ endsOn: null, emailed: false }),
+    end_pause: () => ({ endsOn: null, emailed: false }),
     cancel_14: () => ({ refundMinor: 0, currency: 'GBP', creditNoteNumber: 'CLARITY-CN-0000', emailed: false }),
     answer_change: () => ({}),
     sponsor_send: () => ({ sentAt: today(), expiresAt: null, emailed: false, link: null }),

@@ -261,6 +261,28 @@ export function pausedEmail({ firstName, coachFirst, fromWords, toWords, endWord
   };
 }
 
+/**
+ * A pause changed before it ran its course (Tim, 30 Nov): cancelled before it started (`how: 'cancel'`), or ended
+ * today once it had (`how: 'today'`, coaching starting again on `resumeWords`: "tomorrow" or "on Mon 7 Dec").
+ */
+export function pauseChangedEmail({ firstName, coachFirst, how, resumeWords = '', endWords }) {
+  const coach = coachLine(coachFirst);
+  const end = oneLine(endWords);
+  const resume = oneLine(resumeWords);
+  if (!end || (how !== 'cancel' && how !== 'today') || (how === 'today' && !resume)) throw new Error('A changed pause names how it changed and the end date.');
+  return {
+    brand: 'portal',
+    subject: how === 'cancel' ? 'Your coaching won’t pause after all' : 'Your coaching starts again',
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: how === 'cancel' ? 'As we agreed, your coaching won’t pause after all.' : `As we agreed, your pause ends today and coaching starts again ${resume}.` },
+      { type: 'text', text: `Your agreement now runs to ${end}.` },
+      { type: 'text', text: coach },
+    ],
+    footer: coachFooter(coach),
+  };
+}
+
 /** Ending early, as asked by the client or the coach. */
 export function endingEmail({ firstName, coachFirst, endWords, by = 'client' }) {
   const coach = coachLine(coachFirst);

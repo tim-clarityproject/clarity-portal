@@ -11,7 +11,11 @@
 --       update and upsert of Sam's rating change nothing;
 --   b3  someone signed out: no read, no write;
 --   b4  a coach who isn't sharing (Sam's debrief not shared): reads nothing,
---       and can never write the rating, shared or not.
+--       and can never write the rating, shared or not;
+--   b6  week_rating_at (Tim, 30 Nov): an older time can't empty or replace a
+--       later answer; a time in the future is taken as now, so it can't hold
+--       the answer for ever; moving the time alone, without the answer,
+--       changes nothing; another person can't write it.
 --   It ends with the notice 069 BREAK-IT CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 create or replace function pg_temp.b69_as(p uuid) returns void language plpgsql as $f$
@@ -69,6 +73,7 @@ declare
   sam uuid; ola uuid; coach_u uuid;
   plan uuid; spr uuid; deb uuid;
   what text;
+  was_at timestamptz;
 begin
   begin
     perform pg_temp.b69_admin();
@@ -123,6 +128,29 @@ begin
       pg_temp.b69_n(format('select count(*)::text from public.weekly_debriefs where id = %L', deb)), '0');
     f := f || pg_temp.b69_eq('b4 a coach writes nothing',
       pg_temp.b69_rows(format('update public.weekly_debriefs set week_rating = 9 where id = %L', deb)), '0');
+
+    -- b6 week_rating_at, as Sam on her own row.
+    perform pg_temp.b69_as(sam);
+    update public.weekly_debriefs set week_rating = 6, not_lower = 'Sam''s own words', week_rating_at = now() - interval '1 hour' where id = deb;
+    update public.weekly_debriefs set week_rating = null, not_lower = null, week_rating_at = now() - interval '2 hours' where id = deb;
+    f := f || pg_temp.b69_eq('b6 an older time can''t empty a later answer',
+      pg_temp.b69_n(format('select week_rating || '':'' || not_lower from public.weekly_debriefs where id = %L', deb)), '6:Sam''s own words');
+    update public.weekly_debriefs set week_rating = 2, week_rating_at = date_trunc('day', now() - interval '1 day') where id = deb;
+    f := f || pg_temp.b69_eq('b6 nor can an older time replace it',
+      pg_temp.b69_n(format('select week_rating::text from public.weekly_debriefs where id = %L', deb)), '6');
+    select week_rating_at into was_at from public.weekly_debriefs where id = deb;
+    update public.weekly_debriefs set week_rating_at = now() - interval '10 days' where id = deb;
+    f := f || pg_temp.b69_eq('b6 moving the time alone changes nothing',
+      pg_temp.b69_n(format('select (week_rating_at = %L::timestamptz)::text from public.weekly_debriefs where id = %L', was_at, deb)), 'true');
+    update public.weekly_debriefs set week_rating = 10, week_rating_at = now() + interval '1 year' where id = deb;
+    f := f || pg_temp.b69_eq('b6 a time in the future is taken as now',
+      pg_temp.b69_n(format('select week_rating || '':'' || (week_rating_at = now()) from public.weekly_debriefs where id = %L', deb)), '10:true');
+    update public.weekly_debriefs set week_rating = 6, week_rating_at = now() where id = deb;
+    f := f || pg_temp.b69_eq('b6 so a later honest answer still wins after it',
+      pg_temp.b69_n(format('select week_rating::text from public.weekly_debriefs where id = %L', deb)), '6');
+    perform pg_temp.b69_as(ola);
+    f := f || pg_temp.b69_eq('b6 Ola can''t write Sam''s time',
+      pg_temp.b69_rows(format('update public.weekly_debriefs set week_rating_at = now() where id = %L', deb)), '0');
 
     perform pg_temp.b69_admin();
     f := f || pg_temp.b69_eq('b5 after it all, Sam''s row is as she left it',

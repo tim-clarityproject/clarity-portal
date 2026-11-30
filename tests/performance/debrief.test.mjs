@@ -261,7 +261,7 @@ test('answers: stress as stored, blanks as nothing; the share words', () => {
   assert.deepEqual(STRESS_OPTIONS.map((o) => o.label), ['Not at all', 'A little', 'Moderately', 'Quite a lot', 'Very much']);
   assert.deepEqual(debriefAnswersToRow({ stress: 'a_little', wentWell: 'Calls landed.', inTheWay: '  ', adjust: '' }), { stress: 'a_little', went_well: 'Calls landed.', got_in_way: null, adjust: null });
   // Stage E (069): the scaling pair comes with the answers, empty when the row has none.
-  assert.deepEqual(debriefAnswersFromRow({ stress: 'very_much', went_well: 'x', got_in_way: null, adjust: 'y' }), { stress: 'very_much', wentWell: 'x', inTheWay: '', adjust: 'y', weekRating: null, notLower: '' });
+  assert.deepEqual(debriefAnswersFromRow({ stress: 'very_much', went_well: 'x', got_in_way: null, adjust: 'y' }), { stress: 'very_much', wentWell: 'x', inTheWay: '', adjust: 'y', weekRating: null, notLower: '', weekRatingAt: null });
   assert.equal(debriefAnswersToRow({ wentWell: 'a'.repeat(5000) }).went_well.length, 4000);
   assert.equal(shareLine('Alex', true), 'Alex will see this week’s scores, your objective figures and your three answers.');
   assert.equal(shareLine('Alex', false), 'Only you can see this debrief.');

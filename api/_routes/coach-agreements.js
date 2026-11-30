@@ -24,7 +24,7 @@ import { addDays, dayIn, dayKeyWords, isZone } from '../../src/lib/time/index.js
 import { applies as coolingApplies, futureSessionRows, inWindow, ownSessions, refund14, sessionRanges } from '../../src/lib/agreements/coolingOff.js';
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
-import { EARLY_END_SET, endEarlyProblem, NO_EARLY_END, PAUSED_ALREADY, pauseMove, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
+import { EARLY_END_SET, endEarlyProblem, NO_EARLY_END, NO_PAUSE, PAUSED_ALREADY, pauseMove, pauseUndo, resumeDay, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
 import { quoteNumber, validUntil, VALID_DAYS } from '../../src/lib/agreements/quote.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
 import { firstPayment, firstSigning } from '../../src/lib/agreements/settling.js';
@@ -34,7 +34,7 @@ import { versionFields } from '../../src/lib/coach/agreementBuilder.js';
 import { emailWords } from '../../src/lib/agreements/questions.js';
 import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, teamMemberAgreementEmail,
-  extendedEmail, pausedEmail, endingEmail, cancelledEmail, changeReplyEmail,
+  extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, changeReplyEmail,
 } from '../../src/lib/email/agreementEmails.js';
 
 export const config = { maxDuration: 60 };
@@ -46,7 +46,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const LONDON = 'Europe/London';
 export const KINDS = Object.freeze(['send', 'reopen', 'approve', 'ask_change', 'send_sign_reminder', 'send_first_payment_reminder', 'extend', 'pause',
-  'end_early', 'cancel_early_end', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements']);
+  'end_early', 'cancel_early_end', 'cancel_pause', 'end_pause', 'cancel_14', 'answer_change', 'sponsor_send', 'team_agreements']);
 
 /** A calm refusal: its status and words, passed to the page as they are (asks.js reads `calm: true`). */
 export function calm(status, message, extra = {}) {
@@ -129,7 +129,7 @@ export function askedFor(body) {
     const agreementId = id(b.agreementId);
     return agreementId && realDay(b.from) && realDay(b.to) && b.to > b.from ? { kind: k, agreementId, from: b.from, to: b.to } : null;
   }
-  if (k === 'cancel_early_end') {
+  if (k === 'cancel_early_end' || k === 'cancel_pause' || k === 'end_pause') {
     const agreementId = id(b.agreementId);
     return agreementId ? { kind: k, agreementId } : null;
   }
@@ -628,6 +628,30 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       return { endsOn: end || null, emailed: outcome === 'sent' };
     },
 
+    /**
+     * Cancel the pause (before it starts) or End the pause today (once it has): Tim, 30 Nov. pauseUndo decides, as the
+     * page and the stand-in do; claimed on the pause's own days, so a second press or another tab changes nothing more,
+     * and the end moves once. Coaching sessions are left as they are (Stage D item 16); the client gets an email.
+     */
+    async changePause(asked, how) {
+      const a = await mine('agreements', asked.agreementId);
+      const { v, profile, c } = await this._current(a);
+      const day = today();
+      const paused = a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null;
+      const undo = pauseUndo({ how, paused, today: day, end: currentEnd(a, v), signedEnd: v.terms?.endsOn || null, earlyEnd: a.ending_by ? a.ending_on : null });
+      if (!undo.ok) throw calm(409, undo.line);
+      const patch = undo.clear ? { paused_from: null, paused_to: null } : { paused_to: undo.to };
+      const claimed = await must(db.from('agreements').update(patch).eq('id', a.id).eq('paused_from', paused.from).eq('paused_to', paused.to).select('id'));
+      if (!claimed?.length) throw calm(409, NO_PAUSE);
+      if (undo.end) await moveEnd(a.id, undo.end);
+      const again = resumeDay(day);
+      const resumeWords = again === addDays(day, 1) ? 'tomorrow' : `on ${dayKeyWords(again, { year: true })}`;
+      const outcome = profile?.email && undo.end ? await mail(profile.email, pauseChangedEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
+        how: undo.clear && how === 'cancel' ? 'cancel' : undo.clear ? 'today' : how, resumeWords, endWords: dayKeyWords(undo.end, { year: true }) }),
+      { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
+      return { endsOn: undo.end || null, pausedTo: undo.clear ? null : undo.to, cleared: undo.clear, emailed: outcome === 'sent' };
+    },
+
     async _current(a) {
       if (a.status !== 'signed') throw calm(409, 'Only a signed agreement can be changed this way.');
       const { data: v } = await db.from('agreement_versions').select('*').eq('agreement_id', a.id).eq('version', a.current_version).maybeSingle();
@@ -935,7 +959,7 @@ export default async function handler(req, res, env = process.env) {
     const run = {
       send: () => api.send(asked), reopen: () => api.reopen(asked), approve: () => api.approve(asked), ask_change: () => api.askChange(asked),
       send_sign_reminder: () => api.sendReminder(asked), send_first_payment_reminder: () => api.sendReminder(asked), extend: () => api.extend(asked),
-      pause: () => api.pause(asked), end_early: () => api.endEarly(asked), cancel_early_end: () => api.cancelEarlyEnd(asked), cancel_14: () => api.cancel14(asked), answer_change: () => api.answerChange(asked),
+      pause: () => api.pause(asked), end_early: () => api.endEarly(asked), cancel_early_end: () => api.cancelEarlyEnd(asked), cancel_pause: () => api.changePause(asked, 'cancel'), end_pause: () => api.changePause(asked, 'today'), cancel_14: () => api.cancel14(asked), answer_change: () => api.answerChange(asked),
       sponsor_send: () => api.sponsorSend(asked), team_agreements: () => api.teamAgreements(asked),
     }[asked.kind];
     const out = await run();

@@ -15,7 +15,7 @@ import {
 } from '../../lib/email/billingEmails.js';
 import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
-  teamMemberAgreementEmail, extendedEmail, pausedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
+  teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
 import { instantAt } from '../../lib/time/index.js';
 
@@ -370,6 +370,20 @@ export const EMAIL_EXAMPLES = [
     from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
     sends: 'Sent when the coach pauses the coaching; the end date moves by the same time.',
     doc: () => pausedEmail({ firstName: 'Sam', coachFirst: 'Tim', fromWords: 'Mon 1 Mar 2027', toWords: 'Fri 26 Mar 2027', endWords: 'Fri 30 Jul 2027' }),
+  },
+  {
+    key: 'agreement-pause-cancelled',
+    name: 'Pause cancelled',
+    from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
+    sends: 'Sent when the coach cancels a pause before it starts; the end date goes back.',
+    doc: () => pauseChangedEmail({ firstName: 'Sam', coachFirst: 'Tim', how: 'cancel', endWords: 'Fri 2 Jul 2027' }),
+  },
+  {
+    key: 'agreement-pause-ended',
+    name: 'Pause ended today',
+    from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
+    sends: 'Sent when the coach ends a running pause today; the end date moves to match.',
+    doc: () => pauseChangedEmail({ firstName: 'Sam', coachFirst: 'Tim', how: 'today', resumeWords: 'tomorrow', endWords: 'Fri 16 Jul 2027' }),
   },
   {
     key: 'agreement-ending',

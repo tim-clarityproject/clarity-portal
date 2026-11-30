@@ -15,7 +15,7 @@ export * from './debriefScalingWords';
 // answer, the page sends them with the row and the device's copy goes.
 
 export const SCALING_KEY = 'debrief-scaling';
-export const SCALING_COLS = ', week_rating, not_lower';
+export const SCALING_COLS = ', week_rating, not_lower, week_rating_at';
 /** A weekly_debriefs row read with select=*: whether it has 069's columns (then they are known for good). */
 export const noteScaling = (row) => noteColumns('069', row, 'week_rating');
 export const scalingKnown = () => columnsKnown('069');
@@ -49,7 +49,9 @@ export function keepScaling(userId, sprintId, week, answers, now = Date.now()) {
   }
   const was = readScaling(userId, sprintId, week);
   const same = was && was.weekRating === weekRating && was.notLower === notLower;
-  writeJson(keyOf(userId, sprintId, week), { weekRating, notLower, at: same && was.at ? was.at : new Date(now).toISOString() });
+  // The page's own time of answering where it has one (WeeklyDebrief's change), so the device copy and the row agree.
+  const given = typeof answers?.weekRatingAt === 'string' && answers.weekRatingAt ? answers.weekRatingAt : null;
+  writeJson(keyOf(userId, sprintId, week), { weekRating, notLower, at: same && was.at ? was.at : given || new Date(now).toISOString() });
 }
 
 /**

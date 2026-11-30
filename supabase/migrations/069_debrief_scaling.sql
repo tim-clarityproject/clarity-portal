@@ -11,9 +11,16 @@
 --     not_lower     "Why not a [your number less one]?": the person's own
 --                   words, at most 4000 characters, as the debrief's other
 --                   answers (went_well, got_in_way, adjust)
---   with one check on each. The row's rules, grants and the coach's read are
---   028's and 032's, unchanged: the new columns come under them as the row's
---   other answers do. No other table, column or rule changes.
+--     week_rating_at  when that answer was given (Tim, 30 Nov): the device's
+--                   own time of answering, so when two devices both answered
+--                   the later answer wins, whichever sends first
+--   with one check on each, and one trigger (weekly_debriefs_rating_newest)
+--   that keeps the later answer: a write carrying an older week_rating_at
+--   than the row's leaves the pair as it is; a write that changes the pair
+--   with no time of its own (or the row's own time) is stamped now(); a time
+--   in the future is taken as now(). The row's rules, grants and the coach's
+--   read are 028's and 032's, unchanged: the new columns come under them as
+--   the row's other answers do. No other table, column or rule changes.
 --
 -- Until it runs, the debrief keeps both answers on the device, quietly
 -- (src/lib/performance/debriefScaling.js), and sends them with the row once
@@ -34,6 +41,7 @@ $n$;
 
 alter table public.weekly_debriefs add column if not exists week_rating integer;
 alter table public.weekly_debriefs add column if not exists not_lower text;
+alter table public.weekly_debriefs add column if not exists week_rating_at timestamptz;
 
 do $c$
 begin
@@ -48,9 +56,49 @@ begin
 end
 $c$;
 
+-- The later answer wins (Tim, 30 Nov). The pair is the rating and its words
+-- together; their time is week_rating_at. It reads and writes only these
+-- three columns, so its order among 028's own triggers doesn't matter.
+create or replace function public.weekly_debriefs_rating_newest() returns trigger
+language plpgsql set search_path = public as $t$
+begin
+  if new.week_rating_at is not null and new.week_rating_at > now() then
+    new.week_rating_at := now(); -- a device clock ahead never wins for ever
+  end if;
+  if tg_op = 'INSERT' then
+    if new.week_rating is null and new.not_lower is null then
+      new.week_rating_at := null;
+    elsif new.week_rating_at is null then
+      new.week_rating_at := now();
+    end if;
+    return new;
+  end if;
+  if (new.week_rating, new.not_lower) is not distinct from (old.week_rating, old.not_lower) then
+    new.week_rating_at := old.week_rating_at; -- the answer didn't change, so neither does its time
+  elsif new.week_rating_at is null or new.week_rating_at is not distinct from old.week_rating_at then
+    new.week_rating_at := now(); -- changed with no time of its own: it is answered now
+  elsif old.week_rating_at is not null and new.week_rating_at < old.week_rating_at then
+    -- An older answer than the row's (a device that answered earlier, sending late): the row's stays.
+    new.week_rating := old.week_rating;
+    new.not_lower := old.not_lower;
+    new.week_rating_at := old.week_rating_at;
+  end if;
+  return new;
+end
+$t$;
+revoke all on function public.weekly_debriefs_rating_newest() from public, anon, authenticated;
+
+drop trigger if exists weekly_debriefs_rating_newest on public.weekly_debriefs;
+create trigger weekly_debriefs_rating_newest
+  before insert or update on public.weekly_debriefs
+  for each row execute function public.weekly_debriefs_rating_newest();
+
 comment on column public.weekly_debriefs.week_rating is
   '"Out of 10, how did week [n] go?" (069; Stage D, Draft 11): 1 to 10, empty until answered.';
 comment on column public.weekly_debriefs.not_lower is
   '"Why not a [rating less one]?" (069; Stage D, Draft 11): the person''s own words, at most 4000 characters.';
+
+comment on column public.weekly_debriefs.week_rating_at is
+  'When week_rating and not_lower were answered (069; Tim, 30 Nov): the later answer wins (weekly_debriefs_rating_newest).';
 
 select public.record_migration(69, '069_debrief_scaling');

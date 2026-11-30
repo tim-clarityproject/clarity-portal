@@ -69,7 +69,7 @@ test('F1: the time a pair was answered is kept with it, and only moves when the 
   const op = scalingOp('me', 'sp', 3, readScaling('me', 'sp', 3));
   assert.equal(op.kind, 'update');
   assert.deepEqual(op.match, { user_id: 'me', sprint_id: 'sp', sprint_week: 3 });
-  assert.deepEqual(op.values, { week_rating: 7, not_lower: 'x' }, 'only the pair, never the other answers');
+  assert.deepEqual(op.values, { week_rating: 7, not_lower: 'x', week_rating_at: '2026-11-30T09:00:00.000Z' }, 'only the pair and when it was answered, never the other answers');
 });
 
 test('Q1: Sign out drops a kept pair older than the row’s answer, quietly', async () => {

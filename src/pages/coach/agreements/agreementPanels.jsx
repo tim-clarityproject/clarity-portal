@@ -4,7 +4,7 @@ import { Card, Row, Rows } from '../../../components/design/Blocks';
 import { AGREEMENT_LINES, insideLine, insideSay, insideToast } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { endEarlyProblem, extendOptions, pauseMove, pausePeople, pauseProblem, sessionsInPause } from '../../../lib/agreements/endDate';
+import { endEarlyProblem, extendOptions, pauseMove, pausePeople, pauseProblem, pauseUndo, sessionsInPause } from '../../../lib/agreements/endDate';
 import { ownSessions, refund14, sessionRanges, windowEnds } from '../../../lib/agreements/coolingOff';
 import { usedCount } from '../../../lib/agreements/sessionOutcome';
 import {
@@ -185,6 +185,45 @@ function useCancelEarlyEnd({ a, name, end, today, done }) {
   };
 }
 
+/**
+ * Cancel the pause (before it starts) and End the pause today (once it has): Tim, 30 Nov. One check screen each, as
+ * Cancel the early end: the end date it goes to, what applies, and the server's own refusals (pauseUndo) asked first.
+ * Cancelled, the pause is gone and the end goes back; ended today, coaching starts again on the next weekday and the
+ * end moves to match. Coaching sessions booked inside the pause are left as they are (Stage D item 16).
+ */
+function pauseChangeFlow(how) {
+  return function usePauseChange({ a, t, name, end, today, done }) {
+    const [problem, setProblem] = useState(null);
+    const run = useAsk(done);
+    const first = whoOf(a, name);
+    const words = (d) => (d ? dayKeyWords(d, { year: true, today }) : '');
+    const paused = a.paused_from && a.paused_to ? { from: a.paused_from, to: a.paused_to } : null;
+    const undo = pauseUndo({ how, paused, today, end, signedEnd: t?.endsOn || null, earlyEnd: earlyEnd(a) });
+    const title = how === 'cancel' ? 'Cancel the pause' : 'End the pause today';
+    return {
+      name: title,
+      problem: problem || (undo.ok ? null : undo.line),
+      steps: [],
+      facts: undo.ok ? [
+        how === 'cancel' && paused ? `Coaching no longer pauses from ${words(paused.from)}.` : null,
+        undo.line,
+      ].filter(Boolean) : null,
+      say: `This applies straight away and ${first} gets an email.`,
+      finish: title,
+      go: () => {
+        if (!undo.ok) { setProblem(undo.line); return; }
+        run(() => ask('agreements', how === 'cancel' ? 'cancel_pause' : 'end_pause', { agreementId: a.id }), (ans) => {
+          const to = ans.endsOn || undo.end;
+          const said = how === 'cancel' ? 'The pause is cancelled.' : 'The pause ends today.';
+          return `${said}${to ? ` It runs to ${words(to)}.` : ''} ${mailedWords(ans, first)}`;
+        }, setProblem);
+      },
+    };
+  };
+}
+const useCancelPause = pauseChangeFlow('cancel');
+const useEndPause = pauseChangeFlow('today');
+
 function useRefund({ a, name, done }) {
   const p = useCoachPortal();
   const list = settledInvoices(p.invoices, a.id, p.creditNotes);
@@ -321,7 +360,7 @@ export const sayLines = (say) => String(say || '').split(/(?<=[.!?])\s+(?=[A-Z0-
 
 export const pauseZone = (p, a) => (p.clients || []).find((c) => c.id === a?.profile_id)?.time_zone || 'Europe/London';
 
-const FLOWS = { extend: useExtend, unend: useCancelEarlyEnd, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
+const FLOWS = { extend: useExtend, unend: useCancelEarlyEnd, unpause: useCancelPause, endpause: useEndPause, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
 
 /** One change to a running agreement, in focus mode. `kind` picks it; `onClose` returns to the agreement's page. */
 export function AgreementChange({ kind, onClose, ...facts }) {

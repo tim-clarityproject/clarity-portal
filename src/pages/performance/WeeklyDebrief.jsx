@@ -96,6 +96,7 @@ import {
   scalingOp,
   scalingQuestion,
   scalingSummaryLine,
+  scalingAnswered,
   scalingToRow,
 } from '../../lib/performance/debriefScaling';
 
@@ -397,6 +398,9 @@ function DebriefFlow({ userId, today, loaded, view }) {
         const r = await createDebrief(userId, id, sprintId, week);
         let real = id;
         if (r?.status === 'saved' && !r.data?.length) real = (await loadDebriefRow(userId, sprintId, week))?.id || id;
+        // A device that has never read a debrief row with 069's columns reads the new one once (select=*, noteScaling),
+        // so its first answer goes to the row on this visit rather than waiting on the device (Tim, 30 Nov).
+        else if (r?.status === 'saved' && !scalingKnown()) await loadDebriefRow(userId, sprintId, week).catch(() => null);
         debriefId.current = real;
         setData((d) => ({ ...d, debrief: { ...(d.debrief || {}), id: real, sprint_id: sprintId, sprint_week: week, status: d.debrief?.status || 'draft' } }));
         return real;
@@ -409,7 +413,9 @@ function DebriefFlow({ userId, today, loaded, view }) {
   };
 
   // The row's answers, with the scaling pair only once 069's columns are there (debriefScaling.js).
-  const rowOf = (a) => ({ ...debriefAnswersToRow(a), ...(scalingKnown() ? scalingToRow(a) : {}) });
+  // Only once this page has an answer time (Tim, 30 Nov: the later answer wins), so a tab that never answered never
+  // sends an empty pair over another device's answer.
+  const rowOf = (a) => ({ ...debriefAnswersToRow(a), ...(scalingKnown() && scalingAnswered(a) ? scalingToRow(a) : {}) });
   const answersOp = (a, extra = {}) => debriefAnswersOp(userId, sprintId, week, { ...rowOf(a), ...extra });
 
   const sendAnswers = (extra = {}) => {
@@ -430,7 +436,9 @@ function DebriefFlow({ userId, today, loaded, view }) {
   const change = (patch) => {
     typedYet.current = true;
     setSave('saving');
-    setAnswers((a) => ({ ...a, ...patch }));
+    // The scaling pair carries the time it was answered on this device (069's week_rating_at: the later answer wins).
+    const stamped = 'weekRating' in patch || 'notLower' in patch ? { ...patch, weekRatingAt: new Date().toISOString() } : patch;
+    setAnswers((a) => ({ ...a, ...stamped }));
   };
 
   // Before 069, the scaling pair is kept on the device for this week (debriefScaling.js).
@@ -475,7 +483,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
       }
       dropScaling(userId, sprintId, week);
       setData((d) => ({ ...d, debrief: d.debrief ? { ...d.debrief, ...scalingToRow(pair) } : d.debrief }));
-      setAnswers((a) => (a.weekRating === pair.weekRating && a.notLower === pair.notLower ? a : { ...a, ...pair }));
+      setAnswers((a) => (a.weekRating === pair.weekRating && a.notLower === pair.notLower && a.weekRatingAt === pair.weekRatingAt ? a : { ...a, ...pair }));
     })();
   }, [knownNow, data.debrief?.updated_at, data.debrief?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
