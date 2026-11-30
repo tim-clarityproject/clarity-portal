@@ -31,7 +31,7 @@ import {
 } from '../../components/design';
 import { PERFORMANCE_SCORE_EXPLAIN } from '../../lib/performance/scoreExplain';
 import { ONE_TAP_MS } from '../../components/design/GuidedTool';
-import { useCachedLoad } from '../../lib/pageCache';
+import { readCache, useCachedLoad, writeCache } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { extrasKnown } from '../../lib/performance/answerExtras';
@@ -67,6 +67,7 @@ import {
   isDayKey,
   dayReviewStrategyOps,
   dayReviewView,
+  freshenReviewCopy,
   habitTickValue,
   howYouWere,
   localToday,
@@ -180,7 +181,23 @@ function EarlyReview({ userId, today }) {
   return <ReviewLoad userId={userId} date={date} today={today} />;
 }
 
+// The Daily plan's copy of the day (PlanMyDay's cache name): newer than the review's when the plan was made or changed
+// since the review's copy was saved, and then the review's copy is brought up to it before it is shown (freshenReviewCopy).
+const planCacheName = (date) => `day-plan:${date}`;
+function freshenFromPlan(userId, date) {
+  const kept = freshenReviewCopy(readCache(userId, cacheName(date)), readCache(userId, planCacheName(date)));
+  if (kept) writeCache(userId, cacheName(date), kept);
+}
+
 function ReviewLoad({ userId, date, today, pinned = false }) {
+  // Before the copy is read (useCachedLoad reads it as it starts), so the first screen already holds the morning's
+  // to-dos: device only, nothing waits on a connection (Stage E, EY).
+  // Once per person and day, in the render that reads the copy; safe to run twice (the second finds nothing to do).
+  const [freshenedFor, setFreshenedFor] = useState(null);
+  if (freshenedFor !== `${userId}:${date}`) {
+    freshenFromPlan(userId, date);
+    setFreshenedFor(`${userId}:${date}`);
+  }
   const loaded = useCachedLoad({ userId, name: cacheName(date), load: () => loadDayReview(userId, date), deps: [date] });
   useLatestWhenSuperseded(loaded.reload);
   if (!loaded.data && loaded.error) {

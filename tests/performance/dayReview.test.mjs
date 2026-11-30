@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {
   dayReviewStrategyOps,
   dayReviewView,
+  freshenReviewCopy,
   entryKind,
   habitTickValue,
   howYouWere,
@@ -251,4 +252,32 @@ test('the morning’s Strategies and the moved levels come from the rows, and a 
   const v = dayReviewView(rows({ reviewStrategies: [{ strategy_id: 'grow', level: 3 }, { strategy_id: 'gone', level: 1 }], dayReview: { id: 'dr', status: 'finished' } }), { date: DATE });
   assert.deepEqual(v.moved, { grow: 3 });
   assert.equal(v.finished, true);
+});
+
+// Stage E, EY: a review copy saved before the morning's plan lacked the to-dos the plan made, so the review opened on
+// "this week's" to-dos until its refresh. The plan's newer copy brings them across before the first screen.
+test('a review copy older than the day’s plan copy takes the plan’s day, its to-dos and any to-do it lacks', () => {
+  const made = { id: 't9', strategy_id: 'grow', text: 'Book the venue', impact: 2, sprint_id: 'sp', planned_week: 3, created_on: DATE, done_on: null, source: 'review_my_day', source_id: 'r0', deleted_at: null };
+  const before = rows({ dayPlan: null, dayTodos: [], dayStrategies: [], dayReview: { id: 'dr', status: 'draft', went_well: 'Kept' } });
+  before.todos = before.todos.map((t) => (t.id === 't2' ? { ...t, done_on: DATE } : t)); // ticked in the review
+  const planned = rows({ dayTodos: [{ todo_id: 't9', is_top: true }, { todo_id: 't1', is_top: false }] });
+  planned.todos = [...planned.todos, made];
+  assert.deepEqual(dayReviewView(before, { date: DATE }).today, []);
+  const kept = freshenReviewCopy({ v: before, at: 100 }, { v: planned, at: 200 });
+  const v = dayReviewView(kept, { date: DATE });
+  assert.deepEqual(v.today.map((t) => [t.id, t.top]), [['t9', true], ['t1', false]]);
+  // The review's own row and its ticks stay the review's.
+  assert.equal(kept.dayReview.went_well, 'Kept');
+  assert.equal(kept.todos.find((t) => t.id === 't2').done_on, DATE);
+  assert.equal(kept.todos.filter((t) => t.id === 't9').length, 1);
+});
+
+test('a review copy as new as the plan’s, or a missing copy, is left as it is', () => {
+  const r = rows();
+  assert.equal(freshenReviewCopy({ v: r, at: 300 }, { v: rows(), at: 200 }), null);
+  assert.equal(freshenReviewCopy({ v: r, at: 200 }, { v: rows(), at: 200 }), null);
+  assert.equal(freshenReviewCopy(null, { v: rows(), at: 200 }), null);
+  assert.equal(freshenReviewCopy({ v: r, at: 100 }, null), null);
+  // Another day's copy is never brought across.
+  assert.equal(freshenReviewCopy({ v: { ...r, date: DATE }, at: 100 }, { v: { ...rows(), date: '2026-10-22' }, at: 200 }), null);
 });

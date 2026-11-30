@@ -49,6 +49,39 @@ export function reviewDayFor({ today, hour, yesterdayPlanned = false, yesterdayR
   return today;
 }
 
+/**
+ * The review's device copy brought up to the day's plan (Stage E, EY). The
+ * review's rows are the plan's plus its own, but each page keeps its own copy
+ * (`day-review:<date>`, `day-plan:<date>`): a review copy saved before the
+ * morning's Daily plan (warmed by warmDevice, or a look at the review) lacks
+ * the to-dos the plan made and the day's choices, so the review opened on
+ * "this week's" to-dos until its quiet refresh. When the plan's copy is the
+ * newer, the day's plan, its to-dos and Strategies come from it, and any
+ * to-do it holds that the review's copy lacks is added; everything else
+ * (the review's own row, its ticks, wins and Strategies) stays the review's.
+ * Pure: both copies are `{ v, at }` as pageCache keeps them. Returns the
+ * review's data to keep, or null when there is nothing to bring across.
+ */
+export function freshenReviewCopy(review, plan) {
+  if (!review?.v || !plan?.v || !(Number(plan.at) > Number(review.at))) return null;
+  const r = review.v;
+  const p = plan.v;
+  if (r.date && p.date && r.date !== p.date) return null;
+  const withMissing = (mine = [], theirs = []) => {
+    const have = new Set((mine || []).map((t) => t.id));
+    const added = (theirs || []).filter((t) => t?.id && !have.has(t.id));
+    return added.length ? [...(mine || []), ...added] : mine;
+  };
+  return {
+    ...r,
+    dayPlan: p.dayPlan ?? r.dayPlan ?? null,
+    dayTodos: p.dayTodos ?? r.dayTodos ?? [],
+    dayStrategies: p.dayStrategies ?? r.dayStrategies ?? [],
+    todos: withMissing(r.todos, p.todos),
+    looseTodos: withMissing(r.looseTodos, p.looseTodos),
+  };
+}
+
 /** "How calm under pressure were you today?" (M5), answered in the five words, never 1 to 10 (Tim, 10 Nov, 23:22). */
 export function wayQuestion(way) {
   const w = (way || '').trim().replace(/[.!?]+$/, '');
