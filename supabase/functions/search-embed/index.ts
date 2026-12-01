@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
 
   const vectors: number[][] = [];
   for (const t of texts as string[]) {
-    const words = t.replace(/\s+/g, ' ').trim().slice(0, MAX_CHARS);
+    // Cut first, so a huge piece costs nothing to tidy (the break-it tester).
+    const words = t.slice(0, MAX_CHARS * 2).replace(/\s+/g, ' ').trim().slice(0, MAX_CHARS);
     if (!words) { vectors.push([]); continue; }
     const made = await session.run(words, { mean_pool: true, normalize: true });
     vectors.push(Array.from(made as number[]));

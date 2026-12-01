@@ -3,15 +3,18 @@
 // tests/performance/search.test.mjs.
 
 /** Lower case, accents off, curly quotes straight, one space. */
-export const fold = (v) => String(v ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '')
+export const fold = (v) => String(v ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ø/gi, 'o').replace(/ł/gi, 'l').replace(/đ/gi, 'd')
   .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** The words of a search, folded, at most 8, each at least one letter or figure. */
 export function searchWords(q) {
-  return fold(q).split(/[^a-z0-9£$€']+/).map((w) => w.replace(/^'+|'+$/g, '')).filter(Boolean).slice(0, 8);
+  // Any script's letters and figures ("стресс", "压力", "ضغط"); a lone Latin letter or sign is left out, as it would
+  // match nearly everything (the break-it tester).
+  return fold(q).split(/[^\p{L}\p{N}£$€']+/u).map((w) => w.replace(/^'+|'+$/g, ''))
+    .filter((w) => w && !(w.length === 1 && /[a-z'£$€]/.test(w))).slice(0, 8);
 }
 
-const isWordChar = (c) => /[a-z0-9]/i.test(c || '');
+const isWordChar = (c) => /[\p{L}\p{N}]/u.test(c || '');
 
 /** Folded one character for one, so a position found in it is the same in the text: lower case, accents off where
  * that keeps the length, curly quotes straight ("doesn't" finds "doesn’t" and marks it). */
@@ -19,7 +22,7 @@ function foldSame(text) {
   const s = String(text ?? '');
   const lower = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const usable = lower.length === s.length ? lower : s.toLowerCase();
-  return usable.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+  return usable.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd');
 }
 
 /**

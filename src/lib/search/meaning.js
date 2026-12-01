@@ -17,6 +17,7 @@ const queryCache = new Map();
 // every key pressed in a client's history read them all again).
 const kept = new Map(); // ownerId -> Map(item_key -> { words_hash, embedding })
 const hashes = new Map(); // text -> fingerprint
+const misses = new Set(); // owner|key read and not kept: made now, never asked for again this visit
 
 /** A short fingerprint of the words a thing's numbers were made from. */
 export async function wordsHash(text) {
@@ -70,18 +71,24 @@ export async function queryMeaning(q) {
 export async function itemMeanings(items, { ownerId } = {}) {
   const out = new Map();
   if (!ownerId || !items.length) return out;
-  let byKey = kept.get(ownerId);
-  if (!byKey) {
-    const { data: rows, error } = await supabase.from('search_vectors').select('item_key, words_hash, embedding').limit(6000);
-    if (error) return out; // before 077
-    byKey = new Map((rows || []).map((r) => [r.item_key, r]));
-    kept.set(ownerId, byKey);
-  }
   const needed = [];
   // Only what people wrote or were sent (tools and actions have their own meaning words), newest first, so the most
   // recent are made first when there are more than an open makes.
   const wanted = items.filter((i) => i.kind !== 'tool' && i.kind !== 'action' && String(i.words || '').trim())
     .sort((a, b) => String(b.day || '').localeCompare(String(a.day || '')));
+  // Only the rows of what is searched now, a few hundred keys a request (never every row at once: a hosted read stops
+  // at 1,000, and each row is about 4.7 KB).
+  let byKey = kept.get(ownerId);
+  if (!byKey) { byKey = new Map(); kept.set(ownerId, byKey); }
+  const wantedKeys = [...new Set(wanted.map((i) => i.key).filter((k) => /^[a-z_]+:[A-Za-z0-9:_.-]+$/.test(k) && k.length <= 200))];
+  const unread = wantedKeys.filter((k) => !byKey.has(k) && !misses.has(`${ownerId}|${k}`));
+  for (let i = 0; i < unread.length; i += 150) {
+    const part = unread.slice(i, i + 150);
+    const { data: rows, error } = await supabase.from('search_vectors').select('item_key, words_hash, embedding').in('item_key', part);
+    if (error) return out; // before 077, or without the coach's code
+    for (const r of rows || []) byKey.set(r.item_key, r);
+    for (const k of part) if (!byKey.has(k)) misses.add(`${ownerId}|${k}`);
+  }
   const once = new Set();
   for (const item of wanted) {
     if (once.has(item.key)) continue;
@@ -89,8 +96,10 @@ export async function itemMeanings(items, { ownerId } = {}) {
     if (!/^[a-z_]+:[A-Za-z0-9:_.-]+$/.test(item.key) || item.key.length > 200) continue;
     const text = meaningText(item);
     if (!text) continue;
-    let hash = hashes.get(text);
-    if (!hash) { hash = await wordsHash(text); if (hashes.size > 20000) hashes.clear(); hashes.set(text, hash); }
+    // The fingerprint is the person's own (their id with the words), so it never says the same of two people's words.
+    const salted = `${ownerId}:${text}`;
+    let hash = hashes.get(salted);
+    if (!hash) { hash = await wordsHash(salted); if (hashes.size > 20000) hashes.clear(); hashes.set(salted, hash); }
     const k = byKey.get(item.key);
     if (k && k.words_hash === hash && Array.isArray(k.embedding)) out.set(item.key, k.embedding);
     else needed.push({ item, text, hash });
@@ -109,5 +118,30 @@ export async function itemMeanings(items, { ownerId } = {}) {
   return out;
 }
 
+/**
+ * Forgets the numbers of things that are gone (a deleted entry, note or client), once a visit, and only after a complete
+ * read: a client's own keys, or a coach's (`coach_…`), whichever this search holds (the break-it tester: nothing was
+ * ever removed, and a deleted private note's numbers stayed).
+ */
+const pruned = new Set();
+export async function pruneMeanings(ownerId, keep, { coach = false } = {}) {
+  const mark = `${ownerId}|${coach ? 'coach' : 'own'}`;
+  if (!ownerId || pruned.has(mark) || !(keep instanceof Set)) return 0;
+  pruned.add(mark);
+  const keys = [];
+  for (let from = 0; from < 6000; from += 1000) {
+    const { data, error } = await supabase.from('search_vectors').select('item_key').order('item_key').range(from, from + 999);
+    if (error) return 0;
+    keys.push(...(data || []).map((r) => r.item_key));
+    if (!data || data.length < 1000) break;
+  }
+  const stale = keys.filter((k) => (coach ? k.startsWith('coach_') : !k.startsWith('coach_')) && !keep.has(k));
+  for (let i = 0; i < stale.length; i += 150) {
+    await supabase.from('search_vectors').delete().in('item_key', stale.slice(i, i + 150)).then(() => {}, () => {});
+  }
+  for (const k of stale) kept.get(ownerId)?.delete(k);
+  return stale.length;
+}
+
 /** For tests: forget that the function wasn't there. */
-export const resetMeaning = () => { unavailable = false; queryCache.clear(); kept.clear(); hashes.clear(); };
+export const resetMeaning = () => { unavailable = false; queryCache.clear(); kept.clear(); hashes.clear(); misses.clear(); pruned.clear(); };

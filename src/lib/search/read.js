@@ -84,6 +84,7 @@ async function writing(userId, today) {
   const debriefs = byId(reviews?.debriefs);
   const tools = new Map((toolAnswers || []).map((t) => [t.id, wordsOf([t.title, t.answers]).join(' ')]));
   const out = [];
+  out.complete = Boolean(plans && reviews && bodies && checkinAnswers && toolAnswers);
   if (plans) {
     for (const r of planRows(plans, today)) {
       const raw = r.raw || {};
@@ -107,7 +108,9 @@ async function writing(userId, today) {
       out.push(savedItem(r, words));
     }
   }
-  return out.filter((i) => !i.draft);
+  const shown = out.filter((i) => !i.draft);
+  shown.complete = out.complete;
+  return shown;
 }
 
 /** The Individual Performance Plan: My Mission, the Outcome Objectives and the Strategies of the live plan. */
@@ -180,5 +183,6 @@ export async function readSearchItems(userId) {
   // One item to a key (two agreement clauses can share a heading): a saved batch of numbers never fails on a repeat.
   const seen = new Set();
   const items = [...(written || []), ...(plan || []), ...(coached?.items || [])].filter((i) => !seen.has(i.key) && seen.add(i.key));
-  return { items, hasCoach: coached?.hasCoach === true };
+  // Complete: every read answered, so what isn't here is gone (the meaning's pruning waits for that).
+  return { items, hasCoach: coached?.hasCoach === true, complete: Boolean(written?.complete && plan && coached) };
 }

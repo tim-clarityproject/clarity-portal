@@ -9,7 +9,7 @@
 -- compared on the device.
 --
 --   search_vectors: the searcher's own (owner = the person signed in), never anyone else's: read, added, changed and
---   removed only by their owner, and by nobody signed out. Each holds only the thing's key (the table and row it came
+--   removed only by their owner, and by nobody signed out; a coach's only with the 6-digit code. Each holds only the thing's key (the table and row it came
 --   from), a fingerprint of the words it was made from (so a changed entry is made again) and the 384 numbers; never
 --   the words themselves. At most 6,000 for each person.
 --
@@ -57,8 +57,14 @@ begin
   if exists (select 1 from unnest(new.embedding) v where v is null or v <> v or v < -1.0001 or v > 1.0001) then
     raise exception 'Each number is between -1 and 1.' using errcode = '23514';
   end if;
-  if tg_op = 'INSERT' and (select count(*) from public.search_vectors s where s.owner = new.owner) >= 6000 then
-    raise exception 'That''s as many as the search keeps.' using errcode = '23514';
+  -- At most 6,000 for each person, counted one save at a time, and only for a key they don't hold yet: an upsert of a
+  -- kept key (PostgREST's on conflict) is a change, never refused at the cap (the break-it tester).
+  if tg_op = 'INSERT' then
+    perform pg_advisory_xact_lock(hashtext('search_vectors:' || new.owner::text));
+    if not exists (select 1 from public.search_vectors s where s.owner = new.owner and s.item_key = new.item_key)
+       and (select count(*) from public.search_vectors s where s.owner = new.owner) >= 6000 then
+      raise exception 'That''s as many as the search keeps.' using errcode = '23514';
+    end if;
   end if;
   new.updated_at := now();
   return new;
@@ -78,5 +84,14 @@ create policy "Search vectors: the owner's own" on public.search_vectors
   for all to authenticated
   using (owner = (select auth.uid()))
   with check (owner = (select auth.uid()));
+
+-- A coach's numbers are made from their clients' notes, summaries and emails: like every coach table, they're read and
+-- written only with the 6-digit code (054's coach_code_ok), never with the password alone (the break-it tester). A
+-- client's own are their own, as every client table.
+drop policy if exists "Search vectors: a coach needs the 6-digit code" on public.search_vectors;
+create policy "Search vectors: a coach needs the 6-digit code" on public.search_vectors
+  as restrictive for all to authenticated
+  using (not exists (select 1 from public.coaches c where c.user_id = (select auth.uid()) and c.active) or public.coach_code_ok())
+  with check (not exists (select 1 from public.coaches c where c.user_id = (select auth.uid()) and c.active) or public.coach_code_ok());
 
 select public.record_migration(77, '077_search_meaning');

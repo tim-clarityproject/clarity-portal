@@ -9,6 +9,7 @@ import { dayWords } from '../../lib/coach/model';
 import { clientHistory, historyMeaningKey, HISTORY_KINDS } from '../../lib/coach/clientSearch';
 import { rankResults, withRecent as withRecentSearch } from '../../lib/search/rank';
 import { useMeaning } from '../../lib/search/useMeaning';
+import { pruneMeanings } from '../../lib/search/meaning';
 import '../../components/search/search.css';
 import { BOARDS_ON, menuFor, SETTINGS_SECTIONS } from '../../lib/coach/navigation';
 import { coachZoneOf, searchItems } from '../../lib/coach/calendar';
@@ -52,7 +53,7 @@ function useFocusBack(open) {
 
 /** One box finds everything (client-search.md): one list by words and meaning, recent searches before anything is typed. */
 export function Search({ open, onClose }) {
-  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, state, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
+  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, whole, state, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const phone = useIsPhone();
@@ -176,6 +177,11 @@ export function Search({ open, onClose }) {
   ], [people, network, isOwner, fixed, localItems, farItems, historyAll]);
   const meaningItems = useMemo(() => historyAll.filter((h) => h.words), [historyAll]);
   const { vectors, queryVector } = useMeaning(meaningItems, q, { ownerId: userId });
+  // Numbers of history that's gone (a deleted note, a client moved away) are forgotten, once a visit, with everything in.
+  useEffect(() => {
+    if (!whole || !historyAll.length) return;
+    pruneMeanings(userId, new Set(historyAll.map((h) => h.key)), { coach: true }).catch(() => {});
+  }, [whole, historyAll, userId]);
   const [range, setRange] = useState('any');
   const results = useMemo(() => (q.trim() ? rankResults(searchable, q, { today: todayKey, range, vectors, queryVector, kinds: COACH_KIND_WORDS }) : []), [q, searchable, todayKey, range, vectors, queryVector]);
   const recentSearches = useMemo(() => {

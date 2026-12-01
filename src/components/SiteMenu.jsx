@@ -252,7 +252,7 @@ export function ClientFrame({ children }) {
   // The client search (client-search.md): the glass at the top of the laptop menu column, on the crosshair's line;
   // on a phone it sits in the header (DesignHeader). Not while a new client is still being prepared.
   return (
-    <ClientSearch>
+    <ClientSearch enabled={!preparing}>
     <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy, ...(preparing ? {} : { markAside: <SearchGlass /> }) }}>
       {watchPreparing && userId && <PreparingWatch key={userId} userId={userId} />}
       {userId && !openWhilePreparing(location.pathname) ? <PreparingGate key={`gate-${userId}`} userId={userId}>{children}</PreparingGate> : children}

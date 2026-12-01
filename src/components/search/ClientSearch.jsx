@@ -8,7 +8,7 @@ import { getLocalDateKey } from '../../lib/dateFormatter';
 import { readSearchItems } from '../../lib/search/read';
 import { actionEntries, toolEntries } from '../../lib/search/tools';
 import { DATE_RANGES, rankResults, withRecent } from '../../lib/search/rank';
-import { itemMeanings, queryMeaning } from '../../lib/search/meaning';
+import { itemMeanings, pruneMeanings, queryMeaning, resetMeaning } from '../../lib/search/meaning';
 import './search.css';
 
 // The client search (client-search.md; Tim approved the mock-up, 30 Nov 14:30). One box, "Search everything": the
@@ -61,9 +61,12 @@ const recentKey = (userId) => deviceKey('cache', userId, 'recent-searches');
 const ITEMS_FRESH_MS = 60 * 1000;
 
 /** The search's provider: the panel, the shortcut and opening at the match, for every client page inside the frame. */
-export function ClientSearch({ children }) {
+export function ClientSearch({ children, enabled = true }) {
   const { user } = useContext(AuthContext);
   const userId = user?.id || null;
+  // Another person signed in on this device: nothing of the last one's search stays in memory.
+  const lastUser = useRef(userId);
+  useEffect(() => { if (lastUser.current !== userId) { itemsCache = null; resetMeaning(); lastUser.current = userId; } }, [userId]);
   const [state, setState] = useState({ open: false, q: '' });
   const opener = useRef(null);
   const open = useCallback((q = '', from = null) => {
@@ -80,20 +83,24 @@ export function ClientSearch({ children }) {
     });
   }, []);
   useEffect(() => {
+    // Cmd and K on a Mac (Ctrl and K there deletes to the line's end in a box), Ctrl and K elsewhere.
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
     const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+      if (!enabled) return;
+      if (state.open && e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if ((mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
         e.preventDefault();
         if (!state.open) open('', document.activeElement);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, state.open]);
-  const value = useMemo(() => ({ open, close, isOpen: state.open }), [open, close, state.open]);
+  }, [open, close, state.open, enabled]);
+  const value = useMemo(() => (enabled ? { open, close, isOpen: state.open } : null), [open, close, state.open, enabled]);
   return (
     <SearchContext.Provider value={value}>
       {children}
-      {state.open && userId && createPortal(<SearchPanel userId={userId} first={state.q} onClose={close} />, document.body)}
+      {enabled && state.open && userId && createPortal(<SearchPanel userId={userId} first={state.q} onClose={close} />, document.body)}
       <FindOnArrival />
     </SearchContext.Provider>
   );
@@ -109,7 +116,8 @@ function SearchPanel({ userId, first, onClose }) {
   const [data, setData] = useState(() => (itemsCache?.userId === userId ? itemsCache : null));
   const [vectors, setVectors] = useState(null);
   const [queryVector, setQueryVector] = useState(null);
-  const [recent, setRecent] = useState(() => readJson(recentKey(userId)) || []);
+  // Only strings, whatever the device holds (the break-it tester: odd saved values stopped the page).
+  const [recent, setRecent] = useState(() => { const kept = readJson(recentKey(userId)); return Array.isArray(kept) ? kept.filter((x) => typeof x === 'string').slice(0, 5) : []; });
   const input = useRef(null);
   const panel = useRef(null);
   useBackCloses(true, onClose);
@@ -130,7 +138,10 @@ function SearchPanel({ userId, first, onClose }) {
   useEffect(() => {
     if (!data?.items?.length) return undefined;
     let live = true;
-    itemMeanings(data.items, { ownerId: userId }).then((m) => { if (live) setVectors(m); }, () => {});
+    itemMeanings(data.items, { ownerId: userId }).then((m) => {
+      if (live) setVectors(m);
+      if (data.complete) pruneMeanings(userId, new Set(data.items.map((i) => i.key))).catch(() => {});
+    }, () => {});
     return () => { live = false; };
   }, [data, userId]);
   // The search's own meaning, a moment after typing stops.

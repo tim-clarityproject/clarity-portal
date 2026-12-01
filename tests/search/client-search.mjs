@@ -109,9 +109,10 @@ try {
     check(`${tag}: Escape closes it`, (await page.locator('.ds-search-panel').count()) === 0);
     check(`${tag}: the keyboard goes back to the glass`, await page.evaluate(() => document.activeElement?.classList.contains('ds-glass-btn')));
     // Cmd or Ctrl and K, then recent searches, then a result opens at the words.
-    await page.keyboard.press('Control+k');
+    // Cmd and K on a Mac, Ctrl and K elsewhere (Ctrl and K is a Mac text box's own key).
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
     await page.locator('.ds-search-panel').waitFor();
-    check(`${tag}: Ctrl and K opens it`, (await page.locator('.ds-search-panel').count()) === 1);
+    check(`${tag}: Cmd or Ctrl and K opens it`, (await page.locator('.ds-search-panel').count()) === 1);
     await search(page, MINE);
     await page.locator('.ds-search-row').first().click();
     await page.waitForURL(/\/daily-journal/, { timeout: 8000 }).catch(() => {});
@@ -169,6 +170,23 @@ try {
     check('meaning: no page error', errors.length === 0, errors.join(' | '));
     await ctx.close();
     await exec("delete from public.daily_journals where body::text like '%pressure-cooker deadline%'; delete from public.search_vectors where owner = (select id from auth.users where email = 'local-client@example.com');");
+  }
+
+  // A client still being prepared has no search at all, and odd saved recent searches never stop the page (the
+  // break-it tester).
+  {
+    const { ctx, page, errors } = await open('local-new-client@example.com', 1280);
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+    await page.waitForTimeout(500);
+    check('a client being prepared: Cmd or Ctrl and K opens nothing', (await page.locator('.ds-search-panel').count()) === 0);
+    await ctx.close();
+    const two = await open('local-client@example.com', 1280);
+    await two.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith(':recent-searches')) localStorage.setItem(k, '[{"x":1},"board",7]'); });
+    await two.page.locator('.ds-glass-btn').filter({ visible: true }).first().click();
+    await two.page.waitForTimeout(500);
+    check('odd saved recent searches: the panel still opens, with the good one', (await two.page.locator('.ds-search-panel').count()) === 1, '');
+    check('and no page error', two.errors.length === 0 && errors.length === 0, [...errors, ...two.errors].join(' | '));
+    await two.ctx.close();
   }
 
   // An organisation-funded client: never another's writing, never money.

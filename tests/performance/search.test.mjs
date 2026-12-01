@@ -112,3 +112,13 @@ test('the functionality tester\'s round: two kind words narrow nothing; a week i
   assert.deepEqual(markParts('It doesn’t land', ["doesn't"]).filter((p) => p.match).map((p) => p.text), ['doesn’t']);
   assert.equal(snippet('Well, it doesn’t land at all.', ["doesn't"]).includes('doesn’t'), true);
 });
+
+test('the break-it tester\'s round: any script\'s words, no lone letters, ø as o', () => {
+  assert.deepEqual(searchWords('стресс'), ['стресс']);
+  assert.deepEqual(searchWords('压力'), ['压力']);
+  assert.deepEqual(searchWords('<b>x</b> board'), ['board'], 'a lone letter is left out');
+  const found = rankResults([{ key: 'journal:ru', kind: 'journal', title: 'Journal entry', line: 'Journal', day: '2026-11-30', words: 'Сегодня был стресс на работе.', to: { path: '/x' } }], 'стресс', { today });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].snippet.includes('стресс'), true);
+  assert.equal(rankResults([{ key: 'journal:b', kind: 'journal', title: 'Journal entry', line: '', day: '2026-11-30', words: 'Lunch with Bjørn.', to: { path: '/x' } }], 'bjorn', { today }).length, 1);
+});
