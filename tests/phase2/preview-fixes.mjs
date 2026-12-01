@@ -527,7 +527,7 @@ if (part('part')) {
 if (part('pill')) {
   const b = await launch('webkit');
   const sizes = [['iPhone 16 portrait', 393, 852], ['iPhone 16 landscape', 852, 393], ['360', 360, 780], ['430', 430, 932]];
-  for (const mission of [null, 'Be a world-class high-performance coach for leaders who carry real responsibility']) {
+  for (const mission of [null, 'Run a world-class fund for clients who trust me with their savings']) {
     for (const [name, w, h] of sizes) {
       const { ctx, page } = await open(b, { width: w, height: h, phone: true });
       if (mission) {

@@ -140,15 +140,15 @@ await db.from('person_settings').upsert({ user_id: me, time_zone: 'Europe/London
 }
 
 const planId = randomUUID();
-const mission = 'Be a world-class high-performance coach';
+const mission = 'Run a world-class fund my clients trust';
 await put('performance_plans', [{ id: planId, user_id: me, mission, major: 3, minor: 2, created_at: '2025-11-03T09:00:00Z' }]);
 
 const O = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
 const objectives = [
-  { id: O[0], name: 'Coaching clients', kind: 'number', unit: null, direction: 'up', start_value: 24, target_value: 40, by_when: '2027-12-31', due_on: null, sort_order: 0 },
-  { id: O[1], name: 'How world-class is my coaching?', kind: 'rating', unit: null, direction: 'up', start_value: 6, target_value: 9, by_when: '2027-12-31', due_on: null, sort_order: 1 },
-  { id: O[2], name: 'Annual revenue', kind: 'number', unit: '£k', direction: 'up', start_value: 140, target_value: 250, by_when: '2027-12-31', due_on: null, sort_order: 2 },
-  { id: O[3], name: 'Publish my coaching book', kind: 'milestone', unit: null, direction: 'up', start_value: null, target_value: null, by_when: null, due_on: '2027-06-30', sort_order: 3 },
+  { id: O[0], name: 'Client mandates', kind: 'number', unit: null, direction: 'up', start_value: 24, target_value: 40, by_when: '2027-12-31', due_on: null, sort_order: 0 },
+  { id: O[1], name: 'How sound is my investment judgement?', kind: 'rating', unit: null, direction: 'up', start_value: 6, target_value: 9, by_when: '2027-12-31', due_on: null, sort_order: 1 },
+  { id: O[2], name: 'Assets under management', kind: 'number', unit: '£m', direction: 'up', start_value: 140, target_value: 250, by_when: '2027-12-31', due_on: null, sort_order: 2 },
+  { id: O[3], name: 'Launch the income fund', kind: 'milestone', unit: null, direction: 'up', start_value: null, target_value: null, by_when: null, due_on: '2027-06-30', sort_order: 3 },
 ];
 await put('outcome_objectives', objectives.map((o) => ({ ...o, user_id: me, plan_id: planId, start_set_on: '2025-11-03' })));
 await put('objective_figures', [
@@ -161,9 +161,9 @@ await put('objective_figures', [
 const S = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
 const strategies = [
   { id: S[0], name: 'Maintain my availability to do good work', sort_order: 0 },
-  { id: S[1], name: 'Deepen my coaching craft', sort_order: 1 },
-  { id: S[2], name: 'Grow through referrals', sort_order: 2 },
-  { id: S[3], name: 'Build The Clarity Portal', sort_order: 3 },
+  { id: S[1], name: 'Sharpen my investment research', sort_order: 1 },
+  { id: S[2], name: 'Strengthen client relationships', sort_order: 2 },
+  { id: S[3], name: 'Prepare the fund launch', sort_order: 3 },
 ];
 await put('plan_strategies', strategies.map((s) => ({ ...s, user_id: me, plan_id: planId })));
 const links = [[S[0], O[0]], [S[0], O[1]], [S[1], O[1]], [S[1], O[3]], [S[2], O[0]], [S[2], O[2]], [S[3], O[2]]]
@@ -177,7 +177,7 @@ const habitList = [
   ['water', S[0], 'Water', { measure: 'amount', unit: 'litres', target: 2, target_per: 'day', impact: 1 }],
   ['late', S[0], 'Late finishes', { measure: 'yes_no_days_limit', limit_value: 2, impact: 2 }],
   ['focus', S[0], 'Focus', { measure: 'rating', direction: 'higher', target: 4, impact: 2 }],
-  ['notes', S[1], 'Reflective notes', { measure: 'count', unit: 'notes', target: 5, target_per: 'week', top_number: 10, impact: 3 }],
+  ['notes', S[1], 'Investment notes', { measure: 'count', unit: 'notes', target: 5, target_per: 'week', top_number: 10, impact: 3 }],
   ['read', S[1], 'Reading', { measure: 'amount', unit: 'hours', target: 3, target_per: 'week', impact: 1 }],
   ['msgs', S[2], 'Check-in messages', { measure: 'count', unit: 'messages', target: 5, target_per: 'week', impact: 3 }],
   ['block', S[3], 'Weekly strategic block', { measure: 'yes_no_weekly', impact: 3 }],
@@ -193,7 +193,7 @@ await put('habits', habits);
 // Version history: 1.0, then the changes that led to 3.2.
 const snap = (over = {}) => planSnapshot({ mission, objectives, strategies, links, habits, ...over });
 const versions = [
-  [1, 0, 'start', '2025-11-03T09:30:00Z', snap({ mission: 'Be a great coach', objectives: objectives.slice(0, 2), links: links.filter((l) => l.objective_id !== O[2] && l.objective_id !== O[3]), strategies: strategies.slice(0, 3), habits: habits.filter((h) => h.strategy_id !== S[3]) })],
+  [1, 0, 'start', '2025-11-03T09:30:00Z', snap({ mission: 'Run a good fund', objectives: objectives.slice(0, 2), links: links.filter((l) => l.objective_id !== O[2] && l.objective_id !== O[3]), strategies: strategies.slice(0, 3), habits: habits.filter((h) => h.strategy_id !== S[3]) })],
   [2, 0, 'major', '2026-01-12T18:05:00Z', snap({ objectives: objectives.slice(0, 3), strategies: strategies.slice(0, 3), links: links.filter((l) => l.objective_id !== O[3]), habits: habits.filter((h) => h.strategy_id !== S[3]) })],
   [3, 0, 'major', '2026-04-06T08:40:00Z', snap({ habits: habits.filter((h) => h.name !== 'Focus' && h.name !== 'Reading') })],
   [3, 1, 'minor', '2026-07-20T07:55:00Z', snap({ habits: habits.filter((h) => h.name !== 'Focus') })],
@@ -277,8 +277,8 @@ if (ended) {
     { objective_id: O[1], value: 6, recorded_on: day(s2Start, -2) },
   ].map((f) => ({ ...f, id: randomUUID(), user_id: me })));
   await put('todos', [
-    { strategy_id: S[2], text: 'Ask Evan for an introduction to Harbour', impact: 3, planned_week: 2, created_on: day(s2Start, 2), done_on: day(s2Start, 9) },
-    { strategy_id: S[1], text: 'Book a supervision session', impact: 2, planned_week: 4, created_on: day(s2Start, 2), done_on: day(s2Start, 23) },
+    { strategy_id: S[2], text: 'Ask Evan for an introduction to the pension trustees', impact: 3, planned_week: 2, created_on: day(s2Start, 2), done_on: day(s2Start, 9) },
+    { strategy_id: S[1], text: 'Book a risk review with the CIO', impact: 2, planned_week: 4, created_on: day(s2Start, 2), done_on: day(s2Start, 23) },
   ].map((t) => ({ ...t, id: randomUUID(), user_id: me, sprint_id: two.id, source: 'manual' })));
   // Sprint 1's weeks frozen, as its sprint page would have done.
   for (let w = 1; w <= 6; w += 1) {
@@ -298,21 +298,21 @@ await put('habit_logs', logs);
 
 await put('todos', [
   { strategy_id: S[0], text: 'Book a physio assessment', impact: 2, planned_week: 3, created_on: day(startOn, 14) },
-  { strategy_id: S[2], text: 'Ask Evan for an introduction to Harbour', impact: 3, planned_week: 4, created_on: day(startOn, 16), done_on: monday },
-  { strategy_id: S[2], text: 'Draft the Harbour case study', impact: 3, planned_week: 4, created_on: day(startOn, 16) },
-  { strategy_id: S[3], text: 'Shortlist breathing sound loops', impact: 1, planned_week: 4, created_on: day(startOn, 18) },
+  { strategy_id: S[2], text: 'Ask Evan for an introduction to the pension trustees', impact: 3, planned_week: 4, created_on: day(startOn, 16), done_on: monday },
+  { strategy_id: S[2], text: 'Draft the trustees’ mandate proposal', impact: 3, planned_week: 4, created_on: day(startOn, 16) },
+  { strategy_id: S[3], text: 'Shortlist seed investors for the fund', impact: 1, planned_week: 4, created_on: day(startOn, 18) },
   { strategy_id: S[2], text: 'Update my LinkedIn profile', impact: 1, planned_week: 5, created_on: day(startOn, 18) },
-  { strategy_id: S[3], text: 'Test the new Daily plan with two clients', impact: 2, planned_week: 6, created_on: day(startOn, 18) },
-  { strategy_id: S[1], text: 'Book a supervision session', impact: 2, planned_week: 7, created_on: day(startOn, 18) },
-  { strategy_id: S[1], text: 'Renew supervision contract', impact: 2, planned_week: 2, created_on: day(startOn, 3), done_on: day(startOn, 9) },
+  { strategy_id: S[3], text: 'Draft the income fund’s prospectus', impact: 2, planned_week: 6, created_on: day(startOn, 18) },
+  { strategy_id: S[1], text: 'Book a risk review with the CIO', impact: 2, planned_week: 7, created_on: day(startOn, 18) },
+  { strategy_id: S[1], text: 'Renew the market data licence', impact: 2, planned_week: 2, created_on: day(startOn, 3), done_on: day(startOn, 9) },
 ].map((t) => ({ ...t, id: randomUUID(), user_id: me, sprint_id: sprintId, source: 'manual' })));
 // One to-do waiting in the Backlog: no sprint and no week yet (Tim, 13 Nov, 10:42).
 await put('todos', [
-  { id: randomUUID(), user_id: me, strategy_id: S[2], text: 'Ask Tom what would make it easier to bring decisions to me early', impact: 2, sprint_id: null, planned_week: null, created_on: day(startOn, 19), source: 'manual' },
+  { id: randomUUID(), user_id: me, strategy_id: S[0], text: 'Ask Tom what would make it easier to bring decisions to me early', impact: 2, sprint_id: null, planned_week: null, created_on: day(startOn, 19), source: 'manual' },
 ]);
 
 const winId = randomUUID();
-await put('wins', [{ id: winId, user_id: me, what: 'Spoke at a breakfast event and two people asked about coaching', local_date: day(monday, 1) < today ? day(monday, 1) : monday, impact: 3 }]);
+await put('wins', [{ id: winId, user_id: me, what: 'Presented at the client breakfast and two trustees asked for a follow-up', local_date: day(monday, 1) < today ? day(monday, 1) : monday, impact: 3 }]);
 await put('win_strategies', [{ win_id: winId, strategy_id: S[2], user_id: me }]);
 
 const recoveryArg = process.argv.find((a) => a === '--recovery' || a.startsWith('--recovery='));
@@ -324,7 +324,7 @@ if (recoveryArg) {
   console.log(`Added an open Recovery from ${day(today, -(ago || 0))} for ${chosen || 7} days.`);
 }
 
-console.log(`Seeded the ${second ? 'second test person' : 'test client'}'s plan (version 3.2) and Performance Sprint 1 (8 weeks from ${startOn}), ${logs.length} logs.${second ? ' "Build The Clarity Portal" is below the standard in its 3 finished weeks.' : ''}`);
+console.log(`Seeded the ${second ? 'second test person' : 'test client'}'s plan (version 3.2) and Performance Sprint 1 (8 weeks from ${startOn}), ${logs.length} logs.${second ? ' "Prepare the fund launch" is below the standard in its 3 finished weeks.' : ''}`);
 
 // The worked example M5-1 (docs/scoring-methods.md), with M9-1's figures on
 // the first objective: Sam works Monday to Friday, standard 85%. Sprint 1
@@ -332,27 +332,27 @@ console.log(`Seeded the ${second ? 'second test person' : 'test client'}'s plan 
 // shown as 68% (grey); week 2 is this week, with nothing logged yet.
 async function seedWorkedExample() {
   const plan = randomUUID();
-  const missionText = 'Be a world-class high-performance coach';
+  const missionText = 'Run a world-class fund my clients trust';
   await put('performance_plans', [{ id: plan, user_id: me, mission: missionText, major: 1, minor: 0, created_at: '2026-01-01T09:00:00Z' }]);
   const o = [randomUUID(), randomUUID(), randomUUID()];
   const objs = [
-    { id: o[0], name: 'Coaching clients', kind: 'number', unit: null, direction: 'up', start_value: 20, target_value: 38, by_when: '2027-06-30', due_on: null, sort_order: 0 },
-    { id: o[1], name: 'How world-class is my coaching?', kind: 'rating', unit: null, direction: 'up', start_value: 6, target_value: 9, by_when: '2027-06-30', due_on: null, sort_order: 1 },
+    { id: o[0], name: 'Client mandates', kind: 'number', unit: null, direction: 'up', start_value: 20, target_value: 38, by_when: '2027-06-30', due_on: null, sort_order: 0 },
+    { id: o[1], name: 'How sound is my investment judgement?', kind: 'rating', unit: null, direction: 'up', start_value: 6, target_value: 9, by_when: '2027-06-30', due_on: null, sort_order: 1 },
     { id: o[2], name: 'Run a half marathon', kind: 'milestone', unit: null, direction: 'up', start_value: null, target_value: null, by_when: null, due_on: '2027-06-30', sort_order: 2 },
   ];
   await put('outcome_objectives', objs.map((x) => ({ ...x, user_id: me, plan_id: plan, start_set_on: '2026-01-01' })));
   await put('objective_figures', [{ id: randomUUID(), user_id: me, objective_id: o[0], value: 31, recorded_on: '2026-10-26' < today ? '2026-10-26' : today }]);
   const s = [randomUUID(), randomUUID(), randomUUID()];
   const strats = [
-    { id: s[0], name: 'Grow through referrals', sort_order: 0 },
+    { id: s[0], name: 'Strengthen client relationships', sort_order: 0 },
     { id: s[1], name: 'Sustain my energy', sort_order: 1 },
-    { id: s[2], name: 'Deepen my coaching craft', sort_order: 2 },
+    { id: s[2], name: 'Sharpen my investment research', sort_order: 2 },
   ];
   await put('plan_strategies', strats.map((x) => ({ ...x, user_id: me, plan_id: plan })));
   const lk = [[s[0], o[0]], [s[0], o[1]], [s[1], o[2]], [s[2], o[1]]].map(([strategy_id, objective_id]) => ({ strategy_id, objective_id, user_id: me }));
   await put('strategy_objectives', lk);
   const hs = [
-    { key: 'referrals', strategy_id: s[0], name: 'Referral conversations', measure: 'count', unit: 'conversations', target: 3, target_per: 'week', impact: 3 },
+    { key: 'referrals', strategy_id: s[0], name: 'Client review calls', measure: 'count', unit: 'calls', target: 3, target_per: 'week', impact: 3 },
     { key: 'train', strategy_id: s[1], name: 'Training sessions', measure: 'count', unit: 'sessions', target: 3, target_per: 'week', impact: 3 },
     { key: 'late', strategy_id: s[1], name: 'Late finishes', measure: 'yes_no_days_limit', limit_value: 2, impact: 2 },
     { key: 'read', strategy_id: s[2], name: 'Reading', measure: 'amount', unit: 'minutes', target: 100, target_per: 'week', impact: 1 },
@@ -374,7 +374,7 @@ async function seedWorkedExample() {
     target: h.target ?? null, target_per: h.target_per ?? null, limit_value: h.limit_value ?? null, limit_per: null,
     direction: null, top_number: null, impact: h.impact,
   })));
-  // Week 1: referral conversations 2 of 3, training 3 of 3, late finishes
+  // Week 1: client review calls 2 of 3, training 3 of 3, late finishes
   // on 3 days against a limit of 2, reading 120 of 100 minutes.
   const log = (key, offset, value) => ({ id: randomUUID(), user_id: me, sprint_habit_id: sh[key], local_date: day(start, offset), value });
   await put('habit_logs', [
@@ -384,11 +384,11 @@ async function seedWorkedExample() {
     log('read', 1, 60), log('read', 3, 60),
   ]);
   await put('todos', [
-    { strategy_id: s[0], text: 'Email three past clients', impact: 2, planned_week: 1, created_on: start, done_on: day(start, 3) },
-    { strategy_id: s[2], text: 'Record a session review', impact: 3, planned_week: 1, created_on: start },
+    { strategy_id: s[0], text: 'Call three clients about their mandates', impact: 2, planned_week: 1, created_on: start, done_on: day(start, 3) },
+    { strategy_id: s[2], text: 'Write up the week’s trade reviews', impact: 3, planned_week: 1, created_on: start },
   ].map((t) => ({ ...t, id: randomUUID(), user_id: me, sprint_id: sprint, source: 'manual' })));
   const win = randomUUID();
-  await put('wins', [{ id: win, user_id: me, what: 'A past client introduced me to their new team', local_date: day(start, 2), impact: 1 }]);
+  await put('wins', [{ id: win, user_id: me, what: 'A client added the income fund to their mandate', local_date: day(start, 2), impact: 1 }]);
   await put('win_strategies', [{ win_id: win, strategy_id: s[0], user_id: me }]);
   console.log(`Seeded the worked example M5-1: Sprint 1 of 2 weeks from ${start}, week 1 finished.`);
   process.exit(0);

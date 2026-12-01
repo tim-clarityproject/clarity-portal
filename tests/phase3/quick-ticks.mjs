@@ -77,8 +77,8 @@ async function until(fn, ms = 15000) {
 
 // ---------------------------------------------------------------- the data
 seedFixed('--reset');
-const DRAFT = 'Draft the Harbour case study';
-const SHORT = 'Shortlist breathing sound loops';
+const DRAFT = 'Draft the trustees’ mandate proposal';
+const SHORT = 'Shortlist seed investors for the fund';
 const PHYSIO = 'Book a physio assessment';
 const TRAIN = 'Training sessions';
 const sprint = (await db.from('sprints').select('*').eq('user_id', me).eq('status', 'running').single()).data;

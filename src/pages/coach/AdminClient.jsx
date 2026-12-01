@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { moveClient } from '../../lib/coach/actions';
 import { adminAgreementLines, adminEngagementLines, adminInvoiceLines } from '../../lib/coach/adminClient';
 import { possessive } from '../../lib/coach/model';
+import { noAgreementLine } from '../../lib/coach/money';
 import { Back, Line, Part, useCoachPortal } from './parts';
 
 /** Quiet facts side by side, 20px apart with nothing between them (26 Oct design rule 5), wrapping on a phone. */
@@ -75,7 +76,7 @@ export default function AdminClient({ row }) {
       <Part title="Agreement">
         {agreements === null && <Loading label="Loading the agreement" />}
         {agreements !== null && problem && <p className="cc-quiet" role="alert">The agreement didn’t load. Check your connection and try again.</p>}
-        {agreements !== null && !problem && agreementLines.length === 0 && <p className="cc-quiet">{row.name} has no agreement yet.</p>}
+        {agreements !== null && !problem && agreementLines.length === 0 && <p className="cc-quiet">{noAgreementLine(row.name, { coached: engagement.length > 0 || invoiceLines.length > 0 })}</p>}
         {agreementLines.map((l) => <Line key={l.key} title={l.title} small={<Facts items={l.facts} />}>{l.value}</Line>)}
       </Part>
 

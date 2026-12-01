@@ -332,7 +332,7 @@ let ctx = null;
 let page = null;
 const S1 = 'Earn referrals from every client';
 const S2 = 'Run workshops that land';
-const O1 = 'Coaching clients';
+const O1 = 'Client mandates';
 const O2 = 'Confidence leading group workshops';
 const firstSprint = { id: null, scoreSoFar: null };
 
@@ -620,7 +620,7 @@ const TA = 'Ask two clients for a referral';
 const TB = 'Book the workshop room';
 const TC = 'Draft the workshop outline';
 const TD = 'Write up the Harbour case study';
-const W1 = 'A past client introduced a friend';
+const W1 = 'A client added the income fund a friend';
 const W2 = 'The pilot workshop sold out';
 async function addTodo(text, strategy, week = null) {
   at = `add to-do ${text}`;

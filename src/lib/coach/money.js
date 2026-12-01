@@ -184,3 +184,12 @@ export const reminderLine = (first, signed) => (signed ? '' : `If ${first} hasnâ
 export const sentLabel = (version, quote) => (quote ? `Quote ${quoteNumber(quote.number)}` : `Agreement, version ${version?.version || 1}`);
 
 export { NOT_YET, addDays };
+
+/**
+ * A client's Agreements card with no agreement in the portal (fix list 1, b; Claude's walk, 30 Nov: Nadia's page said
+ * "Nadia has no agreement yet." beside 2 of 6 sessions and a Â£900 invoice). A client already being coached (sessions,
+ * invoices or an engagement) is never told they have none: the portal says only what it knows, that none is kept here.
+ */
+export function noAgreementLine(first, { coached = false } = {}) {
+  return coached ? `No agreement for ${first} is kept in the portal yet.` : `${first} has no agreement yet.`;
+}

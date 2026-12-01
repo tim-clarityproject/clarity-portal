@@ -79,6 +79,16 @@ export const CSF_LEVELS = M20_CSF_LEVELS;
 export const csfLevel = m20CsfLevel;
 export const csfLevelName = m20CsfLevelName;
 
+// Fix list 1 (g; Claude's walk, 30 Nov): "How much does each Success Factor matter?" chooses nothing in advance
+// (it showed Very important for every factor). A factor counts as chosen once it has a level; one saved before
+// this change without a level, and already rated against a project, was scored as Very important and keeps
+// showing it, so an older Health Check reopened for an edit never asks again what it already answered.
+export function chosenCsfLevel(f, ratings) {
+  if (f?.level === 1 || f?.level === 2 || f?.level === 3) return f.level;
+  const rated = Object.values(ratings || {}).some((r) => r?.contrib && Object.prototype.hasOwnProperty.call(r.contrib, f?.id));
+  return rated ? csfLevel(f) : null;
+}
+
 /** The choices for "Important means above", 50% suggested. */
 export const LINE_OPTIONS = M20_LINE_CHOICES.map((v) => ({ value: v, label: `${v}%${v === M20_IMPORTANCE_LINE ? ', suggested' : ''}` }));
 

@@ -211,7 +211,7 @@ try {
     await page.getByRole('button', { name: dayLabelText, exact: true }).click();
     await page.waitForTimeout(200);
   };
-  await card(0).locator('textarea').fill('Coaching clients');
+  await card(0).locator('textarea').fill('Client mandates');
   await card(0).getByLabel('Where are you now?').fill('31');
   await card(0).getByLabel('What’s your target?').fill('40');
   await pickDate(0, '15 December 2026', 2);
@@ -236,7 +236,7 @@ try {
   await next(page);
 
   // Strategies, one screen per objective.
-  pass('build: Strategies for the first objective', (await heading(page)) === 'How will you achieve “Coaching clients”?', await heading(page)); // Stage D, Draft 11
+  pass('build: Strategies for the first objective', (await heading(page)) === 'How will you achieve “Client mandates”?', await heading(page)); // Stage D, Draft 11
   // Stage D question rules (the UI tester's question 5): nothing under the question but "See an example", which shows three
   // different examples together; rule 40's words sit behind the ⓘ, Strategies being a term a client may not know.
   const shows = async (re) => { for (let i = 0; i < 20; i += 1) { if (re.test(await page.locator('body').innerText())) return true; await page.waitForTimeout(250); } return false; };
@@ -259,7 +259,7 @@ try {
   await page.getByRole('button', { name: 'Protect time for deep work' }).click(); // "your other Strategies"
   await page.getByRole('button', { name: 'Add a Strategy' }).click(); // walk item 4: the card's add is named "Add a Strategy"
   await page.waitForTimeout(150);
-  await page.getByLabel('Strategy 2').fill('Grow through referrals');
+  await page.getByLabel('Strategy 2').fill('Strengthen client relationships');
   await next(page);
   await page.getByRole('button', { name: 'Maintain my availability to do good work' }).click();
   await shot(page, 'flow-strategies-3');
@@ -296,7 +296,7 @@ try {
   await shot(page, 'flow-habits');
   // Another Strategy's habits.
   await page.locator('.ds-guide-body > div > .ds-choice .ds-dd').first().click();
-  await page.getByRole('option', { name: 'Grow through referrals' }).click();
+  await page.getByRole('option', { name: 'Strengthen client relationships' }).click();
   await page.waitForTimeout(200);
   await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
   await habit(0).locator('textarea').fill('Late finishes');
@@ -342,7 +342,7 @@ try {
     pass('build: Ready, a screen reader hears "Edit the start date" (12 Nov)', editLabels.includes('Edit the start date') && !editLabels.some((l) => /^edit starts$/i.test(l || '')), editLabels.join(' | '));
   }
   pass('build: Ready title', (await heading(page)) === 'Your plan and first sprint');
-  pass('build: Ready lists the plan', ready.includes('Coaching clients') && ready.includes(`31 now, target 40, by 15 Dec${new Date().getFullYear() === 2026 ? '' : ' 2026'}`) /* this year's date has no year (Stage D UI tester, fault 4) */
+  pass('build: Ready lists the plan', ready.includes('Client mandates') && ready.includes(`31 now, target 40, by 15 Dec${new Date().getFullYear() === 2026 ? '' : ' 2026'}`) /* this year's date has no year (Stage D UI tester, fault 4) */
     && ready.includes('Milestone, by 20 Jan 2027') && ready.includes('Good now, target Very good, by 26 Feb 2027')
     && ready.includes('4 habits across 2 Strategies') && ready.includes('Monday to Friday') && ready.includes('8 weeks') && ready.includes('80%'), ready.slice(0, 200));
   pass('build: Ready says nothing when the plan lines up (10 Nov: only a gap is named)', !ready.includes('Every objective has a Strategy') && !ready.includes('has no Strategy working on it'));

@@ -255,8 +255,8 @@ if (run('taps')) {
 
     // Move: tap the week three times.
     const todos = await todosOf();
-    const later = todos.find((t) => t.text === 'Draft the Harbour case study');
-    const moveRow = page.locator('.ds-todo').filter({ hasText: 'Draft the Harbour case study' });
+    const later = todos.find((t) => t.text === 'Draft the trustees’ mandate proposal');
+    const moveRow = page.locator('.ds-todo').filter({ hasText: 'Draft the trustees’ mandate proposal' });
     await moveRow.locator('.ds-todo-open').click(); // Move sits inside the opened to-do (10 Nov)
     await moveRow.getByRole('button', { name: /Move/ }).click();
     await page.waitForSelector('.ds-panel [role=radio]');
@@ -625,7 +625,7 @@ if (run('text')) {
         pass('text: a mission of whitespace only is refused with a plain message, or not sent', !ok || /mission/i.test(msg), msg.slice(0, 120));
       }
     }
-    await page.getByLabel('My Mission').fill('Be a world-class high-performance coach');
+    await page.getByLabel('My Mission').fill('Run a world-class fund my clients trust');
     await page.waitForTimeout(1600);
     await next(page);
     await page.locator('.ds-objed').first().locator('textarea').fill(BIG);
@@ -636,7 +636,7 @@ if (run('text')) {
     await page.waitForTimeout(1800);
     const bar = await bodyText(page);
     pass('text: an objective name of whitespace only isn’t saved over the old one', (await q(db.from('outcome_objectives').select('name').eq('user_id', me).is('archived_at', null))).every((o) => o.name.trim().length > 0), bar.slice(0, 100));
-    await page.locator('.ds-objed').first().locator('textarea').fill('Coaching clients');
+    await page.locator('.ds-objed').first().locator('textarea').fill('Client mandates');
     await page.waitForTimeout(1600);
     pass('text: Edit never scrolls sideways', await noSideways(page));
     noErrors(page, 'text in Edit');
@@ -875,7 +875,7 @@ if (run('versions')) {
       await w.page.waitForSelector('.ds-todo', { timeout: 20000 });
     }
     // Window B ticks the to-do; window A still shows it open.
-    const T = 'Draft the Harbour case study';
+    const T = 'Draft the trustees’ mandate proposal';
     await todoRow(B.page, T).getByRole('checkbox').click();
     pass('versions: window B\'s tick is saved', Boolean(await until(async () => (await todoNow(T))?.done_on === today)));
     const ticked = await todoNow(T);
@@ -897,7 +897,7 @@ if (run('versions')) {
     await todoRow(A.page, T).getByRole('checkbox').click();
     pass('versions: from the latest, window A\'s untick is saved', Boolean(await until(async () => (await todoNow(T))?.done_on === null)));
     // Two quick changes in one window still both land, in order.
-    const L = 'Shortlist breathing sound loops';
+    const L = 'Shortlist seed investors for the fund';
     await todoRow(A.page, L).getByRole('checkbox').click();
     await todoRow(A.page, L).getByRole('checkbox').click();
     await todoRow(A.page, L).getByRole('checkbox').click();
@@ -1143,7 +1143,7 @@ if (run('others')) {
       await page.goto(`${APP}${path}`);
       await page.waitForTimeout(2500);
       const text = await bodyText(page);
-      const leaks = ['Be a world-class high-performance coach', 'Book a physio assessment', 'Spoke at a breakfast event', 'Protect my energy'].filter((s) => text.includes(s));
+      const leaks = ['Run a world-class fund my clients trust', 'Book a physio assessment', 'Presented at the client breakfast', 'Protect my energy'].filter((s) => text.includes(s));
       pass(`others: ${path} as another client shows none of my plan`, leaks.length === 0, leaks.join(', '));
     }
     noErrors(page, 'others in the app');

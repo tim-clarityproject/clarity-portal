@@ -418,9 +418,14 @@ part('new', async ({ browser, w, mode, tag }) => {
   await pressNext(page);
   pass(`${tag}, new: then how much each matters`, await onQuestion(page, 'How much does each Success Factor matter to your objective?'));
   const levels = await page.evaluate(() => [...document.querySelectorAll('.hc-weight')].map((r) => [...r.querySelectorAll('[role=radio]')].map((x) => `${x.innerText.trim()}${x.getAttribute('aria-checked') === 'true' ? '*' : ''}`)));
-  pass(`${tag}, weights: each Success Factor starts at Very important, with Critical first`, levels.length === 2 && levels.every((l) => l.join(',') === 'Critical,Very important*,Important'), JSON.stringify(levels));
+  // Fix list 1 (g): nothing is chosen in advance; Next stays live and, pressed too early, says so in the one coral line.
+  pass(`${tag}, weights: no Success Factor starts with a level chosen, with Critical first`, levels.length === 2 && levels.every((l) => l.join(',') === 'Critical,Very important,Important'), JSON.stringify(levels));
+  await calm('weights', 'Choose how much each one matters first.');
   await page.locator('.hc-weight').first().getByRole('radio', { name: 'Critical' }).click();
   pass(`${tag}, weights: a level is set with one press`, await until(async () => (await page.locator('.hc-weight').first().getByRole('radio', { name: 'Critical' }).getAttribute('aria-checked')) === 'true', 3000));
+  await pressNext(page);
+  pass(`${tag}, weights: with one Success Factor still to answer, Next still says what's missing`, await until(async () => (await page.locator('.ds-guide .ds-error').innerText()).includes('Choose how much each one matters first.'), 3000) && await onQuestion(page, 'How much does each Success Factor matter to your objective?'));
+  await page.locator('.hc-weight').nth(1).getByRole('radio', { name: 'Very important' }).click();
   // M7b 52.2 draws a word-width switch on a phone too; the portal's joined switch has equal parts (Tim, 26 Nov), and
   // equal parts that won't fit become answer rows (Stage C), so on a 400px phone the levels are rows.
   pass(`${tag}, weights: on a ${w <= 600 ? 'phone the three levels are answer rows (equal parts won’t fit)' : 'laptop the three levels are one control'}`, w <= 600 ? (await page.locator('.hc-weight .ds-answer').count()) === 6 : (await page.locator('.hc-weight .ds-seg-btn').count()) === 6);

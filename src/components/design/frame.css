@@ -370,9 +370,23 @@
   letter-spacing: normal;
   color: var(--text-2);
   white-space: nowrap;
-  overflow: hidden;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Fix list 1 (d; the UI tester): drawn 40px, tapped 44px through an invisible ::after, as buttons are (rule 4a). The
+   Mission's own words end in "…" (the b below), so the box no longer clips, which would cut the tap area off. */
+.ui-root .hdr-mbox:not(#_) { position: relative; }
+.ui-root .hdr-mbox:not(#_)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
+}
+.ui-root .hdr-mbox > * { flex: none; }
+.ui-root .hdr-mbox > b { flex: 0 1 auto; }
 
 .ui-root .hdr-mbox b {
   min-width: 0;

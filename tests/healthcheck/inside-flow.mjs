@@ -161,6 +161,7 @@ async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4], onWhen = nul
     if (await page.locator('main.hc-in-page :is(.hc-headl, .ds-headline)').count()) return true;
     const q = await questionText(page);
     if (!q) { await sleep(200); continue; }
+    if (/each Success Factor matter/i.test(q)) { await answerWeights(page); continue; }
     if (/start, and when/i.test(q)) {
       if (when) { await when(); when = null; }
       await pressNext(page);
@@ -179,6 +180,13 @@ async function answerAll(page, { pick = (i) => [3, 2, 4, 1][i % 4], onWhen = nul
     await pressNext(page);
   }
   return false;
+}
+// Fix list 1 (g): how much each Success Factor matters starts with nothing chosen, so each is answered before Next.
+async function answerWeights(page, level = 'Very important') {
+  await onQuestion(page, 'How much does each Success Factor matter to your objective?');
+  const rows = page.locator('.hc-weight');
+  for (let i = 0; i < await rows.count(); i += 1) await rows.nth(i).getByRole('radio', { name: level, exact: true }).click();
+  await pressNext(page);
 }
 async function typeRows(page, list) {
   for (let i = 0; i < list.length; i += 1) {
@@ -400,7 +408,7 @@ part('newversion', async ({ browser, w, mode, tag }) => {
   await pressNext(page);
   pass(`${tag}: then the objective, copied in`, await onQuestion(page, 'What’s your team trying to achieve?') && (await page.locator('.ds-guide-body textarea').inputValue()).startsWith('Double recurring revenue'));
   await checkScreen(b, `${tag}, objective`, { layer: '.ds-guide', back: GUIDE_BACK });
-  await pressNext(page); await pressNext(page); await pressNext(page); await pressNext(page);
+  await pressNext(page); await answerWeights(page); await pressNext(page); await answerWeights(page);
   pass(`${tag}: every rating starts blank`, await onQuestion(page, 'contribute to') && await page.locator('.ds-guide [role=radio][aria-checked=true]').count() === 0);
   pass(`${tag}: one-answer questions have no bottom bar`, await page.locator('.ds-guide-next').count() === 0);
   const done = await answerAll(page);
@@ -466,7 +474,7 @@ part('newteam', async ({ browser, w, mode, tag }) => {
   await page.locator('.ds-guide-body textarea').fill('Win the north of England by 2028');
   await pressNext(page);
   await typeRows(page, ['Trusted by regional buyers', 'A team that sells value']);
-  await pressNext(page); await pressNext(page);
+  await pressNext(page); await answerWeights(page);
   await typeRows(page, ['Regional office', 'Value selling course']);
   await pressNext(page);
   // The When step's dates, inside (the functionality tester, 30 Nov): a refused finish says so under its box, an
@@ -646,7 +654,7 @@ part('offline', async ({ browser, w, mode, tag }) => {
   await page.locator('.ds-guide-body textarea').fill('Keep going on a flight');
   await pressNext(page);
   await typeRows(page, ['Keep working']);
-  await pressNext(page); await pressNext(page);
+  await pressNext(page); await answerWeights(page);
   await typeRows(page, ['Write on the plane']);
   await pressNext(page);
   await ctx.setOffline(true);
@@ -677,7 +685,7 @@ part('real', async ({ browser, w, mode, tag }) => {
     await page.locator('.ds-guide-body textarea').fill('A real save through the page');
     await pressNext(page);
     await typeRows(page, ['One factor']);
-    await pressNext(page); await pressNext(page);
+    await pressNext(page); await answerWeights(page);
     await typeRows(page, ['One project']);
     await pressNext(page);
     const done = await answerAll(page);

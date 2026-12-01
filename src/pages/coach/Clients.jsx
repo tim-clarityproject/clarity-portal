@@ -525,8 +525,9 @@ export default function Clients() {
       <div className="cc-pfoot">
         <MoreLink href="/coach/clients/past" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate('/coach/clients/past'); }}>{PEOPLE.pastClients}</MoreLink>
         {/* Said once (Tim, 27 Nov, walk item 18): the empty card's link while the list is empty, this line once there are clients. */}
-        {rows.length > 0 && <TextLink onClick={() => setPanel('team')}>{PEOPLE.addTeam}</TextLink>}
-        <TextLink onClick={() => setPanel('export')}>{PEOPLE.export}</TextLink>
+        {/* Fix list 1 (c): each opens a panel, so each carries the chevron as Past clients does, never a mix. */}
+        {rows.length > 0 && <MoreLink aria-haspopup="dialog" onClick={() => setPanel('team')}>{PEOPLE.addTeam}</MoreLink>}
+        <MoreLink aria-haspopup="dialog" onClick={() => setPanel('export')}>{PEOPLE.export}</MoreLink>
       </div>
 
       {picking && (

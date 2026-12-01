@@ -49,7 +49,7 @@ const { db, me } = await clientDb(env);
 const today = FIXED_TODAY;
 const TODOS = ['Many one: send the Harbour proposal', 'Many two: book the venue', 'Many three: draft the newsletter',
   'Many four: call the Harbour sponsor', 'Many five: update the case study', 'Many six: plan the workshop agenda'];
-const HABITS = ['Training sessions', 'Reflective notes'];
+const HABITS = ['Training sessions', 'Investment notes'];
 const TOP = TODOS[3];
 
 seedFixed('--reset');

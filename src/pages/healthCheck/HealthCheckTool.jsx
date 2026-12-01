@@ -18,7 +18,7 @@ import {
   MAX_FACTORS, MAX_ITEM, MAX_OBJECTIVE, MAX_PROJECTS, blankRow, cleanItems, oneLine, setProjectDates,
 } from '../alignment/alignmentFlow';
 import { at, firstGap, nextStep, percent, prevStep, stepKey } from '../../health-check/flow';
-import { CON, CSF_LEVELS, PROG, PROJECTS_SHORT, RES, SUCCESS_FACTOR_EXPLAIN, csfLevel } from '../../health-check/words';
+import { CON, CSF_LEVELS, PROG, PROJECTS_SHORT, RES, SUCCESS_FACTOR_EXPLAIN, chosenCsfLevel } from '../../health-check/words';
 import HealthCheckResults from './HealthCheckResults';
 import './healthCheck.css';
 
@@ -80,7 +80,9 @@ const NEEDS = {
   objective: 'Type your objective to carry on.',
   csf: 'Add at least one Success Factor to carry on.',
   projects: 'Add at least one project to carry on.',
+  weight: 'Choose how much each one matters first.',
 };
+
 
 // Keeps at most `max` characters (as the database counts them) without
 // splitting an emoji or an accented letter in two.
@@ -335,6 +337,13 @@ export default function HealthCheckTool({
   // Inside the portal a new version or a new team asks one question first (M7's lead), counted as step 1.
   const ahead = lead ? 1 : 0;
   const listPlace = (n) => ({ place: { n: n + ahead, of: LIST_STEPS + ahead } });
+  // Fix list 1 (f; the UI tester): inside, with the team's question first, each list step still moves the line on
+  // (it stood at 8% for both the team and the objective); always under the first project's 40% (flow.js's percent).
+  const LEAD_SHARES = { objective: 12, csf: 18, weight: 24, projects: 30 };
+  // Once the results have been seen, an edit or a gap filled never pulls the line back from full (the functionality
+  // tester: Edit the Success Factors showed 100%, then the new factor's questions 46% on).
+  const done = (v) => (reached ? 100 : v);
+  const listPercent = (k) => done(lead ? LEAD_SHARES[k] : percent(at(k), draft));
 
   const projectSteps = projects.flatMap((p, pi) => {
     const r = draft.ratings[p.id] || {};
@@ -344,7 +353,7 @@ export default function HealthCheckTool({
       return {
         key: keyOf(step),
         name: `${p.text}, ${what}`,
-        percent: percent(step, draft),
+        percent: done(percent(step, draft)),
         onward: onwardFrom(step, p),
         back: backFrom(step, p),
         ...extra,
@@ -415,7 +424,7 @@ export default function HealthCheckTool({
       required: true,
       className: 'hc-step-objective',
       ...listPlace(1),
-      percent: percent(at('objective'), draft),
+      percent: listPercent('objective'),
       check: () => (draft.objective.trim() ? null : NEEDS.objective),
       render: () => (
         <>
@@ -437,7 +446,7 @@ export default function HealthCheckTool({
       nudges: ['List the 3 to 6 medium to long-term approaches that are critical for achieving your objective.'],
       required: true,
       ...listPlace(2),
-      percent: percent(at('csf'), draft),
+      percent: listPercent('csf'),
       check: () => (factors.length ? null : NEEDS.csf),
       // Edited from the results: how much each matters comes next, then "Save my edit".
       thenEdit: 'weight',
@@ -468,8 +477,9 @@ export default function HealthCheckTool({
       nudges: ['Choose Critical for the one or two that matter most.'],
       required: true,
       ...listPlace(3),
-      percent: percent(at('weight'), draft),
-      check: () => (factors.length ? null : NEEDS.csf),
+      percent: listPercent('weight'),
+      // Next stays live: pressed before every factor has its answer it says so in the one coral mistake line.
+      check: () => (!factors.length ? NEEDS.csf : factors.every((f) => chosenCsfLevel(f, draft.ratings) != null) ? null : NEEDS.weight),
       back: () => 'csf',
       onward: onwardToGap,
       render: () => (
@@ -482,7 +492,7 @@ export default function HealthCheckTool({
                 <PillChoice
                   ariaLabel={f.text}
                   options={CSF_LEVELS.map((l) => ({ value: l.level, label: l.name }))}
-                  value={csfLevel(f)}
+                  value={chosenCsfLevel(f, draft.ratings)}
                   onChange={(level) => onDraft((d) => m20WithCsfLevel(d, f.id, level), true)}
                 />
               </div>
@@ -499,7 +509,7 @@ export default function HealthCheckTool({
       nudgeInfo: { label: 'What counts as a project', text: PROJECTS_SHORT },
       required: true,
       ...listPlace(4),
-      percent: percent(at('projects'), draft),
+      percent: listPercent('projects'),
       check: () => (projects.length ? null : NEEDS.projects),
       onward: onwardToGap,
       render: () => (

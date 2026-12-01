@@ -247,9 +247,9 @@ await row('Weekly strategic block').getByRole('checkbox').click();
 await row('No screens after 21:00').getByRole('button', { name: 'Yes' }).click();
 await row('Coffees').getByRole('button', { name: /One more/ }).click();
 await row('Coffees').getByRole('button', { name: /One more/ }).click();
-await row('Reflective notes').getByRole('button', { name: /One more/ }).click();
+await row('Investment notes').getByRole('button', { name: /One more/ }).click();
 await page.waitForTimeout(2500);
-const expect = { Steps: 9000, Water: 1.5, 'Training sessions': 1, 'Late finishes': 1, Focus: 4, 'Weekly strategic block': 1, 'No screens after 21:00': 1, Coffees: 2, 'Reflective notes': 1 };
+const expect = { Steps: 9000, Water: 1.5, 'Training sessions': 1, 'Late finishes': 1, Focus: 4, 'Weekly strategic block': 1, 'No screens after 21:00': 1, Coffees: 2, 'Investment notes': 1 };
 for (const [name, value] of Object.entries(expect)) {
   const got = await until(async () => { const l = await logOf(name); return l && Number(l.value) === value ? l : null; });
   pass(`day view: ${name} logged as ${value}`, Boolean(got), JSON.stringify(await logOf(name)));
@@ -319,23 +319,23 @@ await page.waitForTimeout(500);
 await page.getByRole('button', { name: 'Today', exact: true }).click();
 const todoRow = (text) => page.locator('.ds-todo').filter({ hasText: text });
 pass('roll-over: tagged with the week it came from', (await todoRow('Book a physio assessment').textContent()).includes('Rolled over from week 3'));
-await todoRow('Draft the Harbour case study').getByRole('checkbox').click();
+await todoRow('Draft the trustees’ mandate proposal').getByRole('checkbox').click();
 const toastText = await page.locator('.ds-toast, [role=status]').filter({ hasText: /Done\./ }).first().textContent({ timeout: 5000 }).catch(() => '');
 pass('tick: "Done. 2 of 4 this week."', toastText.includes('Done. 2 of 4 this week.'), toastText);
-pass('tick: saved with today', Boolean(await until(async () => (await db.from('todos').select('done_on').eq('user_id', me).eq('text', 'Draft the Harbour case study')).data[0]?.done_on === today)));
+pass('tick: saved with today', Boolean(await until(async () => (await db.from('todos').select('done_on').eq('user_id', me).eq('text', 'Draft the trustees’ mandate proposal')).data[0]?.done_on === today)));
 
 // Move sits inside the opened to-do (10 Nov).
-await todoRow('Shortlist breathing sound loops').locator('.ds-todo-open').click();
-await todoRow('Shortlist breathing sound loops').getByRole('button', { name: /Move/ }).click();
+await todoRow('Shortlist seed investors for the fund').locator('.ds-todo-open').click();
+await todoRow('Shortlist seed investors for the fund').getByRole('button', { name: /Move/ }).click();
 await page.waitForSelector('.ds-panel');
 pass('move: says it won’t count this week', (await page.locator('.ds-panel').textContent()).includes('This week has started, so it won’t count as done in week 4.'));
 pass('move: the Backlog is the last place offered', await page.locator('.ds-panel').getByRole('radio').last().textContent() === 'Backlog');
 await page.locator('.ds-panel').getByRole('radio', { name: /Week 6/ }).click();
-const moved = await until(async () => (await db.from('todos').select('id, planned_week').eq('user_id', me).eq('text', 'Shortlist breathing sound loops')).data.find((t) => t.planned_week === 6));
+const moved = await until(async () => (await db.from('todos').select('id, planned_week').eq('user_id', me).eq('text', 'Shortlist seed investors for the fund')).data.find((t) => t.planned_week === 6));
 const moves = moved ? (await db.from('todo_moves').select('to_week, moved_on').eq('todo_id', moved.id)).data : [];
 pass('move: planned for week 6, with the move recorded', Boolean(moved) && moves.some((m) => m.to_week === 6 && m.moved_on === today), JSON.stringify(moves));
 await page.waitForTimeout(500);
-const movedRow = todoRow('Shortlist breathing sound loops').first();
+const movedRow = todoRow('Shortlist seed investors for the fund').first();
 pass('move: stays this week, tagged, its tick off', (await movedRow.textContent()).includes('Moved to week 6') && await movedRow.getByRole('checkbox').isDisabled());
 
 await page.getByRole('button', { name: 'Add a to-do' }).click(); // walk item 4: the card's add is named "Add a to-do"
@@ -350,7 +350,7 @@ await page.waitForSelector('.ds-panel textarea');
   pass('add to-do: pressed too early, it says what’s missing', said.includes('Type what needs doing to carry on.') && said.includes('Choose a Strategy to carry on.'), said.slice(0, 300));
 }
 await page.locator('.ds-panel textarea').fill('Send the referral thank-you notes');
-await page.locator('.ds-panel').getByRole('radio', { name: 'Grow through referrals' }).click();
+await page.locator('.ds-panel').getByRole('radio', { name: 'Strengthen client relationships' }).click();
 await shot(page, 'add-todo');
 await page.locator('.ds-panel').getByRole('button', { name: 'Add to-do' }).click();
 const added = await until(async () => (await db.from('todos').select('planned_week, sprint_id, impact').eq('user_id', me).eq('text', 'Send the referral thank-you notes')).data[0]);
@@ -368,7 +368,7 @@ pass('add to-do: saved for this week', added?.planned_week === 4 && added?.sprin
   await page.waitForSelector('.ds-panel textarea');
   const panel = page.locator('.ds-panel');
   await panel.locator('textarea').fill(BACK);
-  await panel.getByRole('radio', { name: 'Grow through referrals' }).click();
+  await panel.getByRole('radio', { name: 'Strengthen client relationships' }).click();
   await panel.getByRole('combobox').click();
   await page.getByRole('option', { name: 'Backlog', exact: true }).click();
   pass('backlog: the add panel says it waits there', (await panel.textContent()).includes('It waits there until you plan it into a week.'));
@@ -405,7 +405,7 @@ pass('add to-do: saved for this week', added?.planned_week === 4 && added?.sprin
 await page.getByRole('button', { name: 'Add an unplanned win' }).click(); // walk item 4: the card's add is named "Add an unplanned win"
 await page.waitForSelector('.ds-panel textarea');
 await page.locator('.ds-panel textarea').fill('A past client sent two introductions');
-await page.locator('.ds-panel').getByRole('button', { name: 'Grow through referrals' }).click();
+await page.locator('.ds-panel').getByRole('button', { name: 'Strengthen client relationships' }).click();
 await shot(page, 'add-win');
 await page.locator('.ds-panel').getByRole('button', { name: 'Add my win' }).click();
 const win = await until(async () => (await db.from('wins').select('id, local_date').eq('user_id', me).eq('what', 'A past client sent two introductions')).data[0]);

@@ -68,8 +68,8 @@ async function until(fn, ms = 15000) {
 }
 
 seedFixed('--reset');
-const DRAFT = 'Draft the Harbour case study';
-const SHORT = 'Shortlist breathing sound loops';
+const DRAFT = 'Draft the trustees’ mandate proposal';
+const SHORT = 'Shortlist seed investors for the fund';
 const TRAIN = 'Training sessions';
 const sprint = (await db.from('sprints').select('*').eq('user_id', me).eq('status', 'running').single()).data;
 const todoId = async (text) => (await db.from('todos').select('id').eq('user_id', me).eq('text', text).eq('sprint_id', sprint.id)).data[0].id;

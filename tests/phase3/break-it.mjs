@@ -104,7 +104,7 @@ const strategies = await q(db.from('plan_strategies').select('id, name').eq('pla
 const S0 = strategies[0].name;
 const sprintHabits = await q(db.from('sprint_habits').select('id, name').eq('sprint_id', sprint.id));
 const hid = (name) => sprintHabits.find((h) => h.name === name).id;
-const DRAFT = 'Draft the Harbour case study';
+const DRAFT = 'Draft the trustees’ mandate proposal';
 const todoId = async (text) => (await q(db.from('todos').select('id').eq('user_id', me).eq('text', text).eq('sprint_id', sprint.id)))[0].id;
 const ids = { draft: await todoId(DRAFT) };
 

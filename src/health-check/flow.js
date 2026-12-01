@@ -126,11 +126,19 @@ export function isLast(step, draft, reached) {
 }
 
 /** The % complete: every screen counts, each factor included. */
+// Fix list 1 (f; Claude's walk, 30 Nov): the progress line only ever moves forward across the whole Health
+// Check, inside and outside. It was the step's place in the whole sequence, so the Projects list (before any
+// project was named) read 75% and the first project's question then dropped back to about half as the
+// sequence grew. Now the four list steps hold fixed shares (0, 10, 20, 30%) whatever the counts, and every
+// project question shares 40% to 100% in order, so naming projects or Success Factors never pulls it back.
+export const LIST_SHARE = 10;
+export const PROJECTS_FROM = 40;
 export function percent(step, draft) {
   if (step.screen === 'results') return 100;
-  const seq = sequence(draft);
-  const i = Math.max(0, indexOf(seq, step));
-  return Math.round((i / Math.max(1, seq.length)) * 100);
+  if (LIST_SCREENS.includes(step.screen)) return LIST_SCREENS.indexOf(step.screen) * LIST_SHARE;
+  const rest = sequence(draft).filter((s) => PROJECT_SCREENS.includes(s.screen));
+  const i = Math.max(0, indexOf(rest, step));
+  return PROJECTS_FROM + Math.floor(((100 - PROJECTS_FROM) * i) / Math.max(1, rest.length));
 }
 
 /** The JSON saved as current_step (the database limits it to 2 KB). */

@@ -149,7 +149,22 @@
   border: var(--line-w) solid var(--btn-line) !important;
   border-radius: var(--radius-control) !important;
   background: transparent;
-  overflow: hidden;
+  /* Fix list 1 (d; the break-it tester): no clipping, which cut each part's 44px tap area to 38 (42 on a phone); the
+     first and last parts round their own fill to the switch's corners instead. */
+  overflow: visible;
+}
+
+/* …and each part sits above what is drawn after it, so the 3px of its tap area beyond the switch isn't covered by the
+   next row (Home's Log today measured 38px). */
+.ui-root .ds-seg > .ds-seg-btn:not(#_) { z-index: 1; }
+
+.ui-root .ds-seg > .ds-seg-btn:first-of-type:not(#_) {
+  border-top-left-radius: calc(var(--radius-control) - var(--line-w)) !important;
+  border-bottom-left-radius: calc(var(--radius-control) - var(--line-w)) !important;
+}
+.ui-root .ds-seg > .ds-seg-btn:last-of-type:not(#_) {
+  border-top-right-radius: calc(var(--radius-control) - var(--line-w)) !important;
+  border-bottom-right-radius: calc(var(--radius-control) - var(--line-w)) !important;
 }
 
 .ui-root .ds-seg-btn:not(#_) {

@@ -286,7 +286,7 @@ The copy script doesn't copy these. They need setting up separately before the m
 
 ## The second invented test person (10 Nov)
 
-Sam (the test client) has nothing holding him back, so the dashboard's "What's holding you back" can't be seen with his data. A second invented person, Jordan Lee (the organisation test client in `~/.clarity-test-accounts.env`, `TEST_ORG_CLIENT_EMAIL`), has the same plan and running sprint with one Strategy, "Build The Clarity Portal", below the standard in its three finished weeks.
+Sam (the test client) has nothing holding him back, so the dashboard's "What's holding you back" can't be seen with his data. A second invented person, Jordan Lee (the organisation test client in `~/.clarity-test-accounts.env`, `TEST_ORG_CLIENT_EMAIL`), has the same plan and running sprint with one Strategy, "Prepare the fund launch", below the standard in its three finished weeks.
 
 ```
 node --import ./tests/scores/register.mjs scripts/seed-test-plan.mjs --second --reset

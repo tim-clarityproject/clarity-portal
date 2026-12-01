@@ -109,7 +109,7 @@ function world({ weeks, planted }) {
   const t = {
     sprints: [S1, S2],
     performance_plans: [{ id: PLAN, user_id: me, status: 'active', mission: 'Grow a coaching practice people recommend', created_at: '2026-01-01T00:00:00', updated_at: '2026-01-01T00:00:00' }],
-    plan_strategies: [{ id: STRATEGY, user_id: me, plan_id: PLAN, name: 'Grow through referrals', description: null, sort_order: 0, archived_at: null }],
+    plan_strategies: [{ id: STRATEGY, user_id: me, plan_id: PLAN, name: 'Strengthen client relationships', description: null, sort_order: 0, archived_at: null }],
     habits: [],
     sprint_habits: [],
     sprint_habit_settings: [],
@@ -241,12 +241,19 @@ async function dashboard(page) {
 async function debriefSummary(page) {
   await page.goto(`${APP}/performance-sprint/debrief`);
   await until(async () => (await page.getByRole('button', { name: 'Skip' }).count()) > 0 || (await page.getByRole('button', { name: 'Finish my debrief' }).count()) > 0, 30000);
-  for (let i = 0; i < 14; i += 1) {
+  // Past ToolFrame's 400ms double-tap guard (Stage D) and through Stage E's longer debrief (the scaling question).
+  for (let i = 0; i < 24; i += 1) {
     if (await page.getByRole('button', { name: 'Finish my debrief' }).count()) break;
     const next = page.getByRole('button', { name: 'Next', exact: true });
+    const skip = page.getByRole('button', { name: 'Skip' });
+    // The commit question can't be skipped (Stage D): it is answered, then Next.
+    if (!(await skip.count()) && await page.locator('.ds-guide-body textarea, .ds-guide-body input[type=text]').count()) {
+      const box = page.locator('.ds-guide-body textarea, .ds-guide-body input[type=text]').first();
+      if (!(await box.inputValue())) await box.fill('Plan next week on Sunday evening');
+    }
     if (await next.count()) await next.first().click();
-    else await page.getByRole('button', { name: 'Skip' }).first().click();
-    await sleep(350);
+    else await skip.first().click();
+    await sleep(600);
   }
   await sleep(1500);
 }
@@ -349,7 +356,7 @@ try {
     const deb = page.locator('.deb-pattern');
     pass('P: the card arrives in the weekly debrief', (await deb.count()) === 1 && /a new pattern in your numbers/i.test(await deb.innerText()));
     const dt = (await deb.innerText().catch(() => '')) || '';
-    pass('P: the debrief card says "In weeks you kept"', /In weeks you kept “(Weekly strategic block|Client calls)”, “Grow through referrals” scored \d+ points? higher\./.test(dt), dt);
+    pass('P: the debrief card says "In weeks you kept"', /In weeks you kept “(Weekly strategic block|Client calls)”, “Strengthen client relationships” scored \d+ points? higher\./.test(dt), dt);
     await cardChecks(page, 'P debrief');
     ruleChecks(pass, 'P debrief card (measured)', await page.evaluate(measure, { CORAL: CORALS, MINT, BANNED, scope: '.deb-pattern' }), 'atMost');
     await shot(page, 'P-debrief');

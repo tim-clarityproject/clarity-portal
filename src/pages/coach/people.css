@@ -78,3 +78,13 @@
   .ui-root .cc-people .ds-card .cc-line > :last-child:not(:first-child) { justify-self: start; }
 }
 .ui-root .cc-map-deal .ds-li-value b { font-weight: inherit; }
+
+/* Fix list 1 (h): "Search Nadia's history" under the opening, where the Overview and Everything switch was; its results
+   are the client search mock-up's rows: the name, its kind and day in small grey, and the words around the match with
+   the typed words in the text colour. */
+.ui-root .cc-people > .cc-hist { margin-bottom: var(--card-gap); }
+.ui-root .cc-hist .cc-hist-card { margin-top: var(--card-gap); }
+.ui-root .cc-hist .cc-hist-hit { background: none; color: inherit; font-weight: inherit; }
+.ui-root .cc-hist .cc-hist-snip { display: block; margin-top: var(--space-1); }
+.ui-root .cc-hist .cc-hist-snip .cc-hist-hit { color: var(--text); }
+

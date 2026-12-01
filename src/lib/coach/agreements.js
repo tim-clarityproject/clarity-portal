@@ -212,7 +212,7 @@ export function overdueRows({ invoices = [], coachId, isOwner = false, clients =
       if (!name) continue;
       const to = client ? `/coach/clients/${client.id}` : isOwner && org ? `/coach/organisations/${org.id}` : null;
       own.push({ key: `o:${inv.id}`, profileId: client?.id || null, name, line: `An invoice for ${moneyWords(left, inv.currency === 'USD' ? 'USD' : 'GBP')} is ${dayText}.`,
-        action: 'View the invoice', to, state: client ? { view: 'all', show: 'payment' } : null, days });
+        action: 'View the invoice', to, state: client ? { search: 'invoice' } : null, days });
     } else {
       const row = admin.find((a) => a.profile_id === inv.profile_id) || null;
       const name = row?.name || org?.name || row?.organisation_name || text(inv.payer_name);

@@ -2347,9 +2347,12 @@
   /* Stage D decision 6 (Tim, 30 Nov): inside a tool (focus mode) the toast sits at the top of the screen on a phone,
      so it never covers an answer or the foot; its sides keep clear of the × at the top left (a 44px tap area). Stage E:
      the open phone menu is the same, so a toast never sits on its foot (Breathe, My Account, Sign out, Privacy). */
+  /* Fix list 1 (the UI tester): an open Quick add sheet ("Lead added" while the next name is typed) is the same, so a
+     toast never sits on its Add and Cancel at the foot. */
   .ui-root .ds-toast-region--top,
   :root:has(.ds-orb--fixed) .ui-root .ds-toast-region--top,
-  :root:has(.ds-pmenu) .ui-root .ds-toast-region {
+  :root:has(.ds-pmenu) .ui-root .ds-toast-region,
+  :root:has(.ds-qa--sheet) .ui-root .ds-toast-region {
     top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
     bottom: auto;
     padding: 0 calc(var(--tap-min) + var(--space-px20) + var(--space-2));
@@ -2361,7 +2364,7 @@
     top: calc(env(safe-area-inset-top, 0px) + var(--tap-min) + var(--space-5));
     padding: 0 var(--space-3);
   }
-  :is(.ui-root .ds-toast-region--top, :root:has(.ds-pmenu) .ui-root .ds-toast-region) .ds-toast:not(.ds-toast--shown) {
+  :is(.ui-root .ds-toast-region--top, :root:has(.ds-pmenu) .ui-root .ds-toast-region, :root:has(.ds-qa--sheet) .ui-root .ds-toast-region) .ds-toast:not(.ds-toast--shown) {
     transform: translateY(calc(-1 * var(--space-2)));
   }
   /* Stage E final checks: a side panel open over a tool (Who can see this?, an explanation) is full screen on a phone
@@ -5473,6 +5476,16 @@
   padding: 0 !important;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Fix list 1 (d): the button itself is at least 44px tall, not only the tile its ::after covers, so a one-line name
+   measures 44px on a phone; padding and the same negative margin keep the tile's layout exactly as before. */
+.ui-root .ds-stile .ds-stile-btn {
+  font-size: var(--fs-tile-title);
+  line-height: var(--lh-tile);
+  --stile-reach: max(0px, calc((var(--tap-min) - 1lh) / 2));
+  padding-block: var(--stile-reach) !important;
+  margin-block: calc(-1 * var(--stile-reach));
 }
 
 /* The whole tile is the button. */
@@ -11310,6 +11323,19 @@
     min-height: var(--btn-h-phone) !important;
     height: var(--btn-h-phone);
   }
+}
+
+/* Fix list 1 (d): every tap area is at least 44px, so the row's 40px drop-down (Leads' and Clients' Filter) takes the
+   buttons' invisible 44px ::after, centred on it, as rule 4a's buttons do; what it draws is unchanged. */
+.ui-root .ds-dd.ds-dd--row:not(#_) { position: relative; }
+.ui-root .ds-dd.ds-dd--row:not(#_)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
 }
 
 /* The joined switch's options keep the reference's 16px sides when the switch is shared out evenly (B5 3): --btn-pad-x

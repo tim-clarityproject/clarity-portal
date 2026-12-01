@@ -479,13 +479,14 @@ export default function Leads() {
         </PopMenu>
 
         <div className="cc-pfoot">
-          {/* M11's order: Automations second (tidy follow-up 3, run 6's 31); the pages that open more carry the chevron,
-              Reports (Phase 6b run 2; M11 C10) with them. */}
-          <TextLink onClick={() => setPanel('stages')}>Edit stages</TextLink>
+          {/* M11's order: Automations second (tidy follow-up 3, run 6's 31), Reports (Phase 6b run 2; M11 C10) last. Fix list
+              1 (c; Claude's walk, 30 Nov): every one opens more, a page or a panel, so every one is the reference's quiet
+              link with its small chevron ("a quiet link, with a small chevron when it opens more"), never some without. */}
+          <MoreLink aria-haspopup="dialog" onClick={() => setPanel('stages')}>Edit stages</MoreLink>
           <MoreLink href="/coach/leads/automations" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate('/coach/leads/automations'); }}>Automations</MoreLink>
           {/* Once only (Tim's walk of Stage B, item 10): with no leads the empty state offers it. */}
-          {!(loaded && open.length === 0) && <TextLink onClick={() => setPanel('import')}>Import from a spreadsheet</TextLink>}
-          <TextLink onClick={() => setPanel('export')}>Export</TextLink>
+          {!(loaded && open.length === 0) && <MoreLink aria-haspopup="dialog" onClick={() => setPanel('import')}>Import from a spreadsheet</MoreLink>}
+          <MoreLink aria-haspopup="dialog" onClick={() => setPanel('export')}>Export</MoreLink>
           <MoreLink href="/coach/leads/cold" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate('/coach/leads/cold'); }}>Cold leads</MoreLink>
           <MoreLink href="/coach/leads/reports" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate('/coach/leads/reports'); }}>Reports</MoreLink>
         </div>

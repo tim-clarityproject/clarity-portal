@@ -265,7 +265,7 @@ async function planMyDay(page) {
       await page.locator('.ds-answer--pick').first().click();
       await until(async () => (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) >= 1, 5000);
     } else if (h === 'Which of your Strategies does today move forward?') { // Stage D, Draft 11
-      await page.getByRole('button', { name: 'Grow through referrals' }).click();
+      await page.getByRole('button', { name: 'Strengthen client relationships' }).click();
     } else if (h === 'What’s most likely to knock today off course?') {
       await body.locator('textarea').nth(0).fill('The connection drops before landing.');
       await body.locator('textarea').nth(1).fill('Keep working on the device.');
@@ -337,7 +337,7 @@ for (const kind of BROWSERS) {
       pass(`${tag}: offline, Home shows the day's log`, (await page.getByLabel('Water today').count()) > 0);
       pass(`${tag}: offline, the calm offline line shows`, Boolean(await until(async () => (await page.locator('.ds-connection').count()) > 0, 20000)));
       pass(`${tag}: offline, the sprint opens with its score`, await openPage(page, '/performance-sprint', '.ds-sdial-big--score'));
-      pass(`${tag}: offline, the plan opens with its Strategies`, await openPage(page, '/performance-plan', '.ds-page-title') && Boolean(await until(async () => (await bodyText(page)).includes('Grow through referrals'), 10000)));
+      pass(`${tag}: offline, the plan opens with its Strategies`, await openPage(page, '/performance-plan', '.ds-page-title') && Boolean(await until(async () => (await bodyText(page)).includes('Strengthen client relationships'), 10000)));
       pass(`${tag}: offline, Daily plan opens`, await openPage(page, '/daily-plan', '.ds-tool-q'));
       pass(`${tag}: offline, Daily review opens`, await openPage(page, '/daily-review', '.ds-guide-question'));
       const debrief = await openPage(page, '/performance-sprint/debrief', '.ds-page-title, .ds-guide-question');

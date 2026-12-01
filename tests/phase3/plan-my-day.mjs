@@ -313,10 +313,10 @@ async function playThrough(page, tag, { deep = false } = {}) {
   const pick = (name) => page.locator('.ds-answer--pick', { hasText: name }).first();
   await pick(NIGHT).click();
   await until(async () => (await page.locator('.ds-answer--pick[aria-pressed="true"]', { hasText: NIGHT }).count()) === 1, 10000);
-  await pick('Draft the Harbour case study').click();
+  await pick('Draft the trustees’ mandate proposal').click();
   await pick('Training sessions').click();
   // No limit of three (Tim, 16 Nov): nothing greys out and there is no count or nudge.
-  pass(`${tag}: three chosen, nothing greys out, no nudge or count`, (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) === 3 && !(await page.locator('.ds-answer--pick', { hasText: 'Reflective notes' }).isDisabled())
+  pass(`${tag}: three chosen, nothing greys out, no nudge or count`, (await page.locator('.ds-answer--pick[aria-pressed="true"]').count()) === 3 && !(await page.locator('.ds-answer--pick', { hasText: 'Investment notes' }).isDisabled())
     && (await page.locator('.ds-tool-hint, .ds-pick-count').count()) === 0);
   await shot(page, `${tag}-4-do`);
   // Add a to-do from Quick add (Stage E, decision 5): no "Which week?", and it joins today too (no limit).
@@ -333,17 +333,17 @@ async function playThrough(page, tag, { deep = false } = {}) {
   const mostOn = async (name) => (await page.locator('.ds-pick-wrap, .ds-answer--pick', { hasText: name }).first().innerText()).includes('Most important');
   pass(`${tag}: the first chosen says Most important`, await mostOn(NIGHT) && (await page.getByText('Most important', { exact: true }).count()) === 1);
   pass(`${tag}: Move to top on each of the others`, (await page.getByRole('button', { name: /^Move “.*” to the top$/ }).count()) === 3);
-  await page.getByRole('button', { name: 'Move “Draft the Harbour case study” to the top' }).click();
-  pass(`${tag}: Move to top makes it the most important, numbered 1`, Boolean(await until(async () => mostOn('Draft the Harbour case study'), 4000))
-    && ((await page.locator('.ds-answer--pick', { hasText: 'Draft the Harbour case study' }).first().locator('.ds-pick-mark').innerText()).trim() === '1'));
+  await page.getByRole('button', { name: 'Move “Draft the trustees’ mandate proposal” to the top' }).click();
+  pass(`${tag}: Move to top makes it the most important, numbered 1`, Boolean(await until(async () => mostOn('Draft the trustees’ mandate proposal'), 4000))
+    && ((await page.locator('.ds-answer--pick', { hasText: 'Draft the trustees’ mandate proposal' }).first().locator('.ds-pick-mark').innerText()).trim() === '1'));
   await checkScreen(page, `${tag} do, most important`);
   await next(page);
 
   // 5. Strategy (Stage D, Draft 11: their plan named)
   pass(`${tag}: Strategy`, (await heading(page)) === 'Which of your Strategies does today move forward?', await heading(page));
-  await page.getByRole('button', { name: 'Grow through referrals' }).click();
-  await page.getByRole('button', { name: 'Deepen my coaching craft' }).click();
-  pass(`${tag}: two Strategies at most`, await page.getByRole('button', { name: 'Build The Clarity Portal' }).isDisabled());
+  await page.getByRole('button', { name: 'Strengthen client relationships' }).click();
+  await page.getByRole('button', { name: 'Sharpen my investment research' }).click();
+  pass(`${tag}: two Strategies at most`, await page.getByRole('button', { name: 'Prepare the fund launch' }).isDisabled());
   await checkScreen(page, `${tag} strategy`);
   await next(page);
 
@@ -365,7 +365,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
   await checkScreen(page, `${tag} summary`, { eye: false });
   await shot(page, `${tag}-8-summary`);
   const summary = await page.locator('.ds-guide-summary').innerText();
-  for (const words of ['8.5 hours, very good', 'Breakfast with my daughter before school.', 'Decisive', '1. Draft the Harbour case study', NIGHT, 'Training sessions', 'Grow through referrals', 'If it happens, block 11:00 to 12:00']) {
+  for (const words of ['8.5 hours, very good', 'Breakfast with my daughter before school.', 'Decisive', '1. Draft the trustees’ mandate proposal', NIGHT, 'Training sessions', 'Strengthen client relationships', 'If it happens, block 11:00 to 12:00']) {
     pass(`${tag}: the summary shows "${words}"`, summary.includes(words));
   }
   // The first to-do is numbered 1 with a small grey "Most important", as the Do step shows it (Draft 11; the Stage E
@@ -412,7 +412,7 @@ for (const [width, mode] of sizes) {
       pass('last night\'s thing became a sprint to-do when chosen', night?.source === 'review_my_day' && night.source_id === reviewId && night.sprint_id === sprint.id && night.planned_week === 4, JSON.stringify(night));
       pass('the panel\'s to-do is in this week of the sprint, from this plan', added?.source === 'plan_my_day' && added.source_id === row.id && added.sprint_id === sprint.id && added.planned_week === 4, JSON.stringify(added));
       const dpt = (await db.from('day_plan_todos').select('todo_id, is_top').eq('day_plan_id', row.id)).data;
-      const draft = (await db.from('todos').select('id').eq('user_id', me).eq('text', 'Draft the Harbour case study')).data[0];
+      const draft = (await db.from('todos').select('id').eq('user_id', me).eq('text', 'Draft the trustees’ mandate proposal')).data[0];
       pass('the day holds three to-dos, the panel’s included (the habit is kept with the day)', dpt.length === 3 && dpt.some((t) => t.todo_id === night?.id) && dpt.some((t) => t.todo_id === added?.id), JSON.stringify(dpt));
       pass('the highest priority is marked', dpt.filter((t) => t.is_top).length === 1 && dpt.find((t) => t.is_top).todo_id === draft.id, JSON.stringify(dpt));
       const dps = (await db.from('day_plan_strategies').select('strategy_id').eq('day_plan_id', row.id)).data;

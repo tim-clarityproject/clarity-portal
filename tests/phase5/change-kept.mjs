@@ -63,8 +63,8 @@ async function until(fn, ms = 15000) {
 }
 
 seedFixed('--reset');
-const DRAFT = 'Draft the Harbour case study';
-const SHORT = 'Shortlist breathing sound loops';
+const DRAFT = 'Draft the trustees’ mandate proposal';
+const SHORT = 'Shortlist seed investors for the fund';
 const TRAIN = 'Training sessions';
 
 async function cleanDay() {

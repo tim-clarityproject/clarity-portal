@@ -181,7 +181,7 @@ async function seed() {
   expectPlans.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan', date: 'Tue 1 Sep', path: `/personal-operating-plan-archived/${mission.id}`, area: 'personal' });
   await insert('mission_progress_reviews', {
     user_id: me, mission_id: mission.id, status: 'final', created_at: '2026-08-03T17:00:00Z', updated_at: '2026-08-03T17:00:00Z',
-    review_data: { mission_title: `${STAMP}: Grow the studio`, strategies: [{ id: 's1', name: 'Grow through referrals', description: '', tactics: [{ id: 't1', action: 'Ask three clients for an introduction', type: 'tickable', reviewed_is_done: true, reviewed_note: 'Two asked.' }] }] },
+    review_data: { mission_title: `${STAMP}: Grow the studio`, strategies: [{ id: 's1', name: 'Strengthen client relationships', description: '', tactics: [{ id: 't1', action: 'Ask three clients for an introduction', type: 'tickable', reviewed_is_done: true, reviewed_note: 'Two asked.' }] }] },
   }, 'popReviews');
   expectReviews.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan review', date: 'Mon 3 Aug', path: '/mission-progress-review', area: 'personal' });
 

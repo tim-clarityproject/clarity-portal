@@ -782,13 +782,13 @@ export async function runDay({ browser, report, parts }) {
 
     // Invite to the portal, both ways.
     await go(page, `/coach/clients/${ID.leo}`);
-    await page.getByRole('button', { name: 'Invite to the portal' }).first().click(); await settle(page, 600);
+    await page.getByRole('button', { name: 'Send the invite' }).first().click(); // fix list 1 (a): the row's link reads Send the invite await settle(page, 600);
     await dialog(page).getByRole('button', { name: 'Invite Leo', exact: true }).click(); await settle(page, 1000);
     pass(`${tag}: from the live site the invite says it was sent`, (await toast(page)) === 'Invite sent to Leo.' && Boolean(profile(ID.leo).invited_at) && store.calls.includes('rpc client_invite'), await toast(page));
     profile(ID.leo).invited_at = null;
     store.api.live = false;
     await go(page, `/coach/clients/${ID.leo}`);
-    await page.getByRole('button', { name: 'Invite to the portal' }).first().click(); await settle(page, 600);
+    await page.getByRole('button', { name: 'Send the invite' }).first().click(); // fix list 1 (a): the row's link reads Send the invite await settle(page, 600);
     await dialog(page).getByRole('button', { name: 'Invite Leo', exact: true }).click(); await settle(page, 1000);
     pass(`${tag}: from a preview it says no email goes`, (await toast(page)) === 'Invited. No email goes from a preview.' && Boolean(profile(ID.leo).invited_at), await toast(page));
     pass(`${tag}: the server is asked for this client only`, store.api.asked.filter((a) => a.kind === 'invite').every((a) => a.profileId === ID.leo && Object.keys(a).length === 2) && store.api.asked.filter((a) => a.kind === 'invite').length === 2);

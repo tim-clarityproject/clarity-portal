@@ -73,8 +73,8 @@ async function until(fn, ms = 15000) {
 
 // ---------------------------------------------------------------- the data
 seedFixed('--reset');
-const DRAFT = 'Draft the Harbour case study';
-const SHORT = 'Shortlist breathing sound loops';
+const DRAFT = 'Draft the trustees’ mandate proposal';
+const SHORT = 'Shortlist seed investors for the fund';
 const PHYSIO = 'Book a physio assessment';
 const WIN = 'Ran a workshop that led to two referrals';
 const THINGS = ['Call Evan before 09:00 about the referral', 'Send the Harbour proposal', 'Book the physio'];
@@ -96,8 +96,8 @@ await db.from('day_plan_todos').insert([
   { day_plan_id: dayPlanId, todo_id: ids.short, user_id: me, is_top: false },
 ]);
 await db.from('day_plan_strategies').insert([
-  { day_plan_id: dayPlanId, strategy_id: sid('Grow through referrals'), user_id: me },
-  { day_plan_id: dayPlanId, strategy_id: sid('Deepen my coaching craft'), user_id: me },
+  { day_plan_id: dayPlanId, strategy_id: sid('Strengthen client relationships'), user_id: me },
+  { day_plan_id: dayPlanId, strategy_id: sid('Sharpen my investment research'), user_id: me },
 ]);
 const planLocal = { habits: [hid('Training sessions')], order: [`todo:${ids.draft}`, `todo:${ids.short}`, `habit:${hid('Training sessions')}`], top: `todo:${ids.draft}` };
 const logsBefore = (await db.from('habit_logs').select('sprint_habit_id, local_date, value').eq('user_id', me).eq('local_date', today)).data;
@@ -341,9 +341,9 @@ async function playThrough(page, tag, { deep = false } = {}) {
   const panel = page.getByRole('dialog', { name: 'Add unplanned win' });
   await panel.locator('textarea').first().waitFor();
   await panel.locator('textarea').first().fill(WIN);
-  await panel.getByRole('button', { name: 'Grow through referrals' }).click();
+  await panel.getByRole('button', { name: 'Strengthen client relationships' }).click();
   await panel.getByRole('button', { name: 'Add my win' }).click();
-  const winToast = await until(async () => (await page.getByText('Win added to Grow through referrals and your confidence bank.').count()) > 0, 10000);
+  const winToast = await until(async () => (await page.getByText('Win added to Strengthen client relationships and your confidence bank.').count()) > 0, 10000);
   pass(`${tag}: the win's toast names its Strategy and Confidence Bank`, Boolean(winToast));
   pass(`${tag}: the win shows under the question, ticked`, (await page.locator('.ds-todo--win', { hasText: WIN }).count()) === 1);
   await shot(page, `${tag}-4-well`);
@@ -366,9 +366,9 @@ async function playThrough(page, tag, { deep = false } = {}) {
   // 6. Strategies
   pass(`${tag}: Strategies`, (await heading(page)) === 'Which of your Strategies moved today?');
   const nudges = await page.locator('.ds-guide-nudge').allInnerTexts();
-  pass(`${tag}: the morning's reminder names both Strategies`, nudges.includes('This morning you said today would serve Deepen my coaching craft and Grow through referrals most.'), nudges.join(' | '));
-  await page.getByRole('button', { name: 'Grow through referrals' }).click();
-  await page.getByRole('radiogroup', { name: 'How much did “Grow through referrals” move?' }).getByRole('radio', { name: 'High' }).click();
+  pass(`${tag}: the morning's reminder names both Strategies`, nudges.includes('This morning you said today would serve Sharpen my investment research and Strengthen client relationships most.'), nudges.join(' | '));
+  await page.getByRole('button', { name: 'Strengthen client relationships' }).click();
+  await page.getByRole('radiogroup', { name: 'How much did “Strengthen client relationships” move?' }).getByRole('radio', { name: 'High' }).click();
   await checkScreen(page, `${tag} strategies`);
   await shot(page, `${tag}-6-strategies`);
   await next(page);
@@ -389,7 +389,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
   await shot(page, `${tag}-8-summary`);
   const summary = await page.locator('.ds-guide-summary').innerText();
   for (const label of ['What you got done', 'How you showed up', 'What went well', 'What you’d do differently', 'How today aligned with your Strategies', 'Priorities for tomorrow', 'Anything else on your mind']) pass(`${tag}: the summary's label "${label}"`, summary.includes(label));
-  for (const words of ['2 of 3 done', 'Plus 1 more from this week’s list.', 'Calm under pressure, Very good', 'In the Harbour call', 'The Harbour call landed', 'Plus 1 unplanned win.', 'Leave ten minutes between calls.', 'Grow through referrals, High', `1. ${THINGS[0]}`, `3. ${THINGS[2]}`, NOTE]) {
+  for (const words of ['2 of 3 done', 'Plus 1 more from this week’s list.', 'Calm under pressure, Very good', 'In the Harbour call', 'The Harbour call landed', 'Plus 1 unplanned win.', 'Leave ten minutes between calls.', 'Strengthen client relationships, High', `1. ${THINGS[0]}`, `3. ${THINGS[2]}`, NOTE]) {
     pass(`${tag}: the summary shows "${words}"`, summary.includes(words), summary.slice(0, 300));
   }
   if (deep) {
@@ -438,7 +438,7 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
       pass('saved: the rating, where it showed, the answers and three things for tomorrow', row.way_of_being_rating === 8 && row.where_it_showed.startsWith('In the Harbour call')
         && row.went_well.startsWith('The Harbour call') && row.differently === 'Leave ten minutes between calls.' && JSON.stringify(row.tomorrow) === JSON.stringify(THINGS) && row.on_my_mind === NOTE, JSON.stringify(row));
       const drs = (await db.from('day_review_strategies').select('strategy_id, level').eq('day_review_id', row.id)).data;
-      pass('saved: the Strategy that moved, High', drs.length === 1 && drs[0].strategy_id === sid('Grow through referrals') && drs[0].level === 3, JSON.stringify(drs));
+      pass('saved: the Strategy that moved, High', drs.length === 1 && drs[0].strategy_id === sid('Strengthen client relationships') && drs[0].level === 3, JSON.stringify(drs));
       const done = (await db.from('todos').select('id, done_on').in('id', Object.values(ids))).data;
       const doneOn = (id) => done.find((t) => t.id === id)?.done_on;
       pass('the ticks are the sprint\'s own to-dos, done today', doneOn(ids.draft) === today && doneOn(ids.physio) === today && doneOn(ids.short) == null, JSON.stringify(done));
@@ -449,7 +449,7 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
       // The win, and its Confidence Bank row (the database's own trigger).
       const win = (await db.from('wins').select('id, local_date, impact').eq('user_id', me).eq('what', WIN)).data?.[0];
       const ws = win ? (await db.from('win_strategies').select('strategy_id').eq('win_id', win.id)).data : [];
-      pass('the unplanned win is saved on today, on its Strategy', win?.local_date === today && ws.length === 1 && ws[0].strategy_id === sid('Grow through referrals'), JSON.stringify({ win, ws }));
+      pass('the unplanned win is saved on today, on its Strategy', win?.local_date === today && ws.length === 1 && ws[0].strategy_id === sid('Strengthen client relationships'), JSON.stringify({ win, ws }));
       const ev = win ? (await db.from('performance_evidence').select('kind, text, local_date, deleted_at').eq('win_id', win.id)).data : [];
       pass('the win appears in Confidence Bank', ev.length === 1 && ev[0].kind === 'win' && ev[0].text === WIN && ev[0].local_date === today && !ev[0].deleted_at, JSON.stringify(ev));
 

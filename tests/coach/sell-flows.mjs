@@ -443,7 +443,7 @@ async function run() {
         pass(`${tag}: won again: one client, not two`, w.clients === clientsBefore + 1 && w.tom?.stage_id === CRM.stWon && (await a.rowsNow('client_profiles')).filter((p) => p.name === 'Tom Hale').length === 1);
         await go(page, `/coach/leads/${CRM.tom}`);
         await press(page, 'Open the client’s page');
-        await press(page, 'Everything');
+        await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); // fix list 1 (h): the search, not Everything
         const all = await words(page);
         pass(`${tag}: the client's page carries Tom's timeline over`, all.includes('Won') && tomLines.slice(0, 3).every((t) => all.includes(t)), missing(all, tomLines.slice(0, 3)));
         if (!phone) {

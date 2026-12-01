@@ -440,14 +440,13 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await settle(page, 400);
     pass('folds: they open from anywhere on the heading row', (await button(page, 'Engagement').getAttribute('aria-expanded')) === 'true');
 
-    // Overview or Everything.
-    await button(page, 'Everything').click();
-    await settle(page, 600);
-    const all = await page.locator('.cc-timeline-row').count();
+    // Fix list 1 (h): one page, no Overview and Everything switch; "Search Sam's history" under the opening.
+    pass('one page: no Overview and Everything switch', (await page.getByRole('button', { name: 'Everything', exact: true }).count()) === 0);
     await page.getByLabel(/^Search Sam’s history/).fill('restructure');
     await settle(page, 400);
-    pass('everything: one timeline, searchable', all >= 4 && (await page.locator('.cc-timeline-row').count()) === 1, `${all}`);
-    await button(page, 'Overview').click();
+    pass('the history search finds the note by its words', (await page.locator('.cc-hist-row').count()) === 1, `${await page.locator('.cc-hist-row').count()}`);
+    await page.getByLabel(/^Search Sam’s history/).fill('');
+    await settle(page, 300);
 
     // Quick buttons: the Contact card's rows (Polish 1, Stage C; M28 v6 "client"): the email, the mobile, WhatsApp and,
     // for a +1 number, iMessage, each a row that opens the coach's own app.

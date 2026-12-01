@@ -34,6 +34,7 @@ const OUT = process.argv[2] || null;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const report = makeReport('Coach portal, what run 1 left and the client’s side');
 const BACKGROUND = { dark: 'rgb(0, 0, 0)', light: 'rgb(249, 248, 245)' };
+const FRAME = { dark: 'rgb(17, 17, 16)', light: 'rgb(239, 237, 232)' };
 const PARTS = (process.env.PARTS || 'board,table,org,workshop,invite,coaching').split(',');
 const SIZES = (process.env.SIZES || '1440,768,400').split(',').map(Number);
 const MODES = (process.env.MODES || 'dark,light').split(',');
@@ -88,7 +89,9 @@ async function check(page, tag, { size, theme, root = '.cc-app', background = tr
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(2, 2);
   const r = await page.evaluate(measure, root);
-  if (background) report.pass(`${tag}: the page follows the chosen mode`, r.theme === theme && r.background === BACKGROUND[theme], `${r.theme} ${r.background}`);
+  // On a laptop the portal is one rounded panel with the frame's colour round it (Polish 1, PortalFrame), so the root
+  // there shows the frame's colour (fix list 1: this check still expected the page colour at 1440 since 25 Nov).
+  if (background) report.pass(`${tag}: the page follows the chosen mode`, r.theme === theme && r.background === (size >= 1024 ? FRAME : BACKGROUND)[theme], `${r.theme} ${r.background}`);
   report.pass(`${tag}: every tap area is 44px or more`, r.small.length === 0, r.small.slice(0, 5).join('; '));
   report.pass(`${tag}: no sideways scroll`, r.sideways <= 0, `${r.sideways}px`);
   report.pass(`${tag}: no keyboard shortcut is shown`, r.shortcuts === 0, `${r.shortcuts}`);
@@ -409,7 +412,7 @@ async function invite(size, theme) {
   });
   let t = await openCoach(`/coach/clients/${ID.leo}`, { size, theme, seed });
   let { page } = t;
-  await page.getByRole('button', { name: 'Invite to the portal' }).first().click();
+  await page.getByRole('button', { name: 'Send the invite' }).first().click(); // fix list 1 (a): the row's link reads Send the invite
   await settle(page, 600);
   const panel = page.locator('[role=dialog]').last();
   report.pass(`${tag}: the panel says an email goes, and what accepting does`, /Leo gets an email at leo@example\.invalid, with a link to create their account\./.test(await panel.innerText()) && /When Leo accepts in The Clarity Portal/.test(await panel.innerText()), (await panel.innerText()).slice(0, 240));
@@ -427,7 +430,7 @@ async function invite(size, theme) {
   t = await openCoach(`/coach/clients/${ID.leo}`, { size, theme, seed });
   page = t.page;
   t.api.answer = { sent: true, people: 1 };
-  await page.getByRole('button', { name: 'Invite to the portal' }).first().click();
+  await page.getByRole('button', { name: 'Send the invite' }).first().click(); // fix list 1 (a): the row's link reads Send the invite
   await settle(page, 600);
   await page.locator('[role=dialog]').last().getByRole('button', { name: 'Invite Leo', exact: true }).click();
   await settle(page, 700);

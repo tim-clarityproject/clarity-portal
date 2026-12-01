@@ -704,7 +704,7 @@ PARTS['r-merge'] = async () => {
       const other = leads.find((l) => l.id === LEO2);
       pass(`${tag}: the won lead is the one kept, still won, and the other is merged into it (whichever order they were picked in)`, !won?.merged_into && Boolean(won?.won_at) && won?.stage_id === CRM.stWon && other?.merged_into === CRM.leoWon, JSON.stringify([won?.merged_into, Boolean(won?.won_at), other?.merged_into]));
       await go(page, `/coach/clients/${ID_LEO}`);
-      if (await page.getByRole('button', { name: 'Everything', exact: true }).count()) await press(page, 'Everything');
+      await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); // fix list 1 (h): the search, not Everything
       const all = await words(page);
       pass(`${tag}: Leo’s client page carries both timelines`, has(all, ['The call that won Leo', 'Leo booked again']), missing(all, ['The call that won Leo', 'Leo booked again']));
       await a.close({ refusals: 0 });

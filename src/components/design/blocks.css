@@ -279,7 +279,9 @@
 }
 
 /* Over rows that are tapped, the tap area reaches up into the card's padding, never down into the first row. */
-.ui-root .ds-card-head:is(:has(~ .ds-li--go), :has(~ .ds-rows-list > .ds-li--go:first-child)) .ds-addsq::after {
+/* Fix list 1 (d): and over an open Quick add, whose box sits 8px under the head, the same: never down into the box (the
+   UI tester measured a 6px overlap on Leads). */
+.ui-root .ds-card-head:is(:has(~ .ds-li--go), :has(~ .ds-rows-list > .ds-li--go:first-child), :has(~ .ds-qa), :has(~ .cc-plist)) .ds-addsq::after {
   top: auto;
   bottom: 0;
   transform: translateX(-50%);
@@ -510,7 +512,9 @@
   align-self: center;
 }
 
-.ui-root .ds-li--go { cursor: pointer; position: relative; }
+/* Fix list 1 (d): every tap area is at least 44px, so a row that opens something is never drawn shorter than that (a
+   card's first row, with no padding above it and one line, measured 43px: the Contact card's "Email Sam" on a phone). */
+.ui-root .ds-li--go { cursor: pointer; position: relative; min-height: var(--tap-min); }
 
 /* The last opening row in a card ends the card's padding (rule 13), so its
    44px tap area reaches down into that padding: an invisible ::after, as

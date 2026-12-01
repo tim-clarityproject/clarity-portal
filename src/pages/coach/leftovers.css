@@ -83,3 +83,8 @@
   .ui-root .cc-card .cc-card-move { justify-self: auto; align-self: start; }
   .ui-root .cc-line .cc-line-btn { white-space: normal; }
 }
+
+/* Fix list 1 (c; the UI tester): the foot's quiet links wrap at twice the text size rather than run off a phone
+   ("Import from a spreadsheet", "Add a team from a spreadsheet"); the chevron stays after the last word. */
+.ui-root .cc-pfoot .ds-more { white-space: normal; max-width: 100%; }
+.ui-root .cc-pfoot .ds-more > span { min-width: 0; }

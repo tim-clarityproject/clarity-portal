@@ -19,7 +19,9 @@ test('the toast region knows focus mode and moves to the top of a phone screen t
   assert.ok(phone > 0, 'the toast’s phone rules are where they were');
   const block = css.slice(phone, css.indexOf('\n}\n', phone));
   assert.match(block, /\.ui-root \.ds-toast-region--top,/);
-  assert.match(block, /:root:has\(\.ds-pmenu\) \.ui-root \.ds-toast-region \{/);
+  assert.match(block, /:root:has\(\.ds-pmenu\) \.ui-root \.ds-toast-region[,\s]/);
+  // Fix list 1: an open Quick add sheet on a phone sends the toast to the top too, clear of its Add and Cancel.
+  assert.match(block, /:root:has\(\.ds-qa--sheet\) \.ui-root \.ds-toast-region \{/);
   assert.match(block, /top: calc\(env\(safe-area-inset-top, 0px\) \+ var\(--space-2\)\);\s*bottom: auto;/);
   // Clear of the × (a 44px tap area 20px in from the edge), on both sides so the toast stays centred.
   assert.match(block, /padding: 0 calc\(var\(--tap-min\) \+ var\(--space-px20\) \+ var\(--space-2\)\);/);

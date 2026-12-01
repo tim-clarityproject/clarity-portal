@@ -86,7 +86,7 @@ const WEEKLY = {
   q3: 'Send the Harbour proposal and book two referral calls.',
 };
 const WEEKLY_DRAFT = { title: 'Weekly momentum check-in, invented draft week', q1: 'Two calls booked, one still to land.' };
-const POP = { mission: 'Invented mission for the retire test', strategy: 'Grow through referrals', tactic: 'Ask three clients for an introduction', note: 'Two asked, one introduction so far.' };
+const POP = { mission: 'Invented mission for the retire test', strategy: 'Strengthen client relationships', tactic: 'Ask three clients for an introduction', note: 'Two asked, one introduction so far.' };
 const POP_DRAFT_TACTIC = 'Write the referral thank-you note';
 
 let madeMission = null;

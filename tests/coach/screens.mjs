@@ -101,7 +101,7 @@ export const SCREENS = [
   ['clients-past', '/coach/clients/past'],
   ['client-sam', `/coach/clients/${ID.sam}`],
   ['client-sam-open', `/coach/clients/${ID.sam}`, async (page) => { for (const f of ['Private notes', 'Engagement', 'About Sam', 'Details', 'More']) { await page.getByRole('button', { name: f, exact: true }).click(); await settle(page, 150); } }],
-  ['client-sam-everything', `/coach/clients/${ID.sam}`, click('Everything')],
+  ['client-sam-search', `/coach/clients/${ID.sam}`, async (page) => { await page.locator('.cc-hist input').fill('session'); await settle(page, 500); }],
   ['client-leo', `/coach/clients/${ID.leo}`],
   ['client-marcus', `/coach/clients/${ID.marcus}`],
   ['client-priya', `/coach/clients/${ID.priya}`],
@@ -229,7 +229,7 @@ const LEAD_SCREENS = [
   ['leads-table-typing', '/coach/leads', async (page, size) => { if (size < 1100) return 'skip'; await leadsAs(page, size, 'Table'); await page.getByRole('button', { name: 'Next step, Follow up on the proposal. Edit' }).click(); await settle(page, 400); return null; }],
   ['leads-row-menu', '/coach/leads', async (page, size) => { await leadsAs(page, size, 'List'); await page.getByRole('button', { name: 'More for Amy Cole' }).click({ force: true }); await settle(page, 500); }],
   ['leads-picked', '/coach/leads', async (page, size) => { if (size === 400) return 'skip'; await leadsAs(page, size, 'List'); await page.getByRole('checkbox', { name: 'Select Chris Doyle' }).click({ force: true }); await page.getByRole('checkbox', { name: 'Select Christopher Doyle' }).click({ force: true }); await settle(page, 400); return null; }],
-  ['leads-add', '/coach/leads', async (page) => { await page.getByRole('button', { name: 'Add lead', exact: true }).first().click(); await settle(page, 600); }, { expects: ['panel'] }],
+  ['leads-add', '/coach/leads', async (page) => { await page.getByRole('button', { name: 'Add a lead' }).first().click(); await settle(page, 600); }], // Stage C's square add opens Quick add, not a panel
   ['leads-filter', '/coach/leads', click('Filter'), { expects: ['panel'] }],
   ['leads-stages', '/coach/leads', click('Edit stages'), { expects: ['panel'] }],
   ['leads-stages-remove', '/coach/leads', async (page) => { await click('Edit stages')(page); await page.getByRole('button', { name: 'Remove Proposal sent' }).click(); await settle(page, 400); }, { expects: ['panel'] }],
@@ -251,7 +251,7 @@ const LEAD_SCREENS = [
   // The UI tester's: Mark as won pressed on Amy (on the device only): the page turns won, and says so with Undo.
   ['lead-marked-won', `/coach/leads/${CRM.amy}`, async (page) => { await page.getByRole('button', { name: 'Mark as won', exact: true }).first().click(); await settle(page, 900); }, { expects: ['toast-undo'] }],
   ['lead-is-cold', `/coach/leads/${CRM.coldLead}`],
-  ['lead-carried', `/coach/clients/${ID.leo}`, click('Everything')],
+  ['lead-carried', `/coach/clients/${ID.leo}`, async (page) => { await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); }],
 ];
 // Run 4, step 3 (the owner's): Automations, Boards, emails logged, past clients' check-ins and the account map.
 const boardAs = async (page, size, layout) => {
@@ -480,7 +480,7 @@ export const GROUPS = [
       }, { full: true, expects: ['changed'] }],
       ['close', `/coach/clients/${ID.priya}/close`, null, { full: true }],
       ['client-sessions', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and recaps'); await openFold(page, 'To-dos'); }, { full: true }],
-      ['client-add-session', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and recaps'); await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500); }, { expects: ['panel', 'level'] }],
+      ['client-add-session', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and recaps'); await page.getByRole('button', { name: 'Add a session' }).first().click(); await settle(page, 500); }, { expects: ['panel', 'level'] }],
       ['group-sessions', `/coach/groups/${ID.group}`, null, { full: true }],
     ],
   },

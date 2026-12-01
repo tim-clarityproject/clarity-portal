@@ -197,7 +197,7 @@ function plan({ coachId, coachUser, client, coachName = 'Your coach', with065 = 
     const c = byN[n]; const issued = addDays(TODAY, off); const iid = id('inv', i + 1);
     const paid = paidAfter != null;
     add('invoices', {
-      id: iid, coach_id: coachId, agreement_id: c.testClient ? id('ag', 1) : null, profile_id: c.pid, number: INVOICE_NUMBER_FROM + i,
+      id: iid, coach_id: coachId, agreement_id: c.testClient ? id('ag', 1) : id('ag', 10 + c.n), profile_id: c.pid, number: INVOICE_NUMBER_FROM + i,
       stripe_invoice_id: `in_practice_small_${i + 1}`, kind: 'instalment', status: paid ? 'paid' : 'sent', currency: 'GBP',
       lines: [{ description: c.testClient ? 'Leadership coaching, instalment 1 of 12' : 'Leadership coaching, November', amount }],
       total_minor: amount, paid_minor: paid ? amount : 0, terms_days: terms, issued_on: issued, due_on: addDays(issued, terms), settles_to: 'client',
@@ -222,6 +222,26 @@ function plan({ coachId, coachUser, client, coachName = 'Your coach', with065 = 
     coach_signed_at: at(addDays(TODAY, -10), '09:30'), sent_at: at(addDays(TODAY, -10), '09:31'), client_signed_at: signedAt, signed_name: client.name,
     signed_email: client.email, signed_user_id: client.id, fingerprint: createHash('sha256').update(JSON.stringify({ terms, clauses, signedAt })).digest('hex'),
   });
+  // Fix list 1 (b; Claude's walk, 30 Nov): every invented client with sessions and invoices has the signed agreement
+  // they were coached under (Nadia's page said "Nadia has no agreement yet." beside 2 of 6 sessions and a £900
+  // invoice), as 061 holds it: signed by the client by name and email, with no account (none of them has one).
+  for (const c of CLIENTS.filter((x) => !x.testClient)) {
+    const monthly = INVOICES.find(([n]) => n === c.n)[2];
+    const months = Math.max(3, Math.round(c.total / 2));
+    const pounds = (minor) => `£${(minor / 100).toLocaleString('en-GB')}`;
+    const cTerms = { coaching: `${months}-month leadership coaching, ${c.total} sessions of 60 minutes`, investment: `${pounds(monthly * months)}, in ${months} monthly instalments of ${pounds(monthly)}`, rate: { minor: monthly, per: 'month' } };
+    const cClauses = [
+      { key: '3', title: 'Your investment', money: true, text: `Your investment is ${pounds(monthly * months)} in pounds, paid in ${months} monthly instalments of ${pounds(monthly)}.` },
+      { key: '4', title: 'Rearranging and cancelling', text: 'You can rearrange a session up to 24 hours before it starts.' },
+    ];
+    const cSigned = at(addDays(TODAY, c.start - 2), '18:20');
+    add('agreements', { id: id('ag', 10 + c.n), coach_id: coachId, kind: 'coaching', profile_id: c.pid, engagement_id: c.eid, status: 'signed', current_version: 1, created_at: at(addDays(TODAY, c.start - 6), '09:00') });
+    add('agreement_versions', {
+      id: id('ver', 10 + c.n), agreement_id: id('ag', 10 + c.n), coach_id: coachId, version: 1, status: 'signed', terms: cTerms, clauses: cClauses, currency: 'GBP', total_minor: monthly * months,
+      coach_signed_at: at(addDays(TODAY, c.start - 5), '09:30'), sent_at: at(addDays(TODAY, c.start - 5), '09:31'), client_signed_at: cSigned, signed_name: c.name,
+      signed_email: `practice-small-${c.n}@example.com`, signed_user_id: null, fingerprint: createHash('sha256').update(JSON.stringify({ terms: cTerms, clauses: cClauses, signedAt: cSigned })).digest('hex'),
+    });
+  }
   // Open for calls: weekdays 09:00 to 17:00 from tomorrow, inside what the database allows (this week and the four after it).
   const monday = addDays(TODAY, -((dow(TODAY) + 6) % 7));
   const limit = addDays(monday, 35);
@@ -417,7 +437,7 @@ async function removeAll() {
   const ids = (kind, n) => Array.from({ length: n }, (_, i) => id(kind, i + 1));
   const sets = {
     todos: ids('todo', TODO_TEXTS.length), coach_open_blocks: ids('open', 30), payments: ids('pay', INVOICES.length), invoices: ids('inv', INVOICES.length),
-    agreement_versions: ids('ver', HOURS.agreement), agreements: ids('ag', HOURS.agreement), coach_cal_items: ids('cal', SESSIONS.length), coach_sessions: ids('sess', SESSIONS.length),
+    agreement_versions: [...ids('ver', HOURS.agreement), ...CLIENTS.filter((c) => !c.testClient).map((c) => id('ver', 10 + c.n))], agreements: [...ids('ag', HOURS.agreement), ...CLIENTS.filter((c) => !c.testClient).map((c) => id('ag', 10 + c.n))], coach_cal_items: ids('cal', SESSIONS.length), coach_sessions: ids('sess', SESSIONS.length),
     engagements: ids('eng', HOURS.n), client_profiles: ids('profile', HOURS.n),
     // Stage D, item 19.
     organisations: ids('org', 1), signatures: ids('sig', 1), sponsor_signatures: ids('ssig', 1), time_entries: ids('time', HOURS_LOGGED.length),

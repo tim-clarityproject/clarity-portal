@@ -18,11 +18,11 @@
 //    hand with the method's two changes (habit targets pro rata to the
 //    working days gone, 3 of 5; to-dos counted only once done; nothing
 //    after today counted):
-//      Grow through referrals: referrals 2 against 3 × 3/5 = 1.8, capped
+//      Strengthen client relationships: referrals 2 against 3 × 3/5 = 1.8, capped
 //        100 (impact 3); a to-do done today 100 (impact 2) = 100
 //      Sustain my energy: training 1 against 1.8 = 55.6 (impact 3); late
 //        finishes on 1 day against a limit of 2 = 100 (impact 2) = 73.3
-//      Deepen my coaching craft: reading 30 against 100 × 3/5 = 60, 50
+//      Sharpen my investment research: reading 30 against 100 × 3/5 = 60, 50
 //        (impact 1); its open to-do isn't counted yet = 50
 //      Week: (2 × 100 + 1 × 73.3 + 1 × 50) ÷ 4 = 80.8, shown as 81%, grey.
 //    Then a second training session on Tuesday: Sustain 100, the week
@@ -34,7 +34,7 @@
 //    starts your streak."); week 1 missed = 2. Logging: week 1 of M5-1 has
 //    a log on all 5 working days; week 2 on 4 of 5 ("You logged on 4 of
 //    your 5 working days this week."). Kept up: Training sessions in 1 of
-//    1 finished weeks, Referral conversations in 0 of 1.
+//    1 finished weeks, Client review calls in 0 of 1.
 // 4. M12: nights of 7, 6.5, 7.5 and 20 hours saved by the client: the
 //    database asks about the 20 once (sleep_to_confirm, and Daily plan asks
 //    "Is 20 hours right?"), so the average is 7.0 over 3 nights, 2 of them
@@ -168,6 +168,11 @@ async function toLastStep() {
   for (let n = 0; n < 12; n += 1) {
     const pct = Number(await page.locator('.ds-guide-pct').first().getAttribute('aria-valuenow'));
     if (pct >= 100) return;
+    // The commit question ("What will you do first on Monday?") can't be skipped (Stage D): answered here.
+    if (/first on Monday/i.test(await heading())) {
+      const box = page.locator('.ds-guide-body textarea, .ds-guide-body input[type=text]').first();
+      if ((await box.count()) && !(await box.inputValue())) await box.fill('Plan the week on Sunday evening');
+    }
     await nextOnce();
   }
 }
@@ -200,12 +205,14 @@ const week1 = sprintWeekResult(d1, v1.calendar || { weeks: v1.weeks }, 1).result
 pass('M5-1 (src/lib on the rows): the week is 67.9%, shown as 68%, below the standard', near(week1.score, 67.92) && m0Round(week1.score) === 68 && !m0AtStandard(week1.score, 85), `${week1.score}`);
 // Each habit's M1 score in week 1, by hand: referrals 2 of 3, training 3 of 3,
 // late finishes 3 days against 2 (50), reading 120 of 100 minutes (capped).
-const HAND1 = { 'Referral conversations': 67, 'Training sessions': 100, 'Late finishes': 50, Reading: 100 };
+const HAND1 = { 'Client review calls': 67, 'Training sessions': 100, 'Late finishes': 50, Reading: 100 };
 
 await freshDevice();
 await page.goto(`${APP}/performance-sprint/debrief`);
 await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
-pass('debrief: week 1 is open on its last day (M0.4)', (await heading()) === 'How did week 1 go?', await heading());
+// Since Stage E (069) the debrief opens on the scaling question ("Out of 10, how did week 1 go?"), then the numbers.
+pass('debrief: week 1 is open on its last day (M0.4)', /how did week 1 go\?$/i.test(await heading()), await heading());
+for (let i = 0; i < 3 && !(await page.locator('.ds-logweek').count()); i += 1) await nextOnce();
 const totals = await page.evaluate(() => [...document.querySelectorAll('.ds-logweek')].map((row) => {
   const s = row.querySelector('.ds-logweek-total strong');
   return { name: row.querySelector('.ds-log-name')?.textContent.trim(), text: s?.textContent.trim(), cls: s?.className || '' };
@@ -215,10 +222,13 @@ for (const [name, pct] of Object.entries(HAND1)) {
   const good = pct >= 85;
   pass(`debrief Numbers (M1): ${name} ${pct}%, ${good ? 'mint' : 'grey'}`, row && row.text.endsWith(`${pct}%`) && row.cls.includes(good ? '--good' : '--below'), JSON.stringify(row));
 }
-// Stress, chosen in the app (M12).
+// Stress, chosen in the app (M12). Since Stage E (069) the scaling question ("Out of 10, how did week 1 go?") and its
+// "Why not a …?" come first where the database has the columns: answered here so the stress question follows.
 await nextOnce();
-pass('debrief: the stress question comes second', (await heading()).startsWith('This past week'), await heading());
-await page.getByRole('radio', { name: 'A little', exact: true }).click();
+const onStress = async () => (await page.getByRole('radio', { name: /^A little/ }).count()) > 0;
+for (let i = 0; i < 4 && !(await onStress()); i += 1) await nextOnce();
+pass('debrief: the stress question follows the numbers (and the scaling question, where 069 is there)', await onStress(), await heading());
+await page.getByRole('radio', { name: /^A little/ }).first().click();
 await toLastStep();
 const s1 = await stat('Week 1 Performance score');
 pass('debrief summary (M5-1): week 1 is 68%, grey, never coral', statOk(s1, 68, false), JSON.stringify(s1));
@@ -251,11 +261,11 @@ const weekScoreOf = (name) => {
   return m1HabitScore(habit, logs, { days: v1.calendar.weeks[0].days, workingDays: days1 }).score;
 };
 pass('M11 kept up: Training sessions in 1 of 1 finished weeks', JSON.stringify(m11HabitKeptUp([weekScoreOf('Training sessions')])) === JSON.stringify({ keptUp: 1, of: 1 }));
-pass('M11 kept up: Referral conversations in 0 of 1', JSON.stringify(m11HabitKeptUp([weekScoreOf('Referral conversations')])) === JSON.stringify({ keptUp: 0, of: 1 }));
+pass('M11 kept up: Client review calls in 0 of 1', JSON.stringify(m11HabitKeptUp([weekScoreOf('Client review calls')])) === JSON.stringify({ keptUp: 0, of: 1 }));
 
 // ================================================================ 2. M5 so far
-const H = { ref: await habitId('Referral conversations'), train: await habitId('Training sessions'), late: await habitId('Late finishes'), read: await habitId('Reading') };
-const S = { grow: await strategyId('Grow through referrals'), energy: await strategyId('Sustain my energy'), craft: await strategyId('Deepen my coaching craft') };
+const H = { ref: await habitId('Client review calls'), train: await habitId('Training sessions'), late: await habitId('Late finishes'), read: await habitId('Reading') };
+const S = { grow: await strategyId('Strengthen client relationships'), energy: await strategyId('Sustain my energy'), craft: await strategyId('Sharpen my investment research') };
 const mon = dayKey(-2);
 const tue = dayKey(-1);
 const thu = dayKey(1);
@@ -268,7 +278,7 @@ await check('logs', db.from('habit_logs').insert([
 ]));
 await check('to-dos', db.from('todos').insert([
   { user_id: me, sprint_id: sprint.id, strategy_id: S.grow, text: 'Send the Harbour proposal', impact: 2, planned_week: 2, created_on: mon, done_on: today, source: 'manual' },
-  { user_id: me, sprint_id: sprint.id, strategy_id: S.craft, text: 'Book a supervision session', impact: 3, planned_week: 2, created_on: mon, source: 'manual' },
+  { user_id: me, sprint_id: sprint.id, strategy_id: S.craft, text: 'Book a risk review with the CIO', impact: 3, planned_week: 2, created_on: mon, source: 'manual' },
   { user_id: me, sprint_id: sprint.id, strategy_id: S.energy, text: 'Book the physio', impact: 2, planned_week: 2, created_on: mon, done_on: thu, source: 'manual' },
 ]));
 // Daily plan and Daily review show the score on their summaries; a

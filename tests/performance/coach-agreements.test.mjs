@@ -149,7 +149,7 @@ const mayas = { id: 'i-owen', coach_id: MAYA, profile_id: 'p-owen', organisation
 
 test('the coach’s own overdue invoice: the organisation that settles it, the amount and the days, on the payer’s clock', () => {
   const rows = overdueRows({ invoices: [owed()], coachId: TIM, isOwner: true, clients: [sam, leo], organisations: [northfield, kestrel], now: NOW, coachZone: 'Europe/London' });
-  assert.deepEqual(rows.map(({ days, ...r }) => r), [{ key: 'o:i-north', profileId: leo.id, name: 'Northfield Logistics', line: 'An invoice for £4,800 is 7 days overdue.', action: 'View the invoice', to: `/coach/clients/${leo.id}`, state: { view: 'all', show: 'payment' } }]);
+  assert.deepEqual(rows.map(({ days, ...r }) => r), [{ key: 'o:i-north', profileId: leo.id, name: 'Northfield Logistics', line: 'An invoice for £4,800 is 7 days overdue.', action: 'View the invoice', to: `/coach/clients/${leo.id}`, state: { search: 'invoice' } }]);
   // A client who settles their own: the client's name. What is left of it, once part is in.
   const own = overdueRows({ invoices: [owed({ settles_to: 'client', paid_minor: 80000 })], coachId: TIM, clients: [leo], organisations: [northfield], now: NOW, coachZone: 'Europe/London' });
   assert.equal(own[0].name, 'Leo Grant');

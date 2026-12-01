@@ -7,8 +7,8 @@
 //
 // M5-1: Sam works Monday to Friday, standard 85%. Week 1 of Sprint 1 holds
 // exactly M5-1's items, so
-//  - src/lib/scores on the database rows: Grow through referrals 83.3%,
-//    Sustain my energy 80.0%, Deepen my coaching craft 25.0%, the week
+//  - src/lib/scores on the database rows: Strengthen client relationships 83.3%,
+//    Sustain my energy 80.0%, Sharpen my investment research 25.0%, the week
 //    67.9%, shown as 68%, below the standard;
 //  - the sprint page's dial: week 1's pop-up says 68%, the week is grey
 //    (never mint, never coral); Sprint details' average is 68%, "Week 1.";
@@ -96,9 +96,9 @@ const v = sprintPageView(d, { today });
 const { result } = sprintWeekResult(d, v.calendar || { weeks: v.weeks }, 1);
 const byName = Object.fromEntries(d.strategies.map((s) => [s.name, (result.strategies.find((x) => x.id === s.id) || {}).score]));
 const near = (a, b) => a != null && Math.abs(a - b) < 0.06;
-pass('M5-1 Grow through referrals = 83.3%', near(byName['Grow through referrals'], 83.33), `${byName['Grow through referrals']}`);
+pass('M5-1 Strengthen client relationships = 83.3%', near(byName['Strengthen client relationships'], 83.33), `${byName['Strengthen client relationships']}`);
 pass('M5-1 Sustain my energy = 80.0%', near(byName['Sustain my energy'], 80), `${byName['Sustain my energy']}`);
-pass('M5-1 Deepen my coaching craft = 25.0%', near(byName['Deepen my coaching craft'], 25), `${byName['Deepen my coaching craft']}`);
+pass('M5-1 Sharpen my investment research = 25.0%', near(byName['Sharpen my investment research'], 25), `${byName['Sharpen my investment research']}`);
 pass('M5-1 the week = 67.9%', near(result.score, 67.92), `${result.score}`);
 pass('M5-1 shown as 68%, below the standard (grey)', m0Round(result.score) === 68 && v.weeks[0].score === 68 && v.weeks[0].state === 'below', `${v.weeks[0].score} ${v.weeks[0].state}`);
 
@@ -181,8 +181,8 @@ const cards = await page.evaluate(() => [...document.querySelectorAll('.ds-objec
   barTrack: (() => { const b = c.querySelector('.ds-bar'); return b ? b.getBoundingClientRect().width : null; })(),
   barFill: (() => { const s = c.querySelector('.ds-bar > span'); return s ? s.getBoundingClientRect().width : null; })(),
 })));
-const clients = cards.find((c) => c.text.includes('Coaching clients'));
-pass('plan (M9-1): Coaching clients reads 31 of 38', clients && /31\s*of 38/.test(clients.text), clients?.text.slice(0, 120));
+const clients = cards.find((c) => c.text.includes('Client mandates'));
+pass('plan (M9-1): Client mandates reads 31 of 38', clients && /31\s*of 38/.test(clients.text), clients?.text.slice(0, 120));
 const fill = clients && clients.barTrack ? clients.barFill / clients.barTrack : null;
 pass('plan (M9.1): its bar fills 31 ÷ 38 from zero', fill != null && Math.abs(fill - 31 / 38) < 0.01, `${fill?.toFixed(3)}`);
 const objs = objectiveResults(d.objectives, d.figures, today, sprint.start_on);

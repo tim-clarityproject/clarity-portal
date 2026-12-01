@@ -108,7 +108,7 @@ async function cleanRun() {
   await db.from('objective_figures').delete().eq('user_id', me).eq('sprint_id', sprint.id);
   await db.from('todos').delete().eq('user_id', me).eq('source', 'debrief');
   await db.from('wins').delete().eq('user_id', me).eq('what', WIN);
-  await db.from('outcome_objectives').update({ reached_on: null }).eq('id', oid('Publish my coaching book'));
+  await db.from('outcome_objectives').update({ reached_on: null }).eq('id', oid('Launch the income fund'));
   await db.from('habit_logs').delete().eq('sprint_habit_id', hid('Focus')).eq('local_date', SAT);
   if (focusBefore != null) await db.from('habit_logs').insert({ user_id: me, sprint_habit_id: hid('Focus'), local_date: SAT, value: focusBefore });
   await db.from('day_reviews').delete().eq('user_id', me);
@@ -379,18 +379,18 @@ async function playThrough(page, tag, { deep = false } = {}) {
   // 3. Objectives
   pass(`${tag}: Objectives`, (await heading(page)) === 'Where are your Outcome Objectives now?');
   await checkScreen(page, `${tag} objectives`, { eye: deep ? 'Only you' : 'Only you' });
-  const clients = page.getByRole('textbox', { name: 'Coaching clients now' });
+  const clients = page.getByRole('textbox', { name: 'Client mandates now' });
   pass(`${tag}: the box starts on last week's figure`, (await clients.inputValue()) === '31', await clients.inputValue());
-  pass(`${tag}: "Last week 31"`, (await page.locator('.ds-objfig', { hasText: 'Coaching clients' }).innerText()).includes('Last week 31'));
+  pass(`${tag}: "Last week 31"`, (await page.locator('.ds-objfig', { hasText: 'Client mandates' }).innerText()).includes('Last week 31'));
   await clients.fill('33');
-  const change = await until(async () => (await page.locator('.ds-objfig', { hasText: 'Coaching clients' }).locator('.ds-objfig-change--good').count()) === 1, 4000);
-  pass(`${tag}: the change at a glance, mint`, Boolean(change) && (await page.locator('.ds-objfig', { hasText: 'Coaching clients' }).locator('.ds-objfig-change').innerText()) === '+2');
+  const change = await until(async () => (await page.locator('.ds-objfig', { hasText: 'Client mandates' }).locator('.ds-objfig-change--good').count()) === 1, 4000);
+  pass(`${tag}: the change at a glance, mint`, Boolean(change) && (await page.locator('.ds-objfig', { hasText: 'Client mandates' }).locator('.ds-objfig-change').innerText()) === '+2');
   // A rating is one of five words (10 Nov). Last week's figure was 7, which reads "Very good": tapping its own
   // word saves that same 7 for this week, never the word's own 7.5 (an older figure is never rewritten; 11 Nov).
-  await page.locator('.ds-objfig', { hasText: 'How world-class is my coaching?' }).getByRole('radio', { name: 'Very good', exact: true }).click();
+  await page.locator('.ds-objfig', { hasText: 'How sound is my investment judgement?' }).getByRole('radio', { name: 'Very good', exact: true }).click();
   if (deep) {
-    await page.locator('.ds-objfig', { hasText: 'Publish my coaching book' }).getByRole('button', { name: 'Mark as done' }).click();
-    pass(`${tag}: a milestone marked as reached says so`, Boolean(await until(async () => (await page.getByText('Publish my coaching book is marked as reached.').count()) > 0, 6000)));
+    await page.locator('.ds-objfig', { hasText: 'Launch the income fund' }).getByRole('button', { name: 'Mark as done' }).click();
+    pass(`${tag}: a milestone marked as reached says so`, Boolean(await until(async () => (await page.getByText('Launch the income fund is marked as reached.').count()) > 0, 6000)));
   }
   await shot(page, `${tag}-3-objectives`);
   await next(page);
@@ -401,7 +401,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
     pass(`${tag}: Your days folds the week's Daily review entries`, (await page.getByText('1 Daily review this week').count()) === 1);
     await page.locator('.deb-days .ds-collapse-summary, .deb-days button').first().click();
     await page.getByRole('button', { name: /Wed 14 Oct/ }).click();
-    pass(`${tag}: a day opens to its answers`, Boolean(await until(async () => (await page.locator('.deb-day').first().innerText()).includes('Grow through referrals, High'), 4000)));
+    pass(`${tag}: a day opens to its answers`, Boolean(await until(async () => (await page.locator('.deb-day').first().innerText()).includes('Strengthen client relationships, High'), 4000)));
   }
   await body(page).locator('textarea').last().fill(ANSWERS.well);
   await checkScreen(page, `${tag} went well`);
@@ -437,7 +437,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
   const panel = page.getByRole('dialog', { name: 'Add to-do' });
   await panel.locator('textarea').first().waitFor();
   await panel.locator('textarea').first().fill(TODO);
-  await panel.getByRole('radio', { name: 'Grow through referrals' }).click();
+  await panel.getByRole('radio', { name: 'Strengthen client relationships' }).click();
   await panel.getByRole('button', { name: 'Add to-do' }).click();
   pass(`${tag}: the to-do is added to week 4`, Boolean(await until(async () => (await page.getByText('Added to week 4.').count()) > 0, 8000)));
   pass(`${tag}: it shows in next week's list`, (await page.locator('.ds-todo', { hasText: TODO }).count()) === 1);
@@ -523,7 +523,7 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
   if (deep) {
     // One Daily review entry in week 3, for "Your days".
     const r = (await db.from('day_reviews').insert({ user_id: me, local_date: dayKey(2, weekStart), went_well: 'The Harbour call landed.', differently: 'Leave ten minutes between calls.', status: 'finished', finished_at: `${dayKey(2, weekStart)}T20:00:00Z` }).select('id').single()).data;
-    await db.from('day_review_strategies').insert({ day_review_id: r.id, strategy_id: sid('Grow through referrals'), level: 3, user_id: me });
+    await db.from('day_review_strategies').insert({ day_review_id: r.id, strategy_id: sid('Strengthen client relationships'), level: 3, user_id: me });
   }
   const { context, page } = await signedIn({ width, mode, coach: deep });
   try {
@@ -550,13 +550,13 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
       pass('the habit log typed in the debrief is in the sprint', Number((await db.from('habit_logs').select('value').eq('sprint_habit_id', hid('Focus')).eq('local_date', SAT)).data?.[0]?.value) === 4);
       const figs = (await db.from('objective_figures').select('objective_id, value, recorded_on, sprint_id, sprint_week').eq('user_id', me).eq('sprint_id', sprint.id).eq('sprint_week', WEEK)).data;
       const fig = (name) => figs.find((f) => f.objective_id === oid(name));
-      pass('objective figures saved for the week, on its last day (M9)', figs.length === 2 && Number(fig('Coaching clients')?.value) === 33 && Number(fig('How world-class is my coaching?')?.value) === 7 && figs.every((f) => f.recorded_on === weekEnd), JSON.stringify(figs));
-      const reached = (await db.from('outcome_objectives').select('reached_on').eq('id', oid('Publish my coaching book'))).data?.[0]?.reached_on;
+      pass('objective figures saved for the week, on its last day (M9)', figs.length === 2 && Number(fig('Client mandates')?.value) === 33 && Number(fig('How sound is my investment judgement?')?.value) === 7 && figs.every((f) => f.recorded_on === weekEnd), JSON.stringify(figs));
+      const reached = (await db.from('outcome_objectives').select('reached_on').eq('id', oid('Launch the income fund'))).data?.[0]?.reached_on;
       pass('the milestone is reached on the week\'s last day', reached === weekEnd, reached);
       const todo = (await db.from('todos').select('sprint_id, planned_week, source, source_id, strategy_id, created_on').eq('user_id', me).eq('text', TODO)).data;
       const monday = (await db.from('todos').select('sprint_id, planned_week, source, source_id').eq('user_id', me).eq('text', MONDAY)).data;
       pass('the Monday commit is one to-do in week 4, from the debrief (Stage D, Draft 11)', monday.length === 1 && monday[0].sprint_id === sprint.id && monday[0].planned_week === 4 && monday[0].source === 'debrief' && monday[0].source_id === row.id, JSON.stringify(monday));
-      pass('next week\'s to-do is in the sprint, week 4, from the debrief', todo.length === 1 && todo[0].sprint_id === sprint.id && todo[0].planned_week === 4 && todo[0].source === 'debrief' && todo[0].source_id === row.id && todo[0].strategy_id === sid('Grow through referrals'), JSON.stringify(todo));
+      pass('next week\'s to-do is in the sprint, week 4, from the debrief', todo.length === 1 && todo[0].sprint_id === sprint.id && todo[0].planned_week === 4 && todo[0].source === 'debrief' && todo[0].source_id === row.id && todo[0].strategy_id === sid('Strengthen client relationships'), JSON.stringify(todo));
       // The score finalised in week_scores, matching src/lib/scores.
       const ws = await until(async () => (await db.from('week_scores').select('score, final, frozen_at').eq('sprint_id', sprint.id).eq('sprint_week', WEEK)).data?.[0], 10000);
       const v = sprintPageView(await rowsNow(), { today });

@@ -71,13 +71,28 @@ test('the CSF weight screen sits between the CSFs and the projects, both ways', 
   assert.equal(nextStep(at('csf'), d, true).screen, 'weight');
 });
 
-test('the % complete counts the weight screen, as the mock-up does', () => {
+test('the % complete counts the weight screen, and the list steps hold fixed shares (fix list 1, f)', () => {
   const d = draft(() => ({}));
-  // 2 projects, 2 CSFs: 4 list screens and 5 a project (mock-up pctNow: 4 + (nf + 3) x n).
-  const total = 4 + (2 + 3) * 2;
-  assert.equal(percent(at('weight'), d), Math.round((2 / total) * 100));
-  assert.equal(percent(at('projects'), d), Math.round((3 / total) * 100));
+  assert.equal(percent(at('objective'), d), 0);
+  assert.equal(percent(at('csf'), d), 10);
+  assert.equal(percent(at('weight'), d), 20);
+  assert.equal(percent(at('projects'), d), 30);
   assert.ok(percent(at('weight'), d) > percent(at('csf'), d));
+});
+
+// Fix list 1 (f; Claude's walk, 30 Nov): "Step 5 of 5", then Project 1's questions, and the line dropped from
+// about three-quarters to half. Walking forward never lowers it, whatever the counts, and naming more projects
+// on the Projects list never lowers what the next step shows.
+test('the progress line only ever moves forward, through every step, for any number of projects and factors', () => {
+  for (const nf of [0, 1, 3, 6]) for (const np of [0, 1, 3, 7]) {
+    const d = { objective: 'x', csfs: Array.from({ length: nf }, (_, i) => ({ id: `f${i}`, text: `F${i}` })), projects: Array.from({ length: np }, (_, i) => ({ id: `p${i}`, text: `P${i}` })), ratings: {} };
+    const seq = [...sequence(d), at('results')];
+    const shown = seq.map((s) => percent(s, d));
+    for (let i = 1; i < shown.length; i += 1) assert.ok(shown[i] >= shown[i - 1], `${nf} factors, ${np} projects: step ${i} ${shown[i]} after ${shown[i - 1]}`);
+    // The Projects list as first seen (no project named yet) never shows more than the first project's question.
+    const empty = { ...d, projects: [] };
+    if (np) assert.ok(percent(at('projects'), empty) < percent(seq[4], d));
+  }
 });
 
 test('a saved weight step opens there, or on the CSFs when there are none', () => {

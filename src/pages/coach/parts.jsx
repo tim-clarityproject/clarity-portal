@@ -171,9 +171,9 @@ export function Row({ title, facts = [], when, onClick, label }) {
 }
 
 /** A row with something at its right: a label, one quiet line, then a link or a state. */
-export function Line({ title, small, children }) {
+export function Line({ title, small, children, id }) {
   return (
-    <div className="cc-line">
+    <div className="cc-line" id={id}>
       <span>
         <b>{title}</b>
         {small && <small>{small}</small>}

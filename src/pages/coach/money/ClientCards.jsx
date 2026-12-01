@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loading } from '../../../components/design';
 import { Card, Empty, Figure, Row, Rows } from '../../../components/design/Blocks';
 import { rowsOf } from '../../../lib/coach/store';
-import { agreementRows, amountsText, moneySummary } from '../../../lib/coach/money';
+import { agreementRows, amountsText, moneySummary, noAgreementLine } from '../../../lib/coach/money';
 import { dayIn, dayKeyWords } from '../../../lib/time/index.js';
 import { lengthPlace, whenWords } from '../../../lib/coach/day';
 import { useCoachPortal } from '../parts';
@@ -22,7 +22,7 @@ import './money.css';
 
 const FIRST_AGREEMENTS = 3;
 
-export default function ClientCards({ profile, first, next, last, sessions, loading, onBrief, onBook, onRun1, onDetails, whatsapp = null, imessage = null, pdfProblem = null }) {
+export default function ClientCards({ profile, first, next, last, sessions, engaged = false, loading, onBrief, onBook, onRun1, onDetails, whatsapp = null, imessage = null, pdfProblem = null }) {
   const navigate = useNavigate();
   const p = useCoachPortal();
   const { state, agreements = [], agreementVersions = [], invoices = [], todayKey, settings } = p;
@@ -50,7 +50,7 @@ export default function ClientCards({ profile, first, next, last, sessions, load
         >
           {loading ? <Loading label="Loading the agreements" /> : rows.length === 0 ? (
             // The sentence alone: New agreement is the page opening's one main button (walk item 12), offered once.
-            <Empty>{`${first} has no agreement yet.`}</Empty>
+            <Empty>{noAgreementLine(first, { coached: Boolean(engaged || next || last || held > 0 || money.settled.length || money.owed.length || invoices.some((i) => i.profile_id === profile.id)) })}</Empty>
           ) : (
             <Rows className="cc-money-rows" label={`Agreements with ${first}`}>
               {shownAgreements.map((r) => <Row key={r.id} name={r.name} sub={r.sub} value={r.value} onClick={() => open(r)} label={`${r.name}, ${r.sub}, ${r.value}. Open it`} />)}

@@ -221,7 +221,7 @@ async function run() {
         pass(`${tag}: an agreement draft is left for Finances: on the Won line, and among Northfield's deals`, wonLine?.data?.agreement_draft?.status === 'draft' && wonLine.data.agreement_draft.value === 13500 && deal?.status === 'draft' && deal.kind === 'agreement', JSON.stringify([wonLine?.data?.agreement_draft?.status, deal?.status]));
         pass(`${tag}: the lead's page says they are a client now, with no Mark as won`, (await words(page)).includes('Amy is a client now') && (await page.getByRole('button', { name: 'Mark as won' }).count()) === 0);
         await press(page, 'Open the client’s page'); await settle(page, 900);
-        await press(page, 'Everything');
+        await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); // fix list 1 (h): the search, not Everything
         const all = await words(page);
         pass(`${tag}: the client's page carries the lead's timeline over`, ['Won', 'Discovery call, 30 minutes', 'Referred by Hannah Wells', 'Leadership Accelerator. Opened 3 times.'].every((w) => all.includes(w)), all.slice(0, 200));
         // Undo, on another lead.

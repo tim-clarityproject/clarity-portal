@@ -1,34 +1,35 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
-import { Button, Crosshair, ErrorMessage, Dropdown, InlineChoice, Loading, PageHeader, SearchField, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
-import { AddLink, Card, Figure, PageOpening, QuickAdd, Row } from '../../components/design/Blocks';
+import { Button, Crosshair, ErrorMessage, Dropdown, Loading, PageHeader, SearchField, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddLink, Card, Empty, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../components/design/Blocks';
 import { clientLine } from '../../content/pageLines/coach';
 import './people.css';
 import { supabase } from '../../lib/supabase';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { zonePlace } from '../../lib/time';
-import { inviteLinkWords } from '../../lib/coach/inviteLink';
+import { inviteRow } from '../../lib/coach/inviteLink';
 import { formatClockTime, getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
 import {
   birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
   gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft, START_ZONES,
-  timeCredit, timeline, TIMELINE_KINDS, viewAskState,
+  timeCredit, viewAskState,
 } from '../../lib/coach/model';
-import { carriedTimeline, emailsOn, leadTimeline } from '../../lib/coach/crm';
-import { EmailRows } from './crmParts';
+import { EmailPanel } from './LeadPanels';
+import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
+import { clientHistory, FIRST_RESULTS, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
 import './leads.css';
 import { engagementToSave, heldWords, lengthPlace, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
-import { Back, Detail, EditCell, Eye, Fold, InlineLink, Line, TextLink, TimelineRow, useCoachPortal, useEverySecond } from './parts';
+import { Back, Detail, EditCell, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
 import { AddSessionPanel, SessionRows } from './sessionParts';
 import { QuickAddPanel, TodoList, TodoPanel } from './todoParts';
 import { currentEngagement } from './clientData';
 import { findClientShare } from '../../lib/coach/clientShare';
-import { agreementFold, agreementSections, moneyTimeline } from '../../lib/coach/agreements';
+import { agreementFold, agreementSections } from '../../lib/coach/agreements';
 import { signingWords } from '../../lib/billing/agreementText';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { deviceZone } from '../../lib/time';
@@ -41,14 +42,14 @@ import { signedPdfProblem } from '../../lib/agreements/askClient';
 import { closePdfTab, openPdfFile, pdfTab } from '../../lib/pdf/saveFile';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
-// A client's page (M11: Sam, Leo, Marcus, Priya and Jordan). Overview is
-// the Mission, the next session (run 3), sessions to go, then folding
-// sections that remember what was left open. Everything is one timeline in
-// date order. Sessions and recaps (each session opens After a call) and
-// the coach's own to-dos for this client came with run 2.
+// A client's page (M11: Sam, Leo, Marcus, Priya and Jordan): the Mission, the next session (run 3), sessions to go,
+// then folding sections that remember what was left open. Sessions and recaps (each session opens After a call) and
+// the coach's own to-dos for this client came with run 2. Fix list 1 (h; Tim, 30 Nov, 14:16): one page, the overview
+// alone (no Overview and Everything switch), with "Search Nadia's history" under the name and the main button: one
+// plain word search over the client's sessions and summaries, private notes, to-dos, files, agreements, invoices and
+// emails, each result opening its item (src/lib/coach/clientSearch.js; ClientHistory below).
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
-const VIEWS = [{ value: 'over', label: 'Overview' }, { value: 'all', label: 'Everything' }];
 const PIN = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1.5l5 5-2.2.7-2.6 2.6.3 3.2-1 1L5.5 10.5 1.5 14.5M5.5 10.5L2 7l1-1 3.2.3 2.6-2.6z" /></svg>;
 const MAX_FILE = 50 * 1024 * 1024;
 // The brief before a call (its own file): opened from the next session.
@@ -163,7 +164,7 @@ export default function ClientPage() {
   const done = useDone();
   const portal = useCoachPortal();
   const { userId, coach, isOwner, coaches, state, clients, organisations, tags, fields, settings, todayKey, reloadCoaches, sessions: allSessions, sessionPeople, sessionsOlder, todos } = portal;
-  const { leads, leadEvents, emails, emailLinks, callTypes = [], partial, agreements = [], agreementVersions = [], invoices = [], payments = [] } = portal;
+  const { emails, partial, agreements = [], agreementVersions = [] } = portal;
   useCoachFirstLoaded(userId);
   const profile = clients.find((p) => p.id === id) || null;
   // Every one of this client's sessions at once, on a first visit to the device too (057: the older ones otherwise follow later).
@@ -172,7 +173,6 @@ export default function ClientPage() {
   const foldsKey = deviceKey('cache', userId, 'coach-folds');
   const [folds, setFolds] = useState(() => readJson(foldsKey) || {});
   const toggle = (key) => setFolds((f) => { const next = { ...f, [key]: !f[key] }; writeJson(foldsKey, next); return next; });
-  const [view, setView] = useState('over');
   const [panel, setPanel] = useState(null);
   const [pdfProblem, setPdfProblem] = useState(null);
   const [addingProject, setAddingProject] = useState(false);
@@ -182,11 +182,15 @@ export default function ClientPage() {
   const [noteProblem, setNoteProblem] = useState(null);
   const [typedName, setTypedName] = useState('');
   const [deleteProblem, setDeleteProblem] = useState(null);
-  const [kind, setKind] = useState('all');
-  const [q, setQ] = useState('');
+  // The search lives in the address (?q=), so opening a result and pressing the browser's Back comes back to the same
+  // search and its results (the break-it tester); typing replaces the entry rather than adding one a letter.
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') || '';
+  const setQ = (v) => setParams((now) => { const next = new URLSearchParams(now); if (v) next.set('q', v); else next.delete('q'); return next; }, { replace: true });
   const [over, setOver] = useState(false);
   const [share, setShare] = useState({ for: null, shared: null });
   const [openTodo, setOpenTodo] = useState(null);
+  const [openMail, setOpenMail] = useState(null);
   const [briefId, setBriefId] = useState(null);
   const [briefAsked, setBriefAsked] = useState(false);
   const fileRef = useRef(null);
@@ -199,15 +203,14 @@ export default function ClientPage() {
     navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state?.open]);
-  // Today's "View the invoice" (Phase 6b run 1): Everything, showing Payments.
+  // Today's "View the invoice" (Phase 6b run 1), and any page that opens a client at a kind of thing: the search, with
+  // that kind's word typed in (fix list 1, h: the search replaced Everything and its kind filter).
   useEffect(() => {
-    const show = location.state?.show;
-    if (!show) return;
-    if (location.state?.view === 'all') setView('all');
-    if (TIMELINE_KINDS.some((k) => k.value === show)) setKind(show);
-    navigate(location.pathname, { replace: true, state: null });
+    const word = location.state?.search;
+    if (!word) return;
+    navigate(`${location.pathname}?q=${encodeURIComponent(String(word))}`, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state?.show]);
+  }, [location.state?.search]);
 
   const data = useMemo(() => {
     if (!profile) return null;
@@ -432,9 +435,18 @@ export default function ClientPage() {
   };
 
   const coachZone = coachZoneOf(settings, deviceZone());
+  // Fix list 1 (a; the functionality tester): "Add the email" and the Contact card's details open Details, bring it
+  // into view and put the cursor's focus on its Email cell, rather than opening it far below with nothing seen to happen.
+  const showDetails = () => {
+    if (!folds.det) toggle('det');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const cell = document.querySelector('.cc-people .cc-detail [aria-label^="Email"]');
+      cell?.scrollIntoView({ block: 'center' });
+      cell?.focus({ preventScroll: true });
+    }));
+  };
   // Agreements, settled invoices and payments (Phase 6b run 1; 061). A first visit's first screen doesn't carry them
   // (060): until the rest is in, the Agreement fold shows the loading crosshair, never nothing (rule 49).
-  const money = moneyTimeline({ invoices, payments, agreements, versions: agreementVersions, profileId: profile.id, zone: coachZone });
   const fold = agreementFold({ agreements, versions: agreementVersions, profileId: profile.id, engagement, contacts: rowsOf(state, 'organisation_contacts'), organisation: org, credit, zone: coachZone, todayKey });
   const agreementLoading = Boolean(partial) && coach061ReadyNow() !== false;
   const agreementList = agreementRows({ agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), profileId: profile.id, today: todayKey });
@@ -443,13 +455,6 @@ export default function ClientPage() {
   // (nothing new starts then: money.js's somethingWaiting), the way to that one.
   const waitingRow = agreementLoading || newAgreement ? null : agreementList.find((r) => ['draft', 'sent', 'quote'].includes(r.state)) || null;
   const since = clientSince(data.engagements, profile);
-  const everything = timeline({ notes, files, entries: entries.filter((t) => data.engagements.some((e) => e.id === t.engagement_id)), engagements: data.engagements, projects: rowsOf(state, 'engagement_projects'), more: money }, { kind, q }, now);
-  // A client who was a lead keeps the lead's timeline (Won carries it over without copying: crm.js's carriedTimeline). It
-  // is older than anything on the client's own, so it follows it.
-  const carried = kind === 'all' ? leadTimeline(carriedTimeline(leadEvents, leads, profile.id), { emails, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) }).filter((r) => !clean(q) || `${r.title} ${r.lines.join(' ')}`.toLowerCase().includes(clean(q).toLowerCase())) : [];
-  // Emails logged with this client (the copy-in address or Gmail; run 4) sit on the same timeline, each in its place by time.
-  const mails = kind === 'all' ? emailsOn(emails, emailLinks, 'client', profile.id, todayKey, profile).filter((r) => !clean(q) || r.title.toLowerCase().includes(clean(q).toLowerCase())) : [];
-  const timelineRows = [...everything.map((i) => ({ sort: String(i.at || i.day || ''), item: i })), ...mails.map((m) => ({ sort: String(m.at || ''), mail: m }))].sort((a, b) => b.sort.localeCompare(a.sort));
   const engagementWords = engagement ? [ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label, shownEngagementName(engagement.name)].filter((x, i, all) => x && all.indexOf(x) === i).join(', ') : 'None yet';
   const others = coaches.filter((c) => c.active && c.coach_id !== coach.id);
 
@@ -471,58 +476,81 @@ export default function ClientPage() {
             {pinned.map((n) => <p key={n.id}>{PIN}<span>{n.body}</span></p>)}
           </div>
         )}
-        <div className="cc-tabs"><InlineChoice ariaLabel="Show" semantics="pressed" options={VIEWS} value={view} onChange={setView} form="pills" /></div>
+        {/* Fix list 1 (h): under the name and the main button, the one search of everything held for this client. */}
+        <ClientHistory
+          q={q} setQ={setQ} profile={profile} first={first} mySessions={mySessions} notes={notes} files={files} todos={todos}
+          agreementList={agreementList} zone={coachZone} isOwner={isOwner}
+          onOpen={(open) => {
+            if (open.type === 'session') navigate(`/coach/sessions/${open.id}`);
+            else if (open.type === 'invoice') navigate(`/coach/invoices/${open.id}`);
+            else if (open.type === 'todo') setOpenTodo(open.id);
+            else if (open.type === 'file') { const f = files.find((x) => x.id === open.id); if (f) openFile(f); }
+            else if (open.type === 'email') setOpenMail(open.id);
+            else if (open.type === 'lead') navigate(`/coach/leads/${open.id}`);
+            else if (open.type === 'agreement') {
+              const r = agreementList.find((x) => x.id === open.id);
+              if (r?.run1) { setPdfProblem(null); if (r.version?.status === 'signed' || r.version?.client_signed_at) openSignedAgreement(r.version, setPdfProblem, () => setPanel('agreement')); else setPanel('agreement'); }
+              else if (r) navigate(r.to);
+            } else if (open.type === 'note') {
+              // Back to the page with its Private notes open, the note in view.
+              setQ('');
+              if (!folds.notes) toggle('notes');
+              // The overview comes back once the address has changed (?q= cleared), so wait for the note to be drawn.
+              let tries = 0;
+              const show = () => { const el = document.getElementById(`cc-note-${open.id}`); if (el) el.scrollIntoView({ block: 'center' }); else if ((tries += 1) < 30) requestAnimationFrame(show); };
+              requestAnimationFrame(show);
+            }
+          }}
+        />
 
-        {view === 'all' && (
-          <div className="cc-fade" key="all">
-            <div className="cc-timeline-bar">
-              <SearchField label={`Search ${possessive(first)} history`} placeholder={`Search ${possessive(first)} history`} value={q} onChange={setQ} />
-              <Dropdown label="Show" options={TIMELINE_KINDS} value={kind} onChange={setKind} />
-            </div>
-            {/* The timeline holds emails and a lead's history, which a first visit's first screen doesn't: it waits for the
-                rest (coach first screen run). */}
-            {partial && <Loading label={`Loading ${possessive(first)} timeline`} />}
-            {!partial && timelineRows.length === 0 && carried.length === 0 && <p className="cc-quiet">{q || kind !== 'all' ? 'Nothing matches.' : `Nothing is on ${possessive(first)} timeline yet.`}</p>}
-            {!partial && timelineRows.map(({ item: i, mail }) => (mail ? <EmailRows key={mail.id} rows={[mail]} /> : (
-              <TimelineRow key={i.id} when={dayWords((i.day || String(i.at)).slice(0, 10), todayKey)} title={i.title} lines={[i.line]} />
-            )))}
-            {!partial && carried.map((r) => (
-              <TimelineRow key={r.id} when={r.when} title={r.title} lines={[r.tag, ...r.lines]} />
-            ))}
-          </div>
-        )}
-
-        {view === 'over' && !shareKnown && (
+        {!clean(q) && !shareKnown && (
           // Held until what the client shares is known, so nothing below the Mission moves once drawn (the first
           // screen waits for it too: data-first-wait).
           <div data-first-wait=""><Loading label={`Loading ${possessive(first)} overview`} /></div>
         )}
-        {view === 'over' && shareKnown && (
+        {!clean(q) && shareKnown && (
           <div className="cc-fade" key="over">
             {shared?.mission && <Card label={`${possessive(first)} Mission`} className="cc-mission-card"><p className="cc-card-words">{shared.mission}</p></Card>}
 
             {(!started.complete || (profile.invited_at && !profile.user_id && profile.email)) && profile.status !== 'past' && (
               <Card label="Getting started">
-                {started.rows.map((r) => (
-                  <Line key={r.key} title={r.label} small={r.key === 'invited' && !profile.email && !r.done ? `Add ${possessive(first)} email first.` : r.key === 'invited' ? inviteLinkWords(profile, { zone: coachZone }) : null}>
-                    {r.key === 'invited' && r.done && profile.invited_at && !profile.user_id && profile.email ? <TextLink onClick={() => setPanel('invite')}>Send it again</TextLink>
-                      : r.done ? <span className="cc-line-state cc-line-state--good">Done</span>
-                      : r.key === 'engagement' ? <TextLink onClick={() => setEngDraft(draftFrom(null))}>Add engagement</TextLink>
-                        : r.key === 'invited' ? <TextLink onClick={() => { if (!profile.email) { toggle('det'); return; } setPanel('invite'); }}>Invite to the portal</TextLink>
+                {started.rows.map((r) => {
+                  if (r.key === 'invited') {
+                    // Fix list 1 (a): the label once; "Not sent yet" with "Send the invite", then "Sent Mon 30 Nov" as Done.
+                    const inv = inviteRow(profile, { zone: coachZone, whose: possessive(first), done: r.done });
+                    return (
+                      <Line key={r.key} title={r.label} small={inv.small}>
+                        {inv.state && inv.action === 'again' ? (
+                          // Sent, not joined: the day it went where Done would be, then Send it again beside it (under it on a phone).
+                          <span className="cc-line-actions">
+                            <span className={`cc-line-state${inv.good ? ' cc-line-state--good' : ''}`}>{inv.state}</span>
+                            <TextLink onClick={() => setPanel('invite')}>Send it again</TextLink>
+                          </span>
+                        ) : inv.state ? <span className={`cc-line-state${inv.good ? ' cc-line-state--good' : ''}`}>{inv.state}</span>
+                          : inv.action === 'email' ? <TextLink onClick={showDetails}>Add the email</TextLink>
+                            : <TextLink onClick={() => setPanel('invite')}>Send the invite</TextLink>}
+                      </Line>
+                    );
+                  }
+                  return (
+                    <Line key={r.key} title={r.label}>
+                      {r.done ? <span className="cc-line-state cc-line-state--good">Done</span>
+                        : r.key === 'engagement' ? <TextLink onClick={() => setEngDraft(draftFrom(null))}>Add engagement</TextLink>
                           : <TextLink aria-label={`Tick ${r.label}`} onClick={() => save({ getting_started: { ...(profile.getting_started || {}), [r.key]: true } })}>Tick as done</TextLink>}
-                  </Line>
-                ))}
+                    </Line>
+                  );
+                })}
               </Card>
             )}
 
             {/* Polish 1, Stage C (C2; M28 v6 "client"): Agreements and Coaching sessions, Money and Contact. */}
             <ClientCards
-              profile={profile} first={first} next={next} last={last} sessions={sessions} loading={agreementLoading}
+              profile={profile} first={first} next={next} last={last} sessions={sessions} engaged={Boolean(engagement)} loading={agreementLoading}
               onBrief={(sid) => { setBriefAsked(true); setBriefId(sid); }}
               onBook={() => navigate('/coach/calendar/book', { state: { clientId: profile.id } })}
               onRun1={(version) => { setPdfProblem(null); return version?.status === 'signed' || version?.client_signed_at ? openSignedAgreement(version, setPdfProblem, () => setPanel('agreement')) : setPanel('agreement'); }}
               pdfProblem={pdfProblem}
-              onDetails={() => { if (!folds.det) toggle('det'); }}
+              onDetails={showDetails}
               whatsapp={contacts.find((c) => c.key === 'whatsapp') || null}
               imessage={contacts.find((c) => c.key === 'imessage') || null}
             />
@@ -571,7 +599,7 @@ export default function ClientPage() {
               </Fold>
               <Fold title="Private notes" eye={<Eye sentence="Only you can see these." />} open={Boolean(folds.notes)} onToggle={() => toggle('notes')} summary={!notes.length ? '' : `${countWords(notes.length, 'note')}${pinned.length ? `, ${countFigure(pinned.length)} pinned` : ''}`}>
                 {notes.map((n) => (
-                  <Line key={n.id} title={n.pinned ? 'Pinned' : dayWords(n.noted_on, todayKey)} small={n.body}>
+                  <Line key={n.id} id={`cc-note-${n.id}`} title={n.pinned ? 'Pinned' : dayWords(n.noted_on, todayKey)} small={n.body}>
                     <span className="cc-line-actions">
                       <TextLink aria-label={`${n.pinned ? 'Unpin' : 'Pin'} the note of ${dayWords(n.noted_on, todayKey)}`} onClick={() => pin(n, !n.pinned)}>{n.pinned ? 'Unpin' : 'Pin to the top'}</TextLink>
                       <TextLink aria-label={`Delete the note of ${dayWords(n.noted_on, todayKey)}`} onClick={() => done(() => removeRow(userId, 'client_notes', n.id).then(() => 'saved'), 'Deleted', () => saveRow(userId, 'client_notes', n))}>Delete</TextLink>
@@ -695,6 +723,7 @@ export default function ClientPage() {
       <AddSessionPanel open={panel === 'session'} onClose={() => setPanel(null)} profile={profile} engagement={engagement} />
       <QuickAddPanel open={panel === 'todo'} onClose={() => setPanel(null)} defaults={{ profile_id: profile.id }} />
       <TodoPanel id={openTodo} onClose={() => setOpenTodo(null)} />
+      <EmailPanel email={openMail ? (emails || []).find((e) => e.id === openMail) || null : null} onClose={() => setOpenMail(null)} />
       <AgreementPanel open={panel === 'agreement' && Boolean(fold)} onClose={() => setPanel(null)} version={fold?.version || null} profile={profile} coach={coach} />
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={briefId} onClose={() => setBriefId(null)} /></Suspense>}
       <SlidePanel
@@ -793,6 +822,61 @@ function PackPanel({ open, onClose, engagement }) {
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       <p className="cc-note">A pack adds to what’s left on this engagement.</p>
     </SlidePanel>
+  );
+}
+
+/**
+ * "Search Nadia's history" (fix list 1, h; the client search mock-up's result rows): under the page's opening, one box;
+ * while something is typed the overview steps aside for the results, newest first, each a row naming the item, its
+ * kind and day, and the words around the match, opening the item. Only what this coach's own reads hold for this
+ * client is searched (clientSearch.js), so another coach's client can never show here.
+ */
+function ClientHistory({ q, setQ, profile, first, mySessions, notes, files, todos, agreementList, zone, onOpen, isOwner }) {
+  const { todayKey, sessionNotes = [], agreements = [], invoices = [], emails = [], emailLinks = [], leads = [], leadEvents = [], callTypes = [] } = useCoachPortal();
+  const carried = useMemo(() => carriedTimeline(leadEvents, leads, profile.id), [leadEvents, leads, profile.id]);
+  const leadHistory = useMemo(() => leadTimeline(carried, { emails, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) }), [carried, emails, todayKey, callTypes]);
+  const theirAgreementIds = useMemo(() => new Set(agreements.filter((a) => a.profile_id === profile.id).map((a) => a.id)), [agreements, profile.id]);
+  const items = useMemo(() => (clean(q) ? clientHistory({
+    profileId: profile.id, person: profile, zone, todayKey, sessions: mySessions, sessionNotes, notes, todos, files, emails, emailLinks,
+    leadHistory, leadOf: (eventId) => carried.find((e) => e.id === eventId)?.lead_id || null,
+    agreements: agreementList.map((r) => ({ ...r, at: agreements.find((a) => a.id === r.id)?.created_at || null })),
+    invoices: invoices.filter((i) => i.profile_id === profile.id || (i.agreement_id && theirAgreementIds.has(i.agreement_id))),
+  }) : []), [q, profile, zone, todayKey, mySessions, sessionNotes, notes, todos, files, emails, emailLinks, agreementList, agreements, invoices, theirAgreementIds, leadHistory, carried]);
+  const found = useMemo(() => searchHistory(items, q, { todayKey }), [items, q, todayKey]);
+  const [all, setAll] = useState(false);
+  const shown = all ? found : found.slice(0, FIRST_RESULTS);
+  const typed = clean(q);
+  const label = `Search ${possessive(first)} history`;
+  const hits = (list) => list.map((p, i) => (p.hit ? <mark key={i} className="cc-hist-hit">{p.text}</mark> : <span key={i}>{p.text}</span>));
+  return (
+    <div className="cc-hist">
+      <SearchField label={label} placeholder={label} value={q} onChange={(v) => { setAll(false); setQ(v); }} />
+      <p className="ds-sr" aria-live="polite">{typed ? resultsWords(found.length) : ''}</p>
+      {typed && (
+        <Card label={found.length ? resultsWords(found.length) : 'Results'} className="cc-hist-card" id="cc-hist-card">
+          {found.length === 0 ? (
+            <Empty>{`Nothing in ${possessive(first)} history matches “${typed}”.`}</Empty>
+          ) : (
+            <Rows label={`${possessive(first)} history`}>
+              {shown.map((r) => (
+                <Row
+                  key={r.key}
+                  className="cc-hist-row"
+                  name={<span className="cc-hist-name">{hits(r.titleParts)}</span>}
+                  sub={<>{r.kindLine}{r.snippet && <span className="cc-hist-snip">{hits(r.snippet)}</span>}</>}
+                  label={r.open.type === 'lead' && !(isOwner && r.open.id) ? undefined : `${r.title}, ${r.kindLine}. Open it`}
+                  onClick={r.open.type === 'lead' && !(isOwner && r.open.id) ? undefined : () => onOpen(r.open)}
+                />
+              ))}
+            </Rows>
+          )}
+          {found.length > FIRST_RESULTS && (
+            <div className="cc-acts"><MoreLink bare aria-expanded={all} aria-controls="cc-hist-card" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${found.length}`}</MoreLink></div>
+          )}
+          {found.length === 0 && <p className="cc-note">Try a word you wrote, or a kind of thing such as invoice or summary.</p>}
+        </Card>
+      )}
+    </div>
   );
 }
 

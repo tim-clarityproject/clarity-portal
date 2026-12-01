@@ -405,7 +405,7 @@ if (part(4) || part(5)) {
       await page.waitForSelector('.ds-qa input', { timeout: 5000 });
       await page.getByLabel('What needs doing?').fill(TODO_TEXT);
       await page.locator('.ds-qa').getByText('Choose a Strategy').click();
-      await page.getByRole('option', { name: 'Grow through referrals' }).click();
+      await page.getByRole('option', { name: 'Strengthen client relationships' }).click();
       await page.locator('.ds-qa .ds-btn--primary').click();
       // Home's Quick Add joins today too (71f316c7, the functionality tester's finding): "Added to today and this week."
       pass('Home: Add a to-do says it was added', Boolean(await until(async () => (await page.getByText(/^Added to (today and )?this week\.$/).count()) > 0, 10000)));

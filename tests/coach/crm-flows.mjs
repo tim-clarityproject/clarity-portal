@@ -536,7 +536,7 @@ async function run() {
         await go(page, `/coach/leads/${CRM.amy}`);
         pass(`${tag}: it is on the lead's timeline: “You emailed: Dates for January”`, (await words(page)).includes('You emailed: Dates for January'));
         await go(page, `/coach/clients/${ID.sam}`);
-        await press(page, 'Everything');
+        await page.locator('.cc-hist input').fill('email'); await settle(page, 500); // fix list 1 (h): the search, not Everything
         pass(`${tag}: and on the client's timeline`, (await words(page)).includes('You emailed: Dates for January'));
         await page.getByRole('button', { name: /You emailed: Dates for January/ }).click(); await settle(page, 700);
         let d = dialog(page);

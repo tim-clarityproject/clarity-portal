@@ -288,7 +288,7 @@ async function planDay(day, i, { picks, lastNight = [], panel = false }) {
   }
   await next();
   pass(`${tag}: Strategy`, (await heading()) === 'Which of your Strategies does today move forward?', await heading()); // Stage D, Draft 11: no priority screen
-  await page.getByRole('button', { name: 'Grow through referrals' }).click();
+  await page.getByRole('button', { name: 'Strengthen client relationships' }).click();
   await next();
   await body().locator('textarea').nth(0).fill('Calls run over.');
   await body().locator('textarea').nth(1).fill('Block an hour for the proposal.');
@@ -345,16 +345,16 @@ async function reviewDay(day, i, { ticks, win = false, tomorrow = [] }) {
     const p = page.getByRole('dialog', { name: 'Add unplanned win' });
     await p.locator('textarea').first().waitFor();
     await p.locator('textarea').first().fill(WIN);
-    await p.getByRole('button', { name: 'Grow through referrals' }).click();
+    await p.getByRole('button', { name: 'Strengthen client relationships' }).click();
     await p.getByRole('button', { name: 'Add my win' }).click();
-    pass(`${tag}: the win's toast names Confidence Bank`, Boolean(await until(async () => (await page.getByText('Win added to Grow through referrals and your confidence bank.').count()) > 0, 10000)));
+    pass(`${tag}: the win's toast names Confidence Bank`, Boolean(await until(async () => (await page.getByText('Win added to Strengthen client relationships and your confidence bank.').count()) > 0, 10000)));
   }
   await next();
   await body().locator('textarea').first().fill('Leave time between calls.');
   await next();
   pass(`${tag}: Strategies`, (await heading()) === 'Which of your Strategies moved today?', await heading());
-  await page.getByRole('button', { name: 'Grow through referrals' }).click();
-  await page.getByRole('radiogroup', { name: 'How much did “Grow through referrals” move?' }).getByRole('radio', { name: 'High' }).click();
+  await page.getByRole('button', { name: 'Strengthen client relationships' }).click();
+  await page.getByRole('radiogroup', { name: 'How much did “Strengthen client relationships” move?' }).getByRole('radio', { name: 'High' }).click();
   await next();
   pass(`${tag}: Tomorrow`, (await heading()) === 'What will you do first tomorrow?', await heading());
   for (let n = 0; n < tomorrow.length; n += 1) {
@@ -385,7 +385,7 @@ try {
   // ---------------------------------------------------------- 1 and 2: Monday
   const trainBefore = Number(await logOf('Training sessions', MONDAY) || 0);
   const scoreMorning = sprintPageView(await rowsNow(), { today: MONDAY }).soFar;
-  const plan1 = await planDay(MONDAY, 0, { picks: ['Draft the Harbour case study', 'Training sessions'], panel: true });
+  const plan1 = await planDay(MONDAY, 0, { picks: ['Draft the trustees’ mandate proposal', 'Training sessions'], panel: true });
   const planTodos = (await db.from('day_plan_todos').select('todo_id, is_top').eq('day_plan_id', plan1.id)).data;
   pass('Monday plan: its to-dos are saved on the day', planTodos.length >= 1, JSON.stringify(planTodos));
   const added = (await db.from('todos').select('sprint_id, planned_week, source, source_id').eq('user_id', me).eq('text', PANEL_TODO)).data?.[0];
@@ -393,15 +393,15 @@ try {
   await page.waitForSelector('.ds-todos', { timeout: 30000 });
   const listed = await until(async () => {
     const t = await page.locator('.ds-todos').first().innerText();
-    return t.includes(PANEL_TODO) && t.includes('Draft the Harbour case study') ? t : null;
+    return t.includes(PANEL_TODO) && t.includes('Draft the trustees’ mandate proposal') ? t : null;
   }, 15000);
   pass('Monday plan: the to-dos show on /performance-sprint', Boolean(listed));
   await sprintScoreMatches(MONDAY, 'Monday plan');
   await shot('monday-sprint-after-plan');
 
-  await reviewDay(MONDAY, 0, { ticks: ['Draft the Harbour case study', 'Training sessions', PANEL_TODO], win: true, tomorrow: THINGS });
+  await reviewDay(MONDAY, 0, { ticks: ['Draft the trustees’ mandate proposal', 'Training sessions', PANEL_TODO], win: true, tomorrow: THINGS });
   pass('Monday review: a ticked count habit logs one more', Number(await logOf('Training sessions', MONDAY)) === trainBefore + 1, `${trainBefore} then ${await logOf('Training sessions', MONDAY)}`);
-  const done = (await db.from('todos').select('text, done_on').eq('user_id', me).in('text', ['Draft the Harbour case study', PANEL_TODO])).data;
+  const done = (await db.from('todos').select('text, done_on').eq('user_id', me).in('text', ['Draft the trustees’ mandate proposal', PANEL_TODO])).data;
   pass('Monday review: the ticked to-dos are done on Monday', done.length === 2 && done.every((t) => t.done_on === MONDAY), JSON.stringify(done));
   const win = (await db.from('wins').select('id, local_date').eq('user_id', me).eq('what', WIN)).data?.[0];
   const ev = win ? (await db.from('performance_evidence').select('kind, text, local_date, deleted_at').eq('win_id', win.id)).data : [];
@@ -454,10 +454,10 @@ try {
   await page.getByRole('radio', { name: 'A little', exact: true }).click();
   await next();
   pass('debrief: Objectives', (await heading()) === 'Where are your Outcome Objectives now?', await heading());
-  const clients = page.getByRole('textbox', { name: 'Coaching clients now' });
+  const clients = page.getByRole('textbox', { name: 'Client mandates now' });
   pass('debrief: the box starts on last week\'s figure', (await clients.inputValue()) === '31', await clients.inputValue());
   await clients.fill('33');
-  await until(async () => (await page.locator('.ds-objfig', { hasText: 'Coaching clients' }).locator('.ds-objfig-change').count()) === 1, 4000);
+  await until(async () => (await page.locator('.ds-objfig', { hasText: 'Client mandates' }).locator('.ds-objfig-change').count()) === 1, 4000);
   await next();
   pass('debrief: Your days counts the five reviews', (await page.getByText('5 Daily reviews this week').count()) === 1);
   await body().locator('textarea').last().fill(DEBRIEF.well);
@@ -471,7 +471,7 @@ try {
   const panel = page.getByRole('dialog', { name: 'Add to-do' });
   await panel.locator('textarea').first().waitFor();
   await panel.locator('textarea').first().fill(NEXT_TODO);
-  await panel.getByRole('radio', { name: 'Grow through referrals' }).click();
+  await panel.getByRole('radio', { name: 'Strengthen client relationships' }).click();
   await panel.getByRole('button', { name: 'Add to-do' }).click();
   pass('debrief: the to-do goes to week 5', Boolean(await until(async () => (await page.getByText('Added to week 5.').count()) > 0, 8000)));
   await next();
@@ -506,7 +506,7 @@ try {
   pass('debrief: week 4 is final in week_scores', ws?.final === true, JSON.stringify(ws));
   pass('debrief: week_scores equals src/lib/scores', ws && Math.abs(Number(ws.score) - raw) < 0.01, `${ws?.score} vs ${raw}`);
   pass('debrief: the summary showed the same score', summaryScore === `${m0Round(raw)}%`, `${summaryScore} vs ${m0Round(raw)}%`);
-  const fig = (await db.from('objective_figures').select('value, recorded_on, sprint_week').eq('objective_id', oid('Coaching clients')).eq('sprint_id', sprint.id)).data;
+  const fig = (await db.from('objective_figures').select('value, recorded_on, sprint_week').eq('objective_id', oid('Client mandates')).eq('sprint_id', sprint.id)).data;
   pass('debrief: the figure is saved for week 4, on its last day', fig.length === 1 && Number(fig[0].value) === 33 && fig[0].recorded_on === SUNDAY && fig[0].sprint_week === WEEK, JSON.stringify(fig));
   const nt = (await db.from('todos').select('sprint_id, planned_week, source').eq('user_id', me).eq('text', NEXT_TODO)).data;
   const mt = (await db.from('todos').select('sprint_id, planned_week').eq('user_id', me).eq('text', MONDAY_FIRST)).data;
@@ -542,14 +542,14 @@ try {
   // The device copy shows first (warmed since Phase 4 step 8), then the page
   // refreshes quietly: wait for the refreshed figure, keeping the last text.
   let planText = '';
-  const nearOf = (t) => (t ? t.slice(t.indexOf('Coaching clients'), t.indexOf('Coaching clients') + 160) : '');
+  const nearOf = (t) => (t ? t.slice(t.indexOf('Client mandates'), t.indexOf('Client mandates') + 160) : '');
   await until(async () => {
     const t = await page.locator('.ui-root').first().innerText();
-    if (t.includes('Coaching clients')) planText = t;
+    if (t.includes('Client mandates')) planText = t;
     return /\b33 ?of 40\b/.test(nearOf(planText)) ? t : null;
   }, 20000);
   const near = nearOf(planText);
-  pass('plan page: Coaching clients shows the debrief\'s 33', /\b33 ?of 40\b/.test(near), near.replace(/\n/g, ' | '));
+  pass('plan page: Client mandates shows the debrief\'s 33', /\b33 ?of 40\b/.test(near), near.replace(/\n/g, ' | '));
   await shot('next-monday-plan');
 
   // ---------------------------------------------------------- 8: the redirects
