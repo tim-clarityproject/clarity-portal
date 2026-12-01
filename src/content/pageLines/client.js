@@ -40,6 +40,8 @@ export const HOME = Object.freeze({
 export const DASHBOARD_LINE = 'How your weeks are going, and what’s moving.';
 
 export const ACCOUNT_LINE = 'Your details, your coaching and how the portal looks.';
+/** A Health Check partner's own My Account (075; the Friday pack, part 1): no coaching to speak of. */
+export const ACCOUNT_LINE_PARTNER = 'Your details and how the portal looks.';
 
 /** The brand-new client (polish 1, "A brand-new client"): the title, then this line, on every page that would be empty. */
 export const preparingTitle = (firstName) => (firstName ? `Welcome, ${firstName}` : 'Welcome');

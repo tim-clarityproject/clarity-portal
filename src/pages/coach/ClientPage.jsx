@@ -11,7 +11,7 @@ import { supabase } from '../../lib/supabase';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { zonePlace } from '../../lib/time';
 import { inviteRow } from '../../lib/coach/inviteLink';
-import { formatClockTime, getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
+import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
 import {
@@ -32,7 +32,7 @@ import { findClientShare } from '../../lib/coach/clientShare';
 import { agreementFold, agreementSections } from '../../lib/coach/agreements';
 import { signingWords } from '../../lib/billing/agreementText';
 import { coachZoneOf } from '../../lib/coach/calendar';
-import { deviceZone } from '../../lib/time';
+import { clockOfInstant, dayOfInstant, deviceZone } from '../../lib/time';
 import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import NameNote from './NameNote';
@@ -625,7 +625,7 @@ export default function ClientPage() {
               </Fold>
               <Fold title="Files" eye={<Eye sentence={`You and ${first} can see these.`} shared />} open={Boolean(folds.files)} onToggle={() => toggle('files')} summary={files.length ? countWords(files.length, 'file') : ''}>
                 {files.map((f) => (
-                  <Line key={f.id} title={f.name} small={`Added by ${f.added_by === 'client' ? first : 'you'}, ${dayWords(String(f.created_at).slice(0, 10), todayKey)}`}>
+                  <Line key={f.id} title={f.name} small={`Added by ${f.added_by === 'client' ? first : 'you'}, ${dayWords(dayOfInstant(f.created_at), todayKey)}`}>
                     <span className="cc-line-actions">
                       <TextLink aria-label={`Open ${f.name}`} onClick={() => openFile(f)}>Open</TextLink>
                       {f.added_by_user === userId && <TextLink aria-label={`Delete ${f.name}`} onClick={() => done(async () => { await removeRow(userId, 'client_files', f.id); await supabase.storage.from('client-files').remove([f.storage_path]); return 'saved'; }, 'Deleted')}>Delete</TextLink>}
@@ -704,7 +704,7 @@ export default function ClientPage() {
                     <TextLink onClick={exportData}>Export {possessive(first)} data</TextLink>
                     <TextLink onClick={() => { setTypedName(''); setDeleteProblem(null); setPanel('delete'); }}>Delete {possessive(first)} data</TextLink>
                   </div>
-                  {profile.user_id && viewAsk?.state === 'yes' && <p className="cc-quiet" role="status">{first} said yes. You can view what {first} shares until {formatClockTime(viewAsk.until)}.</p>}
+                  {profile.user_id && viewAsk?.state === 'yes' && <p className="cc-quiet" role="status">{first} said yes. You can view what {first} shares until {clockOfInstant(viewAsk.until)}.</p>}
                   {profile.user_id && viewAsk?.state === 'asked' && <p className="cc-note" role="status">{first} has been asked, and the answer will show here.</p>}
                   {profile.user_id && viewAsk?.state === 'no' && <p className="cc-note" role="status">{first} said no.</p>}
                   {profile.user_id && <p className="cc-note">{first} is asked first. A yes lets you view for 30 minutes.</p>}
@@ -892,7 +892,7 @@ function clientSince(engagements, profile) {
   let key = starts[0] || null;
   if (!key && profile?.created_at) {
     const at = parseDbTimestamp(profile.created_at);
-    if (at && !Number.isNaN(at.getTime())) key = getLocalDateKey(at);
+    if (at && !Number.isNaN(at.getTime())) key = dayOfInstant(at);
   }
   if (!key) return null;
   const [y, m] = String(key).split('-').map(Number);

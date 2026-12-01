@@ -3,13 +3,13 @@
 // business facts (064's coach_admin_agreements) and the client's invoices, which the owner reads already. Never notes,
 // About them, files, tags, fields or anything of the coaching.
 import { moneyWords } from '../billing/money.js';
-import { dayKeyWords } from '../time/index.js';
+import { dayKeyWords, dayOfInstant } from '../time/index.js';
 import { invoiceNo, invoiceTitle } from './financeData.js';
 import { ENGAGEMENT_KINDS } from './model.js';
 import { countWords } from './numbers.js';
 
 const AGREEMENT_STATUS = { draft: 'Draft', sent: 'Sent, waiting to be signed', signed: 'Signed', ended: 'Ended', ended_not_renewed: 'Ended, not renewed' };
-const dayOf = (at) => (at ? String(at).slice(0, 10) : null);
+const dayOf = (at) => (at ? dayOfInstant(at) : null); // the coach's day (time-zones.md rule 12), never the UTC one
 
 /** The engagement's lines: its kind, sessions held of how many, time credit, and when it ends. */
 export function adminEngagementLines(row) {

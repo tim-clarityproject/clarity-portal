@@ -19,6 +19,7 @@ import { LENGTHS, putBack, useSay, useSessionWho } from './sessionParts';
 import { joinLink } from '../../lib/coach/calendar';
 import { MovedInGoogle } from './calSync';
 import './sessions.css';
+import { dayOfInstant } from '../../lib/time/index.js';
 
 // After a call: the recap (Phase 6a run 2, step 5; M11's session screen).
 // What happened and how long, then, for a session that went ahead, the
@@ -74,7 +75,7 @@ export default function SessionPage() {
 function SessionBody({ session, who }) {
   const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [] } = useCoachPortal();
   // An older session's calendar item may not be on the device yet (the calendar is read by the weeks shown).
-  const sessionDay = typeof session.starts_at === 'string' ? session.starts_at.slice(0, 10) : null;
+  const sessionDay = typeof session.starts_at === 'string' ? dayOfInstant(session.starts_at) : null; // the coach's day (time-zones.md rule 12)
   useEffect(() => { if (sessionDay) ensureCalRange(userId, sessionDay, sessionDay); }, [userId, sessionDay]);
   const navigate = useNavigate();
   const toast = useToast();

@@ -1,5 +1,5 @@
 import { possessive as ownWord } from '../possessive.js';
-import { addDays, dayKeyWords, weekdayOf } from '../time/index.js';
+import { addDays, dayKeyWords, dayOfInstant, weekdayOf } from '../time/index.js';
 import { andList, hoursWords, isCurrency, lowerFirst, moneyText, rateText } from '../agreements/currency.js';
 import { buildClauses, forStorage, mainPoints, resolveChoice } from '../agreements/clauses.js';
 import { endHint, endOptions, sessionCount, suggestEnd } from '../agreements/endDate.js';
@@ -552,7 +552,7 @@ export function sampleTerms(kind, coach = {}) {
 export function libraryRows(t, { standards = {}, overrides = {}, first = 'them', todayKey = null, standard = false } = {}) {
   return buildClauses(t, { standards, overrides }).map((c) => {
     const own = standards[c.key];
-    const changedToday = own && todayKey && String(own.created_at || '').slice(0, 10) === todayKey;
+    const changedToday = own && todayKey && dayOfInstant(own.created_at) === todayKey;
     let line = 'Your standard wording';
     if (!standard && c.edited) line = `Edited for ${first}`;
     else if (own) line = changedToday ? 'Your standard, changed today' : `Your standard, version ${own.version}`;
@@ -575,7 +575,7 @@ export function clauseVersions(rows = [], kind, key) {
 /** "11 clauses" or "11 clauses, changed today" (M28's stdLine). */
 export function standardLine(kind, rows = [], todayKey = null) {
   const n = clauseKeys(blankTerms(kind)).length;
-  const today = todayKey && (rows || []).some((r) => r.agreement_kind === kind && String(r.created_at || '').slice(0, 10) === todayKey);
+  const today = todayKey && (rows || []).some((r) => r.agreement_kind === kind && dayOfInstant(r.created_at) === todayKey);
   return `${n} clauses${today ? ', changed today' : ''}`;
 }
 export const isClauseKey = (key) => ALL_CLAUSE_KEYS.includes(key);

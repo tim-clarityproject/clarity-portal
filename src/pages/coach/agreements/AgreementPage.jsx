@@ -18,12 +18,11 @@ import {
 } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
 import { rowsOf } from '../../../lib/coach/store';
-import { dayIn, dayKeyWords, deviceZone } from '../../../lib/time/index.js';
+import { clockOfInstant, dayIn, dayKeyWords, dayOfInstant, deviceZone } from '../../../lib/time/index.js';
 import { Back, useCoachPortal } from '../parts';
 import { AgreementChange, pauseZone } from './agreementPanels';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { signedPdfProblem } from '../../../lib/agreements/askClient';
-import { formatClockTime } from '../../../lib/dateFormatter';
 import './agreementPage.css';
 
 // An agreement's own page (Phase 6b run 3, Group D; Polish 1, Stage C, C4: M28 v6 draws no such page, so it follows
@@ -197,8 +196,10 @@ export default function AgreementPage() {
               <Card label={AGREEMENT_LINES.insideLabel} className="ap-inside">
                 <p className="ap-used">{insideNote(first)}</p>
                 {inside.map((s) => {
-                  const day = words(dayIn(pZone, new Date(s.starts_at)));
-                  const at = formatClockTime(new Date(s.starts_at));
+                  // Its day and time on the coach's own clock (the shown zone; the Friday pack, part 1): which sessions
+                  // fall inside the pause is still read in the pause's own zone (sessionsInPause).
+                  const day = words(dayOfInstant(s.starts_at));
+                  const at = clockOfInstant(s.starts_at);
                   return (
                     <Row
                       key={s.id}

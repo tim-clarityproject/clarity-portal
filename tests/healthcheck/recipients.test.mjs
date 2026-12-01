@@ -56,7 +56,7 @@ afterEach(() => {
 
 // The database and Resend, stood in for. Anything else is refused.
 let newCodeAnswer = null;
-function standIn({ hasCoach, coachEmail, sendFails = () => false, check: checkAnswer = null, newCode = null }) {
+function standIn({ hasCoach, coachEmail, sendFails = () => false, check: checkAnswer = null, newCode = null, recipients = null }) {
   newCodeAnswer = newCode;
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
@@ -72,7 +72,7 @@ function standIn({ hasCoach, coachEmail, sendFails = () => false, check: checkAn
       if (hasCoach !== undefined) check.has_coach = hasCoach; // undefined: 036 not run yet
       return ok(check);
     }
-    if (u === `${ENV.SUPABASE_URL}/rest/v1/rpc/alignment_recipients`) return ok({ ok: true, coach_email: coachEmail ?? null });
+    if (u === `${ENV.SUPABASE_URL}/rest/v1/rpc/alignment_recipients`) return ok(recipients ?? { ok: true, coach_email: coachEmail ?? null });
     if (u === `${ENV.SUPABASE_URL}/rest/v1/rpc/alignment_email_failed`) return ok({ ok: true });
     if (u === `${ENV.SUPABASE_URL}/rest/v1/rpc/alignment_new_code_to_send`) {
       return ok(newCodeAnswer ?? { ok: true, respondent_email: GUEST, client_label: 'Northfield Logistics', code: 'K7MPQ2' });
@@ -116,6 +116,56 @@ test('a second coach\'s link: the answers go only to that coach, the owner list 
   assert.equal(calls.find((c) => c.url.endsWith('/alignment_email_check')).key, ENV.SUPABASE_ANON_KEY);
 });
 
+test('a switched-off partner\'s started guest finishes: the answers go to the partner, and the owner hears nothing (076)', async () => {
+  standIn({ hasCoach: true, recipients: { ok: true, coach_email: COACH, partner_owned: true, partner_off: true } });
+  const { res, sent, answers, notice } = await finish();
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 1, 'one email, to the partner');
+  assert.deepEqual(who(answers.to), ['the second coach']);
+  assert.ok(holdsAnswers(answers));
+  assert.equal(notice, undefined, 'no notice to the owner list');
+});
+
+test('the coach reads the finished time on their own clock, the owner the day on theirs (the Friday pack, part 1)', async () => {
+  // Finished 29 Oct 2026 at 09:30 UTC: 05:30 in New York; still 28 Oct in Honolulu.
+  standIn({ hasCoach: true, recipients: { ok: true, coach_email: COACH, coach_zone: 'America/New_York', owner_zone: 'Pacific/Honolulu' } });
+  const { answers, notice } = await finish();
+  assert.ok(answers.text.includes('5:30 am New York time'), 'the coach\'s own clock');
+  assert.ok(!answers.text.includes('UK time'));
+  assert.ok(notice.text.includes('They finished on Wed 28 Oct 2026.'), 'the owner\'s own day');
+  // No zone set, or one that isn't a place name: UK time, as before.
+  calls = [];
+  standIn({ hasCoach: true, recipients: { ok: true, coach_email: COACH, coach_zone: '-05:00', owner_zone: null } });
+  const again = await finish();
+  assert.ok(again.answers.text.includes('09:30 UK time'));
+  assert.ok(again.notice.text.includes('They finished on Thu 29 Oct 2026.'));
+});
+
+test('a partner who is still on: the owner list still gets only the notice, as 075 had it', async () => {
+  standIn({ hasCoach: true, recipients: { ok: true, coach_email: COACH, partner_owned: true, partner_off: false } });
+  const { sent, answers, notice } = await finish();
+  assert.equal(sent.length, 2);
+  assert.deepEqual(who(answers.to), ['the second coach']);
+  assert.equal(holdsAnswers(notice), false);
+});
+
+test('an older or gone partner\'s link whose recipients don\'t answer: nothing is sent, and it can be tried again (076)', async () => {
+  standIn({ hasCoach: false });
+  const realFetch2 = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (String(url).endsWith('/rpc/alignment_recipients') ? { ok: false, status: 500, json: async () => ({}) } : realFetch2(url, init));
+  const { res, sent } = await finish();
+  assert.equal(sent.length, 0, 'never the owner list on a guess');
+  assert.equal(res.statusCode, 502);
+  assert.ok(calls.some((c) => c.url.endsWith('/alignment_email_failed')), 'marked so it is tried again');
+});
+
+test('a partner\'s link whose partner has gone: nothing goes to anyone, the owner included (076)', async () => {
+  standIn({ hasCoach: false, recipients: { ok: true, coach_email: null, partner_owned: true, partner_off: true } });
+  const { res, sent } = await finish();
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 0);
+});
+
 test('the owner\'s own link: the answers go to the owner only, the rest of the owner list gets the notice', async () => {
   standIn({ hasCoach: true, coachEmail: 'Owner@Example.invalid' });
   const { answers, notice } = await finish();
@@ -133,7 +183,9 @@ test('an older link with no coach recorded: the answers go to the owner list, as
     assert.equal(sent.length, 1);
     assert.deepEqual(who(answers.to), ['the owner', 'the owner list\'s second address']);
     assert.ok(holdsAnswers(answers));
-    assert.equal(calls.some((c) => c.url.endsWith('/alignment_recipients')), false, 'no need to ask who made it');
+    // 075 asks once, with the server's key, only to learn whether it was a partner's link (it isn't here).
+    const asked = calls.filter((c) => c.url.endsWith('/alignment_recipients'));
+    assert.ok(asked.length <= 1 && asked.every((c) => c.key === ENV.SUPABASE_SERVICE_ROLE_KEY), 'asked at most once, as the server');
   }
 });
 

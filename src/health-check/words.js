@@ -277,3 +277,12 @@ export const READING = {
   privacy: { key: 'privacy', title: 'Privacy Policy', href: '/legal/privacy' },
   dataStorage: { key: 'dataStorage', title: 'Data Storage Notice', href: '/legal/data-storage' },
 };
+
+/**
+ * The run-out page's line for a switched-off partner's link nobody had started (076; the Friday pack, part 1):
+ * "Ask Adie for a new one.", under the title "This link has ended".
+ */
+export const endedLine = (name) => {
+  const first = String(name || '').replace(/\s+/g, ' ').trim().split(' ')[0] || '';
+  return `Ask ${first || 'the person who sent it'} for a new one.`;
+};

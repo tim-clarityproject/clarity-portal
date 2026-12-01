@@ -109,3 +109,24 @@ export function useCoachRole() {
     retry: () => { setState((s) => (s.failed ? { loading: true, coach: null } : s)); setTurn((n) => n + 1); },
   };
 }
+
+/**
+ * Whether the signed-in person is a Health Check partner (075), switched on or off (the functionality tester: a switched-
+ * off partner is no active coach, so useCoachRole gives nothing, yet they still have no coach and no coaching). For the
+ * client side's own pages (My Account leaves out Coaching). Answers at once from the role the device knows, then from
+ * the account's own coaches row.
+ */
+export function useIsPartner() {
+  const { coach } = useCoachRole();
+  const { user } = useContext(AuthContext);
+  const userId = user?.id || null;
+  const [read, setRead] = useState(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let live = true;
+    supabase.from('coaches').select('role').eq('user_id', userId).limit(1)
+      .then(({ data, error }) => { if (live && !error) setRead(data?.[0]?.role === 'partner'); }, () => {});
+    return () => { live = false; };
+  }, [userId]);
+  return coach?.role === 'partner' || read === true;
+}

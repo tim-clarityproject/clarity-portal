@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, SAVE_REFUSED } from '../lib/alignmentApi';
+import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, linkEnded, SAVE_REFUSED } from '../lib/alignmentApi';
 import { keepChoice, keptChoice, mayTellCoach, openingChoice, saveChoice, sendKeptChoice } from '../lib/guest/sharing';
 import { loadWithReload } from '../lib/loadWithReload';
 import { requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
 import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
-import { READING } from './words';
+import { READING, endedLine } from './words';
 import { Button } from '../components/design/Button';
 import ButtonNote from '../components/design/ButtonNote';
 import { Card } from '../components/design/Blocks';
+import { GuestFrame, GuestTitle } from '../components/design/GuestPage';
 import { titleWithAside } from '../components/design/keepWords';
 import TitleIcons, { PlayButton } from '../components/design/TitleIcons';
 import PdfPanel from '../components/design/PdfPanel';
@@ -162,6 +163,26 @@ function Page() {
   const notifyRef = useRef(false);
   const completeRef = useRef(false);
   const headingRef = useRef(null);
+  // A switched-off partner's link nobody has started (076): the run-out page, with the partner's first name.
+  const [ended, setEnded] = useState(null); // null, or { name }
+  const endedRef = useRef(false);
+  const endLink = useCallback((name) => {
+    endedRef.current = true;
+    queueRef.current?.destroy();
+    queueRef.current = null;
+    credsRef.current = null;
+    store.del('sessionStorage', accessKey(token));
+    setCode('');
+    setEnded({ name: name || null });
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
+  }, [token]);
+  useEffect(() => {
+    if (!token) return undefined;
+    let live = true;
+    linkEnded(token).then((r) => { if (live && r.ended) endLink(r.name); });
+    return () => { live = false; };
+  }, [token, endLink]);
 
   // ---- page chrome ----
   useEffect(() => {
@@ -252,8 +273,10 @@ function Page() {
     if (r.ok && r.newCode) onNewCode(creds);
     // The answer to this page's own change was lost, and the code had changed.
     if (!r.ok && r.error === 'new_code') onReplaced(creds);
+    // The link ended (076) while the guest chose who sees it: the run-out page, never "Will sync".
+    if (!r.ok && r.error === 'ended') endLink(r.name);
     return r;
-  }, [token, onNewCode, onReplaced]);
+  }, [token, onNewCode, onReplaced, endLink]);
 
   // The coach's completion email, asked for only while the guest's choice is
   // You and the coach, and only after any choice kept on the device has
@@ -274,6 +297,7 @@ function Page() {
     sharedRef.current = next;
     setShared(next);
     const r = await saveChoice(shareId(token), next, sendChoice, shareStore());
+    if (endedRef.current) return { quiet: true }; // the link ended (076): the run-out page says it all
     if (r.newCode) return { say: 'Saved' }; // the page now asks for the new code
     // Back to You and the coach after finishing: the coach hears now, once.
     // Asked for once on this visit: a second switch back doesn't ask again (the
@@ -397,6 +421,7 @@ function Page() {
         // The code was replaced (045): unsaved answers stay on the device for
         // when the new code opens it.
         if (detail.error === 'new_code') onReplaced(credsRef.current);
+        else if (detail.error === 'ended') endLink(detail.name);
         else leave(detail.message);
       }
     });
@@ -421,7 +446,7 @@ function Page() {
     if (applyBackup) queue.queueSave({ data: dataFromDraft(d), currentStep: stepToJson(s), complete: s.screen === 'results' }, { immediate: true });
     setEdit(null);
     setPhase(s.screen === 'results' && !firstGap(d) ? 'results' : 'flow');
-  }, [token, leave, toast, tellCoach, sendChoice, onReplaced]);
+  }, [token, leave, toast, tellCoach, sendChoice, onReplaced, endLink]);
 
   const openingRef = useRef(false); // one request per press
   const open = useCallback(async (e, c) => {
@@ -438,6 +463,7 @@ function Page() {
     setOpening(false);
     if (!result.ok) {
       store.del('sessionStorage', accessKey(token));
+      if (result.error === 'ended') { endLink(result.name); return; }
       if (result.error === 'new_code') {
         // The replaced code: the new one is on its way to their email.
         oldCodeRef.current = { email: e.trim(), code: cleanCode(c) };
@@ -451,7 +477,7 @@ function Page() {
     setNewCode('');
     oldCodeRef.current = null;
     start(result.session, { email: e.trim(), code: cleanCode(c) });
-  }, [token, start]);
+  }, [token, start, endLink]);
 
   // A reload in the same tab opens straight away.
   useEffect(() => {
@@ -603,6 +629,22 @@ function Page() {
   const frame = { markHref: SITE, markLabel: SITE_LABEL };
   const guide = <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => setWatched(true)} />;
   const reading = <ReadingPanel doc={panel?.startsWith('doc:') ? READING[panel.slice(4)] : null} onClose={() => setPanel(null)} />;
+
+  if (ended) {
+    // A short message, centred (sign-in rule 49): the partner who sent it is switched off and nobody had started it.
+    return (
+      <div className="ui-root">
+        {/* As the Health Check's own error page (PageError) and the one-click run-out page: centred throughout, the
+            crosshair above the title (the UI tester: a left crosshair over centred words was a mix). */}
+        <GuestFrame narrow="wide" message markHref={frame.markHref} markLabel={frame.markLabel}>
+          <div className="hc-out-ended" role="status">
+            <GuestTitle headingRef={headingRef}>This link has ended</GuestTitle>
+            <p className="hc-lead">{endedLine(ended.name)}</p>
+          </div>
+        </GuestFrame>
+      </div>
+    );
+  }
 
   if (phase === 'welcome') {
     return (

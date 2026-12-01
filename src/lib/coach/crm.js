@@ -11,17 +11,17 @@
 // moving forward, an email's links and its waiting row) is listed in 052's
 // header; the functions here that do the same are for the device-first
 // copy, before 052 is there.
-import { addDays, CHANGED_ELSEWHERE_CODE, clean, IMPORT_FILE_MAX, cut, dayWords, firstName, fromDayKey, isEmail, parsePeople, possessive, safeCell, toCsv, toDayKey } from './model.js';
+import { addDays, CHANGED_ELSEWHERE_CODE, clean, IMPORT_FILE_MAX, cut, dayWords, firstName, fromDayKey, isEmail, parsePeople, possessive, safeCell, toCsv } from './model.js';
 import { dueOn, mobileForLinks, monthsOn, typedDay } from './network.js';
 import { stableId } from './googleBusy.js';
 import { countFigure } from './numbers.js';
 import { shownCallName, shownCallWords } from '../callNames.js';
+import { clockOfInstant, dayOfInstant as shownDayOf } from '../time/index.js';
 export { CRM_SAVE_PROBLEM, crmProblem, isRefusal, CHECK_IN_MONTHS, CHECK_IN_AHEAD, CHECK_INS_SWITCH, checkInsOn, checkInName, checkInsFor, checkInsDue, suggestedAsk, ASK_BUTTONS, checkInNote, checkInSend, checkInLater, checkInMeta, checkInsToSuggest, PAST_WORDS, checkInAsk } from './pastClients.js';
 export { todoEmailLine } from './todoEmail.js';
 
 const lower = (v) => String(v ?? '').toLowerCase();
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
-const p2 = (n) => String(n).padStart(2, '0');
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 /** Whole days from one day key to another (negative when the second is earlier). */
 export function daysBetween(from, to) {
@@ -29,9 +29,10 @@ export function daysBetween(from, to) {
   const b = fromDayKey(to);
   return a && b ? Math.round((b.getTime() - a.getTime()) / 86400000) : null;
 }
-/** The coach's own day an instant falls on, on the device's clock. */
-const dayOfInstant = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? null : toDayKey(d); };
-const timeOfInstant = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? '' : `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+/** The coach's own day an instant falls on, and its clock time, on the coach's own clock (the shown zone: Settings' zone,
+ * else the device's; the Friday pack, part 1). */
+const dayOfInstant = (at) => shownDayOf(at);
+const timeOfInstant = (at) => clockOfInstant(at);
 /** "A, B and C". */
 export const listWords = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 

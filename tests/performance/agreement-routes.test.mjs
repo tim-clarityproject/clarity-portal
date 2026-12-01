@@ -171,6 +171,22 @@ test('the nightly round drafts the reminders at 3 and 7 days, runs an agreement 
   assert.equal(w.db.tables.agreements[0].status, 'sent');
 });
 
+test('the 3 and 7 days of a signing reminder are counted on the coach\'s own calendar (the Friday pack, part 1)', async () => {
+  const w = world();
+  // Sent at 12:00 UK time on 25 Nov: 04:00 in Los Angeles, still 25 Nov there.
+  await w.api.send({ agreementId: U(30), versionId: U(31), signatureId: U(20), personalNote: '', sendAs: 'agreement', validDays: 30 });
+  w.db.tables.coach_settings = [{ coach_id: COACH.id, time_zone: 'America/Los_Angeles' }];
+  const rates = async () => [];
+  // 28 Nov, 03:15 UK time is 27 Nov, 19:15 in Los Angeles: two days on the coach's calendar, so nothing yet.
+  assert.equal((await agreementsNightly({ server: w.db, now: () => new Date('2026-11-28T03:15:00Z'), fetchRates: rates })).signReminders, 0, 'two days where the coach is');
+  assert.equal((await agreementsNightly({ server: w.db, now: () => new Date('2026-11-29T03:15:00Z'), fetchRates: rates })).signReminders, 1, 'three days where the coach is');
+  // A zone that isn't a place name is never used: UK time, as before.
+  const u = world();
+  await u.api.send({ agreementId: U(30), versionId: U(31), signatureId: U(20), personalNote: '', sendAs: 'agreement', validDays: 30 });
+  u.db.tables.coach_settings = [{ coach_id: COACH.id, time_zone: '-08:00' }];
+  assert.equal((await agreementsNightly({ server: u.db, now: () => new Date('2026-11-28T03:15:00Z'), fetchRates: rates })).signReminders, 1, 'UK time');
+});
+
 test('cancel within 14 days: £4,600 deposit, start-now ticked, 1 coaching session had at £956.25 → £3,643.75 back, once', async () => {
   const w = world();
   const v = w.db.tables.agreement_versions[0];

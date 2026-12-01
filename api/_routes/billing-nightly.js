@@ -22,7 +22,7 @@ import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
 import { billing } from './coach-billing.js';
 import { fillLanded, handleEvent, serverClient } from '../stripe-webhook.js';
 import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
-import { dayIn, daysBetween } from '../../src/lib/time/index.js';
+import { dayIn, daysBetween, isZone } from '../../src/lib/time/index.js';
 import { firstPayment } from '../../src/lib/agreements/settling.js';
 import { fetchEcbRates } from '../../src/lib/fx/ecb.js';
 
@@ -88,6 +88,16 @@ export async function agreementsNightly({ server, now = () => new Date(), fetche
     const agIds = [...new Set((waiting || []).map((v) => v.agreement_id))];
     const { data: ags } = agIds.length ? await server.from('agreements').select('id, kind, status, current_version').in('id', agIds) : { data: [] };
     const agOf = new Map((ags || []).map((a) => [a.id, a]));
+    // The 3 and 7 days are counted on the coach's own calendar (Settings' time zone, else UK time): the reminder is
+    // drafted for the coach (the Friday pack, part 1). Running out stays on UK time, as the client's link has it.
+    const coachIds = [...new Set((waiting || []).map((v) => v.coach_id).filter(Boolean))];
+    const zoneOf = new Map();
+    if (coachIds.length) {
+      try {
+        const { data: zones } = await server.from('coach_settings').select('coach_id, time_zone').in('coach_id', coachIds);
+        for (const z of zones || []) if (isZone(z.time_zone)) zoneOf.set(z.coach_id, z.time_zone);
+      } catch { /* UK time, as before */ }
+    }
     for (const v of waiting || []) {
       const a = agOf.get(v.agreement_id);
       if (!a || a.kind !== 'coaching' || a.status !== 'sent' || a.current_version !== v.version || !v.sent_at) continue;
@@ -96,7 +106,8 @@ export async function agreementsNightly({ server, now = () => new Date(), fetche
         if (r.data?.length) out.expired += 1;
         continue;
       }
-      const days = daysBetween(dayIn(LONDON, new Date(v.sent_at)), today);
+      const zone = zoneOf.get(v.coach_id) || LONDON;
+      const days = daysBetween(dayIn(zone, new Date(v.sent_at)), dayIn(zone, now()));
       const kind = days >= 7 ? 'sign_7' : days >= 3 ? 'sign_3' : null;
       if (kind && (await draft(v.coach_id, v.id, kind))) out.signReminders += 1;
     }

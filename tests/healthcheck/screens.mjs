@@ -106,6 +106,8 @@ const begin = async (p) => { await p.getByRole('button', { name: 'Begin the Heal
 const OUTSIDE = [
   ['welcome', { watched: false }, async () => {}, '.hc-out'],
   ['welcome once watched', {}, async () => {}, '.hc-out'],
+  // 076 (the Friday pack, part 1): a switched-off partner's link nobody started.
+  ['link ended', { ended: 'Adie' }, async (p) => { await p.locator('.hc-out-ended').waitFor({ timeout: 15000 }); }, '.ds-guest'],
   ['email and code', {}, begin, '.hc-out'],
   ['email and code, a wrong code (the mistake line)', {}, async (p, s) => {
     await begin(p);
@@ -154,7 +156,7 @@ const INSIDE = [
 ];
 
 // Twice the text size (the UI tester's findings 1 and 2): the screens with the chart and the project rows.
-const TWICE_OUTSIDE = OUTSIDE.filter(([name]) => name === 'results' || name === 'example report');
+const TWICE_OUTSIDE = OUTSIDE.filter(([name]) => name === 'results' || name === 'example report' || name === 'link ended');
 const TWICE_INSIDE = INSIDE.filter(([name]) => ['a version’s results', 'the example', 'compare two versions'].includes(name));
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });

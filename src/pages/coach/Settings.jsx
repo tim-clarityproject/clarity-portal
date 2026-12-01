@@ -2,8 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SearchField, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
-import { zonePlace, isZone } from '../../lib/time';
-import { parseDbTimestamp, getLocalDateKey } from '../../lib/dateFormatter';
+import { clockOfInstant, dayOfInstant, zonePlace, isZone } from '../../lib/time';
+import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
 import { addCoach, decideProfile, saveCapacity, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
@@ -846,10 +846,10 @@ function ActivityLog() {
   const { state, todayKey } = useCoachPortal();
   const rows = rowsOf(state, 'activity_log').sort((a, b) => parseDbTimestamp(b.created_at) - parseDbTimestamp(a.created_at)).slice(0, 200);
   const when = (at) => {
+    // On the coach's own clock (the shown zone; the Friday pack, part 1).
     const d = parseDbTimestamp(at);
-    const key = getLocalDateKey(d);
-    const p = (n) => String(n).padStart(2, '0');
-    return key === todayKey ? `Today, ${p(d.getHours())}:${p(d.getMinutes())}` : dayWords(key, todayKey);
+    const key = dayOfInstant(d);
+    return key === todayKey ? `Today, ${clockOfInstant(d)}` : dayWords(key, todayKey);
   };
   if (rows.length === 0) return <p className="cc-quiet">Nothing is logged yet. Moving a client, a merge, a deletion and an export each show here.</p>;
   return rows.map((r) => (

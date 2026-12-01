@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import { BottomBar, Button, Dropdown, PageHeader, useToast } from '../../components/design';
 import { rowsOf, saveRow, saveRows } from '../../lib/coach/store';
-import { dayWords, firstName, possessive, toDayKey } from '../../lib/coach/model';
+import { dayWords, firstName, possessive } from '../../lib/coach/model';
+import { dayOfInstant } from '../../lib/time/index.js';
 import { askedWords, closeGoals, closeLine, closeRows, closeScores, engagementToSave, KEEPS, nextSession, pastWords } from '../../lib/coach/day';
 import { useReviews } from '../../lib/coach/dayData';
 import { Back, Line, Part, TextLink, TICK, useCoachPortal } from './parts';
@@ -111,7 +112,7 @@ export default function ClosePage() {
         )}
 
         <Part title="To do together">
-          <Line title="Final review" small={final ? `In the last session, on ${dayWords(toDayKey(new Date(final.starts_at)), todayKey)}.` : 'No session is booked.'}>
+          <Line title="Final review" small={final ? `In the last session, on ${dayWords(dayOfInstant(final.starts_at), todayKey)}.` : 'No session is booked.'}>
             {final && <TextLink onClick={() => { setBriefAsked(true); setBrief(final.id); }}>Open the brief</TextLink>}
           </Line>
           {ASKS.map((a) => {

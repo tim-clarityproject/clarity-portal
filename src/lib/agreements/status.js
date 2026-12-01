@@ -1,32 +1,33 @@
-import { addDays, dayKeyWords } from '../time/index.js';
-import { formatClockTime, getLocalDateKey, parseDbTimestamp } from '../dateFormatter.js';
+import { addDays, clockOfInstant, dayKeyWords, dayOfInstant } from '../time/index.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 import { moneyText } from './currency.js';
 import { quoteNumber } from './quote.js';
 
 // Where an agreement or quote stands, for the coach (brief item 22; M28's s-sent): Sent, Opened (with its time),
 // Signed and Settled. Opened is the coach's only: nothing here is ever shown to the client (Tim, 25 Nov; 065 never
-// hands opens to a client). Times only through formatClockTime (rule 19), days in words.
+// hands opens to a client). Days and times on the reader's clock: the coach's own zone in the coach portal (the shown
+// zone, time-zones.md rule 12), the device's elsewhere; days in words.
 // Checked by tests/performance/agreements-status.test.mjs.
 
 export const NOT_YET = 'Not yet';
 const at = (v) => (v ? parseDbTimestamp(v) : null);
-const dayOf = (v) => getLocalDateKey(at(v));
+const dayOf = (v) => dayOfInstant(at(v));
 
-/** "Today, 12:52", "Yesterday, 09:10" or "Tue 24 Nov, 09:10" on the device's own clock. */
+/** "Today, 12:52", "Yesterday, 09:10" or "Tue 24 Nov, 09:10" on the reader's clock (the shown zone). */
 export function whenWords(value, now = new Date()) {
   const d = at(value);
   if (!d || Number.isNaN(d.getTime())) return '';
-  const day = getLocalDateKey(d);
-  const today = getLocalDateKey(now);
+  const day = dayOfInstant(d);
+  const today = dayOfInstant(now);
   const lead = day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : dayKeyWords(day, { year: true, today });
-  return `${lead}, ${formatClockTime(d)}`;
+  return `${lead}, ${clockOfInstant(d)}`;
 }
 /** "Today", "Yesterday" or "Tue 24 Nov". */
 export function dayOnlyWords(value, now = new Date()) {
   const d = at(value);
   if (!d || Number.isNaN(d.getTime())) return '';
-  const day = getLocalDateKey(d);
-  const today = getLocalDateKey(now);
+  const day = dayOfInstant(d);
+  const today = dayOfInstant(now);
   return day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : dayKeyWords(day, { year: true, today });
 }
 

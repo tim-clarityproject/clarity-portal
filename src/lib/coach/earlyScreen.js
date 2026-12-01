@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { deviceKey, readJson } from '../deviceStore';
-import { getLocalDateKey } from '../dateFormatter';
+import { todayIn } from '../time/index.js';
 import { LOW_PRIORITY_HEADER } from '../connection';
 import { sendCoachAuthEarly } from '../signIn/coachAuthData';
 
@@ -112,7 +112,7 @@ export function startCoachOpening(pathname = window.location.pathname, search = 
     if (kind === 'finances') return startFinanceOpening(userId, roleAnswer);
     if (recently(SCREEN_NOT_YET_KEY)) return 1;
     const nowMs = Date.now();
-    const todayKey = getLocalDateKey();
+    const todayKey = todayIn();
     const [from, to] = screenWindow(kind, nowMs, search, todayKey);
     const ask = { kind, from, to, todayKey, split: nowMs - CAL_BACK_DAYS * DAY_MS, profiles: profilesOf(path) };
     const answer = screenRead(ask);
@@ -143,7 +143,7 @@ function startFinanceOpening(userId, roleAnswer) {
   if (recently(FINANCE_NOT_YET_KEY)) return 1;
   const noop = () => {};
   const at = Date.now();
-  const todayKey = getLocalDateKey();
+  const todayKey = todayIn();
   const owner = roleAnswer.then((coach) => Boolean(coach && coach.role === 'owner'));
   // Low priority: with only a few connections to the database at once, the sign-in check the frame waits for goes first.
   const settled = (q) => Promise.resolve(q.setHeader(LOW_PRIORITY_HEADER, 'low')).then((r) => r, (error) => ({ data: null, error }));

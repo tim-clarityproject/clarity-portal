@@ -1,7 +1,7 @@
 import { currentReminders, moneyWords, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
 import { associateMonth, minutesFromFunction, payReminderDue } from '../finance/associates.js';
 import { monthName } from '../finance/year.js';
-import { addDays, daysBetween, dayKeyWords } from '../time/index.js';
+import { addDays, daysBetween, dayKeyWords, dayOfInstant } from '../time/index.js';
 import {
   addMonths, cashFlow, dayOnTimsClock, DEFAULT_YEAR_START_MONTH, financialYear, incomeLines, monthKey, overdueCount, perHourWords, poundsWords, todayFinanceLine,
 } from '../finance/index.js';
@@ -201,7 +201,7 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
     if (who && who !== (inv.organisation_id ? `org:${inv.organisation_id}` : `person:${inv.profile_id}`)) continue;
     if (status && status !== group) continue;
     if (year) {
-      const day = String(inv.issued_on || inv.due_on || inv.created_at || '').slice(0, 10);
+      const day = inv.issued_on || inv.due_on ? String(inv.issued_on || inv.due_on).slice(0, 10) : (dayOfInstant(inv.created_at) || '');
       if (!day || String(financialYear(day, startMonth).label) !== String(year)) continue;
     }
     if (typed && ![row.title, row.number, row.who, row.amount].some((w) => String(w).toLowerCase().includes(typed))) continue;
@@ -228,10 +228,10 @@ export function reminderLines({ invoice, reminders = [], today, now = null }) {
   const waiting = mine.filter((r) => !r.sent_at && !r.sending_at).sort((a, b) => b.stage - a.stage)[0] || null;
   const lines = [];
   if (sent.length) {
-    const days = sent.map((r) => dayWordsFrom(String(r.sent_at).slice(0, 10), today));
+    const days = sent.map((r) => dayWordsFrom(dayOfInstant(r.sent_at), today));
     lines.push(`Sent ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : days[0]}`);
   } else if (!unsure.length) lines.push('None sent yet');
-  if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(String(unsure[0].sending_at).slice(0, 10), today)} went`);
+  if (unsure.length) lines.push(`We couldn’t confirm the one of ${dayWordsFrom(dayOfInstant(unsure[0].sending_at), today)} went`);
   const gone = sent.length + unsure.length;
   const last = invoice.due_on ? addDays(invoice.due_on, REMINDER_DAYS.at(-1)) : null;
   if (last && gone < REMINDER_DAYS.length) lines.push(`${last >= today ? 'The last one goes on' : 'The last one was due on'} ${dayWordsFrom(last, today)}`);

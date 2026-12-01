@@ -80,17 +80,24 @@ async function rpc(name, args, { server = false } = {}) {
 // A coach's link whose coach can't be found sends nothing, rather than
 // sending the answers to anyone else.
 // 075: a partner's link whose partner's account has gone (no coach recorded any more): its answers go to nobody, never
-// to the owner list; the owner gets only the finished notice (the break-it tester).
+// to the owner list (the break-it tester).
+// 076 (the Friday pack, part 1; Tim, 1 Dec): nothing ever goes to the owner from a partner who is switched off or gone,
+// not even the finished notice. A switched-off partner's started guest still finishes, and the answers still go to the
+// partner (`partnerOff`: the email server's word from alignment_recipients).
 const PARTNER_GONE = Symbol('partner gone');
 async function coachEmailFor(check, token) {
   if (check.has_coach !== true) {
-    const who = await rpc('alignment_recipients', { p_token: token }, { server: true }).catch(() => null);
-    return who && who.partner_owned === true ? PARTNER_GONE : null;
+    // No answer from the database: nothing is sent (the send is tried again), never the owner list on a guess, since
+    // the link may be a gone partner's (the break-it tester, the Friday pack, part 1).
+    const who = await rpc('alignment_recipients', { p_token: token }, { server: true });
+    if (!who || (who.ok === false && who.error !== 'private')) throw new Error('recipients');
+    return who && who.partner_owned === true ? { email: PARTNER_GONE, partnerOff: true } : { email: null, partnerOff: false, ownerZone: who?.owner_zone || null };
   }
   const who = await rpc('alignment_recipients', { p_token: token }, { server: true });
   const email = who && who.ok && typeof who.coach_email === 'string' ? who.coach_email.trim() : '';
   if (!email) throw new Error('recipients');
-  return email;
+  // The readers' own time zones (076), for the days and times in their emails.
+  return { email, partnerOff: who.partner_off === true, coachZone: who.coach_zone || null, ownerZone: who.owner_zone || null };
 }
 
 async function sendWithResend({ to, subject, html, text, attachments }) {
@@ -181,15 +188,14 @@ export default async function handler(req, res) {
 
     const data = check.data || {};
     const completed = check.completed_at || data.completedAt || new Date().toISOString();
-    const coachEmail = await coachEmailFor(check, token);
-    if (coachEmail === PARTNER_GONE) {
-      const owners = ownerList(process.env.ALIGNMENT_NOTIFY_TO);
-      if (owners.length) await sendWithResend({ to: owners, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed)) }) });
-      return reply(res, 200, { ok: true, sent: true });
-    }
+    const { email: coachEmail, partnerOff, coachZone = null, ownerZone = null } = await coachEmailFor(check, token);
+    // An older link's answers go to the owner list, read on the owner's clock.
+    const answersZone = coachEmail ? coachZone : ownerZone;
+    // A partner's link whose partner has gone: the answers go to nobody, and the owner hears nothing (076).
+    if (coachEmail === PARTNER_GONE) return reply(res, 200, { ok: true, sent: true });
     const { answersTo, noticeTo } = completionRecipients({
       coachEmail,
-      owners: ownerList(process.env.ALIGNMENT_NOTIFY_TO),
+      owners: partnerOff ? [] : ownerList(process.env.ALIGNMENT_NOTIFY_TO),
     });
     await sendWithResend({
       to: answersTo,
@@ -199,17 +205,17 @@ export default async function handler(req, res) {
         clientLabel: check.client_label,
         respondentEmail: check.respondent_email,
         madeTheLink: Boolean(coachEmail),
-        completedText: ukDateTime(completed),
+        completedText: ukDateTime(completed, answersZone),
         objective: data.objective || '',
         // the same headline and questions as the results page and the PDF
-        summary: completionSummary(data, completed),
+        summary: completionSummary(data, completed, answersZone),
       }),
     });
     // The owner's notice: only that it was finished. The coach already has the
     // answers, so a notice that doesn't go is not tried again.
     if (noticeTo.length) {
       try {
-        await sendWithResend({ to: noticeTo, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed)) }) });
+        await sendWithResend({ to: noticeTo, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed), ownerZone) }) });
       } catch { /* the coach's email went; nothing more to do */ }
     }
     return reply(res, 200, { ok: true, sent: true });

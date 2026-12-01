@@ -23,6 +23,7 @@ import './leftovers.css';
 import { countFigure } from '../../lib/coach/numbers';
 import { AgreementButtons } from './agreements/AgreementStart';
 import { OrgBillingLink } from './orgBilling/OrgBilling';
+import { dayOfInstant } from '../../lib/time/index.js';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
 // who (contacts with their roles and when you last spoke or emailed, the
@@ -99,7 +100,7 @@ export default function OrganisationPage() {
   for (const a of theirs) {
     if (a.ends_on && a.ends_on <= soon) grow.push({ key: `end-${a.profile_id}`, kind: 'renewal', title: `${possessive(firstName(a.name))} coaching ends on ${dayWords(a.ends_on, todayKey)}.`, small: `${a.coach_first_name} is their coach.` });
   }
-  const ahead = workshops.filter((w) => w.organisation_id === org.id && w.starts_at && w.starts_at.slice(0, 10) >= todayKey);
+  const ahead = workshops.filter((w) => w.organisation_id === org.id && w.starts_at && dayOfInstant(w.starts_at) >= todayKey);
   if (!ahead.length) grow.push({ key: 'workshop', kind: 'workshop', title: 'No workshop is booked here.', small: 'A team workshop is one way to grow the work.' });
 
   // The account map (run 4): Who's who, Agreements and proposals, and what was noted under Room to grow.
