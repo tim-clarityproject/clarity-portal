@@ -194,7 +194,9 @@ try {
     if (theme === 'dark') {
       await page.getByRole('button', { name: 'Cancel my session' }).click();
       await sleep(1500);
-      ok(/SESSION CANCELLED|Session cancelled/.test(await page.innerText('body')), `${tag} cancel: cancelled`);
+      const done = await page.innerText('body');
+      ok(/SESSION CANCELLED|Session cancelled/.test(done) && /Your session is cancelled, and Alex knows\./.test(done), `${tag} cancel: cancelled, in true words`);
+      ok(/You can remove it from your own calendar\./.test(done), `${tag} cancel: no invite was sent here, so it says to remove it`);
       const [row] = await api(rest('coach_sessions', `select=outcome&id=eq.${S.soon}`));
       ok(row?.outcome === 'late_cancel', `${tag} cancel: kept as a late cancellation`);
     }
@@ -285,6 +287,21 @@ try {
   ok(/Coaching agreement, version 1/.test(text) && /Next coaching session/.test(text) && /Booking page/.test(text) && /Session summary/.test(text), 'coach: a row for each thing');
   ok((await card.getByRole('button', { name: /^Copy the link/ }).count()) >= 4, 'coach: Copy link on every row');
   await shot(page, 'coach-links-1280-light');
+  // End this link: one confirm, then the link reads as run out, and Send my new link still works there.
+  const end = card.getByRole('button', { name: /^End the link to .*booking page/ });
+  ok(await end.count() === 1, 'coach: End this link on a row with a working link');
+  if (await end.count()) {
+    await end.click();
+    await sleep(500);
+    ok(/End this link\?/.test(await page.innerText('body')) && /will need a new one to open it\./.test(await page.innerText('body')), 'coach: End this link asks once');
+    await page.locator('.ds-panel, [role="dialog"]').getByRole('button', { name: 'End this link' }).click();
+    await sleep(1200);
+    const after = await page.context().newPage();
+    await after.goto(`${APP}/l/${made.links.book}`, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+    await sleep(1200);
+    ok(/THIS LINK HAS RUN OUT|This link has run out/.test(await after.innerText('body')), 'coach: an ended link reads as run out');
+    await after.close();
+  }
   await ctx.close();
 } catch (e) {
   failed.push(`stopped: ${String(e.message || e).slice(0, 300)}`);

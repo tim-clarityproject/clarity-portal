@@ -80,6 +80,11 @@ export function invoiceChange(event, row) {
     if (next === 'void') patch.voided_at = at;
   }
   if (newer && inv.hosted_invoice_url && /^https:\/\//.test(inv.hosted_invoice_url)) patch.hosted_url = inv.hosted_invoice_url;
+  // Stripe's own number (074: the only numbering source), kept once if the Send didn't keep it (its answer lost): the
+  // same number Stripe shows on its page and receipt.
+  if (!row.stripe_number && row.number == null && typeof inv.number === 'string' && /^[A-Z0-9][A-Z0-9-]*-[0-9]+$/.test(inv.number) && inv.number.length <= 60) {
+    patch.stripe_number = inv.number;
+  }
   if (newer) patch.stripe_updated_at = at;
   // Paid outside Stripe (the coach's "Add a payment made to your bank") already made its payment row, added by the
   // coach: Stripe's own "paid" for it, which carries the full amount, never adds a second (functionality tester, 6b run 1).

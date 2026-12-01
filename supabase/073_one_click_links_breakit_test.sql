@@ -92,6 +92,7 @@ declare
   fp text;
   j jsonb;
   i integer;
+  lid uuid;
 begin
   begin
     perform pg_temp.b73_admin();
@@ -158,6 +159,16 @@ begin
     f := f || pg_temp.b73_eq('b nor delete one', pg_temp.b73_none(pg_temp.b73_rows(format('delete from public.one_click_links where token = %L', tok))), 'nothing');
     perform pg_temp.b73_as(coach_u, 'aal1');
     f := f || pg_temp.b73_eq('b before the 6-digit code the coach reads none', pg_temp.b73_none(pg_temp.b73_n('select count(*)::text from public.one_click_links')), 'nothing');
+
+    -- c: ending links: only their own coach, with the code
+    perform pg_temp.b73_admin();
+    lid := (select id from public.one_click_links where token = tok_up);
+    perform pg_temp.b73_as(other_u);
+    f := f || pg_temp.b73_eq('c another coach can''t end a link', pg_temp.b73_n(format('select public.link_end(%L)::text', lid)), 'false');
+    perform pg_temp.b73_admin();
+    f := f || pg_temp.b73_eq('c and it stays open', (select coalesce(ended_at::text, 'open') from public.one_click_links where id = lid), 'open');
+    perform pg_temp.b73_anon();
+    f := f || pg_temp.b73_eq('c nor anyone signed out', pg_temp.b73_none(pg_temp.b73_n(format('select public.link_end(%L)::text', gen_random_uuid()))), 'nothing');
 
     -- c: making links
     perform pg_temp.b73_as(sam_u);

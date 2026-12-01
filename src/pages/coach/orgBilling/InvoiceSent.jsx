@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Chevron, Loading, PageHeader, useToast } from '../../../components/design';
 import { Card, PageOpening, Row, Rows } from '../../../components/design/Blocks';
@@ -64,7 +65,7 @@ export default function InvoiceSent() {
     <div className="cc-page">
       <div className="cc-col cc-money-page">
         <Back to={org ? org.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : navigate('/coach'))} />
-        <PageOpening label={[inv.number != null ? `CLARITY-${inv.number}` : null, who].filter(Boolean).join(', ') || null} title={settled ? 'Invoice settled' : 'Invoice sent'} line={MONEY_LINES.invoiceSent}
+        <PageOpening label={[shownInvoiceNumber(inv) || null, who].filter(Boolean).join(', ') || null} title={settled ? 'Invoice settled' : 'Invoice sent'} line={MONEY_LINES.invoiceSent}
           action={settled ? null : <Button variant="primary" onClick={markSettled}>Mark as settled</Button>} />
         <div className="ds-cols ds-cols--needs-first">
           <div>

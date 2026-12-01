@@ -1,4 +1,5 @@
 import { addDays, dayIn, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
+import { shownInvoiceNumber } from '../billing/money.js';
 import { parseDbTimestamp, getLocalDateKey } from '../dateFormatter.js';
 import { at80, blockMinutes, used as usedMinutes } from './hours.js';
 import { deliveredToInvoice, perSession } from './delivered.js';
@@ -351,7 +352,7 @@ export function needsYouItems(f) {
     const name = payerName(inv, { clients, organisations });
     if (!name) continue;
     const r = waitingReminder(inv, f.invoiceReminders);
-    const it = overdueItem({ invoiceId: inv.id, name, number: inv.number, amountMinor: left(inv), currency: inv.currency || 'GBP', daysOverdue: daysBetween(inv.due_on, payerToday(inv, today, f.now ?? null)), day: dayOfStamp(r.drafted_at) || today, today });
+    const it = overdueItem({ invoiceId: inv.id, name, number: shownInvoiceNumber(inv), amountMinor: left(inv), currency: inv.currency || 'GBP', daysOverdue: daysBetween(inv.due_on, payerToday(inv, today, f.now ?? null)), day: dayOfStamp(r.drafted_at) || today, today });
     out.push({ ...it, key: `${it.key}:${r.stage}`, data: { ...it.data, reminderId: r.id, stage: r.stage } });
   }
 
@@ -367,14 +368,14 @@ export function needsYouItems(f) {
     if ((inv.status === 'sent' || inv.status === 'paid') && p?.supplier_portal && !inv.portal_uploaded_at && inv.number != null && (inv.emailed_at || inv.sent_at)) {
       const orgName = organisations.find((o) => o.id === inv.organisation_id)?.name || '';
       const sentDay = dayOfStamp(inv.emailed_at || inv.sent_at);
-      const it = portalItem({ invoiceId: inv.id, number: inv.number, orgName, day: sentDay, today });
+      const it = portalItem({ invoiceId: inv.id, number: shownInvoiceNumber(inv), orgName, day: sentDay, today });
       out.push(sentDay === today ? it : { ...it, line: `Sent by email ${dayKeyWords(sentDay, { year: true, today })}; they also want it on their portal` });
     }
   }
   for (const [orgId, inv] of heldByOrg) {
     const orgName = organisations.find((o) => o.id === orgId)?.name || '';
     if (!orgName) continue;
-    const it = poItem({ organisationId: orgId, orgName, number: inv.number, day: dayOfStamp(inv.created_at) || today, today });
+    const it = poItem({ organisationId: orgId, orgName, number: shownInvoiceNumber(inv), day: dayOfStamp(inv.created_at) || today, today });
     out.push({ ...it, line: inv.number != null ? it.line : `An invoice for ${moneyOf(inv)} is waiting`, data: { ...it.data, invoiceId: inv.id } });
   }
 
@@ -564,7 +565,7 @@ export const openPo = (pos, organisationId) => (pos || []).filter((p) => p.organ
 /** Invoice sent's rows (M28's invStatus): Sent to, Attached, [Their supplier portal], Due, Settled. */
 export function sentRows({ invoice, profile, orgName = '', pages = null, today }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
-  const file = invoice.issued_on ? orgFileName({ number: invoice.number, orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice CLARITY-${invoice.number}.pdf`;
+  const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice CLARITY-${invoice.number}.pdf`;
   const rows = [
     { label: 'Sent to', value: invoice.payer_email || profile?.invoices_email || '' },
     { label: 'Attached', value: `${file}, one file${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}` },

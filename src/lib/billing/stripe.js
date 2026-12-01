@@ -12,6 +12,14 @@ import { signatureFor } from './stripeWebhook.js';
 const API = 'https://api.stripe.com/v1';
 
 /** Whether a key may be used: test mode only (sk_test_…). A live key is refused in this run, whatever else is set. */
+
+/**
+ * Bank transfer's details by currency (M29, Claude's call of 1 Dec: every invoice's Stripe page offers card, Apple Pay and
+ * bank transfer, as the invoice email says). Pounds by UK bank transfer, dollars by US bank transfer. Euros need the
+ * customer's country, so they settle by card until that is known.
+ */
+export const BANK_TRANSFER = Object.freeze({ GBP: 'gb_bank_transfer', USD: 'us_bank_transfer' });
+
 export const keyAllowed = (key) => typeof key === 'string' && /^sk_test_[A-Za-z0-9]{10,}$/.test(key);
 
 // Stripe's form encoding: nested objects and arrays as a[b][0][c]=….
@@ -42,11 +50,15 @@ export function stripeApi(key, fetcher = globalThis.fetch) {
   return {
     real: true,
     customer: (c, idem) => call('POST', '/customers', c, idem),
-    // Phase 6b run 3: `methods` narrows how it can be settled (the first payment at signing: ['card'] only, Apple Pay
+    // Phase 6b run 3: `methods` narrows how it can be settled (since 1 Dec every invoice offers card and bank transfer, Apple Pay
     // riding on card; an organisation's: ['customer_balance'] with UK bank transfer details), `defaultPaymentMethod` with
     // `automatic` collects a later instalment by the Bacs Direct Debit set up after the first payment.
     draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }, idem) => {
-      const types = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
+      // elsewhere the page offers card (and Apple Pay) alone.
+      const asked = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
+      const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
       const inv = await call('POST', '/invoices', {
         customer, currency: currency.toLowerCase(), auto_advance: false, metadata, description,
@@ -54,8 +66,8 @@ export function stripeApi(key, fetcher = globalThis.fetch) {
         ...(fields.length ? { custom_fields: fields } : {}),
         payment_settings: {
           payment_method_types: types,
-          ...(types.includes('customer_balance') && currency === 'GBP'
-            ? { payment_method_options: { customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: 'gb_bank_transfer' } } } } : {}),
+          ...(types.includes('customer_balance') && transfer
+            ? { payment_method_options: { customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: transfer } } } } : {}),
         },
       }, idem && `${idem}:invoice`);
       for (const [i, l] of lines.entries()) {
@@ -149,7 +161,8 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
   let n = 0;
   // `prefix`: a run against a database that outlives one stand-in (the local stand-in's checks) keeps its ids apart.
   const id = (p) => `${p}_${prefix}${(n += 1)}`;
-  const s = { customers: new Map(), invoices: new Map(), charges: new Map(), refunds: [], creditNotes: [], subs: new Map(), events: [], sent: [],
+  // `nextNumber`: the account's own invoice numbering, as Stripe's (074): CLARITY-0103 on, one each as finalised.
+  const s = { nextNumber: 103, customers: new Map(), invoices: new Map(), charges: new Map(), refunds: [], creditNotes: [], subs: new Map(), events: [], sent: [],
     intents: new Map(), setups: new Map(), bacs: new Map() };
   const t = () => Math.floor(now() / 1000);
   const emit = (type, object) => {
@@ -169,7 +182,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     delivery: (event) => { const body = JSON.stringify(event); return { body, signature: signatureFor(body, secret, event.created) }; },
     customer: async (c) => { const cu = { id: id('cus'), ...c }; s.customers.set(cu.id, cu); return cu; },
     draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }) => {
-      const types = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
+      // elsewhere the page offers card (and Apple Pay) alone.
+      const asked = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
+      const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
       const inv = { id: id('in'), object: 'invoice', customer, currency: currency.toLowerCase(), status: 'draft', days_until_due: automatic ? null : daysUntilDue,
         collection_method: automatic ? 'charge_automatically' : 'send_invoice', default_payment_method: automatic ? defaultPaymentMethod : null,
@@ -194,6 +211,7 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       if (!inv || inv.status !== 'draft') throw Object.assign(new Error('That invoice isn’t a draft.'), { code: 'invoice_not_draft' });
       inv.status = 'open';
       inv.hosted_invoice_url = `https://invoice.stripe.example/${inv.id}`;
+      if (!inv.number) { inv.number = `CLARITY-${String(s.nextNumber).padStart(4, '0')}`; s.nextNumber += 1; }
       inv.payment_intent = id('pi');
       emit('invoice.finalized', inv);
       s.sent.push(inv.id);
@@ -212,6 +230,8 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       if (!inv || inv.status !== 'draft') throw Object.assign(new Error('That invoice isn’t a draft.'), { code: 'invoice_not_draft' });
       inv.status = 'open';
       inv.hosted_invoice_url = `https://invoice.stripe.example/${inv.id}`;
+      // Stripe numbers the invoice as it finalises it (074), at account level, counting up.
+      if (!inv.number) { inv.number = `CLARITY-${String(s.nextNumber).padStart(4, '0')}`; s.nextNumber += 1; }
       const pi = { id: id('pi'), object: 'payment_intent', status: 'requires_payment_method', amount: inv.amount_due, currency: inv.currency, invoice: inv.id };
       pi.client_secret = `${pi.id}_secret_standin`;
       s.intents.set(pi.id, pi);

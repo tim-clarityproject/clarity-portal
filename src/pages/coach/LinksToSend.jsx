@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Card, ControlRow, useToast } from '../../components/design';
+import { Button, Card, ControlRow, Sheet, useToast } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { dayKeyWords, dayWords, clockWords } from '../../lib/time/index.js';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { possessive } from '../../lib/possessive';
 import { quoteNumber } from '../../lib/agreements/quote';
+import { shownInvoiceNumber } from '../../lib/billing/money';
 import { copiedWords, copyText, invoiceShareText, makeLink } from '../../lib/oneClick/copy';
 import { Line, TextLink } from './parts';
 
@@ -28,11 +29,12 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
   const toast = useToast();
   const [data, setData] = useState(null);
   const [off, setOff] = useState(Boolean(profile.summary_links_off));
+  const [ending, setEnding] = useState(null); // { id, what } while End this link asks once
   const load = useCallback(async () => {
     const id = profile.id;
     const [links, invoices, agreements, next, summary, me] = await Promise.all([
-      supabase.from('one_click_links').select('id, kind, target_id, opened_at, last_opened_at, done, done_at, created_at').eq('profile_id', id).order('created_at', { ascending: false }).limit(60),
-      supabase.from('invoices').select('id, number, status, hosted_url, total_minor, currency, due_on, issued_on, paid_at, created_at').eq('profile_id', id).in('status', ['sent', 'paid']).order('number', { ascending: false, nullsFirst: false }).limit(12),
+      supabase.from('one_click_links').select('id, kind, target_id, opened_at, last_opened_at, done, done_at, created_at, ended_at, expires_at').eq('profile_id', id).order('created_at', { ascending: false }).limit(60),
+      supabase.from('invoices').select('*').eq('profile_id', id).in('status', ['sent', 'paid']).order('created_at', { ascending: false }).limit(12),
       supabase.from('agreements').select('id, status, current_version, agreement_kind, kind').eq('profile_id', id).eq('kind', 'coaching').order('created_at', { ascending: false }).limit(5),
       supabase.from('coach_sessions').select('id, starts_at').eq('profile_id', id).is('outcome', null).gt('starts_at', new Date().toISOString()).order('starts_at').limit(1),
       supabase.from('coach_sessions').select('id, starts_at').eq('profile_id', id).not('recap_sent_at', 'is', null).order('starts_at', { ascending: false }).limit(1),
@@ -62,6 +64,21 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
 
   if (!data || data.missing) return null;
   const linkOf = (kind, target = null) => data.links.find((l) => l.kind === kind && (l.target_id || null) === (target || null)) || null;
+  // A link still working for this row, for End this link (ended or past its day: nothing to end).
+  const liveOf = (kind, target = null) => data.links.find((l) => l.kind === kind && (l.target_id || null) === (target || null) && !l.ended_at
+    && (!l.expires_at || new Date(l.expires_at).getTime() > Date.now())) || null;
+  const endFor = (kind, target, what) => {
+    const live = liveOf(kind, target);
+    return live ? <TextLink aria-label={`End the link to ${what}`} onClick={() => setEnding({ id: live.id, what })}>End this link</TextLink> : null;
+  };
+  const endNow = async () => {
+    const e = ending;
+    setEnding(null);
+    const { data: ok, error } = await supabase.rpc('link_end', { p_link: e.id });
+    if (error) { toast.error('That didn’t work. Try again in a moment.'); return; }
+    toast.show(ok ? 'Link ended.' : 'That link had already ended.');
+    load().catch(() => {});
+  };
   const copy = async (kind, target, saying) => {
     const made = await makeLink(profile.id, kind, target);
     if (!made.ok) { toast.error(made.message); return; }
@@ -85,8 +102,8 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
   const invWords = inv ? invoiceShareText(inv, { firstName: first, coachFirst }) : null;
   if (inv && invWords) {
     rows.push(
-      <Line key="invoice" title={`Invoice CLARITY-${inv.number}`} small={inv.status === 'paid' && inv.paid_at ? `Settled ${when(inv.paid_at, zone)}` : inv.due_on ? `Due ${dayKeyWords(String(inv.due_on).slice(0, 10))}` : 'Sent'}>
-        <TextLink aria-label={`Copy the link to invoice CLARITY-${inv.number}`} onClick={() => copyWords(invWords, inv.status === 'paid' ? 'Stripe’s link copied. It shows the invoice settled.' : 'Stripe’s link copied, ready to paste.')}>Copy link</TextLink>
+      <Line key="invoice" title={shownInvoiceNumber(inv) ? `Invoice ${shownInvoiceNumber(inv)}` : 'Invoice'} small={inv.status === 'paid' && inv.paid_at ? `Settled ${when(inv.paid_at, zone)}` : inv.due_on ? `Due ${dayKeyWords(String(inv.due_on).slice(0, 10))}` : 'Sent'}>
+        <TextLink aria-label={`Copy the link to invoice ${shownInvoiceNumber(inv)}`} onClick={() => copyWords(invWords, inv.status === 'paid' ? 'Stripe’s link copied. It shows the invoice settled.' : 'Stripe’s link copied, ready to paste.')}>Copy link</TextLink>
       </Line>,
     );
   }
@@ -103,7 +120,7 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
     const state = v.client_signed_at ? `Signed ${when(v.client_signed_at, zone)}` : linkState(linkOf('agreement', v.id), zone) || (v.sent_at ? `Sent ${when(v.sent_at, zone)}` : 'Sent');
     rows.push(
       <Line key="agreement" title={`Coaching agreement, version ${v.version}`} small={state}>
-        <TextLink aria-label={`Copy the link to ${possessive(first)} agreement`} onClick={() => copy('agreement', v.id)}>Copy link</TextLink>
+        <span className="cc-line-actions"><TextLink aria-label={`Copy the link to ${possessive(first)} agreement`} onClick={() => copy('agreement', v.id)}>Copy link</TextLink>{endFor('agreement', v.id, `${possessive(first)} agreement`)}</span>
       </Line>,
     );
   }
@@ -111,28 +128,28 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
     const at = parseDbTimestamp(data.next.starts_at);
     rows.push(
       <Line key="session" title="Next coaching session" small={[`${dayWords(at, zone)}, ${clockWords(at, zone)}`, linkState(linkOf('session', data.next.id), zone)?.replace(/^./, (x) => x.toLowerCase())].filter(Boolean).join(', ')}>
-        <TextLink aria-label="Copy the link to the next coaching session" onClick={() => copy('session', data.next.id, `${first} can join, move or cancel from it.`)}>Copy link</TextLink>
+        <span className="cc-line-actions"><TextLink aria-label="Copy the link to the next coaching session" onClick={() => copy('session', data.next.id, `${first} can join, move or cancel from it.`)}>Copy link</TextLink>{endFor('session', data.next.id, 'the next coaching session')}</span>
       </Line>,
     );
   }
   if (profile.status !== 'past') {
     rows.push(
       <Line key="book" title="Booking page" small={linkState(linkOf('book'), zone) || 'For their next session'}>
-        <TextLink aria-label={`Copy the link to ${possessive(first)} booking page`} onClick={() => copy('book', null)}>Copy link</TextLink>
+        <span className="cc-line-actions"><TextLink aria-label={`Copy the link to ${possessive(first)} booking page`} onClick={() => copy('book', null)}>Copy link</TextLink>{endFor('book', null, `${possessive(first)} booking page`)}</span>
       </Line>,
     );
   }
   if (data.hours) {
     rows.push(
       <Line key="hours" title="Hours balance" small={linkState(linkOf('hours', data.hours.id), zone) || 'Hours only, with no money'}>
-        <TextLink aria-label={`Copy the link to ${possessive(first)} hours`} onClick={() => copy('hours', data.hours.id)}>Copy link</TextLink>
+        <span className="cc-line-actions"><TextLink aria-label={`Copy the link to ${possessive(first)} hours`} onClick={() => copy('hours', data.hours.id)}>Copy link</TextLink>{endFor('hours', data.hours.id, `${possessive(first)} hours`)}</span>
       </Line>,
     );
   }
   if (data.summary && !off && profile.status !== 'past') {
     rows.push(
       <Line key="summary" title="Session summary" small={linkState(linkOf('summary'), zone) || when(data.summary.starts_at, zone)}>
-        <TextLink aria-label={`Copy the link to ${possessive(first)} session summaries`} onClick={() => copy('summary', null)}>Copy link</TextLink>
+        <span className="cc-line-actions"><TextLink aria-label={`Copy the link to ${possessive(first)} session summaries`} onClick={() => copy('summary', null)}>Copy link</TextLink>{endFor('summary', null, `${possessive(first)} session summaries`)}</span>
       </Line>,
     );
   }
@@ -151,6 +168,10 @@ export default function LinksToSend({ profile, first, coachFirst, zone, onDetail
         </ControlRow>
       )}
     </Card>
+      <Sheet open={Boolean(ending)} onClose={() => setEnding(null)} title="End this link?"
+        footer={<div className="cc-panel-foot"><TextLink onClick={() => setEnding(null)}>Keep it</TextLink><Button variant="primary" onClick={endNow}>End this link</Button></div>}>
+        <p className="cc-quiet">{`${first} will need a new one to open it.`}</p>
+      </Sheet>
       {profile.email && rows.length > 0 && (
         <div className="cc-links-note">
           <p>{`Each link opens one thing for ${first}, with no sign-in.`}</p>

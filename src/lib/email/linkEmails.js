@@ -9,6 +9,7 @@
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
 import { greeting } from './emails.js';
 import { organisationLine } from './billingEmails.js';
+import { INVOICE_NUMBER } from '../billing/money.js';
 
 const firstOf = (name) => oneLine(name).split(' ')[0];
 const coachLine = (coachFirst) => {
@@ -79,7 +80,7 @@ export function coachingMonth(dayKey) {
 export function invoiceEmail({ firstName, forWords, number, amountWords, dueDayWords, coachFirst, settleLink, coachee = null, poNumber = null }) {
   const inv = oneLine(number);
   const amount = oneLine(amountWords);
-  if (!/^CLARITY-\d+$/.test(inv) || !amount) throw new Error('An invoice email needs the invoice’s number and amount.');
+  if (!INVOICE_NUMBER.test(inv) || !amount) throw new Error('An invoice email needs the invoice’s number and amount.');
   const coach = coachLine(coachFirst);
   const forWhom = organisationLine(coachee, poNumber);
   return {

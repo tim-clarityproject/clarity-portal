@@ -30,7 +30,8 @@ test('the link pages\' words, as M29 draws them', () => {
   assert.equal(LINK.runOutNote('Tim'), 'It goes to the email address Tim has for you.');
   assert.equal(LINK.sentLine('Tim'), 'We’ve sent a new link to the email address Tim has for you.');
   assert.equal(LINK.settleFirstLine, 'You can book your first session as soon as your first invoice is settled.');
-  assert.equal(LINK.cancelledLine('Tim'), 'Tim knows, and the calendar invite has been removed.');
+  assert.equal(LINK.cancelledLine('Tim'), 'Your session is cancelled, and Tim knows.');
+  assert.equal(LINK.removeYourself, 'You can remove it from your own calendar.');
   assert.equal(LINK.onlyYou('Tim'), 'Only you and Tim can see these.');
   assert.equal(LINK.signedLine('Tim', true), 'Tim has a copy, and yours is on its way to your email.');
   assert.equal(LINK.portalAsk(''), 'Have an account with your coach?', 'no coach name: still a sentence');
@@ -293,4 +294,42 @@ test('a session\'s calendar invite goes only from the live site, for the link\'s
     env: LIVE,
   });
   assert.deepEqual(await other.sessionEmail({ token: TOKEN, sessionId: 's1', what: 'booked' }), { emailed: false }, 'another client\'s session: nothing');
+});
+
+test('the session\'s calendar invite and its cancellation: one event per session, a cancel removes it', async () => {
+  const { sessionIcs, sequenceAt } = await import('../../src/lib/oneClick/ics.js');
+  const base = { uid: '5eed0600-0005-4000-8000-000000000072', startsAt: '2026-12-10T16:00:00Z', endsAt: '2026-12-10T17:00:00Z', title: 'Coaching session with Tim',
+    organizer: { name: 'Tim Dutton', email: 'tim@example.invalid' }, attendee: { name: 'Sam', email: 'sam@example.invalid' } };
+  const invite = sessionIcs({ ...base, method: 'REQUEST', now: new Date('2026-12-01T10:00:00Z') });
+  const cancel = sessionIcs({ ...base, method: 'CANCEL', now: new Date('2026-12-02T10:00:00Z') });
+  assert.match(invite, /METHOD:REQUEST/);
+  assert.match(cancel, /METHOD:CANCEL\r\n[\s\S]*STATUS:CANCELLED/);
+  const uid = (x) => /UID:(.+)/.exec(x)[1];
+  assert.equal(uid(invite), uid(cancel), 'the same event');
+  assert.ok(Number(/SEQUENCE:(\d+)/.exec(cancel)[1]) > Number(/SEQUENCE:(\d+)/.exec(invite)[1]), 'a later change, a higher sequence');
+  assert.match(invite, /ORGANIZER;CN=Tim Dutton:mailto:tim@example\.invalid/);
+  assert.equal(sequenceAt(new Date('2026-01-01T00:00:00Z')), 0);
+  assert.throws(() => sessionIcs({ ...base, method: 'PUBLISH' }));
+  assert.throws(() => sessionIcs({ ...base, method: 'REQUEST', attendee: { email: 'not an email' } }));
+});
+
+test('every invoice\'s Stripe page offers bank transfer where Stripe gives bank details, and card always', async () => {
+  const { BANK_TRANSFER } = await import('../../src/lib/billing/stripe.js');
+  assert.deepEqual({ ...BANK_TRANSFER }, { GBP: 'gb_bank_transfer', USD: 'us_bank_transfer' });
+});
+
+test('074: an invoice shows Stripe\'s own number; an older one its CLARITY- number; a draft none', async () => {
+  const { shownInvoiceNumber, INVOICE_NUMBER } = await import('../../src/lib/billing/money.js');
+  assert.equal(shownInvoiceNumber({ stripe_number: 'CLARITY-0103', number: null }), 'CLARITY-0103');
+  assert.equal(shownInvoiceNumber({ stripe_number: 'FZ9CD6XV-0102' }), 'FZ9CD6XV-0102');
+  assert.equal(shownInvoiceNumber({ number: 1243 }), 'CLARITY-1243');
+  assert.equal(shownInvoiceNumber({ number: null }), '');
+  assert.equal(shownInvoiceNumber({ stripe_number: '<b>x</b>' }), '', 'never anything but Stripe\'s shape');
+  assert.ok(!INVOICE_NUMBER.test('FZ9CD6XV-DRAFT'), 'a draft\'s placeholder is never a number');
+  const { invoiceChange } = await import('../../src/lib/billing/stripeWebhook.js');
+  const row = { id: 'i1', status: 'draft', stripe_updated_at: null, number: null, stripe_number: null, total_minor: 1000, currency: 'GBP' };
+  const ch = invoiceChange({ type: 'invoice.finalized', created: 1764590000, data: { object: { object: 'invoice', id: 'in_1', status: 'open', number: 'CLARITY-0103', hosted_invoice_url: 'https://invoice.stripe.com/i/1' } } }, row);
+  assert.equal(ch.invoice.stripe_number, 'CLARITY-0103', 'the webhook keeps Stripe\'s number if the Send didn\'t');
+  const kept = invoiceChange({ type: 'invoice.paid', created: 1764590100, data: { object: { object: 'invoice', id: 'in_1', status: 'paid', number: 'CLARITY-0103', amount_paid: 1000, currency: 'gbp' } } }, { ...row, stripe_number: 'CLARITY-0103' });
+  assert.equal(kept.invoice?.stripe_number, undefined, 'never written twice');
 });

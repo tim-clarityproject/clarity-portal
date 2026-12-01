@@ -73,6 +73,8 @@ $f$;
 do $t$
 declare
   f text[] := '{}';
+  -- After 074 invoice numbers are Stripe's: the counter refuses, and an invoice carries Stripe's number instead.
+  v074 boolean := exists (select 1 from public.migration_log where number = 74);
   tess_u uuid; maya_u uuid; ben_u uuid; priya_u uuid;
   tess_c uuid; maya_c uuid;
   p_ben uuid := gen_random_uuid(); p_priya uuid := gen_random_uuid(); p_tess uuid := gen_random_uuid();
@@ -94,8 +96,12 @@ begin
     perform set_config('clarity.linking', '', true);
 
     -- 1. invoice numbers
-    n1 := public.next_invoice_number(); n2 := public.next_invoice_number();
-    f := f || pg_temp.g_eq('1a invoice numbers start at 1201 or later and go up by one', (n1 >= 1201 and n2 = n1 + 1)::text, 'true');
+    if v074 then
+      f := f || pg_temp.g_eq('1a (074) the portal gives no numbers of its own', pg_temp.g_try('select public.next_invoice_number()::text'), 'error CC409');
+    else
+      n1 := public.next_invoice_number(); n2 := public.next_invoice_number();
+      f := f || pg_temp.g_eq('1a invoice numbers start at 1201 or later and go up by one', (n1 >= 1201 and n2 = n1 + 1)::text, 'true');
+    end if;
     f := f || pg_temp.g_eq('1b the number can''t be set back below 1201', pg_temp.g_try('select setval(''public.clarity_invoice_number'', 1000)::text'), 'error 22003');
 
     -- 2. Maya makes, signs and sends Ben's agreement (self-funded) and Priya's (funded by Larkfield Health)
@@ -162,14 +168,21 @@ begin
     perform pg_temp.g_admin();
 
     -- 6. invoices: the server writes them; who reads them
-    insert into public.invoices (coach_id, agreement_id, profile_id, number, status, total_minor, due_on, issued_on, sent_at, hosted_url)
-      values (maya_c, a_ben, p_ben, public.next_invoice_number(), 'sent', 300000, current_date + 14, current_date, now(), 'https://invoice.stripe.example/i1') returning id into inv_ben;
-    insert into public.invoices (coach_id, agreement_id, profile_id, number, status, total_minor) values (maya_c, a_ben, p_ben, public.next_invoice_number(), 'draft', 300000) returning id into inv_draft;
-    insert into public.invoices (coach_id, agreement_id, profile_id, number, status, total_minor, settles_to, due_on) values (maya_c, a_priya, p_priya, public.next_invoice_number(), 'sent', 300000, 'organisation', current_date + 30) returning id into inv_priya;
-    insert into public.invoices (coach_id, profile_id, number, status, total_minor) values (tess_c, p_tess, public.next_invoice_number(), 'sent', 50000) returning id into inv_tess;
+    insert into public.invoices (coach_id, agreement_id, profile_id, status, total_minor, due_on, issued_on, sent_at, hosted_url)
+      values (maya_c, a_ben, p_ben, 'sent', 300000, current_date + 14, current_date, now(), 'https://invoice.stripe.example/i1') returning id into inv_ben;
+    insert into public.invoices (coach_id, agreement_id, profile_id, status, total_minor) values (maya_c, a_ben, p_ben, 'draft', 300000) returning id into inv_draft;
+    insert into public.invoices (coach_id, agreement_id, profile_id, status, total_minor, settles_to, due_on) values (maya_c, a_priya, p_priya, 'sent', 300000, 'organisation', current_date + 30) returning id into inv_priya;
+    insert into public.invoices (coach_id, profile_id, status, total_minor) values (tess_c, p_tess, 'sent', 50000) returning id into inv_tess;
+    -- Each numbered as this database numbers them: Stripe's number after 074, the counter's before it.
+    if v074 then
+      update public.invoices set stripe_number = 'TEST061-' || (1000 + row_number) from (select x.id, row_number() over (order by x.created_at, x.id) as row_number
+        from public.invoices x where x.id in (inv_ben, inv_draft, inv_priya, inv_tess)) n where public.invoices.id = n.id;
+    else
+      update public.invoices set number = public.next_invoice_number() where id in (inv_ben, inv_draft, inv_priya, inv_tess);
+    end if;
     perform pg_temp.g_as(ben_u, 'aal1');
     r := public.my_invoices();
-    f := f || pg_temp.g_eq('6a Ben reads his sent invoice, never the draft', concat(jsonb_array_length(r), '/', r->0->>'total_minor', '/', (r->0->>'number') ~ '^CLARITY-\d+$'), '1/300000/t');
+    f := f || pg_temp.g_eq('6a Ben reads his sent invoice, never the draft', concat(jsonb_array_length(r), '/', r->0->>'total_minor', '/', (r->0->>'number') ~ '^[A-Z0-9][A-Z0-9-]*-\d+$'), '1/300000/t');
     perform pg_temp.g_as(priya_u, 'aal1');
     f := f || pg_temp.g_eq('6b Priya (funded) reads no invoice', jsonb_array_length(public.my_invoices())::text, '0');
     perform pg_temp.g_as(maya_u, 'aal2');

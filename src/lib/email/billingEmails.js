@@ -15,6 +15,7 @@
 //   (the reminders and the agreements), or when a client asks for a change.
 //   Attachments (the agreement PDFs) are added by the sender.
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
+import { INVOICE_NUMBER } from '../billing/money.js';
 import { greeting } from './emails.js';
 import { dayWords, timeWords } from '../time/index.js';
 
@@ -71,7 +72,7 @@ export function invoiceReminderEmail({ stage, firstName, number, amountWords, du
   if (!REMINDER_STAGES.includes(stage)) throw new Error('A reminder goes at 3, 7 or 14 days overdue.');
   const inv = oneLine(number);
   const amount = oneLine(amountWords);
-  if (!/^CLARITY-\d+$/.test(inv) || !amount) throw new Error('A reminder needs the invoice’s number and amount.');
+  if (!INVOICE_NUMBER.test(inv) || !amount) throw new Error('A reminder needs the invoice’s number and amount.');
   const by = oneLine(settleByWords);
   if (stage === 14 && !by) throw new Error('The 14-day reminder needs its settle-by day, worked out when it goes.');
   const coach = coachLine(coachFirst);

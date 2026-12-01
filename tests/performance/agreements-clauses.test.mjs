@@ -46,7 +46,7 @@ test('the approved paragraphs, with their reasons and the agreement’s own noti
   assert.equal(re.paragraphs[1].text, 'A coaching session cancelled with less than 12 hours’ notice, or missed without notice, counts as used.');
   assert.equal(re.paragraphs[4].why, null, 'your coach rearranging has no reason line');
   const ending = cl.buildClauses(sam).find((c) => c.key === 'ending');
-  assert.equal(ending.paragraphs[0].text, 'This agreement runs for its full 6 months. If something exceptional happens, talk to your coach and you’ll agree together what’s fair.');
+  assert.equal(ending.paragraphs[0].text, 'You’re committing to the full 6 months, with one exception: either of you can stop at the end of the first month. If something exceptional happens, talk to your coach and you’ll agree together what’s fair.');
   assert.equal(ending.paragraphs[0].why, 'Real change takes steady work over months, so you both commit to the full six.');
   assert.ok(!ending.paragraphs.some((p) => /refund/i.test(p.text)), 'the refund-on-ending-early paragraph goes (item 38)');
   const notFull = cl.buildClauses({ ...sam, fullTerm: false }).find((c) => c.key === 'ending');
@@ -82,7 +82,7 @@ test('where the client chooses, the investment clause stores both texts; the sig
 
 test('Main points: Commitment, the funded row, and the rearranging row when clause 4 was edited', () => {
   const pts = cl.mainPoints(sam, { choice: 'plan' });
-  assert.deepEqual(pts.find((r) => r.label === 'Commitment'), { label: 'Commitment', value: 'The full 6 months, unless something exceptional happens' });
+  assert.deepEqual(pts.find((r) => r.label === 'Commitment'), { label: 'Commitment', value: 'The full 6 months, with one exception: either of us can stop at the end of the first month' });
   assert.equal(pts.find((r) => r.label === 'Coaching sessions').value, '1 of 90 minutes, then 15 of 60 minutes, on Zoom or in person, weekly for 6 weeks, then every 2 weeks');
   assert.equal(pts.find((r) => r.label === 'Dates').value, 'Mon 4 Jan 2027 to Fri 2 Jul 2027');
   assert.equal(pts.find((r) => r.label === 'Your investment').value, '£15,300, in 6 monthly instalments of £2,550');

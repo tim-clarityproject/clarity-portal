@@ -260,6 +260,16 @@ begin
     f := f || pg_temp.t73_eq('f then cancels it, counted as used', public.link_cancel(tok_soon, true) ->> 'status', 'cancelled');
     perform pg_temp.t73_admin();
     f := f || pg_temp.t73_eq('f kept as a late cancellation', (select outcome from public.coach_sessions where id = s_soon), 'late_cancel');
+    f := f || pg_temp.t73_eq('f what was cancelled is kept for the calendar''s own cancellation',
+      (select concat_ws(':', cancelled ->> 'session_id', cancelled ->> 'late', cancelled ->> 'invite_sent') from public.one_click_links where token = tok_soon),
+      concat_ws(':', s_soon, 'true', 'false'));
+    -- End this link: the coach's; the page then says it has run out, and Send my new link still works.
+    perform pg_temp.t73_as(coach_u);
+    f := f || pg_temp.t73_eq('f the coach ends a link', public.link_end((select id from public.one_click_links where token = tok_soon))::text, 'true');
+    perform pg_temp.t73_anon();
+    f := f || pg_temp.t73_eq('f an ended link reads as run out', public.link_open(tok_soon) ->> 'state', 'run_out');
+    perform pg_temp.t73_server();
+    f := f || pg_temp.t73_eq('f and Send my new link still sends a fresh one', public.link_renew(tok_soon) ->> 'status', 'made');
 
     -- g: the booking link: nothing before the first invoice is settled
     perform pg_temp.t73_anon();

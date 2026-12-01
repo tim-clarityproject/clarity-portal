@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { shownInvoiceNumber } from '../../../lib/billing/money';
 import { InlineChoice, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
 import { Card, Row, Rows } from '../../../components/design/Blocks';
 import { AGREEMENT_LINES, insideLine, insideSay, insideToast } from '../../../content/pageLines/coach';
@@ -238,7 +239,7 @@ function useRefund({ a, name, done }) {
   const pence = penceFrom(amount);
   const money = pence > 0 ? moneyText(pence, c) : '';
   const first = whoOf(a, name);
-  const invWords = (i) => `CLARITY-${i.number}, ${moneyText(Number(i.paid_minor) || Number(i.total_minor) || 0, i.currency || 'GBP')}`;
+  const invWords = (i) => `${shownInvoiceNumber(i) || 'An invoice'}, ${moneyText(Number(i.paid_minor) || Number(i.total_minor) || 0, i.currency || 'GBP')}`;
   const steps = [
     list.length > 1 && {
       key: 'invoice', question: 'Which invoice?',

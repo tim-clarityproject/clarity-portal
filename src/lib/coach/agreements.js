@@ -1,4 +1,4 @@
-import { moneyWords, rateWords, daysOverdue, invoiceNumber } from '../billing/money.js';
+import { moneyWords, rateWords, daysOverdue, shownInvoiceNumber } from '../billing/money.js';
 import { clauses as agreementClauses } from '../billing/agreementText.js';
 import { dayIn, isZone } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
@@ -158,8 +158,9 @@ export function agreementSections(version, { clientName = '', clientEmail = '', 
 }
 
 /** "Invoice CLARITY-1031", or "An invoice" when it has no number yet. */
-const invoiceName = (n) => {
-  try { return `Invoice ${invoiceNumber(Number(n))}`; } catch { return 'An invoice'; }
+const invoiceName = (inv) => {
+  const n = shownInvoiceNumber(inv);
+  return n ? `Invoice ${n}` : 'An invoice';
 };
 
 /**
@@ -179,7 +180,7 @@ export function moneyTimeline({ invoices = [], payments = [], agreements = [], v
     if (!at) continue;
     const sum = paid.reduce((n, p) => n + (int(p.amount_minor) || 0), 0);
     const amount = int(inv.paid_minor) || sum || int(inv.total_minor) || 0;
-    items.push({ id: `i:${inv.id}`, kind: 'payment', at, day: dayOf(at, zone), title: `${invoiceName(inv.number)} settled`, line: `Payment, ${moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP')}` });
+    items.push({ id: `i:${inv.id}`, kind: 'payment', at, day: dayOf(at, zone), title: `${invoiceName(inv)} settled`, line: `Payment, ${moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP')}` });
   }
   for (const v of versions) {
     if (!v.client_signed_at || !theirAgreements.has(v.agreement_id)) continue;

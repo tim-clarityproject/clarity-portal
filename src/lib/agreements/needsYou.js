@@ -43,12 +43,14 @@ export const hoursItem = ({ agreementId, firstName, usedMinutes, blockMinutes, d
   item('hours', agreementId, `${possessive(firstName)} block is ${Math.round((usedMinutes / blockMinutes) * 100)}% used`, `${hoursWords(usedMinutes)} of ${hoursWords(blockMinutes)}`, day, today, 'hours', { agreementId });
 export const approvalItem = ({ agreementId, coachName, clientName, coaching, day, today }) =>
   item('approval', agreementId, `${coachName} made an agreement for you to approve`, `${clientName}, ${coaching}`, day, today, 'approval', { agreementId });
+// An invoice's number as shown: Stripe's own (074) when given as words, an older counter number as CLARITY-n.
+const no = (n) => (typeof n === 'string' && n.trim() ? n.trim() : Number.isInteger(Number(n)) && n != null ? `CLARITY-${n}` : '');
 export const overdueItem = ({ invoiceId, name, number, amountMinor, currency = 'GBP', daysOverdue, day, today }) =>
-  item('overdue', invoiceId, `Reminder ready for ${name}`, `CLARITY-${number}, ${moneyText(amountMinor, currency)}, ${s(daysOverdue, 'day', 'days')} overdue`, day, today, 'overdue', { invoiceId });
+  item('overdue', invoiceId, `Reminder ready for ${name}`, `${[no(number), moneyText(amountMinor, currency)].filter(Boolean).join(', ')}, ${s(daysOverdue, 'day', 'days')} overdue`, day, today, 'overdue', { invoiceId });
 export const poItem = ({ organisationId, orgName, number, day, today }) =>
-  item('po', organisationId, `${orgName} needs a purchase order`, `Invoice CLARITY-${number} is waiting`, day, today, 'po', { organisationId });
+  item('po', organisationId, `${orgName} needs a purchase order`, no(number) ? `Invoice ${no(number)} is waiting` : 'An invoice is waiting', day, today, 'po', { organisationId });
 export const portalItem = ({ invoiceId, number, orgName, day, today }) =>
-  item('portal', invoiceId, `Upload CLARITY-${number} to ${possessive(orgName)} supplier portal`, 'Sent by email today; they also want it on their portal', day, today, 'portal', { invoiceId });
+  item('portal', invoiceId, `Upload ${no(number) || 'the invoice'} to ${possessive(orgName)} supplier portal`, 'Sent by email today; they also want it on their portal', day, today, 'portal', { invoiceId });
 export const priceItem = ({ agreementId, name, feeMinor, currency = 'GBP', sinceDay, dueDay, day, today }) =>
   item('price', agreementId, `Yearly price review for ${name}`, `Retainer, ${rateText(feeMinor, 'month', currency)} since ${dayKeyWords(sinceDay, { year: true }).replace(/^[A-Z][a-z]{2} \d{1,2} /, '')}, review due ${dayKeyWords(dueDay)}`, day, today, 'price', { agreementId });
 export const renewItem = ({ agreementId, name, endDay, day, today, months = 6 }) =>

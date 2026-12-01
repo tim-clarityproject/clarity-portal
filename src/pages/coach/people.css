@@ -99,3 +99,6 @@
 .ui-root .cc-links-card .cc-line > .ds-link:is(:hover, :focus-visible) { color: var(--text); }
 .ui-root .cc-links-note { margin: var(--space-px12) 0 0; }
 .ui-root .cc-links-note p { margin: 0 0 var(--space-1); font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .cc-links-card .cc-line-actions { display: inline-flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.ui-root .cc-links-card .cc-line-actions > .ds-link { font-size: var(--fs-note); color: var(--text-2); min-height: var(--tap-min); display: inline-flex; align-items: center; }
+.ui-root .cc-links-card .cc-line-actions > .ds-link:is(:hover, :focus-visible) { color: var(--text); }

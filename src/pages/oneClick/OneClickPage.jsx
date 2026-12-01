@@ -338,13 +338,19 @@ function SessionLink({ token, link, reload }) {
   const [moved, setMoved] = useState(null);
   const [emailed, setEmailed] = useState(false);
   const [bookToken, setBookToken] = useState(null);
+  const [calendarGone, setCalendarGone] = useState(false);
+  // After a cancel (or a move inside the notice, which cancels the old time): the calendar's own cancellation, when the
+  // portal sent the invite.
+  const cancelInvite = () => askLinkServer('cancel_email', { token }).then((a) => setCalendarGone(a.ok && a.emailed === true));
   const busy = useRef(false);
   const holiday = useHolidayLine(chosen, zone);
   const go = (v) => { setView(v); setProblem(null); if (v === 'move') setChosen(null); };
 
   if (link.state === 'cancelled' || view === 'cancelled') {
+    // Only what's true (Claude's call, 1 Dec): the calendar's own cancellation went when the portal had sent the invite;
+    // otherwise the client removes it from their own calendar.
     return (
-      <Message title={LINK.cancelledTitle} lines={[LINK.cancelledLine(coachFirst)]} link={link}>
+      <Message title={LINK.cancelledTitle} lines={[LINK.cancelledLine(coachFirst), calendarGone ? null : LINK.removeYourself]} link={link}>
         {bookToken && <div className="oc-acts"><a className="ds-btn ds-btn--primary cc-book-go" href={`/l/${bookToken}`}>{LINK.bookAgain}</a></div>}
       </Message>
     );
@@ -377,6 +383,7 @@ function SessionLink({ token, link, reload }) {
         setMoved(r.data);
         setView('moved');
         askLinkServer('session_email', { token, sessionId: r.data.session_id, what: 'moved' }).then((a) => setEmailed(a.ok && a.emailed === true));
+        if (r.data.late) cancelInvite();
         return;
       }
       setProblem(st === 'taken' ? 'That time has just gone. Choose another.' : st === 'cooling' ? coolingLine(r.data.bookable_from, zone) : r.message || LINK.didntLoad);
@@ -390,7 +397,7 @@ function SessionLink({ token, link, reload }) {
     try {
       const r = await cancelByLink(token, lateOk || s.late);
       const st = r.ok ? r.data?.status : null;
-      if (st === 'cancelled') { setBookToken(isToken(r.data.book_token) ? r.data.book_token : null); setView('cancelled'); return; }
+      if (st === 'cancelled') { setBookToken(isToken(r.data.book_token) ? r.data.book_token : null); setView('cancelled'); cancelInvite(); return; }
       if (st === 'late') { reload(); return; }
       setProblem(r.message || LINK.didntLoad);
     } catch { setProblem(failedWords()); } finally { busy.current = false; }

@@ -15,6 +15,7 @@
 --   4. Functions, each checking the link first (alive, its client still the coach's, its thing still theirs):
 --        link_make(profile, kind, target)                the coach's Copy link (the same link while it has 30 days)
 --        link_make_for(coach, profile, kind, target)     the same for the server (the agreement email)
+--        link_end(link)                                  the coach's End this link (it then reads as run out)
 --        link_open(token, item)                          what the page shows, by kind; the opens are counted
 --        link_times(token, from, to)                     the coach's free times, for booking or moving
 --        link_book(token, start)                         the next session in their package
@@ -68,12 +69,22 @@ create table if not exists public.one_click_links (
   done         text check (done in ('signed', 'booked', 'moved', 'cancelled')),
   renewed_at   timestamptz,
   ended_at     timestamptz,
+  -- Who ended it: the coach by hand (End this link: the page then says it has run out and Send my new link still
+  -- works), the email changing, the client past or merged, or summary links switched off.
+  ended_by     text check (ended_by in ('coach', 'email', 'client', 'summary')),
+  -- A session cancelled from this link, kept for the calendar's own cancellation email (the server's, once).
+  cancelled    jsonb check (cancelled is null or (jsonb_typeof(cancelled) = 'object' and pg_column_size(cancelled) <= 2000)),
   created_at   timestamptz not null default now(),
   check ((kind in ('book', 'summary')) = (target_id is null)),
   check ((kind = 'summary') = (expires_at is null)),
   check (expires_at is null or expires_at > created_at)
 );
 comment on table public.one_click_links is 'One-click links (073, M29): one link opens one thing for one client with no sign-in. Written only by link_make and the link functions; read by its coach.';
+alter table public.one_click_links add column if not exists ended_by text check (ended_by in ('coach', 'email', 'client', 'summary'));
+alter table public.one_click_links add column if not exists cancelled jsonb check (cancelled is null or (jsonb_typeof(cancelled) = 'object' and pg_column_size(cancelled) <= 2000));
+-- When the portal emailed the client this session's calendar invite (the server's): a cancel then sends the calendar's
+-- own cancellation, so the event goes from their calendar.
+alter table public.coach_sessions add column if not exists invite_sent_at timestamptz;
 create index if not exists one_click_links_profile_idx on public.one_click_links (profile_id, kind, target_id);
 create index if not exists one_click_links_coach_idx on public.one_click_links (coach_id, created_at desc);
 
@@ -117,9 +128,10 @@ $rules$;
 -- =============================================================================
 -- The link by its token, with its client and coach, or nothing. Never a link whose client has merged away or moved to
 -- another coach, or whose coach is no longer active.
+drop function if exists public._link_row(text);
 create or replace function public._link_row(p_token text)
 returns table (id uuid, coach_id uuid, profile_id uuid, kind text, target_id uuid, email text, expires_at timestamptz,
-               ended_at timestamptz, renewed_at timestamptz, done text, profile_name text, profile_email text, profile_user uuid,
+               ended_at timestamptz, ended_by text, cancelled jsonb, renewed_at timestamptz, done text, profile_name text, profile_email text, profile_user uuid,
                profile_status text, profile_ended_on date, summary_off boolean, profile_zone text, coach_first text, coach_full text,
                coach_user uuid, coach_email text)
 language sql
@@ -127,7 +139,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select l.id, l.coach_id, l.profile_id, l.kind, l.target_id, l.email, l.expires_at, l.ended_at, l.renewed_at, l.done,
+  select l.id, l.coach_id, l.profile_id, l.kind, l.target_id, l.email, l.expires_at, l.ended_at, l.ended_by, l.cancelled, l.renewed_at, l.done,
          p.name, p.email, p.user_id, p.status, p.ended_on, p.summary_links_off,
          case when public.zone_is_real(p.time_zone) then p.time_zone else public._cal_coach_zone(p.coach_id) end,
          left(coalesce(c.display_first_name, ''), 60), nullif(btrim(coalesce(c.full_name, '')), ''), c.user_id, c.email
@@ -148,7 +160,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  if l.ended_at is not null then return 'ended'; end if;
+  -- Ended by the coach (End this link): it reads as run out, so Send my new link still sends a fresh one to the email
+  -- on file (Claude's call, 1 Dec). Ended any other way it opens nothing.
+  if l.ended_at is not null then return case when l.ended_by = 'coach' then 'run_out' else 'ended' end; end if;
   if l.kind = 'summary' then
     if l.summary_off or l.profile_status = 'past'
        or (l.profile_ended_on is not null and l.profile_ended_on < (now() at time zone 'Europe/London')::date) then
@@ -337,13 +351,13 @@ set search_path = ''
 as $$
 begin
   if new.email is distinct from old.email then
-    update public.one_click_links set ended_at = now() where profile_id = new.id and ended_at is null and email is distinct from new.email;
+    update public.one_click_links set ended_at = now(), ended_by = 'email' where profile_id = new.id and ended_at is null and email is distinct from new.email;
   end if;
   if (new.status = 'past' and old.status is distinct from 'past') or (new.merged_into is not null and old.merged_into is null) then
-    update public.one_click_links set ended_at = now() where profile_id = new.id and ended_at is null;
+    update public.one_click_links set ended_at = now(), ended_by = 'client' where profile_id = new.id and ended_at is null;
   end if;
   if new.summary_links_off and not old.summary_links_off then
-    update public.one_click_links set ended_at = now() where profile_id = new.id and kind = 'summary' and ended_at is null;
+    update public.one_click_links set ended_at = now(), ended_by = 'summary' where profile_id = new.id and kind = 'summary' and ended_at is null;
   end if;
   return new;
 end;
@@ -388,6 +402,28 @@ as $$ select public._link_make(p_coach, p_profile, p_kind, p_target); $$;
 revoke all on function public.link_make_for(uuid, uuid, text, uuid) from public, anon, authenticated;
 grant execute on function public.link_make_for(uuid, uuid, text, uuid) to service_role;
 
+-- End this link (Claude's call, 1 Dec): the coach's own, with the 6-digit code. The page then says the link has run out,
+-- and Send my new link still sends a fresh one to the email on file. Ending one already ended changes nothing.
+create or replace function public.link_end(p_link uuid)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_coach uuid := public.my_coach_id();
+begin
+  if not public.coach_code_ok() or v_coach is null then
+    raise exception 'Sign in with your code to carry on.' using errcode = '42501';
+  end if;
+  update public.one_click_links set ended_at = now(), ended_by = 'coach' where id = p_link and coach_id = v_coach and ended_at is null;
+  return found;
+end;
+$$;
+revoke all on function public.link_end(uuid) from public, anon;
+grant execute on function public.link_end(uuid) to authenticated;
+
 -- The server's view of a link (for its emails and its PDF): never the token.
 create or replace function public.link_server_view(p_token text)
 returns jsonb
@@ -403,7 +439,8 @@ begin
   if not found then return null; end if;
   return jsonb_build_object('id', l.id, 'coach_id', l.coach_id, 'profile_id', l.profile_id, 'kind', l.kind, 'target_id', l.target_id,
     'email', l.email, 'state', public._link_state(l), 'first_name', split_part(l.profile_name, ' ', 1), 'name', l.profile_name,
-    'profile_email', l.profile_email, 'coach_first', l.coach_first, 'coach_email', l.coach_email, 'renewed_at', l.renewed_at);
+    'profile_email', l.profile_email, 'coach_first', l.coach_first, 'coach_email', l.coach_email, 'renewed_at', l.renewed_at,
+    'cancelled', l.cancelled, 'time_zone', l.profile_zone);
 end;
 $$;
 revoke all on function public.link_server_view(text) from public, anon, authenticated;
@@ -755,7 +792,10 @@ begin
     values (v_new_item, s.coach_id, 'client_call', 'work', m.name, p_start, v_end, m.time_zone, 'zoom', s.profile_id, v_new);
     insert into public.coach_bookings (coach_id, item_id, session_id, profile_id, name, email, time_zone, starts_at, ends_at, source, moved_from, moved_at)
     values (s.coach_id, v_new_item, v_new, s.profile_id, m.name, l.email, m.time_zone, p_start, v_end, 'client', s.starts_at, now());
-    update public.one_click_links set target_id = v_new where id = l.id;
+    update public.one_click_links set target_id = v_new,
+      cancelled = jsonb_build_object('session_id', s.id, 'starts_at', s.starts_at, 'minutes', s.minutes, 'late', true,
+                                     'invite_sent', s.invite_sent_at is not null, 'emailed_at', null)
+     where id = l.id;
   else
     v_new := s.id;
     update public.coach_sessions set starts_at = p_start where id = s.id;
@@ -813,11 +853,14 @@ begin
     delete from public.coach_sessions where id = s.id;
   end if;
   perform set_config('clarity.booking', '', true);
-  update public.one_click_links set done_at = now(), done = 'cancelled' where id = l.id;
+  update public.one_click_links set done_at = now(), done = 'cancelled',
+    cancelled = jsonb_build_object('session_id', s.id, 'starts_at', s.starts_at, 'minutes', s.minutes, 'late', v_late,
+                                   'invite_sent', s.invite_sent_at is not null, 'emailed_at', null)
+   where id = l.id;
   perform public._coach_notify(m.coach_id, 'booking', m.name || ' cancelled a session',
     case when v_late then 'With under ' || m.notice_hours || ' hours’ notice.' end, 'session', s.id);
   -- "Book another time": the client's own booking link, while their package has a session to book.
-  return jsonb_build_object('status', 'cancelled', 'late', v_late,
+  return jsonb_build_object('status', 'cancelled', 'late', v_late, 'invite_sent', s.invite_sent_at is not null,
     'book_token', case when m.engagement_id is not null and l.profile_email is not null
                         and (m.sessions_total is null or coalesce(m.sessions_held, 0)
                              + (select count(*) from public.coach_sessions y where y.engagement_id = m.engagement_id and y.outcome is null) < m.sessions_total)

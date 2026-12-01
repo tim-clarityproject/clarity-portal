@@ -89,10 +89,10 @@ test('F2: the Commitment row and End early say the term’s own months, as claus
   for (const months of [3, 6, 12]) {
     const t = terms({ priceMode: 'monthly', months, monthlyMinor: 100000, fullTerm: true, startsOn: '2027-01-04', endsOn: '2027-06-25' });
     const row = mainPoints(t).find((r) => r.label === 'Commitment');
-    assert.equal(row.value, `The full ${months} months, unless something exceptional happens`);
+    assert.equal(row.value, `The full ${months} months, with one exception: either of us can stop at the end of the first month`);
     assert.match(endEarlySentence(t), new RegExp(`^A ${months}-month agreement ends early`));
     const words = JSON.stringify(buildClauses(t));
-    assert.ok(words.includes(`runs for its full ${months} months`), `clause 8 says ${months}`);
+    assert.ok(words.includes(`committing to the full ${months} months`), `clause 8 says ${months}`);
   }
 });
 

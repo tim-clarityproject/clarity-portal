@@ -84,7 +84,7 @@ export const WORDS = Object.freeze({
 
 const today = () => new Date().toISOString();
 const STAND_PDF = 'JVBERi0xLjQKJSBzdGFuZC1pbgo='; // "%PDF-1.4\n% stand-in\n": the screens' preview only
-let standNumber = 1250;
+let standNumber = 102; // Stripe's own numbers (074): the stand-in counts on from CLARITY-0103
 
 /** The stand-in answers: shaped like the real ones, sending nothing. */
 export const STAND_INS = Object.freeze({
@@ -109,8 +109,8 @@ export const STAND_INS = Object.freeze({
   billing: {
     send: () => ({}),
     send_reminder: () => ({}),
-    delivered_invoice: () => ({ invoiceId: null, number: (standNumber += 1), totalMinor: 0, currency: 'GBP' }),
-    top_up: () => ({ invoiceId: null, number: (standNumber += 1), totalMinor: 0, currency: 'GBP' }),
+    delivered_invoice: () => ({ invoiceId: null, number: `CLARITY-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
+    top_up: () => ({ invoiceId: null, number: `CLARITY-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
     org_invoice_preview: () => ({ pdf: STAND_PDF, fileName: 'Invoice preview.pdf', pages: 1 }),
     org_invoice_send: (b) => ({ invoiceId: null, number: (standNumber += 1), fileName: 'Invoice.pdf', sentTo: b.sentTo || '', dueOn: null }),
     mark_uploaded: () => ({ uploadedAt: today() }),

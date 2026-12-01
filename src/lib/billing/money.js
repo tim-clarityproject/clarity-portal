@@ -55,6 +55,23 @@ export function invoiceNumber(n) {
   if (!Number.isInteger(n) || n < FIRST_INVOICE_NUMBER) throw new Error(`Invoice numbers start at ${FIRST_INVOICE_NUMBER}.`);
   return `CLARITY-${n}`;
 }
+/**
+ * An invoice's number as Stripe gave it when finalised ("CLARITY-0103"; 074, invoice-numbers.md): the shape Stripe
+ * writes, capitals and figures, a dash and figures. Every email, PDF and page shows this.
+ */
+export const INVOICE_NUMBER = /^[A-Z0-9][A-Z0-9-]*-[0-9]+$/;
+
+/**
+ * The number shown for an invoice: Stripe's own (`stripe_number`, 074), else the older CLARITY- number the portal's
+ * counter gave before 074 (`number`), else '' (a draft, or one Stripe hasn't numbered yet). Never made up here.
+ */
+export function shownInvoiceNumber(inv) {
+  const s = String(inv?.stripe_number || '').trim();
+  if (INVOICE_NUMBER.test(s) && s.length <= 60) return s;
+  const n = Number(inv?.number);
+  return Number.isInteger(n) && n >= FIRST_INVOICE_NUMBER ? `CLARITY-${n}` : '';
+}
+
 /** The number in "CLARITY-1243", or null. */
 export function invoiceNumberOf(text) {
   const m = /^CLARITY-(\d{4,9})$/.exec(String(text || ''));

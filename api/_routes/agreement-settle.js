@@ -24,6 +24,7 @@ import { createClient } from '@supabase/supabase-js';
 import { asCallerClient, supabaseOf } from '../_coachEmails.js';
 import { dayIn, isZone, addDays } from '../../src/lib/time/index.js';
 import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
+import { INVOICE_NUMBER, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
 import { firstPayment, firstSigning, hasRest, isAmendment, schedule, scheduleLine } from '../../src/lib/agreements/settling.js';
@@ -61,20 +62,20 @@ export async function myInvoiceIds(asCaller) {
 /** My Account, Invoices: an invoice's PDF, the credit notes and theirs, for the client's own invoices only. */
 export function clientMoneyApi({ server }) {
   const { invoiceDoc, creditDoc } = {
-    invoiceDoc: (i, p) => ({ number: i.number, issuedOn: i.issued_on || String(i.sent_at || i.created_at).slice(0, 10), dueOn: i.due_on || i.issued_on,
+    invoiceDoc: (i, p) => ({ number: shownInvoiceNumber(i), issuedOn: i.issued_on || String(i.sent_at || i.created_at).slice(0, 10), dueOn: i.due_on || i.issued_on,
       termsDays: i.terms_days || 14, orgName: p?.name || i.payer_name || '', lines: (i.lines || []).map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount })),
       currency: i.currency || 'GBP', bank: null, timesheet: null,
       // Polish 1, Stage C (C5's request 2): Bill to's email and, while it is still to settle, the portal's card line.
       email: p?.email || i.payer_email || '', inPortal: i.status === 'sent' }),
     creditDoc: (c, i, p) => ({ number: c.number, issuedOn: String(c.created_at).slice(0, 10), payerName: p?.name || i?.payer_name || '',
-      invoiceNumber: i?.number ? `CLARITY-${i.number}` : null, amountMinor: Number(c.amount_minor), currency: c.currency || i?.currency || 'GBP', kind: c.kind, reason: c.reason }),
+      invoiceNumber: shownInvoiceNumber(i) || null, amountMinor: Number(c.amount_minor), currency: c.currency || i?.currency || 'GBP', kind: c.kind, reason: c.reason }),
   };
   const profileOf = async (id) => (id ? (await server.from('client_profiles').select('name, email, time_zone').eq('id', id).maybeSingle()).data : null);
   return {
     async invoicePdf(ids, invoiceId) {
       if (!ids.has(invoiceId)) throw calm(403, 'That invoice isn’t yours.');
       const { data: i } = await server.from('invoices').select('*').eq('id', invoiceId).maybeSingle();
-      if (!i?.number) throw calm(409, 'That invoice isn’t ready yet.');
+      if (!shownInvoiceNumber(i)) throw calm(409, 'That invoice isn’t ready yet.');
       const p = await profileOf(i.profile_id);
       const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
       const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
@@ -85,10 +86,10 @@ export function clientMoneyApi({ server }) {
     async creditNotes(ids) {
       if (!ids.size) return { creditNotes: [] };
       const { data } = await server.from('credit_notes').select('id, number, invoice_id, amount_minor, currency, kind, created_at').in('invoice_id', [...ids]);
-      const { data: invs } = await server.from('invoices').select('id, number').in('id', [...ids]);
-      const num = new Map((invs || []).map((i) => [i.id, i.number]));
+      const { data: invs } = await server.from('invoices').select('*').in('id', [...ids]); // '*': reads Stripe's number once 074 is run, and works before it
+      const num = new Map((invs || []).map((i) => [i.id, shownInvoiceNumber(i)]));
       return { creditNotes: (data || []).filter((c) => c.number).map((c) => ({ id: c.id, number: c.number, invoiceId: c.invoice_id,
-        invoiceNumber: num.get(c.invoice_id) ? `CLARITY-${num.get(c.invoice_id)}` : null, amountMinor: Number(c.amount_minor), currency: c.currency, kind: c.kind, createdAt: c.created_at })) };
+        invoiceNumber: num.get(c.invoice_id) || null, amountMinor: Number(c.amount_minor), currency: c.currency, kind: c.kind, createdAt: c.created_at })) };
     },
     async creditNotePdf(ids, creditNoteId) {
       const { data: c } = await server.from('credit_notes').select('*').eq('id', creditNoteId).maybeSingle();
@@ -196,17 +197,17 @@ export function settleApi({ server, stripe, now = () => new Date(), env = {} }) 
           const { data: before } = await server.from('invoices').select('stripe_customer_id').eq('agreement_id', ctx.a.id);
           const known = (before || []).find((i) => i.stripe_customer_id)?.stripe_customer_id;
           const customer = known ? { id: known } : await stripe.customer({ name: ctx.p?.name || '', email: ctx.p?.email || undefined, metadata: { profile_id: ctx.a.profile_id } }, `first:${row.id}:customer`);
-          const draft = await stripe.draftInvoice({ customer: customer.id, currency: ctx.currency, daysUntilDue: 1, lines: row.lines, methods: ['card'],
+          const draft = await stripe.draftInvoice({ customer: customer.id, currency: ctx.currency, daysUntilDue: 1, lines: row.lines, methods: ['card', 'customer_balance'],
             metadata: { agreement_id: ctx.a.id, version_id: ctx.v.id, instalment: '1', kind: row.kind } }, `first:${row.id}`);
           const kept = await server.from('invoices').update({ stripe_invoice_id: draft.id, stripe_customer_id: customer.id }).eq('id', row.id);
           if (kept.error) { await stripe.void(draft.id).catch(() => {}); throw kept.error; }
           row = { ...row, stripe_invoice_id: draft.id, stripe_customer_id: customer.id };
-          const { data: number, error } = await server.rpc('invoice_take_number', { p_invoice: row.id });
-          if (error || !Number.isInteger(number)) throw new Error('number');
-          await stripe.number(draft.id, `CLARITY-${number}`);
+          // Finalised by Stripe, which numbers it (074: Stripe is the only numbering source); the number is kept at once.
           const fin = await stripe.finalize(draft.id);
+          const number = String(fin?.number || '').trim();
+          if (!INVOICE_NUMBER.test(number)) throw new Error('number');
           const issued = dayIn(ctx.zone, now());
-          await server.from('invoices').update({ status: 'sent', number, sent_at: iso(), issued_on: issued, due_on: addDays(issued, 1),
+          await server.from('invoices').update({ status: 'sent', stripe_number: number, sent_at: iso(), issued_on: issued, due_on: addDays(issued, 1),
             hosted_url: fin?.hosted_invoice_url || null, updated_at: iso() }).eq('id', row.id).eq('status', 'draft');
         } finally {
           if (!claim.error) await server.from('invoices').update({ send_claimed_at: null }).eq('id', row.id).eq('send_claimed_at', claimedAt);

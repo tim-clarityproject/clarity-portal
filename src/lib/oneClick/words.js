@@ -55,7 +55,9 @@ export const LINK = Object.freeze({
   cancelTitle: 'Cancel it?',
   keepIt: 'Keep it',
   cancelledTitle: 'Session cancelled',
-  cancelledLine: (coachFirst) => `${coachName(coachFirst, { start: true })} knows, and the calendar invite has been removed.`,
+  // Only what's true (Claude's call, 1 Dec): no promise about the client's calendar unless the portal's own cancellation went.
+  cancelledLine: (coachFirst) => `Your session is cancelled, and ${coachName(coachFirst)} knows.`,
+  removeYourself: 'You can remove it from your own calendar.',
   bookAgain: 'Book another time',
   messageCoach: (coachFirst) => `Message ${coachName(coachFirst)} instead`,
   inviteOnItsWay: 'A new calendar invite is on its way to your email.',

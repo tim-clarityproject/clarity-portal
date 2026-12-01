@@ -11,6 +11,7 @@
 // - M28's words where M28 draws the email (Ready to sign, the quote, the signing reminder, the sponsor's email); the
 //   others are Claude's, for Tim to approve, written in the same voice (marked CLAUDE below).
 // Every example is on /email-preview (src/pages/emailPreview/examples.js); checked by tests/performance/agreement-emails.test.mjs.
+import { INVOICE_NUMBER } from '../billing/money.js';
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
 import { greeting } from './emails.js';
 
@@ -384,7 +385,7 @@ export function quoteQuestionEmail({ clientName, number, words, link: href }) {
 export function orgInvoiceEmail({ firstName = '', coachFirst, number, amountWords, dueWords, orgName, poNumber = null, fileName }) {
   const coach = coachLine(coachFirst);
   const inv = oneLine(number);
-  if (!/^CLARITY-\d+$/.test(inv)) throw new Error('An invoice email names its CLARITY- number.');
+  if (!INVOICE_NUMBER.test(inv)) throw new Error('An invoice email names its number.');
   const po = oneLine(poNumber);
   const org = oneLine(orgName).slice(0, 160);
   return {

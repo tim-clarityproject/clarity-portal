@@ -82,6 +82,8 @@ end $f$;
 do $t$
 declare
   f text[] := '{}';
+  -- After 074 invoice numbers are Stripe's: the counter is retired and refuses (its own tests below run before 074).
+  v074 boolean := exists (select 1 from public.migration_log where number = 74);
   tess_u uuid; maya_u uuid; ben_u uuid; ava_u uuid; tess_c uuid; maya_c uuid;
   p_ava uuid := gen_random_uuid(); p_ben uuid := gen_random_uuid(); p_ruth uuid := gen_random_uuid(); p_old uuid := gen_random_uuid();
   grp uuid := gen_random_uuid(); s_one uuid := gen_random_uuid(); s_grp uuid := gen_random_uuid(); s_tess uuid := gen_random_uuid();
@@ -176,6 +178,11 @@ begin
       (inv_a, maya_c, p_ben, 'one_off', 'draft', 'GBP', '[{"description":"F064 a","amount":1000}]', 1000),
       (inv_b, maya_c, p_ben, 'one_off', 'draft', 'GBP', '[{"description":"F064 b","amount":2000}]', 2000),
       (inv_c, maya_c, p_ben, 'one_off', 'draft', 'GBP', '[{"description":"F064 c","amount":3000}]', 3000);
+    if v074 then
+      if pg_temp.f_try(format('select public.invoice_take_number(%L)', inv_a)) <> 'refused' then
+        f := f || '3a (074) the retired counter gives no number'::text;
+      end if;
+    else
     select next_number into start_at from public.invoice_number_counter;
     if start_at <= coalesce((select max(number) from public.invoices), 1200) then f := f || '3a the counter starts after every number already given'::text; end if;
     n1 := public.invoice_take_number(inv_a);
@@ -183,7 +190,11 @@ begin
     n2 := public.next_invoice_number();
     n3 := public.invoice_take_number(inv_c);
     if n1 <> start_at or n2 <> start_at + 1 or n3 <> start_at + 2 then f := f || format('3c in order with no gap: %s %s %s from %s', n1, n2, n3, start_at); end if;
-    if (select number from public.invoices where id = inv_b) is not null then f := f || '3d a draft never sent has no number'::text; end if;
+    end if;
+    if (select number from public.invoices where id = inv_b) is not null
+       or (v074 and pg_temp.f_try(format('select stripe_number from public.invoices where id = %L', inv_b)) <> 'null') then
+      f := f || '3d a draft never sent has no number'::text;
+    end if;
     perform pg_temp.f_as(tess_u, 'aal2');
     if pg_temp.f_try(format('select public.invoice_take_number(%L)', inv_b)) <> 'refused' or pg_temp.f_try('select public.next_invoice_number()') <> 'refused'
        or pg_temp.f_try('select next_number from public.invoice_number_counter') <> 'refused' then

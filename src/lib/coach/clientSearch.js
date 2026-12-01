@@ -11,7 +11,7 @@
 // (a coach sees only their own clients' rows; an associate only theirs), so it can never show another coach's client.
 import { dayIn } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
-import { invoiceNumber, moneyWords } from '../billing/money.js';
+import { moneyWords, shownInvoiceNumber } from '../billing/money.js';
 import { dayWords, clean } from './model.js';
 import { sessionRow } from './day.js';
 import { shownInvoiceLine } from '../billing/invoiceLine.js';
@@ -55,7 +55,7 @@ const nameOf = (text, max = 80) => {
   const t = oneLine(text);
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 };
-const invoiceName = (n) => { try { return `Invoice ${invoiceNumber(Number(n))}`; } catch { return 'Invoice'; } };
+const invoiceName = (inv) => { const n = shownInvoiceNumber(inv); return n ? `Invoice ${n}` : 'Invoice'; };
 
 /**
  * Every item of this client's history, newest first, before any search.
@@ -89,7 +89,7 @@ export function clientHistory({
     const amount = Number(inv.total_minor) || 0;
     const state = inv.voided_at ? 'Voided' : inv.status === 'paid' ? 'Settled' : inv.status === 'sent' ? 'Sent' : inv.status === 'draft' ? 'Draft' : '';
     const lines = (Array.isArray(inv.lines) ? inv.lines : []).map((l) => shownInvoiceLine(l?.description || '')).filter(Boolean);
-    push('invoice', inv.paid_at || inv.sent_at || inv.issued_on || inv.created_at, invoiceName(inv.number), [state, amount ? moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP') : '', ...lines].filter(Boolean).join(', '), { type: 'invoice', id: inv.id });
+    push('invoice', inv.paid_at || inv.sent_at || inv.issued_on || inv.created_at, invoiceName(inv), [state, amount ? moneyWords(amount, inv.currency === 'USD' ? 'USD' : 'GBP') : '', ...lines].filter(Boolean).join(', '), { type: 'invoice', id: inv.id });
   }
   const linked = new Set(emailLinks.filter((l) => l.person_kind === 'client' && l.person_id === profileId).map((l) => l.email_id));
   for (const e of emails.filter((x) => linked.has(x.id) && !x.hidden)) push('email', e.sent_at, emailTitle(e, person) || clean(e.subject) || 'No subject', [e.direction === 'in' ? `From ${person?.name || 'them'}` : `To ${person?.name || 'them'}`, e.snippet].filter(Boolean).join(', '), { type: 'email', id: e.id });

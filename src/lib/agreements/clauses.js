@@ -126,7 +126,7 @@ export const libraryKeys = () => ALL_CLAUSE_KEYS;
 const commitment = (t) => (kindOf(t) === 'retainer'
   ? { label: 'Commitment', value: '6-month terms, renewing unless either of us says otherwise' }
   : t.fullTerm
-    ? { label: 'Commitment', value: `The full ${termMonths(t)} months, unless something exceptional happens` }
+    ? { label: 'Commitment', value: `The full ${termMonths(t)} months, with one exception: either of us can stop at the end of the first month` }
     : { label: 'Ending early', value: '30 days’ notice, in writing, from either of us' });
 
 /**

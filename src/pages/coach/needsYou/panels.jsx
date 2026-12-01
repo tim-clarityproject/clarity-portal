@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, InlineChoice, SlidePanel, TextBox, TextField, useToast } from '../../../components/design';
 import { Card } from '../../../components/design/Blocks';
@@ -247,7 +248,7 @@ function OverdueBody({ item, close }) {
   const first = firstOf(org ? (inv?.payer_name || org.name) : client?.name || inv?.payer_name);
   const left = inv ? Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0)) : 0;
   const doc = useMemo(() => (inv && r ? safeDoc(() => invoiceReminderEmail({
-    stage: r.stage, firstName: first, number: `CLARITY-${inv.number}`, amountWords: moneyText(left, inv.currency || 'GBP'), dueDayWords: inv.due_on ? dayKeyWords(inv.due_on, { year: true, today: p.todayKey }) : '',
+    stage: r.stage, firstName: first, number: shownInvoiceNumber(inv), amountWords: moneyText(left, inv.currency || 'GBP'), dueDayWords: inv.due_on ? dayKeyWords(inv.due_on, { year: true, today: p.todayKey }) : '',
     settleByWords: r.settle_by ? dayKeyWords(r.settle_by, { year: true, today: p.todayKey }) : null, coachFirst: p.coach.display_first_name || 'Tim', settleLink: inv.hosted_url || 'https://invoice.stripe.com/',
     coachee: org && inv.profile_id ? (p.clients || []).find((c) => c.id === inv.profile_id)?.name || null : null, poNumber: org ? inv.po_number || null : null,
     toOrganisation: inv.settles_to === 'organisation' || Boolean(org),
@@ -384,7 +385,7 @@ function PoBody({ item, close }) {
     } finally { busy.current = false; }
   };
   const askThem = () => {
-    if (contact?.email) window.location.href = `mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent(`A purchase order for ${inv?.number ? `invoice CLARITY-${inv.number}` : 'our invoice'}`)}`;
+    if (contact?.email) window.location.href = `mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent(`A purchase order for ${shownInvoiceNumber(inv) ? `invoice ${shownInvoiceNumber(inv)}` : 'our invoice'}`)}`;
     mark(item, { state: 'not_now', until: notNow({ kind: 'po' }, p.todayKey), message: `Asked ${who} for the PO` }).then((ok) => ok && close());
     void toast;
   };
@@ -393,7 +394,7 @@ function PoBody({ item, close }) {
     footer: <Foot left={<TextLink onClick={askThem}>{`Ask ${who} for it`}</TextLink>}><Button variant="primary" onClick={go}>Add and send invoice</Button></Foot>,
     body: (
       <>
-        <p className="ny-meta">{inv?.number != null ? `Invoice CLARITY-${inv.number}, ${amount}` : `An invoice for ${amount}`}</p>
+        <p className="ny-meta">{shownInvoiceNumber(inv) ? `Invoice ${shownInvoiceNumber(inv)}, ${amount}` : `An invoice for ${amount}`}</p>
         <p className="ny-say">{`${firstOf(org?.name)} needs a purchase order before this invoice can go.`}</p>
         <div className="cc-field"><TextField label="What’s the purchase order?" value={po} placeholder="e.g. PO-48213" maxLength={80} autoComplete="off" onChange={(e) => { setPo(e.target.value); setProblem(null); }} /></div>
         <Problem>{problem}</Problem>

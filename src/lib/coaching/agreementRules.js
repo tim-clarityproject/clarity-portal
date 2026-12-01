@@ -1,4 +1,5 @@
 import { PROVIDER, clauses as clausesFor, mainPoints } from '../billing/agreementText.js';
+import { INVOICE_NUMBER } from '../billing/money.js';
 import { moneyWords } from '../billing/money.js';
 import { CURRENCY_LIST } from '../agreements/currency.js';
 import { dayKeyWords } from '../time/index.js';
@@ -315,7 +316,7 @@ export function signError(error, { online = true } = {}) {
 export function tidyInvoice(raw) {
   if (!raw || typeof raw !== 'object' || !isId(raw.id)) return null;
   const number = text(raw.number);
-  if (!/^CLARITY-\d{4,9}$/.test(number)) return null;
+  if (!INVOICE_NUMBER.test(number) || number.length > 60) return null;
   const status = raw.status === 'paid' ? 'paid' : raw.status === 'sent' ? 'sent' : null;
   if (!status) return null;
   const hosted = text(raw.hosted_url);
@@ -337,7 +338,8 @@ export function tidyInvoice(raw) {
 export const invoiceRows = (list) => (Array.isArray(list) ? list : []).map(tidyInvoice).filter(Boolean);
 
 const unsettled = (inv) => inv.status === 'sent';
-const numberOf = (inv) => Number(inv.number.slice(8));
+// Its figures, for ordering two due the same day (Stripe's "CLARITY-0103", or an older "CLARITY-1243").
+const numberOf = (inv) => Number((/(\d+)$/.exec(inv.number) || [0, 0])[1]);
 
 /** The next invoice to settle: the unsettled one due first (then the lowest number), or null. */
 export function nextInvoice(invoices) {

@@ -35,9 +35,12 @@ test('signed, drafted once, sent, settled (Stripe\'s message twice: one payment)
   const [inv] = db.tables.invoices;
   assert.deepEqual([inv.number ?? null, inv.status, inv.total_minor, inv.instalment_n], [null, 'draft', 300000, 1], 'a draft has no number yet (follow-up 5)');
   assert.equal(stripe.state.sent.length, 0, 'nothing sends until Send');
-  assert.deepEqual(await b.send(inv.id), { status: 'sent', number: 'CLARITY-1201', emailed: false });
+  // 074: Stripe numbers it as it finalises it (the stand-in counts up as Tim's account does, from CLARITY-0103), and the
+  // portal keeps that number; it never makes one of its own.
+  assert.deepEqual(await b.send(inv.id), { status: 'sent', number: 'CLARITY-0103', emailed: false });
+  assert.deepEqual([db.tables.invoices[0].stripe_number, db.tables.invoices[0].number ?? null], ['CLARITY-0103', null], 'Stripe\'s number kept, no portal number');
   assert.equal(stripe.state.sent.length, 0, 'Stripe\'s own invoice email stays off (M29)');
-  assert.equal(stripe.state.invoices.get(inv.stripe_invoice_id).number, 'CLARITY-1201', 'Stripe\'s invoice carries the number');
+  assert.equal(stripe.state.invoices.get(inv.stripe_invoice_id).number, 'CLARITY-0103', 'the same number on Stripe\'s invoice');
   const sent = db.tables.invoices[0];
   assert.deepEqual([sent.status, sent.issued_on, sent.due_on, /^https:\/\//.test(sent.hosted_url)], ['sent', '2026-12-01', '2026-12-15', true]);
   const paid = stripe.settle(inv.stripe_invoice_id);
@@ -355,7 +358,7 @@ test('Finances (run 2): Add bank payment and New invoice are the owner\'s alone,
   assert.equal(s.due_on, s.issued_on, 'on receipt: due the day it goes');
 });
 
-test('follow-up 5, item 6: numbers are given at Send, in order, with no gap from a draft that failed or was never sent', async () => {
+test('074: Stripe numbers each invoice at Send, in order with no gap; a Stripe failure leaves a numberless draft, never a burnt or doubled number', async () => {
   const now = { value: new Date('2026-12-01T12:00:00Z') };
   const { db, stripe, b } = world(now);
   await b.draft('a-ben');
@@ -367,17 +370,17 @@ test('follow-up 5, item 6: numbers are given at Send, in order, with no gap from
   await b.draft('a-ben').catch(() => {});
   db.from = insert;
   assert.equal(db.tables.invoices.length, 1);
-  // Stripe refuses the first Send: the number stays on the invoice, and the retry uses the same one.
+  // Stripe refuses the first Send: nothing is numbered, it stays a draft, and the retry gets Stripe's next number.
   const realFinalize = stripe.finalize;
   stripe.finalize = async () => { throw Object.assign(new Error('Stripe didn’t answer.'), { code: 'stripe_500' }); };
   await assert.rejects(b.send(first.id));
   stripe.finalize = realFinalize;
-  assert.equal(db.tables.invoices[0].number, 1201, 'kept for the retry');
-  assert.deepEqual(await b.send(first.id), { status: 'sent', number: 'CLARITY-1201', emailed: false });
+  assert.deepEqual([db.tables.invoices[0].status, db.tables.invoices[0].number ?? null, db.tables.invoices[0].stripe_number ?? null], ['draft', null, null], 'still a draft, no number');
+  assert.deepEqual(await b.send(first.id), { status: 'sent', number: 'CLARITY-0103', emailed: false });
   await b.draft('a-ben');
   const second = db.tables.invoices.find((i) => i.id !== first.id);
   assert.equal(second.number ?? null, null);
-  assert.deepEqual(await b.send(second.id), { status: 'sent', number: 'CLARITY-1202', emailed: false }, 'the next number, no gap');
+  assert.deepEqual(await b.send(second.id), { status: 'sent', number: 'CLARITY-0104', emailed: false }, 'the next number, no gap');
 });
 
 test('follow-up 5, item 5: a reminder whose email gets no answer stays marked as sending; Send again only after a check', async () => {
@@ -445,7 +448,7 @@ test('break-it tester, follow-up 5 (M29): finalised but the portal\'s email fail
   await assert.rejects(b.send(id), /email didn’t go/);
   assert.equal(finalised(stripe), 1);
   // Then it goes: recorded with its days, so reminders and Overdue follow it.
-  assert.deepEqual(await b.send(id), { status: 'sent', number: 'CLARITY-1201', emailed: true });
+  assert.deepEqual(await b.send(id), { status: 'sent', number: 'CLARITY-0103', emailed: true });
   const row = db.tables.invoices[0];
   assert.deepEqual([row.status, Boolean(row.sent_at), row.issued_on, row.due_on, /^https:/.test(row.hosted_url)], ['sent', true, '2026-12-01', '2026-12-15', true]);
   assert.equal(stripe.state.sent.length, 0, 'never Stripe\'s own email');
@@ -454,7 +457,7 @@ test('break-it tester, follow-up 5 (M29): finalised but the portal\'s email fail
   assert.equal(last.to, 'ben@example.invalid');
   assert.equal(last.doc.subject, 'Your invoice from Tim');
   const words = last.doc.blocks.map((x) => x.text || x.label).join(' | ');
-  assert.match(words, /Here’s your invoice for December’s coaching\. \| Invoice CLARITY-1201 for £3,000 is due on Tue 15 Dec\. \| You can settle it by card, Apple Pay or bank transfer on Stripe’s secure page\. \| Settle my invoice \| The PDF is attached for your records\./);
+  assert.match(words, /Here’s your invoice for December’s coaching\. \| Invoice CLARITY-0103 for £3,000 is due on Tue 15 Dec\. \| You can settle it by card, Apple Pay or bank transfer on Stripe’s secure page\. \| Settle my invoice \| The PDF is attached for your records\./);
   assert.match(last.doc.blocks.find((x) => x.type === 'button').href, /^https:\/\/invoice\.stripe\.example\//);
 });
 
@@ -497,16 +500,16 @@ function world065() {
 const mineOf = (db) => ({ ...db.tables.agreement_versions[0], funded_by: null });
 const deliver065 = async (db, stripe) => { for (const e of stripe.state.events.splice(0)) await handleEvent(db, e, stripe); };
 
-test('the first payment at signing: £15,300 with a deposit → £4,600, card only, once, numbered, finalised with no Stripe email', async () => {
+test('the first payment at signing: £15,300 with a deposit → £4,600, card and bank transfer (1 Dec), once, numbered, finalised with no Stripe email', async () => {
   const { db, stripe, settle } = world065();
   const s = await settle.start(mineOf(db));
   assert.deepEqual([s.amountMinor, s.currency, s.publishableKey], [460000, 'GBP', 'pk_test_standinonly0000']);
   assert.match(s.clientSecret, /^pi_.*_secret_/);
   assert.equal((await settle.start(mineOf(db))).invoiceId, s.invoiceId, 'asked again: the same invoice');
   const [inv] = db.tables.invoices;
-  assert.deepEqual([inv.kind, inv.number, inv.status, inv.version_id, inv.instalment_n], ['deposit', 1201, 'sent', U(31), 1]);
+  assert.deepEqual([inv.kind, inv.stripe_number, inv.number ?? null, inv.status, inv.version_id, inv.instalment_n], ['deposit', 'CLARITY-0103', null, 'sent', U(31), 1]);
   const st = stripe.state.invoices.get(inv.stripe_invoice_id);
-  assert.deepEqual([st.payment_settings.payment_method_types, st.number, st.status], [['card'], 'CLARITY-1201', 'open']);
+  assert.deepEqual([st.payment_settings.payment_method_types, st.number, st.status], [['card', 'customer_balance'], 'CLARITY-0103', 'open']);
   assert.equal(stripe.state.sent.length, 0, 'Stripe’s own email isn’t sent: it is settled on the portal’s page');
   assert.equal((await settle.state(mineOf(db))).settled, false);
   stripe.payIntent(st.payment_intent);
@@ -540,13 +543,13 @@ test('an organisation: one PDF (invoice, timesheet, evidence), its own bank tran
   assert.match(preview.fileName, /^Invoice draft, Cymru Active, 1 Dec 2026\.pdf$/);
   assert.equal(db.tables.invoices?.length || 0, 0, 'a preview takes no number and makes no invoice');
   const sent = await b.orgInvoiceSend({ ...ask, evidenceIds: [U(85)] });
-  assert.deepEqual([sent.number, sent.fileName, sent.sentTo, sent.dueOn], [1201, 'Invoice CLARITY-1201, Cymru Active, 1 Dec 2026.pdf', 'finance@cymru.example.invalid', '2026-12-31']);
+  assert.deepEqual([sent.number, sent.fileName, sent.sentTo, sent.dueOn], ['CLARITY-0103', 'Invoice CLARITY-0103, Cymru Active, 1 Dec 2026.pdf', 'finance@cymru.example.invalid', '2026-12-31']);
   const inv = db.tables.invoices[0];
   assert.deepEqual([inv.kind, inv.total_minor, inv.po_number, inv.status, Boolean(inv.emailed_at), inv.bank_details.sortCode], ['org_hours', 150000, '4500918823', 'sent', true, '10-88-00'],
     '1.5 + 1 + 1.5 + 1 = 5 hours at £300/hr = £1,500');
   assert.equal(db.tables.org_billing_profiles[0].bank_details.accountNumber.length, 8, 'kept on the profile: the same account each time');
   const st = stripe.state.invoices.get(inv.stripe_invoice_id);
-  assert.deepEqual([st.payment_settings.payment_method_types, st.number, stripe.state.sent.length], [['customer_balance'], 'CLARITY-1201', 0]);
+  assert.deepEqual([st.payment_settings.payment_method_types, st.number, stripe.state.sent.length], [['card', 'customer_balance'], 'CLARITY-0103', 0]);
   assert.ok(db.files.has(inv.pdf_path), 'the one PDF is kept in coach-files');
   const { PDFDocument } = await import('pdf-lib');
   assert.ok((await PDFDocument.load(db.files.get(inv.pdf_path))).getPageCount() >= 2, 'the invoice and the evidence in one file');
@@ -558,7 +561,7 @@ test('an organisation: one PDF (invoice, timesheet, evidence), its own bank tran
   assert.equal(db.tables.invoices[0].status, 'paid', 'Stripe matches the transfer to its invoice');
 });
 
-test('one CLARITY- run for everything: the first payment, an organisation’s invoice and a top-up take the next numbers in turn', async () => {
+test('one run of Stripe\'s numbers for everything (074): the first payment, an organisation’s invoice and a top-up take the next numbers in turn', async () => {
   const { db, settle, b } = world065();
   await settle.start(mineOf(db));
   await b.orgInvoiceSend({ organisationId: U(80), sessionIds: [U(90)], entryIds: [], evidenceIds: [U(85)], poNumber: '', rateMinor: null });
@@ -566,7 +569,48 @@ test('one CLARITY- run for everything: the first payment, an organisation’s in
   db.tables.agreements.push({ id: U(40), coach_id: C065.id, kind: 'coaching', profile_id: U(10), status: 'signed', current_version: 1 });
   db.tables.agreement_versions.push({ id: U(41), agreement_id: U(40), coach_id: C065.id, version: 1, status: 'signed', terms: t, currency: 'GBP', funded_by: null });
   const up = await b.topUp({ agreementId: U(40) });
-  assert.deepEqual(db.tables.invoices.map((i) => i.number), [1201, 1202, 1203]);
-  assert.equal(up.number, 1203);
+  assert.deepEqual(db.tables.invoices.map((i) => i.stripe_number), ['CLARITY-0103', 'CLARITY-0104', 'CLARITY-0105']);
+  assert.ok(db.tables.invoices.every((i) => (i.number ?? null) === null), 'never a portal number');
+  assert.equal(up.number, 'CLARITY-0105');
   await assert.rejects(b.topUp({ agreementId: U(40) }), /already waiting/);
+});
+
+// ---------------------------------------------------------------- 074: one invoice number, Stripe's own (Tim, 1 Dec, 16:12 to 16:16)
+test('074: two invoices sent at the same moment get two of Stripe\'s numbers, never the same one', async () => {
+  const now = { value: new Date('2026-12-01T12:00:00Z') };
+  const { db, b } = world(now);
+  await b.draft('a-ben');
+  now.value = new Date('2027-01-01T12:00:00Z');
+  await b.draft('a-ben');
+  const [x, y] = db.tables.invoices;
+  const [one, two] = await Promise.all([b.send(x.id), b.send(y.id)]);
+  assert.deepEqual([one.number, two.number].sort(), ['CLARITY-0103', 'CLARITY-0104']);
+  assert.deepEqual(db.tables.invoices.map((i) => i.stripe_number).sort(), ['CLARITY-0103', 'CLARITY-0104']);
+});
+
+test('074: the email waits for Stripe\'s number; a number Stripe gave but the portal didn\'t keep is read again, never doubled', async () => {
+  const now = { value: new Date('2026-12-01T12:00:00Z') };
+  const mails = [];
+  const env = { VERCEL_ENV: 'production', RESEND_API_KEY: 'test-only', COACH_EMAIL_FROM: 'coach@example.invalid' };
+  const { db, stripe, b } = world(now, { env, send: async (_e, m) => { mails.push(m); return 'sent'; } });
+  await b.draft('a-ben');
+  const id = db.tables.invoices[0].id;
+  // Stripe refuses to finalise: no number, no email, still a draft.
+  const realFinalize = stripe.finalize;
+  stripe.finalize = async () => { throw Object.assign(new Error('Stripe didn’t answer.'), { code: 'stripe_500' }); };
+  await assert.rejects(b.send(id));
+  assert.deepEqual([mails.length, db.tables.invoices[0].status, db.tables.invoices[0].stripe_number ?? null], [0, 'draft', null], 'nothing sent, nothing numbered');
+  // Stripe finalises and numbers it, but keeping the number fails: the Send stops before any email.
+  stripe.finalize = realFinalize;
+  const from = db.from;
+  db.from = (t) => { const q = from(t); if (t === 'invoices') { const up = q.update; q.update = (patch) => (patch && 'stripe_number' in patch ? { eq: () => ({ is: async () => ({ error: { code: '08006', message: 'connection lost' } }) }) } : up(patch)); } return q; };
+  await assert.rejects(b.send(id), /didn’t send/);
+  db.from = from;
+  assert.equal(mails.length, 0, 'no email without the number kept');
+  // Send again: Stripe has it finalised with CLARITY-0103; that same number is read back and kept, never a second one.
+  assert.deepEqual(await b.send(id), { status: 'sent', number: 'CLARITY-0103', emailed: true });
+  assert.equal(db.tables.invoices[0].stripe_number, 'CLARITY-0103');
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].doc.blocks.map((x) => x.text || '').join(' '), /Invoice CLARITY-0103 for /, 'the email shows Stripe\'s number');
+  assert.match(mails[0].files?.[0]?.filename || '', /CLARITY-0103/, 'and so does the PDF it carries');
 });

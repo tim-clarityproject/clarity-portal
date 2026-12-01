@@ -54,7 +54,8 @@ export function invoicePdf({
 }) {
   const biz = businessOf(business);
   // Four figures at least, as the approved 25 Nov PDF prints it (CLARITY-0151; the stored number is unchanged).
-  const ref = number ? `CLARITY-${String(number).padStart(4, '0')}` : null;
+  // Stripe's own number as it gave it (074: "CLARITY-0103"); an older integer from the portal's counter as before.
+  const ref = typeof number === 'string' && /^[A-Z0-9][A-Z0-9-]*-[0-9]+$/.test(number) ? number : number ? `CLARITY-${String(number).padStart(4, '0')}` : null;
   const who = one(orgName);
   const po = one(poNumber);
   const items = (lines || []).filter((l) => one(l.description) || Number(l.amount));

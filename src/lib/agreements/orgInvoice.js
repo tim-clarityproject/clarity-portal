@@ -46,7 +46,8 @@ export const pageWords = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 /** "Invoice CLARITY-1251, Cymru Active, 25 Nov 2026.pdf" (PDF rule: named in words). */
 export function fileName({ number, orgName, day }) {
   const words = dayKeyWords(day, { year: true }).replace(/^[A-Z][a-z]{2} /, '');
-  return `Invoice CLARITY-${number}, ${String(orgName || '').replace(/[\\/:*?"<>|]/g, '')}, ${words}.pdf`;
+  const shown = typeof number === 'string' && number.trim() ? number.trim() : `CLARITY-${number}`;
+  return `Invoice ${shown}, ${String(orgName || '').replace(/[\\/:*?"<>|]/g, '')}, ${words}.pdf`;
 }
 /** The line on the invoice: "Coaching for Elite Football League, 4 coaching sessions, 3 to 24 Nov 2026 (timesheet on page 2)". */
 export function descriptionLine({ orgName, count, firstDay, lastDay, timesheet }) {

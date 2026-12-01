@@ -247,7 +247,8 @@ export const STANDARD = {
     const first = k === 'retainer'
       ? P('This agreement runs in 6-month terms, and renews for another 6 months unless either of you says otherwise at least 30 days before a term ends.')
       : t.fullTerm
-        ? P(`This agreement runs for its full ${termMonths(t)} months. If something exceptional happens, talk to your coach and you’ll agree together what’s fair.`,
+        // The commitment and the first-month break point say the same thing (Claude's call, 1 Dec): one exception, said here.
+        ? P(`You’re committing to the full ${termMonths(t)} months, with one exception: either of you can stop at the end of the first month. If something exceptional happens, talk to your coach and you’ll agree together what’s fair.`,
           `Real change takes steady work over months, so you both commit to the full ${MONTH_WORDS[termMonths(t)] || termMonths(t)}.`)
         : P('Either of you can end this agreement early with 30 days’ notice in writing.',
           'You’re never locked in, and you never invest in coaching you don’t get.');

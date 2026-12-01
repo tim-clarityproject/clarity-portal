@@ -10,6 +10,8 @@
 //   POST { kind: 'pdf', token }         the signed agreement as a PDF
 //   POST { kind: 'renew', token }       Send my new link: a new link for one that has run out, emailed only to the
 //                                       address on file (never one typed in); a second ask within 10 minutes sends nothing
+//   POST { kind: 'cancel_email', token }   after a cancel from a link: the calendar's own cancellation, when the portal
+//                                       sent that session's invite (once)
 //   POST { kind: 'session_email', token, sessionId, what: 'booked' | 'moved' }
 //                                       the calendar invite for a session booked or moved from a link, to the link's
 //                                       email, claimed once for each time (051's cal_reminder_claim), with the
@@ -22,7 +24,8 @@ import { canSend, emailFrom, sendWithResend, supabaseOf } from '../_coachEmails.
 import { maySend, oneAddress } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { isZone } from '../../src/lib/time/index.js';
-import { bookingConfirmedEmail } from '../../src/lib/email/emails.js';
+import { bookingConfirmedEmail, sessionCancelledEmail } from '../../src/lib/email/emails.js';
+import { sessionIcs } from '../../src/lib/oneClick/ics.js';
 import { agreementSignedEmail } from '../../src/lib/email/billingEmails.js';
 import { newLinkEmail } from '../../src/lib/email/linkEmails.js';
 import { selfFunded } from '../../src/lib/agreements/terms.js';
@@ -40,7 +43,7 @@ const calm = (status, message, more = {}) => Object.assign(new Error(message), {
 /** The ask, checked, or null. */
 export function askedFor(body) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
-  if (!['sign', 'settle', 'pdf', 'renew', 'session_email'].includes(b.kind) || !TOKEN.test(String(b.token || ''))) return null;
+  if (!['sign', 'settle', 'pdf', 'renew', 'session_email', 'cancel_email'].includes(b.kind) || !TOKEN.test(String(b.token || ''))) return null;
   const out = { kind: b.kind, token: String(b.token) };
   if (b.kind === 'sign') {
     const image = typeof b.image === 'string' && b.image ? b.image : null;
@@ -162,8 +165,51 @@ export function oneClickApi({ server, env = {}, origin = 'https://portal.theclar
         mineLink: sessionLink, moved: asked.what === 'moved' });
       const to = oneAddress(l.email);
       if (!to) return { emailed: false };
-      try { await mail(env, { to, ...emailFrom(doc) }); } catch { return { emailed: false }; }
+      // The calendar invite itself, attached (one event per session: a move updates it, a cancel removes it).
+      let ics = null;
+      try {
+        ics = sessionIcs({ method: 'REQUEST', uid: asked.sessionId, startsAt: b.starts_at, endsAt: b.ends_at, title: `Coaching session with ${coach?.display_first_name || 'your coach'}`,
+          organizer: { name: coach?.full_name || coach?.display_first_name || '', email: coach?.email }, attendee: { name: l.first_name || '', email: to },
+          location: /^https:\/\//.test(String(item?.meeting_link || '')) ? item.meeting_link : '' });
+      } catch { ics = null; }
+      const message = emailFrom(doc);
+      try {
+        await mail(env, { to, ...message, attachments: [...(message.attachments || []), ...(ics ? [{ filename: 'invite.ics', content: Buffer.from(ics).toString('base64') }] : [])] });
+      } catch { return { emailed: false }; }
+      if (ics) await server.from('coach_sessions').update({ invite_sent_at: new Date().toISOString() }).eq('id', asked.sessionId);
       return { emailed: true };
+    },
+
+    /**
+     * After a cancel from a link (or a move inside the notice, which cancels the old time): when the portal sent that
+     * session's calendar invite, the calendar's own cancellation goes too, once, so the event goes from the client's
+     * calendar. Answers whether it went, and whether there was an invite to cancel.
+     */
+    async cancelEmail(asked) {
+      const l = await view(asked.token);
+      const c = l.cancelled && typeof l.cancelled === 'object' ? l.cancelled : null;
+      if (!c || !['session', 'book'].includes(l.kind)) return { emailed: false, inviteSent: false };
+      if (!c.invite_sent) return { emailed: false, inviteSent: false };
+      if (c.emailed_at) return { emailed: true, inviteSent: true };
+      if (!maySend(env) || !canSend(env)) return { emailed: false, inviteSent: true };
+      // Claimed first, so two presses send one cancellation.
+      const at = new Date().toISOString();
+      const claim = await server.from('one_click_links').update({ cancelled: { ...c, emailed_at: at } }).eq('id', l.id).is('cancelled->>emailed_at', null).select('id');
+      if (claim.error || !claim.data?.length) return { emailed: !claim.error, inviteSent: true };
+      const coach = await coachOf(l.coach_id);
+      const to = oneAddress(l.email);
+      const startsAt = new Date(c.starts_at);
+      const endsAt = new Date(startsAt.getTime() + (Number(c.minutes) || 60) * 60000);
+      try {
+        const ics = sessionIcs({ method: 'CANCEL', uid: c.session_id, startsAt, endsAt, title: `Coaching session with ${coach?.display_first_name || 'your coach'}`,
+          organizer: { name: coach?.full_name || coach?.display_first_name || '', email: coach?.email }, attendee: { name: l.first_name || '', email: to } });
+        const message = emailFrom(sessionCancelledEmail({ coach: coach?.display_first_name || null, at: startsAt, zone: isZone(l.time_zone) ? l.time_zone : 'Europe/London', late: c.late === true }));
+        await mail(env, { to, ...message, attachments: [...(message.attachments || []), { filename: 'cancel.ics', content: Buffer.from(ics).toString('base64') }] });
+      } catch {
+        await server.from('one_click_links').update({ cancelled: c }).eq('id', l.id);
+        return { emailed: false, inviteSent: true };
+      }
+      return { emailed: true, inviteSent: true };
     },
   };
 }
@@ -180,7 +226,7 @@ export default async function handler(req, res, env = process.env) {
   const api = oneClickApi({ server, env, origin: portalOrigin(req.headers || {}, env), stripeFor });
   try {
     const run = { sign: () => api.sign(asked), settle: () => api.settle(asked), pdf: () => api.pdf(asked), renew: () => api.renew(asked),
-      session_email: () => api.sessionEmail(asked) }[asked.kind];
+      session_email: () => api.sessionEmail(asked), cancel_email: () => api.cancelEmail(asked) }[asked.kind];
     return reply(res, 200, { ok: true, ...(await run()) });
   } catch (e) {
     if (e?.calm) return reply(res, e.status || 409, { ok: false, calm: true, message: e.message, ...(e.more || {}) });

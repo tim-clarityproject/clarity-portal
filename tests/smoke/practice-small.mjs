@@ -147,7 +147,9 @@ const INVOICES = [
   [2, -10, 120000, 3, 14],
   [6, -6, 145000, null, 14], // the test client's first instalment, not due yet
 ];
-const INVOICE_NUMBER_FROM = 9701; // far above the counter's 1201 on, so the app's own numbers never meet these
+// Invoice numbers are Stripe's own (074; Tim, 1 Dec, 16:12 to 16:16): these invented invoices never went through Stripe,
+// so they carry numbers that can't be mistaken for a real one, PRACTICE-0001 on, in Stripe's shape. The portal makes no
+// numbers of its own any more.
 const TODO_TEXTS = ['Draft the agenda for the quarterly offsite', 'Book a walking one-to-one with each team lead', 'Read the chapter on delegation before my next session'];
 
 // Stage D, item 19: Harbour Rowing (invented) and three of its people, with three team programme agreements, and one
@@ -197,7 +199,7 @@ function plan({ coachId, coachUser, client, coachName = 'Your coach', with065 = 
     const c = byN[n]; const issued = addDays(TODAY, off); const iid = id('inv', i + 1);
     const paid = paidAfter != null;
     add('invoices', {
-      id: iid, coach_id: coachId, agreement_id: c.testClient ? id('ag', 1) : id('ag', 10 + c.n), profile_id: c.pid, number: INVOICE_NUMBER_FROM + i,
+      id: iid, coach_id: coachId, agreement_id: c.testClient ? id('ag', 1) : id('ag', 10 + c.n), profile_id: c.pid, stripe_number: `PRACTICE-${String(i + 1).padStart(4, '0')}`,
       stripe_invoice_id: `in_practice_small_${i + 1}`, kind: 'instalment', status: paid ? 'paid' : 'sent', currency: 'GBP',
       lines: [{ description: c.testClient ? 'Leadership coaching, instalment 1 of 12' : 'Leadership coaching, November', amount }],
       total_minor: amount, paid_minor: paid ? amount : 0, terms_days: terms, issued_on: issued, due_on: addDays(issued, terms), settles_to: 'client',
@@ -443,7 +445,27 @@ async function removeAll() {
     organisations: ids('org', 1), signatures: ids('sig', 1), sponsor_signatures: ids('ssig', 1), time_entries: ids('time', HOURS_LOGGED.length),
   };
   const removed = {};
+  const kept = [];
   const del = async (t, query) => (await api(rest(t, query), { method: 'DELETE', prefer: 'return=representation' }))?.length || 0;
+  // A table a database doesn't have yet (before 064, 065 or 073) has none of these rows: nothing to take out.
+  const soft = (t, query) => del(t, query).catch((e) => { if (e instanceof Stop) throw e; if (/answered 404|PGRST205|42P01/.test(String(e.message))) return 0; throw e; });
+  // First, everything that points at the practice's own agreements and invoices and would stop them going (Tim's run,
+  // 1 Dec: agreement_signed_pdfs held a version). Each only by the practice's own ids, so nothing else is touched;
+  // a practice removed half-way before simply has fewer of them.
+  const vers = inList(sets.agreement_versions);
+  const ags = inList(sets.agreements);
+  const invs = inList(sets.invoices);
+  // A signed version's kept PDF (064) is never removed, by anyone, the server's key included: that version, its
+  // agreement and its client stay (below), and everything else of the practice goes.
+  removed.link_signatures = await soft('link_signatures', `version_id=${vers}`);
+  removed.one_click_links = await soft('one_click_links', `profile_id=${inList(sets.client_profiles)}`);
+  removed.agreement_link_opens = await soft('agreement_link_opens', `version_id=${vers}`);
+  removed.agreement_change_requests = await soft('agreement_change_requests', `version_id=${vers}`);
+  removed.agreement_reminders = await soft('agreement_reminders', `version_id=${vers}`);
+  removed.agreement_cancellations = await soft('agreement_cancellations', `agreement_id=${ags}`);
+  removed.credit_notes = await soft('credit_notes', `invoice_id=${invs}`);
+  removed.invoice_reminders = await soft('invoice_reminders', `invoice_id=${invs}`);
+  removed.invoice_sources = await soft('invoice_sources', `invoice_id=${invs}`);
   for (const t of [...ORDER].reverse()) {
     if (t === 'client_profiles') {
       // The link the invite made: its coach history, the coach's "A client joined" notice and the coaching itself.
@@ -453,10 +475,28 @@ async function removeAll() {
       removed.coach_clients = linked ? await del('coach_clients', `client_id=eq.${clientId}&coach_id=eq.${coachId}`) : 0;
     }
     // A database without 065's tables has none of these rows to take out.
+    if (['agreement_versions', 'agreements', 'client_profiles', 'signatures', 'organisations'].includes(t)) {
+      // One at a time: a row something kept still points at (a signed version with its kept PDF, then its agreement and
+      // its client) stays, and is said, rather than stopping the whole removal.
+      removed[t] = 0;
+      for (const rowId of sets[t]) {
+        try { removed[t] += await del(t, `id=eq.${rowId}`); } catch (e) {
+          if (e instanceof Stop) throw e;
+          if (/ 2350[13] | 23001 /.test(String(e.message))) { kept.push(`${t} ${rowId}`); continue; }
+          if (t === 'sponsor_signatures') continue;
+          throw e;
+        }
+      }
+      continue;
+    }
     removed[t] = await del(t, `id=${inList(sets[t])}`).catch((e) => { if (e instanceof Stop) throw e; if (t === 'sponsor_signatures') return 0; throw e; });
   }
   for (const [t, n] of Object.entries(removed)) console.log(`  ${t}: ${n} removed`);
-  console.log(`\nThe small practice is gone from ${WHERE}.`);
+  if (kept.length) {
+    console.log(`\n${kept.length} rows stay, because a signed agreement's PDF was kept for them and is never removed (064):`);
+    for (const k of kept) console.log(`  ${k}`);
+    console.log(`Everything else of the small practice is gone from ${WHERE}; --add puts the rest back around them.`);
+  } else console.log(`\nThe small practice is gone from ${WHERE}.`);
 }
 
 try {

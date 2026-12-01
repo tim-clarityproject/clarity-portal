@@ -1,4 +1,4 @@
-import { currentReminders, moneyWords, payerToday, rateWords, invoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
+import { currentReminders, moneyWords, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
 import { associateMonth, minutesFromFunction, payReminderDue } from '../finance/associates.js';
 import { monthName } from '../finance/year.js';
 import { addDays, daysBetween, dayKeyWords } from '../time/index.js';
@@ -140,7 +140,8 @@ export function renewalsSoon({ engagements = [], admin = [], versions = [], toda
 export { shownInvoiceLine };
 export const invoiceTitle = (inv) => shownInvoiceLine(String(inv?.lines?.[0]?.description || '').trim()) || 'Invoice';
 /** "CLARITY-1214", or '' before the database has given it a number. */
-export const invoiceNo = (inv) => (Number.isInteger(Number(inv?.number)) && Number(inv.number) >= 1201 ? invoiceNumber(Number(inv.number)) : '');
+// Stripe's own number (074), else an older CLARITY- one; '' for a draft (src/lib/billing/money.js).
+export const invoiceNo = (inv) => shownInvoiceNumber(inv);
 /** Who an invoice is for, in words: the organisation, the client, or the payer's name. */
 export const invoiceWho = (inv, names = {}) => (inv?.organisation_id && names.org?.[inv.organisation_id]) || (inv?.profile_id && names.person?.[inv.profile_id]) || inv?.payer_name || '';
 const left = (inv) => Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0));
