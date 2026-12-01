@@ -84,7 +84,11 @@ export default function NeedsYou({ todayKey, partial, onCount, onItems, elsewher
   const [open, setOpen] = useState(null);
   const items = useNeedsYouItems(todayKey, partial);
   useEffect(() => { onCount?.(partial ? null : items.length); }, [onCount, partial, items.length]);
-  useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, items]);
+  // Told only when which items there are changes: the list is made afresh on every draw, and telling Today each time
+  // drew Today again, round and round ("Maximum update depth exceeded"; the break-it tester, the Friday pack, part 1).
+  const itemsSig = items.map((i) => `${i.kind || ''}:${i.key ?? i.id ?? ''}`).join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, itemsSig]);
   const openItem = (i) => {
     if (i.kind === 'portal') { navigate(`/coach/invoices/${i.data.invoiceId}`); return; }
     setOpen(i);

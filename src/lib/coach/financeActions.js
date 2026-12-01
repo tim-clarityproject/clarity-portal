@@ -9,6 +9,8 @@ import { coachReadyNow, loadCoach } from './store';
 
 export const NOT_REACHED = 'That didn’t reach the server. Check your connection and try again.';
 export const NOT_CONNECTED = 'Stripe isn’t connected yet, so nothing was sent.';
+/** A live Stripe key on a preview or a developer's machine (the Friday pack, part 2): refused, never used. */
+export const LIVE_KEY_HERE = 'This isn’t the live site, so it can’t use a live Stripe key and nothing went to Stripe. Do this on the live site.';
 export const PREVIEW_ONLY = 'Nothing is sent from a preview. Send it from the live site.';
 
 /**
@@ -33,6 +35,7 @@ export async function coachBilling(userId, body) {
   if (!answer || typeof answer !== 'object') return { ok: false, message: NOT_REACHED };
   if (answer.ok !== true) {
     if (answer.reason === 'not_connected') return { ok: false, message: NOT_CONNECTED };
+    if (answer.reason === 'live_key_here') return { ok: false, message: LIVE_KEY_HERE };
     if (answer.reason === 'preview') return { ok: false, message: PREVIEW_ONLY };
     return { ok: false, message: typeof answer.message === 'string' && answer.message ? answer.message : 'That didn’t work. Try again in a moment.' };
   }

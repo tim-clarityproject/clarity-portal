@@ -3,7 +3,7 @@
 // Pure functions only, as model.js: nothing here reads the database, the
 // device or the clock by itself, so every rule is a unit test
 // (tests/performance/coach-day.test.mjs).
-import { dayIn } from '../time/index.js';
+import { clockOfInstant, dayOfInstant, instantOnDay, minutesOfInstant, shownZone } from '../time/index.js';
 import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minutesWords, possessive, rangeWords, sessionsLeft, timeCredit, toDayKey } from './model.js';
 import { DEFAULT_STANDARD, m7IsValidStandard, m7WeekColour } from '../scores/m7.js';
 import { overdueRows } from './agreements.js';
@@ -131,7 +131,7 @@ export const somedayTodos = (todos, todayKey) => sortTodos((todos || []).filter(
 /** Done this week (since its Monday), newest first. */
 export function doneThisWeek(todos, todayKey) {
   const from = weekStart(todayKey);
-  return (todos || []).filter((t) => t.done_at && toDayKey(new Date(t.done_at)) >= from).sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
+  return (todos || []).filter((t) => t.done_at && dayOfInstant(t.done_at) >= from).sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
 }
 
 /** A position that sorts between two neighbours (either may be missing). */
@@ -151,7 +151,7 @@ export function moveToDay(todo, dayKey) {
 export const moveToSomeday = (todo) => ({ ...todo, planned_on: null, planned_time: null, someday: true, first_planned_on: null });
 
 /** "Mon 16 Nov": the day a to-do was done. Empty when it isn't done. */
-export const doneWords = (todo, todayKey) => (todo.done_at ? dayWords(toDayKey(new Date(todo.done_at)), todayKey) : '');
+export const doneWords = (todo, todayKey) => (todo.done_at ? dayWords(dayOfInstant(todo.done_at), todayKey) : '');
 
 /** "3 open", "1 open": a list's to-dos still to do. */
 export const openWords = (todos) => `${countFigure((todos || []).filter((t) => !t.done_at).length)} open`;
@@ -459,9 +459,10 @@ export function workingDay(settings, dayKey) {
 }
 
 /** The sessions on a day that are still to happen or went ahead (a moved, cancelled or missed one takes no time). */
-// `zone`: the day read on that zone's clock (Today: the coach's own zone, fix list 2, item o), else the device's.
+// `zone`: the day read on that zone's clock; else the shown zone (the coach's own in the coach portal: the Friday pack,
+// part 1), which is the device's elsewhere.
 export function callsOn(sessions, dayKey, zone = null) {
-  const dayOf = (at) => (zone ? dayIn(zone, new Date(at)) : toDayKey(new Date(at)));
+  const dayOf = (at) => dayOfInstant(at, zone || null);
   return (sessions || []).filter((s) => s.starts_at && dayOf(s.starts_at) === dayKey && (!s.outcome || s.outcome === 'held'))
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 }
@@ -537,7 +538,7 @@ const hoursWords = (minutes) => (Math.round((minutes / 60) * 10) / 10).toLocaleS
 export function capacity(sessions, target, todayKey) {
   const from = weekStart(todayKey);
   const to = addDays(from, 6);
-  const mine = (sessions || []).filter((s) => { const k = toDayKey(new Date(s.starts_at)); return k >= from && k <= to && (!s.outcome || s.outcome === 'held'); });
+  const mine = (sessions || []).filter((s) => { const k = dayOfInstant(s.starts_at); return k >= from && k <= to && (!s.outcome || s.outcome === 'held'); });
   const minutes = mine.reduce((n, s) => n + (Number(s.minutes) || 0), 0);
   const goal = Number(target) > 0 ? Number(target) : 15;
   const overMinutes = Math.max(0, minutes - goal * 60);
@@ -574,7 +575,7 @@ export const energyWord = (value) => ENERGY.find((e) => e.value === value)?.labe
  * @param {{ now: Date, todayKey: string, day?: object, week?: object, settings?: object, putOff?: string[] }} a
  */
 export function todayOffer({ now, todayKey, day = null, week = null, settings = null, putOff = [] }) {
-  const mins = now.getHours() * 60 + now.getMinutes();
+  const mins = minutesOfInstant(now); // on the coach's own clock (the shown zone)
   const hours = workingDay(settings, todayKey);
   const evening = Math.max(clockMinutes(hours?.to) ?? 17 * 60, 16 * 60);
   const friday = fromDayKey(todayKey)?.getDay() === 5;
@@ -724,11 +725,11 @@ const byStartNewest = (a, b) => (new Date(b.starts_at) - new Date(a.starts_at)) 
 
 /** A session's row on the client's page: its name, its quiet facts and its day. */
 export function sessionRow(session, todayKey) {
-  const day = dayWords(toDayKey(new Date(session.starts_at)), todayKey);
+  const day = dayWords(dayOfInstant(session.starts_at), todayKey);
   const mins = `${session.minutes} minutes`;
   if (session.outcome === 'late_cancel') return { title: 'Late cancellation', facts: [session.waived ? 'Waived' : 'Counts as used'], when: day };
   if (session.outcome === 'no_show') return { title: 'No-show', facts: ['Counts as used'], when: day };
-  if (session.outcome === 'moved') return { title: 'Moved', facts: session.moved_to ? [`To ${dayWords(toDayKey(new Date(session.moved_to)), todayKey)}`] : [], when: day };
+  if (session.outcome === 'moved') return { title: 'Moved', facts: session.moved_to ? [`To ${dayWords(dayOfInstant(session.moved_to), todayKey)}`] : [], when: day };
   const title = SESSION_KINDS[session.kind] || SESSION_KINDS.coaching;
   if (!session.outcome) return { title, facts: [mins], when: day };
   return { title, facts: [mins, session.recap_sent_at ? 'Recap sent' : (clean(session.recap) ? 'Recap to send' : 'No recap yet')], when: day };
@@ -754,17 +755,17 @@ export function nextSession(sessions, match, after) {
   return (sessions || []).filter((s) => match(s) && !s.outcome && ended(s) > t).sort(byStart)[0] || null;
 }
 
-/** "Today, 12:30", "Tomorrow, 09:00", "Thu 19 Nov, 16:00" on the device's own clock. */
+/** "Today, 12:30", "Tomorrow, 09:00", "Thu 19 Nov, 16:00" on the coach's own clock (the shown zone). */
 export function whenWords(at, todayKey) {
-  const d = new Date(at);
-  if (Number.isNaN(d.getTime())) return '';
-  const key = toDayKey(d);
-  const time = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const key = dayOfInstant(at);
+  if (!key) return '';
+  const time = clockOfInstant(at);
   if (key === todayKey) return `Today, ${time}`;
   if (key === addDays(todayKey, 1)) return `Tomorrow, ${time}`;
   return `${dayWords(key, todayKey)}, ${time}`;
 }
-export const clockTime = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? '' : `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+/** "09:30" on the coach's own clock (the shown zone), or ''. */
+export const clockTime = (at) => clockOfInstant(at);
 
 // ---------------------------------------------------------------- the brief
 
@@ -775,7 +776,7 @@ export const clockTime = (at) => { const d = new Date(at); return Number.isNaN(d
  * @returns {{ label: string, value: string|null, none: string }} value is "81%", or null with `none` to say instead
  */
 export function averageSince(weekScores, lastSessionAt, todayKey) {
-  const since = lastSessionAt ? toDayKey(new Date(lastSessionAt)) : addDays(todayKey, -28);
+  const since = lastSessionAt ? dayOfInstant(lastSessionAt) : addDays(todayKey, -28);
   const rows = (weekScores || []).filter((w) => w.score != null && w.week_end > since && w.week_end <= todayKey);
   const label = lastSessionAt ? `Average Performance score since ${dayWords(since, todayKey)}` : 'Average Performance score over the last 4 weeks';
   if (!rows.length) return { label, value: null, none: lastSessionAt ? `No check-ins since ${dayWords(since, todayKey)}.` : 'No check-ins in the last 4 weeks.' };
@@ -793,7 +794,7 @@ export function averageSince(weekScores, lastSessionAt, todayKey) {
  * @returns {number}
  */
 export function standardSince(weekScores, lastSessionAt, todayKey) {
-  const since = lastSessionAt ? toDayKey(new Date(lastSessionAt)) : addDays(todayKey, -28);
+  const since = lastSessionAt ? dayOfInstant(lastSessionAt) : addDays(todayKey, -28);
   const own = (weekScores || []).filter((w) => m7IsValidStandard(Number(w.standard)) && w.week_end <= todayKey)
     .sort((a, b) => String(b.week_end).localeCompare(String(a.week_end)));
   const counted = own.find((w) => w.score != null && w.week_end > since);
@@ -804,7 +805,7 @@ export function standardSince(weekScores, lastSessionAt, todayKey) {
 export const belowStandard = (value, standard = DEFAULT_STANDARD) => value != null && m7WeekColour(parseFloat(value), standard) === 'below';
 
 /** "Sam added this on Sun 15 Nov." */
-export const prepLine = (name, notedAt, todayKey) => `${firstName(name)} added this on ${dayWords(toDayKey(new Date(notedAt)), todayKey)}.`;
+export const prepLine = (name, notedAt, todayKey) => `${firstName(name)} added this on ${dayWords(dayOfInstant(notedAt), todayKey)}.`;
 
 // ---------------------------------------------------------------- who needs attention (coaching facts only)
 
@@ -843,12 +844,12 @@ export function attentionRows({ clients = [], engagements = [], packs = [], entr
     const first = firstName(c.name);
     const waiting = toWriteUp(mine, now)[0];
     if (waiting) {
-      const day = toDayKey(new Date(waiting.starts_at));
+      const day = dayOfInstant(waiting.starts_at);
       rows.push({ key: `w:${waiting.id}`, profileId: c.id, name: c.name, line: `${day === todayKey ? 'Today’s' : day === addDays(todayKey, -1) ? 'Yesterday’s' : `${possessive(dayWords(day, todayKey))}`} session is ready to write up.`, action: 'Write it up', to: `/coach/sessions/${waiting.id}` });
     }
     const unsent = mine.filter((s) => s.outcome === 'held' && !s.recap_sent_at && clean(s.recap)).sort(byStart)[0];
     if (unsent && unsent !== waiting) {
-      const day = toDayKey(new Date(unsent.starts_at));
+      const day = dayOfInstant(unsent.starts_at);
       rows.push({ key: `r:${unsent.id}`, profileId: c.id, name: c.name, line: `${day === addDays(todayKey, -1) ? 'Yesterday’s' : possessive(dayWords(day, todayKey))} recap is ready to check.`, action: 'Check the recap', to: `/coach/sessions/${unsent.id}` });
     }
     const raw = engagements.find((e) => e.profile_id === c.id && e.status !== 'ended');
@@ -877,10 +878,10 @@ export const ATTENTION_FIRST = 4;
 
 /** Close the day, step 1: "4 calls held, 3 recaps sent." */
 export function dayDone({ sessions = [], todos = [], todayKey }) {
-  const today = sessions.filter((s) => toDayKey(new Date(s.starts_at)) === todayKey);
+  const today = sessions.filter((s) => dayOfInstant(s.starts_at) === todayKey);
   const held = today.filter((s) => s.outcome === 'held').length;
   const sent = today.filter((s) => s.recap_sent_at).length;
-  const done = todos.filter((t) => t.done_at && toDayKey(new Date(t.done_at)) === todayKey).length;
+  const done = todos.filter((t) => t.done_at && dayOfInstant(t.done_at) === todayKey).length;
   const n = (count, one, many) => countWords(count, one, many);
   return { calls: today.filter((s) => !s.outcome || s.outcome === 'held').length, held, sent, done, line: `${n(held, 'call', 'calls')} held, ${n(sent, 'recap', 'recaps')} sent.` };
 }
@@ -889,7 +890,7 @@ export function dayDone({ sessions = [], todos = [], todayKey }) {
 export function weekDone({ sessions = [], todos = [], target, todayKey }) {
   const from = weekStart(todayKey);
   const to = addDays(from, 6);
-  const inWeek = (at, a = from, b = to) => { const k = toDayKey(new Date(at)); return k >= a && k <= b; };
+  const inWeek = (at, a = from, b = to) => { const k = dayOfInstant(at); return k >= a && k <= b; };
   const cap = capacity(sessions, target, todayKey);
   const next = Array.from({ length: 5 }, (_, i) => addDays(from, 7 + i));
   const shape = next.map((day) => ({ day, label: SHORT_DAYS[fromDayKey(day).getDay()], calls: callsOn(sessions, day).length }));
@@ -925,7 +926,7 @@ export function recapNudgeLine({ sessions = [], clients = [], groups = [], older
   const whose = first.group_id ? `The recap for ${name || 'the group'}` : `${possessive(firstName(name) || 'A client')} recap`;
   const others = rest.length + (Number(older?.nudges) || 0);
   const more = others ? `, and ${countFigure(others)} more ${others === 1 ? 'is' : 'are'} waiting` : '';
-  return { session: first, more: others, line: `${whose} from ${dayWords(toDayKey(new Date(first.starts_at)), todayKey)} hasn’t been sent yet${more}.` };
+  return { session: first, more: others, line: `${whose} from ${dayWords(dayOfInstant(first.starts_at), todayKey)} hasn’t been sent yet${more}.` };
 }
 
 /**
@@ -955,7 +956,7 @@ export function planChanges({ todos = [], keep = {}, picked = {}, times = {}, to
 }
 
 const hhmm = (mins) => `${p2(Math.floor(mins / 60))}:${p2(mins % 60)}`;
-const startMinutes = (at) => { const d = new Date(at); return d.getHours() * 60 + d.getMinutes(); };
+const startMinutes = (at) => minutesOfInstant(at);
 
 /**
  * The quarter hours a to-do can start at between calls: inside the working
@@ -1085,7 +1086,7 @@ export const goesWords = (action) => (action?.goes_to === 'backlog' ? 'Goes to t
 export function sentWords(session, todayKey) {
   if (!sessionSent(session)) return '';
   const d = new Date(session.recap_sent_at);
-  return Number.isNaN(d.getTime()) ? 'Sent' : `Sent ${dayWords(toDayKey(d), todayKey)}, ${clockTime(d)}`;
+  return Number.isNaN(d.getTime()) ? 'Sent' : `Sent ${dayWords(dayOfInstant(d), todayKey)}, ${clockTime(d)}`;
 }
 
 /**
@@ -1125,13 +1126,20 @@ export function outcomeChoices(session, now) {
   return OUTCOMES.filter((o) => o.value === 'moved' || (o.value === 'late_cancel' && isLateCancellation(session.starts_at, now)));
 }
 
-/** A day and a time on the device's own clock, as an instant; null when either is missing or isn't real. */
-export function instantFrom(dayKey, time) {
+/**
+ * A day and a time on the coach's own clock (the shown zone: Settings' zone, else the device's), as an instant; null
+ * when either is missing or isn't real. A time the clocks skip is the moment an hour on (instantAt).
+ */
+export function instantFrom(dayKey, time, zone = shownZone()) {
   const d = fromDayKey(dayKey);
   const m = /^(\d{2}):(\d{2})$/.exec(String(time || ''));
   if (!d || !m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
-  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(m[1]), Number(m[2]), 0, 0);
-  return toDayKey(out) === dayKey ? out.toISOString() : null;
+  try {
+    const out = instantOnDay(dayKey, `${m[1]}:${m[2]}`, zone);
+    return dayOfInstant(out, zone) === dayKey ? out.toISOString() : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -1233,7 +1241,7 @@ export function comingUp(occurrences, todayKey) {
  * @returns {{ review: object, moment: object, line: string }|null}
  */
 export function sharedReview(reviews, moments, lastSessionAt, todayKey, name) {
-  const since = lastSessionAt ? toDayKey(new Date(lastSessionAt)) : addDays(todayKey, -28);
+  const since = lastSessionAt ? dayOfInstant(lastSessionAt) : addDays(todayKey, -28);
   const found = (reviews || [])
     .map((r) => ({ review: r, moment: (moments || []).find((m) => m.id === r.moment_id && m.area === 'work' && m.shared === true) }))
     .filter((x) => x.moment && x.review.occurs_on >= since && x.review.occurs_on <= todayKey)

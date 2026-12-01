@@ -495,7 +495,7 @@ function world065() {
   const stripe = stripeStandIn({ now: () => now.value.getTime() });
   const mails = [];
   const b = billing({ server: db, stripe, coach: C065, now: () => now.value, env: { VERCEL_ENV: 'production' }, send: async (e, m) => { mails.push(m); return 'sent'; } });
-  return { db, stripe, b, now, mails, settle: settleApi({ server: db, stripe, now: () => now.value, env: { STRIPE_PUBLISHABLE_KEY: 'pk_test_standinonly0000' } }) };
+  return { db, stripe, b, now, mails, settle: settleApi({ server: db, stripe, now: () => now.value, env: { STRIPE_SECRET_KEY: 'sk_test_standinonly0000', STRIPE_PUBLISHABLE_KEY: 'pk_test_standinonly0000' } }) };
 }
 const mineOf = (db) => ({ ...db.tables.agreement_versions[0], funded_by: null });
 const deliver065 = async (db, stripe) => { for (const e of stripe.state.events.splice(0)) await handleEvent(db, e, stripe); };

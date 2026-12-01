@@ -3,7 +3,7 @@ import {
   AddButton, AddLink, Button, Chip, ChipRow, DatePicker, Dropdown, ExplainLink, FilterButton, InlineChoice, SearchField, SlidePanel, Stat, StatGroup, TextField, useToast,
 } from '../../components/design';
 import { newId, removeRow, saveRow, saveRows } from '../../lib/coach/store';
-import { dayKeyWords } from '../../lib/time/index.js';
+import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import {
   addMonths, checkDiscount, EXPORT_COLUMNS, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, yearExport, yearExportSheets, yearStarting,
 } from '../../lib/finance/index.js';
@@ -105,7 +105,7 @@ export function PricingTab() {
       </FinPart>
       {(priceChanges || []).length > 0 && (
         <FinPart title="Changes">
-          {priceChanges.slice(0, 12).map((c) => <FigRow key={c.id} title={c.label} facts={[c.created_at ? dayWordsFrom(String(c.created_at).slice(0, 10), todayKey) : null]} />)}
+          {priceChanges.slice(0, 12).map((c) => <FigRow key={c.id} title={c.label} facts={[c.created_at ? dayWordsFrom(dayOfInstant(c.created_at), todayKey) : null]} />)}
         </FinPart>
       )}
       <p className="cc-note fin-footnote">The products page reads its prices from here.</p>

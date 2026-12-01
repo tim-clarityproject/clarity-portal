@@ -6,13 +6,12 @@ import { AuthContext } from '../../context/AuthContext';
 import { Button, ErrorMessage, Loading, PageOpening, SlidePanel, useHidePhoneBar, useIsPhone, useToast } from '../../components/design';
 import { useOnline } from '../../lib/connection';
 import { useSignOut } from '../../components/SignOut';
-import { getLocalDateKey } from '../../lib/dateFormatter';
 import { useCoachRole } from '../../lib/coach/role';
 import { fromTable, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
 import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
-import { callForBar, favouriteViews, nextCallBar } from '../../lib/coach/model';
+import { callForBar, dayWords, favouriteViews, nextCallBar } from '../../lib/coach/model';
 import { BOARDS_ON, COACH_PAGES, coachFrameMenu, coachTitle } from '../../lib/coach/navigation';
 import PortalFrame, { MenuButton, useFrame } from '../../components/design/Frame';
 import { testCalls } from '../../lib/coach/calls';
@@ -20,7 +19,7 @@ import { barCalls, coachZoneOf } from '../../lib/coach/calendar';
 // Network's people are moved across before anything that points at one (a lead's Referred by): the module says so to the
 // store as it loads, so it is loaded with the frame, whichever page opens first.
 import '../../lib/coach/networkData';
-import { deviceZone } from '../../lib/time/index.js';
+import { clockOfInstant, dayOfInstant, deviceZone, isZone, setShownZone, todayIn } from '../../lib/time/index.js';
 import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines } from './parts';
 import { CalSync } from './calSync';
 import './coach.css';
@@ -177,16 +176,19 @@ function BoardsToLeads() {
 const LIVE = typeof __CLARITY_LIVE__ !== 'undefined' && __CLARITY_LIVE__;
 const later = COACH_PAGES.filter((p) => p.later);
 
-/** Today's day key, kept right when the day turns while the page is open. */
-function useToday() {
-  const [key, setKey] = useState(() => getLocalDateKey());
+/**
+ * Today's day key on the coach's own clock (`zone`: Settings' time zone, else the device's; the Friday pack, part 1),
+ * kept right when the day turns while the page is open.
+ */
+function useToday(zone) {
+  const [, setKey] = useState(() => todayIn(zone));
   useEffect(() => {
-    const check = () => setKey(getLocalDateKey());
+    const check = () => setKey(todayIn(zone));
     const timer = setInterval(check, 60 * 1000);
     document.addEventListener('visibilitychange', check);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
-  }, []);
-  return key;
+  }, [zone]);
+  return todayIn(zone);
 }
 
 /** The time now, to the half minute, for the next-call bar. */
@@ -240,10 +242,10 @@ function whenWords(at, todayKey) {
   const mins = Math.floor((Date.now() - d.getTime()) / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins} ${mins === 1 ? 'minute' : 'minutes'} ago`;
-  const p = (x) => String(x).padStart(2, '0');
-  const key = getLocalDateKey(d);
-  if (key === todayKey) return `Today, ${p(d.getHours())}:${p(d.getMinutes())}`;
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  // On the coach's own clock (the shown zone), as every coach page (the Friday pack, part 1).
+  const key = dayOfInstant(d);
+  if (key === todayKey) return `Today, ${clockOfInstant(d)}`;
+  return dayWords(key, todayKey);
 }
 
 /** The bell: a side panel list, with Mark all as read. */
@@ -434,7 +436,15 @@ function CoachPortal() {
   // whose first screen alone is here, or null.
   const partial = useCoachPartial(coach ? userId : null);
   useCoachLoad(coach ? userId : null);
-  const todayKey = useToday();
+  // The whole coach portal reads the coach's own time zone (Settings, else the device's until one is set; the Friday
+  // pack, part 1): today, every day and clock time on its pages and panels (src/lib/time/shownZone.js).
+  const savedZone = coach ? rowsOf(state, 'coach_settings').find((s) => s.coach_id === coach.id)?.time_zone : null;
+  // Settings' zone, else the device's; null when neither is a place name (an "Etc/GMT-14" laptop), so the helpers read
+  // the device's own clock, never UK time on a guess (the break-it tester).
+  const coachZone = [savedZone, deviceZone()].find((z) => isZone(z)) || null;
+  setShownZone(coachZone); // before the pages draw, so every helper reads it; the same zone each time is a no-op
+  useEffect(() => { setShownZone(coachZone); return () => { setShownZone(null); }; }, [coachZone]);
+  const todayKey = useToday(coachZone);
   const now = useNow();
 
   const [coaches, setCoaches] = useState([]);

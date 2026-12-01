@@ -7,7 +7,7 @@ import { FINANCES, financesLine } from '../../content/pageLines/coach';
 import { coach062ReadyNow, newId, removeRow, rowNow, rowsOf, saveChange, saveChanges, saveRow, saveRows } from '../../lib/coach/store';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { refreshPins, updatePreference, usePreferences } from '../../lib/menuPins';
-import { dayKeyWords } from '../../lib/time/index.js';
+import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import { moneyWords, rateWords } from '../../lib/billing/money';
 import {
   addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, OUTGOING_GROUPS, poundsWords,
@@ -620,7 +620,7 @@ function CashFlow() {
 
       <FinPart title="Settings">
         <FigRow title="Tax pot" facts={['Set aside so far, paid out on each tax date']} value={poundsWords(cash.taxPotNow || 0)} onClick={() => setPanel({ kind: 'settings' })} />
-        <FigRow title="Your bank balance" facts={[settings.bank_checked_at ? `Checked ${dayWordsFrom(String(settings.bank_checked_at).slice(0, 10), todayKey)}` : 'Not checked yet']} value={settings.bank_balance_minor == null ? '' : poundsWords(settings.bank_balance_minor)} onClick={() => setPanel({ kind: 'bank' })} />
+        <FigRow title="Your bank balance" facts={[settings.bank_checked_at ? `Checked ${dayWordsFrom(dayOfInstant(settings.bank_checked_at), todayKey)}` : 'Not checked yet']} value={settings.bank_balance_minor == null ? '' : poundsWords(settings.bank_balance_minor)} onClick={() => setPanel({ kind: 'bank' })} />
         <FigRow title="Set aside for tax" facts={['Of profit, each month']} value={`${Number(settings.tax_share_percent)}%`} onClick={() => setPanel({ kind: 'settings' })} />
         <FigRow title="Keep cash above" facts={[keepWords]} value={poundsWords(cash.keepAbove)} onClick={() => setPanel({ kind: 'settings' })} />
       </FinPart>

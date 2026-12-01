@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import { isNetworkError } from '../connection';
 import { deviceKey, readJson, removeKey, writeJson } from '../deviceStore';
 import { readCache, writeCache } from '../pageCache';
-import { getLocalDateKey } from '../dateFormatter';
+import { todayIn } from '../time/index.js';
 import { newId, saveOrQueue } from '../syncQueue';
 import { beforeMoveAcross, coachCrmReady, coachCrmReadyNow } from './store';
 import { deviceCopyAvailable, onCopiesCleared, readExtra, writeExtra } from './deviceCopy';
@@ -250,7 +250,7 @@ async function onDevice(userId) {
  * @returns {Promise<{ total: number, all: number, rows: object[], stale?: boolean }>}
  */
 export async function networkPageOf(userId, query = {}, columns = []) {
-  const today = query.today || getLocalDateKey();
+  const today = query.today || todayIn();
   if (await onDevice(userId)) return networkPage(localPeople(userId), { ...query, today }, columns);
   const args = { p_search: query.search || null, p_sort: query.sort || 'name', p_desc: query.desc === true, p_only: query.only || {},
     p_archived: query.archived === true, p_limit: query.limit ?? 50, p_offset: query.offset ?? 0, p_today: today };
@@ -263,7 +263,7 @@ export async function networkPageOf(userId, query = {}, columns = []) {
  */
 export async function networkMapOf(userId, { show = 'everyone', limit = 150, today } = {}) {
   if (await onDevice(userId)) return networkMap(localPeople(userId), { show, limit });
-  const args = { p_show: show, p_limit: limit, p_today: today || getLocalDateKey() };
+  const args = { p_show: show, p_limit: limit, p_today: today || todayIn() };
   return ask(`map:${JSON.stringify(args)}`, () => supabase.rpc('network_map', args), userId);
 }
 
@@ -271,7 +271,7 @@ export async function networkMapOf(userId, { show = 'everyone', limit = 150, tod
  * The counts: { active, archived, due (the menu's count), ready (to archive) }.
  * @returns {Promise<{ active: number, archived: number, due: number, ready: number }>}
  */
-export async function networkCountsOf(userId, today = getLocalDateKey()) {
+export async function networkCountsOf(userId, today = todayIn()) {
   if (await onDevice(userId)) return networkCounts(localPeople(userId), today);
   return ask('counts', () => supabase.rpc('network_counts', { p_today: today }), userId);
 }
@@ -327,8 +327,8 @@ export async function saveNetworkPerson(userId, row) {
     const state = local(userId);
     const before = state.people[row.id];
     const now = stamp();
-    const next = { added_on: getLocalDateKey(), own: {}, keep: false, ...(before || {}), ...pick(row, PERSON_COLUMNS), created_at: before?.created_at || now, updated_at: now };
-    const today = getLocalDateKey();
+    const next = { added_on: todayIn(), own: {}, keep: false, ...(before || {}), ...pick(row, PERSON_COLUMNS), created_at: before?.created_at || now, updated_at: now };
+    const today = todayIn();
     let ratings = state.ratings;
     for (const k of RATINGS) {
       const now10 = next[k] ?? null;
@@ -378,7 +378,7 @@ export async function saveNetworkGive(userId, give) {
     const state = local(userId);
     if (!state.people[give.person_id]) throw Object.assign(new Error('That person isn’t in your Network.'), { code: '23503' });
     const before = state.gives[give.id];
-    keep(userId, { ...state, gives: { ...state.gives, [give.id]: { happened_on: getLocalDateKey(), ...(before || {}), ...pick(give, GIVE_COLUMNS), created_at: before?.created_at || stamp() } } });
+    keep(userId, { ...state, gives: { ...state.gives, [give.id]: { happened_on: todayIn(), ...(before || {}), ...pick(give, GIVE_COLUMNS), created_at: before?.created_at || stamp() } } });
     return 'device';
   }
   const answer = await saveOrQueue(userId, { table: 'network_gives', kind: 'upsert', values: pick(give, GIVE_COLUMNS), onConflict: 'id' });
@@ -463,7 +463,7 @@ export async function importNetwork(userId, coachId, rows) {
     const state = local(userId);
     const people = { ...state.people };
     const now = stamp();
-    const today = getLocalDateKey();
+    const today = todayIn();
     const ratings = [...state.ratings];
     const ids = [];
     for (const r of clean) {

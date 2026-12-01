@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, Loading, PageOpening, Row, Rows, SectionTabs, TextBox, useToast } from '../../../components/design';
-import { parseDbTimestamp, getLocalDateKey } from '../../../lib/dateFormatter';
-import { dayKeyWords } from '../../../lib/time';
+import { parseDbTimestamp } from '../../../lib/dateFormatter';
+import { dayKeyWords, dayOfInstant } from '../../../lib/time';
 import { BUILDER_LINES } from '../../../content/pageLines/coach';
 import { newId, rowsOf, saveRow } from '../../../lib/coach/store';
 import { buildClauses, overrideFor, standardClause } from '../../../lib/agreements/clauses';
@@ -122,8 +122,8 @@ function AgreementClauses() {
   );
 }
 
-/** A stored time as the day it was on this device: "Thu 12 Nov 2026" (rule 19). */
-const dayOf = (stamp) => (stamp ? dayKeyWords(getLocalDateKey(parseDbTimestamp(stamp)), { year: true }) : '');
+/** A stored time as the day it was on the reader's clock (the coach's own zone in the coach portal; rule 19): "Thu 12 Nov 2026". */
+const dayOf = (stamp) => (stamp ? dayKeyWords(dayOfInstant(parseDbTimestamp(stamp)), { year: true }) : '');
 
 function StandardWording() {
   const { kind: kindParam, key } = useParams();

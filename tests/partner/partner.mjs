@@ -107,11 +107,100 @@ try {
   const r = await fetch(`${API}/rest/v1/rpc/alignment_coach_answers`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${owner.access_token}` }, body: JSON.stringify({ p_token: token }) });
   const ans = r.ok ? await r.json() : null;
   check('the API: the owner can\'t read the partner\'s guest\'s answers', ans?.error === 'invalid' && !ans?.data);
+
+  // ---------------------------------------------------------------- 2b. their own pages (the Friday pack, part 1)
+  // A partner may open their own Home and My Account: only their own data, never a coach's, a client's or anyone else's.
+  const names = (await sql(`select distinct name from public.client_profiles where coalesce(name, '') <> '' union select distinct display_first_name from public.coaches where user_id <> (select id from auth.users where email = '${WHO}') and coalesce(display_first_name, '') <> ''`))
+    .map((r) => r.name || r.display_first_name).filter((n) => n && n.length > 2);
+  const own = await ctx.newPage();
+  const ownErrors = []; own.on('pageerror', (e) => ownErrors.push(String(e.message).slice(0, 120)));
+  const coachAsks = []; own.on('request', (r) => { if (/\/rest\/v1\/(rpc\/(coach_|my_coach|is_coach|partner_)|coach_|client_profiles|coaches\b)/.test(r.url())) coachAsks.push(r.url().split('/rest/v1/')[1].split('?')[0]); });
+  for (const p of ['/welcome', '/my-account', '/my-account?tab=coaching', '/my-account?tab=settings']) {
+    await own.goto(`${APP}${p}`, { waitUntil: 'networkidle' });
+    await own.locator('h1').first().waitFor({ timeout: 20000 }).catch(() => {});
+    const text = (await own.locator('body').innerText()).replace(/\s+/g, ' ');
+    const seen = names.filter((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(text));
+    check(`their own pages: ${p} opens and names nobody else`, (await own.locator('h1').count()) > 0 && seen.length === 0, seen.slice(0, 5).join(', '));
+    check(`their own pages: ${p} stays where it is`, new URL(own.url()).pathname === p.split('?')[0], own.url());
+  }
+  // No Coaching tab, and no line about coaching: a partner has no coach (the UI tester).
+  await own.goto(`${APP}/my-account?tab=coaching`, { waitUntil: 'networkidle' });
+  await own.locator('h1').first().waitFor({ timeout: 20000 }).catch(() => {});
+  const tabsShown = (await own.locator('[role="tab"]').allInnerTexts()).map((t) => t.trim());
+  const pageText = (await own.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('their own pages: My Account has no Coaching tab and says nothing of a coach', tabsShown.length > 0 && !tabsShown.includes('Coaching') && !/your coach|coaching agreement/i.test(pageText), `${tabsShown.join(', ')} | ${pageText.slice(0, 160)}`);
+  check('their own pages: no page error', ownErrors.length === 0, ownErrors.join(' | '));
+  // What the client side asked that a coach's would (each answers a partner nothing: section 1 proves it table by table).
+  console.log(`  their own pages asked: ${[...new Set(coachAsks)].sort().join(', ') || 'nothing of the coach side'}`);
+  await own.close();
+
+  // ---------------------------------------------------------------- 3. switched off (076; the Friday pack, part 1)
+  // Two more links: one the guest starts, one nobody starts; then the owner switches the partner off.
+  const make = async (label, email) => (await fetch(`${API}/rest/v1/rpc/partner_hc_create`, { method: 'POST', headers, body: JSON.stringify({ p_label: label, p_email: email }) })).json();
+  const fresh = await make('Calder Wolfe', 'fresh.partner-suite@example.invalid');
+  const later = await make('Tessaline', 'later.partner-suite@example.invalid');
+  const started = await make('Harbour Rowing Two', 'started.partner-suite@example.invalid');
+  check('the API: the partner makes three more links', [fresh, later, started].every((l) => typeof l?.token === 'string' && l.token.length >= 40));
+  await exec(`update public.alignment_sessions set status = 'in_progress', data = '${JSON.stringify(dataFromDraft(EXAMPLE.draft)).replace(/'/g, "''")}'::jsonb where token = '${started.token}'`);
+  const offGuest = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await offGuest.route(/\/health-check\/[A-Za-z0-9_-]+$/, async (route) => route.fulfill({ response: await route.fetch({ url: `${APP}/health-check.html` }) }));
+  const op = await offGuest.newPage();
+  op.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
+  // The later guest has the welcome open before the switch, and types their details after it.
+  await op.goto(`${APP}/health-check/${later.token}`, { waitUntil: 'networkidle' });
+  await op.locator('.hc-out-sender').waitFor({ timeout: 15000 }).catch(() => {});
+  check('the guest: before the switch, the welcome names the partner', await op.locator('.hc-out-sender').count() === 1);
+  const switchedOff = await exec(`update public.coaches set active = false where user_id = (select id from auth.users where email = '${WHO}')`);
+  check('switching the partner off', switchedOff.ok === true, JSON.stringify(switchedOff));
+  try {
+    await op.getByRole('button', { name: 'Begin the Health Check' }).click();
+    await op.getByLabel('Email').fill('later.partner-suite@example.invalid');
+    await op.getByLabel('Access code').fill(later.access_code);
+    await op.getByRole('button', { name: 'Start the Health Check' }).click();
+    await op.locator('.hc-out-ended').waitFor({ timeout: 15000 }).catch(() => {});
+    const saidLater = (await op.locator('.hc-out-ended').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    check('the guest: details typed after the switch reach the run-out page', saidLater.toLowerCase() === `this link has ended ask ${first} for a new one.`.toLowerCase(), saidLater);
+    // A fresh visit to a link nobody started: the run-out page straight away, naming the partner, nothing to type.
+    await op.goto(`${APP}/health-check/${fresh.token}`, { waitUntil: 'networkidle' });
+    await op.locator('.hc-out-ended').waitFor({ timeout: 15000 }).catch(() => {});
+    const said = (await op.locator('.hc-out-ended').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    check('the guest: an unstarted link has ended, with the partner\'s first name', said.toLowerCase() === `this link has ended ask ${first} for a new one.`.toLowerCase(), said);
+    check('the guest: nothing to type and no sender line on it', await op.locator('input').count() === 0 && await op.locator('.hc-out-sender').count() === 0);
+    check('the guest: its heading is the page\'s one h1', await op.locator('h1').count() === 1);
+    // The started guest carries on.
+    await op.goto(`${APP}/health-check/${started.token}`, { waitUntil: 'networkidle' });
+    await op.locator('.hc-out-sender, .hc-out-ended').first().waitFor({ timeout: 15000 }).catch(() => {});
+    check('the guest: a started link still opens, naming the partner', await op.locator('.hc-out-ended').count() === 0 && await op.locator('.hc-out-sender').count() === 1);
+    const ak = anonKey || (await import('../scale/local-keys.mjs')).ANON_KEY; // never printed
+    const anon = { apikey: ak, Authorization: `Bearer ${ak}`, 'Content-Type': 'application/json' };
+    const opened = await (await fetch(`${API}/rest/v1/rpc/alignment_open`, { method: 'POST', headers: anon, body: JSON.stringify({ p_token: started.token, p_email: 'started.partner-suite@example.invalid', p_code: started.access_code }) })).json();
+    check('the API: the started guest opens their answers', opened?.ok === true && !!opened?.data);
+    const saved = await (await fetch(`${API}/rest/v1/rpc/alignment_save`, { method: 'POST', headers: anon, body: JSON.stringify({ p_token: started.token, p_email: 'started.partner-suite@example.invalid', p_code: started.access_code, p_data: opened.data, p_current_step: null, p_expected_version: opened.version, p_complete: true }) })).json();
+    check('the API: ... and finishes', saved?.status === 'complete', JSON.stringify(saved).slice(0, 120));
+    // Switched off, their own My Account still has no Coaching tab (the functionality tester).
+    const offOwn = await ctx.newPage();
+    await offOwn.goto(`${APP}/my-account?tab=coaching`, { waitUntil: 'networkidle' });
+    await offOwn.locator('[role="tab"]').first().waitFor({ timeout: 20000 }).catch(() => {});
+    await offOwn.waitForTimeout(800);
+    const offTabs = (await offOwn.locator('[role="tab"]').allInnerTexts()).map((t) => t.trim());
+    check('their own pages, switched off: still no Coaching tab', offTabs.length > 0 && !offTabs.includes('Coaching'), offTabs.join(', '));
+    await offOwn.close();
+  } finally {
+    await exec(`update public.coaches set active = true where user_id = (select id from auth.users where email = '${WHO}')`);
+  }
+  // Switched back on, the unstarted link works again.
+  await op.goto(`${APP}/health-check/${fresh.token}`, { waitUntil: 'networkidle' });
+  await op.locator('.hc-out-sender').waitFor({ timeout: 15000 }).catch(() => {});
+  check('the guest: switched back on, the link works again', await op.locator('.hc-out-ended').count() === 0 && await op.locator('.hc-out-sender').count() === 1);
+  await offGuest.close();
+  await exec(`delete from public.alignment_sessions where token in ('${fresh.token}', '${later.token}', '${started.token}')`);
+
   check('the browser: no page error', errors.length === 0, errors.join(' | '));
   await exec(`delete from public.alignment_sessions where token = '${token}'`);
   await ctx.close();
 } finally {
   await browser.close();
+  await exec(`update public.coaches set active = true where user_id = (select id from auth.users where email = '${WHO}')`);
   await setRole(restore);
 }
 console.log(`Health Check partners: ${pass} passed, ${fail} failed.`);

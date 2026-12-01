@@ -6,7 +6,7 @@ import { agreementStatus, expiryLine } from '../../../lib/agreements/status';
 import { isSigned } from '../../../lib/agreements/duringAgreement';
 import { reminderLine, sentFacts, sentLabel, sentLead } from '../../../lib/coach/money';
 import { rowsOf } from '../../../lib/coach/store';
-import { formatClockTime } from '../../../lib/dateFormatter';
+import { clockOfInstant } from '../../../lib/time/index.js';
 import { Back, useCoachPortal } from '../parts';
 import FactRow from './FactRow';
 import MistakeLine from '../../../components/agreements/MistakeLine';
@@ -78,7 +78,7 @@ export default function SentPage() {
     <div className="cc-page">
       <div className="cc-col cc-money-page">
         <Back to={name || 'Clients'} onClick={back} />
-        <PageOpening label={sentLabel(version, quote)} title={title} line={sentLead({ version, first, quote, clock: formatClockTime })} />
+        <PageOpening label={sentLabel(version, quote)} title={title} line={sentLead({ version, first, quote, clock: (at) => clockOfInstant(at) })} />
         <div className="ds-cols ds-cols--needs-first">
           <div>
             <Card label="Where it is">

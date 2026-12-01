@@ -1,4 +1,5 @@
 import { getLocalDateKey } from '../../lib/dateFormatter';
+import { todayIn } from '../../lib/time/index.js';
 
 // Dates for the calendar and date fields, as the device's own calendar
 // day (CLAUDE.md rule 19): keys are "YYYY-MM-DD" from getLocalDateKey,
@@ -16,7 +17,8 @@ export function fromKey(key) {
   return new Date(y, m - 1, d);
 }
 
-export const todayKey = () => toKey(new Date());
+// Today on the reader's clock: the coach's own zone in the coach portal (time-zones.md rule 12), the device's elsewhere.
+export const todayKey = () => todayIn();
 
 export function addDays(key, n) {
   const date = fromKey(key);

@@ -1,4 +1,4 @@
-import { addDays, clockWords, dayIn, dayKeyWords, dayWords, wallClock } from '../time/index.js';
+import { addDays, clockWords, dayIn, dayKeyWords, dayWords, isZone, wallClock } from '../time/index.js';
 
 // Home's two cards on the right (Polish 1, example-pages-25nov.html "Home"): What needs you (what's
 // waiting on the client: an agreement to sign, an invoice to settle, a review that's due, a
@@ -9,7 +9,9 @@ import { addDays, clockWords, dayIn, dayKeyWords, dayWords, wallClock } from '..
 const PREP_TIME = '~2 minutes';
 
 /** Where a session falls for the reader: { when: 'today' | 'tomorrow' | 'later', day, time }. */
-export function sessionWhen(startsAt, zone, now = new Date()) {
+export function sessionWhen(startsAt, asked, now = new Date()) {
+  // A device whose zone has no place name ("Etc/GMT-14") gives none: UK time, never a crash of Home (the break-it tester).
+  const zone = isZone(asked) ? asked : 'Europe/London';
   const today = dayIn(zone, now);
   const day = wallClock(startsAt, zone).date;
   return {

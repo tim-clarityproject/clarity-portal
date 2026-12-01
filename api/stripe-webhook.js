@@ -15,7 +15,7 @@
 // Only a message's type and its object's id are used: the invoice, charge or subscription is read fresh from Stripe at
 // the code's own pinned version (2024-06-20), whatever version the webhook itself runs on (follow-up 5).
 //
-// Environment variables (Vercel): STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY (needed: a test key),
+// Environment variables (Vercel): STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY (needed: a test key, or a live one on the live site only),
 // and the Supabase URL the app has.
 import { createClient } from '@supabase/supabase-js';
 import { supabaseOf } from './_coachEmails.js';
@@ -131,7 +131,7 @@ export function serverClient(env) {
 
 export default async function handler(req, res, env = process.env) {
   if (req.method !== 'POST') return reply(res, 405, { ok: false });
-  const secret = env.STRIPE_WEBHOOK_SECRET || '';
+  const secret = String(env.STRIPE_WEBHOOK_SECRET || '').trim(); // pasted with a line break round it: the same secret
   let raw;
   try { raw = await rawBodyOf(req); } catch { return reply(res, 413, { ok: false }); }
   if (!secret || !verifySignature(raw, String(req.headers?.['stripe-signature'] || ''), secret)) return reply(res, 400, { ok: false });
@@ -139,10 +139,10 @@ export default async function handler(req, res, env = process.env) {
   try { event = JSON.parse(raw); } catch { return reply(res, 400, { ok: false }); }
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 503, { ok: false });
   try {
-    // Every object is read fresh from Stripe (with a test key only), so without one nothing is acted on: Stripe tries
-    // the message again later, once the key is there (follow-up 5).
+    // Every object is read fresh from Stripe (a test key, or a live one on the live site only: the Friday pack, part 2),
+    // so without one nothing is acted on: Stripe tries the message again later, once the key is there (follow-up 5).
     let stripe = null;
-    try { stripe = keyAllowed(env.STRIPE_SECRET_KEY || '') ? stripeApi(env.STRIPE_SECRET_KEY) : null; } catch { stripe = null; }
+    try { stripe = keyAllowed(env.STRIPE_SECRET_KEY || '', env) ? stripeApi(env.STRIPE_SECRET_KEY, undefined, env) : null; } catch { stripe = null; }
     if (!stripe) return reply(res, 503, { ok: false });
     const done = await handleEvent(serverClient(env), event, stripe);
     return reply(res, 200, { ok: true, done });

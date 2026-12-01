@@ -1,4 +1,4 @@
-import { getLocalDateKey } from '../../../lib/dateFormatter';
+import { todayIn } from '../../../lib/time/index.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loading, PageOpening } from '../../../components/design';
 import { ClausesCard, PointsCard } from '../../coaching/AgreementParts';
@@ -54,5 +54,5 @@ function sentView(version, agreement) {
   const t = version.terms || {};
   const now = agreement && isSigned(version) ? agreementNow(agreement, t) : null;
   const shown = now?.end && now.end !== t.endsOn ? { ...t, endsOn: now.end } : t;
-  return { clauses, points: mainPoints(shown, { choice, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today: getLocalDateKey() }) };
+  return { clauses, points: mainPoints(shown, { choice, clauses, paused: now?.paused || null, endingOn: now?.endingOn || null, today: todayIn() }) };
 }

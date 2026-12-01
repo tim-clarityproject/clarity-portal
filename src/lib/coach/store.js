@@ -6,7 +6,7 @@ import { coachRowsWaiting, READ_ONLY_TABLES } from './copyWaiting';
 import { tableReady } from '../performance/tableReady';
 import { deviceKey, readJson, removeKey, writeJson } from '../deviceStore';
 import { deviceCopyAvailable, onCopiesCleared, readCopy, writeTables } from './deviceCopy';
-import { getLocalDateKey } from '../dateFormatter';
+import { todayIn } from '../time/index.js';
 import { openingRole, PROBE_TABLES, SCREEN_NOT_YET_KEY, screenKindOf, screenRead, screenWindow, takeCoachOpening, takeFinanceOpening } from './earlyScreen';
 import { FINANCE_SCREEN_TABLES, MONEY_SCREEN_TABLES } from './screenPlan';
 
@@ -1858,7 +1858,7 @@ async function fetchScreen(userId, kind, { nowMs, split, profiles }) {
     if (got === null) return null;
   }
   const [from, to] = screenWindow(kind, nowMs, window.location?.search);
-  const got = screenAnswer(await screenRead({ kind, from, to, todayKey: getLocalDateKey(), split, profiles }));
+  const got = screenAnswer(await screenRead({ kind, from, to, todayKey: todayIn(), split, profiles }));
   return got ? { ...got, split, from, to } : null;
 }
 const NOTHING_COVERED = () => false;

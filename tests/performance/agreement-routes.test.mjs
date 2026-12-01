@@ -171,6 +171,22 @@ test('the nightly round drafts the reminders at 3 and 7 days, runs an agreement 
   assert.equal(w.db.tables.agreements[0].status, 'sent');
 });
 
+test('the 3 and 7 days of a signing reminder are counted on the coach\'s own calendar (the Friday pack, part 1)', async () => {
+  const w = world();
+  // Sent at 12:00 UK time on 25 Nov: 04:00 in Los Angeles, still 25 Nov there.
+  await w.api.send({ agreementId: U(30), versionId: U(31), signatureId: U(20), personalNote: '', sendAs: 'agreement', validDays: 30 });
+  w.db.tables.coach_settings = [{ coach_id: COACH.id, time_zone: 'America/Los_Angeles' }];
+  const rates = async () => [];
+  // 28 Nov, 03:15 UK time is 27 Nov, 19:15 in Los Angeles: two days on the coach's calendar, so nothing yet.
+  assert.equal((await agreementsNightly({ server: w.db, now: () => new Date('2026-11-28T03:15:00Z'), fetchRates: rates })).signReminders, 0, 'two days where the coach is');
+  assert.equal((await agreementsNightly({ server: w.db, now: () => new Date('2026-11-29T03:15:00Z'), fetchRates: rates })).signReminders, 1, 'three days where the coach is');
+  // A zone that isn't a place name is never used: UK time, as before.
+  const u = world();
+  await u.api.send({ agreementId: U(30), versionId: U(31), signatureId: U(20), personalNote: '', sendAs: 'agreement', validDays: 30 });
+  u.db.tables.coach_settings = [{ coach_id: COACH.id, time_zone: '-08:00' }];
+  assert.equal((await agreementsNightly({ server: u.db, now: () => new Date('2026-11-28T03:15:00Z'), fetchRates: rates })).signReminders, 1, 'UK time');
+});
+
 test('cancel within 14 days: £4,600 deposit, start-now ticked, 1 coaching session had at £956.25 → £3,643.75 back, once', async () => {
   const w = world();
   const v = w.db.tables.agreement_versions[0];
@@ -289,9 +305,15 @@ test('standard wording: the newest version of each clause for the kind', () => {
   assert.deepEqual(standardsOf(rows, 'sessions'), { rearranging: { version: 2, title: 'B', paragraphs: [{ text: 'two' }] } });
 });
 
-test('the publishable key handed to the page is a test key or none', () => {
-  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' }), 'pk_test_abcdefghij12');
-  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' }), null);
+test('the publishable key handed to the page is the secret key\'s own mode: live only on the live site (the Friday pack, part 2)', () => {
+  // Invented strings that only look like keys.
+  const test = { STRIPE_SECRET_KEY: 'sk_test_inventedXXXXXXXX', STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' };
+  assert.equal(publishableKey(test), 'pk_test_abcdefghij12');
+  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' }), null, 'no secret key: no page key either');
+  assert.equal(publishableKey({ ...test, STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' }), null, 'never a live page key with a test secret');
+  const live = { STRIPE_SECRET_KEY: 'sk_live_inventedXXXXXXXX', STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' };
+  assert.equal(publishableKey({ ...live, VERCEL_ENV: 'preview', VERCEL_PROJECT_PRODUCTION_URL: 'portal.theclarityproject.co.uk' }), null, 'a preview');
+  assert.equal(publishableKey({ ...live, VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'portal.theclarityproject.co.uk' }), 'pk_live_abcdefghij12', 'the live site');
 });
 
 test('billing: Mark as uploaded once; a price review sends a new version both sign, once', async () => {

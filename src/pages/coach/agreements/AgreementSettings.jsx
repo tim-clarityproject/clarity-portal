@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AddLink, Button, Card, Empty, QuickAdd, Row, Rows, SlidePanel, TextBox, TextField, useToast } from '../../../components/design';
 import { BUILDER_LINES } from '../../../content/pageLines/coach';
-import { getLocalDateKey, parseDbTimestamp } from '../../../lib/dateFormatter';
-import { dayKeyWords } from '../../../lib/time';
+import { parseDbTimestamp } from '../../../lib/dateFormatter';
+import { dayKeyWords, dayOfInstant } from '../../../lib/time';
 import { clauseKeys } from '../../../lib/agreements/standardWording';
 import { newId, rowsOf, saveRow } from '../../../lib/coach/store';
 import { blankTerms } from '../../../lib/agreements/terms';
@@ -68,7 +68,7 @@ export default function AgreementSettings() {
   );
 }
 const clauseCount = () => clauseKeys(blankTerms('sessions')).length;
-const dayOf = (stamp) => dayKeyWords(getLocalDateKey(parseDbTimestamp(stamp)));
+const dayOf = (stamp) => dayKeyWords(dayOfInstant(parseDbTimestamp(stamp)));
 
 /** The extras a quote may offer (065's agreement_extras; M28's four until the coach makes their own). */
 function Extras() {

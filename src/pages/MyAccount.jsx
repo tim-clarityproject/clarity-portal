@@ -12,7 +12,7 @@ import { useSignOut } from '../components/SignOut';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import OwnQuestionsSection from '../components/ownQuestions/OwnQuestionsSection';
 import { useCoachName, Button, Chevron, ColourModeChoice, MoreLink, PageOpening, Row, Rows, SectionTabs, SwitchRow, useToast, SleepTargetEditor, useSleepTarget, keepWords, useHiddenHelp, useBreatheButton } from '../components/design';
-import { ACCOUNT_LINE } from '../content/pageLines/client';
+import { ACCOUNT_LINE, ACCOUNT_LINE_PARTNER } from '../content/pageLines/client';
 import { useClientPreparing } from '../lib/clientPreparing';
 import AccountCoaching from './account/AccountCoaching';
 import ProfileFields from './account/ProfileFields';
@@ -22,6 +22,7 @@ import './performance/performance.css';
 import { DashboardCustomise } from './performance/DashboardCustomise';
 import { SLEEP_SUGGESTED_LINE, rangeWords } from '../lib/performance/sleepChart';
 import { useStartChat } from '../components/coach/startChat';
+import { useIsPartner } from '../lib/coach/role';
 
 // My Account's underlined tabs (Polish 1; example-pages-25nov.html "My Account"): one section at a
 // time, the chosen one kept in the address (?tab=), so Back from a page it opened returns to it.
@@ -77,7 +78,11 @@ export default function MyAccount() {
   const askedRaw = new URLSearchParams(location.search).get('tab');
   const asked = TAB_ALIASES[askedRaw] || askedRaw;
   const fromLink = HASH_TABS[location.hash] || (location.state?.scrollTo === 'mission-section' ? 'mission' : null);
-  const tab = ACCOUNT_TABS.some((t) => t.key === asked) ? asked : (fromLink || 'profile');
+  // A Health Check partner (075) has no coach and no coaching, so no Coaching tab (the Friday pack, part 1: their own
+  // pages show only their own data, and nothing that assumes a coach).
+  const partner = useIsPartner();
+  const tabs = partner ? ACCOUNT_TABS.filter((t) => t.key !== 'coaching') : ACCOUNT_TABS;
+  const tab = tabs.some((t) => t.key === asked) ? asked : (fromLink || 'profile');
   const chooseTab = (key) => navigate({ pathname: location.pathname, search: key === 'profile' ? '' : `?tab=${key}` }, { replace: true });
 
   // Handle opening Edit Mission pop-up from header link
@@ -250,7 +255,6 @@ export default function MyAccount() {
     // Mission panel, so it reads the same everywhere.
     ? navigate('/performance-plan', { state: { openPart: 'mission' } })
     : setShowGoalModal(true));
-  const tabs = ACCOUNT_TABS;
   const panes = {
     profile: (
       <div className="acct-pane">
@@ -344,7 +348,7 @@ export default function MyAccount() {
     <div className="ui-root">
       <DesignHeader />
       <div className="account-page">
-        <PageOpening title="My Account" line={ACCOUNT_LINE} />
+        <PageOpening title="My Account" line={partner ? ACCOUNT_LINE_PARTNER : ACCOUNT_LINE} />
         <EmailVerificationBanner />
         <SectionTabs tabs={tabs} value={tab} onChange={chooseTab} label="My Account" className="acct-tabs" />
         <div role="tabpanel" aria-label={tabs.find((t) => t.key === tab)?.label} className="acct-panel">

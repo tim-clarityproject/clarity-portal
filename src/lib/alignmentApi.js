@@ -118,7 +118,8 @@ export async function setSharing(token, email, code, shared) {
       p_shared: Boolean(shared),
     });
     if (error) return { ok: false, missing: error.code === 'PGRST202' || error.code === '42883' || error.status === 404 };
-    if (!data || !data.ok) return { ok: false, error: data?.error || 'invalid' };
+    // ended (076): a switched-off partner's link nobody had started; `name` is the partner's first name.
+    if (!data || !data.ok) return { ok: false, error: data?.error || 'invalid', ...(data?.error === 'ended' ? { name: data.name || null } : {}) };
     // newCode (045): Only you has just replaced the access code, which is on
     // its way to the guest's email; the old code no longer opens anything.
     return { ok: true, shared: data.shared_with_coach === true, notified: data.notified === true, newCode: data.new_code === true };
@@ -134,8 +135,9 @@ export async function setSharing(token, email, code, shared) {
  * @param {string} token  From the link.
  * @param {string} email
  * @param {string} code   6-character access code (kept in memory only).
- * @returns {Promise<{ok: true, session: AlignmentSession} | {ok: false, error: 'invalid'|'locked'|'network'|'new_code', message: string}>}
+ * @returns {Promise<{ok: true, session: AlignmentSession} | {ok: false, error: 'invalid'|'locked'|'network'|'new_code'|'ended', message: string, name?: string|null}>}
  *   new_code (045): the code that was just replaced; the new one is on its way to the guest's email.
+ *   ended (076): a switched-off partner's link nobody had started; `name` is the partner's first name.
  */
 /**
  * The first name of the coach or partner who sent this link (075's alignment_sender), for the welcome's "Adie sent you
@@ -150,6 +152,22 @@ export async function linkSender(token) {
   }
 }
 
+/**
+ * Whether this link has ended because the partner who sent it is switched off and nobody has started it yet (076), and
+ * that partner's first name for "Ask Adie for a new one.". `{ ended: false }` for anything else, before 076 has run,
+ * or with no connection: the email and code screen then says what it always has.
+ * @returns {Promise<{ended: boolean, name: string|null}>}
+ */
+export async function linkEnded(token) {
+  try {
+    const { data, error } = await supabase.rpc('alignment_link_ended', { p_token: token });
+    if (error || !data || data.ended !== true) return { ended: false, name: null };
+    return { ended: true, name: typeof data.name === 'string' && data.name.trim() ? data.name.trim().slice(0, 60) : null };
+  } catch {
+    return { ended: false, name: null };
+  }
+}
+
 export async function openSession(token, email, code) {
   try {
     const { data, error } = await supabase.rpc('alignment_open', {
@@ -161,7 +179,7 @@ export async function openSession(token, email, code) {
       return { ok: false, error: 'network', message: NETWORK_ERROR };
     }
     if (!data.ok) {
-      return { ok: false, error: data.error || 'invalid', message: data.message || GENERIC_ERROR };
+      return { ok: false, error: data.error || 'invalid', message: data.message || GENERIC_ERROR, ...(data.error === 'ended' ? { name: data.name || null } : {}) };
     }
     return { ok: true, session: toSession(data) };
   } catch {
@@ -316,7 +334,8 @@ export function createSaveQueue({ token, email, code, session }) {
     halted = true;
     const message = result.error === 'invalid_data' ? SAVE_REFUSED : (result.message || GENERIC_ERROR);
     // error: 'new_code' (045) is the code that was just replaced: the page asks for the new one.
-    setStatus('error', { message, retryable: false, error: result.error });
+    // error: 'ended' (076): a switched-off partner's link whose first answer never saved: the page shows the run-out page.
+    setStatus('error', { message, retryable: false, error: result.error, ...(result.error === 'ended' ? { name: result.name || null } : {}) });
   }
 
   const handleOnline = () => {

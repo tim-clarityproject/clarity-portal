@@ -1,4 +1,4 @@
-import { getLocalDateKey } from '../dateFormatter';
+import { todayIn } from '../time/index.js';
 
 // What a coach portal page's first screen asks for (coach first screen run, 24 Nov 2026): which page an address opens
 // on, the days its calendar covers and the clients it names. Plain functions with no database, shared by the app's
@@ -54,7 +54,7 @@ export function viewDays(view, day) {
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** The instants a first screen's calendar covers: a day either side of the next week, or the weeks the calendar shows. */
-export function screenWindow(kind, nowMs, search = '', todayKey = getLocalDateKey()) {
+export function screenWindow(kind, nowMs, search = '', todayKey = todayIn()) {
   if (kind !== 'calendar') return [nowMs - DAY_MS, nowMs + 8 * DAY_MS];
   const params = new URLSearchParams(search || '');
   const asked = params.get('day');

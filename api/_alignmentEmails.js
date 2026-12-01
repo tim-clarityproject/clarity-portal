@@ -14,12 +14,15 @@ import { headlineSentence, resultsModel } from '../src/health-check/words.js';
 import { parseDbTimestamp } from '../src/lib/dateFormatter.js';
 import { renderEmail, imagesFor } from '../src/lib/email/template.js';
 import { healthCheckResultsEmail, healthCheckFinishedForCoachEmail, healthCheckFinishedNoteEmail, healthCheckNewCodeEmail } from '../src/lib/email/emails.js';
-import { dayWords, whenWords } from '../src/lib/time/index.js';
+import { dayIn, dayWords, isZone, whenWords } from '../src/lib/time/index.js';
 
-// The coach's and the person's own time zones aren't known to this
-// function, so its dates and times are the UK's, and say so ("14:05 UK
-// time"); the day alone is written in words ("Tue 10 Nov 2026").
+// Dates and times are written on the reader's own clock where it is known
+// (a coach's or the owner's Settings zone, 076's alignment_recipients; the
+// Friday pack, part 1), and say which ("14:05 New York time"); otherwise
+// the UK's ("14:05 UK time"). The day alone is written in words ("Tue 10
+// Nov 2026").
 const UK = 'Europe/London';
+const zoneOr = (zone) => (isZone(zone) ? zone : UK);
 
 /** What Resend is given: the subject, both versions and the inline image. */
 function ready(doc) {
@@ -27,10 +30,6 @@ function ready(doc) {
   return { subject, html, text, attachments: imagesFor(images, EMAIL_IMAGE_BASE64) };
 }
 
-/** "2026-10-26": the day in the UK, the same clock as the email's dates. */
-function ukDateKey(date) {
-  return date.toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/London' });
-}
 
 /**
  * The results in brief, for the completion email: the same headline and
@@ -40,10 +39,11 @@ function ukDateKey(date) {
  * because the email goes to the coach.
  * @param {Object} data the saved answers (alignment_sessions.data)
  * @param {string|Date} completedAt when it was completed: the Timing question counts from it
+ * @param {string} [zone] the reader's zone, whose day it was then (UK time when not known)
  * @returns {{line: number, headline: string, questions: {label: string, question: string, reason: string}[]}}
  */
-export function completionSummary(data, completedAt) {
-  const asOf = ukDateKey(parseDbTimestamp(completedAt));
+export function completionSummary(data, completedAt, zone = UK) {
+  const asOf = dayIn(zoneOr(zone), parseDbTimestamp(completedAt));
   const model = resultsModel(draftFromData(data), { asOf, theirs: true });
   return {
     line: model.line,
@@ -52,14 +52,14 @@ export function completionSummary(data, completedAt) {
   };
 }
 
-/** "Tue 10 Nov 2026": the day in the UK, in words. */
-export function ukDate(value) {
-  return dayWords(value instanceof Date ? value : parseDbTimestamp(value), UK, { year: true });
+/** "Tue 10 Nov 2026": the day on the reader's clock (UK time when not known), in words. */
+export function ukDate(value, zone = UK) {
+  return dayWords(value instanceof Date ? value : parseDbTimestamp(value), zoneOr(zone), { year: true });
 }
 
-/** "Tue 10 Nov 2026, 14:05 UK time". */
-export function ukDateTime(value) {
-  return whenWords(parseDbTimestamp(value), UK, { year: true });
+/** "Tue 10 Nov 2026, 14:05 UK time", or on the reader's own clock ("…, 09:05 New York time"). */
+export function ukDateTime(value, zone = UK) {
+  return whenWords(parseDbTimestamp(value), zoneOr(zone), { year: true });
 }
 
 /**

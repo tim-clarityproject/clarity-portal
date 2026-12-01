@@ -1,6 +1,6 @@
-import { addDays, dayIn, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
+import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
 import { shownInvoiceNumber } from '../billing/money.js';
-import { parseDbTimestamp, getLocalDateKey } from '../dateFormatter.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 import { at80, blockMinutes, used as usedMinutes } from './hours.js';
 import { deliveredToInvoice, perSession } from './delivered.js';
 import { fridayOnOrAfter, pauseMove } from './endDate.js';
@@ -23,7 +23,7 @@ import { currentReminders, payerToday, stageOwed } from '../billing/money.js';
 // Checked by tests/performance/needs-you.test.mjs and tests/performance/org-invoice-screens.test.mjs.
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
-const dayOfStamp = (v) => (v ? getLocalDateKey(parseDbTimestamp(v)) : null);
+const dayOfStamp = (v) => (v ? dayOfInstant(parseDbTimestamp(v)) : null); // the reader's day (the shown zone)
 const firstWord = (name) => text(name).split(/\s+/)[0] || '';
 const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 

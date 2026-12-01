@@ -42,7 +42,8 @@ export const kestrel = ({ complete = true, projects = null } = {}) => {
  *       no044 (a database without migration 044: no sharing function, nothing about it from alignment_open),
  *       with045 (migration 045: the first Only you replaces the code with NEW_CODE, the old one then opens and saves nothing,
  *         answering 'new_code' until NEW_CODE has opened it), loseShareAnswer (the choice lands, its answer is lost),
- *         codeMailFails (the new-code email request answers 502)
+ *         codeMailFails (the new-code email request answers 502),
+ *       ended (076: the link has ended, its partner switched off; a first name or true)
  * Returns { ctx, page, session, problems }: problems collects console errors and page errors.
  */
 export async function appPage(browser, width, mode, opts = {}) {
@@ -108,7 +109,9 @@ export async function appPage(browser, width, mode, opts = {}) {
     // signed in only, so the database refuses a guest, as here, and the footer shows the company's name alone
     // (src/lib/pdf/business.js). A database call, not an outside address (the local stand-in is 127.0.0.1).
     // 075: who sent the link, for the welcome ("Tim sent you this."): the coach the page's open answers with.
-    if (url.endsWith('/rpc/alignment_sender')) return json(coach || null);
+    if (url.endsWith('/rpc/alignment_sender')) return json(opts.ended ? null : (coach || null));
+    // 076: a switched-off partner's link nobody started has ended (opts.ended: the partner's first name, or true).
+    if (url.endsWith('/rpc/alignment_link_ended')) return json(opts.ended ? { ended: true, name: typeof opts.ended === 'string' ? opts.ended : null } : { ended: false });
     if (url.endsWith('/rpc/business_facts')) {
       session.businessFacts = (session.businessFacts || 0) + 1;
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: '42501', details: null, hint: null, message: 'permission denied for function business_facts' }) });
@@ -153,7 +156,7 @@ export async function appPage(browser, width, mode, opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource|WebSocket|\[vite\]|Vite server/.test(m.text())) problems.push(`console: ${m.text().slice(0, 600)}`); });
   await page.goto(`${APP}/health-check/${TOKEN}`);
   // The outside page's own frame (M7b version 52.2, outside.css): its title or its question.
-  await page.locator('.hc-out-t1, .hc-out-q').first().waitFor();
+  await page.locator('.hc-out-t1, .hc-out-q, .hc-out-ended').first().waitFor(); // 076: or the run-out page
   return { ctx, page, session, problems };
 }
 
