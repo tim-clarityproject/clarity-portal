@@ -578,11 +578,11 @@ async function run() {
         const due = await actionRows(page, 'Due now');
         pass(`${tag}: Due now is down to the rest, Jamal first`, due.length >= 1 && !due.some((r) => /^(Sofia|Dana|Hannah)/.test(r)), due.slice(0, 2).join(' | '));
         if (!phone) {
-          await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900);
+          await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900);
           pass(`${tag}: the table follows: Sofia last spoke today, next due a rhythm on (Wed 17 Feb 2027)`, (await cellText(page, 'Sofia Marsh', 11)) === 'Today' || (await cellText(page, 'Sofia Marsh', 11)) === 'Tue 17 Nov', await cellText(page, 'Sofia Marsh', 11));
           pass(`${tag}: and her next due is Wed 17 Feb 2027`, (await cellText(page, 'Sofia Marsh', 12)) === 'Wed 17 Feb 2027', await cellText(page, 'Sofia Marsh', 12));
           // The map follows: Find Sofia, and her card's catch-up is no longer due.
-          await page.getByRole('tab', { name: 'Map', exact: true }).click(); await settle(page, 900);
+          await page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(); await settle(page, 900);
           await page.getByRole('searchbox', { name: 'Find someone' }).fill('Sofia Marsh'); await settle(page, 900);
           await page.locator('.cc-net-hits').getByRole('option', { name: /^Sofia Marsh/ }).first().click(); await settle(page, 900);
           await page.locator('.cc-net-dot--found').focus(); await settle(page, 500);
@@ -605,7 +605,7 @@ async function run() {
         pass(`${tag}: both are kept`, gives.filter((g) => g.direction === 'gave').length === 2 && gives.filter((g) => g.direction === 'asked').length === 1, `${gives.length}`);
         if (!phone) {
           await page.keyboard.press('Escape'); await settle(page, 600);
-          await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900);
+          await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900);
           pass(`${tag}: the table counts Given 2, Asked 1`, (await cellText(page, 'David Stark', 13)) === '2' && (await cellText(page, 'David Stark', 14)) === '1', `${await cellText(page, 'David Stark', 13)} ${await cellText(page, 'David Stark', 14)}`);
           // A rating across a boundary: Dana's trust 8 to 7 keeps her in Keep close; 7 to 6 moves her to Invest.
           const rate = async (n) => { await netCell(page, 'Trust in you', 'Dana Whitfield').click(); await settle(page, 500); await page.getByRole('menuitemradio', { name: String(n), exact: true }).click(); await settle(page, 900); };
@@ -615,7 +615,7 @@ async function run() {
           pass(`${tag}: to 6: Where to focus crosses to Invest`, (await cellText(page, 'Dana Whitfield', 5)) === 'Invest' && (await a.peopleNow()).find((p) => p.id === CRM.dana)?.trust === 6, await cellText(page, 'Dana Whitfield', 5));
           await undo(page);
           pass(`${tag}: Undo: 7, and Keep close again`, (await cellText(page, 'Dana Whitfield', 7)) === '7' && (await cellText(page, 'Dana Whitfield', 5)) === 'Keep close');
-          await page.getByRole('tab', { name: 'Map', exact: true }).click(); await settle(page, 900);
+          await page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(); await settle(page, 900);
           await choose(page, 'Show', 'Keep close');
           await page.getByRole('searchbox', { name: 'Find someone' }).fill('Dana Whitfield'); await settle(page, 900);
           await page.locator('.cc-net-hits').getByRole('option', { name: /^Dana Whitfield/ }).first().click(); await settle(page, 900);

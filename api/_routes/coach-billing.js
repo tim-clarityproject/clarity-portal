@@ -1072,7 +1072,8 @@ export default async function handler(req, res, env = process.env) {
   const { data: who, error: whoError } = await asCaller.auth.getUser(token);
   if (whoError || !who?.user?.id) return reply(res, 401, { ok: false, message: 'Sign in again to carry on.' });
   const { data: coach } = await asCaller.from('coaches').select('id, role, active, user_id').eq('user_id', who.user.id).maybeSingle();
-  if (!coach?.active) return reply(res, 403, { ok: false, message: 'Only a coach can do that.' });
+  // A Health Check partner (075) is no coach here either.
+  if (!coach?.active || coach.role === 'partner') return reply(res, 403, { ok: false, message: 'Only a coach can do that.' });
   const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const b = billing({ server, stripe: noStripe ? null : stripeApi(env.STRIPE_SECRET_KEY), coach, db: asCaller, env, origin: portalOrigin(req.headers || {}, env) });
   try {

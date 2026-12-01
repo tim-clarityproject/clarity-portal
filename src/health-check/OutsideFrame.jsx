@@ -12,14 +12,19 @@ import './outside.css';
 //
 //   width: 'book' (480px: the email and code screen), 'wide' (560px: the
 //          welcome) or 'full' (the column: results and the example report)
-export default function OutsideFrame({ children, markHref, markLabel, width = 'full', className = '' }) {
+// `sender`: who sent the link (075's alignment_sender, "Adie sent you this."), on the crosshair's own row, so it takes no
+// height (the welcome's Begin stays in view on a small phone, health-check.md rule 4).
+export default function OutsideFrame({ children, markHref, markLabel, width = 'full', className = '', sender = null }) {
   return (
     <div className={`hc-out ${className}`.trim()}>
       <main className="hc-out-pg">
         <div className="hc-out-col">
-          <a className="hc-out-mark" href={markHref} target="_blank" rel="noopener noreferrer" aria-label={markLabel}>
-            <BoldCrosshair size={28} />
-          </a>
+          <div className={sender ? 'hc-out-markrow' : undefined}>
+            <a className="hc-out-mark" href={markHref} target="_blank" rel="noopener noreferrer" aria-label={markLabel}>
+              <BoldCrosshair size={28} />
+            </a>
+            {sender && <p className="hc-out-sender">{sender}</p>}
+          </div>
           <div className={`hc-out-body hc-out-body--${width}`}>{children}</div>
         </div>
       </main>

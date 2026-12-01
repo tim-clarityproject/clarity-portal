@@ -315,7 +315,7 @@ PARTS['r-many'] = async () => {
       return ms;
     };
     pass(`${tag}: Actions opens with the 8 most overdue and the 150 ready to archive`, (await actionRows(page, 'Due now')).length === 8 && (await words(page)).includes('150 people have had no contact for 18 months'), (await words(page)).slice(0, 160).replace(/\n/g, ' '));
-    await timed('the table’s first page', () => page.getByRole('tab', { name: 'Table', exact: true }).click(), () => document.querySelectorAll('.cc-net-table tbody tr').length === 50, 2000);
+    await timed('the table’s first page', () => page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(), () => document.querySelectorAll('.cc-net-table tbody tr').length === 50, 2000);
     pass(`${tag}: 50 rows of 4,850 (“Showing 50 of 4,850”)`, (await rowNames(page)).length === 50 && (await count()) === '4,850 people', await count());
     await timed('a search (“kestrel”)', () => page.getByRole('searchbox', { name: 'Search your network' }).fill('kestrel'), () => /^[\d,]+ of 4,850 people$/.test(document.querySelector('.cc-net-ctl .cc-net-count')?.innerText || ''), 2000);
     await press(page, 'Clear', page.locator('.cc-net-ctl'));
@@ -325,7 +325,7 @@ PARTS['r-many'] = async () => {
     const narrowed = await page.locator('.cc-net-table tbody tr').evaluateAll((rows) => rows.every((r) => r.children[5].innerText.trim() === 'Keep close'));
     pass(`${tag}: Show only leaves only Keep close`, narrowed);
     await go(page, '/coach/network?tab=table');
-    if (!(await page.locator('.cc-net-table tbody tr').count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900); }
+    if (!(await page.locator('.cc-net-table tbody tr').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900); }
     const times = [];
     for (let i = 0; i < 10; i += 1) {
       const want = 50 * (i + 2);
@@ -342,9 +342,9 @@ PARTS['r-many'] = async () => {
     pass(`${tag}: every question asked for 50 rows at most (${a.asked.pages} questions), the people’s table never read whole`, a.asked.limits.every((n) => n <= 50) && !a.store.calls.some((c) => /^GET network_people\b/.test(c)), [...new Set(a.asked.limits)].join(','));
     const held = await page.evaluate((id) => { let n = 0; for (const k of Object.keys(localStorage)) if (k.includes(id) && /network/.test(k)) n += localStorage.getItem(k).length; return n; }, a.me);
     pass(`${tag}: the device keeps no copy of 5,000 people (${held.toLocaleString('en-GB')} characters of Network kept)`, held < 400000);
-    await timed('the map', () => page.getByRole('tab', { name: 'Map', exact: true }).click(), () => document.querySelectorAll('.cc-net-map .cc-net-dot').length > 20, 2000);
+    await timed('the map', () => page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(), () => document.querySelectorAll('.cc-net-map .cc-net-dot').length > 20, 2000);
     pass(`${tag}: the map shows 150 of 4,850`, (await words(page)).includes('Showing 150 of 4,850 people'));
-    await timed('Actions again', () => page.getByRole('tab', { name: 'Actions', exact: true }).click(), () => document.querySelectorAll('.cc-part .cc-row').length >= 8, 2000);
+    await timed('Actions again', () => page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(), () => document.querySelectorAll('.cc-part .cc-row').length >= 8, 2000);
     await a.close({ refusals: 0 });
   }
   {
@@ -353,7 +353,7 @@ PARTS['r-many'] = async () => {
     const people = manyNetwork(5000);
     const a = await openAt({ db: 'none', tag, people, path: '/coach/network?tab=table' });
     const { page } = a;
-    if (!(await page.locator('.cc-net-table tbody tr').count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 1200); }
+    if (!(await page.locator('.cc-net-table tbody tr').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 1200); }
     const kept = (await a.peopleNow()).length;
     pass(`${tag}: all 5,000 fit on the device (${kept}) and the table opens on 50 of 4,850`, kept === 5000 && (await rowNames(page)).length === 50, String(kept));
     // Fill the rest of the device's room, then add someone.
@@ -365,14 +365,14 @@ PARTS['r-many'] = async () => {
       }
       return n;
     });
-    await page.getByRole('tab', { name: 'Actions', exact: true }).click(); await settle(page, 600);
+    await page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(); await settle(page, 600);
     await press(page, 'Add someone');
     await dialog(page).getByLabel('Who?').fill('Nell Okoye');
     await dialog(page).getByRole('button', { name: /^Add/ }).last().click(); await settle(page, 900);
     const said = `${await panelWords(page)} ${await toastText(page)}`;
     pass(`${tag}: with the device full (${filled} pieces of filler added), adding someone says calmly there is no room`, said.includes('This device has no room left to keep that. Free some space and try again.'), said.replace(/\n/g, ' ').slice(0, 200));
     await page.keyboard.press('Escape'); await settle(page, 400);
-    await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 600);
+    await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 600);
     await page.getByRole('searchbox', { name: 'Search your network' }).fill('Nell'); await settle(page, 900);
     pass(`${tag}: and Nell isn’t shown as kept anywhere (nothing shown that isn’t on the device)`, !(await rowNames(page)).includes('Nell Okoye') && !(await a.peopleNow()).some((p) => p.name === 'Nell Okoye'), (await rowNames(page)).join(','));
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('f4-fill-')) localStorage.removeItem(k); });
@@ -391,9 +391,9 @@ PARTS['r-tabs'] = async () => {
     const tag = 'r-tabs, one rating in two tabs, 049 to 052 there';
     const a = await openAt({ db: 'there', tag, path: '/coach/network?tab=table' });
     const A = a.page;
-    if (!(await A.locator('.cc-net-table').count())) { await A.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(A, 900); }
+    if (!(await A.locator('.cc-net-table').count())) { await A.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(A, 900); }
     const B = await a.tab('/coach/network?tab=table', { stale: true });
-    if (!(await B.locator('.cc-net-table').count())) { await B.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(B, 900); }
+    if (!(await B.locator('.cc-net-table').count())) { await B.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(B, 900); }
     // The same moment: each tab opens Dana's trust and chooses at once.
     await netCell(A, 'Trust in you', 'Dana Whitfield').click(); await settle(A, 400);
     await netCell(B, 'Trust in you', 'Dana Whitfield').click(); await settle(B, 400);
@@ -403,7 +403,7 @@ PARTS['r-tabs'] = async () => {
     const lines = () => a.store.rows.network_ratings.filter((r) => r.person_id === CRM.dana && r.rating === 'trust' && r.rated_on === '2026-11-17');
     pass(`${tag}: both choices at the same moment: the database keeps one of them, and its dated history one line for the day, the same value`, [3, 5].includes(dana()?.trust) && lines().length === 1 && lines()[0].value === dana().trust, JSON.stringify([dana()?.trust, lines().map((l) => l.value)]));
     await go(A, '/coach/network?tab=table'); await go(B, '/coach/network?tab=table');
-    for (const p of [A, B]) if (!(await p.locator('.cc-net-table').count())) { await p.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(p, 900); }
+    for (const p of [A, B]) if (!(await p.locator('.cc-net-table').count())) { await p.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(p, 900); }
     pass(`${tag}: once each tab asks again, both show what was kept`, (await cellText(A, 'Dana Whitfield', 7)) === String(dana().trust) && (await cellText(B, 'Dana Whitfield', 7)) === String(dana().trust), `${await cellText(A, 'Dana Whitfield', 7)} ${await cellText(B, 'Dana Whitfield', 7)}`);
     // A stale tab: A sets trust 6; B, which hasn't asked again, changes Dana's influence: A's trust stands.
     await netCell(A, 'Trust in you', 'Dana Whitfield').click(); await settle(A, 400);
@@ -423,7 +423,7 @@ PARTS['r-tabs'] = async () => {
     await B.locator('.cc-net-table .cc-cell-input').fill('Westgate Academy'); await B.keyboard.press('Enter'); await settle(B, 900);
     pass(`${tag}: a person archived in one tab and edited in the other stays archived, with the edit kept`, Boolean(umar()?.archived_at) && umar()?.organisation === 'Westgate Academy', JSON.stringify([umar()?.archived_at, umar()?.organisation]));
     await go(B, '/coach/network?tab=table');
-    if (!(await B.locator('.cc-net-table').count())) { await B.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(B, 900); }
+    if (!(await B.locator('.cc-net-table').count())) { await B.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(B, 900); }
     pass(`${tag}: and leaves the stale tab’s table once it asks again`, !(await rowNames(B)).includes('Umar Young'));
     await a.close({ refusals: 0 });
   }
@@ -500,7 +500,7 @@ PARTS['r-offline'] = async () => {
   const tag = 'r-offline, 049 to 052 there, the connection lost and back';
   const a = await openAt({ db: 'there', tag, path: '/coach/network?tab=table' });
   const { page, store } = a;
-  if (!(await page.locator('.cc-net-table').count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900); }
+  if (!(await page.locator('.cc-net-table').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900); }
   const B = await a.tab('/coach/leads');            // a second tab on the same device, open the whole time
   const callsAt = store.calls.length;
   store.down = true;
@@ -530,7 +530,7 @@ PARTS['r-offline'] = async () => {
   for (let i = 0; i < 20 && !/connection|Log what you gave/.test(await panelWords(page)); i += 1) { personSaid.push(flat(await panelWords(page))); await settle(page, 400); }
   pass(`${tag}: a person never opened here, with no connection, never reads as gone: the panel says it needs a connection`, /needs a connection/.test(await panelWords(page)) && !personSaid.some((x) => /isn’t in your Network any more/.test(x)), [...new Set(personSaid)].join(' | ').slice(0, 200));
   await page.keyboard.press('Escape'); await settle(page, 400); await page.keyboard.press('Escape'); await settle(page, 400);
-  await page.getByRole('tab', { name: 'Actions', exact: true }).click(); await settle(page, 4000);
+  await page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(); await settle(page, 4000);
   let archiveSaid = '';
   if (await page.getByRole('button', { name: 'Review them', exact: true }).count()) {
     await press(page, 'Review them'); await settle(page, 300);
@@ -1052,7 +1052,7 @@ PARTS['r-odd'] = async () => {
         for (let i = 0; i < 200; i += 1) rows.network_columns.push({ id: `00000000-0000-4000-8000-0000000${String(97000 + i).padStart(5, '0')}`, coach_id: rows.network_columns[0].coach_id, name: `Own ${i}`, kind: 'text', options: [], note: null, position: 10 + i, hidden: false });
       } });
       const { page } = a;
-      if (!(await page.locator('.cc-net-table').count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 1200); }
+      if (!(await page.locator('.cc-net-table').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 1200); }
       const heads = await page.locator('.cc-net-table thead .cc-th').count();
       const f = await fits(page);
       pass(`${tag}: 200 own columns: the table shows them all inside its own box, the page never scrolls sideways (${heads} headings)`, heads >= 216 && f.wide <= 1, JSON.stringify(f));
@@ -1075,7 +1075,7 @@ PARTS['r-odd'] = async () => {
       const stuck = [];
       for (const name of ['Add someone', 'Review them', 'Import a spreadsheet', 'Export', 'Show or hide columns']) {
         await go(page, name === 'Add someone' || name === 'Review them' ? '/coach/network' : '/coach/network?tab=table');
-        if (!(await page.getByRole('button', { name, exact: true }).count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 700); }
+        if (!(await page.getByRole('button', { name, exact: true }).count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 700); }
         if (!(await page.getByRole('button', { name, exact: true }).count())) { stuck.push(`${name} not found`); continue; }
         await page.getByRole('button', { name, exact: true }).first().click(); await settle(page, 600);
         const opened = await dialog(page).count();
@@ -1101,7 +1101,7 @@ PARTS['r-odd'] = async () => {
     ]) {
       const tag = `r-odd, the map with ${what}, 049 to 052 there`;
       const a = await openAt({ db: 'there', tag, people, path: '/coach/network?tab=map' });
-      if (!(await a.page.locator('.cc-net-map, .cc-net-mapbox').count())) { await a.page.getByRole('tab', { name: 'Map', exact: true }).click(); await settle(a.page, 1200); }
+      if (!(await a.page.locator('.cc-net-map, .cc-net-mapbox').count())) { await a.page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(); await settle(a.page, 1200); }
       const r = await check(a.page);
       pass(`${tag}: drawn as it should be`, r.ok, r.detail);
       if (people.length > 1 && r.ok && what.startsWith('everyone')) {
@@ -1116,7 +1116,7 @@ PARTS['r-odd'] = async () => {
       const people = manyNetwork(1500, { archived: 0, ready: 1200, due: 10 });
       const a = await openAt({ db: 'there', tag, people, path: '/coach/network?tab=map' });
       const { page } = a;
-      if (!(await page.locator('.cc-net-dot').count())) { await page.getByRole('tab', { name: 'Map', exact: true }).click(); await settle(page, 1200); }
+      if (!(await page.locator('.cc-net-dot').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(); await settle(page, 1200); }
       const mapRows = a.store.fn.network_map({ p_show: 'everyone', p_limit: 150 }).rows;
       const outside = people.find((p) => p.influence != null && p.trust != null && !mapRows.some((r) => r.id === p.id) && !p.archived_at);
       if (outside) {
@@ -1127,7 +1127,7 @@ PARTS['r-odd'] = async () => {
         const m = await page.evaluate(readMap);
         pass(`${tag}: someone outside the 150 is found and shown on the map (${outside.name})`, text.includes(outside.name) && m.dots.length > 0, text.slice(0, 200));
       } else pass(`${tag}: there is someone rated outside the 150`, false);
-      await page.getByRole('tab', { name: 'Actions', exact: true }).click(); await settle(page, 1200);
+      await page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(); await settle(page, 1200);
       pass(`${tag}: the card counts 1,200 ready to archive`, (await words(page)).includes('1,200 people have had no contact for 18 months'), (await words(page)).slice(0, 200));
       await press(page, 'Review them'); await settle(page, 1200);
       const ptext = flat(await panelWords(page));
@@ -1158,7 +1158,7 @@ PARTS['r-odd'] = async () => {
       for (const to of ['/coach/leads', '/coach/network', '/coach/network?tab=table', '/coach/leads/automations', '/coach/boards']) { await go(page, to, 1200); shown.push(`${to}: ${flat(await words(page)).slice(0, 40)}`); }
       pass(`${tag}: Leads, Network, Automations and Boards each open with what can be read`, shown.every((x) => x.split(': ')[1].length > 5), shown.join(' | '));
       await go(page, '/coach/network?tab=table', 1200);
-      if (!(await page.locator('.cc-net-table').count())) { await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900); }
+      if (!(await page.locator('.cc-net-table').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900); }
       pass(`${tag}: Network keeps the one person that could be read`, (await rowNames(page)).includes('Ok Person'), `${(await rowNames(page)).join(',')} ${flat(await words(page)).slice(0, 100)}`);
       await a.close();
     }

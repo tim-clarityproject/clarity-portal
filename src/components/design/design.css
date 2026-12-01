@@ -10952,6 +10952,8 @@
 .ui-root .ds-offer-words small {
   font-size: var(--fs-note);
   color: var(--text-2);
+  /* The button's 44px area reaches under this line, so a tap there takes the offer (fix list 2, l; the UI tester). */
+  pointer-events: none;
 }
 
 .ui-root .ds-offer-ways {
@@ -11327,8 +11329,10 @@
 
 /* Fix list 1 (d): every tap area is at least 44px, so the row's 40px drop-down (Leads' and Clients' Filter) takes the
    buttons' invisible 44px ::after, centred on it, as rule 4a's buttons do; what it draws is unchanged. */
-.ui-root .ds-dd.ds-dd--row:not(#_) { position: relative; }
-.ui-root .ds-dd.ds-dd--row:not(#_)::after {
+/* Fix list 2 (l; the UI tester): every drop-down, in a row or not (Calendar's All types, Finances' All income at 40px),
+   takes it; a 56px box's ::after is its own height. */
+.ui-root .ds-dd:not(#_) { position: relative; }
+.ui-root .ds-dd:not(#_)::after {
   content: '';
   position: absolute;
   left: 0;
@@ -11524,3 +11528,44 @@
   border-radius: var(--space-1);
 }
 .ui-root .ds-recent-list { margin-top: var(--space-2); }
+
+/* Fix list 2, item m (Tim, 1 Dec; the UI tester): every add row at a list's foot is the 25 Nov reference's add row
+   (.addr): the list's width, 48px high, a 14px plus 16px before 16px grey words with no underline, and the reference's
+   1px line above it (border-top 1px solid var(--line2), the portal's --line-soft) where it follows a row (.li+.addr),
+   never straight under a heading or alone in an empty list. Drawn as an inset shadow, so the row stays a row, not a
+   boxed control. The "+ Add" beside a card's label and the file drop area are not add rows. */
+.ui-root .ds-addrow:not(.ds-addlink, .ds-card-head > *, .cc-today-heads > *, .cc-list-adds > *, .fin-drop, .ds-qa *):not(#_) {
+  --add-plus: var(--space-px14);
+  display: flex;
+  width: 100%;
+  gap: var(--space-3);
+  min-height: var(--space-6) !important;
+  font-size: var(--fs-body) !important;
+  box-shadow: inset 0 var(--line-w) 0 var(--line-soft);
+}
+.ui-root .ds-addrow:not(.ds-addlink, .ds-card-head > *, .cc-today-heads > *, .cc-list-adds > *, .fin-drop, .ds-qa *) .ds-addrow-words {
+  text-decoration: none;
+}
+/* No line where no row comes before it: first in its list (or in a first wrapper), or straight after a heading. */
+.ui-root .ds-addrow:first-child:not(.cc-add > *):not(#_),
+.ui-root :is(.cc-add, .hc-in-add):first-child > .ds-addrow:first-child:not(#_),
+.ui-root :is(h1, h2, h3, h4, legend, label, .ds-label, .ds-q, p) + .ds-addrow:not(#_),
+.ui-root :is(h1, h2, h3, h4, legend, label, .ds-label, .ds-q, p) + :is(.cc-add, .hc-in-add) > .ds-addrow:not(#_) {
+  box-shadow: none;
+}
+
+/* Fix list 2, item l (Tim, 1 Dec): the first of two title icons (the Quick guide's play) keeps its 32px box, so its
+   area never meets the eye's, and takes a full 44 by 44 hit area reaching left over the gap after the title, which
+   taps nothing. Nothing visible moves. */
+.ui-root .ds-title-icons > .ds-who--eye:not(:last-of-type) {
+  position: relative;
+}
+.ui-root .ds-title-icons > .ds-who--eye:not(:last-of-type)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}

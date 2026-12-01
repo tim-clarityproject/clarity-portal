@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { COACH_TODAY } from '../../../content/pageLines/coach';
 import { useNavigate } from 'react-router-dom';
 import { Card, Loading, Row, Rows } from '../../../components/design';
 import { supabase } from '../../../lib/supabase';
@@ -76,11 +77,14 @@ export function useNeedsYouItems(todayKey, partial) {
 
 // Polish 1 (25 Nov): drawn as the reference's card with its rows; `onCount` tells Today's opening line how many there are.
 // Stage C (C2; M28 v6 "needs"): View all opens the Needs you page, a list with the chosen item's detail beside it.
-export default function NeedsYou({ todayKey, partial, onCount }) {
+// `elsewhere`: how many rows Who needs attention shows on Today, so an empty Needs you never says nothing needs the
+// coach while something does (fix list 2, item j).
+export default function NeedsYou({ todayKey, partial, onCount, onItems, elsewhere = 0 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(null);
   const items = useNeedsYouItems(todayKey, partial);
   useEffect(() => { onCount?.(partial ? null : items.length); }, [onCount, partial, items.length]);
+  useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, items]);
   const openItem = (i) => {
     if (i.kind === 'portal') { navigate(`/coach/invoices/${i.data.invoiceId}`); return; }
     setOpen(i);
@@ -88,7 +92,7 @@ export default function NeedsYou({ todayKey, partial, onCount }) {
   return (
     <Card label="Needs you" className="cc-part ny-section" aria-labelledby="ny-title" labelAs={NyTitle}
       link={!partial && items.length > 0 ? { children: 'View all', href: '/coach/needs-you', onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); navigate('/coach/needs-you'); } } : undefined}>
-      {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? <p className="cc-quiet">{EMPTY_LINE}</p> : (
+      {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? <p className="cc-quiet">{elsewhere > 0 ? COACH_TODAY.needsNoneElsewhere : EMPTY_LINE}</p> : (
         <Rows className="ny-rows">
           {items.map((i) => <Row key={i.key} name={i.title} sub={i.line} value={i.when} onClick={() => openItem(i)} />)}
         </Rows>

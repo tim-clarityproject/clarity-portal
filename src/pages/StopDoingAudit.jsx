@@ -106,7 +106,11 @@ export default function StopDoingAudit() {
 
   const addItem = () => {
     if (items.length >= 5) return;
-    setItems([...items, { id: tempId(), activity: '', timePerWeek: '', action: null }]);
+    const id = tempId();
+    setItems([...items, { id, activity: '', timePerWeek: '', action: null }]);
+    // The new activity's box takes the keyboard, as the Health Check's add rows do (fix list 2, the functionality
+    // tester: focus stayed on Add, so a space added another row).
+    requestAnimationFrame(() => document.querySelector(`[data-ta-item="${id}"] input, [data-ta-item="${id}"] textarea`)?.focus());
   };
 
   const removeItem = (id) => {
@@ -251,7 +255,7 @@ export default function StopDoingAudit() {
         className="ta-tool"
       >
         {items.map((item, index) => (
-          <div className="ta-item" key={item.id}>
+          <div className="ta-item" key={item.id} data-ta-item={item.id}>
             <div className="ft-row">
               <TextBox
                 lines="one"

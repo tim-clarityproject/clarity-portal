@@ -307,7 +307,7 @@ const withManyLeads = () => { const rows = seedWithCrm({ accounts: true, network
 
 // Run 4, step 4: Network (M11 seq 77: kit, ntable, nedit, ncolm, nimport, narcp, narchv, kitp, netrate, netfocus, netmap,
 // nhowp, nbunp, nbig, nsmall), Today's Keep in touch with people due, the menu's count and search.
-const netTab = (name) => async (page) => { await page.getByRole('tab', { name, exact: true }).click(); await settle(page, 700); };
+const netTab = (name) => async (page) => { await page.locator('.cc-net-views').getByRole('button', { name, exact: true }).click(); await settle(page, 700); };
 const netOpen = (label) => async (page) => { await page.locator('.cc-main').getByRole('button', { name: label, exact: true }).first().click(); await settle(page, 700); };
 const netPanel = (id, label) => async (page) => { await page.locator('.ds-modal--shown .ds-dialog').last().getByRole('button', { name: label, exact: true }).click(); await settle(page, 600); };
 const netDot = (pick) => async (page) => { await page.locator(`.cc-net-dot${pick}`).first().focus(); await page.keyboard.press('Enter'); await settle(page, 700); };

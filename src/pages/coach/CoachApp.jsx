@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import PartnerApp from './PartnerApp';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { Button, ErrorMessage, Loading, PageOpening, SlidePanel, useHidePhoneBar, useIsPhone, useToast } from '../../components/design';
@@ -407,7 +408,14 @@ function PhoneMenuTop({ unread, onBell }) {
   );
 }
 
+// A Health Check partner (075) has their own small portal, PartnerApp: the coach portal's store and pages never load.
 export default function CoachApp() {
+  const role = useCoachRole();
+  if (role.coach?.role === 'partner') return <PartnerApp />;
+  return <CoachPortal />;
+}
+
+function CoachPortal() {
   const { user } = useContext(AuthContext);
   const role = useCoachRole();
   const userId = user?.id || null;
@@ -427,6 +435,7 @@ export default function CoachApp() {
   const now = useNow();
 
   const [coaches, setCoaches] = useState([]);
+  const coachesNoPartners = useMemo(() => coaches.filter((c) => c.role !== 'partner'), [coaches]);
   const [admin, setAdmin] = useState([]);
   // Whether the owner's list of every coach's clients is here (kept on the device, or read this visit): until it is,
   // Clients and search say they're loading rather than show the owner's own clients as everyone (coach first screen run).
@@ -508,7 +517,9 @@ export default function CoachApp() {
     const own = (table, then = null, name = '') => fromTable(state, table, `mine:${coach.id}${name}`, (rows) => (then ? then(mine(rows)) : mine(rows)));
     const all = (table, then = null, name = '') => fromTable(state, table, `all${name}`, (rows) => (then ? then(rows) : rows));
     return {
-      userId, coach, isOwner, state, todayKey, coaches, coachesIn, admin, adminReady: !isOwner || adminIn, adminFailed, reloadCoaches, reloadRole: role.reload, partial, whole,
+      // `coaches`: the coaches a client can be moved to, covered by or shown under; a Health Check partner (075) holds no
+      // client, so is left out (the break-it tester). `allCoaches` (Settings, Coaches) lists partners too.
+      userId, coach, isOwner, state, todayKey, coaches: coachesNoPartners, allCoaches: coaches, coachesIn, admin, adminReady: !isOwner || adminIn, adminFailed, reloadCoaches, reloadRole: role.reload, partial, whole,
       clients: own('client_profiles', (rows) => rows.filter((p) => !p.merged_into), ':current'),
       groups: own('coach_groups'),
       workshops: own('workshops'),
@@ -591,7 +602,7 @@ export default function CoachApp() {
       networkColumns: own('network_columns', (rows) => rows.sort((x, y) => (x.position || 0) - (y.position || 0) || x.name.localeCompare(y.name)), ':sorted'),
       now,
     };
-  }, [coach, isOwner, state, todayKey, coaches, coachesIn, admin, adminIn, adminFailed, userId, reloadCoaches, role.reload, now, partial, whole]);
+  }, [coach, isOwner, state, todayKey, coaches, coachesNoPartners, coachesIn, admin, adminIn, adminFailed, userId, reloadCoaches, role.reload, now, partial, whole]);
 
   // Worked out when what they come from changes, not each time the menu, search or the bell opens (scale check, 22 Nov).
   const notificationsUnread = useMemo(() => (value ? value.notifications.filter((n) => !n.read_at).length : 0), [value?.notifications]);

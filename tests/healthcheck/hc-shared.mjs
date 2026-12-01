@@ -107,6 +107,8 @@ export async function appPage(browser, width, mode, opts = {}) {
     // The PDF's footer asks the database for the business's facts (business_facts(), 068). It is granted to people
     // signed in only, so the database refuses a guest, as here, and the footer shows the company's name alone
     // (src/lib/pdf/business.js). A database call, not an outside address (the local stand-in is 127.0.0.1).
+    // 075: who sent the link, for the welcome ("Tim sent you this."): the coach the page's open answers with.
+    if (url.endsWith('/rpc/alignment_sender')) return json(coach || null);
     if (url.endsWith('/rpc/business_facts')) {
       session.businessFacts = (session.businessFacts || 0) + 1;
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: '42501', details: null, hint: null, message: 'permission denied for function business_facts' }) });

@@ -639,18 +639,31 @@ function TagsAndFields() {
 }
 
 // ---------------------------------------------------------------- Coaches (owner)
+// Who someone added does (075): an associate coach, or a Health Check partner.
+const ADD_ROLES = [{ value: 'coach', label: 'Associate coach' }, { value: 'partner', label: 'Health Check partner' }];
+
 function Coaches({ setAdd }) {
-  const { coach, coaches, admin, reloadCoaches } = useCoachPortal();
+  // Every coach and partner, partners included (075): the coach portal's own `coaches` leaves partners out.
+  const { coach, allCoaches: coaches, admin, reloadCoaches } = useCoachPortal();
   const finance = usePayData();
   const location = useLocation();
   const saved = useSaved();
   const toast = useToast();
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(location.state?.open === 'coach');
-  const [form, setForm] = useState({ firstName: '', fullName: '', email: '' });
+  const [form, setForm] = useState({ firstName: '', fullName: '', email: '', role: 'coach' });
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const others = coaches.filter((c) => c.coach_id !== coach.id);
+  // A Health Check partner's links, as counts only (075's partner_hc_counts): never an answer, a name or an email.
+  const [partnerCounts, setPartnerCounts] = useState({});
+  const hasPartner = others.some((c) => c.role === 'partner');
+  useEffect(() => {
+    if (!hasPartner) return undefined;
+    let live = true;
+    supabase.rpc('partner_hc_counts').then(({ data, error }) => { if (live && !error && data && typeof data === 'object') setPartnerCounts(data); });
+    return () => { live = false; };
+  }, [hasPartner, coaches]);
   // "Add a coach" is the 32px square in the card's head (Stage E UI tester, item 17; Claude's walk of Stage C), not the
   // old add row: the section's card is Settings', so the pane hands it its add.
   useEffect(() => {
@@ -701,6 +714,11 @@ function Coaches({ setAdd }) {
     </span>
   ));
   const facts = (c) => {
+    if (c.role === 'partner') {
+      const n = partnerCounts[c.coach_id];
+      const sent = n ? (Number(n.sent) > 0 ? `${n.sent} sent, ${Number(n.finished) > 0 ? `${n.finished} finished` : 'none finished yet'}` : 'none sent yet') : null;
+      return [c.active ? 'Health Check partner' : 'Switched off', sent].filter(Boolean).join(', ');
+    }
     // No bare "0 clients" (Stage E UI tester, item 17): "no clients yet" until there's one.
     const count = c.clients == null ? null : Number(c.clients) > 0 ? `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}` : 'no clients yet';
     const words = [c.active ? 'Associate' : 'Switched off', count].filter(Boolean).join(', ');
@@ -715,9 +733,9 @@ function Coaches({ setAdd }) {
     if (!isEmail(clean(form.email).toLowerCase())) { setProblem('Type their email to carry on.'); return; }
     setBusy(true);
     try {
-      const answer = await addCoach({ firstName: clean(form.firstName), fullName: clean(form.fullName) || null, email: clean(form.email).toLowerCase() });
+      const answer = await addCoach({ firstName: clean(form.firstName), fullName: clean(form.fullName) || null, email: clean(form.email).toLowerCase(), role: form.role });
       toast.show(answer.sent ? `The invite is on its way to ${clean(form.email).toLowerCase()}.` : 'Added. Nothing is sent from a preview.');
-      setAdding(false); setForm({ firstName: '', fullName: '', email: '' }); setProblem(null);
+      setAdding(false); setForm({ firstName: '', fullName: '', email: '', role: 'coach' }); setProblem(null);
       reloadCoaches();
     } catch (error) {
       setProblem(error.message);
@@ -745,7 +763,7 @@ function Coaches({ setAdd }) {
         <MenuItem onClick={() => { setResetting(more); setMore(null); setResetProblem(null); setResetNote(null); }}>{COACH_AUTH_WORDS.reset.menu}</MenuItem>
       </PopMenu>
       {/* Each associate's hours and pay this month (Phase 6b run 2, step 5; M11 C12), once Finances' data is here. */}
-      {finance.ready && others.filter((c) => c.active && c.role !== 'owner' && (c.hourly_rate != null || finance.statements.some((s) => s.associate_id === c.coach_id))).map((c) => (
+      {finance.ready && others.filter((c) => c.active && c.role !== 'owner' && c.role !== 'partner' && (c.hourly_rate != null || finance.statements.some((s) => s.associate_id === c.coach_id))).map((c) => (
         <AssociateSection key={`pay:${c.coach_id}`} associate={c} onOpenClients={() => setOpen(c.coach_id)} />
       ))}
 
@@ -758,23 +776,25 @@ function Coaches({ setAdd }) {
                 <TextLink onClick={() => run(() => decideProfile(chosen.coach_id, false), 'Asked for an edit')}>Ask for an edit</TextLink>
               </div>
             )}
-            <SettingRow
+            {/* A Health Check partner has no pay rate and holds no clients (075). */}
+            {chosen.role !== 'partner' && <SettingRow
               label="Pay an hour"
               value={chosen.hourly_rate == null ? '' : String(Number(chosen.hourly_rate))}
               words={money(chosen) || 'Not set'}
               editor={textEditor({ inputMode: 'decimal' })}
               check={(v) => (!clean(v) || (Number(v) >= 0 && Number(v) <= 100000) ? null : 'Type an amount, such as 100.')}
               onSave={(v) => run(() => saveCoachFacts(chosen.coach_id, { hourly_rate: clean(v) ? Number(v) : null }))}
-            />
-            <p className="cc-small-label">{chosen.first_name}’s clients</p>
-            {theirs.length === 0 && <p className="cc-quiet">{chosen.first_name} has no clients yet.</p>}
+            />}
+            {chosen.role !== 'partner' && <p className="cc-small-label">{chosen.first_name}’s clients</p>}
+            {chosen.role === 'partner' && <p className="cc-quiet">{chosen.first_name} sends Health Checks to their own contacts, and their guests’ answers go to them alone.</p>}
+            {chosen.role !== 'partner' && theirs.length === 0 && <p className="cc-quiet">{chosen.first_name} has no clients yet.</p>}
             {theirs.map((a) => (
               <div key={a.profile_id} className="cc-setrow cc-setrow--still">
                 <span className="cc-setrow-label">{a.name}</span>
                 <span className="cc-setrow-value">{[a.organisation_name, a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} to go` : null].filter(Boolean).join(', ')}</span>
               </div>
             ))}
-            <p className="cc-note">You see their names, engagements and sessions, never their coaching notes.</p>
+            {chosen.role !== 'partner' && <p className="cc-note">You see their names, engagements and sessions, never their coaching notes.</p>}
             <SwitchRow
               label="Switched on"
               note={theirs.length ? `Move ${chosen.first_name}’s clients before switching them off.` : 'Switched off, they can’t open the coach portal.'}
@@ -806,12 +826,16 @@ function Coaches({ setAdd }) {
         )}
       </SlidePanel>
 
-      <SlidePanel draftKey="coach:new" open={adding} onClose={() => setAdding(false)} title="Add a coach" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={add}>Send the invite</Button></div>}>
+      <SlidePanel draftKey="coach:new" open={adding} onClose={() => setAdding(false)} title={form.role === 'partner' ? 'Add a Health Check partner' : 'Add a coach'} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={add}>Send the invite</Button></div>}>
         <div className="cc-field"><TextField label="First name" value={form.firstName} maxLength={60} autoComplete="off" onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setProblem(null); }} /></div>
         <div className="cc-field"><TextField label="Full name" value={form.fullName} maxLength={120} autoComplete="off" onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setProblem(null); }} /></div>
         <div className="cc-field"><TextField label="Email" type="email" value={form.email} autoComplete="off" onChange={(e) => { setForm({ ...form, email: e.target.value }); setProblem(null); }} /></div>
+        {/* An associate coach, or a Health Check partner (075): sends outside Health Checks to their own contacts. */}
+        <div className="cc-field"><InlineChoice label="What will they do?" options={ADD_ROLES} value={form.role} onChange={(v) => setForm({ ...form, role: v })} /></div>
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
-        <p className="cc-note">They get an invite to set their password, then sign in at the coaches’ page. They see only their own clients.</p>
+        <p className="cc-note">{form.role === 'partner'
+          ? 'They get an invite to set their password, then sign in at the coaches’ page. They can send Health Checks and see only their own.'
+          : 'They get an invite to set their password, then sign in at the coaches’ page. They see only their own clients.'}</p>
       </SlidePanel>
     </>
   );

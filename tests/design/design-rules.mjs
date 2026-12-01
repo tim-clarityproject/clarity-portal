@@ -38,6 +38,8 @@
 //                 its row (item 7)
 //   tap           a link or fold whose tap area (its box, or its invisible ::after or ::before) is under 44px high
 //                 (items 6 and 8; rule 29g); a link inside a sentence is left out, as WCAG leaves it out
+//   tap44         anything to tap or click whose hit area (its box, or its invisible ::after or ::before) is under 44
+//                 by 44px, at every width (fix list 2, item l); links inside a sentence and chart marks left out
 //   bare-zero     also a row's value reading a bare 0, 0%, £0 or £0/month (item 9)
 //   breathe       Breathe drawn over something to press in a fixed bar at the foot (item 2); a panel drawn over
 //                 Breathe hides it, so it isn't drawn over that panel's foot (read from the stacking, as overlap);
@@ -643,6 +645,64 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       if (host && /^(P|LI|SPAN|SMALL)$/.test(host.tagName) && (host.innerText || '').trim().length > (el.innerText || '').trim().length + 12) continue; // inside a sentence
       const h = reach(el);
       if (h < 44 - 0.5) say('tap', `the ${el.getAttribute('aria-expanded') != null ? 'fold' : 'link'} ${name(el)} has a ${Math.round(h)}px tap area (44px)`);
+    }
+  }
+
+  // tap44 (fix list 2, item l; Tim, 1 Dec): everything that can be tapped or clicked has a hit area at least 44 by 44, at
+  // every width: its own box, or an invisible ::after or ::before laid over it (the reference's look kept). A link
+  // inside a sentence is left out, as WCAG leaves it out; so are chart marks, which have their own read-out.
+  if (scale === 1) {
+    // The hit area: its own box joined with an invisible ::after or ::before laid over it (where that sits, read from
+    // its offsets), or the label holding it.
+    const hit = (el) => {
+      const b = el.getBoundingClientRect();
+      let r = { l: b.left, t: b.top, r: b.right, b: b.bottom };
+      const join = (x) => { r = { l: Math.min(r.l, x.l), t: Math.min(r.t, x.t), r: Math.max(r.r, x.r), b: Math.max(r.b, x.b) }; };
+      for (const pseudo of ['::after', '::before']) {
+        const ps = getComputedStyle(el, pseudo);
+        if (!ps.content || ps.content === 'none' || ps.display === 'none' || ps.position !== 'absolute') continue;
+        const pw = parseFloat(ps.width) || 0; const ph = parseFloat(ps.height) || 0;
+        // An absolute ::after is placed from its element when that is positioned, else from the nearest positioned
+        // ancestor (a fold's button whose ::after covers its whole heading row).
+        const base = getComputedStyle(el).position !== 'static' ? b : el.offsetParent?.getBoundingClientRect();
+        if (!base) continue;
+        const px = (v) => (/px$/.test(v) ? parseFloat(v) : null);
+        const left = px(ps.left) ?? (px(ps.right) != null ? base.width - px(ps.right) - pw : 0);
+        const topv = px(ps.top) ?? (px(ps.bottom) != null ? base.height - px(ps.bottom) - ph : 0);
+        const tx = /matrix\(([^)]+)\)/.exec(ps.transform || '');
+        const [dx, dy] = tx ? tx[1].split(',').slice(4).map(Number) : [0, 0];
+        join({ l: base.left + left + dx, t: base.top + topv + dy, r: base.left + left + dx + pw, b: base.top + topv + dy + ph });
+      }
+      // A switch or tick box whose whole row is its label is tapped through that label; a button inside a label (a
+      // drop-down under its words) is tapped only where it is (the UI tester: a 40px drop-down passed on its label).
+      const label = el.matches('[role=switch], [role=checkbox], [role=radio], input') ? el.closest('label') : null;
+      if (label && label !== el) { const lb = label.getBoundingClientRect(); join({ l: lb.left, t: lb.top, r: lb.right, b: lb.bottom }); }
+      return r;
+    };
+    const TAPS = 'a[href], button, [role=button], [role=radio]:not(input), [role=tab], [role=switch], [role=checkbox]:not(input), [role=option], summary, select';
+    for (const el of top.querySelectorAll(TAPS)) {
+      if (!vis(el) || el.disabled || el.closest('svg, .ds-chart, [class*="-chart"], .ds-sr')) continue;
+      const host = el.parentElement;
+      if (host && /^(P|LI|SPAN|SMALL|DD|TD)$/.test(host.tagName) && (host.innerText || '').trim().length > (el.innerText || '').trim().length + 12) continue; // inside a sentence
+      const r = hit(el);
+      const label = el.matches('[role=switch], [role=checkbox], [role=radio], input') ? el.closest('label') : null;
+      let w = r.r - r.l; let h = r.b - r.t;
+      // Measured by hitting it too: the hit area answers to it at the middle of each side, unless something tappable of
+      // its own owns that spot (a neighbour) or it is off the screen.
+      if (w >= 44 - 0.5 && h >= 44 - 0.5) {
+        const b = el.getBoundingClientRect();
+        const cx = (r.l + r.r) / 2; const cy = (r.t + r.b) / 2;
+        const mine = (n) => n && (n === el || el.contains(n) || (label && label.contains(n)));
+        for (const [x, y, axis] of [[cx, r.t + 1.5, 'h'], [cx, r.b - 1.5, 'h'], [r.l + 1.5, cy, 'w'], [r.r - 1.5, cy, 'w']]) {
+          if (x < 0 || y < 0 || x >= W || y >= window.innerHeight) continue;
+          const at = document.elementFromPoint(x, y);
+          if (!at || mine(at)) continue;
+          const other = at.closest(TAPS);
+          if (other && !other.contains(el)) continue;
+          if (axis === 'h') h = Math.min(h, b.height); else w = Math.min(w, b.width);
+        }
+      }
+      if (w < 44 - 0.5 || h < 44 - 0.5) say('tap44', `${name(el)} (${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''}) has a ${Math.round(w)} by ${Math.round(h)}px tap area (44 by 44)`);
     }
   }
 

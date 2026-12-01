@@ -137,6 +137,19 @@ export async function setSharing(token, email, code, shared) {
  * @returns {Promise<{ok: true, session: AlignmentSession} | {ok: false, error: 'invalid'|'locked'|'network'|'new_code', message: string}>}
  *   new_code (045): the code that was just replaced; the new one is on its way to the guest's email.
  */
+/**
+ * The first name of the coach or partner who sent this link (075's alignment_sender), for the welcome's "Adie sent you
+ * this.", or null: no one recorded, a switched-off link, before 075, or no connection. Never anything else about it.
+ */
+export async function linkSender(token) {
+  try {
+    const { data, error } = await supabase.rpc('alignment_sender', { p_token: token });
+    return !error && typeof data === 'string' && data.trim() ? data.trim().slice(0, 60) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function openSession(token, email, code) {
   try {
     const { data, error } = await supabase.rpc('alignment_open', {

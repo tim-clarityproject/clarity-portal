@@ -270,7 +270,7 @@ export default function TeamCheckTool({
             onRemove={remove}
           />
           {people.length < PEOPLE_MAX && (
-            <div className="tpc-add">
+            <div className={`tpc-add${people.length ? ' tpc-add--after' : ''}`}>
               <AddButton onClick={() => setAdding(true)}>Add person</AddButton>
             </div>
           )}

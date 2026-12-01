@@ -27,6 +27,7 @@ export const openSessionWords = ({ first, group = null }) => (group ? `Open ${gr
 export const COACH_TODAY = Object.freeze({
   needsLabel: 'Needs you',
   needsNone: 'Nothing needs you right now.',
+  needsNoneElsewhere: 'Nothing is drafted for you, but other things need your attention.',
   sessionsLabel: 'Coaching sessions',
   sessionsNone: 'No coaching sessions today.',
   todosLabel: 'To-dos',
@@ -114,7 +115,9 @@ export const FINANCES = Object.freeze({
 export const TODOS_LINE = 'Everything you plan to do is here, day by day.';
 export const todoListLine = (finished) => (finished ? 'This list is finished, and its to-dos stay here.' : 'This list holds your own to-dos.');
 export const SETTINGS_LINE = 'Set how your practice runs here: your details, booking, calendars and the rest.';
-export const settingsSectionLine = (label) => `Your ${label.charAt(0).toLowerCase()}${label.slice(1)} settings are here.`;
+// A section whose name doesn't read after "Your … settings" has its own line (fix list 2, the UI tester).
+const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.' };
+export const settingsSectionLine = (label) => SECTION_LINES[label] || `Your ${label.charAt(0).toLowerCase()}${label.slice(1)} settings are here.`;
 export const BOARDS_LINE = 'Track anything that moves in stages, one card at a time.';
 export const boardPageLine = (shared) => (shared ? 'The cards on this board move through it stage by stage.' : 'Your cards move across this board stage by stage.');
 export const AUTOMATIONS_LINE = 'Small jobs are done for you as leads move, and nothing is ever sent.';
@@ -169,13 +172,21 @@ export const PEOPLE = Object.freeze({
   groupLine: 'Here are the people in this group and its coaching sessions.',
 });
 
-/** A client's page: their role and city when known, else what the page is for. */
-export function clientLine({ role = '', city = '' } = {}) {
-  const facts = [role, city].filter(Boolean);
-  if (role && city) return `Their role is ${role}, and they’re based in ${city}.`;
-  if (role) return `Their role is ${role}.`;
-  if (city) return `They’re based in ${city}.`;
-  return 'Their coaching, notes and what comes next are all in one place.';
+/**
+ * A client's page, with their first name (fix list 2, item k): "Nadia is Chief people officer, based in Manchester.",
+ * only what's known ("Nadia is based in Manchester.", "Nadia is Chief people officer."), and no line when neither is.
+ */
+export function clientLine({ first = '', role = '', city = '' } = {}) {
+  // As typed, without a closing full stop of its own and never past one line's worth (the break-it tester).
+  const tidy = (v, max) => { const t = String(v || '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t; };
+  const who = tidy(first, 40);
+  const r = tidy(role, 80);
+  const c = tidy(city, 60);
+  if (!r && !c) return null;
+  const subject = who ? `${who} is` : 'They’re';
+  if (r && c) return `${subject} ${r}, based in ${c}.`;
+  if (r) return `${subject} ${r}.`;
+  return `${subject} based in ${c}.`;
 }
 
 /**
@@ -275,3 +286,25 @@ export const BUILDER_LINES = Object.freeze({
 });
 /** × on the builder: "Saved. Pick up where you left off from Sam’s page." */
 export const builderClosed = (where) => `Saved. Pick up where you left off from ${where}.`;
+
+/** A Health Check partner's pages (fix list 2, part B; 075): the list of Health Checks sent, Send, and one's results. */
+export const PARTNER = Object.freeze({
+  title: 'Health Checks',
+  line: 'Here are the Health Checks you’ve sent, and how far each has got.',
+  listLabel: 'Sent',
+  none: 'You haven’t sent a Health Check yet.',
+  send: 'Send a Health Check',
+  sendTitle: 'Send a Health Check',
+  sendLine: 'They get their own link and access code by email.',
+  sendButton: 'Send the Health Check',
+  sentTitle: 'Sent',
+  linkTitle: 'Their link',
+  sentLine: (first) => `We’ve emailed ${String(first || '').trim() || 'them'} their link and access code.`,
+  notEmailedLine: 'Here’s their link and access code, so you can send them yourself.',
+  backToList: 'Back to Health Checks',
+  linkLabel: 'To send',
+  codeOnce: 'The access code shows only once, so copy it now if you need it.',
+  notYours: 'This Health Check isn’t one of yours.',
+  notFinished: 'They haven’t finished it yet, so there’s nothing to show.',
+  keptPrivate: 'They finished it and chose to keep their answers to themselves.',
+});

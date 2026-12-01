@@ -175,8 +175,8 @@ function Overview() {
       <FinFigures items={[
         // Each label stays on one line at every width (Tim's walk of Stage B, item 9): short words, the month and year
         // being the page's own.
-        { label: 'This month so far', value: poundsWords(month.paid), unit: ofWords(month.paid, month.target), bar: month.target ? Math.min(1, month.paid / month.target) : null, empty: 'Nothing settled yet this month.' },
-        { label: 'This year so far', value: poundsWords(year.paid), unit: ofWords(year.paid, year.target), bar: year.target ? Math.min(1, year.paid / year.target) : null, empty: 'Nothing settled yet this year.' },
+        { label: 'This month so far', value: poundsWords(month.paid), unit: ofWords(month.paid, month.target), bar: month.paid && month.target ? Math.min(1, month.paid / month.target) : null, empty: 'Nothing settled yet this month.' },
+        { label: 'This year so far', value: poundsWords(year.paid), unit: ofWords(year.paid, year.target), bar: year.paid && year.target ? Math.min(1, year.paid / year.target) : null, empty: 'Nothing settled yet this year.' },
         { label: 'Cash in 6 months', value: poundsWords(model.cash6.end), empty: 'Nothing in hand by then on what’s known.' },
       ]} />
 
@@ -201,7 +201,7 @@ function Overview() {
         {targetsShown([month, rows.quarter, year]).map((r) => (
           // Nothing in and no target: a sentence, never a bare £0 (rule 16; Tim's walk of Stage B, item 9), said once
           // for the rows that have neither (walk of 27 Nov, item 20).
-          <FigRow key={r.label} title={r.label} facts={[r.paid || r.target ? r.figure : TARGETS_NONE, r.detail, isPhone ? null : r.minimum]} value={r.percentWords} onClick={() => setPanel({ kind: 'targets' })} label={`${r.label}: ${r.paid || r.target ? `${r.figure}.` : TARGETS_NONE} Edit targets`} />
+          <FigRow key={r.label} title={r.label} facts={[r.paid || r.target ? r.figure : TARGETS_NONE, r.detail, isPhone ? null : r.minimum]} value={r.paid ? r.percentWords : null} onClick={() => setPanel({ kind: 'targets' })} label={`${r.label}: ${r.paid || r.target ? `${r.figure}.` : TARGETS_NONE} Edit targets`} />
         ))}
       </FinPart>
 

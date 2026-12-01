@@ -466,7 +466,7 @@ export default function ClientPage() {
         <PageOpening
           label={[profile.status === 'past' ? 'Past client' : since ? `Client since ${since}` : null, !isOwner && org ? org.name : null, profile.status === 'paused' ? 'Paused' : null].filter(Boolean).join(', ') || null}
           title={profile.name}
-          line={clientLine({ role: profile.job_title, city: profile.city })}
+          line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city })}
           action={newAgreement ? <Button variant="primary" onClick={() => navigate(`/coach/agreements/new?for=client:${profile.id}`)}>New agreement</Button>
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
         />

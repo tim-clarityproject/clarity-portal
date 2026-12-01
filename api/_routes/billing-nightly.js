@@ -34,7 +34,7 @@ const CATCH_UP_DAYS = 3;
 export async function nightlyRound({ server, stripe, now = () => new Date() }) {
   const out = { invoices: 0, reminders: 0, caughtUp: 0, landed: 0, problems: 0 };
   const { data: coaches } = await server.from('coaches').select('id, role, active').eq('active', true);
-  for (const coach of coaches || []) {
+  for (const coach of (coaches || []).filter((c) => c.role !== 'partner')) {
     const b = billing({ server, stripe, coach, now });
     const { data: agreements } = await server.from('agreements').select('id').eq('coach_id', coach.id).eq('status', 'signed');
     for (const a of agreements || []) {

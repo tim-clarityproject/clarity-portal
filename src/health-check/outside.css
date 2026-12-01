@@ -648,3 +648,22 @@
     margin-inline: auto;
   }
 }
+
+/* Who sent the link (fix list 2, part B; 075): one small grey line on the crosshair's row, after The Clarity Project's
+   mark, so it takes no height (rule 4: Begin in view on a phone). */
+.ui-root .hc-out .hc-out-markrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+.ui-root .hc-out .hc-out-markrow > .hc-out-mark {
+  margin-bottom: 0;
+}
+.ui-root .hc-out .hc-out-sender {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-text);
+  color: var(--text-2);
+}

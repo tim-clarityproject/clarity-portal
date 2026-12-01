@@ -445,6 +445,34 @@ test('tap (walk B, items 6 and 8): a link or a fold under 44px fails; a 44px ::a
   assert.ok(!has(r, 'tap'), all(r));
 });
 
+test('tap44 (fix list 2, item l): a button 75 by 40 or 32 wide fails at 1280 and 390; an invisible 44 by 44 ::after passes; a covered ::after fails; a link in a sentence is left out', async () => {
+  const btn = (w, h, after = '') => `<style>.t-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;position:relative;width:${w}px;height:${h}px;font-size:16px} ${after}</style><div style="padding:40px"><button type="button" class="t-b">Go</button></div>`;
+  for (const phone of [false, true]) {
+    let r = await check(btn(75, 40), { phone });
+    assert.match(all(r), /tap44: "Go" \(button\.t-b\) has a 75 by 40px tap area/);
+    r = await check(btn(32, 44), { phone });
+    assert.match(all(r), /tap44: "Go" \(button\.t-b\) has a 32 by 44px tap area/);
+    r = await check(btn(75, 40, '.t-b::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}'), { phone });
+    assert.ok(!has(r, 'tap44'), all(r));
+    r = await check(btn(32, 32, '.t-b::after{content:"";position:absolute;top:50%;right:0;width:44px;height:44px;transform:translateY(-50%)}'), { phone });
+    assert.ok(!has(r, 'tap44'), all(r));
+  }
+  // An ::after that something else lies over doesn't count where it is covered.
+  const r = await check(`${btn(75, 40, '.t-b::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}')}<div style="position:fixed;left:0;right:0;top:0;height:42px;background:var(--bg);z-index:5"></div>`.replace('padding:40px', 'padding:0'), {});
+  assert.match(all(r), /tap44: "Go"/);
+  const s2 = await check('<p>Read <a href="#">the terms</a> before you sign, then come back here to carry on.</p>', { phone: true });
+  assert.ok(!has(s2, 'tap44'), all(s2));
+});
+
+test('tap44: a 40px drop-down inside a label with its words fails; a switch whose whole row is its label passes', async () => {
+  const dd = `<style>.t-dd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;width:180px;height:40px}</style><label style="display:block;padding:20px">Which income<br><button type="button" class="t-dd">All income</button></label>`;
+  const r = await check(dd, {});
+  assert.match(all(r), /tap44: "All income" \(button\.t-dd\) has a 180 by 40px tap area/);
+  const sw = `<label style="display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 8px">Show the Breathe button<span role="switch" aria-checked="true" tabindex="0" style="display:inline-block;width:40px;height:24px"></span></label>`;
+  const r2 = await check(sw, {});
+  assert.ok(!has(r2, 'tap44'), all(r2));
+});
+
 test('bare-zero in a row (walk B, item 9): a row’s value of £0 or £0/month fails; a sentence passes', async () => {
   const row = (v) => `<section class="ds-card"><div class="ds-card-head"><h2 class="ds-label">Your targets</h2></div><div class="ds-li"><span class="ds-li-name">This year, from 1 May<small class="ds-li-sub">${v[1]}</small></span>${v[0] ? `<span class="ds-li-value">${v[0]}</span>` : ''}</div></section>`;
   for (const v of ['£0', '£0/month', '0%']) assert.match(all(await check(row([v, 'So far']))), /bare-zero: a row's value reads a bare/, v);

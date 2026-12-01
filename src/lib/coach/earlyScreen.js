@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { deviceKey, readJson } from '../deviceStore';
 import { getLocalDateKey } from '../dateFormatter';
 import { LOW_PRIORITY_HEADER } from '../connection';
 import { sendCoachAuthEarly } from '../signIn/coachAuthData';
@@ -84,6 +85,9 @@ export function startCoachOpening(pathname = window.location.pathname, search = 
     const noop = () => {};
     // The sign-in check first: the frame waits for it (ProtectedLayout's signInStop, through loadCoachAuth).
     sendCoachAuthEarly(supabase, userId);
+    // A Health Check partner (075) this device already knows has no coach data to read: nothing more is asked (the
+    // database would answer every one of them with nothing; fix list 2, the UI tester).
+    if (readJson(deviceKey('cache', userId, 'coach-role'))?.coach?.role === 'partner') return 0;
     // The role's answer is also kept here, so the portal's first render can use it (useCoachRole) rather than wait a
     // render for its own identical read (which readShare.js answers with this one).
     role = { userId, coach: undefined };

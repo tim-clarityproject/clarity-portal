@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, SAVE_REFUSED } from '../lib/alignmentApi';
+import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, SAVE_REFUSED } from '../lib/alignmentApi';
 import { keepChoice, keptChoice, mayTellCoach, openingChoice, saveChoice, sendKeptChoice } from '../lib/guest/sharing';
 import { loadWithReload } from '../lib/loadWithReload';
 import { requestAlignmentEmail } from '../lib/alignmentEmail';
@@ -123,6 +123,14 @@ function Page() {
   const [reached, setReached] = useState(false);
   const [organisation, setOrganisation] = useState(null);
   const [coachName, setCoachName] = useState(() => store.get('localStorage', coachKey(token)) || null);
+  // Who sent the link, for the welcome (fix list 2, part B: "Adie sent you this."), before the code is typed.
+  useEffect(() => {
+    if (!token || coachName) return undefined;
+    let live = true;
+    linkSender(token).then((name) => { if (live && name) setCoachName(name); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
   const [serverCompletedAt, setServerCompletedAt] = useState(null);
   const [panel, setPanel] = useState(null); // 'guide' | 'pdf' | 'doc:privacy' | 'doc:dataStorage'
   const [linkMail, setLinkMail] = useState({ status: 'idle' });
@@ -599,7 +607,7 @@ function Page() {
   if (phase === 'welcome') {
     return (
       <div className="ui-root">
-        <OutsideFrame width="wide" {...frame}>
+        <OutsideFrame width="wide" {...frame} sender={coachName ? `${coachName} sent you this.` : null}>
           <h1 ref={headingRef} tabIndex={-1} className="hc-out-t1">Strategic Alignment Health Check</h1>
           <p className="hc-out-lead">Check whether the work your team does every day aligns with what it’s trying to achieve.</p>
           {/* One job: watch the Quick guide. Begin stays quiet until it has been watched. */}

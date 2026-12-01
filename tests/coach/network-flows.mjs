@@ -148,7 +148,7 @@ async function run() {
         const tag = `net-actions, ${mode}`;
         const a = await openAt({ db, tag, path: '/coach/network' });
         const { page } = a;
-        pass(`${tag}: Network opens on Actions, the first of three underlined tabs`, (await page.getByRole('tab').allInnerTexts()).join(',') === 'Actions,Table,Map' && await page.getByRole('tab', { name: 'Actions' }).getAttribute('aria-selected') === 'true');
+        pass(`${tag}: Network opens on Actions, the first part of its joined switch (fix list 2, item n)`, (await page.locator('.cc-net-views .ds-seg-btn').allInnerTexts()).join(',') === 'Actions,Table,Map' && await page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).getAttribute('aria-pressed') === 'true');
         let due = await actionRows(page, 'Due now');
         pass(`${tag}: Due now is the most overdue first and folds after 8`, due.length === 8 && /^Sofia Marsh Key contact Every 3 months 9 days overdue$/.test(due[0]) && /^Dana Whitfield Sponsor Every month 7 days overdue$/.test(due[1]) && /^Hannah Wells .* 5 days overdue$/.test(due[2]) && due.slice(3).every((r) => /3 days overdue$/.test(r)), due.slice(0, 3).join(' | '));
         await press(page, 'Show all 9');
@@ -368,7 +368,7 @@ async function run() {
         const count = () => page.locator('.cc-net-ctl .cc-net-count').innerText();
         const timed = async (what, act, done) => { const t0 = Date.now(); await act(); await page.waitForFunction(done, null, { timeout: 15000, polling: 'raf' }); const ms = Date.now() - t0; timings.push(`TIMING ${mode}, 1,200 people: ${what}: ${ms} ms`); return ms; };
         pass(`${tag}: Actions folds after 8 with “Show all 30”, and the card counts 36`, has(await words(page), ['Show all 30', '36 people have had no contact for 18 months and aren’t in a focus list.']) && (await actionRows(page, 'Due now')).length === 8);
-        const first = await timed('the table’s first page', () => page.getByRole('tab', { name: 'Table', exact: true }).click(), () => document.querySelectorAll('.cc-net-table tbody tr').length === 50);
+        const first = await timed('the table’s first page', () => page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(), () => document.querySelectorAll('.cc-net-table tbody tr').length === 50);
         pass(`${tag}: the table shows 50 rows of 1,164, with “Showing 50 of 1,164” and “Show 50 more”`, (await rowNames(page)).length === 50 && (await count()) === '1,164 people' && has(await words(page), ['Showing 50 of 1,164', 'Show 50 more', 'Archived, 36']), await count());
         const sort = await timed('a sort (Trust in you, highest first)', async () => { await page.locator('.cc-net-table thead').getByRole('button', { name: 'Trust in you', exact: true }).click(); await page.getByRole('menuitemcheckbox', { name: 'Highest first' }).click(); }, () => { const r = document.querySelector('.cc-net-table tbody tr'); return r && r.children[7]?.innerText.trim() === '10' && document.querySelector('.cc-net-table thead th[aria-sort=descending]'); });
         pass(`${tag}: a sort is done over everyone, not only the rows showing (the first 50 are all 10s)`, (await page.locator('.cc-net-table tbody tr').evaluateAll((rows) => rows.every((r) => r.children[7].innerText.trim() === '10'))) && (await rowNames(page)).length === 50);
@@ -377,7 +377,7 @@ async function run() {
         await press(page, 'Clear', page.locator('.cc-net-ctl'));
         await press(page, 'Show 50 more');
         pass(`${tag}: “Show 50 more” adds the next 50, with nobody twice`, (await rowNames(page)).length === 100 && new Set(await page.locator('.cc-net-table tbody tr').evaluateAll((rows) => rows.map((r) => r.innerText))).size === 100 && (await words(page)).includes('Showing 100 of 1,164'));
-        const map = await timed('the map', () => page.getByRole('tab', { name: 'Map', exact: true }).click(), () => document.querySelectorAll('.cc-net-map .cc-net-dot').length > 20);
+        const map = await timed('the map', () => page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(), () => document.querySelectorAll('.cc-net-map .cc-net-dot').length > 20);
         pass(`${tag}: the map shows 150 of 1,164, with its one line`, (await words(page)).includes('Showing 150 of 1,164 people: your focus lists first, then who you spoke to most recently.'));
         const m = await page.evaluate(readMap);
         const problems = mapProblems(m, { phone: false });
@@ -554,7 +554,7 @@ async function run() {
 
         // The table's Given and Asked follow.
         await page.keyboard.press('Escape'); await settle(page, 600);
-        await page.getByRole('tab', { name: 'Table', exact: true }).click(); await settle(page, 900);
+        await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900);
         pass(`${tag}: the table’s Given column counts it`, (await cellText(page, 'David Stark', 13)) === '2' && (await cellText(page, 'David Stark', 14)) === '0', `${await cellText(page, 'David Stark', 13)} ${await cellText(page, 'David Stark', 14)}`);
 
         // Move to Leads, which keeps them in Network.

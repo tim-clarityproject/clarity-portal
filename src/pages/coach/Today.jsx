@@ -6,11 +6,11 @@ import { COACH_TODAY, coachTodayLine, openSessionWords } from '../../content/pag
 import { birthdaysOn, firstName, possessive } from '../../lib/coach/model';
 import { loadCoach, rowsOf } from '../../lib/coach/store';
 import {
-  ATTENTION_FIRST, attentionRows, callsOn, clockTime, coveringRows, dayLoad, OFFERS, recapNudgeLine, todayOffer, todayTodos,
+  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, recapNudgeLine, todayOffer, todayTodos,
 } from '../../lib/coach/day';
 import { usePressure } from '../../lib/coach/dayData';
 import { clockChangeLines, coachZoneOf } from '../../lib/coach/calendar';
-import { deviceZone } from '../../lib/time/index.js';
+import { dayIn, deviceZone, wallClock } from '../../lib/time/index.js';
 import { InlineLink, TextLink, useCoachPortal } from './parts';
 import { TodoBulkBar, TodoQuickAdd, TodoList, TodoPanel, useTodoPicks } from './todoParts';
 import {
@@ -61,7 +61,12 @@ function usePutOff(todayKey) {
 }
 
 export default function Today() {
-  const { state, clients, groups, todos, sessions, sessionPeople, sessionsOlder, settings, todayKey, now, coach, coaches, isOwner, calItems, checkIns, organisations, partial, whole, invoices, admin, invoiceReminders, reminderPauses, userId } = useCoachPortal();
+  const { state, clients, groups, todos, sessions, sessionPeople, sessionsOlder, settings, now, coach, coaches, isOwner, calItems, checkIns, organisations, partial, whole, invoices, admin, invoiceReminders, reminderPauses, userId } = useCoachPortal();
+  // Today runs on the coach's own clock (fix list 2, item o; the testers): its date, its coaching sessions and their
+  // times, its to-dos and what needs the coach all read the zone in Settings (the device's until one is set), so the
+  // page never mixes two clocks when the device is somewhere else.
+  const coachZone = coachZoneOf(settings, deviceZone());
+  const todayKey = dayIn(coachZone, now instanceof Date ? now : new Date());
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const { day, week } = useDayRows();
@@ -86,11 +91,14 @@ export default function Today() {
   const clockLines = useMemo(() => clockChangeLines({ items: calItems, sessions, clients, now, coachZone: coachZoneOf(settings, deviceZone()) }), [calItems, sessions, clients, settings, todayKey]);
 
   const offer = todayOffer({ now, todayKey, day, week, settings, putOff: off });
-  const calls = useMemo(() => callsOn(sessions, todayKey), [sessions, todayKey]);
+  // Today's coaching sessions, on the same clock as the rest of the page (its date, the times shown, the to-dos): the
+  // headline counts them, Coaching sessions lists them and the main button opens the next of them, so the three always
+  // agree (fix list 2, items i and o; the UI tester saw two clocks mixed when only the sessions read the coach's zone).
+  const calls = useMemo(() => callsOn(sessions, todayKey, coachZone), [sessions, todayKey, coachZone]);
   const today = useMemo(() => todayTodos(todos, todayKey), [todos, todayKey]);
   const load = dayLoad({ sessions, todos, settings, dayKey: todayKey });
 
-  const attention = useMemo(() => attentionRows({
+  const attentionAll = useMemo(() => attentionRows({
     clients,
     engagements: rowsOf(state, 'engagements').filter((e) => e.coach_id === coach.id),
     packs: rowsOf(state, 'engagement_packs'),
@@ -102,6 +110,10 @@ export default function Today() {
     coachId: coach.id, isOwner, admin, organisations, coaches, coachZone: coachZoneOf(settings, deviceZone()),
     reminders: invoiceReminders || [],
   }), [clients, state, coach.id, sessions, sessionPeople, sessionsOlder, now, todayKey, invoices, isOwner, admin, organisations, coaches, settings, invoiceReminders, reminderPauses]);
+  // Needs you's own items (its card hands them up), so nothing is counted or offered twice (fix list 2, item j).
+  const [needsItems, setNeedsItems] = useState(null);
+  const needs = useMemo(() => needsCount({ needsItems: needsItems || [], attention: attentionAll, agreements: rowsOf(state, 'agreements'), sessions, older: sessionsOlder, now }), [needsItems, attentionAll, state, sessions, sessionsOlder, now]);
+  const attention = needs.rows;
   const attentionShown = allAttention ? attention : attention.slice(0, ATTENTION_FIRST);
   // Send again, for one of the coach's own reminders whose sending couldn't be confirmed, once checked (follow-up 5).
   const toast = useToast();
@@ -150,17 +162,17 @@ export default function Today() {
 
   // The page opening (polish 1, rule 12; the example's Coach Today): the date, TODAY, one line, and the next session's
   // main button. The line waits while only the first screen is here, so it never counts what hasn't come yet (rule 49).
-  const [needsCount, setNeedsCount] = useState(null);
   const nowMs = now instanceof Date ? now.getTime() : Number(now) || Date.now();
-  // The next session still to come: today's, else the next one booked (never a cancelled or moved one).
+  // The next session still to come today, from the same list the headline counts and Coaching sessions shows, so the
+  // three always agree (fix list 2, item i: the button once opened a later day's session the list didn't show).
   const nextCall = useMemo(() => {
     const ends = (x) => new Date(x.starts_at).getTime() + (Number(x.minutes) || 60) * 60000;
-    return calls.find((x) => ends(x) > nowMs)
-      || [...(sessions || [])].filter((x) => x.starts_at && ends(x) > nowMs && (!x.outcome || x.outcome === 'held')).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0]
-      || null;
-  }, [calls, sessions, nowMs]);
+    return calls.find((x) => ends(x) > nowMs) || null;
+  }, [calls, nowMs]);
   const nextWords = nextCall ? callWords(nextCall) : null;
-  const line = partial || needsCount === null ? null : coachTodayLine({ sessions: calls.length, needs: needsCount });
+  // What needs the coach: Needs you's drafted items and every Who needs attention row (an overdue invoice, a recap to
+  // check, a session to write up...), never counted twice (fix list 2, item j).
+  const line = partial || needsItems === null ? null : coachTodayLine({ sessions: calls.length, needs: needs.count });
   // The page's one main action (Tim's walk, item 23): the next session's, as the example; with no session today, the
   // offer for now (Plan my day, Close my day, Rate my energy, the Weekly review) as the button, "Not now" a quiet link
   // beside it. With a session, the offer is a quiet link beside the button.
@@ -181,14 +193,14 @@ export default function Today() {
     </span>
   ) : null;
 
-  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onCount={setNeedsCount} />;
+  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={setNeedsItems} elsewhere={needs.count} />;
   const sessionsCard = (
     <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions">
       {calls.length === 0 ? <p className="cc-quiet">{COACH_TODAY.sessionsNone}</p> : (
         <Rows label="Today’s calls" className="cc-today-calls">
           {calls.map((s) => {
             const w = callWords(s);
-            return <Row key={s.id} name={w.name} value={[clockTime(s.starts_at), w.facts[w.facts.length - 1]].filter(Boolean).join(', ')} onClick={() => openCall(s, w)} />;
+            return <Row key={s.id} name={w.name} value={[wallClock(s.starts_at, coachZone).time, w.facts[w.facts.length - 1]].filter(Boolean).join(', ')} onClick={() => openCall(s, w)} />;
           })}
         </Rows>
       )}

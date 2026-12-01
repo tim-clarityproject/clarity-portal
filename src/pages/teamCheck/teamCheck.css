@@ -14,6 +14,12 @@
   margin-top: var(--space-px12);
 }
 
+/* After the people listed, the add row sits straight on the last row's line, as the reference's .li+.addr does (fix
+   list 2, item m; the functionality tester): no gap between the line and "Add person". */
+.ui-root .tpc-add.tpc-add--after {
+  margin-top: 0;
+}
+
 .ui-root .tpc-add-form {
   display: grid;
   gap: var(--space-px22);

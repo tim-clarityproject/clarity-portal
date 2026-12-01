@@ -79,8 +79,14 @@ async function rpc(name, args, { server = false } = {}) {
 // The coach's address for a coach's link (036), or null for an older link.
 // A coach's link whose coach can't be found sends nothing, rather than
 // sending the answers to anyone else.
+// 075: a partner's link whose partner's account has gone (no coach recorded any more): its answers go to nobody, never
+// to the owner list; the owner gets only the finished notice (the break-it tester).
+const PARTNER_GONE = Symbol('partner gone');
 async function coachEmailFor(check, token) {
-  if (check.has_coach !== true) return null;
+  if (check.has_coach !== true) {
+    const who = await rpc('alignment_recipients', { p_token: token }, { server: true }).catch(() => null);
+    return who && who.partner_owned === true ? PARTNER_GONE : null;
+  }
   const who = await rpc('alignment_recipients', { p_token: token }, { server: true });
   const email = who && who.ok && typeof who.coach_email === 'string' ? who.coach_email.trim() : '';
   if (!email) throw new Error('recipients');
@@ -176,6 +182,11 @@ export default async function handler(req, res) {
     const data = check.data || {};
     const completed = check.completed_at || data.completedAt || new Date().toISOString();
     const coachEmail = await coachEmailFor(check, token);
+    if (coachEmail === PARTNER_GONE) {
+      const owners = ownerList(process.env.ALIGNMENT_NOTIFY_TO);
+      if (owners.length) await sendWithResend({ to: owners, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed)) }) });
+      return reply(res, 200, { ok: true, sent: true });
+    }
     const { answersTo, noticeTo } = completionRecipients({
       coachEmail,
       owners: ownerList(process.env.ALIGNMENT_NOTIFY_TO),

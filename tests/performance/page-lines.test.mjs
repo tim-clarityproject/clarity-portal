@@ -22,7 +22,7 @@ const lines = [
   coach.BOARDS_LINE, coach.boardPageLine(true), coach.boardPageLine(false), coach.AUTOMATIONS_LINE, coach.OPEN_FOR_CALLS_LINE, coach.pollLine('Sam and Jo'), coach.pollLine(''),
   coach.financesLine('April'), coach.sessionLine({ name: 'Sam' }), coach.sessionLine({ name: 'Sam', happened: true }), coach.sessionLine({ name: 'Sam', sent: true }),
   ...['clientsLine', 'pastLine', 'leadsLine', 'coldLine', 'reportsLine', 'networkLine', 'orgLine', 'groupLine'].map((k) => coach.PEOPLE[k]),
-  coach.clientLine({ role: 'Head of Sales', city: 'Leeds' }), coach.clientLine({ role: 'Head of Sales' }), coach.clientLine({ city: 'Leeds' }), coach.clientLine(),
+  coach.clientLine({ first: 'Nadia', role: 'Head of Sales', city: 'Leeds' }), coach.clientLine({ first: 'Nadia', role: 'Head of Sales' }), coach.clientLine({ first: 'Nadia', city: 'Leeds' }), coach.clientLine({ role: 'Head of Sales' }),
   coach.workshopLine({ organisation: 'Halden', place: 'Leeds' }), coach.workshopLine({ past: true }), coach.leadLine({ first: 'Jo' }), coach.leadLine({ first: 'Jo', cold: true }), coach.leadLine({ first: 'Jo', won: true }),
   coach.AGREEMENT_LINES.whatToSay, coach.AGREEMENT_LINES.orgBilling,
   coach.agreementLine({ signedOn: 'Mon 2 Nov', end: 'Fri 30 Apr', pausedTo: 'Mon 7 Dec' }), coach.agreementLine({ first: 'Sam' }), coach.agreementLine({ signedOn: 'Mon 2 Nov', end: 'Fri 30 Apr' }),
@@ -47,5 +47,7 @@ test('the lines that were phrases are now sentences (a sample, the report draft�
   assert.equal(client.B1_LINES.myReviews, 'Every review you’ve saved is here, newest first.');
   assert.equal(client.B1_LINES.myJournals, 'Every journal entry you’ve written is here, newest first.');
   assert.equal(coach.PEOPLE.clientsLine, 'Here are the people you coach, and when you see each of them next.');
-  assert.equal(coach.clientLine({ role: 'Head of Sales', city: 'Leeds' }), 'Their role is Head of Sales, and they’re based in Leeds.');
+  assert.equal(coach.clientLine({ first: 'Nadia', role: 'Chief people officer', city: 'Manchester' }), 'Nadia is Chief people officer, based in Manchester.');
+  assert.equal(coach.clientLine({ first: 'Nadia', city: 'Manchester' }), 'Nadia is based in Manchester.');
+  assert.equal(coach.clientLine({ first: 'Nadia', role: ' ', city: '' }), null, 'nothing when neither is known');
 });

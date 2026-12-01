@@ -948,7 +948,8 @@ export async function coachFrom(env, token) {
   const { data: who, error } = await db.auth.getUser(token);
   if (error || !who?.user?.id) return { refusal: { status: 401, body: { ok: false, message: 'Sign in again to carry on.' } } };
   const { data: coach } = await db.from('coaches').select('id, role, active, user_id').eq('user_id', who.user.id).maybeSingle();
-  if (!coach?.active) return { refusal: { status: 403, body: { ok: false, message: 'Only a coach can do that.' } } };
+  // A Health Check partner (075) is no coach here either.
+  if (!coach?.active || coach.role === 'partner') return { refusal: { status: 403, body: { ok: false, message: 'Only a coach can do that.' } } };
   const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   return { db, server, coach };
 }

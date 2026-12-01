@@ -1,7 +1,7 @@
 // Add a coach (Phase 6a run 1; M11's Settings, Coaches): the owner adds an
 // associate, who gets the branded invite to set their password.
 //
-// POST { firstName, fullName, email }, with the owner's own sign-in as the
+// POST { firstName, fullName, email, role ('coach' or 'partner', 075) }, with the owner's own sign-in as the
 // Authorization header. It:
 //   1. checks that the caller is the owner (public.is_owner(), asked as them);
 //   2. only on the live site, asks Supabase to invite that email (Supabase
@@ -32,6 +32,8 @@ export default async function handler(req, res) {
   const firstName = clean(req.body?.firstName, 60);
   const fullName = clean(req.body?.fullName, 120) || null;
   const email = clean(req.body?.email, 254).toLowerCase();
+  // An associate coach, or a Health Check partner (075: makes and sends outside Health Checks, and nothing else).
+  const role = req.body?.role === 'partner' ? 'partner' : 'coach';
   if (!firstName) return reply(res, 400, { message: 'Type their first name to carry on.' });
   if (!oneAddress(email)) return reply(res, 400, { message: 'That email doesn’t look right. Check it and try again.' });
 
@@ -53,7 +55,7 @@ export default async function handler(req, res) {
     const already = /already|registered|exists/i.test(inviteError?.message || '');
     return reply(res, already ? 409 : 502, { message: already ? 'Someone already has an account with that email. Ask them to sign in, then add them as a coach.' : 'The invite didn’t go. Try again in a moment.' });
   }
-  const row = { user_id: invited.user.id, role: 'coach', display_first_name: firstName, email, active: true };
+  const row = { user_id: invited.user.id, role, display_first_name: firstName, email, active: true };
   let { error: rowError } = await admin.from('coaches').insert({ ...row, full_name: fullName });
   // Before migration 049 there is no full name to keep.
   if (rowError && /full_name/.test(rowError.message || '')) ({ error: rowError } = await admin.from('coaches').insert(row));

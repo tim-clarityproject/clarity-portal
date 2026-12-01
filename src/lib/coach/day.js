@@ -3,6 +3,7 @@
 // Pure functions only, as model.js: nothing here reads the database, the
 // device or the clock by itself, so every rule is a unit test
 // (tests/performance/coach-day.test.mjs).
+import { dayIn } from '../time/index.js';
 import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minutesWords, possessive, rangeWords, sessionsLeft, timeCredit, toDayKey } from './model.js';
 import { DEFAULT_STANDARD, m7IsValidStandard, m7WeekColour } from '../scores/m7.js';
 import { overdueRows } from './agreements.js';
@@ -458,8 +459,10 @@ export function workingDay(settings, dayKey) {
 }
 
 /** The sessions on a day that are still to happen or went ahead (a moved, cancelled or missed one takes no time). */
-export function callsOn(sessions, dayKey) {
-  return (sessions || []).filter((s) => toDayKey(new Date(s.starts_at)) === dayKey && (!s.outcome || s.outcome === 'held'))
+// `zone`: the day read on that zone's clock (Today: the coach's own zone, fix list 2, item o), else the device's.
+export function callsOn(sessions, dayKey, zone = null) {
+  const dayOf = (at) => (zone ? dayIn(zone, new Date(at)) : toDayKey(new Date(at)));
+  return (sessions || []).filter((s) => s.starts_at && dayOf(s.starts_at) === dayKey && (!s.outcome || s.outcome === 'held'))
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
 }
 
@@ -1290,4 +1293,22 @@ export function closeRows(profile, engagement, todayKey) {
     profile: { ...profile, status: 'past', ended_on: todayKey },
     engagement: engagement ? { ...engagement, status: 'ended' } : null,
   };
+}
+
+/**
+ * What needs the coach on Today, counted once (fix list 2, item j; the UI tester): Needs you's drafted items, the Who
+ * needs attention rows Needs you doesn't already hold (a renewal offered there drops "Offer a renewal"; a block of hours
+ * there drops "time credit left"), and every waiting recap the page's nudge line names that no attention row holds
+ * (a group's, a past client's, or one older than the device's copy).
+ * @returns {{ rows: object[], count: number }} the attention rows to show, and the headline's count
+ */
+export function needsCount({ needsItems = [], attention = [], agreements = [], sessions = [], older = null, now }) {
+  const profileOf = new Map((agreements || []).map((a) => [a.id, a.profile_id]));
+  const covered = (kind) => new Set(needsItems.filter((i) => i.kind === kind).map((i) => profileOf.get(i.data?.agreementId)).filter(Boolean));
+  const renewing = covered('renew');
+  const hours = covered('hours');
+  const rows = attention.filter((r) => !(r.key.startsWith('l:') && renewing.has(r.profileId)) && !(r.key.startsWith('c:') && hours.has(r.profileId)));
+  const held = new Set(rows.filter((r) => /^[wr]:/.test(r.key)).map((r) => r.key.slice(2)));
+  const recaps = recapNudges(sessions, now).filter((s) => !held.has(s.id)).length + (Number(older?.nudges) || 0);
+  return { rows, count: needsItems.length + rows.length + recaps };
 }

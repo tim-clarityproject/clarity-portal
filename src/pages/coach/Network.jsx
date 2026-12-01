@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../components/design';
-import { AddLink, Card, Empty, PageOpening, SectionTabs } from '../../components/design/Blocks';
+import { AddLink, Card, Empty, PageOpening } from '../../components/design/Blocks';
 import { PEOPLE } from '../../content/pageLines/coach';
 import { saveRow } from '../../lib/coach/store';
 import { networkPageOf } from '../../lib/coach/networkData';
@@ -96,8 +96,15 @@ export default function Network() {
     <div className="cc-page">
       <div className="cc-col cc-net cc-people">
         <PageOpening title={PEOPLE.networkTitle} line={PEOPLE.networkLine} />
-        <SectionTabs label="Network" tabs={NETWORK_TABS.map(([key, label]) => ({ key, label }))} value={tab} onChange={(v) => go({ tab: v, archived: false, person: null })} className="cc-ptabs" />
-        <div id="cc-net-panel" role="tabpanel" aria-label={NETWORK_TABS.find(([k]) => k === tab)?.[1]}>
+        {/* The same joined switch as Clients' and Leads' (fix list 2, item n), not underlined tabs. */}
+        <div className="cc-pbar-wrap"><div className="cc-pbar cc-net-views">
+          <div className="ds-seg ds-seg--equal ds-seg--placed cc-pbar-seg" role="group" aria-label="Show as">
+            {NETWORK_TABS.map(([key, label]) => (
+              <button key={key} type="button" className="ds-seg-btn" aria-pressed={tab === key} aria-controls="cc-net-panel" onClick={() => go({ tab: key, archived: false, person: null })}>{label}</button>
+            ))}
+          </div>
+        </div></div>
+        <div id="cc-net-panel" role="region" aria-label={NETWORK_TABS.find(([k]) => k === tab)?.[1]}>
           {tab === 'actions' && (
             <div className="cc-fade">
               {showReadyCard(counts, settings.crm, todayKey) && (

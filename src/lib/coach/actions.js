@@ -65,7 +65,7 @@ export async function saveCoachFacts(coachId, change) {
  * branded invite. Nothing is sent from a preview or a developer's machine;
  * the answer says which happened.
  */
-export async function addCoach({ firstName, fullName, email }) {
+export async function addCoach({ firstName, fullName, email, role = 'coach' }) {
   const { data: session } = await supabase.auth.getSession();
   const token = session?.session?.access_token;
   let res;
@@ -73,7 +73,7 @@ export async function addCoach({ firstName, fullName, email }) {
     res = await apiFetch('/api/coach-invite', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ firstName, fullName, email }),
+      body: JSON.stringify({ firstName, fullName, email, role: role === 'partner' ? 'partner' : 'coach' }),
     });
   } catch {
     throw new Error('Adding a coach needs a connection, so try again when you’re back online.');
