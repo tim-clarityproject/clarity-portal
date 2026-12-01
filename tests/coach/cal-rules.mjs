@@ -161,13 +161,27 @@ export function readCalRules(o) {
       if (!line || /url|gradient/.test(stroke) || rgba(stroke)[3] < 0.99) out.hatch.push(`the pattern’s line is ${stroke || 'missing'}`);
     }
   }
+  // A gradient whose colours are all one colour is a flat line drawn with a gradient image, not a gradient: the Polish 1
+  // frame's hairline between the menu and the page (`linear-gradient(var(--line), var(--line))` on `.ds-frame`,
+  // frame.css). Only a gradient with two or more different colours fails (CLAUDE.md design rule 3).
+  const blended = (value) => {
+    if (!/gradient\(/.test(value || '')) return false;
+    for (let at = value.indexOf('gradient('); at >= 0; at = value.indexOf('gradient(', at + 1)) {
+      let depth = 0;
+      let end = at + 'gradient'.length;
+      for (; end < value.length; end += 1) { if (value[end] === '(') depth += 1; else if (value[end] === ')') { depth -= 1; if (depth === 0) break; } }
+      const colours = new Set((value.slice(at, end + 1).match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b|\btransparent\b|\bcurrentcolor\b/gi) || []).map((c) => c.replace(/\s+/g, '').toLowerCase()));
+      if (colours.size !== 1) return true;
+    }
+    return false;
+  };
   for (const root of roots) {
     for (const el of [root, ...root.querySelectorAll('*')]) {
       if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') { if (/Gradient$/.test(el.tagName)) out.gradients.push(`an SVG ${el.tagName}`); continue; }
       for (const pseudo of [null, '::before', '::after']) {
         const cs = getComputedStyle(el, pseudo);
         if (pseudo && cs.content === 'none') continue;
-        if (/gradient\(/.test(cs.backgroundImage) || /gradient\(/.test(cs.maskImage || '') || /gradient\(/.test(cs.borderImageSource || '')) {
+        if (blended(cs.backgroundImage) || blended(cs.maskImage || '') || blended(cs.borderImageSource || '')) {
           if (pseudo === null && !vis(el)) continue;
           out.gradients.push(`${String(el.className?.baseVal ?? el.className ?? '').split(' ')[0] || el.tagName.toLowerCase()}${pseudo || ''} “${words(el, 20)}”`);
         }

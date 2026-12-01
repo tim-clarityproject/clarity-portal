@@ -42,7 +42,7 @@ const failed = () => (navigator.onLine === false ? NO_CONNECTION : NO_ANSWER);
 // Polish 1 (25 Nov; the example's booking page): one 480px column, the real crosshair
 // at its top (28px; 40px and centred on a message such as "You're booked"), then the
 // shared page opening.
-function Frame({ children, message = false, mark = true }) {
+export function Frame({ children, message = false, mark = true }) {
   return (
     <div className={`ui-root cc-public cc-book${message ? ' cc-public--message cc-book--message' : ''}`}>
       <main className="cc-book-col" data-align={message ? 'centre' : 'start'}>
@@ -76,7 +76,7 @@ const stepMonth = (key, by) => { const [y, m] = key.split('-').map(Number); cons
  * booking page): the month as a plain grid, days with no free time faded, the chosen day outlined; under it the
  * day's name as a small grey label and its free times as answer boxes. `starts` is every free start the database gave.
  */
-function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate, setEarlyLate, visitor = null }) {
+export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate, setEarlyLate, visitor = null }) {
   const [dayKey, setDayKey] = useState(null);
   const [month, setMonth] = useState(null);
   const [mine, setMine] = useState(false);
@@ -154,7 +154,7 @@ function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate, setEar
 }
 
 /** "Times are in New York time." with a quiet link that opens the time zone's drop-down. */
-function ZoneLine({ zone, onZone }) {
+export function ZoneLine({ zone, onZone }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="cc-book-zoneline">
@@ -168,7 +168,7 @@ function ZoneLine({ zone, onZone }) {
 }
 
 /** The holiday line for a chosen time, where the visitor is: "That’s Thanksgiving in the US." */
-function useHolidayLine(start, zone) {
+export function useHolidayLine(start, zone) {
   const [line, setLine] = useState(null);
   const at = start ? start.getTime() : null;
   useEffect(() => {

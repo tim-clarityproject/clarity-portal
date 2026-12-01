@@ -930,6 +930,12 @@
   width: var(--btn-h);
   padding: 0 !important;
 }
+/* A square button (a calendar's previous and next) drawn 40px wide still taps 44px each way: its ::after reaches 2px
+   past each side as it does above and below (the one-click links' run, 1 Dec; every tap area at least 44px). */
+.ui-root .ds-btn.ds-btn--square:is(button, a)::after {
+  left: min(0px, calc(50% - var(--tap-min) / 2));
+  right: min(0px, calc(50% - var(--tap-min) / 2));
+}
 
 @media (max-width: 600px) {
   .ui-root .ds-btn.ds-btn--square { width: var(--btn-h-phone); }

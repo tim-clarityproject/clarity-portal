@@ -2,7 +2,8 @@
 // refunds and credits, and the overdue reminders.
 //
 //   POST /api/coach-billing  { kind: 'draft', agreementId }            the agreement's invoices due by today, as drafts
-//   POST /api/coach-billing  { kind: 'send', invoiceId }               the coach's Send: Stripe sends it, with its payment link
+//   POST /api/coach-billing  { kind: 'send', invoiceId }               the coach's Send: finalised in Stripe (Stripe's own email
+//                            off) and emailed from the coach in the portal's template, its button straight to Stripe's page (M29)
 //   POST /api/coach-billing  { kind: 'paid_by_hand', invoiceId, landedMinor? }   "Add a payment made to your bank" (marked Added by you);
 //                            landedMinor: what landed in pounds (pence), needed when the invoice isn't in pounds
 //   POST /api/coach-billing  { kind: 'refund' | 'credit', invoiceId, amount, reason? }   confirmed on screen first
@@ -420,27 +421,69 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         let sent;
         try {
           await stripe.number(inv.stripe_invoice_id, `CLARITY-${number}`);
-          sent = await stripe.send(inv.stripe_invoice_id);
+          // M29 (Tim, 30 Nov 13:55): finalised in Stripe with Stripe's own email off, so nobody gets two; the portal's
+          // own invoice email goes below, its button straight to Stripe's page.
+          sent = await stripe.finalize(inv.stripe_invoice_id);
         } catch (e) {
-          // Finalised already (an earlier press whose email didn't go): its email is asked for again, and only an email
-          // that went counts as sent. A draft Stripe still has is a real refusal (break-it tester, follow-up 5).
+          // Finalised already (an earlier press whose email didn't go): its own email is sent again below. A draft Stripe
+          // still has is a real refusal (break-it tester, follow-up 5).
           const there = stripe.retrieve ? await stripe.retrieve('invoice', inv.stripe_invoice_id).catch(() => null) : null;
           if (!there || !there.status || there.status === 'draft') throw e;
-          if (there.status !== 'open') { sent = there; } else {
-            try { sent = await stripe.email(inv.stripe_invoice_id); } catch {
-              const err = new Error('It’s ready in Stripe, but its email didn’t go. Press Send again.');
-              err.status = 502;
-              throw err;
-            }
-          }
+          sent = there;
         }
         const issued = today(inv.payer_zone);
-        await server.from('invoices').update({ status: 'sent', sent_at: now().toISOString(), issued_on: issued, due_on: addDays(issued, inv.terms_days),
+        const dueOn = addDays(issued, inv.terms_days);
+        // Only an email that went counts as sent (as before): one that didn't leaves the invoice to send again.
+        // Emailed only while Stripe holds it open to settle (one finalised and settled or voided since is never sent as
+        // due: the functionality tester, 1 Dec).
+        const emailed = sent.status && sent.status !== 'open' ? 'skipped'
+          : await this._invoiceEmail({ ...inv, number, issued_on: issued, due_on: dueOn, hosted_url: sent.hosted_invoice_url || inv.hosted_url || null, status: 'sent' });
+        if (emailed === 'failed') {
+          await server.from('invoices').update({ hosted_url: sent.hosted_invoice_url || null }).eq('id', inv.id).eq('status', 'draft');
+          const err = new Error('It’s ready in Stripe, but its email didn’t go. Press Send again.');
+          err.status = 502;
+          throw err;
+        }
+        await server.from('invoices').update({ status: 'sent', sent_at: now().toISOString(), issued_on: issued, due_on: dueOn,
           hosted_url: sent.hosted_invoice_url || null, updated_at: now().toISOString() }).eq('id', inv.id).eq('status', 'draft');
-        return { status: 'sent', number: `CLARITY-${number}` };
+        return { status: 'sent', number: `CLARITY-${number}`, emailed: emailed === 'sent', ...(emailed === 'no_address' ? { noEmail: true } : {}) };
       } finally {
         if (claims) await server.from('invoices').update({ send_claimed_at: null }).eq('id', inv.id).eq('send_claimed_at', claimedAt);
       }
+    },
+
+    /**
+     * The invoice email (M29; Tim, 30 Nov 13:55, word for word): from the coach in the portal's template, its one button
+     * straight to Stripe's own page, the PDF attached. To the client, or for an organisation to whoever settles it, with
+     * "It's for Sam Reid's coaching, purchase order PO-7781." Answers 'sent', 'skipped' (not the live site), 'no_address'
+     * (nowhere to send it: still sent in Stripe, and the coach is told) or 'failed'.
+     */
+    async _invoiceEmail(inv) {
+      if (!maySend(env) || !canSend(env)) return 'skipped';
+      if (!/^https:\/\//.test(String(inv.hosted_url || ''))) return 'failed';
+      const { data: p } = inv.profile_id ? await server.from('client_profiles').select('name, email, time_zone').eq('id', inv.profile_id).maybeSingle() : { data: null };
+      const toOrg = inv.settles_to === 'organisation';
+      const to = toOrg ? inv.payer_email : (inv.payer_email || p?.email);
+      if (!to) return 'no_address';
+      const { data: me } = await server.from('coaches').select('display_first_name, email').eq('id', coach.id).maybeSingle();
+      const { invoiceEmail, coachingMonth } = await import('../../src/lib/email/linkEmails.js');
+      const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
+      const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
+      let files = [];
+      try {
+        const made = await pdfFrom(invoicePdf({ number: inv.number, issuedOn: inv.issued_on, dueOn: inv.due_on, termsDays: inv.terms_days || 14,
+          orgName: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), lines: (inv.lines || []).map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount })),
+          currency: inv.currency || 'GBP', bank: null, timesheet: null, email: to, inPortal: false, business: await businessDetails() }), p?.time_zone || inv.payer_zone || 'Europe/London');
+        files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
+      } catch { files = []; }
+      const outcome = await send(env, {
+        to,
+        doc: invoiceEmail({ firstName: String(toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || '')).split(' ')[0], forWords: coachingMonth(inv.issued_on),
+          number: `CLARITY-${inv.number}`, amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dayKeyWords(inv.due_on),
+          coachFirst: me?.display_first_name || 'Tim', settleLink: inv.hosted_url, coachee: toOrg ? (p?.name || null) : null, poNumber: toOrg ? (inv.po_number || null) : null }),
+        fromName: me?.display_first_name || '', replyTo: me?.email || null, files,
+      });
+      return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },
 
     /**

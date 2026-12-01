@@ -10,6 +10,7 @@ import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
 import { moneyWords } from '../../lib/billing/money';
 import { addMonths, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
+import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
 // Finances' shared parts (Phase 6b run 2; M11 C4 to C9): the data every tab reads, the months chart, the cash flow's
 // line, a row with a figure at its right, who an invoice or payment is for, a receipt, and the invoice panels
@@ -415,7 +416,8 @@ export function InvoicePanels({ panel, onClose }) {
     try {
       const answer = await coachBilling(userId, body);
       if (!answer.ok) { setProblem(answer.message); return false; }
-      toast.saved({ message });
+      // Finalised in Stripe with nowhere to email it (M29: Stripe's own emails are off): said, so the coach sends its link.
+      toast.saved({ message: answer.noEmail ? 'Ready in Stripe, but there’s no email address to send it to. Copy its link from the invoice.' : message });
       onClose();
       return true;
     } finally { busy.current = false; }
@@ -465,11 +467,17 @@ export function InvoicePanels({ panel, onClose }) {
       </SlidePanel>
     );
   }
-  // A sent or paid invoice with no Stripe page yet (the row opens Stripe's page when there is one): its facts, read only.
+  // A sent or paid invoice: its facts, with Stripe's own page and Copy link (M29: the words for WhatsApp with Stripe's
+  // link, "Hi Sam, here's your invoice for December's coaching: …"). With no Stripe page yet, its facts only.
   if (panel.kind === 'view') {
     const paidOn = paidDay(inv);
+    const stripePage = /^https:\/\//.test(inv.hosted_url || '') ? inv.hosted_url : null;
+    const words = stripePage ? invoiceShareText(inv, { firstName: String(who).split(/\s+/)[0] || '', coachFirst: coach?.display_first_name || '' }) : null;
+    const copyInvoice = async () => { if (words && await copyText(words)) toast.show('Stripe’s link copied, ready to paste.'); else toast.error('That didn’t copy. Try again.'); };
     return (
-      <SlidePanel open onClose={onClose} title={invoiceTitle(inv)} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
+      <SlidePanel open onClose={onClose} title={invoiceTitle(inv)} footer={stripePage ? (
+        <div className="cc-panel-foot"><TextLink onClick={copyInvoice}>Copy link</TextLink><Button variant="primary" onClick={() => window.open(stripePage, '_blank', 'noopener')}>Open Stripe’s page</Button></div>
+      ) : <div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
         <p className="cc-quiet fin-meta">{who}</p>
         {invoiceNo(inv) && <FigRow title="Invoice" value={invoiceNo(inv)} />}
         <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')} />
@@ -495,8 +503,10 @@ export function InvoicePanels({ panel, onClose }) {
     } catch (error) { toast.error(error?.message || 'That didn’t save. Check your connection and try again.'); }
   };
   const copyLink = async () => {
-    if (!inv.hosted_url) { toast.show('This invoice has no payment link yet.'); return; }
-    try { await navigator.clipboard.writeText(inv.hosted_url); toast.show('Copied.'); } catch { toast.error('That didn’t copy. Try again.'); }
+    if (!/^https:\/\//.test(inv.hosted_url || '')) { toast.show('This invoice has no payment link yet.'); return; }
+    // The words for WhatsApp with Stripe's link (M29), as Copy link gives them everywhere.
+    const words = invoiceShareText(inv, { firstName: firstWord, coachFirst: coach?.display_first_name || '' });
+    if (await copyText(words)) toast.show('Stripe’s link copied, ready to paste.'); else toast.error('That didn’t copy. Try again.');
   };
   const remindNow = () => {
     // One that may have gone is sent again only through Send again, once checked: never a second one beside it.
@@ -508,7 +518,7 @@ export function InvoicePanels({ panel, onClose }) {
   };
   return (
     <SlidePanel open onClose={onClose} title={invoiceTitle(inv)}
-      footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy the payment link</TextLink><Button variant="primary" onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
+      footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant="primary" onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
       <p className="cc-quiet fin-meta">{[who, inv.due_on && inv.due_on < todayKey ? overdueWords(inv.due_on, todayKey) : null].filter(Boolean).join('   ')}</p>
       <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0)), inv.currency || 'GBP')} />
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} />

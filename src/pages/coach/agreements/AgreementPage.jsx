@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Chevron, Loading, useToast } from '../../../components/design';
 import { Card, Empty, Figure, PageOpening, Row } from '../../../components/design/Blocks';
+import { CopyLink } from '../LinksToSend';
 import { calendarLink } from '../../../components/agreements/SessionCheckRow';
 import { AGREEMENT_LINES, agreementLine, insideNote } from '../../../content/pageLines/coach';
 import { forCoach, hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
@@ -153,6 +154,13 @@ export default function AgreementPage() {
       <div className="cc-col ap-page">
         <Back to={name || 'Back'} onClick={back} />
         <PageOpening label={statusLine(a, v)} title={agreementTitle(name, { whole: !client && Boolean(org) })} line={line} />
+        {/* M29: the client's own link to read and sign it, or read it once signed (073), for WhatsApp or an email. */}
+        {client && a.kind === 'coaching' && v && ['sent', 'signed'].includes(v.status) && (
+          <div className="cc-acts ap-copy">
+            <CopyLink profileId={client.id} kind={k === 'hours' && v.status === 'signed' ? 'hours' : 'agreement'} target={k === 'hours' && v.status === 'signed' ? a.id : v.id}
+              label={k === 'hours' && v.status === 'signed' ? `Copy the link to ${first ? `${first}’s` : 'their'} hours` : `Copy the link to ${first ? `${first}’s` : 'their'} agreement`} />
+          </div>
+        )}
         <div className="ds-cols ds-cols--needs-first">
           <div>
             <Card label="Main points" data-year="">

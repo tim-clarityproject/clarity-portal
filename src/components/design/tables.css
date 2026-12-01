@@ -67,6 +67,11 @@ body:has(.ds-ctable, .year-tbl, .plan-table) {
   z-index: 2;
   background: var(--bg);
 }
+/* In the Polish 1 frame a laptop has no coach header bar over the page, so the heading row sticks at the top (the test
+   tidy's helper, 1 Dec: it stopped 73px down, rows showing through above it). */
+@media (min-width: 1024px) {
+  .ui-root .cc-table:not(.cc-net-table) thead th { top: env(safe-area-inset-top, 0px); }
+}
 
 /* ---------------------------------------------------------------- a table that swipes inside its own box */
 /* Its box scrolls both ways by itself, like Network's: the heading row

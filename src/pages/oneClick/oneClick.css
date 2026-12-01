@@ -1,0 +1,59 @@
+/* The one-click link pages (073, M29): the public booking page's frame (booking.css's .cc-book), its 480px column, the
+   crosshair and the page opening, then cards 20px apart, one black button full width with its quiet links under it,
+   and the quiet foot ("Open my portal"). Every value from tokens.css. */
+.ui-root.cc-book .cc-book-col > .ds-card { margin-top: var(--space-px20); margin-bottom: 0; }
+/* 20px between cards (the design check's card-gap), never a card's own margin added to it. */
+.ui-root.cc-book .cc-book-col > .ds-card + .ds-card { margin-top: var(--space-px20); }
+.ui-root.cc-book .cc-book-col > .ds-open + .ds-card,
+.ui-root.cc-book .cc-book-col > .ds-open + .cl-quote + .ds-card { margin-top: var(--space-5); }
+.ui-root .oc-say { margin: 0 0 var(--space-px12); }
+.ui-root .oc-b { margin: 0 0 var(--space-px12); font-size: var(--fs-text); color: var(--text); overflow-wrap: anywhere; }
+.ui-root .oc-b:last-child { margin-bottom: 0; }
+.ui-root .oc-line2 { margin: calc(-1 * var(--space-5)) 0 var(--space-4); }
+.ui-root .oc-acts { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); margin-top: var(--space-4); }
+.ui-root .oc-acts > .ds-btn,
+.ui-root .oc-acts > .ds-pdfmenu,
+.ui-root .oc-acts > .ds-pdfmenu > .ds-btn { width: 100%; }
+.ui-root .oc-acts > a.ds-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: var(--field-h); }
+.ui-root .oc-acts > .oc-link,
+.ui-root .oc-acts > .ds-pdfmenu > .ds-link { align-self: center; min-height: var(--tap-min); display: inline-flex; align-items: center; }
+.ui-root .oc-after { margin: var(--space-4) 0 0; text-align: center; }
+.ui-root .oc-full { margin-top: var(--space-px20); }
+.ui-root .oc-parties { margin: 0 0 var(--space-px12); }
+.ui-root .oc-sign { display: grid; gap: var(--space-3); }
+.ui-root .oc-used { margin: var(--space-px12) 0 0; }
+/* M29's .bar2: a 2px line in the line colour, filled in the text colour (never mint: progress, not "good"). */
+.ui-root .oc-meter { height: var(--space-px2); margin: var(--space-px12) 0 var(--space-1); background: var(--line); border-radius: var(--line-w); overflow: hidden; }
+.ui-root .oc-meter > i { display: block; height: 100%; background: var(--text); border-radius: inherit; }
+.ui-root .oc-foot { margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--line-w) solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: var(--space-px12); flex-wrap: wrap; }
+.ui-root .oc-foot-ask { margin: 0; font-size: var(--fs-note); color: var(--text-2); }
+
+/* ---- The quote (M29): a single column like a letter, one thing per section, hairlines between, no boxes. */
+.ui-root .oc-qsec { border-top: var(--line-w) solid var(--line); padding: var(--space-3) 0 var(--space-px28); }
+.ui-root .oc-qsec--first { border-top: 0; padding-top: var(--space-2); }
+.ui-root .oc-qsec > .ds-label { margin: 0 0 var(--space-4); }
+.ui-root .oc-qletter p { margin: 0 0 var(--space-px14); font-size: var(--fs-question); line-height: var(--lh-box); font-weight: var(--fw-light); color: var(--text); overflow-wrap: anywhere; }
+.ui-root .oc-qletter .oc-qsig { margin: var(--space-px20) 0 0; font-size: var(--fs-text); font-weight: var(--fw-regular); }
+.ui-root .oc-qlist { list-style: none; margin: 0; padding: 0; }
+.ui-root .oc-qlist > li { font-size: var(--fs-text); line-height: var(--lh-text); padding: var(--space-px10) 0; border-bottom: var(--line-w) solid var(--line); color: var(--text); overflow-wrap: anywhere; }
+.ui-root .oc-qlist > li:last-child { border-bottom: 0; }
+.ui-root .oc-qp { margin: 0 0 var(--space-px12); font-size: var(--fs-text); line-height: var(--lh-text); color: var(--text); overflow-wrap: anywhere; }
+.ui-root .oc-qsec .cc-book-note { margin: 0 0 var(--space-2); }
+.ui-root .oc-qsec .cc-book-note:last-child { margin-bottom: 0; }
+.ui-root .oc-picks { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-root .oc-pick.ds-answer { align-items: flex-start; gap: var(--space-px14); }
+.ui-root .oc-pick-tick { flex: none; width: var(--checkbox-box); height: var(--checkbox-box); box-sizing: border-box; display: grid; place-items: center;
+  border: var(--line-w) solid var(--field-line); border-radius: var(--space-px6); color: var(--bg); }
+.ui-root .oc-pick-tick > svg { visibility: hidden; }
+/* M29's .pick.on: the chosen option keeps its page colour, its edge the text colour and its tick box filled (never the
+   shared answer box's filled chosen state, so the line under the name stays readable). */
+.ui-root .oc-picks .oc-pick.ds-answer[aria-checked='true'] { background: transparent; color: var(--text); border-color: var(--text); }
+.ui-root .oc-pick.is-on .oc-pick-tick { background: var(--text); border-color: var(--text); }
+.ui-root .oc-pick.is-on .oc-pick-tick > svg { visibility: visible; }
+.ui-root .oc-pick-words { display: grid; gap: var(--space-px2); min-width: 0; }
+.ui-root .oc-pick-words > small { font-size: var(--fs-note); color: var(--text-2); }
+@media (forced-colors: active) {
+  .ui-root .oc-pick-tick { forced-color-adjust: none; border-color: CanvasText; color: Canvas; }
+  .ui-root .oc-pick.is-on .oc-pick-tick { background: CanvasText; }
+}
+.ui-root .oc-foot-site { min-height: var(--tap-min); display: inline-flex; align-items: center; font-size: var(--fs-note); }

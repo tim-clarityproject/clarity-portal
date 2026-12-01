@@ -273,12 +273,24 @@ export function readRules(o) {
 
   // ---- The coach header stays at the top as the page scrolls; the body rule behind it (overflow-x: clip)
   // is the coach pages' alone, so the client portal and the sign-in pages keep theirs.
+  // Polish 1's frame (PortalFrame; CLAUDE.md "Frame and menu"; frame.css "The coach portal in the frame"): under 1024px
+  // the header row (the coach's own `.cc-header--frame`, or the frame's crosshair-only `.ds-frame-phead` when Search and
+  // the bell are in the phone menu) stays at the top as the page scrolls. On a laptop there is no header bar any more:
+  // the bell sits at the panel's top right, out of the page's flow, and scrolls away with the page as the example does.
   out.header = [];
-  const header = document.querySelector('.cc-header');
+  const header = [...document.querySelectorAll('.cc-header, .ds-frame-phead')].find(vis);
   const bodyClips = getComputedStyle(document.body).overflowX === 'clip';
   if (o.app === '.cc-app') {
     if (!bodyClips) out.header.push(`on a coach page the body’s sideways overflow is ${getComputedStyle(document.body).overflowX}, not clip`);
-    if (header && vis(header) && !top) {
+    const panel = document.querySelector('.ds-frame');
+    const laptop = window.innerWidth >= 1024;
+    if (header && laptop && panel && !top) {
+      // The bell's row: out of the flow, inside the panel near its top right.
+      const hb = header.getBoundingClientRect();
+      const pb = panel.getBoundingClientRect();
+      if (getComputedStyle(header).position !== 'absolute') out.header.push(`on a laptop the bell’s row is ${getComputedStyle(header).position}, not out of the page’s flow`);
+      else if (hb.top < pb.top || hb.top - pb.top > 48 || Math.abs(pb.right - hb.right) > 80) out.header.push(`on a laptop the bell’s row is at ${Math.round(hb.top - pb.top)}px from the panel’s top and ${Math.round(pb.right - hb.right)}px from its right`);
+    } else if (header && !laptop && !top) {
       const was = window.scrollY;
       window.scrollTo({ top: was + 300, behavior: 'instant' });
       if (window.scrollY > 0 && Math.abs(header.getBoundingClientRect().top) > 0.5) out.header.push(`scrolled ${Math.round(window.scrollY)}px, the header is at ${header.getBoundingClientRect().top.toFixed(0)}`);
@@ -417,27 +429,42 @@ export async function chartPopups(page, { phone, most = 5 }) {
 
 /** Every table's heading row stays at the top: the page is scrolled, then the table's own box if it scrolls. */
 export async function tableHeadings(page) {
+  // Polish 1's frame: under 1024px the heading row sticks under the header row that stays at the top (the coach's
+  // `.cc-header--frame` or the frame's `.ds-frame-phead`); on a laptop there is no header bar (the bell sits at the
+  // panel's top right and scrolls away), so the heading row sticks to the top of the screen. Either way no row of the
+  // table shows above the heading row while it sticks.
   const read = () => page.evaluate(() => {
+    const vis = (el) => { const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); return b.width > 0 && b.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
     const th = [...document.querySelectorAll('.cc-table thead th')].map((x) => x.getBoundingClientRect());
     if (!th.length) return null;
-    const header = document.querySelector('.cc-header').getBoundingClientRect();
+    const bar = window.innerWidth >= 1024 ? null : [...document.querySelectorAll('.cc-header, .ds-frame-phead')].find((h) => vis(h) && /sticky|fixed/.test(getComputedStyle(h).position));
+    const barB = bar ? bar.getBoundingClientRect() : null;
     const rows = [...document.querySelectorAll('.cc-table tbody tr')].map((r) => r.getBoundingClientRect());
     const cs = getComputedStyle(document.querySelector('.cc-table thead th'));
-    return { top: Math.round(th[0].top), bottom: Math.round(th[0].bottom), tops: new Set(th.map((b) => Math.round(b.top))).size, header: Math.round(header.bottom), headerTop: Math.round(header.top), firstRow: Math.round(rows[0].top), lastRow: Math.round(rows[rows.length - 1].bottom), fill: cs.backgroundColor, scrolled: Math.round(window.scrollY), max: document.documentElement.scrollHeight - window.innerHeight };
+    // What is drawn just above the heading row, in its first cell's column, when there is room above it.
+    const above = (() => {
+      const y = th[0].top - 8;
+      if (y <= (barB ? barB.bottom : 0)) return null;
+      const el = document.elementFromPoint(th[0].left + Math.min(40, th[0].width / 2), y);
+      return el && el.closest('.cc-table tbody') ? (el.closest('tr')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40) : null;
+    })();
+    return { top: Math.round(th[0].top), bottom: Math.round(th[0].bottom), tops: new Set(th.map((b) => Math.round(b.top))).size, stick: barB ? Math.round(barB.bottom) : 0, barTop: barB ? Math.round(barB.top) : 0, bar: Boolean(bar), firstRow: Math.round(rows[0].top), lastRow: Math.round(rows[rows.length - 1].bottom), fill: cs.backgroundColor, scrolled: Math.round(window.scrollY), above };
   });
   const problems = [];
   const a = await read();
   if (!a) return ['no table on the screen'];
+  const where = (x) => (x.bar ? `the header ends at ${x.stick}` : 'the top of the screen is 0');
   if (!(a.scrolled > 100)) problems.push(`the page only scrolled ${a.scrolled}px`);
-  if (a.headerTop !== 0) problems.push(`the coach header left the top (${a.headerTop})`);
-  if (a.top !== a.header || a.tops !== 1) problems.push(`scrolled ${a.scrolled}px, the heading row is at ${a.top}, the header ends at ${a.header}`);
+  if (a.bar && a.barTop !== 0) problems.push(`the header row left the top (${a.barTop})`);
+  if (Math.abs(a.top - a.stick) > 1 || a.tops !== 1) problems.push(`scrolled ${a.scrolled}px, the heading row is at ${a.top}, ${where(a)}`);
   if (!(a.firstRow < a.bottom)) problems.push('no row has passed behind the heading row');
+  if (a.above) problems.push(`a row shows above the heading row (“${a.above}”)`);
   if (/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(a.fill)) problems.push('rows show through the heading row');
   // Further down, while the table is still on the screen.
   await page.evaluate(() => window.scrollTo(0, Math.min(document.documentElement.scrollHeight, window.scrollY + 120)));
   await settle(page, 200);
   const b = await read();
-  if (b.lastRow > b.header + 60 && (b.top !== b.header || b.tops !== 1)) problems.push(`scrolled ${b.scrolled}px, the heading row is at ${b.top}, the header ends at ${b.header}`);
+  if (b.lastRow > b.stick + 60 && (Math.abs(b.top - b.stick) > 1 || b.tops !== 1)) problems.push(`scrolled ${b.scrolled}px, the heading row is at ${b.top}, ${where(b)}`);
   // The table's own box, where it scrolls up and down by itself.
   const own = await page.evaluate(() => {
     for (let p = document.querySelector('.cc-table')?.parentElement; p && p !== document.body; p = p.parentElement) {
@@ -458,7 +485,9 @@ export async function tableHeadings(page) {
 export async function hiddenHelp(page, { app, phone }) {
   const results = [];
   const say = (what, ok, detail = '') => results.push([what, Boolean(ok), detail]);
-  const toTodos = async () => { await page.goto(`${app}/coach/todos`); await page.waitForSelector('.cc-app'); await settle(page, 1100); if (phone) { await page.locator('.ds-addrow', { hasText: 'Add to-do' }).first().click(); await settle(page, 600); } };
+  // Quick add opens from the card head's square add at every size since Polish 1 Stage C ("Add a to-do"); its help link
+  // "More it understands" sits inside it. (Before, the laptop showed the quick add open and a phone opened the add row.)
+  const toTodos = async () => { await page.goto(`${app}/coach/todos`); await page.waitForSelector('.cc-app'); await settle(page, 1100); await page.getByRole('button', { name: 'Add a to-do' }).first().click(); await settle(page, 600); };
   const link = () => page.locator('.ds-explain-link:visible');
   const toast = async () => (await page.locator('.ds-toast-text').last().textContent({ timeout: 6000 }).catch(() => '')) || '';
   const hide = async () => { await link().first().click(); await settle(page, 600); await page.locator('.ds-explain-panel').getByRole('button', { name: 'Don’t show me this again' }).click(); await settle(page, 700); };

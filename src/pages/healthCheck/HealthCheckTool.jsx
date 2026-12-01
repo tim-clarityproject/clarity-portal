@@ -480,6 +480,15 @@ export default function HealthCheckTool({
       percent: listPercent('weight'),
       // Next stays live: pressed before every factor has its answer it says so in the one coral mistake line.
       check: () => (!factors.length ? NEEDS.csf : factors.every((f) => chosenCsfLevel(f, draft.ratings) != null) ? null : NEEDS.weight),
+      // Pressed too early, Next also brings the first factor still unanswered into view and puts the keyboard on its
+      // first answer (Tim, 1 Dec: the mistake line stays as it is).
+      onRefused: () => requestAnimationFrame(() => {
+        const first = document.querySelector('.hc-weights [data-unanswered]');
+        if (!first) return;
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        first.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+        first.querySelector('button, [role="radio"]')?.focus({ preventScroll: true });
+      }),
       back: () => 'csf',
       onward: onwardToGap,
       render: () => (
@@ -487,7 +496,7 @@ export default function HealthCheckTool({
           {mark(at('weight'))}
           <div className="hc-weights">
             {factors.map((f) => (
-              <div className="hc-weight" key={f.id}>
+              <div className="hc-weight" key={f.id} data-unanswered={chosenCsfLevel(f, draft.ratings) == null ? '' : undefined}>
                 <p>{f.text}</p>
                 <PillChoice
                   ariaLabel={f.text}

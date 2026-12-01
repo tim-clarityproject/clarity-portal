@@ -24,10 +24,13 @@ function files(dir) {
 // section, and it fills when the calendar arrives. Nothing a client can see
 // may show it yet: every other source file is still searched.
 const COACH_PORTAL = /^src\/(pages|lib)\/coach\//;
+// M29 (Tim approved the one-click links on 30 Nov 2026): the booking link's page reads "Your next coaching session, 60
+// minutes on Zoom." and its email "book your next coaching session". Those two files alone, word for word as approved.
+const M29 = new Set(['src/pages/oneClick/OneClickPage.jsx', 'src/lib/email/linkEmails.js']);
 
 test('"Next coaching session" is shown nowhere in the client portal (the coach portal alone names it)', () => {
   const found = [...files('src'), ...files('public'), 'index.html', 'health-check.html']
-    .filter((f) => !COACH_PORTAL.test(f.replace(/\\/g, '/')))
+    .filter((f) => !COACH_PORTAL.test(f.replace(/\\/g, '/')) && !M29.has(f.replace(/\\/g, '/')))
     .filter((f) => existsSync(f) && TEXT.test(readFileSync(f, 'utf8')));
   assert.deepEqual(found, [], `found in ${found.join(', ')}`);
 });

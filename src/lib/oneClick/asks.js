@@ -1,0 +1,56 @@
+// The one-click link pages' asks (073, M29). The page holds only the link's token: every ask goes to 073's checked
+// functions, which decide everything from the link itself (whose it is, what it opens, whether it still works).
+//   openLink, linkTimes, bookByLink, moveByLink, cancelByLink, askChangeByLink, signByLinkHere: the database's own.
+//   askLinkServer: the server's part (api/_routes/one-click.js): signing with the signed copy emailed, the first
+//   invoice's Stripe page, the signed PDF, Send my new link, a session's calendar invite. Off the live site (the
+//   local stand-in, a developer's machine) the server isn't there: it answers { ok: false, here: false }, and the page
+//   says what it can (signing then goes straight to the database, as the server would).
+import { supabase } from '../supabase';
+
+const TOKEN = /^[0-9a-f]{64}$/;
+export const isToken = (t) => TOKEN.test(String(t || ''));
+const iso = (d) => (d instanceof Date ? d.toISOString() : d);
+
+/** A database refusal's own words (073 raises calm sentences), or null for anything technical. */
+function calmWords(error) {
+  const m = typeof error?.message === 'string' ? error.message : '';
+  return ['CC409', '22023', 'P0002', '42501'].includes(String(error?.code || '')) && m.length < 200 ? m : null;
+}
+
+async function rpc(name, args) {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) {
+    const words = calmWords(error);
+    if (words) return { ok: false, calm: true, message: words };
+    throw error;
+  }
+  return { ok: true, data };
+}
+
+export const openLink = (token, item = null) => rpc('link_open', { p_token: token, p_item: item });
+export async function linkTimes(token, from, to) {
+  const r = await rpc('link_times', { p_token: token, p_from: iso(from), p_to: iso(to) });
+  return (Array.isArray(r.data) ? r.data : []).map((x) => new Date(typeof x === 'string' ? x : x.starts_at)).filter((d) => !Number.isNaN(d.getTime()));
+}
+export const bookByLink = (token, start) => rpc('link_book', { p_token: token, p_start: iso(start) });
+export const moveByLink = (token, start, lateOk = false) => rpc('link_move', { p_token: token, p_start: iso(start), p_late_ok: lateOk });
+export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_token: token, p_late_ok: lateOk });
+export const askChangeByLink = (token, clause, words) => rpc('link_ask_change', { p_token: token, p_clause: clause, p_words: words });
+export const signByLinkHere = (token, { name, image, typed, fingerprint, startNow, choice }) => rpc('link_sign', {
+  p_token: token, p_name: name, p_image: image || null, p_typed: typed || null, p_fingerprint: fingerprint, p_start_now: startNow === true, p_choice: choice || null,
+});
+
+/** One ask of the server's part. Never throws: { ok, ...answer } | { ok: false, here: false } | { ok: false, message }. */
+export async function askLinkServer(kind, body = {}, { fetcher = globalThis.fetch } = {}) {
+  try {
+    const res = await fetcher('/api/one-click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ...body }) });
+    if (res.status === 404 && !String(res.headers?.get?.('content-type') || '').includes('json')) return { ok: false, here: false };
+    const answer = await res.json().catch(() => null);
+    if (!answer) return { ok: false, here: false };
+    if (answer.reason === 'not_connected') return { ok: false, here: false };
+    if (answer.ok) return answer;
+    return { ok: false, message: typeof answer.message === 'string' && answer.message ? answer.message : 'That didn’t work. Try again in a moment.' };
+  } catch {
+    return { ok: false, offline: true, message: 'That needs a connection, so try again when you’re back online.' };
+  }
+}

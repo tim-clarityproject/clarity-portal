@@ -1,9 +1,11 @@
 // Phase 3 step 5: the figures on the Phase 3 screens against the worked
-// examples in docs/scoring-methods.md, with invented data on the TEST
-// database, signed in as the test client (every other host and every email
+// examples in docs/scoring-methods.md, with invented data on the local stand-in
+// (tests/target.mjs; HOSTED=1 never needed), signed in as the test client (every other host and every email
 // call is blocked).
 //
-//   node --import ./tests/scores/register.mjs tests/phase3/figures.mjs
+//   LOCAL_SUPABASE_URL=http://127.0.0.1:54400 APP_URL=http://localhost:5173 \
+//     node --import ./tests/scores/register.mjs tests/phase3/figures.mjs
+//   (the app served against the same stand-in; both default to these)
 //
 // Every date is FIXED (tests/phase2/fixed-day.mjs): Wed 21 Oct 2026, 12:30
 // London, so 3 of the 5 working days of the week are gone.
@@ -67,7 +69,7 @@ for (const line of accountsText().split('\n')) {
   const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
   if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
 }
-if (!env.TEST_SUPABASE_URL?.includes(TEST_REF)) throw new Error('Not the test project.');
+if (!env.TEST_SUPABASE_URL?.includes(TEST_REF)) throw new Error('Not the database tests/target.mjs names (the local stand-in unless HOSTED=1).');
 const db = createClient(env.TEST_SUPABASE_URL, env.TEST_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 const { data: signIn, error: signInError } = await db.auth.signInWithPassword({ email: env.TEST_CLIENT_EMAIL, password: env.TEST_CLIENT_PASSWORD });
 if (signInError) throw signInError;
@@ -149,30 +151,44 @@ async function freshDevice() {
   if (context) await context.close();
   await signIn2();
 }
-const heading = async () => ((await page.locator('.ds-guide-question, .ds-guide-title').first().textContent()) || '').trim();
+// A tool's parts: GuidedTool's (the debrief, Daily review), or the Daily plan's on ToolFrame (StepFrame, Polish 1's focus mode).
+const QUESTION = '.ds-guide-question, .ds-guide-title, .ds-tool-q';
+const NEXT = '.ds-guide-next, .ds-tool-foot .ds-btn--primary';
+const BODY = '.ds-guide-body, .ds-tool-step-body';
+// A summary on ToolFrame has no question: it reads as '' (with "Done" in place of "Step n of m").
+const heading = async () => (await page.locator(QUESTION).count() ? ((await page.locator(QUESTION).first().textContent({ timeout: 3000 }).catch(() => '')) || '').trim() : '');
 // Next, pressed again if the tool's double-tap guard swallowed it.
 async function nextOnce() {
   const before = await heading();
   for (let i = 0; i < 8; i += 1) {
     // A one-answer screen has no Next and moves on when tapped (rule 21, 5 Nov).
-    if (await page.locator('.ds-guide-next').count()) await page.locator('.ds-guide-next').click({ timeout: 8000 });
+    if (await page.locator(NEXT).count()) await page.locator(NEXT).first().click({ timeout: 8000 });
     else {
-      const chosen = page.locator('.ds-guide-body [role=radio][aria-checked=true]');
-      await ((await chosen.count()) ? chosen.first() : page.locator('.ds-guide-body [role=radio]').first()).click({ timeout: 8000 });
+      const chosen = page.locator(`:is(${BODY}) [role=radio][aria-checked=true]`);
+      await ((await chosen.count()) ? chosen.first() : page.locator(`:is(${BODY}) [role=radio]`).first()).click({ timeout: 8000 });
     }
     if (await until(async () => (await heading()) !== before, 1200)) return;
   }
   throw new Error(`Next didn't move on from "${before}"`);
 }
+// The last step: GuidedTool's progress at 100, or ToolFrame's "Done" in place of "Step n of m".
+async function atLast() {
+  if (await page.locator('.ds-guide-pct').count()) return Number(await page.locator('.ds-guide-pct').first().getAttribute('aria-valuenow')) >= 100;
+  // (Saving, Saved or Will sync may sit before it: StepFrame's stepWords.)
+  return /Done$/.test(((await page.locator('.ds-tool-step').first().textContent().catch(() => '')) || '').trim());
+}
+// The commit question each tool ends on can't be skipped (Stage D, docs/rules/tool-questions.md): answered here.
+const COMMIT = 'Plan the week on Sunday evening';
+async function answerCommit() {
+  const box = page.locator(`:is(${BODY}) textarea, :is(${BODY}) input[type=text]`).first();
+  if (!(await box.count()) || (await box.inputValue())) return;
+  const required = (await page.locator('.ds-tool-skip, .ds-guide-skip').count()) === 0 && !(await page.getByRole('button', { name: /^Skip this step$/ }).count());
+  if (required) await box.fill(COMMIT);
+}
 async function toLastStep() {
-  for (let n = 0; n < 12; n += 1) {
-    const pct = Number(await page.locator('.ds-guide-pct').first().getAttribute('aria-valuenow'));
-    if (pct >= 100) return;
-    // The commit question ("What will you do first on Monday?") can't be skipped (Stage D): answered here.
-    if (/first on Monday/i.test(await heading())) {
-      const box = page.locator('.ds-guide-body textarea, .ds-guide-body input[type=text]').first();
-      if ((await box.count()) && !(await box.inputValue())) await box.fill('Plan the week on Sunday evening');
-    }
+  for (let n = 0; n < 14; n += 1) {
+    if (await atLast()) return;
+    await answerCommit();
     await nextOnce();
   }
 }
@@ -181,6 +197,7 @@ async function toLastStep() {
 async function toSummaryStep() {
   for (let n = 0; n < 12; n += 1) {
     if (/^(This was your day|This was your plan)/.test(await heading())) return; // Daily review's summary is "This was your day" (5 Nov)
+    await answerCommit(); // "What will you do first tomorrow?" (Stage D)
     await nextOnce();
   }
 }
@@ -190,11 +207,12 @@ const stat = (label) => page.locator('.ds-stat', { hasText: label }).first().eva
   const probe = document.createElement('span');
   el.appendChild(probe);
   const resolve = (x) => { probe.style.color = `var(${x})`; return getComputedStyle(probe).color; };
-  const out = { text: v.textContent.replace(/\s+/g, ' ').trim(), good: v.classList.contains('ds-stat-value--good'), color: getComputedStyle(v).color, mint: resolve('--good'), coral: resolve('--coral') };
+  // Coral is for mistakes only since Polish 1 (--error, --error-text); --coral itself is now the text colour.
+  const out = { text: v.textContent.replace(/\s+/g, ' ').trim(), good: v.classList.contains('ds-stat-value--good'), color: getComputedStyle(v).color, mint: resolve('--good'), coral: [resolve('--error'), resolve('--error-text')] };
   probe.remove();
   return out;
 });
-const statOk = (s, shown, good) => s && s.text.startsWith(`${shown}%`) && s.good === good && (good ? s.color === s.mint : s.color !== s.mint) && s.color !== s.coral;
+const statOk = (s, shown, good) => s && s.text.startsWith(`${shown}%`) && s.good === good && (good ? s.color === s.mint : s.color !== s.mint) && !s.coral.includes(s.color);
 
 // ================================================================ 1. M5-1
 console.log(seedFixed('--worked'));
@@ -209,7 +227,7 @@ const HAND1 = { 'Client review calls': 67, 'Training sessions': 100, 'Late finis
 
 await freshDevice();
 await page.goto(`${APP}/performance-sprint/debrief`);
-await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+await page.waitForSelector(QUESTION, { timeout: 30000 });
 // Since Stage E (069) the debrief opens on the scaling question ("Out of 10, how did week 1 go?"), then the numbers.
 pass('debrief: week 1 is open on its last day (M0.4)', /how did week 1 go\?$/i.test(await heading()), await heading());
 for (let i = 0; i < 3 && !(await page.locator('.ds-logweek').count()); i += 1) await nextOnce();
@@ -293,12 +311,12 @@ async function soFarEverywhere(tag, hand, handShown, good) {
   pass(`${tag}: shown as ${handShown}%, ${good ? 'at' : 'below'} the standard`, lib && m0Round(lib.score) === handShown && m0AtStandard(lib.score, 85) === good);
   await freshDevice();
   await page.goto(`${APP}/daily-plan`);
-  await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+  await page.waitForSelector(QUESTION, { timeout: 30000 });
   await toLastStep();
   const p = await stat('Performance score this week so far');
   pass(`${tag}: Daily plan's summary says ${handShown}%, ${good ? 'mint' : 'not mint'}, labelled so far`, statOk(p, handShown, good), JSON.stringify(p));
   await page.goto(`${APP}/daily-review`);
-  await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+  await page.waitForSelector(QUESTION, { timeout: 30000 });
   await toSummaryStep();
   const r = await stat('Performance score this week so far');
   pass(`${tag}: Daily review's summary says ${handShown}%, ${good ? 'mint' : 'not mint'}, labelled so far`, statOk(r, handShown, good), JSON.stringify(r));
@@ -328,10 +346,10 @@ async function streakWith(done, hand, words) {
   pass(`M11 by hand, weeks ${done.join(' and ') || 'none'} done before week 3: ${hand}`, m11DebriefStreak(weeks) === hand);
   await freshDevice();
   await page.goto(`${APP}/performance-sprint/debrief`);
-  await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+  await page.waitForSelector(QUESTION, { timeout: 30000 });
   await toLastStep();
   const s = await stat('Debrief streak');
-  pass(`debrief summary: the streak is ${hand} ${hand === 1 ? 'week' : 'weeks'}${words ? `, "${words}"` : ''}`, s && new RegExp(`^${hand}\\s*weeks?$`).test(s.text) && (!words || (await page.getByText(words).count()) === 1) && s.color !== s.coral, JSON.stringify(s));
+  pass(`debrief summary: the streak is ${hand} ${hand === 1 ? 'week' : 'weeks'}${words ? `, "${words}"` : ''}`, s && new RegExp(`^${hand}\\s*weeks?$`).test(s.text) && (!words || (await page.getByText(words).count()) === 1) && !s.coral.includes(s.color), JSON.stringify(s));
 }
 await streakWith([1, 2], 3);
 await streakWith([1], 1, 'This week starts your streak.');
@@ -350,7 +368,7 @@ const quality = m12SleepQuality(plans.map((p) => ({ value: p.sleep_quality, toCo
 pass('M12 sleep quality: Poor, Good, Fair tie, so Fair, not green', quality?.answer === 'fair' && quality.green === false, JSON.stringify(quality));
 await freshDevice();
 await page.goto(`${APP}/daily-plan`);
-await page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+await page.waitForSelector(QUESTION, { timeout: 30000 });
 pass('M12: Daily plan asks about the odd night once ("Is 20 hours right?")', Boolean(await until(async () => (await page.getByText('Is 20 hours right?').count()) === 1, 8000)));
 await check('day reviews', db.from('day_reviews').insert([6, 7, 7].map((r, i) => ({ user_id: me, local_date: dayKey(-4 + i), way_of_being_rating: r, status: 'finished', finished_at: `${dayKey(-4 + i)}T20:00:00Z` }))));
 const ratings = (await check('read reviews', db.from('day_reviews').select('way_of_being_rating').eq('user_id', me))).map((r) => r.way_of_being_rating);

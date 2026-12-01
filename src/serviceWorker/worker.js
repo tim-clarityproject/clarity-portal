@@ -62,6 +62,8 @@ const NETWORK_ONLY = [
   // A quote's page and a sponsor's signing page (Phase 6b run 3): outside the portal, by their link, always fresh.
   /^\/quote\//,
   /^\/sign\//,
+  // A one-click link's page (073, M29): outside the portal, by its link, always fresh.
+  /^\/l\//,
   /^\/design-reference(\/|$)/,
   /^\/email-preview(\/|$)/,
   /^\/auth\/callback(\/|$)/,

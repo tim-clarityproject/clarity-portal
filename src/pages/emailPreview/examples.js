@@ -17,6 +17,7 @@ import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
   teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
+import { invoiceEmail, newLinkEmail } from '../../lib/email/linkEmails.js';
 import { instantAt } from '../../lib/time/index.js';
 
 const PORTAL = 'https://portal.theclarityproject.co.uk';
@@ -250,6 +251,29 @@ export const EMAIL_EXAMPLES = [
     from: 'From Tim (The Clarity Portal), to Sam',
     sends: 'Drafted in Needs you at 3 days overdue; sent only when the coach presses Send.',
     doc: () => invoiceReminderEmail({ ...reminder, stage: 3 }),
+  },
+  {
+    key: 'invoice',
+    name: 'The invoice (M29)',
+    from: 'From Tim (The Clarity Portal), to Sam',
+    sends: 'When the coach presses Send on the invoice. Stripe’s own invoice emails stay off; the button opens Stripe’s page for it, and the PDF is attached.',
+    doc: () => invoiceEmail({ firstName: 'Sam', forWords: 'December’s coaching', number: 'CLARITY-1243', amountWords: '£1,600', dueDayWords: 'Mon 14 Dec', coachFirst: 'Tim',
+      settleLink: 'https://invoice.stripe.com/i/acct_example/test_example' }),
+  },
+  {
+    key: 'invoice-organisation',
+    name: 'The invoice, to an organisation (M29)',
+    from: 'From Tim (The Clarity Portal), to the organisation’s finance contact',
+    sends: 'When the coach presses Send on an invoice the organisation settles, with whose coaching it is and the purchase order.',
+    doc: () => invoiceEmail({ firstName: 'Priya', forWords: 'December’s coaching', number: 'CLARITY-1244', amountWords: '£7,200', dueDayWords: 'Sat 26 Dec', coachFirst: 'Tim',
+      settleLink: 'https://invoice.stripe.com/i/acct_example/test_example2', coachee: 'Ellis Grant', poNumber: 'PO-44817' }),
+  },
+  {
+    key: 'new-link',
+    name: 'Send my new link (M29)',
+    from: 'From Tim (The Clarity Portal), to Sam',
+    sends: 'When Sam presses Send my new link on a link that has run out. Only to the email address on file.',
+    doc: () => newLinkEmail({ firstName: 'Sam', coachFirst: 'Tim', kind: 'session', link: `${PORTAL}/l/${'0'.repeat(64)}` }),
   },
   {
     key: 'invoice-reminder-7',

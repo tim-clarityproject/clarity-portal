@@ -1,0 +1,110 @@
+// The one-click links' words (M29, Tim approved 30 Nov 2026; decisions part 13, 30 Nov 13:55 to 14:14), each as a
+// document for the one shared template (template.js) or, for WhatsApp, one plain line.
+//
+// - The invoice email comes from the coach in the portal's email template, and its one button opens Stripe's own page
+//   for the invoice, with nothing in between. Stripe's own invoice emails stay off, so nobody gets two.
+// - "Send my new link" sends a new link only to the email address already on file, never one typed in.
+// - Money is invested and settled, never paid; a client funded by their organisation never sees money (the invoice
+//   goes to the finance contact, with the line naming whose coaching it is and the purchase order).
+import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
+import { greeting } from './emails.js';
+import { organisationLine } from './billingEmails.js';
+
+const firstOf = (name) => oneLine(name).split(' ')[0];
+const coachLine = (coachFirst) => {
+  const name = firstOf(coachFirst).slice(0, 60);
+  if (!name) throw new Error('An email from a coach needs the coach’s first name.');
+  return name;
+};
+const httpsOnly = (href) => {
+  if (typeof href !== 'string' || !/^https:\/\//i.test(href)) throw new Error('An email link must be an https address.');
+  return safeHref(href);
+};
+
+/** What each kind of link opens: the thing, in a sentence, and its button. */
+export const LINK_KINDS = Object.freeze({
+  agreement: { thing: 'your coaching agreement', button: 'Read my agreement' },
+  session: { thing: 'your coaching session', button: 'Open my session' },
+  book: { thing: 'book your next coaching session', button: 'Book a session' },
+  summary: { thing: 'your session summaries', button: 'Read my summaries' },
+  hours: { thing: 'your hours', button: 'See my hours' },
+});
+
+/**
+ * "Send my new link": the new link, to the email address on file, from the coach.
+ * @param {{ firstName: string, coachFirst: string, kind: string, link: string }} o
+ */
+export function newLinkEmail({ firstName, coachFirst, kind, link }) {
+  const k = LINK_KINDS[kind];
+  if (!k) throw new Error('That isn’t a kind of link.');
+  const coach = coachLine(coachFirst);
+  return {
+    brand: 'portal',
+    subject: `Your new link from ${coach}`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: kind === 'book' ? 'Here’s your new link to book your next coaching session.' : `Here’s your new link to ${k.thing}.` },
+      { type: 'button', label: k.button, href: httpsOnly(link) },
+      { type: 'text', text: kind === 'summary' ? 'It works for as long as we’re working together.' : 'It works for 90 days.' },
+      { type: 'text', text: coach },
+    ],
+    footer: { lines: ['You get this because you asked for a new link.', EMAIL_SIGN_OFF] },
+  };
+}
+
+/** "December's coaching": the month the invoice is for, from its day ("2026-12-14"). */
+export function coachingMonth(dayKey) {
+  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(dayKey || ''));
+  if (!m) return 'your coaching';
+  const name = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[2]) - 1];
+  return name ? `${name}’s coaching` : 'your coaching';
+}
+
+/**
+ * The invoice email (30 Nov 13:55, Claude's draft approved by Tim at 13:54), word for word: from the coach, in the
+ * portal's template, its button straight to Stripe's own page. For an organisation it goes to the finance contact with
+ * "It's for Sam Reid's coaching, purchase order PO-44817." (the purchase order left out when there's none). The PDF is
+ * attached by the sender; an organisation's holds the timesheet as a page.
+ * @param {object} o
+ * @param {string} o.firstName      who it goes to (the client, or the finance contact)
+ * @param {string} o.forWords       "December’s coaching" (coachingMonth)
+ * @param {string} o.number         "CLARITY-1243"
+ * @param {string} o.amountWords    "£1,600"
+ * @param {string} o.dueDayWords    "Mon 14 Dec"
+ * @param {string} o.coachFirst
+ * @param {string} o.settleLink     Stripe's own page for this invoice (https only)
+ * @param {string|null} [o.coachee] for an organisation: whose coaching it is
+ * @param {string|null} [o.poNumber]
+ */
+export function invoiceEmail({ firstName, forWords, number, amountWords, dueDayWords, coachFirst, settleLink, coachee = null, poNumber = null }) {
+  const inv = oneLine(number);
+  const amount = oneLine(amountWords);
+  if (!/^CLARITY-\d+$/.test(inv) || !amount) throw new Error('An invoice email needs the invoice’s number and amount.');
+  const coach = coachLine(coachFirst);
+  const forWhom = organisationLine(coachee, poNumber);
+  return {
+    brand: 'portal',
+    subject: `Your invoice from ${coach}`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `Here’s your invoice for ${oneLine(forWords) || 'your coaching'}.` },
+      { type: 'text', text: `Invoice ${inv} for ${amount} is due on ${oneLine(dueDayWords)}.` },
+      forWhom ? { type: 'text', text: forWhom } : null,
+      { type: 'text', text: 'You can settle it by card, Apple Pay or bank transfer on Stripe’s secure page.' },
+      { type: 'button', label: 'Settle my invoice', href: httpsOnly(settleLink) },
+      { type: 'text', text: 'The PDF is attached for your records.' },
+      { type: 'text', text: coach },
+    ].filter(Boolean),
+    footer: { lines: [`You get this because invoice ${inv} was sent to you.`, EMAIL_SIGN_OFF] },
+  };
+}
+
+/**
+ * The line Copy link gives for WhatsApp (30 Nov 13:55), word for word:
+ * "Hi Sam, here's your invoice for December's coaching: [Stripe link]. It's due Mon 14 Dec. Thanks, Tim"
+ */
+export function invoiceWhatsApp({ firstName, forWords, link, dueDayWords, coachFirst, overdue = false }) {
+  const first = firstOf(firstName);
+  // Past its day it says so truly ("It was due Tue 24 Nov."; the UI tester, 1 Dec).
+  return `${first ? `Hi ${first}, h` : 'H'}ere’s your invoice for ${oneLine(forWords) || 'your coaching'}: ${String(link || '').trim()}. ${overdue ? 'It was due' : 'It’s due'} ${oneLine(dueDayWords)}. Thanks, ${coachLine(coachFirst)}`;
+}

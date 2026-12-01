@@ -1,8 +1,8 @@
 // Quick ticks are never lost (Phase 3, 30 Oct). In one full run of
 // review-my-day.mjs the summary once said "1 of 3 done" after three quick
 // ticks. This test makes the races happen on purpose, with delays on the
-// network (page.route), signed in as the invented test client on the TEST
-// database only (every other host and every email call is blocked):
+// network (page.route), signed in as the invented test client on the local
+// stand-in only (tests/target.mjs; every other host and every email call is blocked):
 //
 //   stale load   a page's quiet refresh (useCachedLoad) is held back and
 //                lands after several quick ticks have saved. Before the
@@ -24,7 +24,8 @@
 // the screen and the database rows are both checked, and "This was changed
 // in another window" must never show (one window only).
 //
-//   node --import ./tests/scores/register.mjs tests/phase3/quick-ticks.mjs
+//   LOCAL_SUPABASE_URL=http://127.0.0.1:54400 APP_URL=http://localhost:5173 \
+//     node --import ./tests/scores/register.mjs tests/phase3/quick-ticks.mjs
 //
 // The seed is built around one fixed day and every browser's clock starts
 // on it (tests/phase2/fixed-day.mjs). The seed is put back on the real
@@ -55,7 +56,7 @@ for (const line of accountsText().split('\n')) {
   const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
   if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
 }
-if (!env.TEST_SUPABASE_URL?.includes(TEST_REF)) throw new Error('Not the test project.');
+if (!env.TEST_SUPABASE_URL?.includes(TEST_REF)) throw new Error('Not the database tests/target.mjs names (the local stand-in unless HOSTED=1).');
 const db = createClient(env.TEST_SUPABASE_URL, env.TEST_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 const { data: signIn, error: signInError } = await db.auth.signInWithPassword({ email: env.TEST_CLIENT_EMAIL, password: env.TEST_CLIENT_PASSWORD });
 if (signInError) throw signInError;
@@ -207,8 +208,13 @@ async function heldLanded(w, name, before) {
   return Boolean(fresh);
 }
 
-const checkbox = (page, name) => page.getByRole('checkbox', { name, exact: true }).first();
+// The most important to-do's box is named with ", most important" after its title for a screen reader (Stage E).
+const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const checkbox = (page, name) => page.getByRole('checkbox', { name: new RegExp(`^${escaped(name)}( ?, most important)?$`) }).first();
 const checked = async (page, name) => (await checkbox(page, name).getAttribute('aria-checked')) === 'true';
+// A tool's question and its Next: GuidedTool's, or the Daily plan's on ToolFrame (StepFrame, Polish 1 focus mode).
+const QUESTION = '.ds-guide-question, .ds-guide-title, .ds-tool-q';
+const NEXT = '.ds-guide-next, .ds-tool-foot .ds-btn--primary';
 
 // ---------------------------------------------------------------- Daily review
 async function reviewRuns() {
@@ -404,7 +410,7 @@ async function sprintRuns() {
 async function planRuns() {
   const tag = 'plan';
   const cache = `day-plan:${today}`;
-  const heading = async (page) => ((await page.locator('.ds-guide-question, .ds-guide-title').first().textContent().catch(() => '')) || '').trim();
+  const heading = async (page) => ((await page.locator(QUESTION).first().textContent().catch(() => '')) || '').trim();
   const pick = (page, name) => page.locator('.ds-answer--pick', { hasText: name }).first();
   const pressed = async (page, name) => (await pick(page, name).getAttribute('aria-pressed')) === 'true';
   const planTodos = async () => {
@@ -414,7 +420,7 @@ async function planRuns() {
   async function next(page) {
     const before = await heading(page);
     for (let i = 0; i < 6; i += 1) {
-      await page.locator('.ds-guide-next').click();
+      await page.locator(NEXT).first().click();
       if (await until(async () => (await heading(page)) !== before, 1200)) return;
     }
     throw new Error(`Next didn't move on from "${before}"`);
@@ -437,7 +443,7 @@ async function planRuns() {
   const w = await signedIn(tag, { withPlanLocal: false });
   try {
     await w.page.goto(`${APP}/daily-plan`);
-    await w.page.waitForSelector('.ds-guide-question', { timeout: 30000 });
+    await w.page.waitForSelector(QUESTION, { timeout: 30000 });
     for (let i = 0; i < 3; i += 1) await next(w.page);
     pass(`${tag}: on What will you do today?`, (await heading(w.page)) === 'What will you do today?', await heading(w.page));
     await until(() => cacheAt(w.page, cache));

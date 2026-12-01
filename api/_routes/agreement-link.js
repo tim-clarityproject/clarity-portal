@@ -1,8 +1,9 @@
 // /api/agreement-link (Phase 6b run 3, brief items 19 to 23; M28 s-q-client, s-s-sign, s-s-signed): a quote's and a
 // sponsor's private link pages, with no account. The link's token is in the body; nothing else proves who asks.
 //
-//   POST { kind: 'quote_accept', token, extras, choice }   the quote becomes the agreement (version 1 with the extras
-//                                                          ticked and the way of settling chosen), ready to sign
+//   POST { kind: 'quote_accept', token, extras, choice, option? }   the quote becomes the agreement (version 1 with the
+//                                                          extras ticked, the way of settling chosen, and the option chosen:
+//                                                          M29), ready to sign; answers the agreement's one-click link (073)
 //   POST { kind: 'quote_pdf', token }                      the quote's PDF
 //   POST { kind: 'quote_question', token, text }          a question asked from the quote page, emailed to the coach
 //                                                          (Group C's request 3b; nobody's address is known, so it says so)
@@ -19,6 +20,7 @@ import { supabaseOf } from '../_coachEmails.js';
 import { maySend } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { forStorage, withChoice } from '../../src/lib/agreements/clauses.js';
+import { optionsOf, withOption } from '../../src/lib/agreements/quoteOptions.js';
 import { agreementTotal } from '../../src/lib/agreements/settling.js';
 import { quoteQuestionEmail, sponsorSignedCopyEmail } from '../../src/lib/email/agreementEmails.js';
 import { agreementsApi, sendAs, standardsFor } from './coach-agreements.js';
@@ -43,7 +45,10 @@ export function askedFor(body) {
   if (b.kind === 'quote_accept') {
     const extras = Array.isArray(b.extras) ? b.extras : [];
     if (extras.length > 20 || !extras.every((x) => KEY.test(String(x)))) return null;
-    return { ...out, extras: [...new Set(extras)], choice: b.choice === 'plan' ? 'plan' : b.choice === 'upfront' ? 'upfront' : null };
+    // M29's "Choose your option": the agreement's own ('main') or one of the coach's others ('b', 'c').
+    const option = b.option == null || b.option === 'main' ? 'main' : ['b', 'c'].includes(b.option) ? b.option : null;
+    if (!option) return null;
+    return { ...out, extras: [...new Set(extras)], choice: b.choice === 'plan' ? 'plan' : b.choice === 'upfront' ? 'upfront' : null, option };
   }
   if (b.kind === 'sponsor_sign') {
     const image = typeof b.image === 'string' && b.image ? b.image : null;
@@ -77,7 +82,7 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       if (open.error) throw refusalOf(open.error);
       const q = open.data;
       if (!q) throw calm(404, 'That link isn’t working. Ask your coach for a new one.');
-      if (q.state === 'accepted') return { versionId: q.version_id, needsAccount: await this._needsAccount(q.version_id), already: true };
+      if (q.state === 'accepted') return { versionId: q.version_id, needsAccount: await this._needsAccount(q.version_id), linkToken: await this._signLink(q.version_id), already: true };
       if (q.state !== 'open') throw calm(409, 'This quote has run out. Ask your coach to open it again.');
       const { data: quote } = await server.from('agreement_quotes').select('id, coach_id, version_id, sent_at').eq('share_token', asked.token).maybeSingle();
       const { data: v } = quote ? await server.from('agreement_versions').select('id, overrides, terms, funded_by').eq('id', quote.version_id).maybeSingle() : { data: null };
@@ -86,7 +91,12 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       // 3, finding 8), with the extras ticked and the choice made.
       const offered = new Set((v.terms?.extrasOffered || []).map((e) => e.key));
       if (asked.extras.some((k) => !offered.has(k))) throw calm(400, 'Only the extras offered can be chosen.');
-      const terms = { ...v.terms, extrasChosen: asked.extras, choice: asked.choice };
+      // The option chosen (M29): another of the coach's options makes the agreement from that option's own months,
+      // sessions and total (quoteOptions.withOption); 073's quote_accept_option checks it was offered and nothing else moved.
+      const option = asked.option || 'main';
+      if (option !== 'main' && !optionsOf(v.terms || {}).some((o) => o.key === option)) throw calm(400, 'Choose one of the options offered.');
+      const optionTerms = option === 'main' ? (v.terms || {}) : withOption(v.terms || {}, option);
+      const terms = { ...optionTerms, extrasChosen: asked.extras, choice: asked.choice };
       const kind = terms.kind || 'sessions';
       // The wording as the quote was sent, never a standard the coach made since (finding 9).
       const standards = await standardsFor(server, quote.coach_id, kind, { asOf: quote.sent_at || null });
@@ -94,9 +104,25 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       const clauses = withChoice(forStorage(terms, { standards, overrides: v.overrides || {} }), asked.choice);
       // Every kind's total with the ticked extras (settling.js's agreementTotal), never the sessions' sum alone (finding 9).
       const total = agreementTotal(terms, asked.choice || 'upfront', asked.extras);
-      const r = await server.rpc('quote_accept', { p_token: asked.token, p_extras: asked.extras, p_choice: asked.choice, p_clauses: clauses, p_total_minor: total });
+      const r = option === 'main'
+        ? await server.rpc('quote_accept', { p_token: asked.token, p_extras: asked.extras, p_choice: asked.choice, p_clauses: clauses, p_total_minor: total })
+        : await server.rpc('quote_accept_option', { p_token: asked.token, p_extras: asked.extras, p_choice: asked.choice, p_option: option,
+          p_terms: optionTerms, p_clauses: clauses, p_total_minor: total });
       if (r.error) throw refusalOf(r.error);
-      return { versionId: r.data, needsAccount: await this._needsAccount(r.data) };
+      return { versionId: r.data, needsAccount: await this._needsAccount(r.data), linkToken: await this._signLink(r.data) };
+    },
+
+    /** The agreement's own one-click link (073), so Accept my quote leads straight into signing; null before 073. */
+    async _signLink(versionId) {
+      try {
+        const { data: v } = await server.from('agreement_versions').select('agreement_id, coach_id').eq('id', versionId).maybeSingle();
+        const { data: a } = v ? await server.from('agreements').select('profile_id').eq('id', v.agreement_id).maybeSingle() : { data: null };
+        if (!a?.profile_id) return null;
+        const made = await server.rpc('link_make_for', { p_coach: v.coach_id, p_profile: a.profile_id, p_kind: 'agreement', p_target: versionId });
+        return !made.error && /^[0-9a-f]{64}$/.test(String(made.data?.token || '')) ? made.data.token : null;
+      } catch {
+        return null;
+      }
     },
 
     async _needsAccount(versionId) {

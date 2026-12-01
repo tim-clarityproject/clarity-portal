@@ -62,7 +62,7 @@ export const ASKS = Object.freeze({
     credit_note_pdf: { who: 'client', body: 'creditNoteId', answer: 'pdf (base64), fileName' },
   },
   link: {
-    quote_accept: { who: 'link', body: 'token, extras, choice', answer: 'versionId, needsAccount, already?' },
+    quote_accept: { who: 'link', body: 'token, extras, choice, option?', answer: 'versionId, needsAccount, linkToken?, already?' },
     quote_pdf: { who: 'link', body: 'token', answer: 'pdf (base64), fileName' },
     quote_question: { who: 'link', body: 'token, text', answer: 'emailed' },
     sponsor_pdf: { who: 'link', body: 'token', answer: 'pdf (base64), fileName' },

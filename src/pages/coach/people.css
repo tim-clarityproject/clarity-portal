@@ -88,3 +88,14 @@
 .ui-root .cc-hist .cc-hist-snip { display: block; margin-top: var(--space-1); }
 .ui-root .cc-hist .cc-hist-snip .cc-hist-hit { color: var(--text); }
 
+
+/* Links to send (M29's .lrow): Copy link small and grey at the row's right end at every width; the two notes under
+   the card in 13px grey. */
+@media (max-width: 600px) {
+  .ui-root .cc-people .ds-card.cc-links-card .cc-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .ui-root .cc-people .ds-card.cc-links-card .cc-line > :last-child:not(:first-child) { justify-self: end; }
+}
+.ui-root .cc-links-card .cc-line > .ds-link { flex: none; font-size: var(--fs-note); color: var(--text-2); min-height: var(--tap-min); display: inline-flex; align-items: center; }
+.ui-root .cc-links-card .cc-line > .ds-link:is(:hover, :focus-visible) { color: var(--text); }
+.ui-root .cc-links-note { margin: var(--space-px12) 0 0; }
+.ui-root .cc-links-note p { margin: 0 0 var(--space-1); font-size: var(--fs-note); color: var(--text-2); }

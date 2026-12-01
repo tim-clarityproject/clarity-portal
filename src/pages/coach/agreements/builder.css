@@ -238,3 +238,10 @@
 /* The block of hours' Time logged (M28 v6 "hours" .li: the day under the name sits in the name's 16px line box): each
    row 96px on a phone, as M28's, where the shared row's 13px line box gave 92 (Tim, 26 Nov 15:55). */
 .ui-root .ab-hours-log .ds-li-sub:not(#_) { line-height: calc(var(--fs-text) * var(--lh-text)); }
+
+/* The quote's own choices (M29): each extra option a labelled group, its boxes 16px apart, quiet links with no chevron. */
+.ui-root .ab-quote .ab-qopt { display: grid; gap: var(--space-4); padding: var(--space-4) 0; border-top: var(--line-w) solid var(--line); }
+.ui-root .ab-quote .ab-qopt-head { margin: 0; }
+.ui-root .ab-quote .ab-qopt-label { margin: 0 0 calc(-1 * var(--space-px12)); font-size: var(--fs-text); color: var(--text); }
+.ui-root .ab-quote .ab-qopt-link { min-height: var(--tap-min); display: inline-flex; align-items: center; font-size: var(--fs-note); }
+.ui-root .ab-quote > .ds-textbox, .ui-root .ab-quote > .ds-field { margin-top: var(--space-3); }

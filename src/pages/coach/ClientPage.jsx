@@ -36,6 +36,7 @@ import { deviceZone } from '../../lib/time';
 import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import NameNote from './NameNote';
+import LinksToSend from './LinksToSend';
 import ClientCards from './money/ClientCards';
 import { agreementRows, somethingWaiting } from '../../lib/coach/money';
 import { signedPdfProblem } from '../../lib/agreements/askClient';
@@ -554,6 +555,11 @@ export default function ClientPage() {
               whatsapp={contacts.find((c) => c.key === 'whatsapp') || null}
               imessage={contacts.find((c) => c.key === 'imessage') || null}
             />
+
+            {/* M29: Links to send, with Copy link on every row (073). The coach's own client only. */}
+            {profile.coach_id === coach?.id && (
+              <LinksToSend profile={profile} first={first} coachFirst={coach?.display_first_name || ''} zone={coachZone} onDetails={showDetails} />
+            )}
 
             {credit && (
               // A card with one figure, and a sentence rather than a bare "0 minutes" (UI tester F8; Figure's `empty`).

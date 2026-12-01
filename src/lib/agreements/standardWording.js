@@ -29,6 +29,18 @@ export const termMonths = (t) => (Number(t?.months) > 0 ? Number(t.months) : 6);
 const MONTH_WORDS = { 3: 'three', 6: 'six', 12: 'twelve' };
 
 /** "1 of 90 minutes, then 15 of 60 minutes, on Zoom or in person, weekly for 6 weeks, then every 2 weeks" (M28's sessText). */
+/**
+ * The first-month break point, as the ending clause says it (Draft 1's plain style; M29's Terms): "If coaching isn't
+ * right for you after the first month, either of you can stop there, and you only invest in that first month." A client
+ * their organisation funds reads it without the money.
+ */
+export function breakPoint(t) {
+  return selfFunded({ ...t, fundedBy: t?.fundedBy ?? null })
+    ? P('If coaching isn’t right for you after the first month, either of you can stop there, and you only invest in that first month.',
+      'It takes the risk out of starting.')
+    : P('If coaching isn’t right for you after the first month, either of you can stop there.', 'It takes the risk out of starting.');
+}
+
 export const sessionsText = (t) => `${blocksText(t.blocks)}, ${where(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}`;
 
 /**
@@ -243,6 +255,10 @@ export const STANDARD = {
       title: 'Ending and changes',
       paragraphs: [
         first,
+        // The first-month break point (M29's quote, Tim, 30 Nov 14:13): either side can stop after the first month, and
+        // the client only invests in that month. Coaching sessions and a retainer; never a one-off piece of work, a
+        // block of hours or a team's programme. Said without money for a client their organisation funds.
+        ...(k === 'sessions' || k === 'retainer' ? [breakPoint(t)] : []),
         // Polish 1, Stage C (M28 version 6's "What happens after the six months?"): only "It renews" changes the wording.
         ...(k === 'sessions' && t.after === 'renew' ? [P(`It then renews for another ${termMonths(t)} months, unless either of you says otherwise at least 30 days before it ends.`)] : []),
         ...(k === 'sessions' ? [P('Coaching sessions not used by the end date expire, unless you agree an extension with your coach.',

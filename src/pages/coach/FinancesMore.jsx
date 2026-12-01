@@ -48,8 +48,7 @@ export function InvoicesTab() {
   const open = (row, group) => {
     if (group === 'waiting') setPanel({ kind: 'draft', id: row.id });
     else if (group === 'overdue') setPanel({ kind: 'overdue', id: row.id });
-    // Sent and paid: Stripe's own page for the invoice when it has one, otherwise its facts in a panel.
-    else if (/^https:\/\//.test(row.invoice.hosted_url || '')) window.open(row.invoice.hosted_url, '_blank', 'noopener');
+    // Sent and paid: its facts in a panel, with Stripe's own page and Copy link (M29).
     else setPanel({ kind: 'view', id: row.id });
   };
   return (

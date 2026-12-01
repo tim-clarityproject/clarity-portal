@@ -140,6 +140,11 @@ export async function makeAndKeep(server, versionId) {
   const src = await server.rpc('agreement_pdf_source', { p_version: versionId });
   if (src.error) throw new Error('source');
   if (!src.data?.ok) return null;
+  // Signed by link (073): the signature drawn or typed on the link page, kept apart from the account's own.
+  if (!src.data.client_signature) {
+    const { data: ls } = await server.from('link_signatures').select('image, typed_name').eq('version_id', versionId).maybeSingle();
+    if (ls) src.data.client_signature = ls.image ? { kind: 'drawn', image: ls.image, typed_name: null } : { kind: 'typed', image: null, typed_name: ls.typed_name };
+  }
   const made = await signedDocument(src.data);
   if (!made) return null;
   const { makeServerPdf } = await pdfCode();

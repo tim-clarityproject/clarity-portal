@@ -1,39 +1,64 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Checkbox, Figure, MoreLink, PageOpening, PdfDownload, QuickAdd, Row, useIsPhone, useToast } from '../../components/design';
+import { useParams } from 'react-router-dom';
+import { Button, Checkbox, Label, MoreLink, PageOpening, QuickAdd } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { isOnline } from '../../lib/connection';
 import { isAsk } from '../../lib/agreements/asks';
-import { quoteNumber, quoteRows, validLine } from '../../lib/agreements/quote';
-import { canChoose } from '../../lib/agreements/upfront';
-import { FLOW, LINK_WORDS, QUOTE_TITLE, askQuestionWords, noteText, quoteLabel, sendChangeWords, settledAtSigning } from '../../lib/coaching/clientMoney';
-import { SettleSwitch } from '../coaching/AgreementParts';
-import { clientAsk, isLive, storedPdf } from '../../lib/coaching/clientAsk';
-import LinkFrame, { LinkLoading, LinkMessage } from './LinkFrame';
+import { moneyText } from '../../lib/agreements/currency';
+import { extras as extrasOf } from '../../lib/agreements/pricing';
+import {
+  QUOTE_WORDS, hasBreakPoint, includedList, optionLine, optionName, optionsOf, outcomesList, quoteFor,
+} from '../../lib/agreements/quoteOptions';
+import { LINK_WORDS, QUOTE_TITLE, sendChangeWords } from '../../lib/coaching/clientMoney';
+import { clientAsk, isLive } from '../../lib/coaching/clientAsk';
+import { Frame } from '../coach/BookingPublic';
 import MistakeLine from '../../components/agreements/MistakeLine';
+import '../coach/coach.css';
+import '../coach/booking.css';
+import '../coaching/clientAgreement.css';
+import '../oneClick/oneClick.css';
 
-// A quote's page (Polish 1, Stage C, C3: M28 v6 "quote": the opening (Quotation Q-0042 · Valid until, YOUR QUOTATION,
-// the coach's own note), Included, Add if you'd like (the extras to tick, nothing ticked to start with), In all with Up
-// front or over time as a joined switch and Accept and sign, then Download PDF and Ask a question as Quick Add).
-// Before Polish 1: A quote's page (Phase 6b run 3, Group C; M28 version 4 s-q-client; brief items 19 to 21 and 37): /quote/:token, a web
-// page rather than a PDF, with no account needed. The cover (prepared for and by, the quote's number, the coach's own
-// note), the steps (Read, Sign, Settle), Main points, Your investment: the package, each discount, the extras the coach
-// offers to tick (nothing ticked to start with), In all, what is settled when signing, and "How would you like to
-// settle?" (up front first and chosen) where the client chooses; ticking an extra or choosing changes the total, the
-// points and the options at once. Valid until, then Accept and sign (the server makes the agreement's version 1 with
-// the extras and the choice, and signing and settling follow in the same sitting), Download PDF, and Ask [coach] a
-// question. Opening it records the first open for the coach (065's quote_open); the page never says so.
-// An expired quote, one already accepted, or a link that doesn't work each says so in one calm line.
+// A quote's page (M29, approved by Tim on 30 Nov 2026 at 14:13; decisions part 13, 14:14): /quote/:token, a web page
+// with no account needed, built like the one-click link pages (the booking page's frame: the crosshair, a small grey
+// line, the title, one black button, light or dark by the device). A single column like a letter, one thing per
+// section, plain word labels and no numbers or boxes: A note from Tim (the coach's own words, signed with their first
+// name), Desired outcomes (the client's own), What's included (the value as a list; the Health Check only when ticked),
+// Choose your option (only when the coach lets them choose, a tick on the chosen one; with one option it reads Your
+// investment), Add if you'd like (only when the coach offers extras), Return on investment and a client's words (each
+// only when the coach switches it on), Terms (the first-month break point and the open-until date), Your first session,
+// then Accept my quote, which leads straight into signing by the agreement's own link (073), and Ask Tim a question.
+// Opening it records the first open for the coach (065's quote_open); the page never says so. An expired quote, one
+// already accepted, or a link that doesn't work each says so in one calm line.
+
+/** One thing per section: its plain label, then what it holds. */
+function Section({ label, id, children, first = false }) {
+  return (
+    <section className={`oc-qsec${first ? ' oc-qsec--first' : ''}`} aria-labelledby={id}>
+      <Label as="h2"><span id={id}>{label}</span></Label>
+      {children}
+    </section>
+  );
+}
+
+const List = ({ items }) => <ul className="oc-qlist">{items.map((x) => <li key={x}>{x}</li>)}</ul>;
+const paragraphs = (s) => String(s || '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
+
+function Calm({ line, children }) {
+  return (
+    <Frame message>
+      <PageOpening title={QUOTE_TITLE} />
+      <p className="cc-quiet oc-say" role="status">{line}</p>
+      {children}
+    </Frame>
+  );
+}
 
 export default function QuotePage() {
   const { token } = useParams();
-  const navigate = useNavigate();
-  const toast = useToast();
-  const isPhone = useIsPhone();
   const [quote, setQuote] = useState(undefined); // undefined while loading, null for a link that doesn't work
   const [loadProblem, setLoadProblem] = useState(null);
   const [chosen, setChosen] = useState([]);
-  const [choice, setChoice] = useState('upfront');
+  const [option, setOption] = useState('main');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const [done, setDone] = useState(null); // 'needsAccount'
@@ -51,89 +76,128 @@ export default function QuotePage() {
     }).catch(() => { if (live) setLoadProblem(LINK_WORDS.didntLoad); });
     return () => { live = false; };
   }, [token]);
+  useEffect(() => { document.title = `${QUOTE_WORDS.title}, The Clarity Project`; }, []);
 
   const terms = useMemo(() => {
     const t = quote?.terms && typeof quote.terms === 'object' ? quote.terms : {};
-    return { ...t, currency: t.currency || quote?.currency || 'GBP', extrasChosen: chosen, choice: canChoose(t) ? choice : t.choice ?? null };
-  }, [quote, chosen, choice]);
+    return { ...t, currency: t.currency || quote?.currency || 'GBP' };
+  }, [quote]);
   const coachFirst = quote?.coach_first || terms.coachFirst || '';
 
-  if (loadProblem) return <LinkMessage title={QUOTE_TITLE} line={loadProblem} />;
-  if (quote === undefined) return <LinkLoading />;
-  if (!quote) return <LinkMessage title={QUOTE_TITLE} line={LINK_WORDS.notFound} />;
-  if (quote.state === 'expired') return <LinkMessage title={QUOTE_TITLE} line={LINK_WORDS.quoteExpired(coachFirst)} />;
-  if (quote.state === 'accepted') return <LinkMessage title={QUOTE_TITLE} line={LINK_WORDS.quoteAccepted}><div className="cl-acts"><Button variant="primary" onClick={() => navigate(quote.version_id ? `/coaching/agreement/${quote.version_id}` : '/coaching')}>Read and sign</Button></div></LinkMessage>;
-  if (done === 'needsAccount') return <LinkMessage title={QUOTE_TITLE} line={LINK_WORDS.needsAccount} />;
-
-  const rows = quoteRows(terms, chosen, choice);
-  const toggle = (key, on) => setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((k) => k !== key)));
-  const number = Number.isInteger(quote.number) && quote.number > 0 ? quoteNumber(quote.number) : '';
-
+  // Accepting goes straight on to signing by the agreement's own link (073). Before 073, or with no email on file, the
+  // older way: the portal's signing page, or the line about setting up an account.
+  const goSign = (a) => {
+    if (/^[0-9a-f]{64}$/.test(String(a?.linkToken || ''))) { window.location.assign(`/l/${a.linkToken}`); return true; }
+    if (a?.versionId && !a.needsAccount) { window.location.assign(`/coaching/agreement/${a.versionId}`); return true; }
+    return false;
+  };
   const accept = async () => {
     if (busy) return;
     if (!isOnline()) { setProblem(LINK_WORDS.offline); return; }
     setBusy(true);
     setProblem(null);
-    const a = await clientAsk('link', 'quote_accept', { token, extras: chosen, choice: canChoose(terms) ? choice : null });
+    const a = await clientAsk('link', 'quote_accept', { token, extras: chosen, choice: null, option });
     setBusy(false);
     if (!a.ok) { setProblem(a.message); return; }
-    if (a.versionId && !a.needsAccount) {
-      toast.show(LINK_WORDS.accepted);
-      navigate(`/coaching/agreement/${a.versionId}`);
-      return;
-    }
-    setDone('needsAccount');
+    if (!goSign(a)) setDone('needsAccount');
   };
+
+  if (loadProblem) return <Calm line={loadProblem} />;
+  if (quote === undefined) return <Frame message><div role="status" aria-label="Loading" /></Frame>;
+  if (!quote) return <Calm line={LINK_WORDS.notFound} />;
+  if (quote.state === 'expired') return <Calm line={LINK_WORDS.quoteExpired(coachFirst)} />;
+  if (quote.state === 'accepted') {
+    return (
+      <Calm line="You’ve accepted this quote. Your agreement is ready to sign.">
+        {problem && <MistakeLine>{problem}</MistakeLine>}
+        <div className="oc-acts"><Button variant="primary" className="cc-book-go" aria-busy={busy || undefined} onClick={accept}>Read and sign</Button></div>
+      </Calm>
+    );
+  }
+  if (done === 'needsAccount') return <Calm line={LINK_WORDS.needsAccount} />;
 
   // Ask a question: Quick Add (rule 10), sent to the coach by email (one a minute per quote, held by the server).
   const sendQuestion = async (words) => {
     setAskNeed(null);
     if (!isOnline()) { setAskNeed(LINK_WORDS.offline); return; }
-    // Group E's quote_question (asked of the lead); until it is an ask, off the live site it behaves as the stand-in.
     const a = isAsk('link', 'quote_question') ? await clientAsk('link', 'quote_question', { token, text: words }) : { ok: !isLive(), message: 'That didn’t send. Try again in a moment.' };
     if (!a.ok) { setAskNeed(a.message); return; }
     setAskSent(true);
   };
 
-  const pdf = async () => {
-    const a = await clientAsk('link', 'quote_pdf', { token });
-    if (!a.ok) throw new Error(a.message);
-    return storedPdf(a, `${number || 'Quote'}.pdf`);
-  };
+  const options = optionsOf(terms);
+  const outcomes = outcomesList(terms);
+  const offered = extrasOf(terms, chosen);
+  const toggle = (key, on) => setChosen((list) => (on ? [...new Set([...list, key])] : list.filter((k) => k !== key)));
+  const note = paragraphs(quote.personal_note || terms.personalNote);
+  const roi = terms.quote?.roi?.on ? paragraphs(terms.quote.roi.text) : [];
+  const said = terms.quote?.clientQuote?.on && String(terms.quote.clientQuote.text || '').trim() ? terms.quote.clientQuote : null;
+  const c = terms.currency || 'GBP';
+  const firstName = String(coachFirst || '').trim().split(/\s+/)[0] || '';
 
   return (
-    <LinkFrame>
-      {/* On a phone the label drops "Quotation" (the title says it), so it stays on one line (Tim's walk of Stage B, item 9). */}
-      <PageOpening label={isPhone ? quoteLabel({ number: quote.number, validUntil: quote.valid_until }).replace(/^Quotation (?=Q-)/, '') : quoteLabel({ number: quote.number, validUntil: quote.valid_until })} title={FLOW.quoteTitle} line={noteText(quote.personal_note || terms.personalNote)} />
-      <Card label={FLOW.included}>
-        {rows.lines.map((l) => <Row key={l.label} name={l.label} value={l.amount} />)}
-        {rows.upfront && <Row name={rows.upfront.label} value={rows.upfront.amount} />}
-      </Card>
-      {rows.extras.length > 0 && (
-        <Card label={FLOW.addIf} className="cl-extras">
-          {rows.extras.map((e) => (
-            <Checkbox key={e.key} checked={chosen.includes(e.key)} onChange={(on) => toggle(e.key, on)} after={<span className="cl-extra-amount">{e.amount}</span>}>{e.label}</Checkbox>
-          ))}
-        </Card>
+    <Frame>
+      <PageOpening label={quoteFor(terms.clientName, quote.valid_until)} title={QUOTE_WORDS.title} />
+      {note.length > 0 && (
+        <Section first label={QUOTE_WORDS.note(coachFirst)} id="q-note">
+          <div className="oc-qletter">
+            {note.map((p) => <p key={p}>{p}</p>)}
+            {firstName && <p className="oc-qsig">{firstName}</p>}
+          </div>
+        </Section>
       )}
-      <Card label={FLOW.inAll} className="cl-inall">
-        <Figure value={rows.inAll} />
-        <SettleSwitch terms={terms} value={choice} onChange={setChoice} chosenExtras={chosen} label={FLOW.settleWhen} bare />
-        {/* "The first …" only where more follows; the full amount where signing settles it all (the functionality tester, P7). */}
-        <p className="cl-hint">{`${rows.hint.replace(/\. The (first|full) .* is settled when you sign\.$/, '.')} ${settledAtSigning(terms, choice, chosen)}`}</p>
-        {problem && <MistakeLine>{problem}</MistakeLine>}
-        <div className="cl-accept"><Button variant="primary" className="cl-full" aria-busy={busy || undefined} onClick={accept}>{FLOW.accept}</Button></div>
-      </Card>
-      <div className="cl-quote-foot">
-        <PdfDownload lightOnly variant="text" getDocument={pdf} />
+      {outcomes.length > 0 && <Section first={!note.length} label={QUOTE_WORDS.outcomes} id="q-outcomes"><List items={outcomes} /></Section>}
+      <Section first={!note.length && !outcomes.length} label={QUOTE_WORDS.included} id="q-included"><List items={includedList(terms)} /></Section>
+      <Section label={options.length > 1 ? QUOTE_WORDS.choose : QUOTE_WORDS.investment} id="q-option">
+        {options.length > 1 ? (
+          <div className="oc-picks" role="radiogroup" aria-labelledby="q-option">
+            {options.map((o) => {
+              const on = option === o.key;
+              return (
+                <button key={o.key} type="button" role="radio" aria-checked={on} className={`ds-answer ds-answer--box oc-pick${on ? ' is-on' : ''}`} onClick={() => setOption(o.key)}>
+                  <span className="oc-pick-tick" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8.5 3 3 6-7" /></svg></span>
+                  <span className="oc-pick-words">
+                    <span>{optionName(o)}</span>
+                    <small>{optionLine(o, terms)}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : <p className="oc-qp">{optionLine(options[0], terms)}.</p>}
+      </Section>
+      {offered.length > 0 && (
+        <Section label={QUOTE_WORDS.extras} id="q-extras">
+          {offered.map((e) => (
+            <Checkbox key={e.key} checked={chosen.includes(e.key)} onChange={(on) => toggle(e.key, on)} after={<span className="cl-extra-amount">{moneyText(e.priceMinor || 0, c)}</span>}>{e.title}</Checkbox>
+          ))}
+        </Section>
+      )}
+      {roi.length > 0 && <Section label={QUOTE_WORDS.roi} id="q-roi">{roi.map((p) => <p key={p} className="oc-qp">{p}</p>)}</Section>}
+      {said && (
+        <Section label={QUOTE_WORDS.clientQuote} id="q-said">
+          <p className="oc-qp">{`“${String(said.text).trim()}”`}</p>
+          {String(said.by || '').trim() && <p className="cc-book-note">{String(said.by).trim()}</p>}
+        </Section>
+      )}
+      <Section label={QUOTE_WORDS.terms} id="q-terms">
+        {hasBreakPoint(terms) && <p className="cc-book-note">{QUOTE_WORDS.breakPoint}</p>}
+        {quote.valid_until && <p className="cc-book-note">{QUOTE_WORDS.openUntil(quote.valid_until)}</p>}
+      </Section>
+      <Section label={QUOTE_WORDS.firstSession} id="q-first"><p className="cc-book-note">{QUOTE_WORDS.firstSessionLine}</p></Section>
+      {problem && <MistakeLine>{problem}</MistakeLine>}
+      <div className="oc-acts">
+        <Button variant="primary" className="cc-book-go" aria-busy={busy || undefined} onClick={accept}>{QUOTE_WORDS.accept}</Button>
         {askSent ? (
-          <p className="cl-hint" role="status">{LINK_WORDS.questionSent(coachFirst)}</p>
+          <p className="cc-book-note oc-after" role="status">{LINK_WORDS.questionSent(coachFirst)}</p>
         ) : (
-          <MoreLink bare aria-expanded={asking} aria-controls="cl-quote-ask" onClick={() => { setAsking((v) => !v); setAskNeed(null); }}>{askQuestionWords(coachFirst)}</MoreLink>
+          <MoreLink bare className="oc-link" aria-expanded={asking} aria-controls="cl-quote-ask" onClick={() => { setAsking((v) => !v); setAskNeed(null); }}>{QUOTE_WORDS.ask(coachFirst)}</MoreLink>
         )}
       </div>
       <QuickAdd id="cl-quote-ask" open={asking && !askSent} onClose={() => setAsking(false)} onAdd={sendQuestion} placeholder={LINK_WORDS.questionLabel} label={LINK_WORDS.questionLabel} addLabel={sendChangeWords(coachFirst)} />
       {askNeed && <MistakeLine>{askNeed}</MistakeLine>}
-    </LinkFrame>
+      <p className="cc-book-note oc-after">{QUOTE_WORDS.next}</p>
+      <div className="oc-foot"><p className="oc-foot-ask">The Clarity Project LTD</p></div>
+    </Frame>
   );
 }

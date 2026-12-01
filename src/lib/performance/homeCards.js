@@ -42,7 +42,9 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, se
   }
   if (invoice) {
     const due = invoice.dueOn ? `${invoice.dueOn < today ? 'Was due' : 'Due'} ${dayKeyWords(invoice.dueOn)}` : 'Ready to settle';
-    out.push({ key: 'invoice', name: `Settle invoice ${invoice.number}`, value: due, to: '/my-account/invoices' });
+    // Its Stripe page straight away when there is one (M29, Tim, 30 Nov 13:55: no portal page in between).
+    out.push({ key: 'invoice', name: `Settle invoice ${invoice.number}`, value: due, to: '/my-account/invoices',
+      ...(/^https:\/\//.test(String(invoice.hostedUrl || '')) ? { href: invoice.hostedUrl } : {}) });
   }
   if (checkin?.action?.to) {
     out.push({ key: 'checkin', name: checkin.first ? 'Your first check-in' : 'Your monthly review', value: checkin.time || null, to: checkin.action.to });

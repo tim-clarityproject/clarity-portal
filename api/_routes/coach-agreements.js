@@ -313,6 +313,26 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
   }
 
   const linkTo = (path) => `${origin}${path}`;
+  // The client's one-click link to this version (073; M29): read and sign with no sign-in. Before 073 has run, or when
+  // the client has no email on file, the portal's own signing page as before.
+  const signLink = async (versionId, coachId, profileId) => {
+    if (profileId) {
+      try {
+        const made = await server.rpc('link_make_for', { p_coach: coachId, p_profile: profileId, p_kind: 'agreement', p_target: versionId });
+        if (!made?.error && /^[0-9a-f]{64}$/.test(String(made?.data?.token || ''))) return linkTo(`/l/${made.data.token}`);
+      } catch { /* the portal's page below */ }
+    }
+    return linkTo(`/coaching/agreement/${versionId}`);
+  };
+  // The first invoice's own Stripe page (30 Nov 13:55: straight to where the person acts), else the agreement's link.
+  const settleLink = async (v, coachId, profileId) => {
+    try {
+      const { data: inv } = await server.from('invoices').select('hosted_url, created_at').eq('agreement_id', v.agreement_id).eq('instalment_n', 1).eq('status', 'sent');
+      const url = (inv || []).filter((i) => /^https:\/\//.test(String(i.hosted_url || ''))).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)))[0]?.hosted_url;
+      if (url) return url;
+    } catch { /* the agreement's link below */ }
+    return signLink(v.id, coachId, profileId);
+  };
 
   /**
    * The end the agreement has now: a date moved by Extend or Pause (agreements.ends_on, the lead's addition to 065; before
@@ -419,7 +439,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const sent = await sendVersion(a, v, signatureId, asked.personalNote, terms.expiryDays);
       if (!sent) return { sentAt: v.sent_at, expiresOn: v.expires_on, emailed: false, already: true };
       const outcome = to ? await mail(to, readyToSignEmail({ firstName: first, coachFirst: c.display_first_name, note: asked.personalNote,
-        link: linkTo(`/coaching/agreement/${v.id}`), ...emailWords(terms) }), { who: { ...c, full_name: coachName(c, terms) } }) : 'refused';
+        link: await signLink(v.id, a.coach_id, a.profile_id), ...emailWords(terms) }), { who: { ...c, full_name: coachName(c, terms) } }) : 'refused';
       return { ...sent, emailed: outcome === 'sent' };
     },
 
@@ -479,7 +499,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const { data: assoc } = await server.from('coaches').select('id, display_first_name, email').eq('id', a.coach_id).maybeSingle();
       const { data: p } = a.profile_id ? await server.from('client_profiles').select('name, email').eq('id', a.profile_id).maybeSingle() : { data: null };
       const outcome = p?.email && assoc ? await send(env, { to: p.email, doc: readyToSignEmail({ firstName: firstName(p.name), coachFirst: assoc.display_first_name,
-        note: v.personal_note || '', link: linkTo(`/coaching/agreement/${v.id}`), ...emailWords(v.terms || {}) }), fromName: v.terms?.coachName || assoc.display_first_name, replyTo: assoc.email }) : 'refused';
+        note: v.personal_note || '', link: await signLink(v.id, a.coach_id, a.profile_id), ...emailWords(v.terms || {}) }), fromName: v.terms?.coachName || assoc.display_first_name, replyTo: assoc.email }) : 'refused';
       return { sentAt, emailed: outcome === 'sent' };
     },
 
@@ -533,9 +553,9 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       if (!claimed?.length) return { sentAt: null, already: true };
       const c = await me();
       const doc = asked.reminder === 'first_payment'
-        ? firstPaymentReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: linkTo(`/coaching/agreement/${v.id}/settle`),
+        ? firstPaymentReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await settleLink(v, v.coach_id, profile.id),
           amountWords: moneyText(amount, v.currency || terms.currency || 'GBP'), lines: asked.text })
-        : signReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: linkTo(`/coaching/agreement/${v.id}`), lines: asked.text });
+        : signReminderEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name, link: await signLink(v.id, v.coach_id, profile.id), lines: asked.text });
       const outcome = await mail(profile.email, doc, { who: { ...c, full_name: coachName(c, terms) } });
       if (outcome === 'sent') {
         await server.from('agreement_reminders').update({ sent_at: iso(), sending_at: null }).eq('id', rem.id);
@@ -834,7 +854,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
       const profile = await profileOf(a?.profile_id);
       const c = await me();
       const outcome = profile?.email ? await mail(profile.email, changeReplyEmail({ firstName: firstName(profile.name), coachFirst: c.display_first_name,
-        reply: asked.reply, link: linkTo(`/coaching/agreement/${v.id}`) }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
+        reply: asked.reply, link: await signLink(v.id, coach.id, a?.profile_id) }), { who: { ...c, full_name: coachName(c, v.terms) } }) : 'refused';
       return { emailed: outcome === 'sent' };
     },
 
@@ -909,7 +929,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         made += 1;
         if (profile.email) {
           await mail(profile.email, teamMemberAgreementEmail({ firstName: firstName(profile.name), orgName, coachFirst: c.display_first_name,
-            link: linkTo(`/coaching/agreement/${vi.data[0].id}`) }), { who: { ...c, full_name: terms.coachName } });
+            link: await signLink(vi.data[0].id, coach.id, profile.id) }), { who: { ...c, full_name: terms.coachName } });
         }
       }
       return { made };

@@ -482,7 +482,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const needsCard = (
     <Card label={HOME.needsLabel} link={{ children: HOME.needsAll, onClick: () => go('/coaching') }} className="home-needs">
       {needs.length
-        ? needs.map((n) => <Row key={n.key} name={n.name} value={n.value} onClick={() => go(n.to)} />)
+        ? needs.map((n) => <Row key={n.key} name={n.name} value={n.value} onClick={() => (n.href ? window.open(n.href, '_blank', 'noopener') : go(n.to))} />)
         : <Empty>{HOME.needsNone}</Empty>}
     </Card>
   );

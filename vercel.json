@@ -82,6 +82,10 @@
       "destination": "/api/guest?__route=agreement-link"
     },
     {
+      "source": "/api/one-click",
+      "destination": "/api/guest?__route=one-click"
+    },
+    {
       "source": "/health-check/(.*)",
       "destination": "/health-check.html"
     },

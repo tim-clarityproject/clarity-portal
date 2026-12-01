@@ -11,6 +11,7 @@ import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency'
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
 import { findCurrencies, findPlaces, placeLine, currencyName } from '../../../lib/agreements/places';
 import { quoteNumber } from '../../../lib/agreements/quote';
+import { OPTION_KEYS, optionsOf } from '../../../lib/agreements/quoteOptions';
 import { clauseKeys } from '../../../lib/agreements/standardWording';
 import { wordingLine } from '../../../lib/agreements/differences';
 import {
@@ -354,7 +355,7 @@ function AgreementQuestions({ d }) {
             t={terms} keys={keys} ctx={ctx} go={go} agreement={agreement} standardsCount={clauseKeys(terms).length}
             wording={wordingLine(terms, { overrides, standards: d.standards, clientFirst: first })}
             note={note} setNote={(v) => { setNote(v); save(termsRef.current, { personalNote: v }); }}
-            sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }}
+            sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
           />
@@ -767,10 +768,60 @@ function ExtrasQuestion({ t, save, first }) {
   );
 }
 
+/**
+ * The quote's own choices (M29, Tim, 30 Nov 14:13), shown when it goes as a quote: let the client choose between up to
+ * three options (this agreement's, recommended, and up to two more, each its months, coaching sessions and price),
+ * the return on investment in the coach's own words, and one client's words. Each is off until the coach switches it on.
+ */
+function QuoteCard({ t, onTerms, first }) {
+  const q = t.quote || {};
+  const opts = Array.isArray(q.options) ? q.options : [];
+  const set = (patch) => onTerms({ ...t, quote: { ...q, ...patch } });
+  const setOpt = (key, patch) => set({ options: opts.map((o) => (o.key === key ? { ...o, ...patch } : o)) });
+  const nextKey = OPTION_KEYS.find((k) => !opts.some((o) => o.key === k));
+  const blank = (key) => ({ key, months: 3, sessions: 6, totalMinor: 0 });
+  const sessionsKind = kindOf(t) === 'sessions';
+  return (
+    <Card label="The quote" className="ab-quote">
+      {sessionsKind && (
+        <SwitchLine name={`Let ${first} choose an option`} sub="Up to three, with this one recommended" checked={Boolean(q.choose)}
+          onChange={(v) => set({ choose: v, options: v && !opts.length ? [blank('b')] : opts })} />
+      )}
+      {sessionsKind && q.choose && opts.map((o, i) => (
+        <div key={o.key} className="ab-qopt" role="group" aria-labelledby={`ab-qopt-${o.key}`}>
+          <p className="ds-label ab-qopt-head" id={`ab-qopt-${o.key}`}>{`Option ${i + 2}`}</p>
+          <InlineChoice label="How many months?" options={[3, 6, 12].map((m) => ({ value: m, label: `${m} months` }))} value={Number(o.months) || 3}
+            onChange={(m) => setOpt(o.key, { months: Number(m) })} form="pills" />
+          <TextField label="How many coaching sessions?" inputMode="numeric" value={o.sessions ? String(o.sessions) : ''}
+            onChange={(e) => setOpt(o.key, { sessions: Math.max(0, Math.min(200, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)) })} />
+          <p className="ab-qopt-label" aria-hidden="true">Its price in all</p>
+          <MoneyBox label="Its price in all" value={o.totalMinor} currency={t.currency || 'GBP'} onChange={(minor) => setOpt(o.key, { totalMinor: minor })} />
+          {!optionsOf(t).some((x) => x.key === o.key) && <Hint>It shows on the quote once it has its coaching sessions and its price, and differs from this agreement’s own.</Hint>}
+          <div className="ab-acts"><button type="button" className="ds-link ab-qopt-link" onClick={() => set({ options: opts.filter((x) => x.key !== o.key) })}>Remove this option</button></div>
+        </div>
+      ))}
+      {sessionsKind && q.choose && nextKey && opts.length < OPTION_KEYS.length && (
+        <div className="ab-acts"><button type="button" className="ds-link ab-qopt-link" onClick={() => set({ options: [...opts, blank(nextKey)] })}>Add another option</button></div>
+      )}
+      <SwitchLine name="Show the return on investment" sub="In your own words, for an organisation or a CEO" checked={Boolean(q.roi?.on)}
+        onChange={(v) => set({ roi: { ...(q.roi || {}), on: v } })} />
+      {q.roi?.on && <TextBox label="The return on investment" value={q.roi?.text || ''} maxLength={1200} onChange={(v) => set({ roi: { ...q.roi, text: v } })} />}
+      <SwitchLine name="Add a client’s words" sub="One quote from a client you’ve coached" checked={Boolean(q.clientQuote?.on)}
+        onChange={(v) => set({ clientQuote: { ...(q.clientQuote || {}), on: v } })} />
+      {q.clientQuote?.on && (
+        <>
+          <TextBox label="What they said" value={q.clientQuote?.text || ''} maxLength={600} onChange={(v) => set({ clientQuote: { ...q.clientQuote, text: v } })} />
+          <TextField label="Who said it" value={q.clientQuote?.by || ''} maxLength={120} onChange={(e) => set({ clientQuote: { ...q.clientQuote, by: e.target.value } })} />
+        </>
+      )}
+    </Card>
+  );
+}
+
 const NOTE_MAX = 1000;
 
 /** "Does this read right?": the plain sentences with Change, the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, isOwner, onPreview, onClauses }) {
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   return (
@@ -799,6 +850,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
       {canQuote && (
         <InlineChoice label="Send it as" options={[{ value: 'agreement', label: 'An agreement to sign' }, { value: 'quote', label: 'A quote first' }]} value={sendAs} onChange={setSendAs} form="boxes" />
       )}
+      {canQuote && sendAs === 'quote' && onTerms && <QuoteCard t={t} onTerms={onTerms} first={ctx.first} />}
       <div className="ab-check-more">
         <MoreLink small onClick={onPreview}>See the whole agreement</MoreLink>
       </div>

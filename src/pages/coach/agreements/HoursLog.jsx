@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Dropdown, Loading, PageHeader, SlidePanel, useToast } from '../../../components/design';
 import { AddLink, Card, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../../components/design/Blocks';
+import { CopyLink } from '../LinksToSend';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { agreementName } from '../../../lib/coach/money';
 import { hoursWords } from '../../../lib/agreements/currency';
@@ -174,6 +175,8 @@ export default function HoursLog() {
               <Meter used={h.used} block={h.block} label={balanceLine(h.used, h.block)} />
               <p className="cc-money-quiet">{balanceNote(h.used, h.block, first)}</p>
               <MoreLink className="cc-money-view" onClick={() => setView(true)}>{`See ${first ? `${first}’s` : 'their'} view`}</MoreLink>
+              {/* M29: the balance's own link, hours only (073). */}
+              {client && <div className="cc-acts"><CopyLink profileId={client.id} kind="hours" target={a.id} label={`Copy the link to ${first ? `${first}’s` : 'their'} hours`} /></div>}
             </Card>
           </div>
         </div>

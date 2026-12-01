@@ -60,7 +60,7 @@ export function PointsCard({ points = [], label = FLOW.points }) {
  * `ask` ({ coachFirst, onSend(clause, words) }) adds "Ask for a change" under each open clause, opening Quick Add with
  * "What would you like changed?"; leave it out where nothing can be asked (signed, a change already asked, a sponsor).
  */
-export function ClausesCard({ clauses = [], ask = null, idPrefix = 'cl' }) {
+export function ClausesCard({ clauses = [], ask = null, idPrefix = 'cl', label = FLOW.agreement }) {
   const [open, setOpen] = useState(() => clauses[0]?.key ?? null);
   const [asking, setAsking] = useState(null);
   const baseId = useId();
@@ -68,7 +68,7 @@ export function ClausesCard({ clauses = [], ask = null, idPrefix = 'cl' }) {
   return (
     <section className="ds-card cl-clauses" aria-labelledby={`${baseId}-l`} data-year="">
       <div className="ds-card-head">
-        <h2 className="ds-label" id={`${baseId}-l`}>{FLOW.agreement}</h2>
+        <h2 className="ds-label" id={`${baseId}-l`}>{label}</h2>
         <span className="cl-count">{clauseCount(clauses.length)}</span>
       </div>
       <div className="ds-rows-list">

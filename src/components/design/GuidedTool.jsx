@@ -517,6 +517,9 @@ export default function GuidedTool({
     if (Date.now() - lastMove.current < NEXT_GUARD_MS) return;
     if (step.check?.()) {
       setAsked(step.key);
+      // A step may also show where the answer is still missing (the Health Check's weights: fix list 1's question,
+      // Tim, 1 Dec): called only on the press, never as the page draws.
+      step.onRefused?.();
       return;
     }
     step.onNext?.();

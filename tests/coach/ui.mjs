@@ -65,6 +65,9 @@ const report = {
   done() { for (const [key, [p, f]] of Object.entries(counts)) console.log(`COUNT ${key}: ${p} passed, ${f} failed`); return made.done(); },
 };
 const BACKGROUND = { dark: 'rgb(0, 0, 0)', light: 'rgb(249, 248, 245)' };
+// Polish 1's frame (PortalFrame; CLAUDE.md "Frame and menu"): from 1024px the portal is one rounded panel in the page
+// colour (--bg) with the surface colour (--raised) round it; under 1024px it is edge to edge in the page colour.
+const SURROUND = { dark: 'rgb(17, 17, 16)', light: 'rgb(239, 237, 232)' };
 
 /** Runs in the page: tap sizes, sideways scroll, shortcut hints, add rows, the board's cards, the mode's colours. */
 function measure(appSelector) {
@@ -113,6 +116,8 @@ function measure(appSelector) {
     adds,
     cards: [...new Set(cards)],
     background: cs.backgroundColor,
+    // The frame's panel, where it is drawn as one (a laptop), and its colour.
+    panel: (() => { const f = document.querySelector('.ds-frame'); if (!f || !vis(f)) return null; const fs = getComputedStyle(f); return { colour: fs.backgroundColor, framed: parseFloat(fs.marginTop) > 0 && parseFloat(fs.borderTopLeftRadius) > 0 }; })(),
     theme: document.documentElement.getAttribute('data-theme'),
     fail: /\bfail(ed|s|ure)?\b/i.test(text),
     purpose: /\b(your|my) (purpose|mission)\b/.test(text),
@@ -243,7 +248,7 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
 
   if (expects.includes('help-flow')) {
     // (No picture: this screen is To-dos again, walked for its help link.)
-    for (const [what, ok, detail] of await hiddenHelp(page, { app: APP, phone })) report.pass(`${tag}: ${what}`, ok, detail);
+    for (const [what, ok, detail] of await hiddenHelp(page, { app: APP, phone }).catch((e) => [['the hidden-help flow ran to the end', false, String(e).split('\n')[0].slice(0, 200)]])) report.pass(`${tag}: ${what}`, ok, detail);
     return;
   }
 
@@ -261,7 +266,12 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   // The picture is taken before anything is opened, hovered or scrolled by a check.
   await picture(page, `${name}.${role}.${size}.${theme}`, full);
   const r = await page.evaluate(measure, root);
-  if (root === '.cc-app') report.pass(`${tag}: the page follows the chosen mode`, r.theme === theme && r.background === BACKGROUND[theme], `${r.theme} ${r.background}`);
+  if (root === '.cc-app') {
+    // On a laptop the panel is the page colour with the surface round it; on a phone and tablet the page colour edge to edge.
+    const framed = r.panel?.framed;
+    const ok = r.theme === theme && (framed ? r.background === SURROUND[theme] && r.panel.colour === BACKGROUND[theme] : r.background === BACKGROUND[theme]);
+    report.pass(`${tag}: the page follows the chosen mode (${framed ? 'the frame’s panel in the page colour, the surface round it' : 'the page colour edge to edge'})`, ok, `${r.theme} ${r.background}${r.panel ? ` panel ${r.panel.colour}` : ''}`);
+  }
   report.pass(`${tag}: every tap area is 44px or more`, r.small.length === 0, r.small.slice(0, 5).join('; '));
   report.pass(`${tag}: no sideways scroll`, r.sideways <= 0, `${r.sideways}px`);
   report.pass(`${tag}: no keyboard shortcut is shown`, r.shortcuts === 0, `${r.shortcuts}`);
@@ -326,7 +336,7 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   rule('Important is the soft coral tick box, sorted first and named', rules.important);
   rule('a week over capacity is a full soft coral bar with no warning words', rules.capacity);
   rule('no key hint is shown', rules.keys);
-  rule(root === '.cc-app' ? 'the coach header stays at the top as the page scrolls' : 'the coach header’s rule for the body doesn’t reach the client portal', rules.header);
+  rule(root === '.cc-app' ? (size >= 1024 ? 'on a laptop the bell sits at the panel’s top right, out of the page’s flow' : 'the header row stays at the top as the page scrolls') : 'the coach header’s rule for the body doesn’t reach the client portal', rules.header);
   if (root !== '.cc-app') report.pass(`${tag}: the body keeps the portal’s own sideways overflow (hidden)`, await page.evaluate(() => getComputedStyle(document.body).overflowX) === 'hidden', await page.evaluate(() => getComputedStyle(document.body).overflowX));
   rule('a chart writes its 0 once', rules.zero);
   if (phone) rule('on a phone nothing sits under the phone bar and one coral button at most is in view', rules.phone);

@@ -273,6 +273,7 @@ const AccountPlan = lazy(() => loadWithReload(() => import('./pages/account/Plan
 const AccountCancelPlan = lazy(() => loadWithReload(() => import('./pages/account/CancelPlan')));
 const QuotePage = lazy(() => loadWithReload(() => import('./pages/agreementLink/QuotePage')));
 const SponsorSign = lazy(() => loadWithReload(() => import('./pages/agreementLink/SponsorSign')));
+const OneClickPage = lazy(() => loadWithReload(() => import('./pages/oneClick/OneClickPage')));
 const PeakMoments = lazy(() => loadWithReload(() => import('./pages/peakMoments/PeakMoments')));
 const TravelPlan = lazy(() => loadWithReload(() => import('./pages/travelPlan/TravelPlan')));
 const GuestLink = lazy(() => loadWithReload(() => import('./pages/guest/GuestLink')));
@@ -598,7 +599,7 @@ function AppContent() {
     || location.pathname.startsWith('/guest/')
     || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
     || location.pathname.startsWith('/workshop/')
-    || location.pathname.startsWith('/book/') || location.pathname.startsWith('/poll/')
+    || location.pathname.startsWith('/book/') || location.pathname.startsWith('/poll/') || location.pathname.startsWith('/l/')
     || location.pathname.startsWith('/personal-operating-plan-history/')
     || location.pathname.startsWith('/personal-operating-plan-archived/');
 
@@ -640,6 +641,7 @@ function AppContent() {
             by the link's own token (065's quote_open and sponsor_link_open). */}
         <Route path="/quote/:token" element={lazyPage(QuotePage)} />
         <Route path="/sign/:token" element={lazyPage(SponsorSign)} />
+        <Route path="/l/:token" element={lazyPage(OneClickPage)} />
 
         {/* Signing in and creating an account. */}
         <Route path="/auth/login" element={<SignIn />} />

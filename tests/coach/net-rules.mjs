@@ -185,7 +185,8 @@ export function readDotStyles() {
   const host = document.querySelector('.cc-net-map');
   if (!host) return null;
   const probe = (v) => { const d = document.createElement('span'); d.style.color = `var(${v})`; host.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-  const t = { good: probe('--good'), text: probe('--text'), bg: probe('--bg'), below: probe('--below'), raised: probe('--raised'), line: probe('--line'), coral: probe('--coral') };
+  const t = { good: probe('--good'), text: probe('--text'), bg: probe('--bg'), below: probe('--below'), raised: probe('--raised'), line: probe('--line'), coral: probe('--error'), coralText: probe('--error-text') };
+  // Coral is for mistakes only since Polish 1 (--error, --error-text): --coral itself is now the text colour.
   if (host.contains(document.activeElement)) document.activeElement.blur();
   const dots = [...host.querySelectorAll('.cc-net-dot')].map((g) => {
     const o = getComputedStyle(g.querySelector('.cc-net-o'));
@@ -204,7 +205,7 @@ export function dotStyleProblems(s, { need = [] } = {}) {
   for (const n of need) if (!seen.has(n)) out.push(`no ${n} dot on the screen to read`);
   for (const d of s.dots) {
     const say = (what) => out.push(`a ${d.style} dot ${what} (fill ${d.fill}, edge ${d.stroke})`);
-    if (d.fill === t.coral || d.stroke === t.coral) say('is coral');
+    if ([t.coral, t.coralText].some((c) => d.fill === c || d.stroke === c)) say('is coral');
     if (d.style === 'keep_close' && !(d.fill === t.good && d.ring === t.good)) say('isn’t green with a green ring');
     if (d.style === 'maintain' && !(d.fill === t.text && d.stroke === 'none')) say('isn’t solid in the text colour');
     if (d.style === 'invest' && !(d.fill === t.bg && d.stroke === t.text && d.dash === 'none')) say('isn’t an outline in the text colour');
