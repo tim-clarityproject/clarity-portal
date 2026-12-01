@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { SearchBox } from '../components/search/ClientSearch';
 import { saveOrQueue } from '../lib/syncQueue';
 import { alreadyOn } from '../components/SiteMenu';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -609,6 +610,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   return (
     <>
       {opening}
+      {/* The search box at the top of Home (client-search.md: "A search box at the top of Home as well."). */}
+      <SearchBox className="home-search" />
       {/* One quiet link, shown once, under the opening: the question the coach suggested (run 7). */}
       {person !== 'recovery' && <HomeOwnSuggestion userId={userId} />}
       <QuietLines

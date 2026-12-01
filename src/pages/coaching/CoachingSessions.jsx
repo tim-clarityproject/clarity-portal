@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Button, Card, Empty, InlineChoice, useToast } from '../../components/design';
 import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
@@ -60,6 +61,11 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const load = useCallback(() => loadMySessions().then(setState).catch(() => setState((was) => was || { there: true, data: [], down: true })), []);
   useEffect(() => { if (ready) load(); }, [ready, load]);
   const who = coachName || 'your coach';
+  // The search's "Book my next session" (client-search.md, item 4) arrives here asking for the booking: it opens at
+  // once, once the sessions are in, and only once.
+  const location = useLocation();
+  const askedToBook = location.state?.open === 'book';
+  const booked = useRef(false);
 
   const openTimes = async (next, minutes = null) => {
     setMode(next); setChosen(null); setProblem(null); setStarts(null);
@@ -95,6 +101,13 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     setProblem(bookingWords(status));
   });
 
+  useEffect(() => {
+    if (!askedToBook || booked.current || state === undefined || mode) return;
+    booked.current = true;
+    openTimes({ kind: 'book' });
+    // openTimes is this render's; asked once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedToBook, state, mode]);
   let body;
   if (state === undefined) body = <div role="status" aria-label="Loading" />;
   else if (!state.there) body = <p className="ipp-muted">{BOOKING_WORDS.not_ready}</p>;

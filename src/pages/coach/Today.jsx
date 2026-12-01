@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AddLink, Button, Card, Loading, MoreLink, PageOpening, Row, Rows, useIsPhone, useToast } from '../../components/design';
 import { dayTitle } from '../../components/design/Blocks';
@@ -112,6 +112,13 @@ export default function Today() {
   }), [clients, state, coach.id, sessions, sessionPeople, sessionsOlder, now, todayKey, invoices, isOwner, admin, organisations, coaches, settings, invoiceReminders, reminderPauses]);
   // Needs you's own items (its card hands them up), so nothing is counted or offered twice (fix list 2, item j).
   const [needsItems, setNeedsItems] = useState(null);
+  // Kept only when the items themselves change: Needs you hands up a list it builds anew on every draw, and taking each
+  // new list redrew Today, which drew Needs you again, round and round ("Maximum update depth"; the client search's run).
+  const takeNeedsItems = useCallback((next) => setNeedsItems((prev) => {
+    if (prev === next) return prev;
+    if (!prev || !next || prev.length !== next.length) return next;
+    return prev.every((x, i) => x.key === next[i].key && x.kind === next[i].kind && x.data?.agreementId === next[i].data?.agreementId) ? prev : next;
+  }), []);
   const needs = useMemo(() => needsCount({ needsItems: needsItems || [], attention: attentionAll, agreements: rowsOf(state, 'agreements'), sessions, older: sessionsOlder, now }), [needsItems, attentionAll, state, sessions, sessionsOlder, now]);
   const attention = needs.rows;
   const attentionShown = allAttention ? attention : attention.slice(0, ATTENTION_FIRST);
@@ -193,7 +200,7 @@ export default function Today() {
     </span>
   ) : null;
 
-  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={setNeedsItems} elsewhere={needs.count} />;
+  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} elsewhere={needs.count} />;
   const sessionsCard = (
     <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions">
       {calls.length === 0 ? <p className="cc-quiet">{COACH_TODAY.sessionsNone}</p> : (

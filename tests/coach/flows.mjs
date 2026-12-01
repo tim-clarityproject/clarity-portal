@@ -67,7 +67,8 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
   const errors = [];
   const sent = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url())) sent.push(r.url()); });
+  // The search's meaning (077's search-embed) turns words into numbers inside Supabase and sends nothing to anyone.
+  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url()) && !/functions\/v1\/search-embed/.test(r.url())) sent.push(r.url()); });
   const db = await standIn(page, { role: 'owner', db: 'there', rows: seedRows(), admin: ADMIN_ROWS() });
   await open(page, '/coach');
   const me = await accountId(page);
@@ -124,13 +125,14 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     pass('call bar: and goes after that', (await page.locator('.cc-callbar').count()) === 0);
     await page.evaluate(() => sessionStorage.removeItem('clarity-coach-test-calls'));
 
-    // Search: one box, recent items before anything is typed, people, pages and actions as you type.
+    // Search (client-search.md: one list, recent searches before anything is typed, people, pages, actions and every
+    // client's history as you type).
     await open(page, `/coach/clients/${ID.sam}`);
     await open(page, '/coach');
     await openSearch(page);
     await settle(page, 400);
-    const before = await page.locator('.cc-jump-label').allInnerTexts();
-    pass('search: before typing it offers actions (and recent items once there are some)', before.includes('Actions'), before.join(', '));
+    const before = await page.locator('.cc-jump-list').innerText();
+    pass('search: before typing it says what it searches', before.includes('Search everything in your practice.'), before);
     pass('search: no keyboard shortcut is shown', (await page.locator('.cc-jump kbd').count()) === 0 && !/⌘/.test(await page.locator('.cc-jump').innerText()));
     await page.keyboard.type('owen');
     await settle(page, 300);
@@ -146,7 +148,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     pass('search: a person opens their page', new URL(page.url()).pathname === `/coach/clients/${ID.sam}`);
     await openSearch(page);
     await settle(page, 300);
-    pass('search: recent items come first next time', (await page.locator('.cc-jump-label').first().innerText()) === 'Recent' && /Sam Okafor/.test(await page.locator('.cc-jump-item').first().innerText()));
+    pass('search: recent searches come first next time', (await page.locator('.cc-jump-label').first().innerText()) === 'Recent searches' && /^sam$/.test((await page.locator('.cc-jump-item').first().innerText()).trim()));
     await page.keyboard.type('settings tags');
     await settle(page, 300);
     pass('search: it finds pages', /Tags and fields/.test(await page.locator('.cc-jump-list').innerText()));
@@ -154,7 +156,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await settle(page, 300);
     await page.keyboard.press('Enter');
     await settle(page, 900);
-    pass('search: an action runs from it (Add client opens its panel)', /Add client/i.test(await panel(page).locator('h2').innerText().catch(() => '')));
+    pass('search: an action runs from it (Add client opens its panel)', /Add client/i.test(await panel(page).locator('h2').innerText().catch(() => '')), await panel(page).locator('h2').innerText().catch(() => 'no panel'));
     await closePanel(page);
 
     // The bell: a side panel list, with Mark all as read.

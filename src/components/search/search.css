@@ -1,0 +1,161 @@
+/* The client search (client-search.md; the approved mock-up's .srchb, .s-panel, .s-top, .s-res, .s-empty, .sdate and
+   .snip, drawn in the portal's own tokens). */
+
+/* The magnifying glass: 20px, 1.5px lines with round ends, a 44px tap area. */
+.ui-root .ds-glass-btn {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--text-2);
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-root .ds-glass { width: var(--space-px20); height: var(--space-px20); fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .ui-root .ds-glass-btn:hover { color: var(--text); } }
+.ui-root .ds-glass-btn:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: calc(-1 * var(--focus-w)); }
+/* In the laptop menu column: on the crosshair's line, right-aligned, its tap area reaching over and under that line
+   without moving the crosshair or the menu (as the coach's glass). */
+.ui-root .ds-menu-aside .ds-glass-btn { margin-block: calc((var(--bold-cross-menu) - var(--tap-min)) / 2); margin-right: calc(var(--space-px10) - (var(--tap-min) - var(--space-px20)) / 2); }
+/* In the phone header: right of My Mission, its ink on the page's 20px edge. */
+.ui-root .hdr-frame .ds-glass-btn { margin-right: calc((var(--space-px20) - var(--tap-min)) / 2); }
+@media (min-width: 1024px) { .ui-root .hdr-frame .ds-glass-btn { display: none; } }
+
+/* Home's box: the search box's look, opening the panel. */
+.ui-root .ds-search-box {
+  all: unset;
+  cursor: text;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--field-h);
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--placeholder);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  margin: 0 0 var(--card-gap);
+}
+.ui-root .ds-search-box .ds-glass { color: var(--text-2); }
+.ui-root .ds-search-box:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); }
+
+/* The panel. */
+.ui-root.ds-search-root { position: fixed; inset: 0; z-index: var(--z-dialog); }
+.ui-root .ds-search-scrim { position: fixed; inset: 0; background: var(--scrim); }
+.ui-root .ds-search-panel {
+  position: fixed;
+  left: 50%;
+  top: var(--search-top);
+  transform: translateX(-50%);
+  width: min(var(--search-w), calc(100% - var(--space-6)));
+  max-height: var(--search-max-h);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--search-shadow);
+  color: var(--text);
+  animation: ds-search-in var(--dur-slow) var(--ease) both;
+}
+@keyframes ds-search-in { from { opacity: 0; transform: translate(-50%, var(--space-2)); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .ui-root .ds-search-panel { animation: none; } }
+.ui-root .ds-search-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: var(--line-w) solid var(--line-soft);
+}
+.ui-root .ds-search-glass { width: var(--tap-min); height: var(--tap-min); display: grid; place-items: center; flex: none; color: var(--text-2); }
+.ui-root .ds-search-q {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: var(--search-box-h);
+  padding: 0 var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+.ui-root .ds-search-q::placeholder { color: var(--placeholder); }
+.ui-root .ds-search-x { all: unset; cursor: pointer; flex: none; width: var(--tap-min); height: var(--tap-min); display: grid; place-items: center; color: var(--text-2); border-radius: var(--radius-control); }
+.ui-root .ds-search-x:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: calc(-1 * var(--focus-w)); }
+@media (hover: hover) { .ui-root .ds-search-x:hover { color: var(--text); } }
+.ui-root .ds-search-res { overflow: auto; padding: var(--space-2) var(--space-px20) var(--space-3); overscroll-behavior: contain; }
+.ui-root .ds-search-empty { padding: var(--space-px12) 0 var(--space-2); }
+.ui-root .ds-search-empty p { margin: 0 0 var(--space-1); }
+.ui-root .ds-search-empty-b { font-size: var(--fs-body); color: var(--text); }
+.ui-root .ds-search-empty-s { font-size: var(--fs-small); color: var(--text-2); }
+.ui-root .ds-search-label { margin: var(--space-3) 0 var(--space-1); }
+.ui-root .ds-search-when { margin: var(--space-px12) 0 var(--space-1); }
+/* Each result a button, its name 16px, its line 13px grey, its snippet 13px grey with the match in the text colour,
+   never bold; a hairline between rows. */
+.ui-root .ds-search-row {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-px2);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-px12) 0;
+  border-top: var(--line-w) solid var(--line-soft);
+  text-align: left;
+  font-family: var(--font-body);
+}
+.ui-root .ds-search-label + .ds-search-row,
+.ui-root .ds-search-when + .ds-search-row { border-top: 0; }
+.ui-root .ds-search-row:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--space-1); }
+.ui-root .ds-search-name { font-size: var(--fs-body); color: var(--text); overflow-wrap: anywhere; }
+@media (hover: hover) { .ui-root .ds-search-row:hover .ds-search-name { text-decoration: underline; text-underline-offset: var(--space-px3); } }
+.ui-root .ds-search-line, .ui-root .ds-search-snip { font-size: var(--fs-small); color: var(--text-2); overflow-wrap: anywhere; }
+.ui-root .ds-search-hit { background: none; color: var(--text); font-weight: inherit; }
+
+/* A phone: full screen, the × at the left of the box. */
+@media (max-width: 600px) {
+  .ui-root .ds-search-panel { top: 0; left: 0; transform: none; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; animation: none; padding-top: env(safe-area-inset-top, 0px); }
+  .ui-root .ds-search-res { padding-bottom: var(--space-5); }
+}
+
+/* Opening a result at the match: the words briefly marked by the browser's own highlight (FindOnArrival). */
+::highlight(ds-find) { background-color: var(--search-find); color: inherit; }
+
+/* The date switch under the box (client-search.md, item 7; the mock-up's .sdate): one joined switch the panel's width,
+   four equal parts in 13px words; where the words won't fit (twice the text size) the parts fall onto two rows, never
+   cut or run into each other. */
+.ui-root .ds-search-dates:not(#_):not(#_) {
+  display: flex !important;
+  flex-wrap: wrap;
+  width: 100% !important;
+  height: auto !important;
+}
+.ui-root .ds-search-dates .ds-seg-btn:not(#_):not(#_) {
+  /* Equal shares of the width; a part never narrower than its words, so they wrap onto rows only when they must. */
+  flex: 1 1 0;
+  min-width: max-content;
+  height: auto !important;
+  min-height: var(--btn-h);
+  font-size: var(--fs-small) !important;
+  padding: 0 var(--space-2) !important;
+  white-space: nowrap;
+}
+
+/* The coach's Search: the client panel's size, place and top row (the UI tester: the same search). */
+.ui-root .cc-jump:not(#_) { width: min(var(--search-w), calc(100% - var(--space-6))); top: var(--search-top); background: var(--card); border-radius: var(--radius-control); box-shadow: var(--search-shadow); }
+.ui-root .cc-jump .ds-search-top .cc-jump-input:not(#_) { min-height: 0; height: var(--search-box-h); padding: 0 var(--space-2); border-bottom: 0; font-size: var(--fs-body); flex: 1; min-width: 0; }
+.ui-root .cc-jump-item:focus-visible:not(#_) { outline-color: var(--text); }
+@media (max-width: 600px) {
+  .ui-root .cc-jump:not(#_) { width: 100%; top: 0; border-radius: 0; box-shadow: none; }
+  .ui-root .cc-jump-list:not(#_) { padding-left: var(--space-px20); padding-right: var(--space-px20); }
+}

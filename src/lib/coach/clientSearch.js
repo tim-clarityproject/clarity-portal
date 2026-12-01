@@ -188,3 +188,22 @@ export const FIRST_RESULTS = 30;
 
 /** "3 results", "1 result" or "No results", for the screen reader's live line. */
 export const resultsWords = (n) => (n ? `${n} ${n === 1 ? 'result' : 'results'}` : 'No results');
+
+/** The key a history item's meaning is kept under (077's search_vectors: a lower-case kind, then the item). */
+export const historyMeaningKey = (item) => `coach_${String(item.kind).replace(/[^a-z]/gi, '_').toLowerCase()}:${String(item.key || item.open?.id).replace(/[^A-Za-z0-9:_.-]/g, '_').slice(0, 150)}`;
+
+/**
+ * The history items found by meaning alone (client-search.md: the per-client box "now uses the same meaning search"),
+ * after every one found by its words: close in meaning to what was typed (077's model), not already found, nearest first.
+ */
+export function historyByMeaning(items, found, { vectors, queryVector, todayKey, closeness, min } = {}) {
+  if (!vectors || !queryVector || !closeness) return [];
+  const have = new Set(found.map((f) => f.key));
+  return items
+    .filter((i) => !have.has(i.key) && vectors.has(historyMeaningKey(i)))
+    .map((i) => ({ i, c: closeness(queryVector, vectors.get(historyMeaningKey(i))) }))
+    .filter((x) => x.c >= min)
+    .sort((a, b) => b.c - a.c)
+    .slice(0, 20)
+    .map(({ i }) => ({ ...i, kindLine: `${HISTORY_KINDS[i.kind].label}, ${dayWords(i.day, todayKey)}`, titleParts: [{ text: i.title, hit: false }], snippet: null }));
+}

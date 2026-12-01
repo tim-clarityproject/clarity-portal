@@ -1,10 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loading, useBackCloses, useToast } from '../../components/design';
+import { Loading, useBackCloses, useIsPhone, useToast } from '../../components/design';
+import { DateSwitch, GLASS } from '../../components/search/ClientSearch';
 import { isPhoneWidth } from '../../components/design/pageLock';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
-import { findCalItems } from '../../lib/coach/store';
-import { searchResults, withRecent } from '../../lib/coach/model';
+import { findCalItems, rowsOf } from '../../lib/coach/store';
+import { dayWords } from '../../lib/coach/model';
+import { clientHistory, historyMeaningKey, HISTORY_KINDS } from '../../lib/coach/clientSearch';
+import { rankResults, withRecent as withRecentSearch } from '../../lib/search/rank';
+import { useMeaning } from '../../lib/search/useMeaning';
+import '../../components/search/search.css';
 import { BOARDS_ON, menuFor, SETTINGS_SECTIONS } from '../../lib/coach/navigation';
 import { coachZoneOf, searchItems } from '../../lib/coach/calendar';
 import { boardSearchItems, boardsFor, LEAD_SEARCH_ACTIONS, leadSearchItems } from '../../lib/coach/crm';
@@ -45,25 +50,20 @@ function useFocusBack(open) {
   }, [open]);
 }
 
-/** One box finds people, pages and actions as it is typed, with recent items before anything is typed. */
+/** One box finds everything (client-search.md): one list by words and meaning, recent searches before anything is typed. */
 export function Search({ open, onClose }) {
-  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial } = useCoachPortal();
+  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, state, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
+  const phone = useIsPhone();
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const inputRef = useRef(null);
   const listRef = useRef(null);
-  const recentKey = deviceKey('cache', userId, 'coach-recent');
+  const recentSearchKey = deviceKey('cache', userId, 'coach-recent-searches');
   // On a phone search covers the page: Back closes it (run 6, item 4).
   useBackCloses(open, onClose, isPhoneWidth());
   useFocusBack(open);
-  // Read as the box opens, in the same render (a state set after opening drew it twice: scale check, 22 Nov).
-  const recent = useMemo(() => {
-    if (!open) return [];
-    const kept = readJson(recentKey);
-    return Array.isArray(kept) ? kept : [];
-  }, [open, recentKey]);
   // Network's people are never loaded whole: search asks for the few that match, as it is typed (the owner's alone).
   const [network, setNetwork] = useState([]);
   useEffect(() => {
@@ -152,62 +152,143 @@ export function Search({ open, onClose }) {
     }, 200);
     return () => { live = false; clearTimeout(timer); };
   }, [q, open, calItems, calGuests, coach, coachZone, todayKey]);
-  const all = useMemo(() => ({
-    people: isOwner && network.length ? [...people, ...network] : people,
-    pages: fixed.pages,
-    actions: fixed.actions,
-    recent,
-    items: farItems.length ? [...localItems, ...farItems] : localItems,
-  }), [people, network, isOwner, fixed, recent, localItems, farItems]);
-
-  const groupsShown = useMemo(() => searchResults(q, all), [q, all]);
-  const flat = groupsShown.flatMap((g) => g.items);
+  // One list, best match first (client-search.md: the coach portal's search is the client search's, across all their
+  // clients and their business): people, pages, actions, the calendar and every client's history (sessions, summaries,
+  // notes, to-dos, invoices, emails), by words and by meaning (077: Supabase's own model).
+  const longEnough = q.trim().length >= 2;
+  const historyAll = useMemo(() => {
+    if (!armed || !longEnough) return [];
+    const ownNotes = rowsOf(state, 'client_notes').filter((n) => n.coach_id === coach.id);
+    const ownFiles = rowsOf(state, 'client_files').filter((f) => f.coach_id === coach.id);
+    const out = [];
+    for (const c of clients) {
+      const hist = clientHistory({ profileId: c.id, person: c, zone: coachZone, todayKey, sessions, sessionNotes, notes: ownNotes, todos, files: ownFiles, invoices: invoices.filter((i) => i.profile_id === c.id), emails, emailLinks });
+      for (const h of hist) out.push(historySearchItem(h, c, todayKey));
+    }
+    return out;
+  }, [armed, longEnough, clients, state, coach.id, sessions, sessionNotes, todos, invoices, emails, emailLinks, coachZone, todayKey]);
+  const searchable = useMemo(() => [
+    ...(isOwner && network.length ? [...people, ...network] : people).map((x) => asSearchItem(x, 'person')),
+    ...fixed.pages.map((x) => asSearchItem(x, 'page')),
+    ...fixed.actions.map((x) => asSearchItem(x, 'action')),
+    ...(farItems.length ? [...localItems, ...farItems] : localItems).map((x) => asSearchItem(x, 'event')),
+    ...historyAll,
+  ], [people, network, isOwner, fixed, localItems, farItems, historyAll]);
+  const meaningItems = useMemo(() => historyAll.filter((h) => h.words), [historyAll]);
+  const { vectors, queryVector } = useMeaning(meaningItems, q, { ownerId: userId });
+  const [range, setRange] = useState('any');
+  const results = useMemo(() => (q.trim() ? rankResults(searchable, q, { today: todayKey, range, vectors, queryVector, kinds: COACH_KIND_WORDS }) : []), [q, searchable, todayKey, range, vectors, queryVector]);
+  const recentSearches = useMemo(() => {
+    if (!open) return [];
+    const kept = readJson(recentSearchKey);
+    return Array.isArray(kept) ? kept.filter((x) => typeof x === 'string') : [];
+  }, [open, recentSearchKey]);
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { listRef.current?.querySelector('.cc-jump-item--on')?.scrollIntoView({ block: 'nearest' }); }, [at]);
   if (!open) return null;
 
   const choose = (item) => {
     if (!item) return;
+    writeJson(recentSearchKey, withRecentSearch(recentSearches, q));
     onClose();
-    if (item.admin) {
-      toast.show(`${item.title} is ${item.admin}’s client, so only ${item.admin} opens their page.`);
+    const admin = item.source?.admin;
+    if (admin) {
+      toast.show(`${item.title} is ${admin}’s client, so only ${admin} opens their page.`);
       return;
     }
-    if (item.kind && item.kind !== 'Page' && item.kind !== 'Settings') writeJson(recentKey, withRecent(recent, item));
-    navigate(item.to, item.state ? { state: item.state } : undefined);
+    const to = item.to || {};
+    const state = { ...(to.state || {}), ...(item.find ? { find: item.find } : {}) };
+    navigate(to.path, Object.keys(state).length ? { state } : undefined);
   };
+  const typed = q.trim();
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(flat.length - 1, n + 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAt((n) => Math.min(results.length - 1, n + 1)); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setAt((n) => Math.max(0, n - 1)); }
-    if (e.key === 'Enter') { e.preventDefault(); choose(flat[at]); }
+    if (e.key === 'Enter') { e.preventDefault(); choose(results[at]); }
   };
+  const closeX = <button type="button" className="ds-search-x" aria-label="Close search" onClick={onClose}><span className="ds-x" aria-hidden="true" /></button>;
+  const marks = (list) => list.map((p, i) => (p.match ? <mark key={i} className="ds-search-hit">{p.text}</mark> : <span key={i}>{p.text}</span>));
+  const waiting = (partial || !adminReady) && typed;
   return (
     <>
       <div className="cc-scrim" onClick={onClose} aria-hidden="true" />
       <div className="cc-jump" role="dialog" aria-modal="true" aria-label="Search">
-        <input ref={inputRef} className="cc-jump-input" type="search" aria-label="Search or type an action" placeholder="Search or type an action" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded="true" aria-controls="cc-jump-list" />
-        <div className="cc-jump-list" id="cc-jump-list" ref={listRef} role="listbox" aria-label="Results">
+        <div className="ds-search-top">
+          {phone ? closeX : <span className="ds-search-glass" aria-hidden="true">{GLASS}</span>}
+          <input ref={inputRef} className="cc-jump-input" type="search" aria-label="Search everything" placeholder="Search everything" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} role="combobox" aria-expanded="true" aria-controls="cc-jump-list" />
+          {!phone && closeX}
+        </div>
+        <div className="cc-jump-list" id="cc-jump-list" ref={listRef}>
+          {!typed && (
+            <>
+              <div className="ds-search-empty">
+                <p className="ds-search-empty-b">Search everything in your practice.</p>
+                <p className="ds-search-empty-s">Your clients, their sessions, notes and invoices, your calendar and your pages.</p>
+              </div>
+              {recentSearches.length > 0 && <p className="cc-jump-label">Recent searches</p>}
+              {recentSearches.map((r) => (
+                <button key={r} type="button" className="cc-jump-item" onClick={() => { setQ(r); inputRef.current?.focus(); }}><b>{r}</b></button>
+              ))}
+            </>
+          )}
           {/* Only a first screen is here yet (a first visit): what was typed is looked for once the rest is in, never
               "Nothing matches" for someone whose row hasn't arrived (coach first screen run). */}
-          {(partial || !adminReady) && q.trim() && <Loading label="Loading your search" />}
-          {!((partial || !adminReady) && q.trim()) && groupsShown.length === 0 && <p className="cc-jump-none">Nothing matches “{q.trim()}”.</p>}
-          {!((partial || !adminReady) && q.trim()) && groupsShown.map((g) => (
-            <div key={g.label} role="group" aria-label={g.label}>
-              <p className="cc-jump-label">{g.label}</p>
-              {g.items.map((item) => {
-                const i = flat.indexOf(item);
-                return (
-                  <button key={item.key} type="button" role="option" aria-selected={i === at} className={`cc-jump-item${i === at ? ' cc-jump-item--on' : ''}`} onMouseMove={() => { if (at !== i) setAt(i); }} onClick={() => choose(item)}>
-                    <b>{item.title}</b>
-                    {item.kind && <small>{item.kind}</small>}
-                  </button>
-                );
-              })}
+          {waiting && <Loading label="Loading your search" />}
+          {typed && !waiting && (
+            <div className="ds-search-when">
+              <DateSwitch value={range} onChange={setRange} />
             </div>
-          ))}
+          )}
+          {typed && !waiting && results.length === 0 && (
+            <div className="ds-search-empty">
+              <p className="cc-jump-none">Nothing matches “{typed}”.</p>
+              <p className="ds-search-empty-s">Try a client’s name, a word from a note or summary, or a page.</p>
+            </div>
+          )}
+          {typed && !waiting && (
+            <div role="listbox" aria-label="Results">
+              {results.map((item, i) => (
+                <button key={item.key} type="button" role="option" aria-selected={i === at} className={`cc-jump-item cc-jump-item--found${i === at ? ' cc-jump-item--on' : ''}`} onMouseMove={() => { if (at !== i) setAt(i); }} onClick={() => choose(item)}>
+                  <b>{marks(item.titleParts)}</b>
+                  {item.line && <small>{item.line}</small>}
+                  {item.snippet && <span className="ds-search-snip">{marks(item.snippetParts)}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="ds-sr" aria-live="polite">{typed && !waiting ? (results.length ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : 'No results') : ''}</p>
         </div>
       </div>
     </>
   );
+}
+
+// The coach's kinds a word narrows to (client-search.md: typing a kind's word narrows the one list).
+const COACH_KIND_WORDS = Object.freeze({
+  session: ['session', 'sessions', 'call', 'calls'],
+  summary: ['summary', 'summaries', 'recap', 'recaps'],
+  note: ['note', 'notes'],
+  todo: ['to-do', 'to-dos', 'todo', 'todos', 'task', 'tasks'],
+  invoice: ['invoice', 'invoices'],
+  email: ['email', 'emails'],
+  event: ['calendar', 'event', 'events'],
+});
+const HISTORY_SEARCH_KIND = { session: 'session', summary: 'summary', sessionNote: 'note', note: 'note', todo: 'todo', file: 'file', agreement: 'agreement', invoice: 'invoice', email: 'email', lead: 'lead' };
+const safeKey = (k) => String(k).replace(/[^A-Za-z0-9:_.-]/g, '_');
+
+/** The coach portal's older search items ({ key, title, kind, also, to, state }) in the one list's shape. */
+function asSearchItem(x, kind) {
+  const day = kind === 'event' ? /day=(\d{4}-\d{2}-\d{2})/.exec(String(x.to || ''))?.[1] : null;
+  // Equal matches: people first, then actions, then pages, as the grouped search showed them.
+  const boost = { person: 0.7, action: 0.5, page: 0.3 }[kind] ?? 0;
+  return { key: `${kind}:${safeKey(x.key)}`, kind, title: x.title, line: x.kind || '', day: day || null, words: x.also || '', meaning: x.also || '', to: { path: x.to, state: x.state }, admin: x.admin, boost, plain: true };
+}
+
+/** One client's history item, named for the client, opening its session or invoice, else the client's page at the words. */
+function historySearchItem(h, client, todayKey) {
+  const label = HISTORY_KINDS[h.kind]?.label || 'History';
+  const sessionLike = h.open?.type === 'session' && h.open.id;
+  const path = sessionLike ? `/coach/sessions/${h.open.id}` : h.open?.type === 'invoice' && h.open.id ? `/coach/invoices/${h.open.id}` : `/coach/clients/${client.id}`;
+  return { key: historyMeaningKey(h), kind: HISTORY_SEARCH_KIND[h.kind] || 'note', title: h.title, line: `${client.name}, ${label}, ${dayWords(h.day, todayKey)}`, day: h.day, words: h.body || '', to: { path } };
 }

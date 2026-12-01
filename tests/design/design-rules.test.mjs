@@ -242,6 +242,15 @@ test('overlap (item 32): a button over the header’s crosshair fails at 600, 76
   }
 });
 
+test('overlap (client search): a × on a full-screen opaque panel that hides the crosshair passes; on a see-through one it fails', async () => {
+  const lift = '.ui-root { padding: 0 !important; }';
+  const panel = (bg) => `<div style="position:fixed;inset:0;z-index:20;background:${bg}"><button class="ds-search-x" style="all:unset;position:absolute;left:8px;top:8px;width:44px;height:44px" aria-label="Close search">×</button></div>`;
+  let r = await check(`${PHEAD('Lead well')}${panel('var(--card)')}`, { width: 390, extra: lift });
+  assert.ok(!rules(r).includes('overlap'), `an opaque panel: ${r.problems.join('; ')}`);
+  r = await check(`${PHEAD('Lead well')}${panel('transparent')}`, { width: 390, extra: lift });
+  assert.match(r.problems.join('; '), /overlap: button.ds-search-x .* is drawn over the menu's crosshair/);
+});
+
 test('overlap (Stage C): a row scrolled under the header, with a full-screen panel over both, is not drawn over the crosshair', async () => {
   const ROW = '<button class="ds-li" style="position:fixed;left:8px;top:12px;width:300px;height:56px;z-index:1">Sign your coaching agreement</button>';
   const PANEL = '<div style="position:fixed;inset:0;z-index:20;background:var(--bg)"><button class="ds-btn ds-btn--outline" style="margin:200px 20px">Send it</button></div>';

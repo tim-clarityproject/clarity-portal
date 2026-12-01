@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { FindOnArrival } from '../../components/search/ClientSearch';
 import PartnerApp from './PartnerApp';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -386,6 +387,8 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       {/* Search, asked for once the frame has drawn with its page, or the moment it is opened before that. */}
       {((afterFrame && !firstLoad) || search) && frameMod && <frameMod.Search open={search} onClose={closeSearch} />}
       <Bell open={bell} onClose={closeBell} />
+      {/* A search result opens its page at the words (client-search.md, item 8). */}
+      <FindOnArrival />
       {signOut.choice}
     </PortalFrame>
   );

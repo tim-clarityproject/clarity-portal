@@ -756,6 +756,14 @@
   --z-bar: 5006;              /* the phone bar, over its menu */
   --z-notice: 5100;           /* the offline message, under pop-ups and panels */
   --z-dialog: 5200;
+  /* The client search's panel (client-search.md; the mock-up's .s-panel): 560px wide near the top, at most 72% of the
+     screen tall, over a soft dim that also shows in dark mode. */
+  --search-w: 560px;
+  --search-top: 12vh;
+  --search-max-h: 72vh;
+  --search-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --search-box-h: 52px;
+  --search-find: var(--line);   /* opening a result: the words briefly marked, a step stronger than the page */
   --z-pop: 5250;             /* drop-down lists and the calendar, above panels */
   --z-toast: 5300;           /* above pop-ups, so a calm error is always seen */
 

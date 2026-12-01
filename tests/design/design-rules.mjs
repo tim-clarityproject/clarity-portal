@@ -116,7 +116,7 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   // rule 28: 4px corners, the peach client tile).
   // The Dashboard's folded rows (.dash-fold-h) and the coach portal's own list rows (.cc-row, .cc-timeline-row,
   // .cc-auto-open, .cc-line) are hairline rows that open, as .ds-li (requests-b1 10, requests-b4 5, requests-b5 2).
-  const ROWS = '.ds-li, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line';
+  const ROWS = '.ds-li, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line, .ds-search-row, .cc-jump-item';
   const CAL_TILES = '.cc-cal-tile, .cc-cal-more';
   const textNodesOf = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
   const lines = (el, fs) => {
@@ -522,6 +522,9 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
         // Underneath and hidden: something opaque lies between the two (the header's own background).
         const opaque = (k) => { const m = getComputedStyle(k).backgroundColor.match(/[\d.]+/g); return m && (m.length < 4 || Number(m[3]) > 0.9); };
         if (crossAt >= 0 && elAt >= 0 && crossAt < elAt && stack.slice(crossAt, elAt).some((k) => !k.contains(el) && opaque(k))) continue;
+        // Over it but on a full-screen layer that hides it (the search panel on a phone, its × where the crosshair was):
+        // something opaque that isn't the crosshair's lies between them, so the crosshair isn't seen at all.
+        if (crossAt >= 0 && elAt >= 0 && elAt < crossAt && stack.slice(elAt + 1, crossAt).some((k) => !k.contains(cross) && opaque(k))) continue;
         say('overlap', `${el.tagName.toLowerCase()}.${String(el.className.baseVal ?? el.className).split(' ')[0]} ${name(el)} is drawn over the menu's crosshair`);
       }
     }
@@ -561,7 +564,11 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       const right = hb.right - parseFloat(hs.paddingRight);
       const menuBtn = [...head.querySelectorAll('.ds-mbtn')].find(seen);
       if (!near(b.height, 40, 0.5)) say('mission', `My Mission is ${Math.round(b.height)}px high in the phone header, not 40`);
-      if (!near(b.right, right, 1)) say('mission', `My Mission ends ${Math.round(right - b.right)}px short of the header's right margin`);
+      // The search's glass sits right of My Mission (client-search.md): the box then fills the row up to the glass, one
+      // header gap before it; with no glass, to the right margin as before.
+      const glass = [...head.querySelectorAll('.ds-glass-btn')].find(seen);
+      const end = glass ? glass.getBoundingClientRect().left - parseFloat(hs.columnGap || hs.gap || '0') : right;
+      if (!near(b.right, end, 1)) say('mission', `My Mission ends ${Math.round(end - b.right)}px short of ${glass ? 'the search glass' : "the header's right margin"}`);
       if (menuBtn && b.left - menuBtn.getBoundingClientRect().right > 24) say('mission', `My Mission starts ${Math.round(b.left - menuBtn.getBoundingClientRect().right)}px after the crosshair`);
     }
   }

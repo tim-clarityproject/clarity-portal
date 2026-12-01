@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ClientSearch, SearchGlass } from './search/ClientSearch';
 import { refreshCoachRole, roleKnown } from '../lib/coach/role';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
@@ -248,11 +249,15 @@ export function ClientFrame({ children }) {
     const idle = typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(() => setWatchPreparing(true), { timeout: 3000 }) : window.setTimeout(() => setWatchPreparing(true), 1500);
     return () => (typeof window.cancelIdleCallback === 'function' ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
   }, [userId]);
+  // The client search (client-search.md): the glass at the top of the laptop menu column, on the crosshair's line;
+  // on a phone it sits in the header (DesignHeader). Not while a new client is still being prepared.
   return (
-    <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy }}>
+    <ClientSearch>
+    <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy, ...(preparing ? {} : { markAside: <SearchGlass /> }) }}>
       {watchPreparing && userId && <PreparingWatch key={userId} userId={userId} />}
       {userId && !openWhilePreparing(location.pathname) ? <PreparingGate key={`gate-${userId}`} userId={userId}>{children}</PreparingGate> : children}
       {signOutFlow.choice}
     </PortalFrame>
+    </ClientSearch>
   );
 }

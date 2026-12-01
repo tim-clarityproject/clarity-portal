@@ -148,11 +148,16 @@ export default function Clients() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, views.length]);
 
-  const [panel, setPanel] = useState(location.state?.open || null);
-  // An action chosen in search (Add client, Add team…) opens its panel once.
+  const [panel, setPanel] = useState(null);
+  // An action chosen in search (Add client, Add team…) opens its panel once, a moment after the page has drawn, as a
+  // press would: open from the first render, its panel looped on arrival ("Maximum update depth"; the client search's
+  // run). The request is forgotten in the browser's own history first, so a reload never opens it again.
   useEffect(() => {
-    if (location.state?.open) { setPanel(location.state.open); navigate(location.pathname + location.search, { replace: true, state: null }); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const want = location.state?.open;
+    if (!want) return undefined;
+    try { window.history.replaceState({ ...(window.history.state || {}), usr: null }, ''); } catch { /* kept for this visit */ }
+    const t = setTimeout(() => setPanel(want), 0);
+    return () => clearTimeout(t);
   }, [location.state?.open]);
   const [field, setField] = useState(null);
   const [mergePair, setMergePair] = useState(null);

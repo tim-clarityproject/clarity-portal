@@ -249,6 +249,9 @@ function dayChecks(table, r) {
  */
 export async function standIn(page, opts = {}) {
   const store = await standInRows(page, opts);
+  // The search's meaning (077's search-embed Edge Function) isn't deployed for a walk: it answers as an undeployed
+  // function does, and the search is words only. Nothing reaches the test project.
+  await page.route(/\/functions\/v1\/search-embed$/, (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   // 053 isn't on the test project: its functions answer as a database without them would.
   await page.route(/\/rest\/v1\/rpc\/coach_(auth_state|authenticator_on|recovery_codes_make|recovery_codes_saved|recovery_code_use|authenticator_reset)(\?|$)/, (route) => route.fulfill({
     status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST202', details: null, hint: null, message: 'Could not find the function in the schema cache' }),

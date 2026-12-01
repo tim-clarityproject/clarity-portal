@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useMeaning } from '../../lib/search/useMeaning';
+import { closeness, MEANING_MIN } from '../../lib/search/closeness';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import SuggestQuestionPanel from './SuggestQuestionPanel';
@@ -21,7 +23,7 @@ import {
 } from '../../lib/coach/model';
 import { EmailPanel } from './LeadPanels';
 import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
-import { clientHistory, FIRST_RESULTS, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
+import { clientHistory, FIRST_RESULTS, historyByMeaning, historyMeaningKey, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
 import './leads.css';
 import { engagementToSave, heldWords, lengthPlace, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
 import { Back, Detail, EditCell, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
@@ -842,13 +844,22 @@ function ClientHistory({ q, setQ, profile, first, mySessions, notes, files, todo
   const carried = useMemo(() => carriedTimeline(leadEvents, leads, profile.id), [leadEvents, leads, profile.id]);
   const leadHistory = useMemo(() => leadTimeline(carried, { emails, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) }), [carried, emails, todayKey, callTypes]);
   const theirAgreementIds = useMemo(() => new Set(agreements.filter((a) => a.profile_id === profile.id).map((a) => a.id)), [agreements, profile.id]);
-  const items = useMemo(() => (clean(q) ? clientHistory({
+  // Built once something is typed, and again only when what it reads changes, never for each letter (the tester).
+  const typing = Boolean(clean(q));
+  const items = useMemo(() => (typing ? clientHistory({
     profileId: profile.id, person: profile, zone, todayKey, sessions: mySessions, sessionNotes, notes, todos, files, emails, emailLinks,
     leadHistory, leadOf: (eventId) => carried.find((e) => e.id === eventId)?.lead_id || null,
     agreements: agreementList.map((r) => ({ ...r, at: agreements.find((a) => a.id === r.id)?.created_at || null })),
     invoices: invoices.filter((i) => i.profile_id === profile.id || (i.agreement_id && theirAgreementIds.has(i.agreement_id))),
-  }) : []), [q, profile, zone, todayKey, mySessions, sessionNotes, notes, todos, files, emails, emailLinks, agreementList, agreements, invoices, theirAgreementIds, leadHistory, carried]);
-  const found = useMemo(() => searchHistory(items, q, { todayKey }), [items, q, todayKey]);
+  }) : []), [typing, profile, zone, todayKey, mySessions, sessionNotes, notes, todos, files, emails, emailLinks, agreementList, agreements, invoices, theirAgreementIds, leadHistory, carried]);
+  const { userId } = useCoachPortal();
+  // Meaning too (client-search.md): what's close in meaning follows what matches the words, by Supabase's own model.
+  const meaningItems = useMemo(() => items.map((i) => ({ key: historyMeaningKey(i), title: i.title, words: i.body })), [items]);
+  const { vectors, queryVector } = useMeaning(meaningItems, q, { ownerId: userId });
+  const found = useMemo(() => {
+    const byWords = searchHistory(items, q, { todayKey });
+    return [...byWords, ...historyByMeaning(items, byWords, { vectors, queryVector, todayKey, closeness, min: MEANING_MIN })];
+  }, [items, q, todayKey, vectors, queryVector]);
   const [all, setAll] = useState(false);
   const shown = all ? found : found.slice(0, FIRST_RESULTS);
   const typed = clean(q);

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { SearchGlass } from './search/ClientSearch';
 import keepWords from './design/keepWords';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -195,6 +196,8 @@ export default function DesignHeader({ className = '' }) {
             </button>
           )}
           {startChat && <span className="hdr-frame-chat"><ChatButton onClick={startChat} /></span>}
+          {/* The client search's glass, right of My Mission (client-search.md); the menu column has it on a laptop. */}
+          <SearchGlass />
         </div>
         {activePlan && planPanelUsed && (
           <PlanMissionPanel open={planPanelOpen} onClose={() => setPlanPanelOpen(false)} />
