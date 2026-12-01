@@ -1,6 +1,6 @@
 /* global structuredClone */
 // Stripe for coaching invoices and portal levels (Phase 6b run 1): the one adapter the server uses, either the real
-// Stripe API (test mode only in this run: a live key is refused) or the stand-in, which keeps everything in memory and
+// Stripe API (a live key on the live site only: the Friday pack, part 2) or the stand-in, which keeps everything in memory and
 // signs its own messages exactly as Stripe does, so the whole path (draft, send, settle, a reminder, a refund, a
 // subscription) runs with no key and no network (tests/performance/billing-path.test.mjs). Server only.
 //
@@ -11,7 +11,6 @@ import { signatureFor } from './stripeWebhook.js';
 
 const API = 'https://api.stripe.com/v1';
 
-/** Whether a key may be used: test mode only (sk_test_…). A live key is refused in this run, whatever else is set. */
 
 /**
  * Bank transfer's details by currency (M29, Claude's call of 1 Dec: every invoice's Stripe page offers card, Apple Pay and
@@ -20,7 +19,54 @@ const API = 'https://api.stripe.com/v1';
  */
 export const BANK_TRANSFER = Object.freeze({ GBP: 'gb_bank_transfer', USD: 'us_bank_transfer' });
 
-export const keyAllowed = (key) => typeof key === 'string' && /^sk_test_[A-Za-z0-9]{10,}$/.test(key);
+// ---------------------------------------------------------------- test or live (the Friday pack, part 2)
+// A live key (sk_live_…, pk_live_…) is used only on the live site: a Vercel production deployment of the project whose
+// production address is the portal's own (Vercel sets both, VERCEL_ENV and VERCEL_PROJECT_PRODUCTION_URL; a request's
+// host is never asked, so nobody can claim to be live). Previews and a developer's machine take test keys only; a live
+// key there is refused with a plain reason and never used, never even sent to Stripe.
+export const LIVE_HOST = 'portal.theclarityproject.co.uk';
+const hostOf = (value) => String(value ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+/** Whether this deployment is the live site (Vercel's own settings, never the request). */
+export function isLiveSite(env = {}) {
+  return Boolean(env) && env.VERCEL_ENV === 'production' && hostOf(env.VERCEL_PROJECT_PRODUCTION_URL) === LIVE_HOST;
+}
+
+const SECRET = { test: /^sk_test_[A-Za-z0-9]{10,}$/, live: /^sk_live_[A-Za-z0-9]{10,}$/ };
+const PUBLISHABLE = { test: /^pk_test_[A-Za-z0-9]{10,}$/, live: /^pk_live_[A-Za-z0-9]{10,}$/ };
+// A value pasted with a space or a line break round it (`echo … | vercel env add` adds one) is the same key (the break-it
+// tester): trimmed before its shape is read and before it is used. Nothing inside a key is ever changed.
+const trimmed = (v) => (typeof v === 'string' ? v.trim() : v);
+/** 'test', 'live' or null: the mode a secret key's shape says. */
+export const keyMode = (raw) => { const key = trimmed(raw); return typeof key !== 'string' ? null : SECRET.test.test(key) ? 'test' : SECRET.live.test(key) ? 'live' : null; };
+
+/**
+ * Whether the server may use STRIPE_SECRET_KEY here: { ok: true, mode } or { ok: false, reason }. `not_connected`: no
+ * key, or not a key's shape; `live_key_here`: a live key off the live site (refused, never used).
+ */
+export function stripeKeyCheck(env = {}) {
+  const mode = keyMode(env?.STRIPE_SECRET_KEY);
+  if (!mode) return { ok: false, reason: 'not_connected' };
+  if (mode === 'live' && !isLiveSite(env)) return { ok: false, reason: 'live_key_here' };
+  return { ok: true, mode };
+}
+
+/** Whether a secret key may be used in this deployment: a test key anywhere, a live key on the live site only. */
+export const keyAllowed = (key, env = {}) => stripeKeyCheck({ ...(env || {}), STRIPE_SECRET_KEY: key }).ok;
+
+/**
+ * The publishable key handed to the page, or null: the same mode as the secret key in use (a test page with a test
+ * key, a live page with a live one), so a live publishable key never reaches a preview and the two never mix.
+ */
+export function publishableKeyFor(env = {}) {
+  const check = stripeKeyCheck(env);
+  const pk = trimmed(env?.STRIPE_PUBLISHABLE_KEY) || '';
+  if (!check.ok || !PUBLISHABLE[check.mode].test(pk)) return null;
+  return pk;
+}
+
+/** The adapter's own refusal, for the server's logs only (the pages say theirs: asks.js, financeActions.js); never a key. */
+export const LIVE_KEY_HERE = 'This copy of the portal isn’t the live site, so it takes a Stripe test key (sk_test_…) only. Nothing was sent to Stripe.';
 
 // Stripe's form encoding: nested objects and arrays as a[b][0][c]=….
 function form(obj, prefix = '', out = new URLSearchParams()) {
@@ -32,13 +78,14 @@ function form(obj, prefix = '', out = new URLSearchParams()) {
   return out;
 }
 
-/** The real Stripe API, with a test key only. */
+/** The real Stripe API: a test key anywhere, a live key on the live site only (`env`: the server's environment). */
 /** What a webhook message names, and where it is read fresh (follow-up 5). */
 export const RETRIEVE_PATHS = Object.freeze({ invoice: 'invoices', charge: 'charges', subscription: 'subscriptions' });
 const OBJECT_ID = /^(in|ch|sub)_[A-Za-z0-9]{1,200}$/;
 
-export function stripeApi(key, fetcher = globalThis.fetch) {
-  if (!keyAllowed(key)) throw new Error('Stripe is used in test mode only: set a test key (sk_test_…).');
+export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
+  const key = trimmed(raw);
+  if (!keyAllowed(key, env)) throw new Error(keyMode(key) === 'live' ? LIVE_KEY_HERE : 'Set a Stripe key (sk_test_…, or sk_live_… on the live site).');
   const call = async (method, path, body = null, idem = null) => {
     const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2024-06-20' };
     if (idem) headers['Idempotency-Key'] = idem;

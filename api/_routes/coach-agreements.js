@@ -13,7 +13,7 @@
 // still does its work and answers `emailed: false`. Nothing is sent by itself.
 //
 // Environment variables (Vercel): SUPABASE_SERVICE_ROLE_KEY, the Supabase URL and anon key, RESEND_API_KEY and
-// COACH_EMAIL_FROM (or the guest one), STRIPE_SECRET_KEY (test mode, for cancel_14 only).
+// COACH_EMAIL_FROM (or the guest one), STRIPE_SECRET_KEY (for cancel_14 only; a live key on the live site only).
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { codeRefusal } from '../_coachCode.js';
@@ -970,9 +970,10 @@ export default async function handler(req, res, env = process.env) {
   let stripe = null;
   let billing = null;
   if (asked.kind === 'cancel_14') {
-    const [{ keyAllowed, stripeApi }, { billing: billingOf }] = await Promise.all([import('../../src/lib/billing/stripe.js'), import('./coach-billing.js')]);
-    if (!keyAllowed(env.STRIPE_SECRET_KEY || '')) return reply(res, 200, { ok: false, reason: 'not_connected' });
-    stripe = stripeApi(env.STRIPE_SECRET_KEY);
+    const [{ stripeKeyCheck, stripeApi }, { billing: billingOf }] = await Promise.all([import('../../src/lib/billing/stripe.js'), import('./coach-billing.js')]);
+    const check = stripeKeyCheck(env); // a live key only on the live site (the Friday pack, part 2)
+    if (!check.ok) return reply(res, 200, { ok: false, reason: check.reason });
+    stripe = stripeApi(env.STRIPE_SECRET_KEY, undefined, env);
     billing = billingOf({ server: who.server, stripe, coach: who.coach });
   }
   const api = agreementsApi({ db: who.db, server: who.server, coach: who.coach, env, origin: portalOrigin(req.headers || {}, env), stripe, billing });

@@ -79,6 +79,11 @@ export const WORDS = Object.freeze({
   notReady: 'That isn’t ready yet. Try again later.',
   preview: 'Nothing is sent from a preview. Send it from the live site.',
   stripe: 'Stripe isn’t connected yet, so nothing was sent.',
+  // A live key off the live site (the Friday pack, part 2): refused by the server and never used.
+  liveKeyHere: 'This isn’t the live site, so it can’t use a live Stripe key and nothing went to Stripe. Do this on the live site.',
+  // A client is never told about keys, and the words hold on any site (the functionality tester).
+  liveKeyHereClient: 'Settling isn’t ready here yet, so nothing was taken. Try again later, or ask your coach.',
+  stripeClient: 'Settling isn’t ready here yet, so nothing was taken. Try again later, or ask your coach.',
   tryAgain: 'That didn’t work. Try again in a moment.',
 });
 
@@ -140,13 +145,14 @@ export const STAND_INS = Object.freeze({
 export const isAsk = (route, kind) => Boolean(ASKS[route]?.[kind]);
 
 /** The calm answer for whatever came back: { ok: true, ... } as sent, or { ok: false, message } in calm words. */
-export function interpret(status, answer) {
+export function interpret(status, answer, who = 'coach') {
   if (answer && typeof answer === 'object' && answer.ok === true) return answer;
   const a = answer && typeof answer === 'object' ? answer : {};
   if (status === 401) return { ok: false, message: WORDS.signIn };
   if (a.reason === 'needs_code' || a.code === 'aal2') return { ok: false, message: WORDS.code };
   if (a.reason === 'preview') return { ok: false, message: WORDS.preview };
-  if (a.reason === 'not_connected') return { ok: false, message: WORDS.stripe };
+  if (a.reason === 'not_connected') return { ok: false, message: who === 'client' ? WORDS.stripeClient : WORDS.stripe };
+  if (a.reason === 'live_key_here') return { ok: false, message: who === 'client' ? WORDS.liveKeyHereClient : WORDS.liveKeyHere };
   // A refusal the server words itself (the database's calm words, CC409 and 22023) is passed on; nothing else is.
   if (typeof a.message === 'string' && a.message && a.calm !== false && (status === 400 || status === 409 || status === 422 || a.calm === true)) return { ok: false, message: a.message, code: a.code };
   if (status === 403) return { ok: false, message: WORDS.notYours };
@@ -182,7 +188,7 @@ export async function askWith({ route, kind, body = {}, token = null, send, live
   // built here, as 501 is.
   const missing = status === 404 && !(answer && typeof answer === 'object' && typeof answer.ok === 'boolean');
   if (missing && !live && standIn !== 'never') return stand();
-  const calm = interpret(status, answer);
+  const calm = interpret(status, answer, ASKS[route][kind].who);
   if (!calm.ok && calm.notBuilt && !live && standIn !== 'never') return stand();
   return calm;
 }

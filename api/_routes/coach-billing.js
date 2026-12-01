@@ -25,7 +25,7 @@
 // itself: a draft waits for Send, and so does a reminder. Stripe in test mode only in this run (src/lib/billing/stripe.js
 // refuses a live key); with no key, every ask answers { ok: false, reason: 'not_connected' }. No late fees or interest.
 //
-// Environment variables (Vercel): STRIPE_SECRET_KEY (sk_test_…), SUPABASE_SERVICE_ROLE_KEY, the Supabase URL and anon key.
+// Environment variables (Vercel): STRIPE_SECRET_KEY (sk_test_…, or sk_live_… on the live site only), SUPABASE_SERVICE_ROLE_KEY, the Supabase URL and anon key.
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { codeRefusal } from '../_coachCode.js';
@@ -35,7 +35,7 @@ import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
-import { stripeApi, keyAllowed } from '../../src/lib/billing/stripe.js';
+import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
 import { currentReminders, daysOverdue, reminderDue, settleBy } from '../../src/lib/billing/money.js';
@@ -1067,7 +1067,10 @@ export default async function handler(req, res, env = process.env) {
   if (noCode) return reply(res, noCode.status, noCode.body);
   // A payment straight to the bank, Mark as uploaded and a price review need no Stripe; everything else does.
   const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview'].includes(asked.kind);
-  if (!env.SUPABASE_SERVICE_ROLE_KEY || (!noStripe && !keyAllowed(env.STRIPE_SECRET_KEY || ''))) return reply(res, 200, { ok: false, reason: 'not_connected' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
+  // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
+  const check = stripeKeyCheck(env);
+  if (!noStripe && !check.ok) return reply(res, 200, { ok: false, reason: check.reason });
   const asCaller = asCallerClient(env, token);
   const { data: who, error: whoError } = await asCaller.auth.getUser(token);
   if (whoError || !who?.user?.id) return reply(res, 401, { ok: false, message: 'Sign in again to carry on.' });
@@ -1075,7 +1078,7 @@ export default async function handler(req, res, env = process.env) {
   // A Health Check partner (075) is no coach here either.
   if (!coach?.active || coach.role === 'partner') return reply(res, 403, { ok: false, message: 'Only a coach can do that.' });
   const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const b = billing({ server, stripe: noStripe ? null : stripeApi(env.STRIPE_SECRET_KEY), coach, db: asCaller, env, origin: portalOrigin(req.headers || {}, env) });
+  const b = billing({ server, stripe: noStripe ? null : stripeApi(env.STRIPE_SECRET_KEY, undefined, env), coach, db: asCaller, env, origin: portalOrigin(req.headers || {}, env) });
   try {
     const run065 = {
       delivered_invoice: () => b.deliveredInvoice(asked), top_up: () => b.topUp(asked), org_invoice_preview: () => b.orgInvoicePreview(asked),

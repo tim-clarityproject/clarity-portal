@@ -305,9 +305,15 @@ test('standard wording: the newest version of each clause for the kind', () => {
   assert.deepEqual(standardsOf(rows, 'sessions'), { rearranging: { version: 2, title: 'B', paragraphs: [{ text: 'two' }] } });
 });
 
-test('the publishable key handed to the page is a test key or none', () => {
-  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' }), 'pk_test_abcdefghij12');
-  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' }), null);
+test('the publishable key handed to the page is the secret key\'s own mode: live only on the live site (the Friday pack, part 2)', () => {
+  // Invented strings that only look like keys.
+  const test = { STRIPE_SECRET_KEY: 'sk_test_inventedXXXXXXXX', STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' };
+  assert.equal(publishableKey(test), 'pk_test_abcdefghij12');
+  assert.equal(publishableKey({ STRIPE_PUBLISHABLE_KEY: 'pk_test_abcdefghij12' }), null, 'no secret key: no page key either');
+  assert.equal(publishableKey({ ...test, STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' }), null, 'never a live page key with a test secret');
+  const live = { STRIPE_SECRET_KEY: 'sk_live_inventedXXXXXXXX', STRIPE_PUBLISHABLE_KEY: 'pk_live_abcdefghij12' };
+  assert.equal(publishableKey({ ...live, VERCEL_ENV: 'preview', VERCEL_PROJECT_PRODUCTION_URL: 'portal.theclarityproject.co.uk' }), null, 'a preview');
+  assert.equal(publishableKey({ ...live, VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'portal.theclarityproject.co.uk' }), 'pk_live_abcdefghij12', 'the live site');
 });
 
 test('billing: Mark as uploaded once; a price review sends a new version both sign, once', async () => {

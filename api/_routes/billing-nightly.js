@@ -17,11 +17,11 @@
 // - the European Central Bank's daily reference rates kept in fx_reference_rates (units to £1; the dirham by its peg).
 // All drafts: the coach sends each with Send, from Needs you.
 //
-// Environment variables (Vercel, Production): CRON_SECRET, STRIPE_SECRET_KEY (test mode, sk_test_…), SUPABASE_SERVICE_ROLE_KEY.
+// Environment variables (Vercel, Production): CRON_SECRET, STRIPE_SECRET_KEY (sk_test_…, or sk_live_… on the live site only), SUPABASE_SERVICE_ROLE_KEY.
 import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
 import { billing } from './coach-billing.js';
 import { fillLanded, handleEvent, serverClient } from '../stripe-webhook.js';
-import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
+import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { dayIn, daysBetween, isZone } from '../../src/lib/time/index.js';
 import { firstPayment } from '../../src/lib/agreements/settling.js';
 import { fetchEcbRates } from '../../src/lib/fx/ecb.js';
@@ -160,8 +160,10 @@ export default async function handler(req, res, env = process.env) {
     const server = serverClient(env);
     // The agreements' drafts and the reference rates need no Stripe; the invoices' part does.
     const agreements = await agreementsNightly({ server });
-    if (!keyAllowed(env.STRIPE_SECRET_KEY || '')) return reply(res, 200, { ok: false, reason: 'not_connected', agreements, ...(await remindersNightly({ server })) });
-    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY) })), agreements });
+    // A live key only on the live site (the Friday pack, part 2): elsewhere it is refused and never used.
+    const check = stripeKeyCheck(env);
+    if (!check.ok) return reply(res, 200, { ok: false, reason: check.reason, agreements, ...(await remindersNightly({ server })) });
+    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env) })), agreements });
   } catch {
     return reply(res, 500, { ok: false });
   }

@@ -18,14 +18,14 @@
 // my_agreements() (the database decides). The server's key then writes the invoice (invoices are the server's, 061)
 // and Stripe is asked with a test key only. Shapes: src/lib/agreements/asks.js ASKS.settle.
 //
-// Environment variables (Vercel): STRIPE_SECRET_KEY (sk_test_…), STRIPE_PUBLISHABLE_KEY (pk_test_…, handed to the page),
+// Environment variables (Vercel): STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY (handed to the page) in the same mode: sk_test_… and pk_test_…, or sk_live_… and pk_live_… on the live site only,
 // SUPABASE_SERVICE_ROLE_KEY, the Supabase URL and anon key.
 import { createClient } from '@supabase/supabase-js';
 import { asCallerClient, supabaseOf } from '../_coachEmails.js';
 import { dayIn, isZone, addDays } from '../../src/lib/time/index.js';
 import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { INVOICE_NUMBER, shownInvoiceNumber } from '../../src/lib/billing/money.js';
-import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
+import { publishableKeyFor, stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
 import { firstPayment, firstSigning, hasRest, isAmendment, schedule, scheduleLine } from '../../src/lib/agreements/settling.js';
 import { selfFunded } from '../../src/lib/agreements/terms.js';
@@ -105,8 +105,11 @@ export function clientMoneyApi({ server }) {
 
 const calm = (status, message, extra = {}) => Object.assign(new Error(message), { status, calm: true }, extra);
 
-/** The publishable key handed to the page: a test key only, or none (the page then uses its stand-in off live). */
-export const publishableKey = (env) => (/^pk_test_[A-Za-z0-9]{10,}$/.test(env.STRIPE_PUBLISHABLE_KEY || '') ? env.STRIPE_PUBLISHABLE_KEY : null);
+/**
+ * The publishable key handed to the page, or none (the page then uses its stand-in): the secret key's own mode, so a
+ * test key anywhere and a live key (pk_live_…) on the live site only (the Friday pack, part 2).
+ */
+export const publishableKey = (env) => publishableKeyFor(env);
 
 /**
  * The settle step for one client. `mine` is the version as the client reads it (my_agreements() shape, checked as
@@ -265,7 +268,13 @@ export default async function handler(req, res, env = process.env) {
   const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '');
   if (!url || !anon || !token) return reply(res, 401, { ok: false, message: 'Sign in again to carry on.' });
   const money = ['invoice_pdf', 'credit_notes', 'credit_note_pdf'].includes(asked.kind);
-  if (!env.SUPABASE_SERVICE_ROLE_KEY || (!money && !keyAllowed(env.STRIPE_SECRET_KEY || ''))) return reply(res, 200, { ok: false, reason: 'not_connected' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
+  // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
+  const check = stripeKeyCheck(env);
+  if (!money && !check.ok) return reply(res, 200, { ok: false, reason: check.reason });
+  // The page needs a publishable key in the secret key's own mode to take a payment: without one nothing is made in
+  // Stripe at all (the functionality tester: a real invoice was finalised, then the page fell back to its stand-in).
+  if (['start', 'bacs'].includes(asked.kind) && !publishableKeyFor(env)) return reply(res, 200, { ok: false, reason: 'not_connected' });
   try {
     if (money) {
       const ids = await myInvoiceIds(asCallerClient(env, token));
@@ -277,7 +286,7 @@ export default async function handler(req, res, env = process.env) {
     if (!mine) return reply(res, 403, { ok: false, message: 'That agreement isn’t yours.' });
     if (mine.funded_by == null && !selfFunded(mine.terms || {})) return reply(res, 409, { ok: false, calm: true, message: 'There’s nothing for you to settle.' });
     const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const api = settleApi({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY), env });
+    const api = settleApi({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env), env });
     const out = await api[asked.kind](mine);
     return reply(res, 200, { ok: true, ...out });
   } catch (e) {

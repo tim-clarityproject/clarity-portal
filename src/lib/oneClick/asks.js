@@ -47,7 +47,8 @@ export async function askLinkServer(kind, body = {}, { fetcher = globalThis.fetc
     if (res.status === 404 && !String(res.headers?.get?.('content-type') || '').includes('json')) return { ok: false, here: false };
     const answer = await res.json().catch(() => null);
     if (!answer) return { ok: false, here: false };
-    if (answer.reason === 'not_connected') return { ok: false, here: false };
+    // Stripe not connected, or a live key off the live site (refused by the server, never used): the page's own fallback.
+    if (answer.reason === 'not_connected' || answer.reason === 'live_key_here') return { ok: false, here: false };
     if (answer.ok) return answer;
     return { ok: false, message: typeof answer.message === 'string' && answer.message ? answer.message : 'That didn’t work. Try again in a moment.' };
   } catch {

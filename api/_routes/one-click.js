@@ -222,7 +222,8 @@ export default async function handler(req, res, env = process.env) {
   if (!url || !env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
   const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { keyAllowed, stripeApi } = await import('../../src/lib/billing/stripe.js');
-  const stripeFor = keyAllowed(env.STRIPE_SECRET_KEY || '') ? (e) => stripeApi(e.STRIPE_SECRET_KEY) : null;
+  // A live key only on the live site (the Friday pack, part 2).
+  const stripeFor = keyAllowed(env.STRIPE_SECRET_KEY || '', env) ? (e) => stripeApi(e.STRIPE_SECRET_KEY, undefined, e) : null;
   const api = oneClickApi({ server, env, origin: portalOrigin(req.headers || {}, env), stripeFor });
   try {
     const run = { sign: () => api.sign(asked), settle: () => api.settle(asked), pdf: () => api.pdf(asked), renew: () => api.renew(asked),
