@@ -17,6 +17,9 @@
 // - the European Central Bank's daily reference rates kept in fx_reference_rates (units to £1; the dirham by its peg).
 // All drafts: the coach sends each with Send, from Needs you.
 //
+// Friday pack 2 (082): the stored files of a deleted account's coaching records, 6 years after the coaching ended,
+// removed from storage (storageNightly).
+//
 // Environment variables (Vercel, Production): CRON_SECRET, STRIPE_SECRET_KEY (sk_test_…, or sk_live_… on the live site only), SUPABASE_SERVICE_ROLE_KEY.
 import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
 import { billing } from './coach-billing.js';
@@ -151,6 +154,34 @@ export async function agreementsNightly({ server, now = () => new Date(), fetche
   return out;
 }
 
+/**
+ * 082: the stored files of deleted coaching records, removed from storage. The database queues them
+ * (storage_purge_queue) when the 6 years end; each is removed here and then taken off the queue. A file already gone
+ * counts as removed; one storage refuses stays queued for the next night.
+ */
+export async function storageNightly({ server, limit = 1000, chunk = 100 }) {
+  const out = { filesRemoved: 0, problems: 0 };
+  const { data: rows, error } = await server.from('storage_purge_queue').select('id, bucket, path').order('id').limit(limit);
+  if (error) { out.problems += 1; return out; }
+  const byBucket = new Map();
+  for (const r of rows || []) {
+    if (!byBucket.has(r.bucket)) byBucket.set(r.bucket, []);
+    byBucket.get(r.bucket).push(r);
+  }
+  for (const [bucket, list] of byBucket) {
+    for (let i = 0; i < list.length; i += chunk) {
+      const part = list.slice(i, i + chunk);
+      try {
+        const { error: gone } = await server.storage.from(bucket).remove(part.map((r) => r.path));
+        if (gone) { out.problems += 1; continue; }
+        const { error: off } = await server.from('storage_purge_queue').delete().in('id', part.map((r) => r.id));
+        if (off) out.problems += 1; else out.filesRemoved += part.length;
+      } catch { out.problems += 1; }
+    }
+  }
+  return out;
+}
+
 export default async function handler(req, res, env = process.env) {
   if (req.method !== 'GET') return reply(res, 405, { ...WRONG_METHOD });
   // Anyone but the scheduler, on every deployment: 401 and a plain refusal (as coach-reminders and workshop-emails).
@@ -160,10 +191,12 @@ export default async function handler(req, res, env = process.env) {
     const server = serverClient(env);
     // The agreements' drafts and the reference rates need no Stripe; the invoices' part does.
     const agreements = await agreementsNightly({ server });
+    // 082's files, removed whatever Stripe's state.
+    const files = await storageNightly({ server }).catch(() => ({ filesRemoved: 0, problems: 1 }));
     // A live key only on the live site (the Friday pack, part 2): elsewhere it is refused and never used.
     const check = stripeKeyCheck(env);
-    if (!check.ok) return reply(res, 200, { ok: false, reason: check.reason, agreements, ...(await remindersNightly({ server })) });
-    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env) })), agreements });
+    if (!check.ok) return reply(res, 200, { ok: false, reason: check.reason, agreements, files, ...(await remindersNightly({ server })) });
+    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env) })), agreements, files });
   } catch {
     return reply(res, 500, { ok: false });
   }

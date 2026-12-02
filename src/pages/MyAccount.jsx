@@ -360,8 +360,10 @@ export default function MyAccount() {
         open={deleteStage > 0}
         title={deleteStage === 2 ? 'Are you absolutely sure?' : 'Delete your account?'}
         body={deleteStage === 2
-          ? 'This cannot be undone. All your data including missions, decisions, and reviews will be permanently deleted.'
-          : 'This will permanently delete your account and all data.'}
+          ? (coachName
+            ? `This can’t be undone. If you’ve had coaching, your coaching records stay with ${coachName} for 6 years after it ends, and then they’re deleted too.`
+            : 'This can’t be undone.')
+          : 'This deletes your account and everything personal in it straight away.'}
         onConfirm={() => {
           if (deleteStage === 1) {
             setDeleteStage(2);
