@@ -28,6 +28,7 @@ export const TOOL_MEANING = Object.freeze({
   check: 'monthly month review hardware software energy health',
   meet: 'meeting agenda board prepare plan',
   fb: 'feedback difficult conversation tough honest',
+  prep: 'difficult conversation prepare conflict tough talk push back nervous confront',
   team: 'team people performance staff reports',
   hc: 'strategy alignment projects objectives priorities team organisation',
   dash: 'dashboard progress score results trends',

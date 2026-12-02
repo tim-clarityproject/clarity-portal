@@ -62,6 +62,8 @@ const SUMMARY_WITH_ROW = {
   stop_doing_audit: '/time-audit/summary',
   // Get unstuck opens in its own tool, on Your plan (M9; Tim, 13 Nov).
   grow: '/get-unstuck',
+  // Prepare for a difficult conversation too, on its summary (the Friday pack, part 4).
+  'difficult-conversation': '/prepare-for-a-difficult-conversation',
   'tough-conversation': '/give-difficult-feedback/summary',
 };
 const SUMMARY_BY_ID = {
@@ -75,6 +77,7 @@ const EDIT_ROUTE = {
   grow: '/get-unstuck',
   inversion: '/pre-mortem',
   'tough-conversation': '/give-difficult-feedback',
+  'difficult-conversation': '/prepare-for-a-difficult-conversation',
   'strategic-alignment': '/strategic-alignment',
 };
 

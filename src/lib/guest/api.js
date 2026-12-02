@@ -66,6 +66,11 @@ export function guestSave(visit, table, row) {
   return call('guest_save', { p_visit: visit, p_table: table, p_row: row });
 }
 
+/** One row of the guest's own (a plan's objective, Strategy, habit or link), by its key (035's guest_delete). */
+export function guestDelete(visit, table, key) {
+  return call('guest_delete', { p_visit: visit, p_table: table, p_key: key });
+}
+
 export function guestDeleteLinkAnswers(visit) {
   return call('guest_delete_link_answers', { p_visit: visit });
 }

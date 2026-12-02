@@ -83,6 +83,7 @@ const Automations = part(() => import('./Automations'));
 const Boards = part(() => import('./Boards'));
 const BoardPage = part(() => import('./BoardPage'));
 const Network = part(() => import('./Network'));
+const Guests = part(() => import('./Guests'));
 const OpenForCalls = part(() => import('./OpenForCalls'));
 const PollPage = part(() => import('./PollPage'));
 const Finances = part(() => import('./Finances'));
@@ -654,6 +655,7 @@ function CoachPortal() {
         <Route path="leads/automations" element={isOwner ? <Automations /> : <Navigate to="/coach" replace />} />
         <Route path="leads/:id" element={isOwner ? <LeadPage /> : <Navigate to="/coach" replace />} />
         <Route path="network" element={isOwner ? <Network /> : <Navigate to="/coach" replace />} />
+        <Route path="guests" element={<Guests />} />
         {/* Boards (run 4): the owner's own; an associate opens only a board the owner has shared, and can't change it.
             Switched off until after go-live (walk of Stage C, item 1): every Boards address goes to Leads. */}
         <Route path="boards" element={BOARDS_ON ? <Boards /> : <BoardsToLeads />} />

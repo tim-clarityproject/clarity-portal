@@ -114,7 +114,8 @@ try {
   check('3 a recording with nobody matched waits', lone.body.status === 'waiting', JSON.stringify(lone.body));
   const internal = await deliverFake({ api: API, startsAt: new Date().toISOString(), invitees: ['colleague@example.invalid'], sessionId: null });
   check('3 a recorder who is no coach is kept nowhere', internal.body.status === 'no_coach', JSON.stringify(internal.body));
-  const internal2 = await deliverFake({ api: API, sessionId: S2, invitees: ['colleague@example.invalid'], startsAt: new Date(Date.now() - 3 * 86400000).toISOString() });
+  // At S2's own time, so whichever waiting row is listed first has S2 to choose.
+  const internal2 = await deliverFake({ api: API, sessionId: S2, invitees: ['colleague@example.invalid'] });
   check('3 an internal call waits too', internal2.body.status === 'waiting', JSON.stringify(internal2.body));
   const today = await open('local-coach-owner@example.com', '/coach', { aal: 'aal2' });
   const card = today.page.locator('.cc-fathom-waiting');

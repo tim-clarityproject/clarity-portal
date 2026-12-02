@@ -126,6 +126,12 @@ export const B3_LINES = Object.freeze({
   emotionalWash: 'Here’s what happened, how it felt, and what you’ll do now.',
 });
 
+// Prepare for a difficult conversation (the Friday pack, part 4).
+export const PREP_LINES = Object.freeze({
+  page: 'Plan a conversation with someone who sees it very differently.',
+  hub: 'See their side, then plan what you’ll say.',
+});
+
 /* ------------------------------------------------------------------ B2 (Stage B): the daily, weekly and monthly reviews */
 
 /** The opening line of each review's own page (the reviews themselves run in focus mode, rule 21). */

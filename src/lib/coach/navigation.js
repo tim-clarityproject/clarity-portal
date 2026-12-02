@@ -20,6 +20,8 @@ export const COACH_MENU = [
   { key: 'clients', label: 'Clients', to: '/coach/clients' },
   { key: 'leads', label: 'Leads', to: '/coach/leads', owner: true },
   { key: 'network', label: 'Network', to: '/coach/network', owner: true },
+  // The Friday pack, part 3 (078): every tool sent to someone as a guest, after the people the coach works with.
+  { key: 'guests', label: 'Guests', to: '/coach/guests' },
   { key: 'boards', label: 'Boards', to: '/coach/boards', shared: true, off: !BOARDS_ON },
   { key: 'calendar', label: 'Calendar', to: '/coach/calendar' },
   { key: 'leading-ideas', label: 'Leading Ideas', to: '/coach/leading-ideas', later: true },
@@ -82,6 +84,7 @@ const TITLES = [
   ['/coach/leads/reports', 'Lead reports'],
   ['/coach/leads', 'Leads'],
   ['/coach/network', 'Network'],
+  ['/coach/guests', 'Guests'],
   ['/coach/boards', 'Boards'],
   ['/coach/clients', 'Clients'],
   ['/coach/groups', 'Group'],
@@ -120,12 +123,12 @@ export const menuFor = ({ isOwner, hasShared = false } = {}) => COACH_MENU.filte
 /**
  * The coach portal's menu in the frame (25 Nov design reference and example pages, "Coach: Today"; polish 1, rule 19):
  * groups separated by gaps, not names, in Tim's order (walk of Stage C, item 2): Today, Calendar, To-dos, Needs you;
- * Clients, Leads, Network (and Boards once it is on); Finances, Leading Ideas, Library (once they are built). The
+ * Clients, Leads, Network, Guests (and Boards once it is on); Finances, Leading Ideas, Library (once they are built). The
  * coach's own to-do lists sit inside the To-dos page, never here (Stage E); favourite views are a last group; Settings
  * in the foot.
  * `pathname` marks the page the coach is on.
  */
-export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'network', 'boards'], ['finances', 'leading-ideas', 'library']];
+export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'network', 'guests', 'boards'], ['finances', 'leading-ideas', 'library']];
 
 export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathname = '', favourites = [] }) {
   const items = menuFor({ isOwner, live, hasShared });

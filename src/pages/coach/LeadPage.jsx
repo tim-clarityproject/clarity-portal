@@ -16,6 +16,7 @@ import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import './leads.css';
 import { AgreementButtons } from './agreements/AgreementStart';
+import SendTool from './SendTool';
 
 // A lead's own page (M11 seq 77: "A lead", "A lead with emails", "A lead:
 // where they are"): who they are and how to reach them (Email and WhatsApp
@@ -110,6 +111,8 @@ export default function LeadPage() {
         )}
         {/* Phase 6b run 3: Group B's Send a quote (a lead becomes a client first, risk 12). */}
         <AgreementButtons kind="lead" id={lead.id} name={lead.name} />
+        {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
+        <SendTool leadId={lead.id} first={firstName(lead.name) || ''} email={lead.email || ''} />
 
         {!won && (
           <Card label={whereTitle(lead)} link={{ children: 'Edit', onClick: () => setPanel('where'), 'aria-label': `Edit where ${first} is` }}>

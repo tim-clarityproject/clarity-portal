@@ -95,7 +95,9 @@ import { homeCard as peakHomeCard, onBreak as peakOnBreak } from '../lib/peakMom
 import { OFFER_GONE, PATH as TRAVEL_PATH, TIME as TRAVEL_TIME, tickKey, travelOffers, travelToday } from '../lib/travel/model';
 import { cleanOffer, offersFrom } from '../lib/offers';
 import { setTick, ticksOn, useTravelPlans } from '../lib/travel/store';
-import { deviceZone } from '../lib/time/index.js';
+import { addDays as addDayKeys, deviceZone } from '../lib/time/index.js';
+import { loadRecentConversations } from '../lib/prepareConversation/load';
+import { howDueFrom } from '../lib/prepareConversation/model';
 import './performance/performance.css';
 import './home.css';
 
@@ -420,7 +422,11 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // A session's prep, from the Coaching page's own copy on the device (read again when its news changes).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const prepWritten = useMemo(() => Boolean(readCache(userId, 'coaching')?.v?.prep?.body), [userId, coachingNew, location.key]);
+  // Draft 6: "How did your conversation go?" from the day after a planned difficult conversation (the Friday pack, part 4).
+  const conversations = useCachedLoad({ userId, name: `home-conversations:${today}`, load: () => loadRecentConversations(userId, today, addDayKeys(today, -8)), deps: [today] });
+  const conversation = useMemo(() => howDueFrom(conversations.data, today, addDayKeys), [conversations.data, today]);
   const needs = homeNeeds({
+    conversation,
     agreement: agreementWaiting ? { id: agreementWaiting.id, sentDay: agreementWaiting.sentAt ? getLocalDateKey(parseDbTimestamp(agreementWaiting.sentAt)) : null } : null,
     invoice,
     checkin: person !== 'new' || checkin?.first ? checkin : null,
