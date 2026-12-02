@@ -259,6 +259,7 @@ const openingPage = (() => {
 // Health Check, so its pages and styles stay out of the main bundle.
 const GetUnstuck = lazy(() => loadWithReload(() => import('./pages/getUnstuck/GetUnstuck')));
 const PrepareConversation = lazy(() => loadWithReload(() => import('./pages/prepareConversation/PrepareConversation')));
+const DataDownloadPage = lazy(() => loadWithReload(() => import('./pages/dataExport/DownloadPage')));
 const AfterActionReview = lazy(() => loadWithReload(() => import('./pages/afterAction/AfterActionReview')));
 const TeamCheck = lazy(() => loadWithReload(() => import('./pages/teamCheck/TeamCheck')));
 const HealthCheckInside = lazy(() => loadWithReload(() => import('./pages/healthCheckInside/HealthCheckInside')));
@@ -314,7 +315,7 @@ const lazyPage = (Page) => (
 
 // The private link carries a secret token in the path: never write it into
 // the local diagnostics log.
-const redactHealthCheckToken = (pathname) => pathname.replace(/^(\/health-check\/|\/guest\/).*/, '$1[token]');
+const redactHealthCheckToken = (pathname) => pathname.replace(/^(\/health-check\/|\/guest\/|\/download\/|\/l\/).*/, '$1[token]');
 
 // Retired in Phase 3, step 4: the Weekly momentum check-in and the POP
 // review. Starting a new weekly check-in (/my-journal with reviewType
@@ -605,7 +606,7 @@ function AppContent() {
     || location.pathname.startsWith('/guest/')
     || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
     || location.pathname.startsWith('/workshop/')
-    || location.pathname.startsWith('/book/') || location.pathname.startsWith('/poll/') || location.pathname.startsWith('/l/')
+    || location.pathname.startsWith('/book/') || location.pathname.startsWith('/poll/') || location.pathname.startsWith('/l/') || location.pathname.startsWith('/download/')
     || location.pathname.startsWith('/personal-operating-plan-history/')
     || location.pathname.startsWith('/personal-operating-plan-archived/');
 
@@ -648,6 +649,8 @@ function AppContent() {
         <Route path="/quote/:token" element={lazyPage(QuotePage)} />
         <Route path="/sign/:token" element={lazyPage(SponsorSign)} />
         <Route path="/l/:token" element={lazyPage(OneClickPage)} />
+        {/* Download my data's emailed link (the Friday pack 2, part 3; 083): no sign-in, works once, for 7 days. */}
+        <Route path="/download/:token" element={lazyPage(DataDownloadPage)} />
 
         {/* Signing in and creating an account. */}
         <Route path="/auth/login" element={<SignIn />} />

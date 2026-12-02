@@ -90,6 +90,10 @@
       "destination": "/api/guest?__route=one-click"
     },
     {
+      "source": "/api/data-export",
+      "destination": "/api/guest?__route=data-export"
+    },
+    {
       "source": "/health-check/(.*)",
       "destination": "/health-check.html"
     },

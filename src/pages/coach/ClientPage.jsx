@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMeaning } from '../../lib/search/useMeaning';
 import { closeness, MEANING_MIN } from '../../lib/search/closeness';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -34,7 +34,7 @@ import { findClientShare } from '../../lib/coach/clientShare';
 import { agreementFold, agreementSections } from '../../lib/coach/agreements';
 import { signingWords } from '../../lib/billing/agreementText';
 import { coachZoneOf } from '../../lib/coach/calendar';
-import { clockOfInstant, dayOfInstant, deviceZone } from '../../lib/time';
+import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone } from '../../lib/time';
 import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import NameNote from './NameNote';
@@ -42,6 +42,21 @@ import LinksToSend from './LinksToSend';
 import SendTool from './SendTool';
 import ClientCards from './money/ClientCards';
 import { agreementRows, somethingWaiting } from '../../lib/coach/money';
+import { ExportStatus } from '../../components/DataExport';
+import { EXPORT_WORDS } from '../../lib/dataExport/words';
+import { useDataExport } from '../../lib/dataExport/useDataExport';
+
+// The coach's own words for an export's status (the Friday pack 2, part 3).
+const COACH_EXPORT_WORDS = Object.freeze({
+  ...EXPORT_WORDS,
+  making: 'We’re preparing the data. It’s usually ready in under a minute.',
+  slow: 'It’s taking more than a minute, so we’ll email you a link when it’s ready. Keep this page open until it’s ready.',
+  saved: 'The data has downloaded.',
+  savedPartly: 'The data has downloaded, but some parts couldn’t be read just now. The read me in it lists them, so try again to add them.',
+  ready: 'The data is ready, but the email didn’t go. Save it now to download it.',
+  unkept: 'The data is ready, but it can’t be kept for a link just now. Save it now to download it.',
+  problem: 'The data didn’t download. Check your connection and try again.',
+});
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
 // A client's page (M11: Sam, Leo, Marcus, Priya and Jordan): the Mission, the next session (run 3), sessions to go,
@@ -197,6 +212,9 @@ export default function ClientPage() {
   const [briefAsked, setBriefAsked] = useState(false);
   const fileRef = useRef(null);
   const busy = useRef(false);
+  // The client's Export (the Friday pack 2, part 3): the hook here, with every other hook; its maker is set below.
+  const exportMaker = useRef(null);
+  const clientExport = useDataExport(useCallback(() => exportMaker.current(), []), { profileId: id });
   // One tap from Past clients: back in the list, with a new engagement to fill in.
   const location = useLocation();
   useEffect(() => {
@@ -374,20 +392,27 @@ export default function ClientPage() {
   };
 
   // ---- More
-  const exportData = () => {
-    const mine = {
-      exported_on: todayKey, client: profile, organisation: org?.name || null, engagements: data.engagements, packs: packs.filter((p) => data.engagements.some((e) => e.id === p.engagement_id)),
-      time: entries.filter((t) => data.engagements.some((e) => e.id === t.engagement_id)), private_notes: notes, about_them: about, files: files.map((f) => ({ name: f.name, added_by: f.added_by, added: f.created_at })),
+  // Export (the Friday pack 2, part 3): one ZIP of what this coach holds about the client, made on this device from the
+  // coach's own copy (read under the coach rules with the code), with the signed agreements' PDFs; no money files
+  // when an organisation pays (src/lib/dataExport/coach.js). Past a minute it's emailed to the coach as a link (083).
+  const makeExport = async () => {
+    const [{ collectClient }, { zipOf }, { loadSignedPdf }] = await Promise.all([
+      import('../../lib/dataExport/coach.js'), import('../../lib/dataExport/collect.js'), import('../../lib/coaching/agreements.js'),
+    ]);
+    const got = await collectClient({
+      profile, organisation: org?.name || null, engagements: data.engagements, packs, time: entries, notes, about, files,
       tags: tagNames, fields: fields.map((f) => ({ name: f.name, value: fieldValue(f, values, profile.id) })),
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(mine, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `${profile.name}, data, ${todayKey}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+      sessions: allSessions, actions: rowsOf(state, 'coach_session_actions'), agreements, versions: agreementVersions,
+      invoices: rowsOf(state, 'invoices'), coachFirst: coach.display_first_name || '',
+      // The coach's own clock (the shown zone, time-zones.md rule 12).
+      clock: (v) => `${dayOfInstant(v)} ${clockOfInstant(v)}`, when: (v) => `${dayKeyWords(dayOfInstant(v), { today: todayKey })}, ${clockOfInstant(v)}`,
+      agreementPdf: (v) => loadSignedPdf({ id: v.id, version: v.version }),
+    });
+    const zip = zipOf(got, { coach: true, day: todayKey, zone: coachZoneOf(settings, deviceZone()) });
     saveRow(userId, 'data_requests', { id: newId(), coach_id: coach.id, profile_id: profile.id, person_name: profile.name, kind: 'export', requested_on: todayKey, done_at: new Date().toISOString() }).catch(() => {});
-    toast.show('Downloaded');
+    return zip;
   };
+  exportMaker.current = makeExport;
   const remove = async () => {
     if (busy.current) return;
     busy.current = true;
@@ -705,13 +730,14 @@ export default function ClientPage() {
                     {profile.status === 'past'
                       ? <TextLink onClick={() => save({ status: 'active', ended_on: null }, `${first} is back in your clients`).then(() => setEngDraft(draftFrom(null)))}>Start a new engagement</TextLink>
                       : <TextLink onClick={() => navigate(`/coach/clients/${profile.id}/close`)}>Start the guided close</TextLink>}
-                    <TextLink onClick={exportData}>Export {possessive(first)} data</TextLink>
+                    <TextLink onClick={clientExport.busy ? undefined : clientExport.start}>{clientExport.busy ? `Preparing ${possessive(first)} data` : `Export ${possessive(first)} data`}</TextLink>
                     <TextLink onClick={() => { setTypedName(''); setDeleteProblem(null); setPanel('delete'); }}>Delete {possessive(first)} data</TextLink>
                   </div>
                   {profile.user_id && viewAsk?.state === 'yes' && <p className="cc-quiet" role="status">{first} said yes. You can view what {first} shares until {clockOfInstant(viewAsk.until)}.</p>}
                   {profile.user_id && viewAsk?.state === 'asked' && <p className="cc-note" role="status">{first} has been asked, and the answer will show here.</p>}
                   {profile.user_id && viewAsk?.state === 'no' && <p className="cc-note" role="status">{first} said no.</p>}
                   {profile.user_id && <p className="cc-note">{first} is asked first. A yes lets you view for 30 minutes.</p>}
+                  <ExportStatus state={clientExport.state} saveNow={clientExport.saveNow} words={COACH_EXPORT_WORDS} />
                   {isOwner && others.length > 0 && (
                     <div className="cc-field"><Dropdown label="Move to a coach" placeholder="Choose a coach" options={others.map((c) => ({ value: c.coach_id, label: c.full_name || c.first_name }))} value={null} onChange={move} /></div>
                   )}

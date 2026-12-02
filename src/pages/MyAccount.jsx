@@ -15,6 +15,7 @@ import { useCoachName, Button, Chevron, ColourModeChoice, MoreLink, PageOpening,
 import { ACCOUNT_LINE, ACCOUNT_LINE_PARTNER } from '../content/pageLines/client';
 import { useClientPreparing } from '../lib/clientPreparing';
 import AccountCoaching from './account/AccountCoaching';
+import DownloadMyData from '../components/DataExport';
 import ProfileFields from './account/ProfileFields';
 import './account/account.css';
 import { hiddenHelpWords } from '../lib/hiddenHelp';
@@ -333,6 +334,8 @@ export default function MyAccount() {
             <Row name="Hidden help" sub={hiddenHelpWords(hiddenHelp.count)} value="Show it again" onClick={hiddenHelp.showAll} />
           )}
         </Rows>
+        {/* Download my data (the Friday pack 2, part 3): one ZIP of everything they've written and saved. */}
+        <DownloadMyData userId={user?.id} />
         <DashboardCustomise open={customising} onClose={() => setCustomising(false)} />
       </div>
     ),
