@@ -248,6 +248,12 @@ function suggestionInTurn(input) {
       const c = input.firstCheckin;
       return c ? { key: 'first-checkin', question: c.question, lines: c.lines, time: c.time, action: c.action } : null;
     }
+    // On the Free plan (paid-plans-and-legal.md, Part 1): what Free has, the daily plan, then the daily review.
+    if (input.onFree) {
+      if (!input.dayPlanned) return { key: 'plan', question: 'Ready to plan your day?', lines: [], time: TIMES.planMyDay, action: { label: 'Start my daily plan', to: '/daily-plan' } };
+      if (!input.reviewed && input.hour >= 17) return { key: 'review', question: 'Ready to review your day?', lines: [], time: TIMES.reviewMyDay, action: { label: 'Start my daily review', to: '/daily-review' } };
+      return null;
+    }
     return {
       key: 'build',
       question: 'Ready to build your plan?',

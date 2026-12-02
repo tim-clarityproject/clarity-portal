@@ -18,6 +18,7 @@ import {
   teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
 import { invoiceEmail, newLinkEmail } from '../../lib/email/linkEmails.js';
+import { planCardEmail, planEndingEmail, planRefundedEmail, planStartedEmail } from '../../lib/email/planEmails.js';
 import { instantAt } from '../../lib/time/index.js';
 
 const PORTAL = 'https://portal.theclarityproject.co.uk';
@@ -267,6 +268,34 @@ export const EMAIL_EXAMPLES = [
     sends: 'When the coach presses Send on an invoice the organisation settles, with whose coaching it is and the purchase order.',
     doc: () => invoiceEmail({ firstName: 'Priya', forWords: 'December’s coaching', number: 'CLARITY-1244', amountWords: '£7,200', dueDayWords: 'Sat 26 Dec', coachFirst: 'Tim',
       settleLink: 'https://invoice.stripe.com/i/acct_example/test_example2', coachee: 'Ellis Grant', poNumber: 'PO-44817' }),
+  },
+  {
+    key: 'plan-started',
+    name: 'Your plan has started (paid plans)',
+    from: 'From The Clarity Portal, to Sam',
+    sends: 'When Stripe settles the first invoice of a plan chosen in Your plan, with Stripe’s own CLARITY number. Stripe’s own emails stay off.',
+    doc: () => planStartedEmail({ firstName: 'Sam', level: 'individual', interval: 'month', number: 'CLARITY-0118', invoiceUrl: 'https://invoice.stripe.com/i/acct_example/test_plan', portalLink: `${PORTAL}/welcome` }),
+  },
+  {
+    key: 'plan-ending',
+    name: 'Your plan ends (paid plans)',
+    from: 'From The Clarity Portal, to Sam',
+    sends: 'When Sam cancels in Manage my plan after the 14 days: it stays on until the end of the period already invested in.',
+    doc: () => planEndingEmail({ firstName: 'Sam', level: 'executive', endDayWords: 'Fri 18 Dec', portalLink: `${PORTAL}/welcome` }),
+  },
+  {
+    key: 'plan-refunded',
+    name: 'Your plan is cancelled and refunded (paid plans)',
+    from: 'From The Clarity Portal, to Sam',
+    sends: 'When Sam cancels within 14 days of first investing: everything is refunded and the plan ends at once.',
+    doc: () => planRefundedEmail({ firstName: 'Sam', level: 'individual', refundedMinor: 1900, portalLink: `${PORTAL}/welcome` }),
+  },
+  {
+    key: 'plan-card',
+    name: 'Your card didn’t go through (paid plans)',
+    from: 'From The Clarity Portal, to Sam',
+    sends: 'When Stripe can’t take a plan’s next period: the plan stays on for 7 days while Stripe tries again.',
+    doc: () => planCardEmail({ firstName: 'Sam', level: 'executive', graceDayWords: 'Wed 9 Dec', planLink: `${PORTAL}/my-account/plan` }),
   },
   {
     key: 'new-link',

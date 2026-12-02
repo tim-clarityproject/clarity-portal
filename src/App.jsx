@@ -273,7 +273,6 @@ const AgreementWelcome = lazy(() => loadWithReload(() => import('./pages/coachin
 const AccountInvoices = lazy(() => loadWithReload(() => import('./pages/account/Invoices')));
 const AccountHours = lazy(() => loadWithReload(() => import('./pages/account/Hours')));
 const AccountPlan = lazy(() => loadWithReload(() => import('./pages/account/Plan')));
-const AccountCancelPlan = lazy(() => loadWithReload(() => import('./pages/account/CancelPlan')));
 const QuotePage = lazy(() => loadWithReload(() => import('./pages/agreementLink/QuotePage')));
 const SponsorSign = lazy(() => loadWithReload(() => import('./pages/agreementLink/SponsorSign')));
 const OneClickPage = lazy(() => loadWithReload(() => import('./pages/oneClick/OneClickPage')));
@@ -773,7 +772,8 @@ function AppContent() {
           <Route path="/my-account/invoices" element={lazyPage(AccountInvoices)} />
           <Route path="/my-account/hours" element={lazyPage(AccountHours)} />
           <Route path="/my-account/plan" element={lazyPage(AccountPlan)} />
-          <Route path="/my-account/plan/cancel" element={lazyPage(AccountCancelPlan)} />
+          {/* Cancelling is Stripe's own customer portal now, through Manage my plan (paid-plans-and-legal.md, Part 1). */}
+          <Route path="/my-account/plan/cancel" element={<MovedTo to="/my-account/plan" />} />
           <Route path="/my-journal" element={<MyJournalRoute />} />
           <Route path="/daily-journal" element={<DailyJournal />} />
           <Route path="/daily-journals" element={<DailyJournals />} />

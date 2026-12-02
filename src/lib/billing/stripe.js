@@ -9,6 +9,7 @@
 // switches it on). Stripe's own automatic reminders are switched off in Stripe; the portal drafts its own.
 import { signatureFor } from './stripeWebhook.js';
 import { DIRECT_DEBIT_ON } from './directDebit.js';
+import { PLAN_PRICES } from './plans.js';
 
 const API = 'https://api.stripe.com/v1';
 
@@ -190,10 +191,41 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       else return null;
       return bt && typeof bt === 'object' ? { amount: bt.amount, fee: bt.fee, currency: bt.currency } : null;
     },
-    checkout: ({ priceId, customerEmail, userId, level, successUrl, cancelUrl }) => call('POST', '/checkout/sessions', {
-      mode: 'subscription', line_items: [{ price: priceId, quantity: 1 }], customer_email: customerEmail, success_url: successUrl, cancel_url: cancelUrl,
+    // ---- Portal plans (paid-plans-and-legal.md, Part 1; src/lib/billing/plans.js).
+    /** A plan's active price by its lookup key (scripts/stripe-plan-products.mjs makes them), or null. */
+    findPrice: async (lookupKey) => {
+      if (!/^clarity_(individual|executive)_(month|year)$/.test(String(lookupKey || ''))) return null;
+      const r = await call('GET', `/prices?active=true&limit=1&lookup_keys%5B%5D=${encodeURIComponent(lookupKey)}`);
+      return r?.data?.[0] || null;
+    },
+    /** Stripe Checkout in subscription mode, for one person's own customer and one price. */
+    checkout: ({ priceId, customer, customerEmail, userId, level, interval, successUrl, cancelUrl }, idem) => call('POST', '/checkout/sessions', {
+      mode: 'subscription', line_items: [{ price: priceId, quantity: 1 }], success_url: successUrl, cancel_url: cancelUrl,
+      ...(customer ? { customer } : { customer_email: customerEmail }),
+      client_reference_id: userId, metadata: { user_id: userId, level, interval },
       subscription_data: { metadata: { user_id: userId, level } },
-    }),
+    }, idem),
+    /** Stripe's own customer portal for one customer: change card, switch plan or cancel. */
+    portalSession: ({ customer, returnUrl }) => call('POST', '/billing_portal/sessions', { customer, return_url: returnUrl }),
+    /** A customer's subscriptions, whatever their status (never two plans at once). */
+    customerPlans: async (customer) => ((await call('GET', `/subscriptions?status=all&limit=20&customer=${encodeURIComponent(customer)}`))?.data || []),
+    /** Closes every Checkout still open for a customer (another tab's), so only the newest can be finished. */
+    expireOpenCheckouts: async (customer) => {
+      const open = (await call('GET', `/checkout/sessions?status=open&limit=20&customer=${encodeURIComponent(customer)}`))?.data || [];
+      for (const cs of open) await call('POST', `/checkout/sessions/${cs.id}/expire`).catch(() => null);
+      return open.length;
+    },
+    /** Ends a plan now (the 14-day refund): no proration, no last invoice. */
+    cancelNow: (id) => call('DELETE', `/subscriptions/${id}`, { prorate: false, invoice_now: false }),
+    /** Every settled invoice of a plan: what was taken and what's been refunded already (pence), and when. */
+    planPayments: async (subId) => {
+      if (!/^sub_[A-Za-z0-9]{1,200}$/.test(String(subId || ''))) return [];
+      const r = await call('GET', `/invoices?limit=100&status=paid&subscription=${encodeURIComponent(subId)}&expand%5B%5D=data.charge`);
+      return (r?.data || []).filter((i) => i.payment_intent && Number(i.amount_paid) > 0).map((i) => ({
+        invoiceId: i.id, paymentIntent: typeof i.payment_intent === 'string' ? i.payment_intent : i.payment_intent?.id,
+        amount: Number(i.amount_paid), refunded: Number(i.charge?.amount_refunded || 0), paidAt: i.status_transitions?.paid_at || i.created || null, number: i.number || null,
+      }));
+    },
     cancelSubscription: (id) => call('POST', `/subscriptions/${id}`, { cancel_at_period_end: true }),
   };
 }
@@ -211,12 +243,26 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
   const id = (p) => `${p}_${prefix}${(n += 1)}`;
   // `nextNumber`: the account's own invoice numbering, as Stripe's (074): CLARITY-0103 on, one each as finalised.
   const s = { nextNumber: 103, customers: new Map(), invoices: new Map(), charges: new Map(), refunds: [], creditNotes: [], subs: new Map(), events: [], sent: [],
-    intents: new Map(), setups: new Map(), bacs: new Map() };
+    intents: new Map(), setups: new Map(), bacs: new Map(), sessions: new Map(),
+    // The plans' prices, as scripts/stripe-plan-products.mjs makes them in Stripe (lookup keys, pence, GBP).
+    prices: new Map(PLAN_PRICES.map((p) => [p.lookup_key, { id: `price_${prefix}${p.lookup_key.replace(/_/g, '')}`, object: 'price', active: true, currency: 'gbp', ...p }])) };
   const t = () => Math.floor(now() / 1000);
   const emit = (type, object) => {
     const event = { id: id('evt'), object: 'event', type, created: t(), data: { object: structuredClone(object) } };
     s.events.push(event);
     return event;
+  };
+  // A plan's invoice, numbered as Stripe numbers every invoice (074's CLARITY run) and settled by the card on file.
+  const planInvoice = (sub, amount, reason, { paid = true } = {}) => {
+    const inv = { id: id('in'), object: 'invoice', customer: sub.customer, subscription: sub.id, billing_reason: reason, currency: 'gbp', status: 'open',
+      collection_method: 'charge_automatically', amount_due: amount, amount_paid: 0, amount_refunded: 0, payment_intent: id('pi'),
+      number: `CLARITY-${String(s.nextNumber).padStart(4, '0')}`, hosted_invoice_url: null, lines: { data: [] }, metadata: {} };
+    s.nextNumber += 1;
+    inv.hosted_invoice_url = `https://invoice.stripe.example/${inv.id}`;
+    s.invoices.set(inv.id, inv);
+    emit('invoice.finalized', inv);
+    if (paid) { inv.status = 'paid'; inv.amount_paid = amount; inv.status_transitions = { paid_at: t() }; emit('invoice.paid', inv); }
+    return inv;
   };
   return {
     real: false, state: s,
@@ -349,10 +395,14 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     },
     markPaidByHand: async (invId) => { const inv = s.invoices.get(invId); inv.status = 'paid'; inv.amount_paid = inv.amount_due; inv.paid_out_of_band = true; return structuredClone(emit('invoice.paid', inv).data.object); },
     void: async (invId) => { const inv = s.invoices.get(invId); inv.status = 'void'; emit('invoice.voided', inv); return structuredClone(inv); },
-    refund: async ({ paymentIntent, amount }) => {
+    refund: async ({ paymentIntent, amount }, idem = null) => {
+      // As Stripe: the same idempotency key gives the same refund back, never a second one.
+      if (idem && s.idem?.has(idem)) return structuredClone(s.idem.get(idem));
       const inv = [...s.invoices.values()].find((i) => i.payment_intent === paymentIntent);
       const re = { id: id('re'), amount, currency: inv?.currency || 'gbp', payment_intent: paymentIntent };
+      if (inv) inv.amount_refunded = (inv.amount_refunded || 0) + amount;
       s.refunds.push(re);
+      if (idem) (s.idem ||= new Map()).set(idem, re);
       const ch = { object: 'charge', id: id('ch'), invoice: inv?.id || null, currency: re.currency, refunds: { data: [re] } };
       s.charges.set(ch.id, ch);
       emit('charge.refunded', ch);
@@ -373,12 +423,103 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       return { amount, fee: Math.round(amount * 0.015) + 20, currency: 'gbp' };
     },
     events: async ({ since }) => ({ data: s.events.filter((e) => e.created >= Math.floor(new Date(since).getTime() / 1000)) }),
-    checkout: async ({ customerEmail, userId, level }) => {
-      const sub = { id: id('sub'), object: 'subscription', status: 'active', cancel_at_period_end: false, metadata: { user_id: userId, level }, customer_email: customerEmail, current_period_end: t() + 30 * 86400 };
-      s.subs.set(sub.id, sub);
-      emit('customer.subscription.created', sub);
-      return { id: id('cs'), url: `https://checkout.stripe.example/${sub.id}` };
+    // ---- Portal plans, as Stripe's Checkout, customer portal and billing would act (paid-plans-and-legal.md, Part 1).
+    findPrice: async (lookupKey) => structuredClone(s.prices.get(lookupKey) || null),
+    /** A Checkout session: nothing exists in Stripe until the person finishes on Stripe's page (completeCheckout). */
+    checkout: async ({ priceId, customer, customerEmail, userId, level, successUrl, cancelUrl }) => {
+      const price = [...s.prices.values()].find((p) => p.id === priceId);
+      if (!price) throw Object.assign(new Error('No such price.'), { code: 'resource_missing' });
+      const cs = { id: id('cs'), object: 'checkout.session', mode: 'subscription', price: priceId, customer: customer || null, customer_email: customerEmail || null,
+        client_reference_id: userId, metadata: { user_id: userId, level }, success_url: successUrl, cancel_url: cancelUrl, status: 'open' };
+      s.sessions.set(cs.id, cs);
+      return { id: cs.id, url: `https://checkout.stripe.example/${cs.id}` };
     },
+    /**
+     * The person on Stripe's Checkout page, with one of Stripe's test cards: 'success' (4242 4242 4242 4242), 'decline'
+     * (4000 0000 0000 0002: Checkout says so on its own page and nothing is made), or '3ds' (4000 0027 6000 3184: made
+     * only once `authenticate` is true, as when the bank's check is passed).
+     */
+    completeCheckout: async (csId, { card = 'success', authenticate = true } = {}) => {
+      const cs = s.sessions.get(csId);
+      if (!cs || cs.status !== 'open') throw Object.assign(new Error('That session isn’t open.'), { code: 'session_not_open' });
+      if (card === 'decline') return { ok: false, code: 'card_declined' };
+      if (card === '3ds' && !authenticate) return { ok: false, code: 'authentication_required' };
+      cs.status = 'complete';
+      const price = [...s.prices.values()].find((p) => p.id === cs.price);
+      const sub = { id: id('sub'), object: 'subscription', status: 'active', customer: cs.customer, cancel_at_period_end: false, cancellation_details: { reason: null },
+        metadata: { ...cs.metadata }, items: { data: [{ id: id('si'), price: structuredClone(price) }] }, start_date: t(),
+        current_period_start: t(), current_period_end: t() + (price.recurring.interval === 'year' ? 365 : 30) * 86400 };
+      s.subs.set(sub.id, sub);
+      cs.subscription = sub.id;
+      emit('customer.subscription.created', sub);
+      const inv = planInvoice(sub, price.unit_amount, 'subscription_create');
+      return { ok: true, subscription: structuredClone(sub), invoice: structuredClone(inv) };
+    },
+    customerPlans: async (customer) => [...s.subs.values()].filter((x) => x.customer === customer).map((x) => structuredClone(x)),
+    expireOpenCheckouts: async (customer) => {
+      let n = 0;
+      for (const cs of s.sessions.values()) if (cs.customer === customer && cs.status === 'open') { cs.status = 'expired'; n += 1; }
+      return n;
+    },
+    portalSession: async ({ customer, returnUrl }) => ({ id: id('bps'), url: `https://billing.stripe.example/${customer}?return=${encodeURIComponent(returnUrl || '')}` }),
+    /** In the customer portal: another plan. An upgrade is charged at once for what's left (one invoice); a downgrade isn't. */
+    portalSwitch: async (subId, lookup) => {
+      const sub = s.subs.get(subId);
+      const price = s.prices.get(lookup);
+      const was = sub.items.data[0].price;
+      sub.items.data[0].price = structuredClone(price);
+      emit('customer.subscription.updated', sub);
+      if (price.unit_amount > was.unit_amount) planInvoice(sub, price.unit_amount - was.unit_amount, 'subscription_update');
+      return structuredClone(sub);
+    },
+    /** In the customer portal: Cancel plan (at the end of the period, as Tim sets the portal). */
+    portalCancel: async (subId) => {
+      const sub = s.subs.get(subId);
+      sub.cancel_at_period_end = true;
+      sub.canceled_at = t();
+      sub.cancellation_details = { reason: 'cancellation_requested' };
+      emit('customer.subscription.updated', sub);
+      return structuredClone(sub);
+    },
+    /** The next period: the card goes through (a new invoice, settled) or doesn't (past due, Stripe tries again). */
+    renew: async (subId, { card = 'success' } = {}) => {
+      const sub = s.subs.get(subId);
+      const price = sub.items.data[0].price;
+      if (card === 'decline') {
+        const inv = planInvoice(sub, price.unit_amount, 'subscription_cycle', { paid: false });
+        sub.status = 'past_due';
+        emit('invoice.payment_failed', inv);
+        emit('customer.subscription.updated', sub);
+        return structuredClone(inv);
+      }
+      sub.status = 'active';
+      sub.current_period_start = t();
+      sub.current_period_end = t() + (price.recurring.interval === 'year' ? 365 : 30) * 86400;
+      const open = [...s.invoices.values()].find((i) => i.subscription === subId && i.status === 'open');
+      if (open) { open.status = 'paid'; open.amount_paid = open.amount_due; open.status_transitions = { paid_at: t() }; emit('invoice.paid', open); }
+      else planInvoice(sub, price.unit_amount, 'subscription_cycle');
+      emit('customer.subscription.updated', sub);
+      return structuredClone(sub);
+    },
+    /** Stripe stops trying after its retries (as Tim sets Billing's "if all retries fail: cancel the subscription"). */
+    giveUp: async (subId) => {
+      const sub = s.subs.get(subId);
+      sub.status = 'canceled';
+      sub.cancellation_details = { reason: 'payment_failed' };
+      emit('customer.subscription.deleted', sub);
+      return structuredClone(sub);
+    },
+    cancelNow: async (subId) => {
+      const sub = s.subs.get(subId);
+      if (!sub) throw Object.assign(new Error('No such subscription.'), { code: 'resource_missing' });
+      if (sub.status === 'canceled') return structuredClone(sub);
+      sub.status = 'canceled';
+      if (!sub.cancellation_details?.reason) sub.cancellation_details = { reason: 'cancellation_requested' };
+      emit('customer.subscription.deleted', sub);
+      return structuredClone(sub);
+    },
+    planPayments: async (subId) => [...s.invoices.values()].filter((i) => i.subscription === subId && i.status === 'paid' && i.amount_paid > 0)
+      .map((i) => ({ invoiceId: i.id, paymentIntent: i.payment_intent, amount: i.amount_paid, refunded: i.amount_refunded || 0, paidAt: i.status_transitions?.paid_at || null, number: i.number })),
     cancelSubscription: async (subId) => { const sub = s.subs.get(subId); sub.cancel_at_period_end = true; emit('customer.subscription.updated', sub); return structuredClone(sub); },
   };
 }

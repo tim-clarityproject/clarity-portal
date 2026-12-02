@@ -776,7 +776,8 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   // The tools' addresses (inside the function: the page receives it as text, so nothing outside travels with it).
   const TOOL_ROUTES = tools || ['/daily-journal', '/daily-plan', '/plan-meeting', '/pressure-plan', '/time-audit', '/pre-mortem', '/give-difficult-feedback', '/give-difficult-feedback/questions', '/breathe', '/sleep-wind-down'];
   // A client still being prepared sees the preparing page at a tool's address (walk item 15): no tool, so no focus mode.
-  if (path && TOOL_ROUTES.includes(path) && !document.querySelector('[data-preparing]')) {
+  // A tool on a plan someone isn't on shows its locked page there (PlanGate, data-locked; paid plans): no tool, so no focus mode.
+  if (path && TOOL_ROUTES.includes(path) && !document.querySelector('[data-preparing], [data-locked]')) {
     const shown = ['.ds-frame-side .ds-mi', '.ds-mbtn', '.hdr-mbox', '.ds-orb--fixed .ds-breathe'].filter((sel) => [...document.querySelectorAll(sel)].some(seen));
     if (shown.length) say('focus', `the tool at ${path} isn't in focus mode: ${shown.join(', ')} show${shown.length === 1 ? 's' : ''}`);
   }

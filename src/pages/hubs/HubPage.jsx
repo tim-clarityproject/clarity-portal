@@ -10,6 +10,9 @@ import { usePins } from '../../lib/menuPins';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { useCachedLoad } from '../../lib/pageCache';
 import { healthCheckTeams, planRows, recentRows, reviewRows } from '../../lib/savedItems';
+import { GATING_ON, isLocked, onPlans } from '../../lib/levels';
+import { levelsFor } from '../../lib/plans/toolLevels';
+import { usePortalLevel } from '../../lib/plans/planClient';
 import { loadSavedPlans, loadSavedReviews, SAVED_PLANS_CACHE, SAVED_REVIEWS_CACHE } from '../../lib/savedItemsApi';
 
 // A hub page (mock-up M3; Phase 4 step 1): Personal (Plan, Reset and
@@ -66,9 +69,14 @@ export default function HubPage({ hub: hubKey }) {
     navigate(to, state ? { state } : undefined);
   };
 
+  // A tool on a plan someone isn't on keeps its place, quieter, and says which plans have it where its time would be
+  // (M28 s-locked); opening it explains (PlanGate). Never while the level isn't known.
+  const lv = usePortalLevel(GATING_ON ? user?.id : null);
+  const lockedKey = (key) => lv.known && isLocked(levelsFor(key), lv.level);
   const tile = (key) => {
     const t = TOOLS[key];
-    return <HubTile key={key} name={t.name} line={t.line} time={t.time || HUB_TIMES[key]} live={isNewTool(key, today) ? 'New' : undefined} href={t.to} onClick={open(t.to, t.state)} />;
+    const locked = lockedKey(key);
+    return <HubTile key={key} name={t.name} line={t.line} time={locked ? onPlans(levelsFor(key)) : (t.time || HUB_TIMES[key])} live={!locked && isNewTool(key, today) ? 'New' : undefined} href={t.to} onClick={open(t.to, t.state)} className={locked ? 'ds-hub-tile--locked' : ''} />;
   };
 
   const onPin = async (key, on) => {
@@ -107,7 +115,7 @@ export default function HubPage({ hub: hubKey }) {
 
         {hub.areas && (
           <HubGrid>
-            {hub.tool && <HubTile key={hub.tool} big name={TOOLS[hub.tool].short || TOOLS[hub.tool].name} line={TOOLS[hub.tool].line} href={TOOLS[hub.tool].to} onClick={open(TOOLS[hub.tool].to)} />}
+            {hub.tool && <HubTile key={hub.tool} big name={TOOLS[hub.tool].short || TOOLS[hub.tool].name} line={TOOLS[hub.tool].line} time={lockedKey(hub.tool) ? onPlans(levelsFor(hub.tool)) : undefined} href={TOOLS[hub.tool].to} onClick={open(TOOLS[hub.tool].to)} className={lockedKey(hub.tool) ? 'ds-hub-tile--locked' : ''} />}
             {hub.areas.map((k) => (
               <HubTile key={k} big name={HUBS[k].title} line={HUBS[k].line} time={toolCount(k)} href={HUBS[k].path} onClick={open(HUBS[k].path)} />
             ))}
@@ -116,7 +124,7 @@ export default function HubPage({ hub: hubKey }) {
 
         {anchor && (
           <HubGrid>
-            <HubTile name={anchor.name} line={anchor.line} time={anchor.time} href={anchor.to} onClick={open(anchor.to)} />
+            <HubTile name={anchor.name} line={anchor.line} time={lockedKey(hub.anchor) ? onPlans(levelsFor(hub.anchor)) : anchor.time} href={anchor.to} onClick={open(anchor.to)} className={lockedKey(hub.anchor) ? 'ds-hub-tile--locked' : ''} />
           </HubGrid>
         )}
         {anchor && (

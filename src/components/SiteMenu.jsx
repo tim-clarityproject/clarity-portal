@@ -15,6 +15,7 @@ import { usePins } from '../lib/menuPins';
 import { SignOutLink, useSignOut } from './SignOut';
 import DesignHeader from './DesignHeader';
 import Preparing from '../pages/Preparing';
+import PlanGate from './plans/PlanGate';
 
 // The portal's menus, wired to the app: the desktop's slim panel (option
 // A, Tim, 9 Nov) and the phone's tile menu (mock-up M3; Phase 4 step 1),
@@ -255,7 +256,9 @@ export function ClientFrame({ children }) {
     <ClientSearch enabled={!preparing}>
     <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy, ...(preparing ? {} : { markAside: <SearchGlass /> }) }}>
       {watchPreparing && userId && <PreparingWatch key={userId} userId={userId} />}
-      {userId && !openWhilePreparing(location.pathname) ? <PreparingGate key={`gate-${userId}`} userId={userId}>{children}</PreparingGate> : children}
+      {userId && !openWhilePreparing(location.pathname)
+        ? <PreparingGate key={`gate-${userId}`} userId={userId}><PlanGate userId={userId}>{children}</PlanGate></PreparingGate>
+        : children}
       {signOutFlow.choice}
     </PortalFrame>
     </ClientSearch>

@@ -4,6 +4,8 @@
 // No research on it (item 18). Tim's open questions are answered as recommended where the draft assumes them: no
 // coaching line, no room for animations yet, "Create my free account" in public, and "your team" in public.
 
+import { priceWords } from '../lib/levels.js';
+
 export const HOW_IT_WORKS_TITLE = 'How it works';
 
 export const HOW_IT_WORKS_LINE = 'The Clarity Portal helps you decide what matters, act on it every day, and see what’s really working.';
@@ -47,6 +49,17 @@ export const HOW_IT_WORKS_PRIVATE = {
   label: 'Private by default',
   text: 'Your plan, reviews and journal are yours. Your organisation can’t see them, and Tim only sees what you choose to share.',
 };
+
+/**
+ * Plans (paid-plans-and-legal.md, Part 1: "update every place a price shows ... the How it works page"): Tim's prices,
+ * from the one list the plan page and the Stripe script use (src/lib/levels.js PLANS), so they never disagree. Shown in
+ * public and inside to anyone who chooses their own plan; a coaching client's coaching includes theirs.
+ */
+export const HOW_IT_WORKS_PLANS = Object.freeze({
+  label: 'Plans',
+  line: 'Start free, and add more when you’re ready.',
+  text: `The Free plan has the daily plan, the daily review, the confidence bank, and Breathe and Reset. Individual adds everything for your own performance for ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}, and Executive adds the strategy tools for leading teams for ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. A year is two months free, you can cancel any time, and within 14 days of first investing you get a full refund.`,
+});
 
 /**
  * "Private by default" for whoever reads it: in public Draft 9's words (Tim); inside the portal the client's own coach
