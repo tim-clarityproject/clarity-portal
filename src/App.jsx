@@ -342,8 +342,8 @@ function MyJournalRoute() {
 function TabTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
-    // The coach portal and the workshop pages name their own tabs.
-    if (/^\/(health-check|coach(?!\/sign-in)|workshop|book|poll)(\/|$)/.test(pathname)) return;
+    // The coach portal, the workshop pages and a guest's link (the tool it opens, fix list 4, x) name their own tabs.
+    if (/^\/(health-check|coach(?!\/sign-in)|workshop|book|poll|guest)(\/|$)/.test(pathname)) return;
     document.title = tabTitle(pathname);
   }, [pathname]);
   return null;

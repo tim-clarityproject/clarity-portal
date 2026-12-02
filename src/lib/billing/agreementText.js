@@ -1,4 +1,5 @@
 import { datesWords, moneyWords } from './money.js';
+import { DIRECT_DEBIT_ON, SETTLE_WAYS } from './directDebit.js';
 
 // The coaching agreement's words (Phase 6b run 1), from draft-1-agreement-wording.md, approved by Tim on 23 Nov 2026,
 // copied word for word: only the bracketed parts are filled in from each client's terms, and clients never see a
@@ -44,7 +45,7 @@ export function mainPoints(t, { seesMoney = !t.fundedBy } = {}) {
   // Funded: Funded by, instead of the investment row (the wording file), for everyone who reads this agreement.
   if (t.fundedBy) rows.push(['Funded by', t.fundedBy]);
   else if (seesMoney && t.total_minor != null) rows.push(['Your investment', investmentWords(t)]);
-  rows.push(['Rearranging', 'Up to 24 hours before, at no charge'], ['Session summaries', 'Shared with you automatically'], ['Ending early', '30 days’ notice, in writing, from either of us']);
+  rows.push(['Rearranging', 'Up to 24 hours before, at no charge'], ['Session summaries', 'Sent to you after each session, once your coach has checked them'], ['Ending early', '30 days’ notice, in writing, from either of us']);
   return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
 }
 
@@ -65,10 +66,10 @@ export function clauses(t, { seesMoney = !t.fundedBy } = {}) {
       `You have ${t.sessions} coaching sessions of ${t.minutes} minutes, ${t.rhythm}, on ${t.place || 'Zoom'}.`,
       'The Clarity Portal is included for the length of this agreement, with every tool available to you.',
       `Between coaching sessions you can reach your coach by ${t.contactWays || 'email or the portal’s chat'}, and they reply within 2 working days.`,
-      'Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no to recording at any time, for one session or for all of them.'] },
+      'Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no to recording at any time, for one session or for all of them.', 'Your coach checks each session summary and sends it to you after the session; nothing is sent before they have.'] },
     { key: 'investment', money: true, title: 'Your investment', paragraphs: [
       `Your investment is ${moneyWords(t.total_minor ?? 0, t.currency || 'GBP')} in ${t.currency === 'USD' ? 'dollars' : 'pounds'}, ${Number(t.instalments) > 1 ? `in ${t.instalments} monthly instalments` : 'in full'}.`,
-      `Invoices come from Stripe and are due within ${t.termsDays || (t.fundedBy ? 30 : 14)} days. You can settle each one by card, Apple Pay or bank transfer, and instalments can be by Direct Debit.`,
+      `Invoices come from Stripe and are due within ${t.termsDays || (t.fundedBy ? 30 : 14)} days. You can settle each one by ${SETTLE_WAYS}${DIRECT_DEBIT_ON ? ', and instalments can be by Direct Debit' : ''}.`,
       ...(t.vat ? ['Prices exclude VAT, which is added at the current rate.'] : []),
       'Travel and other agreed expenses, if any, are invoiced at cost, either with the next invoice or on their own.',
       'If an invoice is unpaid 14 days after it’s due, your coach may pause new coaching sessions until it’s settled, after talking to you first.'] },

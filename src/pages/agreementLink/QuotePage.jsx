@@ -30,6 +30,9 @@ import '../oneClick/oneClick.css';
 // Opening it records the first open for the coach (065's quote_open); the page never says so. An expired quote, one
 // already accepted, or a link that doesn't work each says so in one calm line.
 
+// What the preview's buttons say instead of acting.
+const PREVIEW_ONLY = 'This is a preview, so nothing is accepted or sent from it.';
+
 /** One thing per section: its plain label, then what it holds. */
 function Section({ label, id, children, first = false }) {
   return (
@@ -53,9 +56,11 @@ function Calm({ line, children }) {
   );
 }
 
-export default function QuotePage() {
+// `preview` (fix list 4, item cc): the coach's own preview of a quote still being written, from the builder's "See the
+// quote": the same page the client will read, from the draft's own words; nothing is fetched, opened or sent from it.
+export default function QuotePage({ preview = null }) {
   const { token } = useParams();
-  const [quote, setQuote] = useState(undefined); // undefined while loading, null for a link that doesn't work
+  const [quote, setQuote] = useState(preview || undefined); // undefined while loading, null for a link that doesn't work
   const [loadProblem, setLoadProblem] = useState(null);
   const [chosen, setChosen] = useState([]);
   const [option, setOption] = useState('main');
@@ -67,6 +72,7 @@ export default function QuotePage() {
   const [askSent, setAskSent] = useState(false);
 
   useEffect(() => {
+    if (preview) return undefined;
     let live = true;
     if (!isOnline()) { setLoadProblem(LINK_WORDS.offline); return undefined; }
     supabase.rpc('quote_open', { p_token: String(token || '') }).then((res) => {
@@ -75,8 +81,8 @@ export default function QuotePage() {
       setQuote(res.data && typeof res.data === 'object' ? res.data : null);
     }).catch(() => { if (live) setLoadProblem(LINK_WORDS.didntLoad); });
     return () => { live = false; };
-  }, [token]);
-  useEffect(() => { document.title = `${QUOTE_WORDS.title}, The Clarity Project`; }, []);
+  }, [token, preview]);
+  useEffect(() => { if (!preview) document.title = `${QUOTE_WORDS.title}, The Clarity Project`; }, [preview]);
 
   const terms = useMemo(() => {
     const t = quote?.terms && typeof quote.terms === 'object' ? quote.terms : {};
@@ -92,6 +98,7 @@ export default function QuotePage() {
     return false;
   };
   const accept = async () => {
+    if (preview) { setProblem(PREVIEW_ONLY); return; }
     if (busy) return;
     if (!isOnline()) { setProblem(LINK_WORDS.offline); return; }
     setBusy(true);
@@ -119,6 +126,7 @@ export default function QuotePage() {
   // Ask a question: Quick Add (rule 10), sent to the coach by email (one a minute per quote, held by the server).
   const sendQuestion = async (words) => {
     setAskNeed(null);
+    if (preview) { setAskNeed(PREVIEW_ONLY); return; }
     if (!isOnline()) { setAskNeed(LINK_WORDS.offline); return; }
     const a = isAsk('link', 'quote_question') ? await clientAsk('link', 'quote_question', { token, text: words }) : { ok: !isLive(), message: 'That didn’t send. Try again in a moment.' };
     if (!a.ok) { setAskNeed(a.message); return; }

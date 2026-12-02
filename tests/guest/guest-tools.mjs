@@ -42,7 +42,9 @@ async function guestPage(link, width = 1280) {
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   const errors = []; page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
-  await page.goto(`${APP}${link.link_path}?email=${encodeURIComponent(link.email)}`, { waitUntil: 'networkidle' });
+  // The email is never in the address (fix list 4, w): the server fills it in on the live site; here it is typed.
+  await page.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' });
+  await page.getByLabel('Email').fill(link.email);
   await page.getByLabel('Access code').fill(link.code);
   await page.locator('form button[type="submit"]').click();
   await page.locator('.ds-guide-question').first().waitFor({ timeout: 20000 });
@@ -213,7 +215,8 @@ try {
     await rpc('guest_link_end', { p_link: link.link_id });
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
-    await page.goto(`${APP}${link.link_path}?email=${encodeURIComponent(link.email)}`, { waitUntil: 'networkidle' });
+    await page.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Email').fill(link.email);
     await page.getByLabel('Access code').fill(link.code);
     await page.locator('form button[type="submit"]').click();
     await page.waitForTimeout(1500);

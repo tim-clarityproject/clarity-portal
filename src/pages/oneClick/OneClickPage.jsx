@@ -147,9 +147,14 @@ function Signed({ token, link, version, emailed }) {
   // What is settled at signing (M28's firstPay): a self-funded client's first invoice; an organisation settles nothing here.
   let amount = 0;
   try { amount = selfFunded(terms) && !version.amends ? firstPayment(terms, version.settleChoice || 'upfront', terms.extrasChosen || []) : 0; } catch { amount = 0; }
-  const owes = amount > 0 && !paid;
+  // An invoice from this agreement already out and not settled (fix list 4, ff): Settle my invoice opens Stripe's own
+  // page straight away, above Download my signed agreement, as M29's Signed screen.
+  const unpaid = first?.status === 'sent' && /^https:\/\//.test(String(first.hosted_url || ''));
+  const owes = (amount > 0 && !paid) || unpaid;
+  const owed = unpaid && Number(first.total_minor) > 0 ? Math.round(Number(first.total_minor)) : amount;
   const settle = async () => {
     if (busy.current) return;
+    if (unpaid) { window.location.assign(first.hosted_url); return; }
     if (!isOnline()) { setProblem(LINK.offline); return; }
     busy.current = true;
     setProblem(null);
@@ -174,7 +179,7 @@ function Signed({ token, link, version, emailed }) {
       <PageOpening title={LINK.signedTitle} line={LINK.signedLine(link.coach_first, emailed)} />
       {owes && (
         <Card label={LINK.nextLabel}>
-          <Row name={LINK.firstInvoice} sub={LINK.firstInvoiceNote} value={moneyText(amount, version.currency || terms.currency || 'GBP')} />
+          <Row name={LINK.firstInvoice} sub={LINK.firstInvoiceNote} value={moneyText(owed, version.currency || terms.currency || 'GBP')} />
         </Card>
       )}
       {paid && <p className="cc-quiet oc-say">{LINK.settledLine}</p>}
@@ -455,16 +460,20 @@ function SessionLink({ token, link, reload }) {
   };
   const number = sessionOf(s.number, total);
   const zoom = s.place_kind !== 'in_person' && s.place_kind !== 'phone';
+  // M29: Join on Zoom is the page's one black button once the session has its meeting link; until then, one line says
+  // where it will be (fix list 4, gg).
+  const joinable = zoom && Boolean(s.has_meeting_link || /^https:\/\//.test(String(s.meeting_link || '')));
   return (
     <Frame>
-      <PageOpening label={LINK.sessionLabel(coachFirst)} title={LINK.sessionTitle} line={when} />
+      <PageOpening title={LINK.sessionTitleWith(coachFirst)} line={when} />
       <Card>
         {number && <Row name="Session" value={number} />}
         <Row name="Where" value={zoom ? 'Zoom' : s.location || (s.place_kind === 'phone' ? 'By phone' : 'In person')} />
       </Card>
+      {zoom && !joinable && <p className="cc-book-note oc-zoom-later">{LINK.zoomLater}</p>}
       {problem && <MistakeLine>{problem}</MistakeLine>}
       <div className="oc-acts">
-        {zoom && s.has_meeting_link && <Main onClick={join}>{LINK.join}</Main>}
+        {joinable && <Main onClick={join}>{LINK.join}</Main>}
         <button type="button" className="ds-link oc-link" onClick={() => go('move')}>{LINK.move}</button>
         <button type="button" className="ds-link oc-link" onClick={() => go('cancel')}>{LINK.cancel}</button>
       </div>
@@ -582,14 +591,14 @@ function SummaryLink({ link, openItem }) {
 function HoursLink({ link }) {
   const h = link.hours;
   const coachFirst = link.coach_first;
-  if (!h) return <Message title={LINK.hoursTitle} lines={[LINK.endedLine(coachFirst)]} link={link} />;
+  if (!h) return <Message title={LINK.hoursTitle(coachFirst)} lines={[LINK.endedLine(coachFirst)]} link={link} />;
   const left = hoursLeftParts(h.block_minutes, h.used_minutes);
   const share = h.block_minutes > 0 ? Math.min(100, Math.round((h.used_minutes / h.block_minutes) * 100)) : 0;
   const entries = Array.isArray(h.entries) ? h.entries : [];
   const thisYear = Number(getLocalDateKey().slice(0, 4));
   return (
     <Frame>
-      <PageOpening label={LINK.hoursLabel(coachFirst)} title={LINK.hoursTitle} line={h.work ? `For ${workWords(h.work)}.` : null} />
+      <PageOpening title={LINK.hoursTitle(coachFirst)} line={h.work ? `For ${workWords(h.work)}.` : null} />
       <Card>
         {h.block_minutes ? <Figure value={left.figure} unit={left.unit} /> : null}
         {h.block_minutes ? <div className="oc-meter" aria-hidden="true"><i style={{ width: `${share}%` }} /></div> : null}
@@ -623,7 +632,7 @@ export default function OneClickPage() {
   useEffect(() => { load(); }, [load]);
   const link = state.link;
   useEffect(() => {
-    const titles = { agreement: LINK.agreementTitle, session: LINK.sessionTitle, book: LINK.bookTitle, summary: LINK.summaryTitle, hours: LINK.hoursTitle };
+    const titles = { agreement: LINK.agreementTitle, session: LINK.sessionTitle, book: LINK.bookTitle, summary: LINK.summaryTitle, hours: LINK.hoursTitle(null) };
     document.title = link?.kind && titles[link.kind] ? `${titles[link.kind]}, The Clarity Project` : 'The Clarity Project';
   }, [link?.kind]);
   const openItem = (id) => { setItem(id); window.scrollTo(0, 0); };

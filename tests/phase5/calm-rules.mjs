@@ -168,7 +168,7 @@ const PAGES_ALL = [
   ['get-unstuck-reality', '/get-unstuck', 'unstuck:2'],
   ['get-unstuck-options', '/get-unstuck', 'unstuck:3'],
   ['get-unstuck-plan', '/get-unstuck', 'unstuck:6'],
-  ['guest-start', `/guest/${GUEST_TOKEN}?email=${encodeURIComponent(M9.guestEmail)}`, 'guest:start'],
+  ['guest-start', `/guest/${GUEST_TOKEN}`, 'guest:start'],
   ['guest-end', `/guest/${GUEST_TOKEN}`, 'guest:end'],
   // The Team performance check (M10; Phase 8a step 3): who reports to you,
   // a one-tap question with its lines of meaning, and the results (the

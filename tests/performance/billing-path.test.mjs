@@ -465,6 +465,7 @@ test('break-it tester, follow-up 5 (M29): finalised but the portal\'s email fail
 import { settleApi } from '../../api/_routes/agreement-settle.js';
 import { fakeDb065, numberRpc } from './_fakeDb065.mjs';
 import { blankTerms as blank065 } from '../../src/lib/agreements/terms.js';
+import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 
 const U = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const C065 = { id: U(1), role: 'owner', active: true, user_id: U(2) };
@@ -518,7 +519,7 @@ test('the first payment at signing: £15,300 with a deposit → £4,600, card an
   assert.equal((await settle.start(mineOf(db))).settled, true, 'settled: no second payment asked for');
 });
 
-test('Bacs for the rest (pounds only): the later instalments are collected by Direct Debit, starting at 2', async () => {
+test('Bacs for the rest (pounds only): the later instalments are collected by Direct Debit, starting at 2', { skip: !DIRECT_DEBIT_ON && 'Direct Debit is off for go-live (fix list 4, bb)' }, async () => {
   const { db, stripe, settle, b, now } = world065();
   await settle.start(mineOf(db));
   stripe.payIntent(stripe.state.invoices.get(db.tables.invoices[0].stripe_invoice_id).payment_intent);
@@ -613,4 +614,11 @@ test('074: the email waits for Stripe\'s number; a number Stripe gave but the po
   assert.equal(mails.length, 1);
   assert.match(mails[0].doc.blocks.map((x) => x.text || '').join(' '), /Invoice CLARITY-0103 for /, 'the email shows Stripe\'s number');
   assert.match(mails[0].files?.[0]?.filename || '', /CLARITY-0103/, 'and so does the PDF it carries');
+});
+
+test('fix list 4 (bb): with Direct Debit off, the settle step refuses it and every invoice offers card, Apple Pay and bank transfer', async () => {
+  if (DIRECT_DEBIT_ON) return;
+  const { db, settle } = world065();
+  await settle.start(mineOf(db));
+  await assert.rejects(settle.bacs(mineOf(db)), (e) => e.status === 409 && /card, Apple Pay or bank transfer/.test(e.message));
 });

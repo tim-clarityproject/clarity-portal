@@ -7,6 +7,10 @@ import { kindOf, selfFunded } from './terms.js';
 import { finalTotal, retainerUpfront, saving, sixUpFront, upfrontActive, UPFRONT_PERCENT } from './upfront.js';
 import { perSession, withoutExtras } from './delivered.js';
 import { pauseDays } from './endDate.js';
+import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
+
+// How the later payments come (fix list 4, item bb): each invoiced when it falls due while Direct Debit is off.
+const LATER_WAY = DIRECT_DEBIT_ON ? 'collected the same way' : 'each invoiced when it falls due';
 
 // How an agreement is settled (brief items 4 and 8; M28's settleOpts, firstPay, payTitle and payRest). Four ways for
 // set sessions: in full up front; a deposit of 30% (rounded to the nearest £100) then 5 monthly instalments; 6 equal
@@ -164,8 +168,8 @@ export function restLine(t, choice = t?.choice ?? 'upfront', chosen) {
   // Read above a Settle button as well as after it (P7): what this payment does, never "Nothing more to settle."
   if (upfrontActive(t, choice)) return `This settles your agreement in full. You save ${moneyText(saving(pf), c)}.`;
   if (t.settle === 'full') return 'This settles your agreement in full.';
-  if (t.settle === 'deposit') return `Then ${paymentsWords(pf - deposit(t, chosen), DEPOSIT_THEN, c)}, collected the same way.`;
-  if (t.settle === 'equal') return `Then ${equalCount(t) - 1} more monthly ${equalCount(t) - 1 === 1 ? 'instalment' : 'instalments'} of ${moneyText(split(pf, equalCount(t))[equalCount(t) - 1], c)}, collected the same way.`;
+  if (t.settle === 'deposit') return `Then ${paymentsWords(pf - deposit(t, chosen), DEPOSIT_THEN, c)}, ${LATER_WAY}.`;
+  if (t.settle === 'equal') return `Then ${equalCount(t) - 1} more monthly ${equalCount(t) - 1 === 1 ? 'instalment' : 'instalments'} of ${moneyText(split(pf, equalCount(t))[equalCount(t) - 1], c)}, ${LATER_WAY}.`;
   return 'Then each coaching session is invoiced after it happens.';
 }
 

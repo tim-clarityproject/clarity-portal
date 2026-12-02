@@ -42,9 +42,9 @@ test('days are on the coach’s own clock, never the device’s or UTC’s', () 
   assert.equal(guestLinkState({ ...base, created_at: '2025-12-01 09:00:00', expires_at: '2027-12-01 09:00:00' }, { now: NOW }), 'Sent Mon 1 Dec 2025. Not opened yet.');
 });
 
-test('the link’s address carries their email for the start page', () => {
-  assert.equal(guestLinkUrl('/guest/abc', 'sam+x@example.invalid', 'https://portal.test/'), 'https://portal.test/guest/abc?email=sam%2Bx%40example.invalid');
-  assert.equal(guestLinkUrl('/guest/abc', '', 'https://portal.test'), 'https://portal.test/guest/abc');
+test('the link’s address never carries their email (fix list 4, w)', () => {
+  assert.equal(guestLinkUrl('/guest/abc', 'https://portal.test/'), 'https://portal.test/guest/abc');
+  assert.equal(guestLinkUrl('/guest/abc', 'https://portal.test'), 'https://portal.test/guest/abc');
 });
 
 test('the copied words: the link and the access code in the one-click links’ style', () => {
@@ -59,7 +59,9 @@ test('the copied words: the link and the access code in the one-click links’ s
 test('the person a link is for, and emails that can be one', () => {
   assert.equal(guestPerson({ for_name: 'Sam', for_email: 'x@y.z' }), 'Sam');
   assert.equal(guestPerson({ for_name: null, for_email: 'x@y.z' }), 'x@y.z');
-  assert.equal(guestPerson({}), 'Someone');
+  assert.equal(guestPerson({ for_name: '  ', for_email: 'x@y.z' }), 'x@y.z');
+  // A link made before 078 with no email opens for anyone with it and its code: never "Someone".
+  assert.equal(guestPerson({}), 'Anyone with the link');
   assert.ok(emailLooksRight('sam@example.invalid'));
   assert.ok(!emailLooksRight('sam@'));
   assert.ok(!emailLooksRight(' '));

@@ -5,7 +5,7 @@ import { friendlyError, needsConnection, isOffline } from '../../lib/friendlyErr
 import { returnAddress, SIGN_IN_PATHS } from '../../lib/signIn/addresses';
 import { continueWithGoogle } from '../../lib/signIn/flow';
 import { isLeaked, LEAKED, refusedAsLeaked, refusedAsLong, refusedAsShort, TOO_LONG, TOO_SHORT, tooLong, tooShort } from '../../lib/signIn/password';
-import { rememberEmail } from '../../lib/signIn/remembered';
+import { forgetHandedSignUpEmail, handedSignUpEmail, rememberEmail } from '../../lib/signIn/remembered';
 import { termsRecord, TICK_THE_BOX } from '../../lib/signIn/terms';
 import { ADD_FIRST_NAME, ALREADY_AN_ACCOUNT, cleanName, EMAIL_NOT_RIGHT, GOOGLE_DIDNT_WORK, looksLikeEmail, TOO_MANY } from '../../lib/signIn/words';
 import { Alt, ContinueWithGoogle, EmailField, Field, MainButton, Message, OrLine, PasswordField, SignInPage, TermsRow, TextLink } from '../../components/signin/SignInParts';
@@ -24,12 +24,25 @@ export default function CreateAccount() {
   const [searchParams] = useSearchParams();
   const enter = useEnter();
   const [firstName, setFirstName] = useState('');
-  // The Health Check's "Create your free account" link brings the email with it.
-  const [email, setEmail] = useState(() => searchParams.get('email') || '');
+  // A guest's or the Health Check's "Create my free account" brings the email with it, on the device and never in the
+  // address (fix list 4, w): the router's state from a guest page, the short handover from the Health Check's new tab.
+  // An older address's ?email= is ignored, and taken out of the address below.
+  const location = useLocation();
+  const [email, setEmail] = useState(() => {
+    const s = location.state?.email;
+    return (typeof s === 'string' && s.trim() ? s.trim().slice(0, 254) : '') || handedSignUpEmail();
+  });
+  useEffect(() => { forgetHandedSignUpEmail(); }, []);
+  useEffect(() => {
+    if (!searchParams.has('email')) return;
+    const q = new URLSearchParams(searchParams);
+    q.delete('email');
+    const rest = q.toString();
+    navigate({ pathname: location.pathname, search: rest ? `?${rest}` : '', hash: location.hash }, { replace: true, state: location.state });
+  }, [searchParams, navigate, location.pathname, location.hash, location.state]);
   const [password, setPassword] = useState('');
   const [ticked, setTicked] = useState(false);
   // One message at a time, shown where M26 draws it: { at, lines }.
-  const location = useLocation();
   const [message, setMessage] = useState(() => (location.state?.message ? { at: 'terms', lines: location.state.message } : null));
   const busy = useRef(false);
   const leaving = useRef(false);

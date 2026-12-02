@@ -25,7 +25,7 @@ export async function loadGuestLinks({ profileId = null, leadId = null, limit = 
 export async function makeGuestLink({ tool, email, name = null, profileId = null, leadId = null }) {
   const { data, error } = await supabase.rpc('guest_link_make', { p_tool: tool, p_email: String(email || '').trim(), p_name: name ? String(name).trim() : null, p_profile: profileId, p_lead: leadId });
   if (error || !data?.link_path) return { ok: false, message: theirWords(error) };
-  return { ok: true, link: { ...data, url: guestLinkUrl(data.link_path, email) } };
+  return { ok: true, link: { ...data, url: guestLinkUrl(data.link_path) } };
 }
 
 /** The link and code again for Copy link, while the link is open: { ok, url, code, tool } or { ok: false, message }. */
@@ -33,7 +33,7 @@ export async function copyGuestLink(linkId) {
   const { data, error } = await supabase.rpc('guest_link_copy', { p_link: linkId });
   if (error) return { ok: false, message: theirWords(error) };
   if (!data?.ok) return { ok: false, message: 'That link has ended, so make a new one to send.' };
-  return { ok: true, url: guestLinkUrl(data.link_path, data.for_email), code: data.code, tool: data.tool };
+  return { ok: true, url: guestLinkUrl(data.link_path), code: data.code, tool: data.tool };
 }
 
 /** End this link: { ok } or { ok: false, message }. */

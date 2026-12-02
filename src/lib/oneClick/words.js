@@ -33,21 +33,24 @@ export const LINK = Object.freeze({
   signButton: 'Sign my agreement',
   tickNeeded: 'Tick the box to say you agree.',
   signatureNeeded: 'Draw your signature, or type it instead.',
-  signedTitle: 'You’re signed',
+  signedTitle: 'You’ve signed',
   signedLine: (coachFirst, emailed) => (emailed
     ? `${coachName(coachFirst, { start: true })} has a copy, and yours is on its way to your email.`
     : `${coachName(coachFirst, { start: true })} has a copy, and you can download yours here.`),
   nextLabel: 'Next',
   firstInvoice: 'Your first invoice',
   firstInvoiceNote: 'Settle it now, so your coaching sessions can be booked',
-  settleFirst: 'Settle my first invoice',
+  // Fix list 4 (ff): straight to Stripe's own page, above Download my signed agreement.
+  settleFirst: 'Settle my invoice',
   downloadSigned: 'Download my signed agreement',
   settledLine: 'Your first invoice is settled. Thank you.',
-  // A session
-  sessionLabel: (coachFirst) => `Coaching session with ${coachName(coachFirst)}`,
+  // A session. The title carries who it's with, so no small label repeats it above (fix list 4, u).
   sessionTitle: 'Your session',
+  sessionTitleWith: (coachFirst) => (first(coachFirst) ? `Your session with ${first(coachFirst)}` : 'Your session'),
   join: 'Join on Zoom',
   joinLater: 'The Zoom link opens here from the day before your session.',
+  // Fix list 4 (gg): no meeting link yet (the Zoom keys aren't there, or the coach hasn't made one).
+  zoomLater: 'Your Zoom link will be here before the session.',
   move: 'Move my session',
   cancel: 'Cancel my session',
   moveTitle: 'Choose a new time',
@@ -78,9 +81,8 @@ export const LINK = Object.freeze({
   onlyYou: (coachFirst) => `Only you and ${coachName(coachFirst)} can see these.`,
   noSummary: (coachFirst) => `Your first summary will be here once ${coachName(coachFirst)} sends it.`,
   done: 'Done',
-  // Hours
-  hoursLabel: (coachFirst) => `Block of hours with ${coachName(coachFirst)}`,
-  hoursTitle: 'Your hours',
+  // Hours. The title carries who they're with, so no small label repeats "hours" above it (fix list 4, u).
+  hoursTitle: (coachFirst) => (first(coachFirst) ? `Your hours with ${first(coachFirst)}` : 'Your hours'),
   hoursUsed: 'Hours used',
   noHoursYet: 'No time has been logged yet.',
 });

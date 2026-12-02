@@ -4,6 +4,7 @@ import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
 import { kindOf, PLACES, selfFunded } from './terms.js';
 import { blockMinutes } from './hours.js';
+import { DIRECT_DEBIT_ON, SETTLE_WAYS } from '../billing/directDebit.js';
 
 // The standard wording of every agreement (Phase 6b run 3), version 0 of every clause: the code itself, so the database
 // never holds wording (065's agreement_clause_standards keeps only a coach's own later versions). Word for word from
@@ -106,6 +107,7 @@ export const STANDARD = {
           ...(t.portal !== false ? [P(`The Clarity Portal is included for each person for the length of this agreement, at the ${t.level || 'Executive'} level.`)] : []),
           ...(t.adhoc !== false ? [P('Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.')] : []),
           P('Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.'),
+          P('The coach checks each session summary and sends it to that person after the session; nothing is sent before they have.'),
         ],
       };
     }
@@ -120,6 +122,7 @@ export const STANDARD = {
         ...(t.portal !== false ? [P(`The Clarity Portal is included for the length of this agreement, at the ${t.level || 'Executive'} level.`)] : []),
         ...(t.adhoc !== false ? [P('Between coaching sessions you can reach your coach by WhatsApp or Chat in the portal, and they reply within 2 working days.')] : []),
         P('Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no at any time, for one coaching session or for all of them.'),
+        P('Your coach checks each session summary and sends it to you after the session; nothing is sent before they have.'),
       ],
     };
   },
@@ -147,7 +150,7 @@ export const STANDARD = {
       title: 'Your investment', money: true,
       paragraphs: [
         P(`Your investment is ${investmentWords(t, choice)}.`),
-        P(`Invoices come from Stripe and are due within ${due(t)} days. You can settle each one by card, Apple Pay or bank transfer, and instalments can be by Direct Debit.`),
+        P(`Invoices come from Stripe and are due within ${due(t)} days. You can settle each one by ${SETTLE_WAYS}${DIRECT_DEBIT_ON ? ', and instalments can be by Direct Debit' : ''}.`),
         // "The full" where this one payment is all of it; "The first" only where more follows (P7).
         P(`The ${hasRest(t, choice) ? 'first' : 'full'} ${moneyText(firstPayment(t, choice), c)} is settled when you sign, to confirm your place.`),
         ...(k === 'hours' ? [P(`That is ${hoursWords(blockMinutes(t.hours?.blockMinor, t.hours?.rateMinor))} at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}.`)] : []),

@@ -182,6 +182,23 @@ try {
       } else failed.push(`${tag} session: no free time to move to (the coach's hours on the stand-in)`);
     }
 
+    // Fix list 4 (gg): with its meeting link, Join on Zoom is the page's one black button, and the title carries the
+    // coach ("Your session with Alex", no small label repeating it); with none yet, the line says it will be there.
+    if (theme === 'light') {
+      await go(`/l/${L.soon}`);
+      const mains = await page.locator('.ds-btn--primary, .ds-btn-primary, .ui-btn-primary').allInnerTexts();
+      ok(mains.length === 1 && /Join on Zoom/.test(mains[0]), `${tag} session: Join on Zoom is the one black button (${mains.join(' | ')})`);
+      const top = await page.innerText('body');
+      ok(/YOUR SESSION WITH ALEX|Your session with Alex/i.test(top) && !/Coaching session with Alex/i.test(top), `${tag} session: the title carries the coach, no label repeats it`);
+      await api(rest('coach_cal_items', `session_id=eq.${S.soon}`), { method: 'PATCH', body: { meeting_link: null }, prefer: 'return=minimal' });
+      await go(`/l/${L.soon}`);
+      const none = await page.innerText('body');
+      ok(/Your Zoom link will be here before the session\./.test(none) && (await page.getByRole('button', { name: 'Join on Zoom' }).count()) === 0, `${tag} session: no link yet, so the line and no Join on Zoom`);
+      await pageRules(page, `${tag} session with no link`);
+      await shot(page, `session-no-link-${tag}`);
+      await api(rest('coach_cal_items', `session_id=eq.${S.soon}`), { method: 'PATCH', body: { meeting_link: 'https://zoom.us/j/1234567890' }, prefer: 'return=minimal' });
+    }
+
     // The late cancel: inside the notice it counts as used.
     await go(`/l/${L.soon}`);
     await page.getByRole('button', { name: 'Cancel my session' }).click();
@@ -246,7 +263,7 @@ try {
       }
       await page.getByRole('button', { name: 'Sign my agreement' }).click();
       await sleep(2000);
-      ok(/YOU’RE SIGNED|You’re signed/.test(await page.innerText('body')), `${tag} agreement: signed`);
+      ok(/YOU’VE SIGNED|You’ve signed/i.test(await page.innerText('body')), `${tag} agreement: signed`);
       const [v] = await api(rest('agreement_versions', `select=status,signed_email,signed_user_id,fingerprint&id=eq.${V}`));
       ok(v?.status === 'signed' && v.signed_email === EMAIL && v.signed_user_id === null && /^[0-9a-f]{64}$/.test(v.fingerprint || ''), `${tag} agreement: the link's email kept as the verified email, with the fingerprint`);
       const sig = await api(rest('link_signatures', `select=image&version_id=eq.${V}`));
@@ -281,7 +298,7 @@ try {
   const page = await ctx.newPage();
   await page.goto(`${APP}/coach/clients/${P}`, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
   await sleep(3500);
-  const card = page.locator('.cc-links-card');
+  const card = page.locator('.cc-links-card:not(.cc-tools-sent)');
   const text = (await card.count()) ? await card.innerText() : '';
   ok(/LINKS TO SEND|Links to send/.test(text), 'coach: Links to send on the client\'s page');
   ok(/Coaching agreement, version 1/.test(text) && /Next coaching session/.test(text) && /Booking page/.test(text) && /Session summary/.test(text), 'coach: a row for each thing');

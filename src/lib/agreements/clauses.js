@@ -180,7 +180,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     // "Early end", not "Ending", beside the clause row "Ending early" (its notice): Stage E UI tester, item 16.
     ...(endingOn ? [{ label: 'Early end', value: dayKeyWords(endingOn, { year: true }) }] : []),
     re,
-    { label: 'Session summaries', value: 'Shared with you automatically' },
+    { label: 'Session summaries', value: 'Sent to you after each session, once your coach has checked them' },
     commitment(t),
   ].filter((r) => r.value);
 }

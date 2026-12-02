@@ -279,3 +279,35 @@ test('the copy goes to one address only: never a list, or a name beside an addre
   }
   assert.equal(oneAddress(' first.last+tag@mail.example.co.uk '), 'first.last+tag@mail.example.co.uk');
 });
+
+// Fix list 4 (w): the start page's email comes from the server by the link's token, never from the address.
+test('the link’s email for the start page: by the token’s hash, only while the link is open, on previews too, never sending', async () => {
+  const { createHash } = await import('node:crypto');
+  const TOKEN = 'b'.repeat(64);
+  const hash = createHash('sha256').update(TOKEN).digest('hex');
+  let row = { for_email: GUEST, switched_off_at: null, expires_at: new Date(Date.now() + 86400000).toISOString() };
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    calls.push({ url: u, key: init?.headers?.apikey });
+    if (u.startsWith(`${ENV.SUPABASE_URL}/rest/v1/guest_links?`)) return { ok: true, status: 200, json: async () => (row ? [row] : []) };
+    throw new Error('the test reached outside the stand-ins');
+  };
+  delete process.env.VERCEL_ENV; // a preview or a developer's machine: reading is fine, nothing is sent
+  let { res, sent } = await ask({ kind: 'email', token: TOKEN });
+  assert.deepEqual([res.statusCode, res.body, sent.length], [200, { ok: true, email: GUEST }, 0]);
+  assert.ok(calls[0].url.includes(`token_hash=eq.${hash}`) && !calls[0].url.includes(TOKEN), 'asked by the hash, never the token');
+  assert.equal(calls[0].key, ENV.SUPABASE_SERVICE_ROLE_KEY);
+  row = { ...row, switched_off_at: '2026-12-01T10:00:00Z' };
+  ({ res } = await ask({ kind: 'email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false }, 'an ended link gives nothing');
+  row = { for_email: GUEST, switched_off_at: null, expires_at: '2020-01-01 09:00:00' };
+  ({ res } = await ask({ kind: 'email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false }, 'a run-out link gives nothing');
+  row = null;
+  ({ res } = await ask({ kind: 'email', token: TOKEN }));
+  assert.deepEqual(res.body, { ok: false });
+  const before = calls.length;
+  ({ res } = await ask({ kind: 'email', token: 'not-a-token' }));
+  assert.equal(res.statusCode, 400);
+  assert.equal(calls.length, before, 'a wrong token asks nobody');
+});

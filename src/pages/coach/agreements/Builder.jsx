@@ -356,7 +356,7 @@ function AgreementQuestions({ d }) {
             wording={wordingLine(terms, { overrides, standards: d.standards, clientFirst: first })}
             note={note} setNote={(v) => { setNote(v); save(termsRef.current, { personalNote: v }); }}
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
-            saved={saved} isOwner={isOwner} onPreview={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview`); }}
+            saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
           />
         )}
@@ -852,7 +852,8 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
       )}
       {canQuote && sendAs === 'quote' && onTerms && <QuoteCard t={t} onTerms={onTerms} first={ctx.first} />}
       <div className="ab-check-more">
-        <MoreLink small onClick={onPreview}>See the whole agreement</MoreLink>
+        {/* With a quote first, the quote as the client will read it (fix list 4, item cc). */}
+        <MoreLink small onClick={() => onPreview(canQuote && sendAs === 'quote' ? 'quote' : 'agreement')}>{canQuote && sendAs === 'quote' ? 'See the quote' : 'See the whole agreement'}</MoreLink>
       </div>
       {!isOwner && <Hint>It goes once your practice’s owner approves it.</Hint>}
     </>

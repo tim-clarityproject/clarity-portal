@@ -15,12 +15,11 @@ import {
 } from '../../components/design';
 import { newId } from '../../lib/syncQueue';
 import { dayKeyWords, todayIn } from '../../lib/time/index.js';
-import { TOOLS } from '../../lib/navigation';
+import { PORTAL_NAME, TOOLS } from '../../lib/navigation';
 import {
   GUEST_WORDS,
   cleanCode,
   cleanEmail,
-  emailFromSearch,
   forgetVisit,
   guestDeleteLinkAnswers,
   guestEmailConfirm,
@@ -36,11 +35,12 @@ import {
   keepVisit,
   openProblem,
   readVisit,
+  searchWithoutEmail,
   tokenFrom,
   visitEnded,
   visitFrom,
 } from '../../lib/guest/api';
-import { sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
+import { guestLinkEmail, sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
 import {
@@ -59,12 +59,15 @@ import '../performance/performance.css';
 
 // A tool used without an account, through a coach's link (mock-up M9,
 // "Guest start" and "Guest end"; migration 035's guest links). The address
-// is /guest/<token>, as guest_link_create makes it; the link may carry the
-// person's email (?email=…), which then shows already filled in.
+// is /guest/<token>, as guest_link_create makes it. The email the link was
+// made for is asked of the server by the token and shows already filled in;
+// it is never in the address (fix list 4, w), and an older link's ?email= is
+// taken out of the address bar and never read.
 //
 //   start  the bold crosshair alone, the tool's name, Email and Access
 //          code (one plain box), "Only you and Tim will see your answers.",
-//          "Start my plan" with "~15 minutes", the two legal links
+//          the tool's own start ("Start my plan", "Start preparing") with
+//          its time, the two legal links
 //   tool   the same guided tool as signed in, with no sprint lines
 //   end    "Here’s what you’ll do next.", the next steps, the PDF, the
 //          free account offer and "Delete my answers"
@@ -91,15 +94,27 @@ const TOOL_PAGES = {
   },
   // The Friday pack, part 4: Draft 6's tool, one decisions row ('difficult-conversation').
   'prepare-conversation': {
-    name: PREP_NAME, time: TOOLS.prep.time, start: 'Start my plan',
+    name: PREP_NAME, time: TOOLS.prep.time, start: 'Start preparing',
     empty: emptyPrep, tidy: (p) => tidyPrep(p, newId), has: hasPrep, fromForm: (f) => prepFrom(f, newId), toForm: prepForm, title: prepTitle,
   },
   // Saves as it goes in the plan's own tables (GuestPlan), so it has no decisions row.
   'performance-plan': {
-    name: 'Individual Performance Plan', time: '~20 minutes', start: 'Start my plan', plan: true,
+    name: 'Individual Performance Plan', time: '~20 minutes', start: 'Build my plan', plan: true,
     empty: () => ({ shared: true, rows: null, firstStep: '' }), tidy: (p) => tidyPlanEnd(p), has: () => false,
   },
 };
+// An older link's ?email= (before fix list 4, w) comes out of the address bar, keeping the rest of the address and the
+// router's state; the email in it is never read.
+function useStripEmail() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const rest = searchWithoutEmail(location.search);
+    if (rest === null) return;
+    navigate({ pathname: location.pathname, search: rest, hash: location.hash }, { replace: true, state: location.state });
+  }, [location.search, location.pathname, location.hash, location.state, navigate]);
+}
+
 const NOT_HERE_YET = 'This tool can’t be used from a link yet. Ask your coach to send it another way.';
 // Only a tool of the list's own, whatever a tab kept (the break-it tester: "__proto__" read the object's own parts).
 const pageOf = (tool) => (typeof tool === 'string' && Object.hasOwn(TOOL_PAGES, tool) ? TOOL_PAGES[tool] : null);
@@ -130,6 +145,9 @@ const rowOf = (item, status, tool) => {
 export default function GuestLink() {
   const { token: raw } = useParams();
   const token = tokenFrom(raw);
+  // An older link's ?email= leaves the address bar at once (fix list 4, w), whatever the link.
+  useStripEmail();
+  useEffect(() => { if (!token) document.title = PORTAL_NAME; }, [token]);
   if (!token) {
     return (
       <div className="ui-root">
@@ -147,7 +165,6 @@ export default function GuestLink() {
 }
 
 function Guest({ token }) {
-  const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
   const [kept] = useState(() => readVisit(token));
@@ -172,6 +189,14 @@ function Guest({ token }) {
     guestLinkInfo(token).then((v) => { if (live) setInfo(v); });
     return () => { live = false; };
   }, [token]);
+  // The email the link was made for, from the server (never the address), for the start page's box.
+  const [linkEmail, setLinkEmail] = useState('');
+  useEffect(() => {
+    if (kept?.email) return undefined;
+    let live = true;
+    guestLinkEmail(token).then((e) => { if (live) setLinkEmail(e); });
+    return () => { live = false; };
+  }, [token, kept]);
 
   // This tab keeps the visit, where the person is and what they've typed.
   useEffect(() => {
@@ -256,6 +281,9 @@ function Guest({ token }) {
   const toolKey = visit?.tool || info?.tool || 'grow';
   const page = pageOf(toolKey);
   const coachName = visit?.coachName || info?.coachName || '';
+  // The tab names the tool the link opens (fix list 4, x), once it is known.
+  const tabName = visit?.tool || info?.tool ? page?.name || visit?.toolLabel || info?.toolLabel || '' : '';
+  useEffect(() => { document.title = tabName ? `${tabName}, ${PORTAL_NAME}` : PORTAL_NAME; }, [tabName]);
 
   // Opening the link again after choosing Only you (046): the earlier
   // answers show once the email is confirmed with the code emailed to it,
@@ -549,7 +577,7 @@ function Guest({ token }) {
         coachName={coachName}
         copySent={copySent}
         onShare={page?.plan ? planShare : onShare}
-        onAccount={() => navigate(`/auth/sign-up?email=${encodeURIComponent(visit.email)}`)}
+        onAccount={() => navigate('/auth/sign-up', { state: { email: visit.email } })}
         onRemove={remove}
       />
     );
@@ -585,7 +613,7 @@ function Guest({ token }) {
             line="Plan this into your week with The Clarity Portal, your personal performance tool."
             sub="It’s free, and this plan moves into it."
           >
-            <Button onClick={() => navigate(`/auth/sign-up?email=${encodeURIComponent(visit.email)}`)}>Create my free account</Button>
+            <Button onClick={() => navigate('/auth/sign-up', { state: { email: visit.email } })}>Create my free account</Button>
           </CalmCard>
           <div className="ds-guest-legal">
             <Button variant="text" onClick={remove}>Delete my answers</Button>
@@ -626,7 +654,7 @@ function Guest({ token }) {
       page={page}
       title={page?.name || visit?.toolLabel || info?.toolLabel || TOOL_NAME}
       coachName={coachName}
-      startEmail={visit?.email || emailFromSearch(location.search)}
+      startEmail={visit?.email || linkEmail}
       carryOn={visit && page ? () => setPhase(item.status === 'completed' ? 'end' : 'tool') : null}
       message={startMessage}
       onOpened={opened}
@@ -713,6 +741,9 @@ function EndHeading({ children, coachName, shared, onShare }) {
 function Start({ token, page, title, coachName, startEmail, carryOn, message, onOpened }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(startEmail || '');
+  // The server's answer arrives after the first draw: it fills the box only while nothing has been typed there.
+  const typed = useRef(false);
+  useEffect(() => { if (startEmail && !typed.current) setEmail(startEmail); }, [startEmail]);
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState(message ? { at: 'code', text: message } : null);
   const busy = useRef(false); // one request per press
@@ -779,7 +810,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
             autoComplete="email"
             inputMode="email"
             value={email}
-            onChange={(e) => { setEmail(e.target.value); if (problem?.at === 'email') setProblem(null); }}
+            onChange={(e) => { typed.current = true; setEmail(e.target.value); if (problem?.at === 'email') setProblem(null); }}
           />
           {said('email')}
           <TextField

@@ -8,7 +8,7 @@ import {
   summaryRows, tidyPlan, togglePick, whereLine,
 } from '../../src/lib/getUnstuck/model.js';
 import { GET_UNSTUCK_STEPS, RENAMED, TOOLS, renamedPath } from '../../src/lib/navigation.js';
-import { cleanCode, cleanEmail, emailFromSearch, guestError, guestWords, openProblem, tokenFrom, visitEnded, visitFrom, GUEST_WORDS } from '../../src/lib/guest/rules.js';
+import { cleanCode, cleanEmail, searchWithoutEmail, guestError, guestWords, openProblem, tokenFrom, visitEnded, visitFrom, GUEST_WORDS } from '../../src/lib/guest/rules.js';
 import { readVisit } from '../../src/lib/guest/rules.js';
 import { carryOnItems } from '../../src/lib/carryOn.js';
 
@@ -195,9 +195,11 @@ test('guest links: the token, the code and the email as 035 reads them', () => {
   assert.equal(cleanCode('Ｋ７Ｑ２ＲＭ'), 'K7Q2RM');
   assert.equal(cleanEmail(' alex@example.com '), 'alex@example.com');
   for (const bad of ['', 'alex', 'a@b', 'a b@example.com']) assert.equal(cleanEmail(bad), '');
-  assert.equal(emailFromSearch('?email=alex%40example.com'), 'alex@example.com');
-  assert.equal(emailFromSearch('?email=javascript:alert(1)'), '');
-  assert.equal(emailFromSearch(''), '');
+  // An older link's ?email= is taken out of the address and never read (fix list 4, w).
+  assert.equal(searchWithoutEmail('?email=alex%40example.com'), '');
+  assert.equal(searchWithoutEmail('?email=alex%40example.com&x=1'), '?x=1');
+  assert.equal(searchWithoutEmail('?x=1'), null);
+  assert.equal(searchWithoutEmail(''), null);
 });
 
 test('guest links: 035’s answers in the page’s names, and one calm line for a refusal', () => {

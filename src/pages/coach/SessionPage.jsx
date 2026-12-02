@@ -88,6 +88,8 @@ function SessionBody({ session, who }) {
   const started = sessionStarted(session, now);
   const group = Boolean(session.group_id);
   const whom = group ? 'everyone' : who.first;
+  // The coach's side names who committed (fix list 4, item ee): "What Marcus committed to"; the client keeps "What you committed to".
+  const committedTitle = group ? 'What everyone committed to' : who.first ? `What ${who.first} committed to` : 'What they committed to';
 
   // The session as it is kept this moment, for a save made after typing has paused.
   const latest = useRef(session);
@@ -368,8 +370,8 @@ function SessionBody({ session, who }) {
               </div>
             </Part>
             {actionsOf(sessionActions, session.id).length > 0 && (
-              <Part title="What you committed to">
-                <div className="cc-ses-sentacts" role="list" aria-label="What you committed to">
+              <Part title={committedTitle}>
+                <div className="cc-ses-sentacts" role="list" aria-label={committedTitle}>
                   {actionsOf(sessionActions, session.id).map((a) => (
                     <div key={a.id} className="cc-line cc-ses-sentact" role="listitem">
                       <span><b>{a.title}</b><small>{a.send ? goesWords(a) : 'Not sent'}</small></span>
@@ -421,7 +423,7 @@ function SessionBody({ session, who }) {
                     {recapProblem && <p className="cc-problem" role="alert">{recapProblem}</p>}
                   </div>
                 </Part>
-                <Part title="What you committed to">
+                <Part title={committedTitle}>
                   {acts.length > 0 && (
                     <div className="cc-ses-acts" role="list" aria-label="Actions">
                       {acts.map((a, i) => {

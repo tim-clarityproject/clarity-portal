@@ -106,7 +106,7 @@ test('Does this read right? says it in plain sentences, each with the question i
   assert.equal(lines[0].text, 'Six months of one-to-one coaching');
   assert.equal(lines[1].text, 'Coached by Tim, funded by Sam');
   assert.equal(lines[2].text, '16 sessions (weekly for 6 weeks, then every 2 weeks), the first 90 minutes, then 60, on Zoom, from Mon 4 Jan to Fri 2 Jul 2027');
-  assert.equal(lines[3].text, '£750 a month, by Direct Debit, £4,500 in all');
+  assert.equal(lines[3].text, '£750 a month, invoiced monthly, £4,500 in all');
   assert.equal(lines[4].text, 'Also included: ad hoc support by email and WhatsApp between sessions and The Clarity Portal at the Executive level');
   assert.equal(lines[5].text, '24 hours’ notice to rearrange; you offer the next term a month before the end');
   const up = q.answer(t, 'settle', 'full');
@@ -133,7 +133,7 @@ test('the fee in pounds first, then the figure the client sees: rounded up, down
   const choices = q.localChoices(q.answer(sam(), 'cur', 'CAD', { rate: 1.7544 }), 1.7544);
   assert.deepEqual(choices.map((c) => c.label), ['C$1,350 a month', 'C$1,300 a month', 'C$1,316 a month', 'Your own figure']);
   assert.equal(choices[1].hint, 'Rounded down, about £741, a little under your price');
-  assert.equal(q.checkLines(t, { first: 'Sam' })[3].text, 'C$1,333 a month, by Direct Debit, C$7,998 in all (your £750 a month)');
+  assert.equal(q.checkLines(t, { first: 'Sam' })[3].text, 'C$1,333 a month, invoiced monthly, C$7,998 in all (your £750 a month)');
 });
 
 test('monthly by Direct Debit is one instalment for each month of the term (run 3’s 6 stay for a total)', () => {

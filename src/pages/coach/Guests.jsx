@@ -20,7 +20,7 @@ export default function Guests() {
   return (
     <div className="cc-page">
       <div className="cc-col cc-people">
-        <PageOpening label="Your guest links" title={GUEST_WORDS.title} line={GUEST_WORDS.line} action={action} />
+        <PageOpening title={GUEST_WORDS.title} line={GUEST_WORDS.line} action={action} />
         {loading ? <Loading label="Loading the tools you’ve sent" />
           : message ? <LoadError onRetry={reload} message={message} />
             : (

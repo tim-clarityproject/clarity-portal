@@ -238,6 +238,8 @@ export function renewals({ today, admin = [], coachId, engagements = [], agreeme
  */
 export function renewalsLine(data) {
   const n = data?.rows?.length || 0;
+  // No bare zeros (fix list 4, item z): with none due, one calm line and no figure.
+  if (!n) return { count: 0, facts: ['No renewals due in the next 90 days.'], figure: '' };
   return { count: n, facts: [n === 1 ? '1 engagement' : `${n.toLocaleString('en-GB')} engagements`], figure: poundsWords(data?.totalMinor || 0) };
 }
 

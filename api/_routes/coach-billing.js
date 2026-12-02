@@ -56,6 +56,7 @@ import { kindOf } from '../../src/lib/agreements/terms.js';
 import { noteBlocks, orgInvoiceEmail, updatedAgreementEmail } from '../../src/lib/email/agreementEmails.js';
 import { calm, sendAs, standardsFor } from './coach-agreements.js';
 import { portalOrigin } from '../_portalOrigin.js';
+import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
@@ -359,7 +360,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const idem = `agreement:${agreement.id}:instalment:${p.n}:${randomUUID()}`;
         const currency = p.currency || version.currency;
         const customer = await customerFor(agreement, payer, idem);
-        const bacs = bacsOk && currency === 'GBP' && stripe.bacsMethod ? await stripe.bacsMethod(customer.id).catch(() => null) : null;
+        const bacs = DIRECT_DEBIT_ON && bacsOk && currency === 'GBP' && stripe.bacsMethod ? await stripe.bacsMethod(customer.id).catch(() => null) : null;
         const inv = await stripe.draftInvoice({ customer: customer.id, currency, daysUntilDue: p.termsDays, lines: p.lines, poNumber: p.poNumber,
           metadata: { agreement_id: agreement.id, instalment: String(p.n) },
           ...(bacs ? { automatic: true, defaultPaymentMethod: bacs, methods: ['bacs_debit', 'card'] } : funded ? { methods: ['card', 'customer_balance'] } : {}) }, idem);

@@ -7,6 +7,7 @@ import { agreementTotal, equalCount, teamOptions } from './settling.js';
 import { blankTerms, kindOf, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
+import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
 
 // The agreement builder as a questionnaire, one question per screen (Polish 1, Stage C; M28 version 6, "build"; Tim,
 // 25 Nov 18:10). Which questions each kind asks, in M28's order and words, under its group (Who, What, When, Money,
@@ -336,7 +337,7 @@ export function settleChoices(t, { first = 'your client', orgName = null, pkgMod
   if (k === 'retainer') {
     return funded
       ? [{ value: 'monthly', label: 'Invoiced monthly', hint: `By bank transfer, ${t.dueDays ?? 14} days` }, { value: 'delivered', label: 'Invoiced after each session' }]
-      : [{ value: 'monthly', label: 'Monthly, by Direct Debit', hint: `The first month when ${who} signs` }, { value: 'delivered', label: 'After each session', hint: 'Invoiced as you go' }];
+      : [{ value: 'monthly', label: DIRECT_DEBIT_ON ? 'Monthly, by Direct Debit' : 'Monthly', hint: `The first month when ${who} signs` }, { value: 'delivered', label: 'After each session', hint: 'Invoiced as you go' }];
   }
   const months = Number(t.months) || 6;
   const all = planTotal(t);
@@ -350,7 +351,7 @@ export function settleChoices(t, { first = 'your client', orgName = null, pkgMod
   const upOn = t.offerUpfront !== false;
   return [
     { value: 'full', label: upOn ? `All up front, ${UPFRONT_PERCENT}% off` : 'All up front', hint: `${moneyText(upOn ? upfrontTotal(all) : all, c)}, when ${who} signs` },
-    { value: 'equal', label: 'Monthly, by Direct Debit', hint: equalCount({ ...t, months }) > 1 ? `The first month when ${who} signs` : `When ${who} signs` },
+    { value: 'equal', label: DIRECT_DEBIT_ON ? 'Monthly, by Direct Debit' : 'Monthly', hint: equalCount({ ...t, months }) > 1 ? `The first month when ${who} signs` : `When ${who} signs` },
     { value: 'delivered', label: 'After each session', hint: 'Invoiced as you go' },
   ];
 }
@@ -477,7 +478,7 @@ export function alsoIncluded(t, { first = null } = {}) {
   return out;
 }
 
-/** The fee as the check says it: "£750 a month by Direct Debit, £4,500 in all (your £750 a month)". */
+/** The fee as the check says it: "£750 a month, invoiced monthly, £4,500 in all (your £750 a month)" (by Direct Debit once it is on). */
 export function feeLine(t, first = 'your client') {
   const k = kindOf(t);
   const c = t.currency || 'GBP';
@@ -488,7 +489,7 @@ export function feeLine(t, first = 'your client') {
   const offWords = off.length ? `, with ${andList(off)}` : '';
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
-    const how = t.retainer?.invoice === 'delivered' ? 'invoiced after each session' : funded ? 'invoiced monthly' : 'by Direct Debit';
+    const how = t.retainer?.invoice === 'delivered' ? 'invoiced after each session' : funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit';
     return `${rateText(fee, 'month', c).replace('/month', ' a month')}, ${how}${gbp}`;
   }
   if (k === 'oneoff') return `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
@@ -505,7 +506,7 @@ export function feeLine(t, first = 'your client') {
     return `${funded ? 'Invoiced up front' : 'All up front'}, ${m(upOn ? upfrontTotal(all) : all)}${upOn ? ` with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;
   }
   if (t.settle === 'delivered') return `${m(off.length ? each : monthly)} a month, invoiced after each session${offWords}${gbp}`;
-  return `${m(off.length ? each : monthly)} a month, ${funded ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
+  return `${m(off.length ? each : monthly)} a month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
 }
 
 /** The term's answer rows under "How long will the coaching run?": { count, countNote, end }. */

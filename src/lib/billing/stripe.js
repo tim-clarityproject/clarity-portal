@@ -8,6 +8,7 @@
 // Stripe's hosted payment page (card, Apple Pay, bank transfer; Bacs Direct Debit for UK instalment plans once Tim
 // switches it on). Stripe's own automatic reminders are switched off in Stripe; the portal drafts its own.
 import { signatureFor } from './stripeWebhook.js';
+import { DIRECT_DEBIT_ON } from './directDebit.js';
 
 const API = 'https://api.stripe.com/v1';
 
@@ -103,7 +104,7 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }, idem) => {
       // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
       // elsewhere the page offers card (and Apple Pay) alone.
-      const asked = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      const asked = methods || ['card', 'customer_balance', ...(DIRECT_DEBIT_ON && currency === 'GBP' ? ['bacs_debit'] : [])];
       const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
       const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
@@ -231,7 +232,7 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }) => {
       // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
       // elsewhere the page offers card (and Apple Pay) alone.
-      const asked = methods || ['card', 'customer_balance', ...(currency === 'GBP' ? ['bacs_debit'] : [])];
+      const asked = methods || ['card', 'customer_balance', ...(DIRECT_DEBIT_ON && currency === 'GBP' ? ['bacs_debit'] : [])];
       const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
       const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);

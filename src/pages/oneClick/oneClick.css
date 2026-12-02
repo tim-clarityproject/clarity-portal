@@ -18,6 +18,8 @@
 .ui-root .oc-acts > .oc-link,
 .ui-root .oc-acts > .ds-pdfmenu > .ds-link { align-self: center; min-height: var(--tap-min); display: inline-flex; align-items: center; }
 .ui-root .oc-after { margin: var(--space-4) 0 0; text-align: center; }
+/* A session with no meeting link yet (fix list 4, gg): the line sits where Join on Zoom would, centred over the links. */
+.ui-root p.oc-zoom-later { margin: var(--space-4) 0 0; text-align: center; }
 .ui-root .oc-full { margin-top: var(--space-px20); }
 .ui-root .oc-parties { margin: 0 0 var(--space-px12); }
 .ui-root .oc-sign { display: grid; gap: var(--space-3); }

@@ -23,6 +23,7 @@ import { BackLink, ExampleReport, GuideCard, GuidePanel, HealthCheckEye, HealthC
 import OutsideFrame from './OutsideFrame';
 import { useStepHistory } from './stepHistory';
 import { ReadingPanel } from './Reading';
+import { handOverSignUpEmail } from '../lib/signIn/remembered';
 
 // The outside Strategic Alignment Health Check, built to the approved mock-up
 // (M7b version 51, read in full with its notes) from the portal's shared
@@ -609,8 +610,9 @@ function Page() {
     setLinkMail({ status: r.ok ? 'sent' : (r.error === 'limit' ? 'limit' : 'error'), to: creds.email });
   };
   const createAccount = () => {
-    const e = credsRef.current?.email || '';
-    window.open(`/auth/sign-up?email=${encodeURIComponent(e)}`, '_blank', 'noopener');
+    // The email goes across on the device, never in the address (fix list 4, w).
+    handOverSignUpEmail(credsRef.current?.email || '');
+    window.open('/auth/sign-up', '_blank', 'noopener');
   };
 
   // The last answer, "Save my edit" or "Back to results": the results page.

@@ -210,6 +210,11 @@ export const guestApi = (state, { sent = true } = {}) => (route) => {
   if (/\/api\/guest-copy/.test(route.request().url())) {
     let body = {};
     try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* none */ }
+    // Fix list 4 (w): the email the link was made for, asked by the token alone, for the start page's box.
+    if (body.kind === 'email') {
+      const right = body.token === GUEST_TOKEN && Object.keys(body).every((k) => k === 'kind' || k === 'token');
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(right ? { ok: true, email: M9.guestEmail } : { ok: false }) });
+    }
     // 046: the code that shows earlier answers, emailed by the server (here: GUEST_EMAIL_CODE)
     if (body.kind === 'code') {
       state.codes += 1;
@@ -222,8 +227,10 @@ export const guestApi = (state, { sent = true } = {}) => (route) => {
 };
 
 export async function guestStart(page) {
-  await page.goto(`${APP}/guest/${GUEST_TOKEN}?email=${encodeURIComponent(M9.guestEmail)}`);
+  // The email is never in the address (fix list 4, w): the server fills it in by the token (guestApi's kind 'email').
+  await page.goto(`${APP}/guest/${GUEST_TOKEN}`);
   await page.waitForSelector('.ds-guest-title', { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('.ds-guest-field input[type=email]')?.value, null, { timeout: 5000 }).catch(() => {});
 }
 export async function guestOpenTool(page) {
   await guestStart(page);

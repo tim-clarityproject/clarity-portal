@@ -5,6 +5,7 @@
 // { sent: false }.
 
 import { apiFetch } from '../readShare';
+import { cleanEmail } from './rules.js';
 
 /**
  * @param {string} visit the visit key from guest_open
@@ -46,5 +47,26 @@ export async function sendGuestCode(visit) {
     return res.status === 429 ? { sent: false, limit: true } : { sent: false };
   } catch {
     return { sent: false };
+  }
+}
+
+/**
+ * The email the link was made for, for the start page's box (fix list 4, w): asked of the server by the link's token,
+ * so it is never in the address. '' when there is none, the link has closed, or no server answers (a developer's
+ * machine): the guest then types it.
+ * @param {string} token the link's 64-character token
+ * @returns {Promise<string>} never throws
+ */
+export async function guestLinkEmail(token) {
+  try {
+    const res = await apiFetch('/api/guest-copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, kind: 'email' }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body?.ok === true && typeof body.email === 'string' ? cleanEmail(body.email) : '';
+  } catch {
+    return '';
   }
 }

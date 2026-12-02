@@ -87,7 +87,7 @@ try {
     await panel().getByRole('button', { name: 'Make the link' }).click();
     await panel().locator('.ds-address').first().waitFor({ timeout: 15000 });
     const shown = (await panel().locator('.ds-address').first().innerText()).trim();
-    check(`Send a tool (${tool}): the link is shown once, with their email`, /\/guest\/[0-9a-f]{64}\?email=/.test(shown));
+    check(`Send a tool (${tool}): the link is shown once, with no email in it (fix list 4, w)`, /\/guest\/[0-9a-f]{64}$/.test(shown));
     await panel().getByRole('button', { name: 'Copy link' }).click();
     const words = await clipboard();
     check(`Send a tool (${tool}): Copy link copies the link and the code`, words.includes(shown) && /Your access code is [A-Z2-9]{6}\./.test(words) && /^(Hi \S+, h|H)ere’s your link to /.test(words));
@@ -106,7 +106,7 @@ try {
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await card.getByRole('button', { name: 'Copy the link to Give difficult feedback' }).first().click();
   await page.waitForTimeout(500);
-  check('a client’s page: Copy link on the row copies it again', /\/guest\/[0-9a-f]{64}\?email=.* Your access code is [A-Z2-9]{6}\./.test(await clipboard()));
+  check('a client’s page: Copy link on the row copies it again, with no email in it', /\/guest\/[0-9a-f]{64} Your access code is [A-Z2-9]{6}\./.test(await clipboard()));
   await card.getByRole('button', { name: 'End the link to Give difficult feedback' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'End this link?' });
   await sheet.waitFor();

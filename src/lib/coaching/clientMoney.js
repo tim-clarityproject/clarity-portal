@@ -7,6 +7,7 @@ import { balanceLine, entryLength, percentUsed } from '../agreements/hours.js';
 import { quoteNumber } from '../agreements/quote.js';
 import { nameOk } from './agreementRules.js';
 import { UPFRONT_PERCENT, canChoose, choiceOptions } from '../agreements/upfront.js';
+import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
 
 // The client's side of an agreement and their money (Phase 6b run 3, Group C; M28 version 4: s-q-client, s-c-sign,
 // s-c-change, s-c-asked, s-c-pay, s-c-signed, s-s-sign, s-s-signed, s-h-client, s-acct, s-payments), as plain rules with
@@ -155,7 +156,7 @@ export function settleView(terms, choice, amountMinor = null) {
     amountMinor: amount,
     currency: c,
     rest: settleRest(terms, choice, rest),
-    bacs: rest && c === 'GBP',
+    bacs: DIRECT_DEBIT_ON && rest && c === 'GBP',
     button: `Settle ${moneyText(amount, c)}`,
     cooling: coolingApplies(terms) ? SETTLE_LINE : '',
   };

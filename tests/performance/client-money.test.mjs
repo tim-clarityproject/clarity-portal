@@ -8,6 +8,7 @@ import * as m from '../../src/lib/coaching/clientMoney.js';
 import * as lv from '../../src/lib/levels.js';
 import { blankTerms } from '../../src/lib/agreements/terms.js';
 import { START_NOW_LINE, SETTLE_LINE } from '../../src/lib/agreements/coolingOff.js';
+import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 
 // M28's Sam: 1 × 90 then 15 × 60 minutes, £18,000 with 15% off for a returning client, 6 equal instalments.
 const sam = { ...blankTerms('sessions'), coaching: '6-month coaching', totalMinor: 1800000, discounts: [{ type: 'returning', percent: 15 }], settle: 'equal',
@@ -67,8 +68,8 @@ test('settling: up front £14,535 with nothing more; instalments with Direct Deb
   const plan = m.settleView(sam, 'plan');
   assert.equal(plan.title, 'First instalment');
   assert.equal(plan.amount, '£2,550');
-  assert.equal(plan.rest, 'Then 5 more monthly instalments of £2,550, collected the same way.');
-  assert.equal(plan.bacs, true);
+  assert.equal(plan.rest, 'Then 5 more monthly instalments of £2,550, each invoiced when it falls due.');
+  assert.equal(plan.bacs, DIRECT_DEBIT_ON, 'the Direct Debit step only once it is on (fix list 4, bb)');
   assert.equal(m.settleView({ ...sam, currency: 'EUR' }, 'plan').bacs, false, 'Bacs is pounds only (risk 16)');
   assert.equal(m.settleView(sam, 'plan', 255000).amount, '£2,550', 'the server’s own amount wins when it answers');
   assert.equal(SETTLE_LINE, 'You can still change your mind within 14 days.');

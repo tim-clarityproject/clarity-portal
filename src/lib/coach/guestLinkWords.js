@@ -65,14 +65,16 @@ export function guestLinkState(link, { zone = null, now = new Date(), today = nu
   return `Sent ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 
-/** The person a link is for, as the coach's list names them: their first name, else their email. */
-export const guestPerson = (link) => oneLine(link?.for_name) || oneLine(link?.for_email) || 'Someone';
+/** The person a link is for, as the coach's list names them: the first name the coach typed, else their email. */
+// A link made before 078 with no email (035's guest_link_create(tool)) opens for anyone who has it and its code.
+export const guestPerson = (link) => oneLine(link?.for_name) || oneLine(link?.for_email) || 'Anyone with the link';
 
-/** The link's whole address, with their email filled in for the start page's box (?email=). */
-export function guestLinkUrl(linkPath, email, origin = globalThis.location?.origin || '') {
-  const base = `${String(origin).replace(/\/$/, '')}${linkPath}`;
-  const e = String(email || '').trim();
-  return e ? `${base}?email=${encodeURIComponent(e)}` : base;
+/**
+ * The link's whole address. Never their email (fix list 4, w): personal data in an address ends up in browser
+ * history, logs and referrers. The token is the link; the start page fills the email in from the server.
+ */
+export function guestLinkUrl(linkPath, origin = globalThis.location?.origin || '') {
+  return `${String(origin).replace(/\/$/, '')}${linkPath}`;
 }
 
 /**

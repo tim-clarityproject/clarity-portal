@@ -321,7 +321,7 @@ async function guest(browser, width) {
   await guestStart(page);
   pass(`${tag}: the bold crosshair alone at the top, no menu`, (await page.locator('.ds-guest-top .ds-bold-cross').count()) === 1 && (await page.locator('.ds-guest-top > *').count()) === 1 && (await page.locator('.hdr-menu, .ds-bar, .ds-orb-float').count()) === 0);
   pass(`${tag}: the title is the tool’s name`, /^get unstuck$/i.test((await page.locator('.ds-guest-title').innerText()).trim()));
-  pass(`${tag}: the email is already filled in`, (await page.getByLabel('Email').inputValue()) === M9.guestEmail);
+  pass(`${tag}: the email is already filled in, from the server and never the address (fix list 4, w)`, (await page.getByLabel('Email').inputValue()) === M9.guestEmail && !/email=|%40|@/.test(page.url()));
   pass(`${tag}: the code is one plain box`, (await page.locator('.ds-guest-field input').count()) === 2 && (await page.getByLabel('Access code').getAttribute('autocomplete')) === 'one-time-code');
   pass(`${tag}: who sees the answers, with the coach’s name`, (await page.locator('.ds-guest-sentence').innerText()).trim() === `Only you and ${M9.coach} will see your answers.`);
   pass(`${tag}: “~15 minutes” with the button`, (await page.locator('.ds-btn-note-text').innerText()).trim() === '~15 minutes');

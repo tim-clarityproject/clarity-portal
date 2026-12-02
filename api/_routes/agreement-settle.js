@@ -29,6 +29,7 @@ import { publishableKeyFor, stripeApi, stripeKeyCheck } from '../../src/lib/bill
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
 import { firstPayment, firstSigning, hasRest, isAmendment, schedule, scheduleLine } from '../../src/lib/agreements/settling.js';
 import { selfFunded } from '../../src/lib/agreements/terms.js';
+import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 
 export const config = { maxDuration: 30 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
@@ -225,6 +226,8 @@ export function settleApi({ server, stripe, now = () => new Date(), env = {} }) 
     /** A Bacs Direct Debit for the rest, in pounds only, once the first payment's customer exists. */
     async bacs(mine) {
       const ctx = await context(mine);
+      // Off for go-live (fix list 4, item bb): every invoice offers card, Apple Pay and bank transfer instead.
+      if (!DIRECT_DEBIT_ON) throw calm(409, 'Each invoice can be settled by card, Apple Pay or bank transfer.');
       if (ctx.currency !== 'GBP') throw calm(409, 'Direct Debit is for agreements in pounds.');
       if (!hasRest(ctx.terms, ctx.choice, ctx.terms.extrasChosen || [])) throw calm(409, 'There’s nothing more to settle.');
       const row = await firstOf(ctx);

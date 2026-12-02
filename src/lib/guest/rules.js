@@ -63,12 +63,20 @@ export function cleanEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254 ? e : '';
 }
 
-/** The email a link carries (?email=…), for the start page's box. */
-export function emailFromSearch(search) {
+/**
+ * An older link's address without the email it once carried (?email=…; fix list 4, w: personal data never stays in an
+ * address). The search part to put back with history.replaceState, or null when there was no email in it. The email
+ * itself is never read from the address: the start page asks the server for it.
+ */
+export function searchWithoutEmail(search) {
   try {
-    return cleanEmail(new URLSearchParams(search || '').get('email'));
+    const q = new URLSearchParams(search || '');
+    if (!q.has('email')) return null;
+    q.delete('email');
+    const rest = q.toString();
+    return rest ? `?${rest}` : '';
   } catch {
-    return '';
+    return null;
   }
 }
 

@@ -18,7 +18,7 @@ test('Main points, in the wording file\'s order, word for word', () => {
     ['Dates', 'Mon 4 Jan 2027 to Fri 2 Jul 2027'],
     ['Your investment', '£18,000, in 6 monthly instalments of £3,000'],
     ['Rearranging', 'Up to 24 hours before, at no charge'],
-    ['Session summaries', 'Shared with you automatically'],
+    ['Session summaries', 'Sent to you after each session, once your coach has checked them'],
     ['Ending early', '30 days’ notice, in writing, from either of us'],
   ]);
   assert.equal(mainPoints({ ...SAM, ongoing: true }).find((r) => r.label === 'Dates').value, 'Ongoing, with a yearly price review');

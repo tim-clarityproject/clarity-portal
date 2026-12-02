@@ -219,8 +219,8 @@ function Overview() {
       <FinPart title="Coming in">
         {partial ? <Loading label="Loading what’s coming in" /> : (
           <>
-            <FigRow title="Pipeline" facts={pipe.facts} value={pipe.figure} onClick={() => navigate('/coach/leads/reports')} label={`Pipeline, ${pipe.figure}. Open lead reports`} />
-            <FigRow title="Renewals in the next 90 days" facts={renew.facts} value={renew.figure} onClick={() => navigate('/coach/clients?tab=renewals')} label={`Renewals in the next 90 days, ${renew.facts[0]}, ${renew.figure}. Open renewals`} />
+            <FigRow title="Pipeline" facts={pipe.facts} value={pipe.figure} onClick={() => navigate('/coach/leads/reports')} label={`Pipeline, ${pipe.figure || pipe.facts[0]}. Open lead reports`} />
+            <FigRow title="Renewals in the next 90 days" facts={renew.facts} value={renew.figure} onClick={() => navigate('/coach/clients?tab=renewals')} label={`Renewals in the next 90 days, ${[renew.facts[0], renew.figure].filter(Boolean).join(', ')}. Open renewals`} />
             <FigRow title="Repeating income" facts={[repeatingMonthly ? 'Portal seats and memberships' : 'No portal seats or memberships yet.']} value={repeatingMonthly ? rateWords(repeatingMonthly, 'month') : null} />
           </>
         )}

@@ -115,6 +115,8 @@ export function pipelineLine(leads = [], stages = []) {
     value += v;
     likely += Math.round((v * (Number(stage?.likelihood) || 0)) / 100);
   }
+  // No bare zeros (fix list 4, item z): with none open, one calm line and no figure.
+  if (!count) return { count, value, likely, facts: ['No open deals yet.'], figure: '' };
   return { count, value, likely, facts: [countWords(count, 'open deal'), likely ? `Likely ${poundsWords(likely)}` : null].filter(Boolean), figure: poundsWords(value) };
 }
 

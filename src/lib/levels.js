@@ -11,12 +11,15 @@ export const PLAN_CACHE = 'my-plan';
 
 export const LEVELS = Object.freeze(['free', 'individual', 'executive']);
 
-/** M28's three plans (s-levels), with the daily tools' names of CLAUDE.md rule 26a. Prices are M28's until Tim sets them. */
+/**
+ * M28's three plans (s-levels), with the daily tools' names of CLAUDE.md rule 26a. Tim's prices (2 Dec; paid-plans-and-legal.md):
+ * Individual £19 a month or £190 a year, Executive £49 a month or £490 a year (a year is two months free).
+ */
 export const PLANS = Object.freeze([
   // The Free plan's price is the word, never a bare £0 (Stage E; bare-zero).
   { level: 'free', name: 'Free', price: 'Free', line: 'It has the daily plan, the daily review, the confidence bank, and Breathe and Reset.' },
-  { level: 'individual', name: 'Individual', price: '£16/month', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
-  { level: 'executive', name: 'Executive', price: '£40/month', line: 'Everything in Individual, plus the strategy tools for leading teams.' },
+  { level: 'individual', name: 'Individual', price: '£19/month', yearly: '£190/year', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
+  { level: 'executive', name: 'Executive', price: '£49/month', yearly: '£490/year', line: 'Everything in Individual, plus the strategy tools for leading teams.' },
 ]);
 
 export const PLAN_WORDS = Object.freeze({

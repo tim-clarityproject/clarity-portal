@@ -454,8 +454,7 @@ export function menuCurrent(pathname) {
 // Pages that aren't a hub or a tool's own page, by address (the longest
 // match wins), for the browser tab.
 const PAGE_NAMES = [
-  // A guest's link (M9): the tab reads as the tool a guest link opens today.
-  ['/guest', 'Get unstuck'],
+  // A guest's link names its own tab, by the tool it opens (GuestLink.jsx; fix list 4, x).
   ['/welcome', 'Home'],
   ['/my-account', 'My Account'],
   ['/my-account/password', 'Password'],

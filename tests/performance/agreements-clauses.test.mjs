@@ -176,7 +176,9 @@ test('team: The coaching speaks about each person, never to the sponsor as if th
     'Each person has 12 coaching sessions of 60 minutes, every 2 weeks, on Zoom.',
     'The Clarity Portal is included for each person for the length of this agreement, at the Executive level.',
     'Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.',
-    'Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.']);
+    'Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.',
+    // Fix list 4 (aa): nothing reaches anyone before the coach has checked it.
+    'The coach checks each session summary and sends it to that person after the session; nothing is sent before they have.']);
   assert.ok(whys(c).every((w) => w === null));
   for (const w of texts(c)) assert.ok(!/\b(you|your)\b/i.test(w), `speaks to the sponsor: ${w}`);
   // The builder's other choices, and what's included switched off.
@@ -184,13 +186,15 @@ test('team: The coaching speaks about each person, never to the sponsor as if th
   assert.equal(six[0], `Each person has 6 coaching sessions of 90 minutes, weekly, ${PLACES.inperson}.`);
   const bare = texts(cl.buildClauses({ ...team, portal: false, adhoc: false }).find((x) => x.key === 'coaching'));
   assert.deepEqual(bare, ['Each person has 12 coaching sessions of 60 minutes, every 2 weeks, on Zoom.',
-    'Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.']);
+    'Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.',
+    'The coach checks each session summary and sends it to that person after the session; nothing is sent before they have.']);
   // One session, typed words and blocks with no builder words.
   assert.equal(teamSessionsWords({ team: { sessions: '1 of 90 minutes' } }), '1 coaching session of 90 minutes');
   assert.equal(teamSessionsWords({ team: { sessions: 'As we agree each month.' } }), 'as we agree each month');
   assert.equal(teamSessionsWords({ team: { sessions: '' }, blocks: [{ n: 1, minutes: 90 }, { n: 6, minutes: 60 }] }), '1 coaching session of 90 minutes, then 6 coaching sessions of 60 minutes');
-  // An individual's clause 2 is unchanged.
-  assert.equal(texts(cl.buildClauses(sam).find((x) => x.key === 'coaching')).at(-1), 'Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no at any time, for one coaching session or for all of them.');
+  // An individual's clause 2 keeps its Fathom sentence, then says the coach checks each summary first (fix list 4, aa).
+  assert.equal(texts(cl.buildClauses(sam).find((x) => x.key === 'coaching')).at(-1), 'Your coach checks each session summary and sends it to you after the session; nothing is sent before they have.');
+  assert.equal(texts(cl.buildClauses(sam).find((x) => x.key === 'coaching')).at(-2), 'Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no at any time, for one coaching session or for all of them.');
 });
 
 test('team: individual agreements keep their wording, and a stored version keeps the text it was sent with', () => {

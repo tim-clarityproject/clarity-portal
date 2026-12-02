@@ -7,6 +7,15 @@
 // key, which checks the visit, limits the codes and hands back the guest's
 // own address and the code; neither is ever sent back to the browser):
 //   POST /api/guest-copy  { visit, kind: 'code' }
+// and, with kind 'email', the email the link was made for, so the start page
+// fills it in without it ever being in the address (fix list 4, w: personal
+// data never goes in a URL). Only for a link still open; read with the
+// server's key from guest_links by the token's hash, as the database keeps it
+// (035's _guest_hash). Whoever holds the link held the email in its address
+// before; nothing more is given away. Never sends anything, so it answers on
+// previews too:
+//   POST /api/guest-copy  { token, kind: 'email' }
+//   200 { ok: true, email } | { ok: false } (no such open link, or not set up)
 //   200 { ok: true, sent: true } | { ok: true, sent: false } (never sends here)
 //   200 { ok: false, sent: false } nothing to send (a limit, or 046 not run)
 //
@@ -37,6 +46,7 @@
 // ALIGNMENT_EMAIL_FROM), SUPABASE_SERVICE_ROLE_KEY, and the Supabase URL
 // the app already has (SUPABASE_URL or VITE_SUPABASE_URL).
 
+import { createHash } from 'node:crypto';
 import { COPY_TOOLS, copyContent, guestCodeEmail, maySend, oneAddress, planCopyEmail } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 
@@ -88,6 +98,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return reply(res, 405, { ok: false, sent: false, error: 'invalid' });
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
+  if (body.kind === 'email') return linkEmail(res, body.token);
   const { visit } = body;
   if (typeof visit !== 'string' || !VISIT.test(visit)) return reply(res, 400, { ok: false, sent: false, error: 'invalid' });
 
@@ -160,4 +171,24 @@ async function sendCode(res, visit) {
     return reply(res, 502, { ok: false, sent: false });
   }
   return reply(res, 200, { ok: true, sent: true });
+}
+
+// The email a link was made for (046's for_email), for the start page's box: only while the link is open.
+async function linkEmail(res, token) {
+  if (typeof token !== 'string' || !VISIT.test(token)) return reply(res, 400, { ok: false });
+  const { url, key } = config();
+  if (!url || !key) return reply(res, 200, { ok: false });
+  const hash = createHash('sha256').update(token).digest('hex');
+  const headers = { apikey: key };
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
+  try {
+    const r = await fetch(`${url}/rest/v1/guest_links?select=for_email,switched_off_at,expires_at&token_hash=eq.${hash}&limit=1`, { headers });
+    if (!r.ok) return reply(res, 200, { ok: false });
+    const [l] = await r.json();
+    const open = l && !l.switched_off_at && l.expires_at && Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(l.expires_at) ? l.expires_at : `${l.expires_at}Z`) > Date.now();
+    const email = open ? oneAddress(l.for_email) : null;
+    return reply(res, 200, email ? { ok: true, email } : { ok: false });
+  } catch {
+    return reply(res, 200, { ok: false });
+  }
 }
