@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Checkbox, Chevron, Figure, MoreLink, PageOpening, PdfDownload, Row, Rows, TextField } from '../../components/design';
 import MistakeLine from '../../components/agreements/MistakeLine';
+import SigningChoices from '../../components/agreements/SigningChoices';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { clockWords, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
 import { isNewClause } from '../../lib/billing/agreementText';
@@ -206,6 +207,9 @@ function AgreementLink({ token, link, reload }) {
   const points = useMemo(() => readerPoints(version, shownChoice, clauses, today), [version, shownChoice, clauses, today]);
   const [agreed, setAgreed] = useState(false);
   const [startNow, setStartNow] = useState(false);
+  // The two signing choices (086): unticked to start with, apart from the agreement's tick, never needed to sign.
+  const [health, setHealth] = useState(false);
+  const [noRecording, setNoRecording] = useState(false);
   const [name, setName] = useState(() => (typeof terms.clientName === 'string' ? terms.clientName : ''));
   const [need, setNeed] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -250,7 +254,7 @@ function AgreementLink({ token, link, reload }) {
     setNeed(null);
     setProblem(null);
     const body = { token, name: name.trim(), ...(typed ? { typed: name.trim() } : { image }), fingerprint: link.fingerprint || '',
-      startNow: self && coolingApplies(terms) && !version.amends ? startNow : false, choice: shownChoice };
+      startNow: self && coolingApplies(terms) && !version.amends ? startNow : false, choice: shownChoice, healthConsent: health, noRecording };
     let a = await askLinkServer('sign', body);
     if (a.here === false) {
       // The local stand-in (no server): straight to the database's own signing, as the server does.
@@ -287,6 +291,7 @@ function AgreementLink({ token, link, reload }) {
           {self && coolingApplies(terms) && !version.amends && <Checkbox checked={startNow} onChange={setStartNow}>{START_NOW_LINE}</Checkbox>}
           <TextField label={FULL_NAME} autoComplete="name" value={name} maxLength={160} onChange={(e) => { setName(e.target.value); setNeed(null); }} />
           <SignBox ref={sigRef} name={name} startTyped={false} onChange={() => setNeed(null)} />
+          <SigningChoices coachFirst={coachFirst} health={health} onHealth={setHealth} noRecording={noRecording} onNoRecording={setNoRecording} />
           <SettleSwitch terms={fullTerms} value={shownChoice} onChange={setChoice} chosenExtras={terms.extrasChosen} />
         </Card>
       )}

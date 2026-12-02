@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DONT_RECORD, coachFlagWords, coachFlags } from '../../lib/agreements/signingChoices';
 import { useMeaning } from '../../lib/search/useMeaning';
 import { closeness, MEANING_MIN } from '../../lib/search/closeness';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -482,6 +483,8 @@ export default function ClientPage() {
   // (nothing new starts then: money.js's somethingWaiting), the way to that one.
   const waitingRow = agreementLoading || newAgreement ? null : agreementList.find((r) => ['draft', 'sent', 'quote'].includes(r.state)) || null;
   const since = clientSince(data.engagements, profile);
+  // Only once the agreements are in, so "No consent" never shows for a moment before the signed one arrives.
+  const choiceFlags = agreementLoading ? [] : coachFlagWords(coachFlags(profile.id, agreements, agreementVersions, rowsOf(state, 'client_profiles').filter((c) => c.merged_into === profile.id).map((c) => c.id)));
   const engagementWords = engagement ? [ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label, shownEngagementName(engagement.name)].filter((x, i, all) => x && all.indexOf(x) === i).join(', ') : 'None yet';
   const others = coaches.filter((c) => c.active && c.coach_id !== coach.id);
 
@@ -497,6 +500,13 @@ export default function ClientPage() {
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
         />
         {isOwner && org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{org.name}</TextLink></div>}
+        {/* The client's own signing choices (086; legal M4 and M5): "Don't record" and "No consent to note health
+            details", from their newest signed agreement, before anything else about them. */}
+        {choiceFlags.length > 0 && (
+          <ul className="cc-flags" aria-label={`Before a session with ${first}`}>
+            {choiceFlags.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        )}
         {birthday && <p className="cc-quiet">It’s <InlineLink onClick={() => setPanel('note')}>{possessive(first)}</InlineLink> birthday today.</p>}
         {pinned.length > 0 && (
           <div className="cc-pins" aria-label="Pinned notes">
@@ -620,7 +630,7 @@ export default function ClientPage() {
               </Fold>
               <Fold title="Sessions and summaries" open={Boolean(folds.ses)} onToggle={() => toggle('ses')} summary={heldWords(counted)}>
                 {profile.status !== 'past' && <div className="cc-fold-add"><AddLink square={false} label="Add a session" onClick={() => setPanel('session')} /></div>}
-                <SessionRows sessions={mySessions} label="Sessions" />
+                <SessionRows sessions={mySessions} label="Sessions" dontRecord={choiceFlags.includes(DONT_RECORD)} />
                 {engagement && (
                   <Line title="Sessions held" small={counted.sessions_recorded > 0 ? `${counted.sessions_recorded} recorded here, counted with the ones from before.` : 'Each session you write up is counted here.'}>
                     <span className="cc-line-actions">

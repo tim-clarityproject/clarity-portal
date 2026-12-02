@@ -234,10 +234,11 @@ const SIGN_PROBLEM_V2 = 'That didn’t send. Check your connection and try again
  * client chooses. The signature is added first (drawn or typed), then the server signs as the person and keeps the PDF
  * (/api/agreement-sign, Group E's, which takes startNow and choice); where no server answers (a developer's machine, the
  * local stand-in) it signs with sign_agreement_v2 itself, and the first download makes the PDF.
- * @param {{ userId: string, versionId: string, name: string, fingerprint: string|null, startNow?: boolean,
+ * The two signing choices (086) go with it: healthConsent and noRecording, each false unless ticked.
+ * @param {{ userId: string, versionId: string, name: string, fingerprint: string|null, startNow?: boolean, healthConsent?: boolean, noRecording?: boolean,
  *   choice?: 'upfront'|'plan'|null, signature: { kind: 'drawn', image: string } | { kind: 'typed' } }} p
  */
-export async function signAgreementV2({ userId, versionId, name, fingerprint, startNow = false, choice = null, signature }) {
+export async function signAgreementV2({ userId, versionId, name, fingerprint, startNow = false, choice = null, healthConsent = false, noRecording = false, signature }) {
   if (!isOnline()) return { ok: false, ...signError(null, { online: false }) };
   const fullName = String(name || '').trim();
   if (!nameOk(fullName)) return { ok: false, kind: 'refused', lines: ['Type your full name to sign.'] };
@@ -248,12 +249,14 @@ export async function signAgreementV2({ userId, versionId, name, fingerprint, st
   try {
     const added = await supabase.from('signatures').insert(row).select(SIG_COLUMNS).single();
     if (added.error) return { ok: false, ...signError(added.error, { online: !isOffline(added.error) }) };
-    const body = { versionId, name: fullName, signatureId: added.data.id, fingerprint, startNow: Boolean(startNow), choice: choice || null };
+    const body = { versionId, name: fullName, signatureId: added.data.id, fingerprint, startNow: Boolean(startNow), choice: choice || null,
+      healthConsent: healthConsent === true, noRecording: noRecording === true };
     const answer = await serverAnswer('/api/agreement-sign', body);
     let res;
     if (!answer) {
       res = await supabase.rpc('sign_agreement_v2', {
         p_version: versionId, p_name: fullName, p_signature: added.data.id, p_fingerprint: fingerprint, p_start_now: Boolean(startNow), p_choice: choice || null,
+        p_health_consent: healthConsent === true, p_no_recording: noRecording === true,
       });
     } else if (answer.body.ok) {
       res = { data: answer.body };

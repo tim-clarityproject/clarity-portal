@@ -82,7 +82,7 @@ test('the welcome: no pay word, and the first day a coaching session can be book
   assert.equal(m.welcomeLine({ coachFirst: 'Tim' }), 'Tim has your signed agreement. Your receipt is in your email.');
   // A single payment up front is the whole agreement, never "your first" (P7).
   assert.equal(m.welcomeLine({ coachFirst: 'Tim', settled: '£14,535', inFull: true }), 'Tim has your signed agreement, and it is settled in full. Your receipt is in your email.');
-  assert.equal(m.doneLine({ coachFirst: 'Tim', settled: '£14,535', inFull: true }), 'Tim has your signed agreement, and it is settled in full. A copy is on its way to your email.');
+  assert.equal(m.doneLine({ coachFirst: 'Tim', settled: '£14,535', inFull: true }), 'Tim has your signed agreement, and it is settled in full.');
   assert.equal(m.settledInFull(sam, 'upfront'), true);
   assert.equal(m.settledInFull(sam, 'plan'), false);
   // The quote says the full amount when signing settles it all, "the first" only for instalments (P7).
@@ -177,8 +177,8 @@ test('Read, Sign and Settle in focus mode (Polish 1, Stage C, C3; M28 v6 "sign" 
   assert.equal(m.preparedFor({ clientFirst: 'Sam', clientName: 'Sam Carter', coachName: 'Dr. Tim Dutton' }), 'Prepared for Sam by Dr. Tim Dutton');
   assert.equal(m.preparedFor({ clientName: 'Sam Carter', coachName: 'Alex Morgan' }), 'Prepared for Sam by Alex Morgan');
   assert.equal(m.preparedFor({}), 'Your coaching agreement');
-  assert.equal(m.doneLine({ coachFirst: 'Tim' }), 'Tim has your signed agreement. A copy is on its way to your email.');
-  assert.equal(m.doneLine({ coachFirst: 'Tim', settled: '£750' }), 'Tim has your signed agreement, and your first £750 is settled. A copy is on its way to your email.');
+  assert.equal(m.doneLine({ coachFirst: 'Tim' }), 'Tim has your signed agreement.');
+  assert.equal(m.doneLine({ coachFirst: 'Tim', settled: '£750' }), 'Tim has your signed agreement, and your first £750 is settled.');
   assert.equal(m.quoteLabel({ number: 42, validUntil: '2026-12-25' }), 'Quotation Q-0042 · Valid until Fri 25 Dec');
   assert.equal(m.quoteLabel({}), 'Quotation');
   assert.equal(m.FLOW.askSent('Tim'), 'Sent to Tim. You can sign once they reply with a new version.');

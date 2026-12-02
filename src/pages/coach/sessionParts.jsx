@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DONT_RECORD } from '../../lib/agreements/signingChoices';
 import { useNavigate } from 'react-router-dom';
 import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import { rowsOf, saveRows } from '../../lib/coach/store';
@@ -51,7 +52,7 @@ export function useSessionWho() {
 }
 
 /** Every session given, newest first, each row opening After a call. A group's written-up session says "One recap to all 6". */
-export function SessionRows({ sessions, people = 0, label }) {
+export function SessionRows({ sessions, people = 0, label, dontRecord = false }) {
   const { todayKey, now } = useCoachPortal();
   const navigate = useNavigate();
   const sorted = [...sessions].sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at));
@@ -61,7 +62,9 @@ export function SessionRows({ sessions, people = 0, label }) {
       {sorted.map((s) => {
         const r = sessionRow(s, todayKey);
         const waiting = !s.outcome && toWriteUp([s], now).length > 0;
-        const facts = people > 0 && s.outcome === 'held' ? [r.facts[0], oneRecapWords(people), ...r.facts.slice(1)] : waiting ? [...r.facts, 'To write up'] : r.facts;
+        const shown = people > 0 && s.outcome === 'held' ? [r.facts[0], oneRecapWords(people), ...r.facts.slice(1)] : waiting ? [...r.facts, 'To write up'] : r.facts;
+        // The client asked not to be recorded (086): on each session still to come.
+        const facts = dontRecord && !s.outcome && !waiting ? [...shown, DONT_RECORD] : shown;
         return (
           <div key={s.id} role="listitem">
             <Row title={r.title} facts={facts} when={r.when} label={`${r.title}, ${[...facts, r.when].filter(Boolean).join(', ')}. Open`} onClick={() => navigate(`/coach/sessions/${s.id}`)} />

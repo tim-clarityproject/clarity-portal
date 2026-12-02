@@ -118,7 +118,9 @@ begin
                              'ends_on', 'paused_from', 'paused_to', 'ending_on', 'ending_by'] loop
       if not j ? k then f := f || ('c the view still gives ' || k); end if;
     end loop;
-    f := f || pg_temp.t72_eq('c 065''s 31 keys and the five dates, nothing more', (select count(*)::text from jsonb_object_keys(j)), '36');
+    -- 086 adds the client's two signing choices (health_consent, no_recording) to the view: 38 once it has run.
+    f := f || pg_temp.t72_eq('c 065''s 31 keys and the five dates, nothing more (and 086''s two choices)', (select count(*)::text from jsonb_object_keys(j)),
+      case when to_regprocedure('public.link_sign(text,text,text,text,text,boolean,text,boolean,boolean)') is null then '36' else '38' end);
     f := f || pg_temp.t72_eq('d with neither, all five are empty',
       concat_ws(',', j ->> 'ends_on', j ->> 'paused_from', j ->> 'paused_to', j ->> 'ending_on', j ->> 'ending_by'), '');
     f := f || pg_temp.t72_eq('d and 065''s keys keep their values', concat_ws(':', j ->> 'total_minor', j ->> 'status', j -> 'terms' ->> 'endsOn'), '180000:sent:2027-02-28');

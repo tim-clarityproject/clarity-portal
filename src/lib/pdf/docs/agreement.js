@@ -1,3 +1,4 @@
+import { choiceRows } from '../../agreements/signingChoices.js';
 import { parseDbTimestamp } from '../../dateFormatter.js';
 import { businessOf } from '../theme.js';
 import { longDay, shortRange } from './money.js';
@@ -149,6 +150,8 @@ export function agreementPdf({ version: v, signature = null, coachSignature = nu
       ['Date', whenWords(v.signedAt, zone)],
       startRow,
       settleRow,
+      // The two signing choices (086), as signed.
+      ...choiceRows({ health_consent: raw?.health_consent ?? v.healthConsent ?? null, no_recording: raw?.no_recording ?? v.noRecording ?? null }),
     ].filter((r) => r && r[1]),
   };
   const coachParty = {

@@ -77,7 +77,13 @@ with checks (number, name, what, query) as (values
   (84, '084_old_plans_to_versions', 'functions old_plans_preview and old_plans_convert',
    'select (exists (select 1 from pg_proc where proname = ''old_plans_preview'' and pronamespace = ''public''::regnamespace) and exists (select 1 from pg_proc where proname = ''old_plans_convert'' and pronamespace = ''public''::regnamespace))::int as n'),
   (85, '085_paid_plans', 'table portal_customers, function my_portal_level',
-   'select (to_regclass(''public.portal_customers'') is not null and exists (select 1 from pg_proc where proname = ''my_portal_level'' and pronamespace = ''public''::regnamespace))::int as n')
+   'select (to_regclass(''public.portal_customers'') is not null and exists (select 1 from pg_proc where proname = ''my_portal_level'' and pronamespace = ''public''::regnamespace))::int as n'),
+  (86, '086_signing_choices', 'column agreement_versions.health_consent, link_sign''s two choices',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''agreement_versions'' and column_name = ''health_consent'') and to_regprocedure(''public.link_sign(text,text,text,text,text,boolean,text,boolean,boolean)'') is not null)::int as n'),
+  (87, '087_tax_year_and_leads', 'table money_records_kept, function leads_purge_old',
+   'select (to_regclass(''public.money_records_kept'') is not null and exists (select 1 from pg_proc where proname = ''leads_purge_old'' and pronamespace = ''public''::regnamespace))::int as n'),
+  (88, '088_complaint_sends', 'table complaint_sends',
+   'select (to_regclass(''public.complaint_sends'') is not null)::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)

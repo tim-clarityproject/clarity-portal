@@ -74,6 +74,9 @@ export function tidyVersion(raw) {
       clauseKey: text(raw.change_pending.clause_key), title: text(raw.change_pending.title), askedAt: when(raw.change_pending.asked_at),
     } : null,
     startNow: raw.start_now === true,
+    // The two signing choices (086): null for anything signed before they existed.
+    healthConsent: typeof raw.health_consent === 'boolean' ? raw.health_consent : null,
+    noRecording: typeof raw.no_recording === 'boolean' ? raw.no_recording : null,
     // An amendment of an agreement signed before (agreements rule 12): no start-now tick and nothing to settle at signing.
     amends: raw.amends === true,
     // Whether the agreement still runs (065: cancelled within 14 days, run out, ended), for Settle and Welcome.

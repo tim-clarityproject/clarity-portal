@@ -127,7 +127,7 @@ export default function LegalDocumentPage() {
           <div className="legal-page-topbar">
             {cameFromPortal ? <BackLink onClick={() => navigate(-1)} /> : <BackLink to="/auth/login" />}
           </div>
-          <PageOpening title={doc.title} label={doc.lastUpdated} line={B1_LINES.legal} />
+          <PageOpening title={doc.title} label={doc.lastUpdated} line={doc.line || B1_LINES.legal} />
           <LegalDocBody blocks={doc.blocks} classNames={PAGE_CLASS_NAMES} />
         </div>
       </div>

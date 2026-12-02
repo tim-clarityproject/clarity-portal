@@ -253,6 +253,8 @@ const openingPage = (() => {
 const GetUnstuck = lazy(() => loadWithReload(() => import('./pages/getUnstuck/GetUnstuck')));
 const PrepareConversation = lazy(() => loadWithReload(() => import('./pages/prepareConversation/PrepareConversation')));
 const DataDownloadPage = lazy(() => loadWithReload(() => import('./pages/dataExport/DownloadPage')));
+// Make a complaint (legal final, 4 Dec 2026; the legal audit's M2): no sign-in needed.
+const ComplaintPage = lazy(() => loadWithReload(() => import('./pages/legal/ComplaintPage')));
 const AfterActionReview = lazy(() => loadWithReload(() => import('./pages/afterAction/AfterActionReview')));
 const TeamCheck = lazy(() => loadWithReload(() => import('./pages/teamCheck/TeamCheck')));
 const HealthCheckInside = lazy(() => loadWithReload(() => import('./pages/healthCheckInside/HealthCheckInside')));
@@ -594,6 +596,7 @@ function AppContent() {
     || location.pathname.startsWith('/breathe/') || location.pathname === '/sleep-wind-down'
     || location.pathname.startsWith('/legal/')
     || location.pathname === '/how-it-works'
+    || location.pathname === '/make-a-complaint'
     || location.pathname.startsWith('/health-check/')
     || location.pathname.startsWith('/guest/')
     || location.pathname === '/coach' || location.pathname.startsWith('/coach/')
@@ -690,6 +693,8 @@ function AppContent() {
             foot of the log in / sign up screens - see
             src/pages/legal/LegalDocumentPage.jsx. */}
         <Route path="/legal/:doc" element={<LegalDocumentPage />} />
+        {/* Make a complaint (the legal audit's M2): emails us and acknowledges the sender, from the live site only. */}
+        <Route path="/make-a-complaint" element={lazyPage(ComplaintPage)} />
 
         {/* How it works (Draft 9; Stage D item 8): no account needed, the device's light or dark. */}
         <Route path="/how-it-works" element={<HowItWorksPublic />} />

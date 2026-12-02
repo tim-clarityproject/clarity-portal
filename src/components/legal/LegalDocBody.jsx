@@ -9,7 +9,10 @@
 // blocks in the source files) becomes a line break - nothing here invents
 // or changes a single word of the underlying text.
 
-const INLINE_PATTERN = /\*\*([^*]+)\*\*|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})|(portal\.theclarityproject\.co\.uk|ico\.org\.uk)/g;
+// A domain may carry a path ("portal.theclarityproject.co.uk/make-a-complaint", "ico.org.uk/make-a-complaint"; legal
+// final, 4 Dec 2026): the portal's own opens this site's page (a preview's complaint form is its own), in a new tab so a
+// sign-up in the reading pop-up keeps its place; the ICO's and Stripe's open on their own sites.
+const INLINE_PATTERN = /\*\*([^*]+)\*\*|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})|((?<![\w.-])(?:portal\.theclarityproject\.co\.uk|ico\.org\.uk|stripe\.com)(?:\/[A-Za-z0-9-]+)*)/g;
 
 function renderInlineLine(line, keyPrefix, linkClassName) {
   const nodes = [];
@@ -37,7 +40,7 @@ function renderInlineLine(line, keyPrefix, linkClassName) {
         <a
           key={`${keyPrefix}-${partIndex}`}
           className={linkClassName}
-          href={`https://${domain}`}
+          href={domain.startsWith('portal.theclarityproject.co.uk/') ? domain.slice('portal.theclarityproject.co.uk'.length) : `https://${domain}`}
           target="_blank"
           rel="noopener noreferrer"
         >

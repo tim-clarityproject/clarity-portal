@@ -141,7 +141,7 @@ export function SettleSwitch({ terms, value = 'upfront', onChange, chosenExtras,
   const chosen = options.find((o) => o.value === value) || options[0];
   return (
     <div className="cl-switch">
-      <InlineChoice label={bare ? undefined : label} ariaLabel={bare ? label : undefined} options={options.map((o) => ({ value: o.value, label: o.short }))} value={chosen.value} onChange={onChange} form="pills" className="cl-switch-seg" />
+      <InlineChoice label={bare ? undefined : label} ariaLabel={bare ? label : undefined} options={options.map((o) => ({ value: o.value, label: o.short }))} value={chosen.value} onChange={onChange} className="cl-switch-seg" fit />
       {!bare && <p className="cl-hint">{chosen.long}</p>}
     </div>
   );

@@ -46,8 +46,11 @@ export const EMAIL_COLOURS = Object.freeze({
 /** The line every email signs off with, whoever the coach is (Tim, 10 Nov, 13:29). */
 export const EMAIL_SIGN_OFF = 'The Clarity Project LTD, founded by Dr. Tim Dutton';
 
-// The portal's own address hosts Nekst for the apps that load it (Apple
-// Mail); Gmail and Outlook ignore it and use the fallbacks.
+// The portal's own address hosts Nekst and DM Sans for the apps that load them (Apple
+// Mail); Gmail and Outlook ignore them and use the fallbacks. Nothing in an email loads
+// from Google Fonts or anyone else's server (legal final, 4 Dec 2026: Part 2 item 14), so
+// opening an email tells no third party anything. DM Sans is @fontsource/dm-sans 5.3.0's
+// latin 400 and 500, copied into public/fonts (SIL Open Font License).
 const FONT_HOST = 'https://portal.theclarityproject.co.uk';
 const BODY_FONT = '\'DM Sans\',-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif';
 const TITLE_FONT = `Nekst,${BODY_FONT}`;
@@ -250,9 +253,10 @@ export function renderEmail(doc, { image = (key) => `cid:${EMAIL_IMAGES[key].cid
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>${esc(subject)}</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&amp;display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:Nekst;font-weight:400;font-style:normal;src:url(${FONT_HOST}/fonts/Nekst-Regular.woff2) format("woff2");}
+@font-face{font-family:'DM Sans';font-weight:400;font-style:normal;src:url(${FONT_HOST}/fonts/DMSans-Regular.woff2) format("woff2");}
+@font-face{font-family:'DM Sans';font-weight:500;font-style:normal;src:url(${FONT_HOST}/fonts/DMSans-Medium.woff2) format("woff2");}
 :root{color-scheme:light only;}
 @media (max-width:480px){
 .pad{padding:28px 20px 24px!important;}

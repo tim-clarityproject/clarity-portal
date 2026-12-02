@@ -20,6 +20,8 @@ import {
 import { invoiceEmail, newLinkEmail } from '../../lib/email/linkEmails.js';
 import { planCardEmail, planEndingEmail, planRefundedEmail, planStartedEmail } from '../../lib/email/planEmails.js';
 import { instantAt } from '../../lib/time/index.js';
+import { complaintReceivedEmail, complaintToUsEmail } from '../../lib/email/complaintEmails.js';
+import { planConfirmationEmail } from '../../lib/legal/planCancellation.js';
 
 const PORTAL = 'https://portal.theclarityproject.co.uk';
 const HEALTH_CHECK = `${PORTAL}/health-check/invented-example-link`;
@@ -521,5 +523,27 @@ export const EMAIL_EXAMPLES = [
     from: 'From The Clarity Portal, to someone a coach has invited',
     sends: 'Nothing sends this yet. Its words are a stand-in until the coach portal’s invite email is drawn. Its template is saved in Supabase, not in the portal’s code.',
     doc: () => inviteEmail({ link: `${PORTAL}/auth/invite` }),
+  },
+  {
+    key: 'complaint-to-us',
+    name: 'A complaint has arrived',
+    from: 'From The Clarity Portal, to The Clarity Project (the privacy contact), replying to the sender',
+    sends: 'The Make a complaint form (/make-a-complaint), from the live site only. The legal audit’s M2.',
+    doc: () => complaintToUsEmail({ name: 'Sam Reid', email: 'sam@example.invalid', words: 'I asked for a copy of my data on 3 November and haven’t heard back.\n\nPlease could you tell me when it will arrive?', when: 'Tue 10 Nov at 15:00 UK time' }),
+  },
+  {
+    key: 'complaint-received',
+    name: 'We’ve received your complaint',
+    from: 'From The Clarity Portal, to the person who sent the complaint',
+    sends: 'The Make a complaint form, straight after the complaint reaches us: the acknowledgement the law asks for.',
+    doc: () => complaintReceivedEmail({ name: 'Sam Reid' }),
+  },
+  {
+    key: 'plan-confirmation',
+    name: 'Your plan has started (the cancellation information)',
+    from: 'From The Clarity Portal, to someone who has just made their first payment for a plan',
+    sends: 'Paid plans, after the first payment (the legal audit’s M7: the confirmation the Consumer Contracts Regulations ask for). Part 1’s first-payment email takes these words once it is merged.',
+    doc: () => planConfirmationEmail({ firstName: 'Sam', level: 'individual', interval: 'month', paidDayWords: 'Tue 10 Nov', lastDayWords: 'Tue 24 Nov',
+      manageLink: `${PORTAL}/my-account/plan`, termsLink: `${PORTAL}/legal/terms` }),
   },
 ];
