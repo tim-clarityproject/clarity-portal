@@ -10,8 +10,9 @@
 // or changes a single word of the underlying text.
 
 // A domain may carry a path ("portal.theclarityproject.co.uk/make-a-complaint", "ico.org.uk/make-a-complaint"; legal
-// final, 4 Dec 2026): the portal's own opens in this site (a preview's complaint form is its own), the ICO's on its site.
-const INLINE_PATTERN = /\*\*([^*]+)\*\*|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})|((?:portal\.theclarityproject\.co\.uk|ico\.org\.uk)(?:\/[a-z-]+)*)/g;
+// final, 4 Dec 2026): the portal's own opens this site's page (a preview's complaint form is its own), in a new tab so a
+// sign-up in the reading pop-up keeps its place; the ICO's and Stripe's open on their own sites.
+const INLINE_PATTERN = /\*\*([^*]+)\*\*|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})|((?<![\w.-])(?:portal\.theclarityproject\.co\.uk|ico\.org\.uk|stripe\.com)(?:\/[A-Za-z0-9-]+)*)/g;
 
 function renderInlineLine(line, keyPrefix, linkClassName) {
   const nodes = [];

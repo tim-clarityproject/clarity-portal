@@ -119,7 +119,7 @@ export default function ComplaintPage() {
           {need?.field === 'words' ? mistake('words') : words.trim().length > COMPLAINT_MAX && <MistakeLine>{W.tooLong}</MistakeLine>}
         </div>
         {/* People never see this box; a robot filling it is told it went, and nothing is sent. */}
-        <input className="ds-sr lg-trap" name="website" aria-hidden="true" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        <input className="ds-sr lg-trap" name="lg-leave-empty" aria-hidden="true" tabIndex={-1} autoComplete="new-password" value={website} onChange={(e) => setWebsite(e.target.value)} />
         {problem && <MistakeLine>{problem}</MistakeLine>}
         <div className="lg-acts"><Button variant="primary" type="submit">{W.send}</Button></div>
       </form>

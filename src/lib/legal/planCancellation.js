@@ -22,7 +22,7 @@ export const STRIPE_CUSTOM_TEXT_MAX = 1200;
 
 const pounds = (pence) => `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: pence % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const planOf = (level) => {
-  const p = PLAN_PRICES[level];
+  const p = Object.prototype.hasOwnProperty.call(PLAN_PRICES, level) ? PLAN_PRICES[level] : null;
   if (!p) throw new Error('That isn’t a paid plan.');
   return p;
 };
@@ -62,7 +62,8 @@ export function checkoutText(level, interval) {
  */
 export function checkoutTermsText(origin = 'https://portal.theclarityproject.co.uk') {
   const base = String(origin || '').replace(/\/+$/, '');
-  if (!/^https:\/\//.test(base)) throw new Error('The Terms’ address must be https.');
+  // Just an https origin (a host and maybe a port): nothing that could end the Markdown link or add another.
+  if (!/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(base)) throw new Error('The Terms’ address must be an https origin.');
   const text = `I agree to the [Terms of Service](${base}/legal/terms) and ask for my plan to start straight away. I can still cancel within 14 days of this first payment for a full refund.`;
   if (text.length > STRIPE_CUSTOM_TEXT_MAX) throw new Error('Checkout’s custom text is too long for Stripe.');
   return text;
@@ -91,7 +92,8 @@ export function planConfirmationBlocks({ level, interval, paidDayWords, lastDayW
   const every = intervalOf(interval);
   const paid = oneLine(paidDayWords).slice(0, 40);
   const last = oneLine(lastDayWords).slice(0, 40);
-  if (!/^https:\/\//i.test(String(manageLink || '')) || !/^https:\/\//i.test(String(termsLink || ''))) throw new Error('An email link must be an https address.');
+  const plain = /^https:\/\/[a-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/?=&%-]*)?$/i;
+  if (!plain.test(String(manageLink || '')) || !plain.test(String(termsLink || ''))) throw new Error('An email link must be a plain https address.');
   return [
     { type: 'text', text: `Your ${p.name} plan is ${priceLine(level, every)}${paid ? `, and your first payment was on ${paid}` : ''}. It renews automatically every ${every} until you cancel.` },
     { type: 'text', text: `${last ? `If you cancel by ${last}, within 14 days of your first payment,` : 'If you cancel within 14 days of your first payment,'} we refund everything you paid, automatically. You don’t need to give a reason: use Manage my plan below, or reply to this email.` },

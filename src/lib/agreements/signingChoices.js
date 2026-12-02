@@ -29,9 +29,11 @@ const signedAt = (v) => (v && (v.client_signed_at || v.clientSignedAt || v.signe
  * The client's newest signed version of any of their coaching agreements (the coach's own rows: agreements and
  * agreement_versions as the coach portal holds them), or null.
  */
-export function newestSigned(profileId, agreements = [], versions = []) {
+export function newestSigned(profileId, agreements = [], versions = [], alsoProfiles = []) {
   if (!profileId) return null;
-  const theirs = new Set((agreements || []).filter((a) => a && a.profile_id === profileId && (a.kind || 'coaching') === 'coaching').map((a) => a.id));
+  // The client's own record and any merged into it (a merge moves no agreements: the break-it tester).
+  const ids = new Set([profileId, ...(alsoProfiles || [])]);
+  const theirs = new Set((agreements || []).filter((a) => a && ids.has(a.profile_id) && (a.kind || 'coaching') === 'coaching').map((a) => a.id));
   let best = null;
   for (const v of versions || []) {
     if (!v || !theirs.has(v.agreement_id) || !signedAt(v)) continue;
@@ -45,8 +47,8 @@ export function newestSigned(profileId, agreements = [], versions = []) {
  * before the choice existed, is no consent), and don't record when the newest signing asked.
  * @returns {{ noHealthConsent: boolean, dontRecord: boolean }}
  */
-export function coachFlags(profileId, agreements = [], versions = []) {
-  const v = newestSigned(profileId, agreements, versions);
+export function coachFlags(profileId, agreements = [], versions = [], alsoProfiles = []) {
+  const v = newestSigned(profileId, agreements, versions, alsoProfiles);
   return { noHealthConsent: !(v && v.health_consent === true), dontRecord: Boolean(v && v.no_recording === true) };
 }
 

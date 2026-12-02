@@ -484,7 +484,7 @@ export default function ClientPage() {
   const waitingRow = agreementLoading || newAgreement ? null : agreementList.find((r) => ['draft', 'sent', 'quote'].includes(r.state)) || null;
   const since = clientSince(data.engagements, profile);
   // Only once the agreements are in, so "No consent" never shows for a moment before the signed one arrives.
-  const choiceFlags = agreementLoading ? [] : coachFlagWords(coachFlags(profile.id, agreements, agreementVersions));
+  const choiceFlags = agreementLoading ? [] : coachFlagWords(coachFlags(profile.id, agreements, agreementVersions, rowsOf(state, 'client_profiles').filter((c) => c.merged_into === profile.id).map((c) => c.id)));
   const engagementWords = engagement ? [ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label, shownEngagementName(engagement.name)].filter((x, i, all) => x && all.indexOf(x) === i).join(', ') : 'None yet';
   const others = coaches.filter((c) => c.active && c.coach_id !== coach.id);
 

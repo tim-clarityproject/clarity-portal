@@ -221,11 +221,13 @@ stable
 security definer
 set search_path = ''
 as $$
-declare v timestamptz;
 begin
-  v := public._profile_coaching_ended(p_profile);
-  v := greatest(v, (select max(public._profile_coaching_ended_all(c.id)) from public.client_profiles c where c.merged_into = p_profile and c.id <> p_profile));
-  return v;
+  -- the record and every record merged into it, as a set (a loop of merges ends: the break-it tester)
+  return (with recursive f(id) as (
+            select p_profile
+            union
+            select c.id from public.client_profiles c join f on c.merged_into = f.id)
+          select max(public._profile_coaching_ended(id)) from f);
 end;
 $$;
 revoke all on function public._profile_coaching_ended_all(uuid) from public, anon, authenticated, service_role;
@@ -317,7 +319,7 @@ revoke all on function public.money_records_purge_old() from public, anon, authe
 grant execute on function public.money_records_purge_old() to authenticated; -- the owner (the function checks)
 
 -- ---------------------------------------------------------------- 6. a lead's last contact
-create or replace function public._lead_last_contact(p_lead uuid)
+create or replace function public._lead_own_contact(p_lead uuid)
 returns timestamptz
 language plpgsql
 stable
@@ -326,33 +328,76 @@ set search_path = ''
 as $$
 declare
   l record;
-  v timestamptz;
   v_now timestamptz := now();
 begin
   select * into l from public.coach_leads where id = p_lead;
   if not found then
     return null;
   end if;
-  -- Planned steps and times that are still ahead count as today (a step booked keeps the lead), never later. (least()
-  -- skips a null, so each is capped only when it is there: a missing time never counts as today.)
-  v := greatest(
-    l.created_at, l.last_contact_on::timestamptz, l.won_at, l.cold_at,
+  -- Every time a coach can set is counted no later than today (the break-it tester: one date typed in the future must
+  -- never keep an enquiry for ever), and a missing time never counts (least() skips a null, so each is capped only when
+  -- it is there).
+  return greatest(
+    least(l.created_at, v_now),
+    nullif(least(l.last_contact_on::timestamptz, v_now), case when l.last_contact_on is null then v_now end),
+    nullif(least(l.won_at, v_now), case when l.won_at is null then v_now end),
+    nullif(least(l.cold_at, v_now), case when l.cold_at is null then v_now end),
     nullif(least(l.next_step_on::timestamptz, v_now), case when l.next_step_on is null then v_now end),
     nullif(least(l.cold_check_on::timestamptz, v_now), case when l.cold_check_on is null then v_now end),
     (select least(max(greatest(e.happened_at, e.happened_on::timestamptz, e.created_at)), v_now) from public.coach_lead_events e where e.lead_id = p_lead having count(*) > 0),
     (select least(max(greatest(b.starts_at, b.created_at, b.moved_at, b.cancelled_at)), v_now) from public.coach_bookings b where b.lead_id = p_lead having count(*) > 0),
     (select least(max(greatest(m.sent_at, m.created_at)), v_now) from public.coach_email_links k join public.coach_emails m on m.id = k.email_id
       where k.person_kind = 'lead' and k.person_id = p_lead having count(*) > 0),
-    (select max(greatest(p.created_at, p.sent_at, p.last_opened_at)) from public.proposals p where p.lead_id = p_lead),
+    (select least(max(greatest(p.created_at, p.sent_at, p.last_opened_at)), v_now) from public.proposals p where p.lead_id = p_lead having count(*) > 0),
     (select least(max(greatest(t.created_at, t.planned_on::timestamptz, t.due_on::timestamptz, t.done_at)), v_now) from public.coach_todos t where t.lead_id = p_lead having count(*) > 0),
     (select least(max(greatest(g.created_at, g.first_used_at, g.finished_at)), v_now) from public.guest_links g where g.lead_id = p_lead having count(*) > 0));
-  -- the leads merged into this one are the same person's
-  v := greatest(v, (select max(public._lead_last_contact(c.id)) from public.coach_leads c where c.merged_into = p_lead and c.id <> p_lead));
-  return v;
 end;
 $$;
+revoke all on function public._lead_own_contact(uuid) from public, anon, authenticated, service_role;
+
+-- A lead and every lead merged into it, however deep, as a set: a loop of merges ends (the break-it tester).
+create or replace function public._lead_family(p_lead uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with recursive f(id) as (
+    select p_lead
+    union
+    select c.id from public.coach_leads c join f on c.merged_into = f.id)
+  select id from f;
+$$;
+revoke all on function public._lead_family(uuid) from public, anon, authenticated, service_role;
+
+-- Whether a lead is part of a loop of merges (only possible before 087's guard): walking up its merges comes back to it.
+create or replace function public._lead_in_loop(p_lead uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with recursive up(id) as (
+    select merged_into from public.coach_leads where id = p_lead and merged_into is not null
+    union
+    select c.merged_into from public.coach_leads c join up on c.id = up.id where c.merged_into is not null)
+  select exists (select 1 from up where id = p_lead);
+$$;
+revoke all on function public._lead_in_loop(uuid) from public, anon, authenticated, service_role;
+
+create or replace function public._lead_last_contact(p_lead uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select max(public._lead_own_contact(id)) from public._lead_family(p_lead) as id;
+$$;
 comment on function public._lead_last_contact(uuid) is
-  'A lead''s last contact (087): the latest of its own times and everything about it, with every lead merged into it; a planned step counts as today.';
+  'A lead''s last contact (087): the latest of its own times and everything about it, with every lead merged into it; a planned step counts as today, and no time counts later than today.';
 revoke all on function public._lead_last_contact(uuid) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------- 7. deleting a lead
@@ -363,11 +408,24 @@ security definer
 set search_path = ''
 as $$
 declare
-  m record;
+  m uuid;
 begin
-  for m in select id from public.coach_leads where merged_into = p_lead and id <> p_lead loop
-    perform public._lead_purge(m.id);
+  -- the leads merged into this one first (a set, so a loop of merges ends)
+  for m in select id from public._lead_family(p_lead) as id where id <> p_lead loop
+    perform public._lead_purge_one(m);
   end loop;
+  perform public._lead_purge_one(p_lead);
+end;
+$$;
+revoke all on function public._lead_purge(uuid) from public, anon, authenticated, service_role;
+
+create or replace function public._lead_purge_one(p_lead uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
   -- copied-in emails on this lead's timeline alone
   delete from public.coach_emails e
    where exists (select 1 from public.coach_email_links k where k.email_id = e.id and k.person_kind = 'lead' and k.person_id = p_lead)
@@ -385,7 +443,7 @@ begin
   delete from public.coach_leads where id = p_lead;
 end;
 $$;
-revoke all on function public._lead_purge(uuid) from public, anon, authenticated, service_role;
+revoke all on function public._lead_purge_one(uuid) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------- 8. 2 years after the last contact
 create or replace function public.leads_purge_old()
@@ -406,7 +464,9 @@ begin
   -- Leads that became clients follow the client's records (082); merged leads follow the lead they were merged into.
   for l in
     select id from public.coach_leads
-     where won_profile_id is null and merged_into is null
+     where won_profile_id is null
+       -- the top of each family; a loop of merges has no top, so each of its leads is taken (the break-it tester)
+       and (merged_into is null or public._lead_in_loop(id))
        and coalesce(public._lead_last_contact(id), created_at) < now() - interval '2 years'
   loop
     begin
@@ -423,6 +483,39 @@ comment on function public.leads_purge_old() is
   'Deletes each lead that never became a client 2 years after the last contact (087). Run daily by run_cleanups.';
 revoke all on function public.leads_purge_old() from public, anon, authenticated;
 grant execute on function public.leads_purge_old() to authenticated; -- the owner (the function checks)
+
+-- ---------------------------------------------------------------- 8a. no loops of merges (the break-it tester)
+-- A lead or a client record can't be merged, directly or through others, into itself. (A record merged into itself is
+-- already refused by 052's check.)
+create or replace function public.merged_into_no_loop()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_at uuid := new.merged_into;
+  v_steps integer := 0;
+begin
+  if new.merged_into is null or (tg_op = 'UPDATE' and new.merged_into is not distinct from old.merged_into) then
+    return new;
+  end if;
+  while v_at is not null and v_steps < 1000 loop
+    if v_at = new.id then
+      raise exception 'These can''t be merged into each other.' using errcode = '23514';
+    end if;
+    execute format('select merged_into from public.%I where id = $1', tg_table_name) into v_at using v_at;
+    v_steps := v_steps + 1;
+  end loop;
+  return new;
+end;
+$$;
+revoke all on function public.merged_into_no_loop() from public, anon, authenticated, service_role;
+drop trigger if exists merged_into_no_loop on public.coach_leads;
+create trigger merged_into_no_loop before insert or update of merged_into on public.coach_leads
+  for each row execute function public.merged_into_no_loop();
+drop trigger if exists merged_into_no_loop on public.client_profiles;
+create trigger merged_into_no_loop before insert or update of merged_into on public.client_profiles
+  for each row execute function public.merged_into_no_loop();
 
 -- ---------------------------------------------------------------- 9. the daily job (081's and 082's, with two more)
 create or replace function public.run_cleanups()

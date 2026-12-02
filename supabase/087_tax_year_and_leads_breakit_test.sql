@@ -14,6 +14,8 @@
 --      stays
 --   6  a kept list row whose invoice went some other way goes with it (no row left behind, nothing stops the job)
 --   7  one lead that can't be deleted doesn't stop the others
+--   8  two leads, or two client records, can't be merged into each other (a loop would never be cleaned up)
+--   9  a date typed in the future never keeps a lead: every date a coach can set counts no later than today
 -- It ends with 087 BREAK-IT CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 create or replace function pg_temp.b87_as(p uuid) returns void language plpgsql as $f$
@@ -176,6 +178,25 @@ begin
     execute 'drop trigger b87_refuse on public.coach_leads';
     f := f || pg_temp.b87_eq('7 the job runs, the stuck lead stays and the other goes', concat_ws(':', got,
         (select count(*) from public.coach_leads where name = 'Stuck B087'), (select count(*) from public.coach_leads where id = l_plain)), 'ok:1:0');
+
+    -- 8: merge loops are refused
+    insert into public.coach_leads (id, coach_id, name, email, created_at) values
+      ('7e57bb87-0000-4000-8000-00000000b871', o, 'Loop A B087', 'loopa.b087@example.invalid', ago3),
+      ('7e57bb87-0000-4000-8000-00000000b872', o, 'Loop B B087', 'loopb.b087@example.invalid', ago3);
+    update public.coach_leads set merged_into = '7e57bb87-0000-4000-8000-00000000b872' where id = '7e57bb87-0000-4000-8000-00000000b871';
+    f := f || pg_temp.b87_eq('8 two leads can''t be merged into each other',
+      pg_temp.b87_try('update public.coach_leads set merged_into = ''7e57bb87-0000-4000-8000-00000000b871'' where id = ''7e57bb87-0000-4000-8000-00000000b872'''), 'error 23514');
+    perform set_config('clarity.linking', 'on', true);
+    f := f || pg_temp.b87_eq('8 nor two client records',
+      concat_ws(':', pg_temp.b87_try(format('update public.client_profiles set merged_into = %L where id = %L', p_client, p_gone)),
+                     left(pg_temp.b87_try(format('update public.client_profiles set merged_into = %L where id = %L', p_gone, p_client)), 5)), 'ok:error');
+    perform set_config('clarity.linking', '', true);
+
+    -- 9: future dates never keep a lead
+    insert into public.coach_leads (id, coach_id, name, email, created_at, last_contact_on, cold_at) values
+      ('7e57bb87-0000-4000-8000-00000000b873', o, 'Future B087', 'future.b087@example.invalid', ago3, '2099-01-01', '2099-01-01');
+    insert into public.proposals (coach_id, lead_id, title, created_at) values (o, '7e57bb87-0000-4000-8000-00000000b873', 'Future proposal B087', '2099-01-01');
+    f := f || pg_temp.b87_eq('9 a future date counts as today, no later', (public._lead_last_contact('7e57bb87-0000-4000-8000-00000000b873') <= now())::text, 'true');
 
     raise exception 'undo' using errcode = 'P0087';
   exception when sqlstate 'P0087' then

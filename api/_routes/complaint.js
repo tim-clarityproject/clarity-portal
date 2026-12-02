@@ -42,6 +42,9 @@ export function complaintAsked(body) {
 // Keyed with the server's own secret, so a known address can't be matched by hashing it (the functionality tester).
 const scrambled = (what, env = process.env) => createHmac('sha256', String(env.SUPABASE_SERVICE_ROLE_KEY || 'clarity complaint')).update(String(what)).digest('hex');
 
+/** One sender however they tag their address ("a+1@x" and "a+2@x" are a@x): the break-it tester. */
+export const senderKey = (email) => String(email).toLowerCase().replace(/\+[^@]*@/, '@');
+
 /** Where the request came from, as Vercel gives it (the first address it was forwarded for), or null. */
 export function placeOf(headers = {}, env = process.env) {
   const raw = String(headers['x-forwarded-for'] || headers['x-real-ip'] || '').split(',')[0].trim();
@@ -50,7 +53,7 @@ export function placeOf(headers = {}, env = process.env) {
 
 /** The sending itself, with the server's client and the sender passed in (so the tests need no network). */
 export async function sendComplaint({ server, env, asked, place, send = sendAs, now = new Date() }) {
-  const claim = await server.rpc('complaint_claim', { p_who: scrambled(`complaint who ${asked.email.toLowerCase()}`, env), p_place: place });
+  const claim = await server.rpc('complaint_claim', { p_who: scrambled(`complaint who ${senderKey(asked.email)}`, env), p_place: place });
   if (claim.error) return { status: 502, body: { ok: false, calm: true, message: COMPLAINT_WORDS.failed } };
   if (claim.data === 'wait') return { status: 429, body: { ok: false, calm: true, message: COMPLAINT_WORDS.wait } };
   if (claim.data === 'busy') return { status: 429, body: { ok: false, calm: true, message: COMPLAINT_WORDS.busy } };

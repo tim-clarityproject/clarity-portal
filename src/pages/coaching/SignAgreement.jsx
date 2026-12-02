@@ -107,7 +107,16 @@ export default function SignAgreement() {
   const [startNow, setStartNow] = useState(false);
   // The two signing choices (086): unticked to start with, apart from the agreement's tick, never needed to sign.
   const [health, setHealth] = useState(false);
-  const [noRecording, setNoRecording] = useState(false);
+  // "Please don't record my sessions" starts as the client's newest signing left it, so a new version never quietly
+  // ends their opt-out (the break-it tester); consent always starts unticked.
+  const [noRecording, setNoRecording] = useState(() => {
+    const signed = (data?.agreements || []).filter((v) => v && v.signedAt).sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
+    return signed[0]?.noRecording === true;
+  });
+  // When the agreements arrive after the first draw, the same starting point, unless the tick was already touched.
+  const recordingTouched = useRef(false);
+  const newestNoRecording = (data?.agreements || []).filter((v) => v && v.signedAt).sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)))[0]?.noRecording === true;
+  useEffect(() => { if (!recordingTouched.current && newestNoRecording) setNoRecording(true); }, [newestNoRecording]);
   const [name, setName] = useState('');
   const [nameFrom, setNameFrom] = useState('');
   const [need, setNeed] = useState(null);
@@ -125,7 +134,7 @@ export default function SignAgreement() {
       if (d?.agreed === true) setAgreed(true);
       if (d?.startNow === true) setStartNow(true);
       if (d?.health === true) setHealth(true);
-      if (d?.noRecording === true) setNoRecording(true);
+      if (typeof d?.noRecording === 'boolean') { recordingTouched.current = true; setNoRecording(d.noRecording); }
       if (d?.choice === 'upfront' || d?.choice === 'plan') setChoice(d.choice);
     },
   });
@@ -283,7 +292,7 @@ export default function SignAgreement() {
             {need === SIGN_NEEDS.tick && <MistakeLine>{need}</MistakeLine>}
             {self && coolingApplies(terms) && !version.amends && <Checkbox checked={startNow} onChange={setStartNow}>{START_NOW_LINE}</Checkbox>}
           </div>
-          <SigningChoices coachFirst={coachFirst} health={health} onHealth={setHealth} noRecording={noRecording} onNoRecording={setNoRecording} />
+          <SigningChoices coachFirst={coachFirst} health={health} onHealth={setHealth} noRecording={noRecording} onNoRecording={(v) => { recordingTouched.current = true; setNoRecording(v); }} />
           <SettleSwitch terms={fullTerms} value={shownChoice} onChange={setChoice} chosenExtras={terms.extrasChosen} />
           {need && ![SIGN_NEEDS.name, SIGN_NEEDS.signature, SIGN_NEEDS.tick].includes(need) && <MistakeLine>{need}</MistakeLine>}
           {failure && <MistakeLine>{failure.lines.map((l) => <span key={l} className="ds-line">{l}</span>)}</MistakeLine>}
