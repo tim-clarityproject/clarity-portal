@@ -259,6 +259,7 @@ const openingPage = (() => {
 // Health Check, so its pages and styles stay out of the main bundle.
 const GetUnstuck = lazy(() => loadWithReload(() => import('./pages/getUnstuck/GetUnstuck')));
 const PrepareConversation = lazy(() => loadWithReload(() => import('./pages/prepareConversation/PrepareConversation')));
+const AfterActionReview = lazy(() => loadWithReload(() => import('./pages/afterAction/AfterActionReview')));
 const TeamCheck = lazy(() => loadWithReload(() => import('./pages/teamCheck/TeamCheck')));
 const HealthCheckInside = lazy(() => loadWithReload(() => import('./pages/healthCheckInside/HealthCheckInside')));
 const EmotionalWash = lazy(() => loadWithReload(() => import('./pages/emotionalWash/EmotionalWash')));
@@ -326,6 +327,10 @@ function MyJournalRoute() {
   const location = useLocation();
   if (location.state?.reviewType === 'weekly-momentum' && !location.state?.entryId) {
     return <Navigate to="/performance-sprint/debrief" replace />;
+  }
+  // A new After-action review opens the rebuilt tool (the Friday pack, part 5); a saved older one still opens here.
+  if (location.state?.reviewType !== 'weekly-momentum' && !location.state?.entryId) {
+    return <Navigate to="/after-action-review" replace />;
   }
   return <MyJournal />;
 }
@@ -795,6 +800,7 @@ function AppContent() {
               addresses come to it with their query, hash and state. */}
           <Route path="/get-unstuck" element={lazyPage(GetUnstuck)} />
           <Route path="/prepare-for-a-difficult-conversation" element={lazyPage(PrepareConversation)} />
+          <Route path="/after-action-review" element={lazyPage(AfterActionReview)} />
           <Route path="/team-performance-check" element={lazyPage(TeamCheck)} />
           {/* The Health Check inside the portal (M7 version 8.2): teams, versions, Compare. */}
           <Route path="/strategic-alignment/*" element={lazyPage(HealthCheckInside)} />

@@ -412,8 +412,11 @@ function journalEntryRow(e, today) {
     isDraft: e.status === 'draft',
     canEdit: true,
     canDelete: true,
-    to: { path: '/review-summary', state: { entryId: e.id } },
-    edit: { path: '/my-journal', state: { entryId: e.id, reviewType: e.review_type } },
+    // An After-action review written in the rebuilt tool (the Friday pack, part 5: its content marked v 2) opens there,
+    // on its summary; an older one where it always has.
+    ...(e.review_type === 'after-action' && parseJson(e.content)?.v === 2
+      ? { to: { path: `/after-action-review?id=${e.id}`, state: { entryId: e.id } }, edit: { path: `/after-action-review?id=${e.id}`, state: { entryId: e.id } } }
+      : { to: { path: '/review-summary', state: { entryId: e.id } }, edit: { path: '/my-journal', state: { entryId: e.id, reviewType: e.review_type } } }),
     raw: e,
   });
 }

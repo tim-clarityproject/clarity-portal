@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { formatUkDate } from '../lib/dateFormatter';
@@ -120,8 +120,13 @@ export default function ReviewSummary() {
   }
 
   let data = {};
-  try { data = JSON.parse(review.content); } catch { /* ignore */ }
+  try { data = JSON.parse(review.content) || {}; } catch { /* ignore */ }
+  if (typeof data !== 'object') data = {};
   const reviewType = review.review_type || 'after-action';
+  // Written in the rebuilt After-action review (the Friday pack, part 5): it opens there, on its summary.
+  if (reviewType === 'after-action' && data?.v === 2) {
+    return <Navigate to={`/after-action-review?id=${review.id}`} replace state={{ entryId: review.id }} />;
+  }
   const isWeekly = reviewType === 'weekly-momentum';
   const isProgress = reviewType === 'progress';
   const questions = questionsFor(reviewType);
