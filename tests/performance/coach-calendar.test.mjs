@@ -557,7 +557,7 @@ test('moving a client call takes its session with it and tells the client, with 
   // A session whose recap has gone stays as it is.
   data.sessions[0].recap_sent_at = at('2026-11-17', '14:00');
   const locked = view(data, '2026-11-17', '2026-11-17').find((e) => e.key === 'sam');
-  assert.equal(cal.moveEntry(locked, { day: '2026-11-18', startMin: 600 }, ctx(data)).problem, 'The recap has been sent, so this session stays as it is.');
+  assert.equal(cal.moveEntry(locked, { day: '2026-11-18', startMin: 600 }, ctx(data)).problem, 'The summary has been sent, so this session stays as it is.');
   // A session with no calendar item moves as its own row.
   const priya = view(data, '2026-11-17', '2026-11-17').find((e) => e.key === 'session:ses-priya');
   assert.deepEqual(cal.moveEntry(priya, { day: '2026-11-17', startMin: 16 * 60 }, ctx(data)).save.map(([t, r]) => [t, r.starts_at]), [['coach_sessions', at('2026-11-17', '16:00')]]);

@@ -1153,7 +1153,13 @@ async function tableThere(table) {
 // user_id even unchanged, because an upsert is checked as an insert before it becomes an update: every save of a
 // client whose account is linked was refused (scale check, step 4). The account is linked only by accepting the
 // invite, so a save never sends it.
-const SET_BY_DB = { client_profiles: ['user_id'] };
+// Columns only the database writes (080: Fathom's draft marks, and Did it happen?'s answer through its own function),
+// never sent back from a device's copy, which may be older.
+const SET_BY_DB = {
+  client_profiles: ['user_id'],
+  coach_sessions: ['summary_ready_at', 'summary_source'],
+  coach_session_actions: ['happened', 'happened_at', 'happened_by', 'from_fathom'],
+};
 const forDb = (table, row) => Object.fromEntries(Object.entries(row).filter(([c]) => !DB_ONLY.includes(c)
   && !SET_BY_DB[table]?.includes(c)
   && !(dayReadyNow !== true && DAY_COLUMNS[table]?.includes(c))

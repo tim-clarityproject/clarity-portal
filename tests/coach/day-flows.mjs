@@ -436,7 +436,7 @@ export async function runDay({ browser, report, parts }) {
     await go(page, `/coach/sessions/${EXTRA.priya}`);
     pass(`${tag}: a call that has ended opens as “It went ahead”, 60 minutes`, (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && /60 minutes/.test(await page.locator('.cc-ses-long [aria-checked=true], .cc-ses-long [aria-pressed=true]').first().innerText().catch(() => '')));
     const RECAP = 'Thanks for today, Priya.\n\nWe looked at the theatre list and what you take home from it. You chose the two handovers that matter most.';
-    await page.getByLabel('Recap for Priya').fill(RECAP);
+    await page.getByLabel('Summary for Priya').fill(RECAP);
     for (const [i, title] of ['Hand the Thursday list to Dr Osei', 'Block 30 minutes after each list', 'Read the handover checklist'].entries()) {
       await page.locator('.ds-addrow', { hasText: 'Add action' }).click();
       // Typed only once the new box has the cursor: on a slow phone run the keys could reach Add action itself first,
@@ -458,13 +458,13 @@ export async function runDay({ browser, report, parts }) {
       pass(`${tag}: everything typed is saved as it is typed, before anything is sent`, s?.recap === RECAP && s.outcome === 'held' && !s.recap_sent_at && acts.length === 3, `${s?.outcome} ${acts.length} actions`);
     }
     if (there) store.api.live = true; // the live site's email server
-    await button(page, 'Send the recap').dblclick();
+    await button(page, 'Send the summary').dblclick();
     await settle(page, 1500);
     const sentWords = there ? 'Sent. Priya gets it by email and in the portal, with the actions you ticked.' : 'Sent. Priya sees it in the portal, with the actions you ticked.';
-    pass(`${tag}: Send the recap says exactly what happened (${there ? 'the email server answered that it sent' : 'no email before 050'})`, (await toast(page)) === sentWords, await toast(page));
+    pass(`${tag}: Send the summary says exactly what happened (${there ? 'the email server answered that it sent' : 'no email before 050'})`, (await toast(page)) === sentWords, await toast(page));
     {
       const text = await words(page);
-      pass(`${tag}: the page turns read-only, and Send can’t be pressed again`, text.includes('The recap has been sent, so this session stays as it is.') && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0);
+      pass(`${tag}: the page turns read-only, and Send can’t be pressed again`, text.includes('The summary has been sent, so this session stays as it is.') && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0);
       pass(`${tag}: the sent actions say where they went, and the unticked one that it wasn’t sent`, /Hand the Thursday list to Dr Osei\s+Goes to this week[\s\S]*Block 30 minutes after each list\s+Goes to the Backlog[\s\S]*Read the handover checklist\s+Not sent/.test(text), (text.match(/ACTIONS[\s\S]{0,220}/i) || [''])[0].replace(/\s+/g, ' '));
       const s = await session(EXTRA.priya);
       const acts = (await t.rowsNow('coach_session_actions')).filter((a) => a.session_id === EXTRA.priya).sort((a, b) => a.position - b.position);
@@ -483,7 +483,7 @@ export async function runDay({ browser, report, parts }) {
       pass(`${tag}: nothing asked the email server`, !store.calls.some((c) => c.startsWith('api ')), store.calls.filter((c) => c.startsWith('api ')).join('; '));
     }
     await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 1200);
-    pass(`${tag}: after a reload it is still sent and read-only, with nothing to press`, (await words(page)).includes('The recap has been sent') && (await page.locator('.cc-ses-bar').count()) === 0 && (await words(page)).includes('You chose the two handovers that matter most.'));
+    pass(`${tag}: after a reload it is still sent and read-only, with nothing to press`, (await words(page)).includes('The summary has been sent') && (await page.locator('.cc-ses-bar').count()) === 0 && (await words(page)).includes('You chose the two handovers that matter most.'));
     await go(page, `/coach/clients/${ID.priya}`);
     const after = { page: await toGo(6) };
     await go(page, '/coach');
@@ -495,7 +495,7 @@ export async function runDay({ browser, report, parts }) {
       // The other answer: a preview's email server says it never sends. The recap still goes in the portal, and nothing is claimed.
       store.api.live = false;
       await go(page, `/coach/sessions/${SES.write}`);
-      await press(page, 'Send the recap');
+      await press(page, 'Send the summary');
       await settle(page, 900);
       pass(`${tag}: when the email server answers that nothing was sent, the toast says only “in the portal”`, (await toast(page)) === 'Sent. Hannah sees it in the portal, with the actions you ticked.', await toast(page));
       pass(`${tag}: that recap is sent once too, and no email was claimed for it`, store.sends.filter((x) => x.session === SES.write).length === 1 && store.claims.filter((x) => x.session === SES.write).length === 0 && Boolean((await session(SES.write))?.recap_sent_at) && !(await session(SES.write))?.recap_emailed_at);
@@ -513,12 +513,12 @@ export async function runDay({ browser, report, parts }) {
       store.fn.session_send_recap(store.coaches[0].user_id, leo.id); // the other device's Send
       // The stand-in's clock is pinned to the walk's Tuesday; the database's own updated_at moves on with every change.
       leo.updated_at = new Date(Date.parse(leo.updated_at || '2026-11-16T18:00:00.000Z') + 60000).toISOString();
-      await page.getByLabel('Recap for Leo').fill('Rewritten here, after it went from the other device.');
+      await page.getByLabel('Summary for Leo').fill('Rewritten here, after it went from the other device.');
       await settle(page, 1800);
       pass(`${tag}: a recap sent from another device can’t be rewritten from here (the database keeps it as sent)`, leo.recap === asSent && Boolean(leo.recap_sent_at), leo.recap.slice(0, 60));
       const text = await words(page);
       pass(`${tag}: the page says it changed in another tab, with a way to see it`, /This session changed in another tab\./.test(text) && (await page.getByRole('button', { name: 'Reload to see it' }).count()) === 1 && (await toast(page)) !== 'Saved', flat(text).slice(-160));
-      pass(`${tag}: and shows the session as it was sent, read-only, with nothing sent twice`, text.includes('The recap has been sent, so this session stays as it is.') && text.includes(asSent) && !text.includes('Rewritten here') && (await page.locator('.cc-ses-bar').count()) === 0
+      pass(`${tag}: and shows the session as it was sent, read-only, with nothing sent twice`, text.includes('The summary has been sent, so this session stays as it is.') && text.includes(asSent) && !text.includes('Rewritten here') && (await page.locator('.cc-ses-bar').count()) === 0
         && store.sends.filter((x) => x.session === leo.id).length === 0 && store.claims.filter((x) => x.session === leo.id).length === 0, flat((text.match(/RECAP[\s\S]{0,200}/i) || [''])[0]));
     }
 
@@ -568,7 +568,7 @@ export async function runDay({ browser, report, parts }) {
 
     // ---- A count kept right: a recap typed (which marks the call as held) and, without leaving the portal, the engagement saved.
     await go(page, `/coach/sessions/${EXTRA.hannahTyped}`);
-    await page.getByLabel('Recap for Hannah').fill('Thanks for today, Hannah. A first draft of the recap.');
+    await page.getByLabel('Summary for Hannah').fill('Thanks for today, Hannah. A first draft of the recap.');
     await settle(page, 1800);
     pass(`${tag}: typing a recap marks the call as held, so it counts`, (await session(EXTRA.hannahTyped))?.outcome === 'held' && await hannahHeld(9), `${(await engagement(SES.eHannah))?.sessions_held}`);
     await backToHannah();
@@ -883,7 +883,7 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: before the coach sends, the client sees only the recap sent earlier`, text.includes('You chose the two launch markets') && !text.includes('We looked at the pricing launch'), flat(text).slice(0, 200));
 
     // The coach sends yesterday's recap (three actions: two ticked, one of them for the Backlog; one not ticked).
-    await press(page, 'Send the recap');
+    await press(page, 'Send the summary');
     await settle(page, 1200);
     pass(`${tag}: the coach sends the recap`, (await toast(page)) === 'Sent. Hannah sees it in the portal, with the actions you ticked.' && store.sends.length === 1 && store.sends[0].answer === 'sent', await toast(page));
 
@@ -948,7 +948,7 @@ export async function runDay({ browser, report, parts }) {
     await pick(page, 'What happened', 'Cancelled with under 24 hours’ notice');
     await press(page, 'Save');
     await go(page, `/coach/sessions/${EXTRA.hannahTyped}`);
-    await page.getByLabel('Recap for Hannah').fill('Thanks for today, Hannah. Typed before the tables were there.');
+    await page.getByLabel('Summary for Hannah').fill('Thanks for today, Hannah. Typed before the tables were there.');
     await page.locator('.ds-addrow', { hasText: 'Add action' }).click(); await settle(page, 300);
     await page.keyboard.type('Send the launch checklist');
     await page.getByLabel('Focus').fill('The launch.');
@@ -1006,7 +1006,7 @@ export async function runDay({ browser, report, parts }) {
     await settle(page, 1500);
     pass(`${tag}: and nothing is sent a second time`, store.calls.filter((c) => c.startsWith('POST ')).length === sentPosts, `${store.calls.filter((c) => c.startsWith('POST ')).length - sentPosts} more`);
     await go(page, `/coach/sessions/${SES.sent}`);
-    pass(`${tag}: the recap “sent” before 050 can now be sent for real`, (await page.locator('.cc-ses-bar').innerText().catch(() => '')).trim() === 'Send the recap', (await page.locator('.cc-ses-bar').innerText().catch(() => 'no button')).trim());
+    pass(`${tag}: the recap “sent” before 050 can now be sent for real`, (await page.locator('.cc-ses-bar').innerText().catch(() => '')).trim() === 'Send the summary', (await page.locator('.cc-ses-bar').innerText().catch(() => 'no button')).trim());
     const stray = store.calls.filter((c) => c.startsWith('blocked'));
     pass(`${tag}: nothing was stopped on its way to the test project`, stray.length === 0, stray.slice(0, 4).join('; '));
     pass(`${tag}: nothing in the console`, errors.length === 0, [...new Set(errors)].slice(0, 3).join(' | '));

@@ -141,3 +141,6 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/* The summary's two parts (Phase 6c): small grey labels, as the summary link's. */
+.ui-root .coaching-recap-part { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-small); color: var(--text-2); }

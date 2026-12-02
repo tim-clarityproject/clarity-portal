@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FathomWaiting, { useFathomWaiting } from './FathomWaiting';
 import { useNavigate } from 'react-router-dom';
 import { AddLink, Button, Card, Loading, MoreLink, PageOpening, Row, Rows, useIsPhone, useToast } from '../../components/design';
 import { dayTitle } from '../../components/design/Blocks';
@@ -112,6 +113,8 @@ export default function Today() {
   }), [clients, state, coach.id, sessions, sessionPeople, sessionsOlder, now, todayKey, invoices, isOwner, admin, organisations, coaches, settings, invoiceReminders, reminderPauses]);
   // Needs you's own items (its card hands them up), so nothing is counted or offered twice (fix list 2, item j).
   const [needsItems, setNeedsItems] = useState(null);
+  // Fathom recordings waiting for Tim to choose their session (Phase 6c): each one needs him too.
+  const fathom = useFathomWaiting();
   // Kept only when the items themselves change: Needs you hands up a list it builds anew on every draw, and taking each
   // new list redrew Today, which drew Needs you again, round and round ("Maximum update depth"; the client search's run).
   const takeNeedsItems = useCallback((next) => setNeedsItems((prev) => {
@@ -179,7 +182,7 @@ export default function Today() {
   const nextWords = nextCall ? callWords(nextCall) : null;
   // What needs the coach: Needs you's drafted items and every Who needs attention row (an overdue invoice, a recap to
   // check, a session to write up...), never counted twice (fix list 2, item j).
-  const line = partial || needsItems === null ? null : coachTodayLine({ sessions: calls.length, needs: needs.count });
+  const line = partial || needsItems === null ? null : coachTodayLine({ sessions: calls.length, needs: needs.count + fathom.rows.length });
   // The page's one main action (Tim's walk, item 23): the next session's, as the example; with no session today, the
   // offer for now (Plan my day, Close my day, Rate my energy, the Weekly review) as the button, "Not now" a quiet link
   // beside it. With a session, the offer is a quiet link beside the button.
@@ -200,7 +203,7 @@ export default function Today() {
     </span>
   ) : null;
 
-  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} elsewhere={needs.count} />;
+  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} elsewhere={needs.count + fathom.rows.length} />;
   const sessionsCard = (
     <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions">
       {calls.length === 0 ? <p className="cc-quiet">{COACH_TODAY.sessionsNone}</p> : (
@@ -273,7 +276,7 @@ export default function Today() {
             {nudge && (
               <p className="cc-quiet cc-today-recap">
                 <span>{nudge.line}</span>
-                <TextLink onClick={() => navigate(`/coach/sessions/${nudge.session.id}`)}>Send the recap</TextLink>
+                <TextLink onClick={() => navigate(`/coach/sessions/${nudge.session.id}`)}>Send the summary</TextLink>
               </p>
             )}
           </div>
@@ -286,6 +289,8 @@ export default function Today() {
         <div className="ds-cols cc-today-cols">
           <div>
             {needsCard}
+            {/* Phase 6c: Fathom recordings the portal couldn't match to one session. */}
+            <FathomWaiting waiting={fathom} />
             {sessionsCard}
             {todosCard}
             {attentionCard}

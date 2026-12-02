@@ -127,10 +127,12 @@ export const POLL_LINE = 'Here are the times you offered, and who can make each 
 export const pollLine = (names) => (names ? `Here are the times you offered ${names}, and who can make each one.` : POLL_LINE);
 
 /** A coaching session's line: who it's with, then where it stands. */
-export function sessionLine({ name, sent = false, happened = false, outcome = null }) {
-  if (sent) return 'The recap has been sent, so this session stays as it is.';
+export function sessionLine({ name, sent = false, happened = false, outcome = null, fathom = false }) {
+  if (sent) return 'The summary has been sent, so this session stays as it is.';
+  // Phase 6c: Fathom's draft is waiting (080).
+  if (fathom) return 'Fathom’s summary is ready, so check it, then send it.';
   if (!happened && !outcome) return `Your session with ${name} hasn’t happened yet.`;
-  return `Say what happened with ${name}, then write and send the recap.`;
+  return `Say what happened with ${name}, then write and send the summary.`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -2,8 +2,11 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import {
-  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, Loading, PageOpening, TextBox, TextField, useAutosave, useIsPhone, useToast,
+  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, Loading, PageOpening, SegmentedControl, TextBox, TextField, useAutosave, useIsPhone, useToast,
 } from '../../components/design';
+import { supabase } from '../../lib/supabase';
+import { HAPPENED_FAILED, HAPPENED_OFFLINE, HAPPENED_OPTIONS, lastCommitments } from '../../lib/coach/summaries';
+import { isOnline } from '../../lib/connection';
 import { sessionLine } from '../../content/pageLines/coach';
 import { loadCoach, coachDayReadyNow, ensureCalRange, newId, useCoachLoadState } from '../../lib/coach/store';
 import { addDays, clean, cut, dayWords } from '../../lib/coach/model';
@@ -73,7 +76,7 @@ export default function SessionPage() {
 }
 
 function SessionBody({ session, who }) {
-  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [] } = useCoachPortal();
+  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [], sessions: allSessions = [] } = useCoachPortal();
   // An older session's calendar item may not be on the device yet (the calendar is read by the weeks shown).
   const sessionDay = typeof session.starts_at === 'string' ? dayOfInstant(session.starts_at) : null; // the coach's day (time-zones.md rule 12)
   useEffect(() => { if (sessionDay) ensureCalRange(userId, sessionDay, sessionDay); }, [userId, sessionDay]);
@@ -348,7 +351,7 @@ function SessionBody({ session, who }) {
     <div className={`cc-page cc-ses${bar ? ' cc-ses-page--bar' : ''}`}>
       <div className="cc-col">
         <Back to={who.name} onClick={() => navigate(who.to)} />
-        <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome })} />
+        <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })} />
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
         <MovedInGoogle item={calItem} />
         {joinHref && !session.outcome && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
@@ -359,18 +362,18 @@ function SessionBody({ session, who }) {
               <Detail label="What happened?">{OUTCOMES.find((o) => o.value === session.outcome)?.label}</Detail>
               <Detail label="How long was it?">{`${session.minutes} minutes`}</Detail>
             </div>
-            <Part title="Recap" aside={<span className="cc-ses-senton">{sentWords(session, todayKey)}</span>}>
+            <Part title="What you talked about" aside={<span className="cc-ses-senton">{sentWords(session, todayKey)}</span>}>
               <div className="cc-soft cc-ses-recap">
                 {paragraphs(session.recap).map((p, i) => <p key={`${i}:${p.slice(0, 24)}`}>{p}</p>)}
               </div>
             </Part>
             {actionsOf(sessionActions, session.id).length > 0 && (
-              <Part title="Actions">
-                <div className="cc-ses-sentacts" role="list" aria-label="Actions">
+              <Part title="What you committed to">
+                <div className="cc-ses-sentacts" role="list" aria-label="What you committed to">
                   {actionsOf(sessionActions, session.id).map((a) => (
                     <div key={a.id} className="cc-line cc-ses-sentact" role="listitem">
                       <span><b>{a.title}</b><small>{a.send ? goesWords(a) : 'Not sent'}</small></span>
-                      {a.send && <span className={`cc-line-state${a.done_at ? ' cc-line-state--good' : ''}`}>{a.done_at ? 'Done' : 'Not yet'}</span>}
+                      {a.send && <span className={`cc-line-state${a.done_at || a.happened === 'yes' ? ' cc-line-state--good' : ''}`}>{HAPPENED_WORDS[a.happened] || (a.done_at ? 'Done' : 'Not yet')}</span>}
                     </div>
                   ))}
                 </div>
@@ -407,15 +410,18 @@ function SessionBody({ session, who }) {
               <div className="cc-acts"><TextLink onClick={() => { setBriefAsked(true); setBrief(session.id); }}>Open the brief</TextLink></div>
             )}
 
+            {/* Phase 6c: last session's commitments come back, "Did it happen?" (Yes, Partly or No). */}
+            <DidItHappen session={session} sessions={allSessions} actions={sessionActions} first={who.first} todayKey={todayKey} />
+
             {held && (
               <>
-                <Part title="Recap">
+                <Part title="What you talked about">
                   <div className="cc-field">
-                    <TextBox label={`Recap for ${whom}`} value={recap} maxLength={12000} onChange={(v) => { setRecap(v); setRecapProblem(null); }} saveState={changedElsewhere ? 'idle' : recapState} aria-invalid={recapProblem ? true : undefined} />
+                    <TextBox label={`Summary for ${whom}`} value={recap} maxLength={12000} onChange={(v) => { setRecap(v); setRecapProblem(null); }} saveState={changedElsewhere ? 'idle' : recapState} aria-invalid={recapProblem ? true : undefined} />
                     {recapProblem && <p className="cc-problem" role="alert">{recapProblem}</p>}
                   </div>
                 </Part>
-                <Part title="Actions">
+                <Part title="What you committed to">
                   {acts.length > 0 && (
                     <div className="cc-ses-acts" role="list" aria-label="Actions">
                       {acts.map((a, i) => {
@@ -447,7 +453,7 @@ function SessionBody({ session, who }) {
 
       {bar && (
         <BottomBar className="cc-ses-bar">
-          {held ? <Button variant="primary" onClick={send}>Send the recap</Button> : <Button variant="primary" onClick={saveOutcome}>Save</Button>}
+          {held ? <Button variant="primary" onClick={send}>Send the summary</Button> : <Button variant="primary" onClick={saveOutcome}>Save</Button>}
         </BottomBar>
       )}
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={brief} onClose={() => setBrief(null)} /></Suspense>}
@@ -461,5 +467,76 @@ function SessionBody({ session, who }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Did it happen?, once answered, on a sent summary's commitments. */
+const HAPPENED_WORDS = Object.freeze({ yes: 'It happened', partly: 'Partly', no: 'It didn’t happen' });
+
+/**
+ * Did it happen? (Phase 6c): the commitments sent with this client's (or group's) last summary before this session,
+ * each with Yes, Partly or No, saved at once (080's session_action_happened). The client may have answered already in
+ * their debrief; the latest answer shows.
+ */
+function DidItHappen({ session, sessions, actions, first, todayKey }) {
+  const toast = useToast();
+  const items = useMemo(() => lastCommitments(session, sessions, actions), [session, sessions, actions]);
+  const from = items[0] ? sessions.find((s) => s.id === items[0].session_id) : null;
+  const [answers, setAnswers] = useState({});
+  // Read fresh each time the page opens (the device's copy may be older: the functionality tester, 2 Dec), with a
+  // group's members' own answers (080's coach_session_action_people).
+  const [fresh, setFresh] = useState({});
+  const [members, setMembers] = useState({});
+  const ids = items.map((a) => a.id).join(',');
+  useEffect(() => {
+    if (!ids) return undefined;
+    let live = true;
+    const list = ids.split(',');
+    supabase.from('coach_session_actions').select('id, happened, happened_by').in('id', list)
+      .then(({ data, error }) => { if (live && !error) setFresh(Object.fromEntries((data || []).map((r) => [r.id, r]))); }, () => {});
+    if (from?.group_id) {
+      supabase.from('coach_session_action_people').select('action_id, profile_id, happened').in('action_id', list)
+        .then(({ data, error }) => {
+          if (!live || error) return;
+          const m = {};
+          for (const r of data || []) if (r.happened) (m[r.action_id] ||= []).push(r);
+          setMembers(m);
+        }, () => {});
+    }
+    return () => { live = false; };
+  }, [ids, from?.group_id]);
+  const { clients = [] } = useCoachPortal();
+  const memberLine = (rows) => rows.map((r) => `${String(clients.find((c) => c.id === r.profile_id)?.name || 'Someone').split(/\s+/)[0]}: ${HAPPENED_OPTIONS.find((o) => o.value === r.happened)?.label}`).join(', ');
+  // The last answer the database took, so a refused one goes back to it, never to what the page opened with.
+  const saved = useRef({});
+  if (!items.length) return null;
+  const answer = async (a, v) => {
+    if (!isOnline()) { toast.show(HAPPENED_OFFLINE); return; }
+    const before = a.id in saved.current ? saved.current[a.id] : (answers[a.id] ?? a.happened ?? null);
+    setAnswers((m) => ({ ...m, [a.id]: v }));
+    const { error } = await supabase.rpc('session_action_happened', { p_action: a.id, p_answer: v });
+    if (error) { setAnswers((m) => ({ ...m, [a.id]: before })); toast.error(HAPPENED_FAILED); return; }
+    saved.current[a.id] = v;
+  };
+  return (
+    <Part title="Did it happen?">
+      {from && <p className="cc-quiet cc-ses-happened-from">{`These are from the summary of ${whenWords(from.starts_at, todayKey)}.`}</p>}
+      <div className="cc-ses-happened">
+        {items.map((a) => {
+          const now = { ...a, ...(fresh[a.id] || {}) };
+          const value = answers[a.id] ?? now.happened ?? null;
+          return (
+            <div key={a.id} className="cc-ses-happened-row">
+              <p className="cc-ses-happened-name">
+                {a.title}
+                {!answers[a.id] && now.happened && now.happened_by === 'client' && first ? <small className="cc-ses-happened-by">{`${first} answered.`}</small> : null}
+                {members[a.id]?.length ? <small className="cc-ses-happened-by">{memberLine(members[a.id])}</small> : null}
+              </p>
+              <SegmentedControl label={`Did “${a.title}” happen?`} options={HAPPENED_OPTIONS} value={value} onChange={(v) => answer(now, v)} fit />
+            </div>
+          );
+        })}
+      </div>
+    </Part>
   );
 }

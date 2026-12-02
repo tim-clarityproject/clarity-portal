@@ -1751,3 +1751,12 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
+
+/* Did it happen? (Phase 6c): the coaching commitments under the Objectives step, each with Yes, Partly or No. */
+.ui-root .deb-commitments { margin-top: var(--space-5); }
+.ui-root .deb-commitment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-px12) 0; border-top: var(--line-w) solid var(--line-soft); }
+.ui-root .deb-commitment:first-of-type { border-top: 0; }
+.ui-root .deb-commitments-head { display: flex; align-items: center; gap: var(--space-3); }
+.ui-root .deb-commitments-head .ds-label { margin: 0; }
+.ui-root .deb-commitments-line { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-small); color: var(--text-2); }
+.ui-root .deb-commitment-name { margin: 0; min-width: 0; flex: 1 1 14em; font-size: var(--fs-body); color: var(--text); overflow-wrap: anywhere; }

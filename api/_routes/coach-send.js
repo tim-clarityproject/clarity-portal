@@ -68,8 +68,8 @@ const reply = (res, status, body) => { res.status(status).setHeader('Cache-Contr
 // client's Coaching page, never carried in the email (recap and actions are taken and left out).
 // Someone with no portal account (a group member never invited) gets the recap and its actions in the email itself
 // (follow-up 5, item 3): `inPortal` false.
-export function recapEmail({ origin, coach, at = null, zone = null, dateText, now = new Date(), inPortal = true, recap = '', actions = [], firstName = '' }) {
-  return emailFrom(sessionRecapEmail({ origin, coach, at, zone, dateText, now, inPortal, recap, actions, firstName }));
+export function recapEmail({ origin, coach, at = null, zone = null, dateText, now = new Date(), inPortal = true, recap = '', actions = [], firstName = '', link = null }) {
+  return emailFrom(sessionRecapEmail({ origin, coach, at, zone, dateText, now, inPortal, recap, actions, firstName, link }));
 }
 
 /** Who a recap goes to: 064's session_recap_readers (with whether each reads it in the portal), else 050's people. */
@@ -92,6 +92,30 @@ const coachName = async (asCaller, userId) => {
   const { data } = await asCaller.from('coaches').select('display_first_name').eq('user_id', userId).limit(1);
   return data?.[0]?.display_first_name || '';
 };
+
+/**
+ * Each reader's summary link (Phase 6c), by their email: the session's own client, or a group's members with a profile.
+ * Made as the coach (073's link_make, which reuses a live one); a client with summary links switched off gets none.
+ */
+async function summaryLinks(asCaller, session) {
+  const out = new Map();
+  let people = [];
+  if (session.profile_id) {
+    const { data } = await asCaller.from('client_profiles').select('id,email').eq('id', session.profile_id);
+    people = data || [];
+  } else if (session.group_id) {
+    // A member's email is their row's, else their profile's, as session_recap_readers sends it (the functionality
+    // tester, 2 Dec).
+    const { data } = await asCaller.from('coach_group_members').select('profile_id,email,client_profiles(email)').eq('group_id', session.group_id);
+    people = (data || []).filter((m) => m.profile_id).map((m) => ({ id: m.profile_id, email: m.email || m.client_profiles?.email || null }));
+  }
+  for (const p of people.slice(0, RECAP_PEOPLE_MAX)) {
+    const { data, error } = await asCaller.rpc('link_make', { p_profile: p.id, p_kind: 'summary', p_target: null });
+    const token = !error && typeof data?.token === 'string' && /^[A-Za-z0-9_-]{20,200}$/.test(data.token) ? data.token : null;
+    if (token && p.email) out.set(String(p.email).trim().toLowerCase(), token);
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- a session's recap
 async function sendRecap({ env, req, res, asCaller, userId, id }) {
@@ -129,11 +153,15 @@ async function sendRecap({ env, req, res, asCaller, userId, id }) {
     recap: session.recap,
     actions: (actions || []).map((a) => a.title),
   };
-  const inPortal = recapEmail(made);
+  // Phase 6c: each reader's own summary link (073's one-click link, kind 'summary': it lasts while they're a client),
+  // so the email opens their summary straight away. Matched to the reader by email: the session's client, or each
+  // member of a group. None (summary links switched off, a member with no profile): the portal's Coaching page.
+  const links = await summaryLinks(asCaller, session);
+  const linkFor = (person) => links.get(String(person.email || '').trim().toLowerCase()) || null;
   // has_account is true only for someone who reads their summaries in the portal; anyone else gets it in the email.
   // In the email itself, each greeted by their first name (UI tester, follow-up 5).
-  const went = await sendEach(env, to, (person) => (person.has_account === true ? inPortal
-    : recapEmail({ ...made, inPortal: false, firstName: String(person.name || '').trim().split(/\s+/)[0] || '' })));
+  const went = await sendEach(env, to, (person) => (person.has_account === true ? recapEmail({ ...made, link: linkFor(person) })
+    : recapEmail({ ...made, inPortal: false, link: linkFor(person), firstName: String(person.name || '').trim().split(/\s+/)[0] || '' })));
   if (!went) return reply(res, 502, { sent: false, message: DIDNT_SEND });
   return reply(res, 200, { sent: true, people: went });
 }

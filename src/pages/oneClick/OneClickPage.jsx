@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Button, Card, Checkbox, Chevron, Figure, MoreLink, PageOpening, PdfDownload, Row, Rows, TextField } from '../../components/design';
 import MistakeLine from '../../components/agreements/MistakeLine';
 import { getLocalDateKey } from '../../lib/dateFormatter';
-import { dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
+import { clockWords, dayKeyWords, dayWords, deviceZone, isZone } from '../../lib/time/index.js';
 import { isNewClause } from '../../lib/billing/agreementText';
 import { mainPoints, resolveChoice } from '../../lib/agreements/clauses';
 import { applies as coolingApplies, START_NOW_LINE } from '../../lib/agreements/coolingOff';
@@ -561,7 +561,13 @@ function SummaryLink({ link, openItem }) {
       {earlier.length > 0 && (
         <Card label={LINK.earlier}>
           <Rows label={LINK.earlier}>
-            {earlier.map((e) => <Row key={e.id} name={dayWords(new Date(e.starts_at), zone)} value={<Chevron direction="right" />} onClick={() => openItem(e.id)} label={`Open the summary from ${dayWords(new Date(e.starts_at), zone)}`} />)}
+            {earlier.map((e) => {
+              // Two summaries on one day are told apart by their times (UI tester, 2 Dec).
+              const day = dayWords(new Date(e.starts_at), zone);
+              const twin = [s, ...earlier].some((x) => x.id !== e.id && dayWords(new Date(x.starts_at), zone) === day);
+              const name = twin ? `${day}, ${clockWords(new Date(e.starts_at), zone)}` : day;
+              return <Row key={e.id} name={name} value={<Chevron direction="right" />} onClick={() => openItem(e.id)} label={`Open the summary from ${name}`} />;
+            })}
           </Rows>
         </Card>
       )}

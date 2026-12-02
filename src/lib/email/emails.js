@@ -459,14 +459,18 @@ export const RECAP_EMAIL_MAX = 12000;
  * @param {string[]} [o.actions] the ticked actions, for a reader with no account
  * @param {string} [o.firstName] the reader's first name, for a reader with no account ("Hello," without it)
  */
-export function sessionRecapEmail({ origin, coach, at = null, zone = null, dateText = '', now = new Date(), inPortal = true, recap = '', actions = [], firstName = '' }) {
+export function sessionRecapEmail({ origin, coach, at = null, zone = null, dateText = '', now = new Date(), inPortal = true, recap = '', actions = [], firstName = '', link = null }) {
+  // Phase 6c: the reader's own summary link (073: it opens their summary with no sign-in, for as long as they're a
+  // client), else the portal's Coaching page.
+  const readHref = typeof link === 'string' && /^[A-Za-z0-9_-]{20,200}$/.test(link) ? `${origin}/l/${link}` : `${origin}/coaching`;
   const name = oneLine(coach).slice(0, 60) || 'your coach';
   const day = oneLine(dateText);
   const today = !(at && zone) || relativeDayWords(at, zone, now) === 'today';
   const footer = { lines: [`You get this because ${name} is your coach.`, EMAIL_SIGN_OFF] };
   if (!inPortal) {
     // The coach's words, a paragraph each (a blank line between them in what was typed), and the actions agreed.
-    const paragraphs = String(recap || '').slice(0, RECAP_EMAIL_MAX).split(/\n\s*\n/).map((t) => oneLine(t)).filter(Boolean);
+    // Each line its own paragraph: Fathom's draft is a sentence a line (the functionality tester, 2 Dec).
+    const paragraphs = String(recap || '').slice(0, RECAP_EMAIL_MAX).split(/\n+/).map((t) => oneLine(t)).filter(Boolean);
     const todo = (Array.isArray(actions) ? actions : []).map((a) => oneLine(a)).filter(Boolean).slice(0, RECAP_EMAIL_ACTIONS_MAX);
     return {
       brand: 'portal',
@@ -474,8 +478,9 @@ export function sessionRecapEmail({ origin, coach, at = null, zone = null, dateT
       blocks: [
         { type: 'heading', text: greeting(firstName) },
         { type: 'text', text: today || !day ? `Here’s your summary from today’s coaching session with ${name}.` : `Here’s your summary from your coaching session with ${name} on ${day}.` },
-        ...(paragraphs.length ? [{ type: 'label', text: 'What we talked about' }, ...paragraphs.map((text) => ({ type: 'text', text }))] : []),
-        ...(todo.length ? [{ type: 'label', text: todo.length === 1 ? 'The action you agreed' : 'The actions you agreed' }, ...todo.map((text) => ({ type: 'text', text }))] : []),
+        ...(paragraphs.length ? [{ type: 'label', text: 'What you talked about' }, ...paragraphs.map((text) => ({ type: 'text', text }))] : []),
+        ...(todo.length ? [{ type: 'label', text: 'What you committed to' }, ...todo.map((text) => ({ type: 'text', text }))] : []),
+        ...(link ? [{ type: 'button', label: 'Read my summary', href: readHref }] : []),
       ],
       // Someone with no account may have come to a group's session only: the reason they get it says so.
       footer: { lines: [`You get this because you were at a coaching session with ${name}.`, EMAIL_SIGN_OFF] },
@@ -486,8 +491,8 @@ export function sessionRecapEmail({ origin, coach, at = null, zone = null, dateT
     subject: 'Your coaching session summary is ready',
     blocks: [
       { type: 'heading', text: today || !day ? `Your summary from today’s coaching session with ${name} is ready.` : `Your summary from your coaching session with ${name} on ${day} is ready.` },
-      { type: 'text', text: 'It has what you talked about and the actions you agreed.' },
-      { type: 'button', label: 'Read my summary', href: `${origin}/coaching` },
+      { type: 'text', text: 'It has what you talked about and what you committed to.' },
+      { type: 'button', label: 'Read my summary', href: readHref },
     ],
     footer,
   };

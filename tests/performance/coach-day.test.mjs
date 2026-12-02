@@ -495,7 +495,7 @@ test('a sent recap locks its session: the recap, what happened, Waive it, when a
     assert.equal(r.ok, false, JSON.stringify(change));
     assert.deepEqual(r.row, sent, 'the row is put back as it was sent');
   }
-  assert.equal(SENT_LINE, 'The recap has been sent, so this session stays as it is.');
+  assert.equal(SENT_LINE, 'The summary has been sent, so this session stays as it is.');
 });
 
 test('a sent recap locks its actions: none reworded, unticked, re-pointed or deleted; one added later never goes', () => {

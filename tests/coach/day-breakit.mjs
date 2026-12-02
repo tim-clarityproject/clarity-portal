@@ -275,44 +275,44 @@ export async function runDayBreak({ browser, report, parts }) {
     const b = await t.tab(`/coach/sessions/${SES.write}`);
     const other = await openAt(TUE, { tag: `${tag}, the second device`, seedOptions: { sessions: true }, seed, path: `/coach/sessions/${SES.write}`, share: store });
     const c = other.page;
-    pass(`${tag}: all three show Send the recap to begin with`, (await a.locator('.cc-ses-bar').count()) === 1 && (await b.locator('.cc-ses-bar').count()) === 1 && (await c.locator('.cc-ses-bar').count()) === 1);
+    pass(`${tag}: all three show Send the summary to begin with`, (await a.locator('.cc-ses-bar').count()) === 1 && (await b.locator('.cc-ses-bar').count()) === 1 && (await c.locator('.cc-ses-bar').count()) === 1);
 
-    await press(a, 'Send the recap');
+    await press(a, 'Send the summary');
     await settle(a, 1500);
     pass(`${tag}: the first press sends it, and says so`, (await toast(a)) === 'Sent. Hannah gets it by email and in the portal, with the actions you ticked.' && store.sends.length === 1 && store.sends[0].answer === 'sent', `${await toast(a)}; ${JSON.stringify(store.sends)}`);
-    pass(`${tag}: a second press isn’t there to make: the page is read-only`, (await a.locator('.cc-ses-bar').count()) === 0 && /The recap has been sent/.test(await words(a)));
+    pass(`${tag}: a second press isn’t there to make: the page is read-only`, (await a.locator('.cc-ses-bar').count()) === 0 && /The summary has been sent/.test(await words(a)));
 
     // A reload: still read-only.
     await a.reload(); await a.waitForSelector('.cc-app'); await settle(a, 1200);
-    pass(`${tag}: after a reload there is still nothing to press`, (await a.locator('.cc-ses-bar').count()) === 0 && /The recap has been sent/.test(await words(a)));
+    pass(`${tag}: after a reload there is still nothing to press`, (await a.locator('.cc-ses-bar').count()) === 0 && /The summary has been sent/.test(await words(a)));
 
     // The second tab hears of it from the device; whatever it then does, nothing is sent again.
     await settle(b, 600);
     const bBar = await b.locator('.cc-ses-bar').count();
     if (bBar) {
-      await b.getByLabel('Recap for Hannah').fill('A second version, typed in the other tab.').catch(() => {});
-      await press(b, 'Send the recap'); await settle(b, 1200);
-      pass(`${tag}: the second tab’s press says it has already been sent`, (await toast(b)) === 'This recap has already been sent.', await toast(b));
+      await b.getByLabel('Summary for Hannah').fill('A second version, typed in the other tab.').catch(() => {});
+      await press(b, 'Send the summary'); await settle(b, 1200);
+      pass(`${tag}: the second tab’s press says it has already been sent`, (await toast(b)) === 'This summary has already been sent.', await toast(b));
     } else {
-      pass(`${tag}: the second tab turned read-only by itself`, /The recap has been sent/.test(await words(b)));
+      pass(`${tag}: the second tab turned read-only by itself`, /The summary has been sent/.test(await words(b)));
     }
-    pass(`${tag}: the second tab ends showing the recap as it was sent`, /The recap has been sent/.test(await words(b)) && (await b.locator('.cc-ses-bar').count()) === 0 && !/A second version/.test(await words(b)), flat(await words(b)).slice(0, 160));
+    pass(`${tag}: the second tab ends showing the recap as it was sent`, /The summary has been sent/.test(await words(b)) && (await b.locator('.cc-ses-bar').count()) === 0 && !/A second version/.test(await words(b)), flat(await words(b)).slice(0, 160));
 
     // The second device knows nothing of it: it rewrites the recap and presses Send.
-    await c.getByLabel('Recap for Hannah').fill('A third version, typed on another device.');
+    await c.getByLabel('Summary for Hannah').fill('A third version, typed on another device.');
     await settle(c, 1700);
     // Its typing is saved as a draft first, and that save's answer brings the sent recap back (050's lock), so the second
     // device can already have turned read-only by itself, as the second tab may above (fixer D, 22 Nov: it did so at
     // 4421ce3a too, before the scale check, so the press this line once made was no longer there to make).
     if (await c.locator('.cc-ses-bar').count()) {
-      await press(c, 'Send the recap'); await settle(c, 1500);
-      pass(`${tag}: the second device’s press is answered “already sent”, and says so`, (await toast(c)) === 'This recap has already been sent.' && store.sends.filter((s) => s.answer === 'already_sent').length >= 1, `${await toast(c)}; ${JSON.stringify(store.sends.map((s) => s.answer))}`);
+      await press(c, 'Send the summary'); await settle(c, 1500);
+      pass(`${tag}: the second device’s press is answered “already sent”, and says so`, (await toast(c)) === 'This summary has already been sent.' && store.sends.filter((s) => s.answer === 'already_sent').length >= 1, `${await toast(c)}; ${JSON.stringify(store.sends.map((s) => s.answer))}`);
     } else {
-      pass(`${tag}: the second device turns read-only by itself, its words never sent`, /The recap has been sent/.test(await words(c)) && !store.sends.some((x) => x.answer === 'sent' && x.recap === 'A third version, typed on another device.'), flat(await words(c)).slice(0, 160));
+      pass(`${tag}: the second device turns read-only by itself, its words never sent`, /The summary has been sent/.test(await words(c)) && !store.sends.some((x) => x.answer === 'sent' && x.recap === 'A third version, typed on another device.'), flat(await words(c)).slice(0, 160));
     }
     pass(`${tag}: one “sent” in all, the rest “already sent”`, store.sends.filter((s) => s.answer === 'sent').length === 1 && store.sends.every((s) => ['sent', 'already_sent'].includes(s.answer)), JSON.stringify(store.sends.map((s) => s.answer)));
     pass(`${tag}: one email claim at most, and the server sent once`, store.claims.filter((x) => x.first).length === 1 && (store.api.answers || []).filter((x) => x.sent === true).length === 1, JSON.stringify([store.claims, store.api.answers]));
-    pass(`${tag}: the second device then shows the session as it was sent`, /The recap has been sent/.test(await words(c)) && !/A third version/.test(await words(c)) && (await c.locator('.cc-ses-bar').count()) === 0, flat(await words(c)).slice(0, 200));
+    pass(`${tag}: the second device then shows the session as it was sent`, /The summary has been sent/.test(await words(c)) && !/A third version/.test(await words(c)) && (await c.locator('.cc-ses-bar').count()) === 0, flat(await words(c)).slice(0, 200));
     const seen = store.fn.my_session_recaps(hannahUser).find((r) => r.session_id === SES.write);
     pass(`${tag}: the recap the client sees is the first one`, seen?.recap === first && store.rows.coach_sessions.find((s) => s.id === SES.write).recap === first, String(seen?.recap).slice(0, 80));
     pass(`${tag}: the client was sent the two ticked actions, as they were`, seen?.actions.length === 2 && seen.actions[0].title === 'Hand the launch plan to Femi by Wednesday', JSON.stringify(seen?.actions.map((x) => x.title)));
@@ -329,14 +329,14 @@ export async function runDayBreak({ browser, report, parts }) {
       const { page, store } = t;
       store.api.live = true;
 
-      await twice(button(page, 'Send the recap'));
+      await twice(button(page, 'Send the summary'));
       await settle(page, 1800);
-      pass(`${tag}: Send the recap, two clicks in the same moment: one send, one email`, store.sends.filter((s) => s.session === SES.write).length === 1 && store.claims.filter((c) => c.session === SES.write).length === 1 && store.api.asked.filter((x) => x.sessionId === SES.write).length === 1, JSON.stringify([store.sends, store.claims.length, store.api.asked.length]));
+      pass(`${tag}: Send the summary, two clicks in the same moment: one send, one email`, store.sends.filter((s) => s.session === SES.write).length === 1 && store.claims.filter((c) => c.session === SES.write).length === 1 && store.api.asked.filter((x) => x.sessionId === SES.write).length === 1, JSON.stringify([store.sends, store.claims.length, store.api.asked.length]));
       const leo = store.rows.coach_sessions.find((s) => s.profile_id === ID.leo && s.outcome === 'held' && !s.recap_sent_at);
       await go(page, `/coach/sessions/${leo.id}`);
-      await enterAndClick(page, button(page, 'Send the recap'));
+      await enterAndClick(page, button(page, 'Send the summary'));
       await settle(page, 1800);
-      pass(`${tag}: Send the recap, Enter and a click together: one send`, store.sends.filter((s) => s.session === leo.id).length === 1 && store.sends.find((s) => s.session === leo.id).answer === 'sent', JSON.stringify(store.sends));
+      pass(`${tag}: Send the summary, Enter and a click together: one send`, store.sends.filter((s) => s.session === leo.id).length === 1 && store.sends.find((s) => s.session === leo.id).answer === 'sent', JSON.stringify(store.sends));
 
       // Add to-do: the button twice, then Enter with a click.
       await go(page, '/coach/todos');
@@ -667,25 +667,25 @@ export async function runDayBreak({ browser, report, parts }) {
     await go(a, `/coach/sessions/${SES.write}`); await go(b, `/coach/sessions/${SES.write}`);
     const sentText = store.rows.coach_sessions.find((s) => s.id === SES.write).recap;
     const aText = `${sentText}\n\nOne more line, typed in the first tab.`;
-    await a.getByLabel('Recap for Hannah').fill(aText);
+    await a.getByLabel('Summary for Hannah').fill(aText);
     await settle(a, 1700); // saved
     await settle(b, 400);
     // Run 6, item 3: the second tab still shows the recap as it read it, so its Send replaces nothing and sends nothing.
-    await press(b, 'Send the recap'); await settle(b, 1500);
+    await press(b, 'Send the summary'); await settle(b, 1500);
     pass(`${tag}: Send in a tab that read the recap before the other tab’s line sends nothing`, store.sends.length === 0 && !store.rows.coach_sessions.find((s) => s.id === SES.write).recap_sent_at, JSON.stringify(store.sends));
     pass(`${tag}: ... the first tab’s line is kept`, store.rows.coach_sessions.find((s) => s.id === SES.write).recap === aText);
     pass(`${tag}: ... and the second tab says so calmly, with a way to see it (never “Saved”)`, /This session changed in another tab\./.test(await words(b)) && (await b.getByRole('button', { name: 'Reload to see it' }).count()) === 1 && !/^Sent\./.test(await toast(b)), flat(await words(b)).slice(-160));
     await b.getByRole('button', { name: 'Reload to see it' }).click(); await settle(b, 2000);
-    const bShows = await b.getByLabel('Recap for Hannah').inputValue();
+    const bShows = await b.getByLabel('Summary for Hannah').inputValue();
     pass(`${tag}: reloaded, the second tab shows the first tab’s line`, bShows === aText, `${bShows.length} characters`);
-    await press(b, 'Send the recap'); await settle(b, 1500);
+    await press(b, 'Send the summary'); await settle(b, 1500);
     const asSent = store.rows.coach_sessions.find((s) => s.id === SES.write).recap;
     pass(`${tag}: Send in the second tab sends the recap once`, store.sends.length === 1 && store.sends[0].answer === 'sent' && /^Sent\./.test(await toast(b)), `${JSON.stringify(store.sends)}; ${await toast(b)}`);
     pass(`${tag}: what went is what the second tab showed when Send was pressed`, asSent === bShows, `sent ${asSent.length} characters; the second tab showed ${bShows.length}; the first tab had saved ${aText.length}`);
     await settle(a, 800);
-    const box = a.getByLabel('Recap for Hannah');
+    const box = a.getByLabel('Summary for Hannah');
     if (await box.count()) { await box.fill('Rewritten after it was sent.'); await settle(a, 1800); }
-    pass(`${tag}: the first tab can’t change it afterwards: it shows the session as sent`, store.rows.coach_sessions.find((s) => s.id === SES.write).recap === asSent && /The recap has been sent/.test(await words(a)) && (await a.locator('.cc-ses-bar').count()) === 0, flat(await words(a)).slice(0, 140));
+    pass(`${tag}: the first tab can’t change it afterwards: it shows the session as sent`, store.rows.coach_sessions.find((s) => s.id === SES.write).recap === asSent && /The summary has been sent/.test(await words(a)) && (await a.locator('.cc-ses-bar').count()) === 0, flat(await words(a)).slice(0, 140));
     // Private notes are never locked: the first tab can still write one.
     await a.getByLabel('Insight').fill('Written after the recap went.'); await settle(a, 1800);
     pass(`${tag}: its private notes can still be written`, store.rows.coach_session_notes.find((n) => n.session_id === SES.write)?.insight === 'Written after the recap went.');
@@ -759,14 +759,14 @@ export async function runDayBreak({ browser, report, parts }) {
     const onSession = new URL(page.url()).pathname === `/coach/sessions/${SES.write}`;
     pass(`${tag}: yesterday’s session opens from the client’s page with no signal`, onSession, page.url());
     const typed = 'Thanks for today, Hannah.\n\nWritten with no signal, on the train home.';
-    await page.getByLabel('Recap for Hannah').fill(typed);
+    await page.getByLabel('Summary for Hannah').fill(typed);
     await page.getByLabel('Insight').fill('Typed offline.');
     await settle(page, 2000);
     pass(`${tag}: the recap and the note are kept on the device as they are typed`, (await local()).includes('Written with no signal, on the train home.') && (await local()).includes('Typed offline.'));
-    await press(page, 'Send the recap'); await settle(page, 1500);
+    await press(page, 'Send the summary'); await settle(page, 1500);
     const sendSaid = await toast(page);
     pass(`${tag}: Send says it needs a connection, and never “Sent”`, sendSaid === 'Sending needs a connection, so try again when you’re back online.' && !/^Sent/.test(sendSaid), sendSaid);
-    pass(`${tag}: nothing was sent, the page still has Send, and the device doesn’t say it went`, store.sends.length === 0 && store.api.asked.length === 0 && (await page.locator('.cc-ses-bar').count()) === 1 && !/The recap has been sent/.test(await words(page)) && !/"recap_sent_at":"2/.test((await local()).split(SES.write)[1]?.slice(0, 900) || ''));
+    pass(`${tag}: nothing was sent, the page still has Send, and the device doesn’t say it went`, store.sends.length === 0 && store.api.asked.length === 0 && (await page.locator('.cc-ses-bar').count()) === 1 && !/The summary has been sent/.test(await words(page)) && !/"recap_sent_at":"2/.test((await local()).split(SES.write)[1]?.slice(0, 900) || ''));
     pass(`${tag}: with no signal nothing reached the database`, store.calls.length === sentBefore && !store.rows.coach_todos.some((r) => /^Offline/.test(r.title)) && !store.rows.coach_todos.find((r) => r.id === DAY.t9).done_at, store.calls.slice(sentBefore).join(', '));
     pass(`${tag}: nobody is signed out`, new URL(page.url()).pathname.startsWith('/coach/sessions/') && (await page.locator('.cc-app').count()) === 1);
 
@@ -793,7 +793,7 @@ export async function runDayBreak({ browser, report, parts }) {
     pass(`${tag}, back online: the recap was NOT sent by itself`, store.sends.length === 0 && store.api.asked.length === 0 && !store.rows.coach_sessions.find((s) => s.id === SES.write).recap_sent_at, JSON.stringify(store.sends));
     pass(`${tag}, back online: the database refused nothing`, !store.calls.some((c) => c.startsWith('refused')), store.calls.filter((c) => c.startsWith('refused')).join('; '));
     store.api.live = true;
-    await press(page, 'Send the recap'); await settle(page, 1800);
+    await press(page, 'Send the summary'); await settle(page, 1800);
     pass(`${tag}, back online: Send now sends it, once`, store.sends.length === 1 && store.sends[0].answer === 'sent' && /^Sent\. Hannah gets it by email/.test(await toast(page)), `${JSON.stringify(store.sends)}; ${await toast(page)}`);
     await go(page, '/coach/todos');
     const moved = await page.evaluate((id) => ({ local: Boolean(localStorage.getItem(`clarity-coach-local:${id}`)), cache: Boolean(localStorage.getItem(`clarity-cache:${id}:coach`)) }), me);
@@ -810,7 +810,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const { page, store, me } = t;
       const before = { ...store.rows.coach_sessions.find((s) => s.id === SES.sent) };
       const heldBefore = store.rows.engagements.find((e) => e.id === SES.eHannah).sessions_held;
-      pass(`${tag}: a sent session’s page has nothing to change what happened, or when`, /The recap has been sent, so this session stays as it is\./.test(await words(page)) && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('button', { name: 'Delete this session' }).count()) === 0 && /It went ahead/.test(await words(page)));
+      pass(`${tag}: a sent session’s page has nothing to change what happened, or when`, /The summary has been sent, so this session stays as it is\./.test(await words(page)) && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('button', { name: 'Delete this session' }).count()) === 0 && /It went ahead/.test(await words(page)));
       // The device's copy edited by hand: moved, at another time, its recap rewritten, and marked as still to send.
       await page.evaluate(([id, sid]) => {
         const key = localStorage.getItem(`clarity-coach-local:${id}`) ? `clarity-coach-local:${id}` : `clarity-cache:${id}:coach`;
@@ -827,7 +827,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const first = flat(await words(page));
       await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 2000);
       const second = flat(await words(page));
-      const asSent = (text) => /The recap has been sent/.test(text) && /It went ahead/.test(text) && text.includes('You chose the two launch markets') && !/Rewritten by hand/.test(text);
+      const asSent = (text) => /The summary has been sent/.test(text) && /It went ahead/.test(text) && text.includes('You chose the two launch markets') && !/Rewritten by hand/.test(text);
       console.log(`  COUNT moved after sent: after the forced save the page shows it as sent ${asSent(first) ? 'at once' : asSent(second) ? 'from the next load (until then it showed the hand-edited copy)' : 'NOT even after a second load'}.`);
       pass(`${tag}: the page shows the session as it was sent`, asSent(second), second.slice(0, 260));
       pass(`${tag}: the client still has the recap as it was sent`, store.rows.coach_sessions.find((s) => s.id === SES.sent).recap === before.recap);
@@ -847,7 +847,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const saidMoved = await toast(page);
       pass(`${tag}: Moved saved from a stale page: the database keeps the sent session as it went ahead`, leoAfter.outcome === 'held' && leoAfter.starts_at === leoBefore.starts_at && leoAfter.recap === leoBefore.recap && !leoAfter.moved_to, JSON.stringify([leoAfter.outcome, leoAfter.moved_to]));
       await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 1800);
-      pass(`${tag}: and the page then shows it as sent`, /The recap has been sent/.test(await words(page)) && /It went ahead/.test(await words(page)), flat(await words(page)).slice(0, 200));
+      pass(`${tag}: and the page then shows it as sent`, /The summary has been sent/.test(await words(page)) && /It went ahead/.test(await words(page)), flat(await words(page)).slice(0, 200));
       const extra = store.rows.coach_sessions.length - sessionsBefore;
       console.log(`  COUNT moved after sent: Moved from a stale page said “${saidMoved}” and left ${extra} new session${extra === 1 ? '' : 's'} at the new time in the database.`);
       pass(`${tag}: a refused move makes no new session at the new time`, extra === 0, `${extra} made; the toast said “${saidMoved}”`);
@@ -862,7 +862,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await a.addInitScript(() => { const add = window.addEventListener.bind(window); window.addEventListener = (type, ...rest) => (type === 'storage' ? undefined : add(type, ...rest)); });
       await a.reload(); await a.waitForSelector('.cc-app'); await settle(a, 1200);
       const b = await t.tab(`/coach/sessions/${SES.write}`);
-      await press(b, 'Send the recap'); await settle(b, 1200);
+      await press(b, 'Send the summary'); await settle(b, 1200);
       pass(`${tag}: sent in another tab (kept on the device)`, (await toast(b)) === 'Sent. Hannah sees it in the portal, with the actions you ticked.' && Boolean((await t.one('coach_sessions', SES.write))?.recap_sent_at), await toast(b));
       const sent = await t.one('coach_sessions', SES.write);
       const n = (await t.rowsNow('coach_sessions')).length;
@@ -873,9 +873,9 @@ export async function runDayBreak({ browser, report, parts }) {
       await a.locator('.cc-ses-two input[type=time]').fill('16:00');
       await press(a, 'Save'); await settle(a, 1200);
       const now = await t.one('coach_sessions', SES.write);
-      pass(`${tag}: Moved is refused, and says why`, (await toast(a)) === 'The recap has been sent, so this session stays as it is.' && now.outcome === 'held' && now.starts_at === sent.starts_at && now.recap === sent.recap && !now.moved_to, `${await toast(a)}; ${now.outcome}`);
+      pass(`${tag}: Moved is refused, and says why`, (await toast(a)) === 'The summary has been sent, so this session stays as it is.' && now.outcome === 'held' && now.starts_at === sent.starts_at && now.recap === sent.recap && !now.moved_to, `${await toast(a)}; ${now.outcome}`);
       pass(`${tag}: no new session was made`, (await t.rowsNow('coach_sessions')).length === n);
-      pass(`${tag}: the page then shows the session as it was sent`, /The recap has been sent, so this session stays as it is\./.test(await words(a)) && (await a.locator('.cc-ses-bar').count()) === 0, flat(await words(a)).slice(0, 160));
+      pass(`${tag}: the page then shows the session as it was sent`, /The summary has been sent, so this session stays as it is\./.test(await words(a)) && (await a.locator('.cc-ses-bar').count()) === 0, flat(await words(a)).slice(0, 160));
       // The same for a late cancellation, a recap rewritten and a delete, each from a stale page.
       const c = await t.tab(`/coach/sessions/${SES.sent}`);
       pass(`${tag}: a sent session can’t be deleted from its page`, (await c.getByRole('button', { name: 'Delete this session' }).count()) === 0);
@@ -1026,7 +1026,7 @@ export async function runDayBreak({ browser, report, parts }) {
 
       // A recap at its limit, pasted over it.
       await go(page, `/coach/sessions/${SES.write}`);
-      const recap = page.getByLabel('Recap for Hannah');
+      const recap = page.getByLabel('Summary for Hannah');
       await recap.click(); await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.insertText(`${'Twelve thousand and one. '.repeat(480)}!`.slice(0, 12001));
       await settle(page, 2200);

@@ -383,7 +383,7 @@ const problems = await walk(async (page, { name, role, size, theme, run, root, e
   if (expects.includes('changed')) {
     const said = await page.evaluate(() => ({
       line: document.querySelector('.cc-ses-changed')?.innerText.replace(/\s+/g, ' ').trim() || '',
-      saved: (() => { const box = [...document.querySelectorAll('textarea')].find((t) => /^Recap for /.test(t.labels?.[0]?.innerText || '')); const foot = box?.closest('.ds-textbox-field')?.querySelector('.ds-textbox-foot'); return Boolean(foot && /\bSaved\b/.test(foot.innerText)); })(),
+      saved: (() => { const box = [...document.querySelectorAll('textarea')].find((t) => /^Summary for /.test(t.labels?.[0]?.innerText || '')); const foot = box?.closest('.ds-textbox-field')?.querySelector('.ds-textbox-foot'); return Boolean(foot && /\bSaved\b/.test(foot.innerText)); })(),
     }));
     rule('“This session changed in another tab.” with “Reload to see it”, and the recap never says “Saved”', [
       /^This session changed in another tab\. Reload to see it$/.test(said.line) ? null : `the line reads “${said.line}”`,

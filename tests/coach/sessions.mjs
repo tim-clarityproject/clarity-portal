@@ -55,7 +55,7 @@ const STATES = {
     to: `/coach/sessions/${SES.write}`,
     screens: [
       ['page', null, { full: true }],
-      ['needs-recap', async (page) => { await page.getByLabel('Recap for Hannah').fill(''); await press(page, 'Send the recap'); }],
+      ['needs-recap', async (page) => { await page.getByLabel('Summary for Hannah').fill(''); await press(page, 'Send the summary'); }],
     ],
   },
   outcomes: {
@@ -233,8 +233,8 @@ async function flows() {
   let text = await words(page);
   report.pass('flow: After a call names the kind, the client and when', /COACHING SESSION/i.test(text) && /Hannah Wells/.test(text) && /Yesterday|Mon 16 Nov, 15:30/.test(text), text.slice(0, 120));
   report.pass('flow: Back goes to the client', (await page.locator('.cc-backrow').innerText()).trim() === 'Hannah Wells');
-  report.pass('flow: no note sits beside Send the recap', (await page.locator('.cc-ses-bar').innerText()).trim() === 'Send the recap');
-  const recapBox = page.getByLabel('Recap for Hannah');
+  report.pass('flow: no note sits beside Send the summary', (await page.locator('.cc-ses-bar').innerText()).trim() === 'Send the summary');
+  const recapBox = page.getByLabel('Summary for Hannah');
   await recapBox.fill('Thanks for today, Hannah.\n\nYou’re handing the launch plan to Femi.');
   await settle(page, 1500);
   report.pass('flow: the recap saves as it is typed, on the device', (await kept(page, me, 'coach_sessions')).find((s) => s.id === SES.write)?.recap?.includes('handing the launch plan to Femi'));
@@ -263,17 +263,17 @@ async function flows() {
 
   // A second tab that never hears of the first one's changes.
   const b = await open(`/coach/sessions/${SES.write}`, { ctx: t.ctx, stale: true });
-  report.pass('flow: a second tab shows the recap as the first one saved it', (await b.page.getByLabel('Recap for Hannah').inputValue()).includes('handing the launch plan to Femi'));
+  report.pass('flow: a second tab shows the recap as the first one saved it', (await b.page.getByLabel('Summary for Hannah').inputValue()).includes('handing the launch plan to Femi'));
 
   // Send, pressed twice: it goes once.
-  await button(page, 'Send the recap').dblclick();
+  await button(page, 'Send the summary').dblclick();
   await settle(page, 900);
-  report.pass('flow: Send the recap says exactly what happens (no email before 050)', (await toast(page)) === 'Sent. Hannah sees it in the portal, with the actions you ticked.', await toast(page));
+  report.pass('flow: Send the summary says exactly what happens (no email before 050)', (await toast(page)) === 'Sent. Hannah sees it in the portal, with the actions you ticked.', await toast(page));
   report.pass('flow: nothing asked the email server on the device', !t.store.calls.some((c) => c.startsWith('api ')), t.store.calls.filter((c) => c.startsWith('api ')).join('; '));
   text = await words(page);
-  report.pass('flow: once sent, the page says the session stays as it is', text.includes('The recap has been sent, so this session stays as it is.'));
+  report.pass('flow: once sent, the page says the session stays as it is', text.includes('The summary has been sent, so this session stays as it is.'));
   report.pass('flow: and when it was sent', /Sent Tue 17 Nov, 09:00/.test(text), (text.match(/Sent [^\n]+/) || [''])[0]);
-  report.pass('flow: What happened, How long, the recap and the actions are read-only', (await page.getByRole('combobox').count()) === 0 && (await page.locator('.ds-seg-btn').count()) === 0 && (await page.getByLabel('Recap for Hannah').locator('xpath=self::textarea').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0);
+  report.pass('flow: What happened, How long, the recap and the actions are read-only', (await page.getByRole('combobox').count()) === 0 && (await page.locator('.ds-seg-btn').count()) === 0 && (await page.getByLabel('Summary for Hannah').locator('xpath=self::textarea').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0);
   report.pass('flow: the sent actions say where they went, and the unticked one that it wasn’t sent', /Goes to this week[\s\S]*Goes to the Backlog[\s\S]*Not sent/.test(text));
   report.pass('flow: private notes and For supervision stay editable', (await page.getByLabel('Focus').isEditable()) && (await page.getByLabel('Notes for supervision').isEditable()));
   report.pass('flow: there is no Send button, and no way to delete a sent session', (await page.locator('.cc-ses-bar').count()) === 0 && !/Delete this session/.test(text));
@@ -283,15 +283,15 @@ async function flows() {
   const sentAt = (await kept(page, me, 'coach_sessions')).find((s) => s.id === SES.write)?.recap_sent_at;
 
   // The second tab still shows the session as unsent. The lock holds there too, before 050.
-  await b.page.getByLabel('Recap for Hannah').fill('Rewritten after it was sent.');
+  await b.page.getByLabel('Summary for Hannah').fill('Rewritten after it was sent.');
   await settle(b.page, 1600);
   let row = (await kept(page, me, 'coach_sessions')).find((s) => s.id === SES.write);
   report.pass('flow: a recap can’t be rewritten after it was sent (refused on the device)', row.recap.includes('handing the launch plan to Femi') && row.recap_sent_at === sentAt, row.recap.slice(0, 60));
-  report.pass('flow: the tab that tried shows the session as it was sent', (await words(b.page)).includes('The recap has been sent, so this session stays as it is.'));
+  report.pass('flow: the tab that tried shows the session as it was sent', (await words(b.page)).includes('The summary has been sent, so this session stays as it is.'));
   await b.done('flow, the second tab', { keep: true });
   const c = await open(`/coach/sessions/${SES.write}`, { ctx: t.ctx, stale: true });
   // (Opened after sending, it is already locked: so this tab is made stale by hand, then asked to send.)
-  report.pass('flow: a tab opened afterwards is locked from the start', (await words(c.page)).includes('The recap has been sent'));
+  report.pass('flow: a tab opened afterwards is locked from the start', (await words(c.page)).includes('The summary has been sent'));
   await c.done('flow, a later tab', { keep: true });
   await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 1000);
   report.pass('flow: after a reload the sent recap is still there, read-only', (await words(page)).includes('You’re handing the launch plan to Femi.') && (await page.locator('.cc-ses-bar').count()) === 0);
@@ -335,7 +335,7 @@ async function flows() {
 
   // ---- Each outcome.
   t = await open(`/coach/sessions/${SES.blank}`); page = t.page; me = t.me;
-  report.pass('flow: a session that has ended opens ready to write up, as “It went ahead”', (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && (await page.locator('.cc-ses-bar').innerText()).trim() === 'Send the recap');
+  report.pass('flow: a session that has ended opens ready to write up, as “It went ahead”', (await page.getByRole('combobox', { name: /^What happened/ }).innerText()).includes('It went ahead') && (await page.locator('.cc-ses-bar').innerText()).trim() === 'Send the summary');
   await pick(page, 'What happened', 'Cancelled with under 24 hours’ notice');
   text = await words(page);
   report.pass('flow: a late cancellation says it counts, with Waive it', text.includes('It counts as one of Hannah’s sessions.') && /Waive it/.test(text));
@@ -411,9 +411,9 @@ async function flows() {
   const people = (await kept(page, me, 'coach_session_people')).filter((p) => p.session_id === groupSession?.id);
   report.pass('flow: a group’s new session is a Group session, naming each member who counts against their own engagement', groupSession?.kind === 'group' && people.length === 1 && people[0].profile_id === ID.sam && people[0].engagement_id === ID.eSam, JSON.stringify(people).slice(0, 120));
   await page.goto(`${APP}/coach/sessions/${groupSession.id}`); await page.waitForSelector('.cc-col'); await settle(page, 800);
-  await page.getByLabel('Recap for everyone').fill('Thank you all. We agreed the three decisions for January.');
+  await page.getByLabel('Summary for everyone').fill('Thank you all. We agreed the three decisions for January.');
   await settle(page, 1300);
-  await press(page, 'Send the recap');
+  await press(page, 'Send the summary');
   report.pass('flow: a group’s recap is one send, to everyone', (await toast(page)) === 'Sent. All 3 see it in the portal.', await toast(page));
   await page.goto(`${APP}/coach/clients/${ID.sam}`); await page.waitForSelector('.cc-fold-btn'); await settle(page, 800);
   // Sam: 5 held before, 2 group sessions seeded and this one against his own engagement, and his own held sessions this week.
@@ -496,14 +496,14 @@ has('brief foot', 'After “Investor update” on Thu 12 Nov, Sam wrote this.', 
 has('brief foot', 'Board meeting, Wed 18 Nov', 'the brief: Coming up lists shared work peak moments');
 has('brief foot', 'Ask how the CFO conversation went.', 'the brief: the coach’s own note from last time shows');
 has('brief foot', 'Open Sam’s page', 'the brief: its foot opens the client’s page');
-has('session page', 'Recap for Hannah', 'after a call: the recap is for the client by name');
+has('session page', 'Summary for Hannah', 'after a call: the recap is for the client by name');
 has('session page', 'Goes to the Backlog', 'after a call: an action says where it goes');
 has('session page', 'Write about your own practice. Anything about the client can be included if they ask for their data.', 'after a call: For supervision has its one line');
-has('session needs-recap', 'Type the recap to carry on.', 'after a call: Send the recap is never greyed out');
+has('session needs-recap', 'Type the summary to carry on.', 'after a call: Send the summary is never greyed out');
 has('outcomes late', 'It counts as one of Hannah’s sessions.', 'a late cancellation says it counts');
 has('outcomes no-show', 'It counts as used, and only you see it.', 'a no-show says it counts');
 has('outcomes moved', 'It doesn’t count as used.', 'a moved session says it doesn’t count');
-has('sent page', 'The recap has been sent, so this session stays as it is.', 'a sent session says it stays as it is');
+has('sent page', 'The summary has been sent, so this session stays as it is.', 'a sent session says it stays as it is');
 has('client page', 'Start the guided close', 'the client page’s More starts the guided close');
 has('close page', 'Which portal level does Priya keep?', 'the close asks which portal level the client keeps');
 report.done();

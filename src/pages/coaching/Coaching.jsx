@@ -300,18 +300,21 @@ export default function Coaching() {
         {showSessions && <CoachingSessions coachName={coachName} ready={data.day} />}
 
         {data.recaps.length > 0 && (
-          <Card label="Session recaps" className="coaching-section">
+          <Card label="Session summaries" className="coaching-section">
             <div className="coaching-recaps">
               {data.recaps.map((r) => (
                 <article key={r.session_id} className="coaching-recap">
                   <h3 className="coaching-recap-date">{formatSavedDate(parseDbTimestamp(r.starts_at), today)}</h3>
                   <p className="coaching-recap-meta">{r.group_name ? `${r.group_name}, with ${r.coach_first_name || 'your coach'}` : `With ${r.coach_first_name || 'your coach'}`}</p>
+                  {/* The summary's two parts, in the words of the summary link (Phase 6c). */}
+                  <p className="coaching-recap-part">What you talked about</p>
                   {paragraphs(r.recap).map((p, i) => (
                     // eslint-disable-next-line react/no-array-index-key
                     <p key={i} className="coaching-recap-text">{p}</p>
                   ))}
+                  {r.actions.length > 0 && <p className="coaching-recap-part">What you committed to</p>}
                   {r.actions.length > 0 && (
-                    <ul className="coaching-actions" aria-label="Actions">
+                    <ul className="coaching-actions" aria-label="What you committed to">
                       {r.actions.map((a) => {
                         const isPlaced = a.placed || Boolean(placed[a.id]);
                         return (

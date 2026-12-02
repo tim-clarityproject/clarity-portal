@@ -83,6 +83,7 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 import { COMMIT_NEEDED, MONDAY_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
+import CoachingCommitments from './CoachingCommitments';
 import {
   NOT_LOWER_MAX,
   RATING_OPTIONS,
@@ -926,6 +927,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
               change={figureChange(o.objective, o.value, o.before)}
             />
           ))) : <p className="day-quiet-line">Your plan has no Outcome Objectives yet.</p>}
+          {/* Phase 6c: Did your coaching commitments happen? */}
+          <CoachingCommitments />
         </div>
       ),
     },

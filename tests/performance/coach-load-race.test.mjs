@@ -219,7 +219,7 @@ test('a recap typed on a second device after it was sent there says so, never lo
   // This device still shows it unsent, and the coach types on.
   const here = store.rowOf(store.coachState(USER), 'coach_sessions', 's1');
   assert.equal(here.recap_sent_at, null);
-  await assert.rejects(() => actions.saveSession(USER, { ...here, recap: 'Sent words, and more typed here' }), { code: 'already_sent', message: 'This recap has already been sent.' });
+  await assert.rejects(() => actions.saveSession(USER, { ...here, recap: 'Sent words, and more typed here' }), { code: 'already_sent', message: 'This summary has already been sent.' });
   const after = store.rowOf(store.coachState(USER), 'coach_sessions', 's1');
   assert.equal(after.recap, 'Sent words', 'the page shows the recap as it was sent');
   assert.ok(after.recap_sent_at);

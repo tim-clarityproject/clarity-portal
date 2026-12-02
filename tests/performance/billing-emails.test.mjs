@@ -228,7 +228,7 @@ test('the summary ready email says "today’s" only when the session was today f
   const at = instantAt('2026-11-16', '10:00', 'Europe/London');
   const today = lines(sessionRecapEmail({ origin: PORTAL, coach: 'Tim', at, zone: 'Europe/London', dateText: 'Mon 16 Nov', recap: 'Private words', actions: ['An action'], now: instantAt('2026-11-16', '17:00', 'Europe/London') }));
   assert.equal(today.subject, 'Your coaching session summary is ready');
-  assert.deepEqual(today.body, ['Your summary from today’s coaching session with Tim is ready.', 'It has what you talked about and the actions you agreed.', 'Read my summary:', `${PORTAL}/coaching`]);
+  assert.deepEqual(today.body, ['Your summary from today’s coaching session with Tim is ready.', 'It has what you talked about and what you committed to.', 'Read my summary:', `${PORTAL}/coaching`]);
   assert.doesNotMatch(today.text, /Private words|An action/);
   const later = lines(sessionRecapEmail({ origin: PORTAL, coach: 'Tim', at, zone: 'Europe/London', dateText: 'Mon 16 Nov', now: instantAt('2026-11-18', '09:00', 'Europe/London') }));
   assert.equal(later.body[0], 'Your summary from your coaching session with Tim on Mon 16 Nov is ready.');

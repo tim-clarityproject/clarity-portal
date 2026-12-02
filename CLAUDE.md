@@ -18,7 +18,7 @@ CLAUDE.md holds the rules every task needs. Each area's full rules live in its o
 - `docs/rules/health-check.md`: The Strategic Alignment Health Check, outside (M7b) and inside the portal (M7): rules 1 to 24 and 13a (23: fix list 1, the progress line and the weights; 24: a switched-off partner's links, 076).
 - `docs/rules/peak-moments.md`: Peak moments (M18): 6 rules.
 - `docs/rules/travel-plan.md`: Travel plan (M21): 8 rules.
-- `docs/rules/coach-portal.md`: Clarity Coach, the coach portal (M11, runs 1 to 8): 53 rules (53: Health Check partners, migration 075, and fix list 2, 1 Dec; 49: a first visit draws the page’s own first screen first; 24 Nov; 50: follow-up 5, 25 Nov; 51: fix list 1, 30 Nov, a client's page is one page with its history search; 52: one-click links and Links to send, M29, 1 Dec).
+- `docs/rules/coach-portal.md`: Clarity Coach, the coach portal (M11, runs 1 to 8): 54 rules (54: session summaries from Fathom, migration 080, Phase 6c, 1 Dec; 53: Health Check partners, migration 075, and fix list 2, 1 Dec; 49: a first visit draws the page’s own first screen first; 24 Nov; 50: follow-up 5, 25 Nov; 51: fix list 1, 30 Nov, a client's page is one page with its history search; 52: one-click links and Links to send, M29, 1 Dec).
 - `docs/rules/pdf.md`: PDF rules 1 to 33 (Tim, 26 Oct) and how to check a PDF.
 - `docs/rules/list-rows.md`: List row guidelines (My plans, My reviews, My journals) and filters.
 - `docs/rules/emails.md`: Emails: the one shared template, always light, footers, Health Check emails, the sign-in templates, /email-preview, the invoice email and new links (M29): 11 rules.

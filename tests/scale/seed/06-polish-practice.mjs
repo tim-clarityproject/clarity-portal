@@ -359,7 +359,7 @@ for (const c of C) {
 }
 out.push('-- Coaching sessions (every client\'s rhythm, three of them today) and the calendar around them.');
 out.push(ins('coach_sessions', ['id', 'coach_id', 'profile_id', 'engagement_id', 'kind', 'starts_at', 'minutes', 'place', 'outcome', 'written_up_at', 'recap', 'created_at'], sessRows));
-// Recaps written up more than three days ago went to the client (as Send the recap does, under clarity.sending).
+// Recaps written up more than three days ago went to the client (as Send the summary does, under clarity.sending).
 out.push(`select set_config('clarity.sending', 'on', false);
 update public.coach_sessions set recap_sent_at = written_up_at + interval '20 minutes', recap_sent_by = '${ALEX_USER}', recap_emailed_at = written_up_at + interval '20 minutes'
  where id::text like '5eed0600-%' and written_up_at < now() - interval '3 days';

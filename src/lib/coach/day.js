@@ -1023,9 +1023,9 @@ export const callLength = (session) => (session.outcome === 'held' ? 'Done' : `$
 // ---------------------------------------------------------------- after a call: the recap, and what a sent one locks
 
 /** The one line once a recap has gone: nothing the client was given changes afterwards. */
-export const SENT_LINE = 'The recap has been sent, so this session stays as it is.';
-export const ALREADY_SENT = 'This recap has already been sent.';
-export const NEEDS_RECAP = 'Type the recap to carry on.';
+export const SENT_LINE = 'The summary has been sent, so this session stays as it is.';
+export const ALREADY_SENT = 'This summary has already been sent.';
+export const NEEDS_RECAP = 'Type the summary to carry on.';
 export const NEEDS_NEW_TIME = 'Choose the new day and time to carry on.';
 /** The most actions one recap carries. */
 export const ACTIONS_MAX = 30;

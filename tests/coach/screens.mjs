@@ -474,7 +474,7 @@ export const GROUPS = [
           window.dispatchEvent(new StorageEvent('storage', { key, newValue: next }));
         }, SES.write);
         await settle(page, 400);
-        const box = page.getByLabel(/^Recap for /).first();
+        const box = page.getByLabel(/^Summary for /).first();
         await box.click(); await box.press('End'); await page.keyboard.type(' And one more line.');
         await settle(page, 2600);
       }, { full: true, expects: ['changed'] }],
