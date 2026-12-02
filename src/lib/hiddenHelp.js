@@ -66,6 +66,8 @@ export const HELP_KEYS = Object.freeze({
   // Combined scores (walk item 6, 27 Nov; src/lib/performance/scoreExplain.js). New, so no older title.
   'performance-score': [],
   'strategy-score': [],
+  // The After-action review's line (the Friday pack, part 5). New, so no older title.
+  'aar-line': [],
 });
 
 /** A saved copy with any title-made key moved to the fixed names it stands for. Pure: the old copy is never changed. */

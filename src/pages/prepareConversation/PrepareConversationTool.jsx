@@ -117,9 +117,11 @@ export default function PrepareConversationTool({
         {talk && (
           <p className="pc-talk"><button type="button" className="ds-more ds-more--bare pc-talk-link" onClick={startChat}>{talk}</button></p>
         )}
+        {/* Delete, for a plan opened from My plans (GuidedTool draws no step's `after`: the After-action review's
+            functionality tester, 2 Dec). */}
+        {actions}
       </div>
     ),
-    after: actions,
   });
 
   return (

@@ -132,6 +132,11 @@ export const PREP_LINES = Object.freeze({
   hub: 'See their side, then plan what you’ll say.',
 });
 
+/* The After-action review (the Friday pack, part 5): the plain page's line, when a saved review can't be shown. */
+export const AAR_LINES = Object.freeze({
+  page: 'Learn from a pressurised moment while it’s fresh.',
+});
+
 /* ------------------------------------------------------------------ B2 (Stage B): the daily, weekly and monthly reviews */
 
 /** The opening line of each review's own page (the reviews themselves run in focus mode, rule 21). */

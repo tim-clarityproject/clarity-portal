@@ -165,10 +165,10 @@ export const TOOLS = {
   aar: {
     name: 'After-action review',
     line: 'Learn from a pressurised moment while it’s fresh.',
-    time: '~5 minutes',
-    to: '/my-journal',
-    state: { reviewType: 'after-action' },
-    routes: ['/my-journal'],
+    // Draft 6's ten questions and its summary (the Friday pack, part 5).
+    time: '~6 minutes',
+    to: '/after-action-review',
+    routes: ['/after-action-review', '/my-journal'],
   },
   lbr: {
     name: 'Life balance review',

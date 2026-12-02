@@ -1,0 +1,32 @@
+/* The After-action review (the Friday pack, part 5): the drop-down and its box, the commit's offers, the summary's extras. */
+.ui-root .aar-subject {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ui-root .aar-offers {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.ui-root .aar-todo-line {
+  margin: 0;
+  color: var(--good);
+}
+
+.ui-root .aar-talk {
+  margin: var(--space-4) 0 0;
+}
+
+.ui-root .aar-link {
+  min-height: var(--tap-min);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-w);
+  text-underline-offset: var(--space-1);
+  /* Wraps at twice the text size rather than run off a phone (the UI tester). */
+  white-space: normal;
+  text-align: start;
+}

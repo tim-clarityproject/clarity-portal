@@ -15,6 +15,7 @@ import { loadCoaching } from '../coaching';
 import { COACHING_PATH } from '../coachingRules';
 import { loadMySessions } from '../coach/bookingActions';
 import { formatDayMonthTime, formatSavedDate, getLocalDateKey, parseDbTimestamp } from '../dateFormatter';
+import { reviewWords } from '../afterAction/model.js';
 
 const MAX_WORDS = 4000;
 const SKIP_KEY = /(^|_)(id|ids|at|status|kind|type|key|version|step|draft|order|index|rating|score|planKind|planId|dateKey|tool|area|zone|colour|color)$/i;
@@ -50,7 +51,7 @@ const settled = (p) => p.then((v) => v, () => null);
 /** A saved row from My plans or My reviews as a search item, with its record's words. */
 function savedItem(row, words) {
   const day = dayOf(row.day || row.date || row.sortAt || row.raw?.created_at);
-  const kindWord = row.source === 'journal' ? 'journal' : row.source === 'debrief' ? 'debrief' : /review|hs-checkin|wheel|day$/.test(row.source) ? 'review' : 'plan';
+  const kindWord = row.source === 'journal' ? 'journal' : row.source === 'debrief' ? 'debrief' : /review|hs-checkin|wheel|day$|^after-action$|^weekly$/.test(row.source) ? 'review' : 'plan';
   return {
     key: `${row.source.replace(/[^a-z]/g, '_')}:${row.dbId || row.id}`,
     kind: kindWord,
@@ -103,7 +104,8 @@ async function writing(userId, today) {
         : r.source === 'day-review' ? joined(wordsOf((({ where_it_showed: a, went_well: b, differently: c, tomorrow: d, on_my_mind: e }) => [a, b, c, d, e])(dayReviews.get(r.dbId) || raw)))
           : r.source === 'debrief' ? joined(wordsOf((({ stress: a, went_well: b, got_in_way: c, adjust: d }) => [a, b, c, d])(debriefs.get(r.dbId) || raw)))
             : r.source === 'hs-checkin' ? answers.get(r.dbId) || ''
-              : (r.source === 'day' || r.source === 'entry') ? joined([raw.title, wordsOf(raw.content), wordsOf(raw.data)])
+              : r.source === 'after-action' ? reviewWords(raw.content)
+                : (r.source === 'day' || r.source === 'entry') ? joined([raw.title, wordsOf(raw.content), wordsOf(raw.data)])
                 : joined([r.title]);
       out.push(savedItem(r, words));
     }

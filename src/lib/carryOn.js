@@ -69,6 +69,8 @@ export function carryOnItems(userId, { today, yesterday, exclude = [], finished 
   add('get-unstuck', 'Get unstuck', '/get-unstuck', { step: `get-unstuck-${userId}-new`, draft: 'get-unstuck:new' });
   // Prepare for a difficult conversation (the Friday pack, part 4): the plan closed part-way, with its step.
   add('prepare-conversation', 'Prepare for a difficult conversation', '/prepare-for-a-difficult-conversation', { step: `prepare-conversation-${userId}-new`, draft: 'prepare-conversation:new' });
+  // The After-action review (the Friday pack, part 5): the review closed part-way, with its step.
+  add('after-action', 'After-action review', '/after-action-review', { step: `after-action-${userId}-new`, draft: 'after-action:new' });
   // The Team performance check (M10): its step, and the check as it was left.
   add('team-check', 'Team performance check', '/team-performance-check', { step: `team-check-${userId}-new`, draft: 'team-check:new' });
   // The Emotional wash (M10): only the tool's name ever shows, never what was typed.
