@@ -1963,6 +1963,9 @@ export function loadCoach(userId, { again = false } = {}) {
   const run = (async () => {
     startProbes();
     const there = await coachReady();
+    // Before 049 the device's copy is all there is, so it is whole: a page asking for something not in it says so,
+    // never "Loading" for ever (the sessions suite, 2 Dec). An unanswered check (null) changes nothing.
+    if (there === false) { setCopyMark(userId, 'whole'); return there; }
     if (there !== true) return there;
     const dayThere = (await coachDayReady()) === true;
     const calThere = dayThere && (await coachCalReady()) === true;

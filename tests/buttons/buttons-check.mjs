@@ -96,12 +96,17 @@ export function buttonProblems({ phone, scale = 1 }) {
     const bad = [];
     // "+ Add" (25 Nov reference .addbtn): a 44px tap area, a 10px plus, 13px words. The outside Health Check's add row
     // under a list of boxes is the reference's .addr as M7b version 52.2 draws it: 48px, a 14px plus, 16px grey words.
-    const addr = el.closest('.ds-guide.hc-out-tool');
-    if (b.height < 43.5) bad.push(`${Math.round(b.height)}px high`);
+    // Fix list 2, item m (design.css, "every add row at a list's foot"): a list-foot add row is the reference's .addr
+    // too, 48px, a 14px plus, 16px words, its only edge the 1px line above drawn as an inset shadow. The "+ Add" beside a
+    // card's label, the file drop and Quick add's own are not list-foot rows.
+    const foot = !el.matches('.ds-addlink, .ds-card-head > *, .cc-today-heads > *, .cc-list-adds > *, .fin-drop, .ds-qa *');
+    const addr = el.closest('.ds-guide.hc-out-tool') || foot;
+    if (b.height < (foot ? 47.5 : 43.5)) bad.push(`${Math.round(b.height)}px high`);
     const plus = addr ? 14 : 10;
     if (!mark || !near(mark.width, plus) || !near(mark.height, plus)) bad.push(`no ${plus}px plus`);
     if (scale === 1 && cs.fontSize !== (addr ? '16px' : '13px')) bad.push(`words ${cs.fontSize}`);
-    if (parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none')) bad.push('a box round it');
+    const lineAbove = foot && /inset/.test(cs.boxShadow || '') && !/,/.test(cs.boxShadow.replace(/rgba?\([^)]*\)/g, ''));
+    if (parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none' && !lineAbove)) bad.push('a box round it');
     if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) bad.push(`filled ${cs.backgroundColor}`);
     if (bad.length) out.push(`add row ${name(el)}: ${bad.join(', ')}`);
   }

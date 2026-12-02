@@ -387,7 +387,7 @@ function SessionBody({ session, who }) {
           <>
             <div className="cc-ses-top">
               {choices.length > 0 && <Dropdown className="cc-ses-what" label="What happened?" placeholder="It hasn’t happened yet" options={choices} value={choice} onChange={choose} />}
-              <InlineChoice className="cc-ses-long" label={started ? 'How long was it?' : 'How long is it?'} form="pills" options={LENGTHS} value={String(session.minutes)} onChange={setLength} />
+              <InlineChoice className="cc-ses-long" fit label={started ? 'How long was it?' : 'How long is it?'} options={LENGTHS} value={String(session.minutes)} onChange={setLength} />
             </div>
 
             {line && (
@@ -454,7 +454,7 @@ function SessionBody({ session, who }) {
       </div>
 
       {bar && (
-        <BottomBar className="cc-ses-bar">
+        <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col">
           {held ? <Button variant="primary" onClick={send}>Send the summary</Button> : <Button variant="primary" onClick={saveOutcome}>Save</Button>}
         </BottomBar>
       )}

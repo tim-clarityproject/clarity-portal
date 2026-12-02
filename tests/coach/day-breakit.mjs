@@ -38,7 +38,12 @@ const u = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const press = async (page, name) => { await button(page, name).click(); await settle(page, 450); };
-const take = async (page) => { await page.locator('.ds-offer-take').click(); await settle(page, 500); };
+// Today's offer for now (Plan my day, Close my day, Rate my energy, the weekly review) is no longer an offer row: it is the
+// page opening's main button with "Not now" beside it, or, when a session is next, a quiet link beside that session's
+// button (Today.jsx, "The page's one main action", Tim's walk item 23). "Not now" shows only while there is an offer.
+const offerTake = (page) => page.locator('.cc-today-act:has(.cc-today-notnow)').locator('.cc-today-offerlink, .ds-btn--primary').last();
+const offerWords = async (page) => ((await page.locator('.cc-today-notnow').count()) ? (await offerTake(page).innerText({ timeout: 2500 }).catch(() => '')) : '');
+const take = async (page) => { await offerTake(page).click(); await settle(page, 500); };
 const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const closePanel = async (page) => { await page.keyboard.press('Escape'); await settle(page, 450); };
 const toast = async (page) => (await page.locator('.ds-toast-text').last().textContent({ timeout: 4000 }).catch(() => '')) || '';
@@ -570,7 +575,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await page.locator('.cc-todo-row').nth(30).locator('.ds-check-box').click();
       await settle(page, 800);
       pass(`${tag}: a to-do can still be ticked on Today, at once`, (await toast(page)) === 'Done' && store.rows.coach_todos.filter((r) => r.done_at).length === doneBefore + 1, await toast(page));
-      await page.locator('.ds-offer-take').click(); await settle(page, 600);
+      await take(page); await settle(page, 100);
       await press(page, 'Next');
       pass(`${tag}: Plan my day lists 12 of the days ahead, with “Show all 180”`, (await dialog(page).locator('.cc-today-pick').count()) === 12 && (await dialog(page).getByRole('button', { name: 'Show all 180' }).count()) === 1, `${await dialog(page).locator('.cc-today-pick').count()}`);
       await closePanel(page);
@@ -697,7 +702,8 @@ export async function runDayBreak({ browser, report, parts }) {
     await a.locator('.cc-setrow--edit input').fill('20');
     await a.locator('.cc-setrow--edit').getByRole('button', { name: 'Save' }).click(); await settle(a, 1200);
     pass(`${tag}: capacity saved in one tab`, store.coaches[0].capacity_hours_week === 20 && /20 hours/.test(await words(a)), `${store.coaches[0].capacity_hours_week}`);
-    const cap = async (page) => flat(await page.locator('.cc-today-figures').last().innerText().catch(() => ''));
+    // Today's This week card ("12 of 15 coaching hours this week."), the old figures row gone with Polish 1.
+    const cap = async (page) => flat(await page.locator('.cc-today-week').last().innerText({ timeout: 4000 }).catch(() => ''));
     await b.bringToFront();
     await b.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
     await settle(b, 1200);
@@ -722,7 +728,7 @@ export async function runDayBreak({ browser, report, parts }) {
     // Each page is visited once with a signal, without a reload between them, so its code is in the tab (the Home Screen
     // app keeps every file through its service worker; these tests run without one). Then the signal goes.
     const toSession = async () => {
-      await page.locator('.cc-row', { hasText: 'Hannah Wells' }).first().click(); await settle(page, 800);
+      await page.locator('.cc-li', { hasText: 'Hannah Wells' }).first().click(); // Clients' rows are list rows (Polish 1) await settle(page, 800);
       const fold = page.locator('.cc-fold-btn', { hasText: 'Sessions and summaries' }).first();
       if ((await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await settle(page, 300); }
       await page.locator('.cc-ses-rows .cc-row').nth(1).click(); await settle(page, 900); // newest first: next week's, then yesterday's
@@ -983,7 +989,7 @@ export async function runDayBreak({ browser, report, parts }) {
       // A session at 24:00, or with no real day.
       const n = store.rows.coach_sessions.length;
       await openFold('Sessions and summaries');
-      await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500);
+      await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500); // named by what it adds (walk item 4)
       const typed = await dialog(page).locator('input[type=time]').fill('24:00').then(() => 'taken', () => 'not taken');
       await dialog(page).getByRole('button', { name: 'Add session', exact: true }).click(); await settle(page, 500);
       pass(`${tag}: a session at 24:00 can’t be typed (${typed}), and with no day it says what is needed`, /Choose the day and the time to carry on\./.test(await dialog(page).innerText()) && store.rows.coach_sessions.length === n, typed);
@@ -1037,7 +1043,7 @@ export async function runDayBreak({ browser, report, parts }) {
 
       // A client with no engagement: the brief, then the guided close.
       await go(page, '/coach');
-      await page.locator('.cc-today-call--open', { hasText: 'Leo Grant' }).first().click(); await settle(page, 900);
+      await page.locator('.cc-today-calls .ds-li', { hasText: 'Leo Grant' }).first().click(); await settle(page, 900);
       const brief = flat(await dialog(page).innerText().catch(() => ''));
       pass(`${tag}: the brief opens for a client with no engagement`, /Leo Grant/i.test(brief) && /Today, 18:15/.test(brief) && /SINCE LAST TIME/i.test(brief), brief.slice(0, 200));
       await closePanel(page);
@@ -1069,11 +1075,11 @@ export async function runDayBreak({ browser, report, parts }) {
       const t = await openAt(SAT, { tag });
       const { page } = t;
       const text = await words(page);
-      pass(`${tag}: the date is Saturday’s`, /Sat 14 Nov/.test(text), flat(text).slice(0, 80));
+      pass(`${tag}: the date is Saturday’s`, /Sat(urday)? 14 Nov/i.test(text), flat(text).slice(0, 80)); // the opening's label: "SATURDAY 14 NOVEMBER"
       pass(`${tag}: a day off is never “over”: no line, and no panel to open`, !/Today is .* over/.test(text) && (await page.locator('.cc-today-over').count()) === 0);
-      const offer = flat(await page.locator('.ds-offer').first().innerText({ timeout: 2500 }).catch(() => ''));
+      const offer = flat(await offerWords(page));
       console.log(`  COUNT odd: on a Saturday at 13:30 Today’s offer row reads “${offer || 'nothing'}”.`);
-      pass(`${tag}: the Friday offers (Rate my energy, the Weekly review) aren’t made on a Saturday`, !/Rate my energy|Weekly review/.test(text), offer);
+      pass(`${tag}: the Friday offers (Rate my energy, the weekly review) aren’t made on a Saturday`, !/Rate my energy|weekly review/i.test(offer) && !/Rate my energy|Start my weekly review/.test(text), offer);
       if (/Plan my day/.test(offer)) {
         await take(page); await press(page, 'Next'); await press(page, 'Next');
         const plan = flat(await dialog(page).innerText());
@@ -1089,7 +1095,8 @@ export async function runDayBreak({ browser, report, parts }) {
       const t = await openAt(FRI, { tag, seed: (rows) => ({ ...rows, coach_sessions: [] }) });
       const { page, store } = t;
       const text = flat(await words(page));
-      pass(`${tag}: Today says “No calls today.” and capacity reads 0 of 15`, /No calls today\./.test(text) && /0 of 15/.test(text) && /Calls this week 0/.test(text), text.slice(-200));
+      // Coaching sessions' empty line, and the week's calls as a sentence, never a bare 0 (Polish 1, `bare-zero`).
+      pass(`${tag}: Today says “No coaching sessions today.”, capacity reads 0 of 15 and the week “No calls this week.”`, /No coaching sessions today\./.test(text) && /0 of 15/.test(text) && /No calls this week\./.test(text), text.slice(-200));
       await take(page);
       await page.getByRole('radio', { name: 'Fair', exact: true }).click(); await settle(page, 1000);
       await take(page);
@@ -1153,7 +1160,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await page.getByLabel('Search what’s done').fill('recap'); await settle(page, 500);
       pass(`${tag}: Done opens and searches`, !(await broke()), flat(await page.evaluate(() => document.body.innerText)).slice(0, 160));
       await go(page, '/coach');
-      if (await page.locator('.ds-offer-take').count()) { await take(page); pass(`${tag}: Today’s offer opens its panel`, !(await broke()) && (await page.locator('.ds-modal--shown').count()) === 1); if (!(await broke())) await closePanel(page); }
+      if (await page.locator('.cc-today-notnow').count()) { await take(page); pass(`${tag}: Today’s offer opens its panel`, !(await broke()) && (await page.locator('.ds-modal--shown').count()) === 1); if (!(await broke())) await closePanel(page); }
       console.log(`  COUNT odd: with the damaged copy the console held ${t.errors.length} error${t.errors.length === 1 ? '' : 's'}${t.errors.length ? `: ${[...new Set(t.errors)].slice(0, 3).join(' | ').slice(0, 300)}` : ''}.`);
       await t.done();
     }
@@ -1165,24 +1172,26 @@ export async function runDayBreak({ browser, report, parts }) {
       const t = await openAt(before, { tag });
       const { page, ctx, store } = t;
       const text = flat(await words(page));
-      pass(`${tag}: at 23:58 on Monday Today is Monday’s`, /Mon 16 Nov/.test(text) && /Renew professional indemnity insurance/.test(text), text.slice(0, 100));
-      const offerBefore = flat(await page.locator('.ds-offer').first().innerText({ timeout: 2500 }).catch(() => ''));
+      // The opening's label reads the whole day, "MONDAY 16 NOVEMBER" (Polish 1's PageOpening).
+      pass(`${tag}: at 23:58 on Monday Today is Monday’s`, /Mon(day)? 16 Nov/i.test(text) && /Renew professional indemnity insurance/.test(text), text.slice(0, 100));
+      const offerBefore = flat(await offerWords(page));
       await ctx.clock.setFixedTime(new Date(2026, 10, 17, 0, 0, 40));
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await settle(page, 1500);
       const after = flat(await words(page));
-      pass(`${tag}: just after midnight the page turns to Tuesday without a reload`, /Tue 17 Nov/.test(after) && !/Mon 16 Nov/.test(after.slice(0, 200)), after.slice(0, 120));
+      pass(`${tag}: just after midnight the page turns to Tuesday without a reload`, /Tue(sday)? 17 Nov/i.test(after) && !/Mon(day)? 16 Nov/i.test(after.slice(0, 200)), after.slice(0, 120));
       pass(`${tag}: yesterday’s to-dos carry over, each saying “From yesterday”`, /Renew professional indemnity insurance/.test(after) && /From yesterday/.test(after), after.slice(0, 400));
-      const offerAfter = flat(await page.locator('.ds-offer').first().innerText({ timeout: 2500 }).catch(() => ''));
+      const offerAfter = flat(await offerWords(page));
       console.log(`  COUNT odd: the offer row read “${offerBefore || 'nothing'}” before midnight and “${offerAfter || 'nothing'}” after.`);
-      pass(`${tag}: the evening’s Close the day gives way to the new day’s own offer`, !/Close the day/.test(offerAfter), offerAfter);
+      pass(`${tag}: the evening’s Close the day gives way to the new day’s own offer`, /Close my day/.test(offerBefore) && !/Close my day/.test(offerAfter), `${offerBefore} then ${offerAfter}`);
       // A to-do ticked just after midnight is done on the new day, and one added goes to the new day.
       await page.locator('.cc-todo-row .ds-check-box').first().click(); await settle(page, 800);
       const done = store.rows.coach_todos.filter((r) => r.done_at).sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)))[0];
       pass(`${tag}: a to-do ticked now is done on Tuesday`, new Date(done.done_at).getDate() === 17, done.done_at);
-      await page.locator('.ds-addrow', { hasText: 'Add to-do' }).first().click(); await settle(page, 500);
-      await dialog(page).getByLabel('What needs doing?').fill('First thing in the new day');
-      await dialog(page).getByRole('button', { name: 'Add to-do', exact: true }).click(); await settle(page, 900);
+      // Today's "Add a to-do" is the card head's square add, opening Quick add (Enter adds; Polish 1, "Adding").
+      const quick = (await openTodoAdd(page)).getByLabel('What needs doing?');
+      await quick.fill('First thing in the new day');
+      await quick.press('Enter'); await settle(page, 900);
       pass(`${tag}: a to-do added now is for Tuesday`, store.rows.coach_todos.find((r) => r.title === 'First thing in the new day')?.planned_on === TODAY, store.rows.coach_todos.find((r) => r.title === 'First thing in the new day')?.planned_on);
       await t.done({ refusals: 0 });
     }
@@ -1209,7 +1218,7 @@ export async function runDayBreak({ browser, report, parts }) {
           ['Plan my day', async () => { await take(page); }],
           ['the over-full day', async () => { await page.locator('.cc-today-over .cc-inline-link').click(); await settle(page, 500); }],
           ['a to-do', async () => { await page.locator('.cc-todo-open').first().click(); await settle(page, 600); }],
-          ['the brief', async () => { await page.locator('.cc-today-call--open').first().click(); await settle(page, 900); }],
+          ['the brief', async () => { await page.locator('.cc-today-calls .ds-li').first().click(); await settle(page, 900); }],
         ]) {
           await open();
           const d = await page.evaluate(() => { const el = [...document.querySelectorAll('.ds-modal--shown .ds-dialog')].pop(); if (!el) return null; const r = el.getBoundingClientRect(); return { wide: el.scrollWidth - el.clientWidth, off: Math.round(Math.max(0, r.right - window.innerWidth, -r.left)) }; });
@@ -1234,20 +1243,22 @@ export async function runDayBreak({ browser, report, parts }) {
         };
         const panels = [
           ['a to-do', '/coach/todos', async () => { await page.locator('.cc-todo-open').first().click(); await settle(page, 600); }],
-          ['Add to-do', '/coach/todos', async () => { await page.locator('.ds-addrow', { hasText: 'Add to-do' }).first().click(); await settle(page, 600); }],
+          ['Quick add', '/coach/todos', async () => { await openTodoAdd(page); await settle(page, 200); }],
           ['Plan my day', '/coach', async () => { await take(page); }],
           ['the over-full day', '/coach', async () => { await page.locator('.cc-today-over .cc-inline-link').click(); await settle(page, 500); }],
-          ['the brief', '/coach', async () => { await page.locator('.cc-today-call--open').first().click(); await settle(page, 900); }],
+          ['the brief', '/coach', async () => { await page.locator('.cc-today-calls .ds-li').first().click(); await settle(page, 900); }],
         ];
         for (const [name, path, open] of panels) {
           await menuTo(path === '/coach' ? 'To-dos' : 'Today');
           await menuTo(path === '/coach' ? 'Today' : 'To-dos');
           if (new URL(page.url()).pathname !== path) { pass(`${tag}: the menu reaches ${path}`, false, page.url()); continue; }
           await open();
-          const opened = await page.locator('.ds-modal--shown').count();
+          // Quick add opens as a small box under the label on a laptop and a panel from the bottom on a phone: either counts.
+          const shownQa = () => [...document.querySelectorAll('.ds-qa')].filter((q) => q.getBoundingClientRect().height > 0).length;
+          const opened = (await page.locator('.ds-modal--shown').count()) + (await page.evaluate(shownQa));
           await page.goBack().catch(() => null);
           await settle(page, 1200);
-          const state = await page.evaluate(() => ({ path: location.pathname, open: document.querySelectorAll('.ds-modal--shown').length, app: Boolean(document.querySelector('.cc-app')), broke: /hit a problem/i.test(document.body.innerText), locked: document.body.style.overflow === 'hidden' || document.documentElement.style.overflow === 'hidden' }));
+          const state = await page.evaluate(() => ({ path: location.pathname, open: document.querySelectorAll('.ds-modal--shown').length + [...document.querySelectorAll('.ds-qa')].filter((q) => q.getBoundingClientRect().height > 0).length, app: Boolean(document.querySelector('.cc-app')), broke: /hit a problem/i.test(document.body.innerText), locked: document.body.style.overflow === 'hidden' || document.documentElement.style.overflow === 'hidden' }));
           const stayed = state.path === path;
           console.log(`  COUNT odd, ${size}px: Back with ${name}’s panel open ${stayed ? (state.open ? 'stays on the page with the panel still open' : 'closes the panel and stays on the page') : `leaves for ${state.path}, the panel gone`}.`);
           pass(`${tag}: Back out of ${name}’s panel lands on a real coach page, with no panel left hanging and the page free to scroll`, opened === 1 && state.app && !state.broke && state.path.startsWith('/coach') && (stayed || state.open === 0) && (state.open > 0 || !state.locked), JSON.stringify(state));

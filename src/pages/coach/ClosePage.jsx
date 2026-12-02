@@ -133,7 +133,7 @@ export default function ClosePage() {
         </Part>
       </div>
 
-      {!past && <BottomBar className="cc-ses-bar"><Button variant="primary" onClick={moveToPast}>Move to Past clients</Button></BottomBar>}
+      {!past && <BottomBar className="cc-ses-bar" alignTo=".cc-ses > .cc-col"><Button variant="primary" onClick={moveToPast}>Move to Past clients</Button></BottomBar>}
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={brief} onClose={() => setBrief(null)} /></Suspense>}
     </div>
   );

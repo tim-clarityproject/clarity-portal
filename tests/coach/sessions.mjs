@@ -31,6 +31,8 @@ const OUT = process.argv[2] || null;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const report = makeReport('Coach portal, sessions');
 const BACKGROUND = { dark: 'rgb(0, 0, 0)', light: 'rgb(249, 248, 245)' };
+// On a laptop the portal is one rounded panel in the page colour with the surface round it (PortalFrame; as ui.mjs).
+const SURROUND = { dark: 'rgb(17, 17, 16)', light: 'rgb(239, 237, 232)' };
 const TUE = new Date(2026, 10, 17, 9, 0);
 
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
@@ -47,7 +49,7 @@ const STATES = {
   brief: {
     to: '/coach',
     screens: [
-      ['open', async (page) => { await page.locator('.cc-today-call--open').first().click(); await settle(page, 900); }],
+      ['open', async (page) => { await page.locator('.cc-today-calls .ds-li').first().click(); await settle(page, 900); }],
       ['foot', async (page) => { await page.locator('.ds-dialog-body').evaluate((b) => { b.scrollTop = b.scrollHeight; }); await settle(page, 300); }, { then: closePanel }],
     ],
   },
@@ -73,7 +75,7 @@ const STATES = {
     to: `/coach/clients/${SES.hannah}`,
     screens: [
       ['page', async (page) => { await openFold(page, 'Sessions and summaries'); await openFold(page, 'To-dos'); await openFold(page, 'More'); }, { full: true }],
-      ['add-session', async (page) => { await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500); }],
+      ['add-session', async (page) => { await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500); }],
       ['add-session-empty', async (page) => { await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { then: closePanel }],
     ],
   },
@@ -122,6 +124,7 @@ function measure() {
     shortcuts: [...document.querySelectorAll('kbd')].filter(vis).length + ((text.match(/[⌘⌥⇧]|\b(Cmd|Ctrl)\s?\+/g) || []).length),
     adds: [...document.querySelectorAll('.ds-addrow')].filter(vis).map((b) => b.textContent.trim()).filter((t) => /^Add (a|an) /.test(t)),
     background: cs.backgroundColor,
+    panel: (() => { const f = document.querySelector('.ds-frame'); if (!f || !vis(f)) return null; const fs = getComputedStyle(f); return { colour: fs.backgroundColor, framed: parseFloat(fs.marginTop) > 0 && parseFloat(fs.borderTopLeftRadius) > 0 }; })(),
     theme: document.documentElement.getAttribute('data-theme'),
     fail: /\bfail(ed|s|ure)?\b/i.test(text),
     change: /\bChange\b/.test(text),
@@ -134,7 +137,8 @@ async function check(page, tag, { size, theme }) {
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(2, 2);
   const r = await page.evaluate(measure);
-  report.pass(`${tag}: the page follows the chosen mode`, r.theme === theme && r.background === BACKGROUND[theme], `${r.theme} ${r.background}`);
+  const framed = r.panel?.framed;
+  report.pass(`${tag}: the page follows the chosen mode (${framed ? 'the frame’s panel in the page colour, the surface round it' : 'the page colour edge to edge'})`, r.theme === theme && (framed ? r.background === SURROUND[theme] && r.panel.colour === BACKGROUND[theme] : r.background === BACKGROUND[theme]), `${r.theme} ${r.background}${r.panel ? ` panel ${r.panel.colour}` : ''}`);
   report.pass(`${tag}: every tap area is 44px or more`, r.small.length === 0, r.small.slice(0, 5).join('; '));
   report.pass(`${tag}: no sideways scroll`, r.sideways <= 0, `${r.sideways}px`);
   report.pass(`${tag}: no keyboard shortcut is shown`, r.shortcuts === 0, `${r.shortcuts}`);
@@ -147,8 +151,13 @@ async function check(page, tag, { size, theme }) {
     report.pass(`${tag}: the phone bar steps back while the page’s own bar shows`, !r.bar.phoneBar);
     report.pass(`${tag}: the page’s last line clears its bottom bar`, r.bar.pageEnd <= r.bar.pageHeight - r.bar.barHeight + 1, `ends ${Math.round(r.bar.pageEnd)}, page ${r.bar.pageHeight}, bar ${Math.round(r.bar.barHeight)}`);
   }
+  // A list's foot add row (After a call's Add action) is fix list 2's reference .addr (Tim, 1 Dec; design.css "Fix list 2,
+  // item m"), which buttonProblems still holds to the older 10px "+ Add": those rows are checked here to today's rule instead.
+  const foot = await page.evaluate(listFootAdds);
   const btns = await page.evaluate(buttonProblems, { phone, scale: 1 });
-  report.pass(`${tag}: every button in the controls family, one coral button (${btns.checked} read)`, btns.problems.length === 0, btns.problems.slice(0, 4).join('; '));
+  const others = btns.problems.filter((p) => !foot.names.some((n) => p.startsWith(`add row “${n}”`) || p.startsWith(`add row "${n}"`)));
+  report.pass(`${tag}: every button in the controls family, one coral button (${btns.checked} read)`, others.length === 0, others.slice(0, 4).join('; '));
+  report.pass(`${tag}: a list’s foot add row is the reference’s: 48px, a 14px plus, 16px words, the line above only after a row (${foot.names.length} read)`, foot.problems.length === 0, foot.problems.slice(0, 4).join('; '));
   const uneven = await page.evaluate(sideBySide);
   report.pass(`${tag}: boxes side by side are one height`, uneven.length === 0, uneven.slice(0, 4).join('; '));
   const nekst = await page.evaluate(nekstInControls);
@@ -168,6 +177,35 @@ async function check(page, tag, { size, theme }) {
   const chevrons = chevronsOff(await measureChevrons(page));
   report.pass(`${tag}: chevrons are centred on their words`, chevrons.length === 0, chevrons.slice(0, 3).join('; '));
   return r.text;
+}
+
+/** Runs in the page: fix list 2's add row at a list's foot (design.css "Fix list 2, item m"; 25 Nov reference .addr). */
+function listFootAdds() {
+  const vis = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const rows = [...document.querySelectorAll('.ds-addrow')].filter(vis).filter((el) => !el.matches('.ds-addlink, .ds-card-head > *, .cc-today-heads > *, .cc-list-adds > *, .fin-drop, .ds-qa *'));
+  const near = (a, b) => Math.abs(a - b) <= 0.6;
+  const problems = [];
+  const names = rows.map((el) => (el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 32));
+  rows.forEach((el, i) => {
+    const cs = getComputedStyle(el);
+    const b = el.getBoundingClientRect();
+    const mark = el.querySelector('.ds-addrow-mark')?.getBoundingClientRect();
+    const bad = [];
+    if (b.height < 47.5) bad.push(`${Math.round(b.height)}px high`);
+    if (!mark || !near(mark.width, 14) || !near(mark.height, 14)) bad.push('no 14px plus');
+    if (cs.fontSize !== '16px') bad.push(`words ${cs.fontSize}`);
+    if (['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0)) bad.push('a box round it');
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) bad.push(`filled ${cs.backgroundColor}`);
+    // The line above: an inset 1px shadow at the top where a row comes before it, none straight under a heading or alone.
+    const wrap = el.parentElement?.matches('.cc-add, .hc-in-add') ? el.parentElement : el;
+    const before = wrap.previousElementSibling;
+    const afterRow = Boolean(before && vis(before) && !before.matches('h1, h2, h3, h4, legend, label, .ds-label, .ds-q, p'));
+    const lined = /inset/.test(cs.boxShadow) && cs.boxShadow !== 'none';
+    if (afterRow && !lined) bad.push('no line above it after a row');
+    if (!afterRow && lined) bad.push('a line above it with no row before it');
+    if (bad.length) problems.push(`add row “${names[i]}”: ${bad.join(', ')}`);
+  });
+  return { names, problems };
 }
 
 const fulfil = (body) => (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }) : route.fallback());
@@ -231,7 +269,7 @@ async function flows() {
   let t = await open(`/coach/sessions/${SES.write}`);
   let { page, me } = t;
   let text = await words(page);
-  report.pass('flow: After a call names the kind, the client and when', /COACHING SESSION/i.test(text) && /Hannah Wells/.test(text) && /Yesterday|Mon 16 Nov, 15:30/.test(text), text.slice(0, 120));
+  report.pass('flow: After a call names the kind, the client and when', /COACHING SESSION/i.test(text) && /Hannah Wells/.test(text) && /Yesterday|Mon 16 Nov, 15:30/i.test(text), (await page.locator('.cc-col').innerText()).slice(0, 120));
   report.pass('flow: Back goes to the client', (await page.locator('.cc-backrow').innerText()).trim() === 'Hannah Wells');
   report.pass('flow: no note sits beside Send the summary', (await page.locator('.cc-ses-bar').innerText()).trim() === 'Send the summary');
   const recapBox = page.getByLabel('Summary for Hannah');
@@ -299,17 +337,19 @@ async function flows() {
   // Sessions left follows the session: Hannah had 3 held before, plus this one and the earlier sent one, and the late cancellation counts.
   await page.goto(`${APP}/coach/clients/${SES.hannah}`); await page.waitForSelector('.cc-fold-btn'); await settle(page, 800);
   text = await words(page);
-  report.pass('flow: sessions to go counts every recorded session that counts', /6 of 12/.test(text), (text.match(/\d+ of 12/) || [''])[0]);
+  // The Coaching sessions card numbers each session (ClientCards: the last one held is the 6th of 12, the next the 7th).
+  report.pass('flow: the sessions card counts every recorded session that counts', /Last session\s+Mon 16 Nov, 60 minutes, Zoom\s+6 of 12/.test(text), (text.match(/Last session[^]{0,60}/) || [''])[0]);
   await openFold(page, 'Sessions and summaries');
   text = await words(page);
   report.pass('flow: the client’s sessions list newest first, each with its state', /Summary sent[\s\S]*No summary yet|Coaching session[\s\S]*Late cancellation[\s\S]*Counts as used/.test(text) && /Summary sent/.test(text));
-  report.pass('flow: the next session shows with Open the brief', /NEXT COACHING SESSION\s+Mon 23 Nov, 10:00\s+60 minutes, Zoom\s+Open the brief/i.test(text), (text.match(/NEXT COACHING SESSION[\s\S]{0,80}/i) || [''])[0]);
+  report.pass('flow: the next session shows, opening the brief', /Next session\s+Mon 23 Nov, 10:00, 60 minutes, Zoom\s+7 of 12/.test(text) && (await button(page, 'Next session, Mon 23 Nov, 10:00. Open the brief').count()) === 1, (text.match(/Next session[^]{0,60}/) || [''])[0]);
+  const lastCount = async () => ((await words(page)).match(/Last session\s+[^\n]+\s+(\d+) of 12/) || [])[1];
   await button(page, 'One more session held').click(); await settle(page, 600);
-  report.pass('flow: a count the coach types stands', /5 of 12/.test(await words(page)) && (await toast(page)) === 'Saved');
+  report.pass('flow: a count the coach types stands', (await lastCount()) === '7' && (await toast(page)) === 'Saved', `${await lastCount()} of 12`);
   await undo(page);
-  report.pass('flow: and Undo puts it back', /6 of 12/.test(await words(page)));
+  report.pass('flow: and Undo puts it back', (await lastCount()) === '6', `${await lastCount()} of 12`);
   // Add session, with Undo.
-  await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500);
+  await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500);
   await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300);
   report.pass('flow: Add session is never greyed out', (await page.locator('.ds-dialog .cc-problem').innerText()) === 'Choose the day and the time to carry on.');
   await page.locator('.ds-dialog .ds-date').click(); await settle(page, 400);
@@ -322,7 +362,7 @@ async function flows() {
   report.pass('flow: Undo takes it out', !(await kept(page, me, 'coach_sessions')).some((s) => s.profile_id === SES.hannah && new Date(s.starts_at).getDate() === 25));
   // The client's To-dos fold: the coach's own, with the client already set.
   await openFold(page, 'To-dos');
-  await page.locator('.cc-fold-body .ds-addrow', { hasText: 'Add to-do' }).click(); await settle(page, 500);
+  await page.locator('.cc-fold-body .ds-addlink[aria-label="Add a to-do"]').click(); await settle(page, 500);
   await page.locator('.ds-dialog textarea, .ds-dialog input[type=text]').first().fill('Send Hannah the pricing article tomorrow');
   await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 700);
   const made = (await kept(page, me, 'coach_todos')).find((x) => x.title === 'Send Hannah the pricing article');
@@ -339,7 +379,7 @@ async function flows() {
   await pick(page, 'What happened', 'Cancelled with under 24 hours’ notice');
   text = await words(page);
   report.pass('flow: a late cancellation says it counts, with Waive it', text.includes('It counts as one of Hannah’s sessions.') && /Waive it/.test(text));
-  report.pass('flow: the recap, actions and notes are hidden, and the one button is Save', !/RECAP|PRIVATE NOTES/i.test(text) && (await page.locator('.cc-ses-bar').innerText()).trim() === 'Save');
+  report.pass('flow: the recap, actions and notes are hidden, and the one button is Save', !/WHAT YOU TALKED ABOUT|COMMITTED TO|PRIVATE NOTES|Summary for Hannah/i.test(text) && (await page.locator('.cc-ses-bar').innerText()).trim() === 'Save');
   await press(page, 'Save');
   report.pass('flow: Save says Saved', (await toast(page)) === 'Saved');
   row = (await kept(page, me, 'coach_sessions')).find((s) => s.id === SES.blank);
@@ -374,7 +414,7 @@ async function flows() {
   // A session still to come: only what can have happened.
   await page.goto(`${APP}/coach/sessions/${SES.future}`); await page.waitForSelector('.cc-col'); await settle(page, 800);
   text = await words(page);
-  report.pass('flow: a session still to come says so, and offers no recap', text.includes('This session hasn’t happened yet.') && !/RECAP/i.test(text) && (await page.locator('.cc-ses-bar').count()) === 0);
+  report.pass('flow: a session still to come says so, and offers no recap', text.includes('Your session with Hannah Wells hasn’t happened yet.') && !/WHAT YOU TALKED ABOUT|Summary for Hannah/i.test(text) && (await page.locator('.cc-ses-bar').count()) === 0);
   await page.getByRole('combobox', { name: /^What happened/ }).click(); await settle(page, 300);
   report.pass('flow: before its last 24 hours only Moved can have happened', (await page.getByRole('option').allInnerTexts()).join('|') === 'Moved');
   await page.keyboard.press('Escape');
@@ -382,7 +422,7 @@ async function flows() {
 
   // ---- The brief: Done and Not yet switch with a tap; the group's recap goes to everyone.
   t = await open('/coach'); page = t.page; me = t.me;
-  await page.locator('.cc-today-call--open').first().click(); await settle(page, 900);
+  await page.locator('.cc-today-calls .ds-li').first().click(); await settle(page, 900);
   text = await page.locator('.ds-dialog').innerText();
   report.pass('flow: the brief is in the order asked for', /Sam Okafor[\s\S]*Today, 12:30[\s\S]*60 minutes, Zoom[\s\S]*Prefers early calls[\s\S]*FOR THIS CALL[\s\S]*FROM LAST TIME[\s\S]*SINCE LAST TIME[\s\S]*COMING UP[\s\S]*YOUR NOTE FROM LAST TIME/i.test(text), text.replace(/\s+/g, ' ').slice(0, 200));
   report.pass('flow: Join on Zoom isn’t shown until the session has a link', !/Join on Zoom/.test(text));
@@ -402,7 +442,7 @@ async function flows() {
   text = await words(page);
   report.pass('flow: a group’s written-up sessions say one recap goes to everyone', /Group session\s+90 minutes\s+One summary to all 3\s+Summary sent/.test(text), (text.match(/SESSIONS AND SUMMARIES[\s\S]{0,120}/i) || [''])[0]);
   report.pass('flow: the group’s sessions left follow its sessions', /2 of 6/.test(text), (text.match(/\d+ of 6/) || [''])[0]);
-  await page.locator('.ds-addrow', { hasText: 'Add session' }).click(); await settle(page, 500);
+  await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500);
   await page.locator('.ds-dialog .ds-date').click(); await settle(page, 400);
   await page.locator('.ds-cal-day:not([disabled])', { hasText: /^10$/ }).first().click(); await settle(page, 400);
   await page.locator('.ds-dialog input[type=time]').fill('14:00');
@@ -417,9 +457,10 @@ async function flows() {
   report.pass('flow: a group’s recap is one send, to everyone', (await toast(page)) === 'Sent. All 3 see it in the portal.', await toast(page));
   await page.goto(`${APP}/coach/clients/${ID.sam}`); await page.waitForSelector('.cc-fold-btn'); await settle(page, 800);
   // Sam: 5 held before, 2 group sessions seeded and this one against his own engagement, and his own held sessions this week.
-  const samLeft = ((await words(page)).match(/(\d+) of 12/) || [])[1];
+  // The Coaching sessions card numbers the last session held (ClientCards' countOf(held)), so it reads the sessions used.
+  const samUsed = ((await words(page)).match(/Last session\s+[^\n]+\s+(\d+) of 12/) || [])[1];
   const samHeld = (await kept(page, me, 'coach_sessions')).filter((s) => s.engagement_id === ID.eSam && s.outcome === 'held').length;
-  report.pass('flow: a group session counts against a member’s own engagement when theirs is the one it counts against', Number(samLeft) === 12 - (5 + 3 + samHeld), `${samLeft} of 12 with ${samHeld} of his own held`);
+  report.pass('flow: a group session counts against a member’s own engagement when theirs is the one it counts against', Number(samUsed) === 5 + 3 + samHeld, `${samUsed} of 12 used with ${samHeld} of his own held`);
 
   await page.goto(`${APP}/coach/clients/${ID.priya}/close`); await page.waitForSelector('.cc-col'); await settle(page, 1000);
   text = await words(page);
