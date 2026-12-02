@@ -445,6 +445,9 @@ later_version (kind, key, val, migration) as (values
     ('function', 'create_alignment_session(text,text)', '498565d6ba6631cf18170c3c6b51f5ba', '034'),
     ('function', 'alignment_open(text,text,text)', 'b60a3a9537da4a2390972ea30271da5b', '036'),
     ('function', 'alignment_email_check(text,text,text,text)', '73a7a3c7faa0bf93e9151378b5187ba0', '036'),
+    ('function', 'alignment_open(text,text,text)', '653aff744334fc12de7556259eb40d3e', '044'),
+    ('function', 'alignment_email_check(text,text,text,text)', 'cddba8da24aa42145813b9e22a9ae25d', '044'),
+    ('function', '_alignment_auth(text,text,text)', 'd1fff0c13786d2b24d015bfa763e125a', '081'),
     ('column', 'decisions.user_id', 'uuid', '035'),
     ('constraint', 'decisions.decisions_tool_type_check', 'CHECK ((tool_type = ANY (ARRAY[''grow''::text, ''inversion''::text, ''tough-conversation''::text, ''strategic-alignment''::text, ''if_then_planning''::text, ''daily_plan''::text, ''plan_meeting''::text, ''stop_doing_audit''::text, ''difficult-conversation''::text])))', '035')
 ),
