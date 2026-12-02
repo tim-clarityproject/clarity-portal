@@ -400,6 +400,48 @@ export function savePlan(userId, { id = newId(), mission }) {
   };
 }
 
+/**
+ * An objective's columns (shared with a guest's plan, src/lib/guest/plan.js, so the two never drift apart). The
+ * owner's column (user_id) is added by whoever saves it.
+ */
+export function objectiveValues(planId, o, id = o.id) {
+  return {
+    id,
+    plan_id: planId,
+    name: o.name,
+    kind: o.kind,
+    unit: o.kind === 'number' ? (o.unit || null) : null,
+    direction: o.kind === 'number' ? (o.direction || 'up') : 'up',
+    start_value: o.kind === 'milestone' ? null : o.start,
+    target_value: o.kind === 'milestone' ? null : o.target,
+    by_when: o.kind === 'milestone' ? null : o.byWhen,
+    due_on: o.kind === 'milestone' ? o.dueOn : null,
+    sort_order: o.sortOrder ?? 0,
+    ...(o.startOn ? { start_set_on: o.startOn } : {}),
+  };
+}
+
+/** A Strategy's columns (shared with a guest's plan). */
+export const strategyValues = (planId, s, id = s.id) => ({ id, plan_id: planId, name: s.name, description: s.description ?? null, sort_order: s.sortOrder ?? 0 });
+
+/** A habit's columns (shared with a guest's plan). */
+export const habitValues = (planId, h, id = h.id) => ({
+  id,
+  plan_id: planId,
+  strategy_id: h.strategyId,
+  name: h.name,
+  measure: h.measure,
+  unit: h.unit ?? null,
+  target: h.target ?? null,
+  target_per: h.targetPer ?? null,
+  limit_value: h.limit ?? null,
+  limit_per: h.limitPer ?? null,
+  direction: h.direction ?? null,
+  top_number: h.topNumber ?? null,
+  impact: h.impact ?? 2,
+  sort_order: h.sortOrder ?? 0,
+});
+
 /** An objective, complete (the table refuses half-filled ones: keep those on the device). */
 export function saveObjective(userId, planId, o) {
   const id = o.id || newId();
@@ -408,21 +450,7 @@ export function saveObjective(userId, planId, o) {
     save: saveOrQueue(userId, {
       table: 'outcome_objectives',
       kind: 'upsert',
-      values: {
-        id,
-        user_id: userId,
-        plan_id: planId,
-        name: o.name,
-        kind: o.kind,
-        unit: o.kind === 'number' ? (o.unit || null) : null,
-        direction: o.kind === 'number' ? (o.direction || 'up') : 'up',
-        start_value: o.kind === 'milestone' ? null : o.start,
-        target_value: o.kind === 'milestone' ? null : o.target,
-        by_when: o.kind === 'milestone' ? null : o.byWhen,
-        due_on: o.kind === 'milestone' ? o.dueOn : null,
-        sort_order: o.sortOrder ?? 0,
-        ...(o.startOn ? { start_set_on: o.startOn } : {}),
-      },
+      values: { ...objectiveValues(planId, o, id), user_id: userId },
     }),
   };
 }
@@ -469,7 +497,7 @@ export function saveStrategy(userId, planId, s) {
     save: saveOrQueue(userId, {
       table: 'plan_strategies',
       kind: 'upsert',
-      values: { id, user_id: userId, plan_id: planId, name: s.name, description: s.description ?? null, sort_order: s.sortOrder ?? 0 },
+      values: { ...strategyValues(planId, s, id), user_id: userId },
     }),
   };
 }
@@ -499,23 +527,7 @@ export function saveHabit(userId, planId, h) {
     save: saveOrQueue(userId, {
       table: 'habits',
       kind: 'upsert',
-      values: {
-        id,
-        user_id: userId,
-        plan_id: planId,
-        strategy_id: h.strategyId,
-        name: h.name,
-        measure: h.measure,
-        unit: h.unit ?? null,
-        target: h.target ?? null,
-        target_per: h.targetPer ?? null,
-        limit_value: h.limit ?? null,
-        limit_per: h.limitPer ?? null,
-        direction: h.direction ?? null,
-        top_number: h.topNumber ?? null,
-        impact: h.impact ?? 2,
-        sort_order: h.sortOrder ?? 0,
-      },
+      values: { ...habitValues(planId, h, id), user_id: userId },
     }),
   };
 }

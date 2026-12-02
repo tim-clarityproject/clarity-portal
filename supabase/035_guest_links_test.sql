@@ -85,7 +85,10 @@ begin
     l1 := public.guest_link_create('grow');
     f := f || pg_temp.t_eq('1a the link is 32 random bytes', length(pg_temp.t_tok(l1))::text, '64');
     f := f || pg_temp.t_eq('1b the code is 6 characters', ((l1 ->> 'code') ~ '^[A-HJ-NP-Z2-9]{6}$')::text, 'true');
-    f := f || pg_temp.t_eq('1c it lasts 30 days', ((l1 ->> 'expires_at')::timestamptz - now() between interval '29 days 23 hours' and interval '30 days 1 minute')::text, 'true');
+    -- 30 days, or 90 once 078 (the Friday pack, part 3: the one-click links' 90 days) has run.
+    f := f || pg_temp.t_eq('1c it lasts 30 days (90 after 078)', ((l1 ->> 'expires_at')::timestamptz - now() between
+        case when to_regprocedure('public.guest_link_make(text,text,text,uuid,uuid)') is null then interval '29 days 23 hours' else interval '89 days 23 hours' end
+        and case when to_regprocedure('public.guest_link_make(text,text,text,uuid,uuid)') is null then interval '30 days 1 minute' else interval '90 days 1 minute' end)::text, 'true');
     f := f || pg_temp.t_eq('1d a coach can''t read the links table', pg_temp.t_n('select count(*) from public.guest_links'), 'error 42501');
     perform pg_temp.t_admin();
     f := f || pg_temp.t_eq('1e only the token''s hash is kept', pg_temp.t_n(format('select count(*) from public.guest_links where token_hash = %L or code_hash = %L', pg_temp.t_tok(l1), l1 ->> 'code')), '0');

@@ -1,0 +1,165 @@
+// Guest links for any tool, from the coach portal (the Friday pack, part 3; migration 078), on the local stand-in only.
+//
+//   LOCAL_SUPABASE_URL=http://127.0.0.1:54930 APP_URL=http://127.0.0.1:5930 \
+//     node --import ./tests/scores/register.mjs tests/coach/guest-links.mjs
+//
+// 1. The API, straight: an associate can't make a link for the owner's client or lead, nor list theirs; the owner's
+//    list holds an associate's link, which only its own coach can copy.
+// 2. The browser, as the owner: on a client's page Send a tool makes a link (the link and code shown once), Copy link
+//    puts the link and code on the clipboard in the one-click links' words, the row says where it stands, End this
+//    link ends it with one confirm; on a lead's page the same; Guests lists every link, the associate's with their
+//    name, and its own Send a tool asks the first name and email.
+// Everything it makes is for an address at guest-links-suite.invalid and is deleted at the end. Prints page words and
+// counts only, never a token, a code or a real email.
+import { chromium } from 'playwright';
+
+const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54930';
+const APP = process.env.APP_URL || 'http://127.0.0.1:5930';
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(API) || !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(APP)) {
+  console.error('The guest links suite runs on the local stand-in only.');
+  process.exit(2);
+}
+const OWNER = 'local-coach-owner@example.com';
+const ASSOCIATE = 'local-coach-two@example.com';
+const CLIENT = process.env.CLIENT_ID || '5eed0600-0002-4000-8000-00000000000b';
+const DOMAIN = 'guest-links-suite.invalid';
+
+const sql = async (q) => (await fetch(`${API}/__sql`, { method: 'POST', body: q })).json();
+const exec = async (q) => (await fetch(`${API}/__exec`, { method: 'POST', body: q })).json();
+const sessionOf = async (email) => (await fetch(`${API}/__session?email=${encodeURIComponent(email)}&aal=aal2`)).json();
+let pass = 0; let fail = 0;
+const check = (name, ok, said = '') => { if (ok) pass += 1; else { fail += 1; console.log(`  FAIL ${name}${said ? `: ${said}` : ''}`); } };
+const cleanUp = () => exec(`delete from public.guest_link_attempts where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
+  delete from public.guest_copy_sends where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
+  delete from public.guest_items where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
+  delete from public.guest_visits where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
+  delete from public.guest_links where for_email like '%@${DOMAIN}';`);
+
+const rpc = async (session, fn, body) => {
+  const r = await fetch(`${API}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(session.anon_key ? { apikey: session.anon_key } : {}), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json().catch(() => null) };
+};
+
+const lead = (await sql(`select l.id from public.coach_leads l join public.coaches c on c.id = l.coach_id where c.role = 'owner' and l.merged_into is null order by l.created_at limit 1`))[0]?.id;
+const associateFirst = (await sql(`select display_first_name from public.coaches where user_id = (select id from auth.users where email = '${ASSOCIATE}')`))[0]?.display_first_name;
+if (!lead || !associateFirst) { console.error('The stand-in needs an owner’s lead and an associate coach.'); process.exit(2); }
+await cleanUp();
+
+const browser = await chromium.launch({ args: ['--mute-audio', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'] });
+try {
+  const owner = await sessionOf(OWNER);
+  const associate = await sessionOf(ASSOCIATE);
+
+  // ---------------------------------------------------------------- 1. the API
+  const theirs = await rpc(associate, 'guest_link_make', { p_tool: 'grow', p_email: `a@${DOMAIN}`, p_name: 'Ana', p_profile: CLIENT, p_lead: null });
+  check('the API: an associate can’t make a link for the owner’s client', theirs.status >= 400 && theirs.body?.code === '42501', String(theirs.status));
+  const theirLead = await rpc(associate, 'guest_link_make', { p_tool: 'grow', p_email: `a@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: lead });
+  check('the API: an associate can’t make a link for the owner’s lead', theirLead.status >= 400, String(theirLead.status));
+  const theirList = await rpc(associate, 'coach_guest_links', { p_profile: CLIENT, p_lead: null, p_limit: 10 });
+  check('the API: an associate can’t list the owner’s client’s links', theirList.status >= 400, String(theirList.status));
+  const own = await rpc(associate, 'guest_link_make', { p_tool: 'give-feedback', p_email: `ana@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: null });
+  check('the API: an associate makes a link for someone with no page', own.status === 200 && /^\/guest\/[0-9a-f]{64}$/.test(own.body?.link_path || ''), String(own.status));
+  const off = await rpc(associate, 'guest_link_make', { p_tool: 'prepare-conversation', p_email: `ana@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: null });
+  check('the API: a tool with no guest page can’t be sent', off.status >= 400, String(off.status));
+  const ownerCopy = await rpc(owner, 'guest_link_copy', { p_link: own.body?.link_id });
+  check('the API: the owner can’t copy an associate’s link', ownerCopy.status >= 400, String(ownerCopy.status));
+
+  // ---------------------------------------------------------------- 2. the browser, as the owner
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(owner) });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const panel = () => page.locator('.ds-modal--shown, [role="dialog"]').last();
+  const sendFrom = async ({ tool, email, name = null, opener = 'Add a tool to send' }) => {
+    await page.getByRole('button', { name: opener, exact: true }).first().click();
+    await panel().getByRole('button', { name: 'Make the link' }).waitFor();
+    // Pressed too early, it says what's missing under the choice.
+    await panel().getByRole('button', { name: 'Make the link' }).click();
+    check('Send a tool: pressed too early, it says what’s missing', (await panel().innerText()).includes('Choose a tool to carry on.'));
+    await panel().getByRole('radio', { name: new RegExp(tool) }).click();
+    if (name != null) await panel().getByLabel('What’s their first name?').fill(name);
+    await panel().getByLabel('What’s their email?').fill(email);
+    await panel().getByRole('button', { name: 'Make the link' }).click();
+    await panel().locator('.ds-address').first().waitFor({ timeout: 15000 });
+    const shown = (await panel().locator('.ds-address').first().innerText()).trim();
+    check(`Send a tool (${tool}): the link is shown once, with their email`, /\/guest\/[0-9a-f]{64}\?email=/.test(shown));
+    await panel().getByRole('button', { name: 'Copy link' }).click();
+    const words = await clipboard();
+    check(`Send a tool (${tool}): Copy link copies the link and the code`, words.includes(shown) && /Your access code is [A-Z2-9]{6}\./.test(words) && /^(Hi \S+, h|H)ere’s your link to /.test(words));
+    await panel().getByRole('button', { name: 'Done' }).click();
+  };
+
+  // A client's page.
+  await page.goto(`${APP}/coach/clients/${CLIENT}`, { waitUntil: 'networkidle' });
+  const card = page.locator('.cc-tools-sent');
+  await card.waitFor({ timeout: 20000 });
+  check('a client’s page: Tools sent shows', /tools sent/i.test(await card.innerText()));
+  await sendFrom({ tool: 'Give difficult feedback', email: `client@${DOMAIN}` });
+  await card.getByText('Not opened yet.').first().waitFor({ timeout: 10000 }).catch(() => {});
+  const cardWords = await card.innerText();
+  check('a client’s page: the row names the tool and where it stands', /Give difficult feedback/.test(cardWords) && /Sent \w{3} \d{1,2} \w{3}\. Not opened yet\./.test(cardWords));
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await card.getByRole('button', { name: 'Copy the link to Give difficult feedback' }).first().click();
+  await page.waitForTimeout(500);
+  check('a client’s page: Copy link on the row copies it again', /\/guest\/[0-9a-f]{64}\?email=.* Your access code is [A-Z2-9]{6}\./.test(await clipboard()));
+  await card.getByRole('button', { name: 'End the link to Give difficult feedback' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'End this link?' });
+  await sheet.waitFor();
+  check('End this link asks once, naming who', (await sheet.innerText()).includes('will need a new one to open it.'));
+  await sheet.getByRole('button', { name: 'End this link' }).click();
+  await card.getByText('Ended.').first().waitFor({ timeout: 10000 }).catch(() => {});
+  check('End this link: the row says Ended. and can’t be copied', (await card.innerText()).includes('Ended.') && await card.getByRole('button', { name: 'Copy the link to Give difficult feedback' }).count() === 0);
+  const ended = (await sql(`select count(*)::int as n from public.guest_links where for_email = 'client@${DOMAIN}' and switched_off_at is not null and link_token is null`))[0]?.n;
+  check('End this link: the database ended it and forgot its copy', ended === 1, String(ended));
+
+  // A lead's page.
+  await page.goto(`${APP}/coach/leads/${lead}`, { waitUntil: 'networkidle' });
+  const leadCard = page.locator('.cc-tools-sent');
+  await leadCard.waitFor({ timeout: 20000 });
+  await sendFrom({ tool: 'Get unstuck', email: `lead@${DOMAIN}` });
+  await leadCard.getByText('Get unstuck').first().waitFor({ timeout: 10000 }).catch(() => {});
+  check('a lead’s page: the link shows in Tools sent', (await leadCard.innerText()).includes('Get unstuck'));
+  const leadRow = (await sql(`select count(*)::int as n from public.guest_links where for_email = 'lead@${DOMAIN}' and lead_id = '${lead}'`))[0]?.n;
+  check('a lead’s page: the link is the lead’s', leadRow === 1, String(leadRow));
+
+  // Guests.
+  await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
+  await page.locator('h1').first().waitFor();
+  check('Guests: the page opens with its title', (await page.locator('h1').first().innerText()).trim().toLowerCase() === 'guests');
+  const menu = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim());
+  check('Guests: it is in the menu', menu.includes('Guests'));
+  await sendFrom({ tool: 'Individual Performance Plan', email: `guest@${DOMAIN}`, name: 'Gwen', opener: 'Send a tool' });
+  await page.locator('.cc-guests').getByText('Gwen').first().waitFor({ timeout: 10000 }).catch(() => {});
+  const list = await page.locator('.cc-guests').innerText();
+  check('Guests: lists the new link by their first name', list.includes('Gwen') && list.includes('Individual Performance Plan.'));
+  check('Guests: lists the client’s and the lead’s links', (list.match(/Give difficult feedback\./g) || []).length >= 1 && list.includes('Get unstuck.'));
+  check('Guests: the owner sees the associate’s link, with their name', list.includes(`From ${associateFirst}.`));
+  check('Guests: a link from a client’s page opens their page', await page.locator('.cc-guests').getByRole('button', { name: /^Open the page for / }).count() >= 2);
+  const newestFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
+  check('Guests: newest first', newestFirst.trim() === 'Gwen', newestFirst);
+
+  // At a phone's width, nothing runs off the side.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check('Guests on a phone: no sideways scroll', !wide);
+
+  check('the browser: no page error', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+
+  // The associate's own list holds only their own.
+  const aList = await rpc(associate, 'coach_guest_links', { p_profile: null, p_lead: null, p_limit: 300 });
+  check('the API: an associate’s list holds only their own links', Array.isArray(aList.body) && aList.body.every((l) => l.mine === true), String(aList.status));
+} finally {
+  await browser.close();
+  await cleanUp();
+}
+const left = (await sql(`select count(*)::int as n from public.guest_links where for_email like '%@${DOMAIN}'`))[0]?.n;
+check('clean up: nothing the suite made is left', left === 0, String(left));
+console.log(`Guest links: ${pass} passed, ${fail} failed.`);
+process.exit(fail ? 1 : 0);

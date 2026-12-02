@@ -46,7 +46,9 @@ const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
 //          ({ saved, version }), newer than `data` when `data` is the
 //          device's older copy (offline): the next editor starts from it,
 //          so a version never goes backwards (break-it tester, 3 Nov)
-export default function usePlanSaves({ userId, data, draft, initial, today, start = null }) {
+// guest:   a guest's plan through a coach's link (the Friday pack, part 3): { send(op), recordVersion(plan, { before,
+//          after, first }) } write through the guest functions instead of the account's tables
+export default function usePlanSaves({ userId, data, draft, initial, today, start = null, guest = null }) {
   const toast = useToast();
   const queue = useQueueState();
   const savedRef = useRef(start?.saved || savableRows(draftFromRows(data, { planId: initial.planId }), today));
@@ -73,6 +75,7 @@ export default function usePlanSaves({ userId, data, draft, initial, today, star
 
   const send = useCallback(async (op) => {
     const planId = draftRef.current.planId;
+    if (guest) return guest.send(op, planId);
     switch (op.kind) {
       case 'plan': return savePlan(userId, { id: op.row.id, mission: op.row.mission || null }).save;
       case 'objective': return saveObjective(userId, planId, op.row).save;
@@ -84,7 +87,7 @@ export default function usePlanSaves({ userId, data, draft, initial, today, star
       case 'delete': return deletePlanRow(userId, op.table, op.id);
       default: return null;
     }
-  }, [userId, today]);
+  }, [userId, today, guest]);
 
   // Sends whatever the draft says that the database doesn't hold yet, one
   // save at a time and in order. A change made while saving is sent next.
@@ -117,12 +120,13 @@ export default function usePlanSaves({ userId, data, draft, initial, today, star
     running.current = work;
     return work.catch((e) => {
       setSaveState('failed');
-      toast.error(friendlyError(e, SAVE_ERROR));
+      // A guest's refusals are worded by the guest functions' own calm lines (guest.say), never "check your connection".
+      toast.error(guest?.say ? guest.say(e) : friendlyError(e, SAVE_ERROR));
       throw e;
     }).finally(() => {
       running.current = null;
     });
-  }, [send, today, inVersion, toast]);
+  }, [send, today, inVersion, toast, guest]);
 
   // Nothing is written until the person changes something: opening a new
   // plan never creates one (the old mission it starts from included).
@@ -140,11 +144,13 @@ export default function usePlanSaves({ userId, data, draft, initial, today, star
   const keepVersion = useCallback(async (first) => {
     const after = rowsSnapshot(savedRef.current);
     const plan = { id: draftRef.current.planId, major: versionRef.current.major, minor: versionRef.current.minor };
-    const v = await recordPlanVersion(userId, plan, { before: versionRef.current.snapshot, after, first });
+    const v = guest
+      ? await guest.recordVersion(plan, { before: versionRef.current.snapshot, after, first })
+      : await recordPlanVersion(userId, plan, { before: versionRef.current.snapshot, after, first });
     if (!v.kind) return null;
     versionRef.current = { major: v.major, minor: v.minor, snapshot: after };
     return v;
-  }, [userId]);
+  }, [userId, guest]);
 
   // Where this editor has got to, for the next one to start from (start).
   const position = useCallback(() => ({ saved: savedRef.current, version: versionRef.current, draft: draftRef.current }), []);

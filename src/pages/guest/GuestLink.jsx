@@ -42,7 +42,14 @@ import {
 import { sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
+import {
+  TOOL_NAME as FEEDBACK_NAME, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, tidyFeedback,
+} from '../../lib/feedback/model';
+import { guestPlanSend, guestPlanVersion } from '../../lib/guest/plan';
+import { planSaves } from '../../lib/performance';
 import GetUnstuckTool from '../getUnstuck/GetUnstuckTool';
+import GuestFeedbackTool from './GuestFeedbackTool';
+import GuestPlan from './GuestPlan';
 import '../performance/performance.css';
 
 // A tool used without an account, through a coach's link (mock-up M9,
@@ -61,20 +68,54 @@ import '../performance/performance.css';
 // key the database hands back, kept for this tab only. Every call fails
 // calmly until Tim has run 035 (one line; nothing is lost from the tab).
 //
-// Tools a guest link can open here: Get unstuck ('grow'). A link for a
-// tool with no guest page yet says so.
+// Tools a guest link can open here (the Friday pack, part 3: any tool with a guest page): Get unstuck ('grow') and
+// Give difficult feedback ('give-feedback'), each one row in decisions; the Individual Performance Plan
+// ('performance-plan'), the plan's own tables (GuestPlan). A link for a tool with no guest page yet says so.
 
 const AUTOSAVE_MS = 1500;
-const TOOL_PAGES = { grow: { name: TOOL_NAME, time: TOOLS.grow.time, start: 'Start my plan' } };
+// One adapter per tool kept in decisions: its empty answers, how what a tab kept is read back, whether anything is
+// typed, and its row's form_data and title (the signed-in tool's own shape, so it moves into an account as it is).
+const TOOL_PAGES = {
+  grow: {
+    name: TOOL_NAME, time: TOOLS.grow.time, start: 'Start my plan',
+    empty: emptyPlan, tidy: (p) => tidyPlan(p, newId), has: hasAnswers, fromForm: (f) => planFrom(f, newId), toForm: savedForm, title: planTitle,
+  },
+  'give-feedback': {
+    name: FEEDBACK_NAME, time: TOOLS.fb.time, start: 'Start my script',
+    empty: emptyFeedback, tidy: tidyFeedback, has: hasFeedback, fromForm: feedbackFrom, toForm: feedbackForm, title: feedbackTitle,
+  },
+  // Saves as it goes in the plan's own tables (GuestPlan), so it has no decisions row.
+  'performance-plan': {
+    name: 'Individual Performance Plan', time: '~20 minutes', start: 'Start my plan', plan: true,
+    empty: () => ({ shared: true, rows: null, firstStep: '' }), tidy: (p) => tidyPlanEnd(p), has: () => false,
+  },
+};
 const NOT_HERE_YET = 'This tool can’t be used from a link yet. Ask your coach to send it another way.';
+// Only a tool of the list's own, whatever a tab kept (the break-it tester: "__proto__" read the object's own parts).
+const pageOf = (tool) => (typeof tool === 'string' && Object.hasOwn(TOOL_PAGES, tool) ? TOOL_PAGES[tool] : null);
+const emptyFor = (tool) => (pageOf(tool) || TOOL_PAGES.grow).empty();
+// What a tab kept of a finished plan, for its end page: the saved rows and the first step, read safely.
+function tidyPlanEnd(p) {
+  const k = p && typeof p === 'object' ? p : {};
+  const r = k.rows && typeof k.rows === 'object' ? k.rows : null;
+  const list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : []);
+  return {
+    shared: k.shared !== false,
+    firstStep: typeof k.firstStep === 'string' ? k.firstStep.slice(0, 500) : '',
+    rows: r ? { plan: r.plan && typeof r.plan === 'object' ? r.plan : null, objectives: list(r.objectives), strategies: list(r.strategies), links: list(r.links), habits: list(r.habits) } : null,
+  };
+}
 
-const rowOf = (item, status) => ({
-  id: item.id,
-  title: planTitle(item.plan),
-  form_data: savedForm(item.plan),
-  status,
-  draft: status === 'draft',
-});
+const rowOf = (item, status, tool) => {
+  const a = pageOf(tool) || TOOL_PAGES.grow;
+  return {
+    id: item.id,
+    title: a.title(item.plan),
+    form_data: a.toForm(item.plan),
+    status,
+    draft: status === 'draft',
+  };
+};
 
 export default function GuestLink() {
   const { token: raw } = useParams();
@@ -104,8 +145,8 @@ function Guest({ token }) {
   const [phase, setPhase] = useState(() => (kept?.phase === 'end' || kept?.phase === 'tool' ? kept.phase : 'start'));
   // What the tab kept is read into a plan the screens can always draw.
   const [item, setItem] = useState(() => (kept?.item && typeof kept.item === 'object' && typeof kept.item.id === 'string' && kept.item.id && kept.item.plan
-    ? { id: kept.item.id, plan: tidyPlan(kept.item.plan, newId), status: kept.item.status === 'completed' ? 'completed' : 'draft' }
-    : { id: newId(), plan: emptyPlan(), status: 'draft' }));
+    ? { id: kept.item.id, plan: (pageOf(kept.tool) || TOOL_PAGES.grow).tidy(kept.item.plan), status: kept.item.status === 'completed' ? 'completed' : 'draft' }
+    : { id: newId(), plan: emptyFor(kept?.tool), status: 'draft' }));
   const [info, setInfo] = useState(null); // the tool and the coach, before the code is typed
   const [copySent, setCopySent] = useState(Boolean(kept?.copySent));
   const [startMessage, setStartMessage] = useState(null);
@@ -166,7 +207,8 @@ function Guest({ token }) {
     if (!v) return Promise.resolve(null);
     const now = itemRef.current;
     dirty.current = false;
-    saving.current = saving.current.catch(() => null).then(() => guestSave(v.visit, 'decisions', rowOf(now, status || now.status)));
+    if (pageOf(v.tool)?.plan) return Promise.resolve(null); // the plan saves itself, as it goes (GuestPlan)
+    saving.current = saving.current.catch(() => null).then(() => guestSave(v.visit, 'decisions', rowOf(now, status || now.status, v.tool)));
     return saving.current;
   }, []);
   // A save that didn't go (no connection) is tried again when the
@@ -178,7 +220,7 @@ function Guest({ token }) {
     return () => window.removeEventListener('online', online);
   }, []);
   useEffect(() => {
-    if (phase !== 'tool' || !visit || !dirty.current || !hasAnswers(item.plan)) return undefined;
+    if (phase !== 'tool' || !visit || !dirty.current || !(pageOf(visit.tool) || TOOL_PAGES.grow).has(item.plan)) return undefined;
     const timer = setTimeout(() => {
       // Saved meanwhile (Save my edit, or closing): nothing new to send.
       if (!dirty.current) return;
@@ -202,7 +244,7 @@ function Guest({ token }) {
   }, [onPlan, shareId, sendChoice]);
 
   const toolKey = visit?.tool || info?.tool || 'grow';
-  const page = TOOL_PAGES[toolKey];
+  const page = pageOf(toolKey);
   const coachName = visit?.coachName || info?.coachName || '';
 
   // Opening the link again after choosing Only you (046): the earlier
@@ -210,6 +252,7 @@ function Guest({ token }) {
   // never an empty tool. The coach knows the link's code, so that alone
   // never shows them.
   const [codeSent, setCodeSent] = useState(null); // 'sent' | 'unsent' | 'never' | 'limit'
+  const [confirmWhy, setConfirmWhy] = useState(null); // why the email is confirmed first (Only you, or a plan already there)
   const askCode = useCallback(async (v) => {
     const r = await sendGuestCode(v.visit);
     setCodeSent(r.sent ? 'sent' : r.never ? 'never' : r.limit ? 'limit' : 'unsent');
@@ -223,6 +266,7 @@ function Guest({ token }) {
       setVisit(v);
       setStartMessage(null);
       setCodeSent(null);
+      setConfirmWhy(null);
       setPhase('confirm');
       askCode(v);
       return;
@@ -237,7 +281,8 @@ function Guest({ token }) {
 
   const enter = async (v) => {
     const email = v.email || '';
-    let next = { id: newId(), plan: emptyPlan(), status: 'draft' };
+    const a = pageOf(v.tool) || TOOL_PAGES.grow;
+    let next = { id: newId(), plan: a.empty(), status: 'draft' };
     // The visit ended while this tab still held the answers (the tab was
     // left open past the visit's 12 hours), and the same email has opened
     // the link again: the answers stay on the screen. A new visit can't
@@ -245,14 +290,14 @@ function Guest({ token }) {
     // (035), so they are saved as a new row (the break-it tester, 14 Nov:
     // the tool opened empty and everything typed was gone from the page).
     const held = heldRef.current;
-    if (held && held.email === email.trim().toLowerCase() && hasAnswers(held.item.plan)) {
+    if (held && held.email === email.trim().toLowerCase() && a.has(held.item.plan)) {
       next = { id: newId(), plan: held.item.plan, status: 'draft' };
       dirty.current = true;
     }
     heldRef.current = null;
     try {
-      // What this visit may see of the link's earlier work.
-      const rows = await guestRows(v.visit, 'decisions');
+      // What this visit may see of the link's earlier work (a plan reads its own tables, in GuestPlan).
+      const rows = a.plan ? [] : await guestRows(v.visit, 'decisions');
       const row = rows[rows.length - 1];
       if (held && next.plan === held.item.plan) {
         // The typing held on the screen is newer than any saved row: it
@@ -260,7 +305,7 @@ function Guest({ token }) {
         // (046), otherwise as a new row (the break-it tester, 17 Nov).
         if (rows.some((r) => r.id === held.item.id)) next = { ...next, id: held.item.id };
       } else if (row?.form_data) {
-        next = { id: row.id, plan: planFrom(row.form_data, newId), status: row.status === 'completed' ? 'completed' : 'draft' };
+        next = { id: row.id, plan: a.fromForm(row.form_data), status: row.status === 'completed' ? 'completed' : 'draft' };
         dirty.current = false;
       }
     } catch {
@@ -280,7 +325,7 @@ function Guest({ token }) {
     const choice = openingChoice(kept, fromLink);
     if (next.plan.shared !== choice) {
       next = { ...next, plan: { ...next.plan, shared: choice } };
-      if (hasAnswers(next.plan)) dirty.current = true;
+      if (a.has(next.plan)) dirty.current = true;
     }
     visitRef.current = v;
     if (kept && !kept.sent) sendKeptChoice(shareId, sendChoice);
@@ -292,7 +337,7 @@ function Guest({ token }) {
 
   const close = async () => {
     try {
-      if (hasAnswers(itemRef.current.plan)) await saveNow();
+      if ((pageOf(visitRef.current?.tool) || TOOL_PAGES.grow).has(itemRef.current.plan)) await saveNow();
       toast.show('Saved');
       setPhase('start');
     } catch (error) {
@@ -338,6 +383,19 @@ function Guest({ token }) {
     return true;
   };
 
+  // The plan has saved itself as it went (GuestPlan): finishing marks the link finished and keeps what the end page shows.
+  const planFinished = async ({ rows, firstStep }) => {
+    const v = visitRef.current;
+    setItem((s) => ({ ...s, plan: { ...s.plan, rows, firstStep: firstStep || '' }, status: 'completed' }));
+    await guestFinish(v.visit).catch(() => null);
+    setPhase('end');
+    sendKeptChoice(shareId, sendChoice);
+  };
+  const planShare = useCallback(async (next) => {
+    setItem((s) => ({ ...s, plan: { ...s.plan, shared: next } }));
+    await saveChoice(shareId, next, sendChoice);
+  }, [shareId, sendChoice]);
+
   const removing = useRef(false); // one request per press
   const remove = async () => {
     if (removing.current) return;
@@ -354,13 +412,23 @@ function Guest({ token }) {
       removing.current = false;
     }
     setPhase('deleted');
-    setItem({ id: newId(), plan: emptyPlan(), status: 'draft' });
+    setItem({ id: newId(), plan: emptyFor(v.tool), status: 'draft' });
     toast.saved({
       message: 'Deleted',
       // Undo saves the same answers again through the same link.
       onUndo: async () => {
         try {
-          await guestSave(v.visit, 'decisions', rowOf(gone, 'completed'));
+          if (pageOf(v.tool)?.plan) {
+            // The plan's rows, sent again from nothing, then its first version (src/lib/guest/plan.js).
+            const r = gone.plan.rows;
+            if (r?.plan) {
+              const send = guestPlanSend(v.visit);
+              for (const op of planSaves(null, { ...r, workingDays: null }, { planExists: false })) await send(op, r.plan.id);
+              await guestPlanVersion(v.visit, { firstStep: () => gone.plan.firstStep || null })(r.plan, { after: r, first: true });
+            }
+          } else {
+            await guestSave(v.visit, 'decisions', rowOf(gone, 'completed', v.tool));
+          }
           await guestFinish(v.visit).catch(() => null);
           setItem(gone);
           setPhase('end');
@@ -370,6 +438,45 @@ function Guest({ token }) {
       },
     });
   };
+
+  if (phase === 'tool' && visit && page?.plan) {
+    return (
+      <CoachContext.Provider value={null}>
+        <GuestPlan
+          visit={visit}
+          coachName={coachName}
+          shared={item.plan.shared !== false}
+          onShare={planShare}
+          finished={item.status === 'completed'}
+          draftKey={`guest-plan-${token.slice(0, 16)}`}
+          onClose={() => { toast.show('Saved'); setPhase('start'); }}
+          onFinish={planFinished}
+          onEnded={ended}
+          onNeedsConfirm={() => { setConfirmWhy(GUEST_WORDS.planFirst); setCodeSent(null); setPhase('confirm'); askCode(visitRef.current); }}
+        />
+      </CoachContext.Provider>
+    );
+  }
+
+  if (phase === 'tool' && visit && toolKey === 'give-feedback') {
+    return (
+      <div className="ui-root plan-builder-wait">
+        <CoachContext.Provider value={null}>
+          <GuestFeedbackTool
+            plan={item.plan}
+            onPlan={onPlan}
+            coachName={coachName}
+            draftKey={`guest-${token.slice(0, 16)}`}
+            initialStep={item.status === 'completed' ? 'sum' : undefined}
+            onShare={onShare}
+            onClose={close}
+            onFinish={finish}
+            onEdited={edited}
+          />
+        </CoachContext.Provider>
+      </div>
+    );
+  }
 
   if (phase === 'tool' && visit && page) {
     return (
@@ -389,6 +496,21 @@ function Guest({ token }) {
           />
         </CoachContext.Provider>
       </div>
+    );
+  }
+
+  if (phase === 'end' && visit && toolKey !== 'grow') {
+    return (
+      <ToolEnd
+        tool={toolKey}
+        item={item}
+        visit={visit}
+        coachName={coachName}
+        copySent={copySent}
+        onShare={page?.plan ? planShare : onShare}
+        onAccount={() => navigate(`/auth/sign-up?email=${encodeURIComponent(visit.email)}`)}
+        onRemove={remove}
+      />
     );
   }
 
@@ -437,6 +559,7 @@ function Guest({ token }) {
       <ConfirmEmail
         title={page?.name || visit.toolLabel || TOOL_NAME}
         visit={visit}
+        why={confirmWhy}
         sent={codeSent}
         onSendAgain={() => askCode(visit)}
         onConfirmed={confirmed}
@@ -467,6 +590,64 @@ function Guest({ token }) {
       message={startMessage}
       onOpened={opened}
     />
+  );
+}
+
+// The end of Give difficult feedback and of the Individual Performance Plan for a guest (the Friday pack, part 3), as
+// Get unstuck's (get-unstuck rule 6): what they'll do, the PDF, "Create my free account" (their answers move into
+// it) and Delete my answers.
+const ENDS = {
+  'give-feedback': {
+    title: 'Here’s when you’ll have the conversation.',
+    line: 'Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool.',
+    sub: 'It’s free, and this script moves into it.',
+  },
+  'performance-plan': {
+    title: 'Here’s what you’ll do first.',
+    line: 'Run this plan week by week with The Clarity Portal, your personal performance tool.',
+    sub: 'It’s free, and this plan moves into it.',
+  },
+};
+
+function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, onRemove }) {
+  const end = ENDS[tool] || ENDS['give-feedback'];
+  const plan = item.plan || {};
+  // Only the commit, as Get unstuck lists only its next steps (the UI tester): the rest is in the PDF.
+  const lines = [];
+  const commit = tool === 'give-feedback' ? tidyFeedback(plan).whenWhere.trim() : String(plan.firstStep || '').trim();
+  if (commit) lines.push(commit);
+  return (
+    <div className="ui-root">
+      <GuestFrame>
+        <EndHeading coachName={coachName} shared={plan.shared !== false} onShare={onShare}>{end.title}</EndHeading>
+        {copySent && <p className="ds-guest-sub">{`A copy is on its way to ${visit.email}.`}</p>}
+        {lines.length > 0 && (
+          <ul className="ds-guest-list">
+            {lines.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        )}
+        <PdfDownload
+          className="ds-guest-pdf"
+          variant="primary"
+          placement="down"
+          label="Download my PDF"
+          getDocument={async () => {
+            if (tool === 'give-feedback') {
+              const { feedbackPdf } = await import('../../lib/pdf/docs/feedback');
+              return feedbackPdf({ feedback: plan, guest: true });
+            }
+            const { performancePlanPdf } = await import('../../lib/pdf/docs/performancePlan');
+            return performancePlanPdf({ rows: plan.rows, firstStep: plan.firstStep });
+          }}
+        />
+        <CalmCard line={end.line} sub={end.sub}>
+          <Button onClick={onAccount}>Create my free account</Button>
+        </CalmCard>
+        <div className="ds-guest-legal">
+          <Button variant="text" onClick={onRemove}>Delete my answers</Button>
+        </div>
+      </GuestFrame>
+    </div>
   );
 }
 
@@ -577,7 +758,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
 
 // "Type the code we emailed you" (046): a guest who chose Only you and opens
 // their link again sees their answers once their email is confirmed.
-function ConfirmEmail({ title, visit, sent, onSendAgain, onConfirmed, onEnded }) {
+function ConfirmEmail({ title, visit, why = null, sent, onSendAgain, onConfirmed, onEnded }) {
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState(null);
   const [again, setAgain] = useState(false);
@@ -625,7 +806,7 @@ function ConfirmEmail({ title, visit, sent, onSendAgain, onConfirmed, onEnded })
       <GuestFrame>
         <form onSubmit={show} noValidate>
           <GuestTitle>{title}</GuestTitle>
-          <p className="ds-guest-sentence">{GUEST_WORDS.onlyYou}</p>
+          <p className="ds-guest-sentence">{why || GUEST_WORDS.onlyYou}</p>
           {line && <p className="ds-guest-sub" role="status">{line}</p>}
           <TextField
             ref={codeRef}

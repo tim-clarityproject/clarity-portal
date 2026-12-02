@@ -149,11 +149,15 @@ export default function PlanBuilder({ editing = false }) {
   return <PlanTool key={`${userId}-${mode}`} userId={userId} data={state.data} mode={mode} />;
 }
 
-function PlanTool({ userId, data, mode }) {
+// `guest`: a guest building their plan through a coach's link (the Friday pack, part 3): the plan only (Mission,
+// objectives, Strategies, habits and the first step), no sprint, their own eye on the first screen and the summary.
+//   { send(op, planId), recordVersion(plan, v), eye, draftKey, initialStep, onClose(), onFinish({ rows, firstStep }) }
+export function PlanTool({ userId, data, mode, guest = null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const { mission: oldMission } = useContext(MissionContext) || {};
+  const { mission: fromAccount } = useContext(MissionContext) || {};
+  const oldMission = guest ? null : fromAccount;
   const building = mode === 'build';
   const today = localToday();
   const role = exampleRole(data.personSettings?.describes_you);
@@ -170,6 +174,8 @@ function PlanTool({ userId, data, mode }) {
     const d = draftFromRows(data, { planId: newId(), sprint: startingSprint(nextMondayKey(today)) });
     if (building && !d.objectives.length) d.objectives = [emptyObjective(newId())];
     if (building && !d.mission && oldMission) d.mission = String(oldMission).slice(0, MISSION_MAX);
+    // A guest's plan reopened: its first step comes back from its latest version (src/lib/guest/plan.js).
+    if (guest?.firstStep && !d.firstStep) d.firstStep = guest.firstStep;
     if (askedStrategy && d.strategies.some((s) => s.id === askedStrategy)) d.habitStrategy = askedStrategy;
     return d;
   });
@@ -180,7 +186,7 @@ function PlanTool({ userId, data, mode }) {
   // Typing is kept on the device and put back after a refresh ("Draft
   // restored"), as long as it is for this same plan.
   const { clear: clearOwnDraft } = useDraft({
-    userId,
+    userId: guest ? null : userId,
     name: draftName(mode),
     value: draft,
     ready: true,
@@ -193,7 +199,7 @@ function PlanTool({ userId, data, mode }) {
 
   // ------------------------------------------------------------ saving
   // One engine for building, editing and changing one part (usePlanSaves).
-  const { draftRef, savedRef, planExistsRef, send, sync, keepVersion, shownState } = usePlanSaves({ userId, data, draft, initial, today });
+  const { draftRef, savedRef, planExistsRef, send, sync, keepVersion, shownState } = usePlanSaves({ userId, data, draft, initial, today, guest });
 
   const forget = () => {
     clearOwnDraft();
@@ -209,6 +215,11 @@ function PlanTool({ userId, data, mode }) {
     leaving.current = true;
     try {
       if (draftRef.current !== initial) await sync();
+      if (guest) {
+        leaving.current = false;
+        guest.onClose();
+        return;
+      }
       let message = TOOL_CLOSED;
       if (!building) {
         const v = await keepVersion(false);
@@ -234,6 +245,20 @@ function PlanTool({ userId, data, mode }) {
       return;
     }
     try {
+      if (guest) {
+        if (!planExistsRef.current) {
+          const op = { kind: 'plan', row: savableRows(draftRef.current, today).plan };
+          await send(op);
+          savedRef.current = applySave(savedRef.current, op);
+          planExistsRef.current = true;
+        }
+        // The first step rides in the first version's snapshot, so it is kept with the plan (a guest has no to-dos).
+        guest.setFirstStep?.((draftRef.current.firstStep || '').trim() || null);
+        await keepVersion(true);
+        leaving.current = false;
+        guest.onFinish({ rows: savableRows(draftRef.current, today), firstStep: (draftRef.current.firstStep || '').trim(), firstStepStrategy: draftRef.current.firstStepStrategy || null });
+        return;
+      }
       if (building) {
         if (!planExistsRef.current) {
           const op = { kind: 'plan', row: savableRows(draftRef.current, today).plan };
@@ -254,7 +279,7 @@ function PlanTool({ userId, data, mode }) {
       forget();
       navigate('/performance-plan', { replace: true, state: { toast: v ? `Saved. Your plan is now ${versionLabel(v)}.` : 'Saved' } });
     } catch (e) {
-      toast.error(friendlyError(e, SAVE_ERROR));
+      toast.error(guest?.say ? guest.say(e) : friendlyError(e, SAVE_ERROR));
       tryAgain();
     }
   };
@@ -328,7 +353,7 @@ function PlanTool({ userId, data, mode }) {
     example: MISSION_EXAMPLE,
     nextLabel: 'Save my Mission',
     // The eye beside the question (rule 29d, Tim, 5 Nov).
-    eye: <WhoSees {...missionWho} />,
+    eye: guest ? guest.eye : <WhoSees {...missionWho} />,
     render: () => (
       <div>
         <TextBox
@@ -365,7 +390,7 @@ function PlanTool({ userId, data, mode }) {
     name: 'Objectives',
     question: 'What 2 to 4 results would show your Mission is moving?',
     tip: { key: 'performance-plan-saves', text: 'Everything saves as you go.' },
-    eye: <WhoSees {...progressWho} />,
+    eye: guest ? undefined : <WhoSees {...progressWho} />,
     render: () => (
       <div>
         {/* "+ Add" at the right of the list's label (Polish 1, rule 10). */}
@@ -437,7 +462,7 @@ function PlanTool({ userId, data, mode }) {
       name: o ? o.name.trim() : 'Strategies',
       // Stage D, Draft 11: their own objective quoted back.
       question: o ? `How will you achieve “${o.name.trim()}”?` : 'How will you achieve your objectives?',
-      eye: <WhoSees {...progressWho} />,
+      eye: guest ? undefined : <WhoSees {...progressWho} />,
       // Nothing under the question but "See an example", with three different examples together (Stage D question
       // rules; the UI tester's question 5); what a Strategy is sits behind the ⓘ on the first, a term a client may not know.
       example: [STRATEGY_IDEAS.ceo[0], STRATEGY_IDEAS.coach[0], STRATEGY_IDEAS.leader[0]],
@@ -472,7 +497,7 @@ function PlanTool({ userId, data, mode }) {
     question: habitsQuestion(namedStrategies.find((s) => s.id === habitStrategyId)?.name),
     // The eye beside the question, once (rule 29d), not at the far edge
     // of the drop-down's label row.
-    eye: <WhoSees audience="me" />,
+    eye: guest ? undefined : <WhoSees audience="me" />,
     render: () => {
       if (!habitStrategyId) {
         return (
@@ -565,7 +590,7 @@ function PlanTool({ userId, data, mode }) {
     name: 'First step',
     question: PLAN_FIRST_QUESTION,
     required: true,
-    eye: <WhoSees audience="me" />,
+    eye: guest ? undefined : <WhoSees audience="me" />,
     check: () => ((draft.firstStep || '').trim() ? null : COMMIT_NEEDED),
     render: () => (
       <CommitTodo
@@ -584,7 +609,8 @@ function PlanTool({ userId, data, mode }) {
     objectivesStep,
     ...(named.length ? named.map((o, k) => strategyStep(o, k)) : [strategyStep(null, 0)]),
     habitsStep,
-    ...(building ? [daysStep, ...sprintSteps] : []),
+    // A guest builds the plan only: no working days and no sprint (the Friday pack, part 3).
+    ...(building && !guest ? [daysStep, ...sprintSteps] : []),
     ...(building && rows.strategies.length ? [firstStep] : []),
   ];
   const stepAt = (key) => Math.max(0, steps.findIndex((s) => s.key === key));
@@ -597,6 +623,8 @@ function PlanTool({ userId, data, mode }) {
     const nameOf = new Map(rows.objectives.map((o) => [o.id, o.name]));
     const habitStrategies = new Set(rows.habits.map((h) => h.strategyId));
     const out = [
+      // A guest's summary shows My Mission too, as their end page and PDF do (the UI tester, the Friday pack, part 3).
+      ...(guest ? [{ label: 'My Mission', step: stepAt('mission'), value: (draft.mission || '').trim() }] : []),
       {
         label: 'Outcome Objectives',
         step: stepAt('objectives'),
@@ -635,7 +663,7 @@ function PlanTool({ userId, data, mode }) {
       },
       { label: 'Habits', step: stepAt('habits'), value: habitsWords(rows.habits.length, habitStrategies.size) },
     ];
-    if (building) {
+    if (building && !guest) {
       const weeks = sprintWeeks(sprint);
       const std = sprintStandard(sprint, fixedStandard);
       out.push(
@@ -646,6 +674,7 @@ function PlanTool({ userId, data, mode }) {
       );
       if (rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() });
     }
+    if (guest && rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() });
     return out;
   };
 
@@ -653,12 +682,12 @@ function PlanTool({ userId, data, mode }) {
   steps.push({
     key: 'ready',
     name: 'Ready',
-    title: building ? 'Your plan and first sprint' : 'Your plan',
-    nudges: building ? ['Check it, then start.', 'You can change anything later.'] : ['Check it, then save.', 'You can change anything later.'],
-    eye: <WhoSees audience="me" />,
+    title: building && !guest ? 'Your plan and first sprint' : 'Your plan',
+    nudges: guest ? ['Check it, then finish.'] : building ? ['Check it, then start.', 'You can change anything later.'] : ['Check it, then save.', 'You can change anything later.'],
+    eye: guest ? guest.eye : <WhoSees audience="me" />,
     render: (tool) => (
       <div>
-        {building && <SprintDial length={sprintWeeks(sprint) ?? 12} />}
+        {building && !guest && <SprintDial length={sprintWeeks(sprint) ?? 12} />}
         <GuidedSummary rows={readyRows()} onChange={tool.go} />
         {(rows.objectives.length > 0 || rows.strategies.length > 0) && (
           <AlignmentCheck lines={alignmentLines(check)} className="plan-ready-align" />
@@ -685,11 +714,11 @@ function PlanTool({ userId, data, mode }) {
         steps={steps}
         progress="percent"
         skipLabel="Skip"
-        finishLabel={building ? 'Start my first sprint' : 'Save my plan'}
+        finishLabel={guest ? 'Finish my plan' : building ? 'Start my first sprint' : 'Save my plan'}
         saveState={shownState}
         role={role}
-        draftKey={stepDraftKey(mode, userId)}
-        initialStep={run === 0 ? initialStep : undefined}
+        draftKey={guest ? guest.draftKey : stepDraftKey(mode, userId)}
+        initialStep={run === 0 ? (guest ? guest.initialStep : initialStep) : undefined}
         onClose={close}
         onFinish={finish}
       />

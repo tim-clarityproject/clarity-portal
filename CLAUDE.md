@@ -11,7 +11,7 @@ Push `feature/performance-overhaul` after every commit, never `main`. **A previe
 CLAUDE.md holds the rules every task needs. Each area's full rules live in its own file, moved word for word on 22 Nov 2026 (run 7, step 0); they apply exactly as before, and "sign-in rule 38", "Health Check rule 12", "coach rule 16" and so on refer to the numbered rules in these files. **Before building, changing or testing anything in an area, read its file in full.**
 
 - `docs/rules/sign-in.md`: Sign-in pages, the coach authenticator and My Account’s Password and Email pages (M26): 51 rules (49: one left edge, every page with a form or list on the left and short messages centred; Tim, 23 Nov, 17:40; 51: follow-up 5, 25 Nov).
-- `docs/rules/get-unstuck-timer-guests.md`: Get unstuck, the shared Timer and guest pages (M9): 21 rules.
+- `docs/rules/get-unstuck-timer-guests.md`: Get unstuck, the shared Timer and guest pages (M9): 22 rules (22: guest links for any tool, the coach's Send a tool and Guests, migration 078; the Friday pack, part 3).
 - `docs/rules/team-check.md`: Team performance check and the Visual tools’ shared parts (M10): 14 rules.
 - `docs/rules/emotional-wash.md`: Emotional wash (M10; Draft 6 and Draft 7, 27 Nov): 13 rules.
 - `docs/rules/tool-questions.md`: Tim's 40 question rules (27 Nov), the role and country words, and Draft 6's questions for the tools not built yet (and the Life balance review, waiting for its migration); build each from it word for word.

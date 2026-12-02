@@ -24,6 +24,8 @@ export const GUEST_WORDS = {
   codeNoEmail: 'This copy of the page doesn’t send emails, so no code can arrive here.',
   codeLimit: 'That’s as many codes as can be sent for now. Try again in an hour.',
   confirmFirst: 'Type the 6-digit code we emailed you to carry on.',
+  // 078: a second plan link to the same email (035 keeps one plan per email active).
+  planFirst: 'You already have a plan with this email, so it shows once your email is confirmed.',
 };
 
 /** 035 writes its messages with a plain apostrophe; the page shows the portal's own (’). */
