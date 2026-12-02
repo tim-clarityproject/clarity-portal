@@ -68,7 +68,7 @@ test('a client’s money: settled in all, what’s owed, an organisation invoice
     { id: 'i1', profile_id: SAM, status: 'paid', currency: 'GBP', total_minor: 450000, paid_minor: 450000 },
     { id: 'i2', profile_id: SAM, status: 'paid', currency: 'GBP', total_minor: 450000, paid_minor: 0 },
     { id: 'i3', profile_id: SAM, status: 'sent', currency: 'GBP', number: 1202, total_minor: 75000, paid_minor: 0, due_on: '2026-12-04' },
-    { id: 'i4', profile_id: SAM, status: 'sent', currency: 'GBP', number: 1190, total_minor: 75000, paid_minor: 25000, due_on: '2026-11-22' },
+    { id: 'i4', profile_id: SAM, status: 'sent', currency: 'GBP', stripe_number: 'PRACTICE-0003', total_minor: 75000, paid_minor: 25000, due_on: '2026-11-22' },
     { id: 'i5', profile_id: SAM, status: 'void', currency: 'GBP', total_minor: 99900 },
     { id: 'i6', profile_id: SAM, status: 'draft', currency: 'GBP', total_minor: 75000 },
     { id: 'i7', profile_id: SAM, status: 'paid', currency: 'USD', total_minor: 75000, paid_minor: 75000 },
@@ -77,7 +77,7 @@ test('a client’s money: settled in all, what’s owed, an organisation invoice
   const m = moneySummary({ invoices, profileId: SAM, today: TODAY });
   assert.equal(amountsText(m.settled), '£9,000 and US$750');
   assert.deepEqual(m.owed.map((o) => [o.name, o.sub, o.value]), [
-    ['£500 owed', 'Invoice CLARITY-1190', '3 days overdue'],
+    ['£500 owed', 'Invoice PRACTICE-0003', '3 days overdue'], // fix list 3 (r): Stripe's number, as Links to send shows it
     ['£750 owed', 'Invoice CLARITY-1202', 'Due Fri 4 Dec'],
   ]);
   assert.equal(m.funder, null);

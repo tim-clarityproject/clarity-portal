@@ -72,7 +72,7 @@ const STATES = {
   client: {
     to: `/coach/clients/${SES.hannah}`,
     screens: [
-      ['page', async (page) => { await openFold(page, 'Sessions and recaps'); await openFold(page, 'To-dos'); await openFold(page, 'More'); }, { full: true }],
+      ['page', async (page) => { await openFold(page, 'Sessions and summaries'); await openFold(page, 'To-dos'); await openFold(page, 'More'); }, { full: true }],
       ['add-session', async (page) => { await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500); }],
       ['add-session-empty', async (page) => { await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { then: closePanel }],
     ],
@@ -300,9 +300,9 @@ async function flows() {
   await page.goto(`${APP}/coach/clients/${SES.hannah}`); await page.waitForSelector('.cc-fold-btn'); await settle(page, 800);
   text = await words(page);
   report.pass('flow: sessions to go counts every recorded session that counts', /6 of 12/.test(text), (text.match(/\d+ of 12/) || [''])[0]);
-  await openFold(page, 'Sessions and recaps');
+  await openFold(page, 'Sessions and summaries');
   text = await words(page);
-  report.pass('flow: the client’s sessions list newest first, each with its state', /Recap sent[\s\S]*No recap yet|Coaching session[\s\S]*Late cancellation[\s\S]*Counts as used/.test(text) && /Recap sent/.test(text));
+  report.pass('flow: the client’s sessions list newest first, each with its state', /Summary sent[\s\S]*No summary yet|Coaching session[\s\S]*Late cancellation[\s\S]*Counts as used/.test(text) && /Summary sent/.test(text));
   report.pass('flow: the next session shows with Open the brief', /NEXT COACHING SESSION\s+Mon 23 Nov, 10:00\s+60 minutes, Zoom\s+Open the brief/i.test(text), (text.match(/NEXT COACHING SESSION[\s\S]{0,80}/i) || [''])[0]);
   await button(page, 'One more session held').click(); await settle(page, 600);
   report.pass('flow: a count the coach types stands', /5 of 12/.test(await words(page)) && (await toast(page)) === 'Saved');
@@ -400,7 +400,7 @@ async function flows() {
   // ---- A group's recap, to everyone; and the guided close.
   t = await open(`/coach/groups/${ID.group}`); page = t.page; me = t.me;
   text = await words(page);
-  report.pass('flow: a group’s written-up sessions say one recap goes to everyone', /Group session\s+90 minutes\s+One recap to all 3\s+Recap sent/.test(text), (text.match(/SESSIONS AND RECAPS[\s\S]{0,120}/i) || [''])[0]);
+  report.pass('flow: a group’s written-up sessions say one recap goes to everyone', /Group session\s+90 minutes\s+One summary to all 3\s+Summary sent/.test(text), (text.match(/SESSIONS AND SUMMARIES[\s\S]{0,120}/i) || [''])[0]);
   report.pass('flow: the group’s sessions left follow its sessions', /2 of 6/.test(text), (text.match(/\d+ of 6/) || [''])[0]);
   await page.locator('.ds-addrow', { hasText: 'Add session' }).click(); await settle(page, 500);
   await page.locator('.ds-dialog .ds-date').click(); await settle(page, 400);

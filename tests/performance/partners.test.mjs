@@ -83,6 +83,36 @@ test('fix list 2 (j; the UI tester): Today counts each thing once, every waiting
     older: { nudges: 2 },
     now,
   });
-  assert.deepEqual(r.rows.map((x) => x.key), ['r:s9', 'o:i1'], 'a renewal and a block of hours in Needs you aren\'t offered again');
-  assert.equal(r.count, 2 + 2 + 1 + 2, 'two drafted, two rows, the group\'s recap and two older ones');
+  // Fix list 3 (q): the group's summary and the two older ones are rows the page lists, so the count is the rows.
+  assert.deepEqual(r.rows.map((x) => x.key), ['r:s9', 'o:i1', 'n:s8', 'n:older'], 'a renewal and a block of hours in Needs you aren\'t offered again');
+  assert.equal(r.count, 2 + 4, 'two drafted, and the four rows the page lists');
+  assert.equal(r.rows.find((x) => x.key === 'n:older').line, '2 older summaries haven’t been sent yet.');
+});
+
+test('fix list 3 (q): the headline counts exactly the items Today lists, each once', () => {
+  const now = new Date('2026-12-02T11:00:00Z');
+  const clients = [{ id: 'p1', name: 'Harriet Cole' }, { id: 'p2', name: 'Ellis Grant' }];
+  const groups = [{ id: 'g1', name: 'Kestrel leadership team' }];
+  const sessions = [
+    // Harriet: two summaries waiting; the client row holds the oldest, so the second is its own row.
+    { id: 'h1', profile_id: 'p1', outcome: 'held', starts_at: '2026-11-27T10:00:00Z', minutes: 60, recap: 'x' },
+    { id: 'h2', profile_id: 'p1', outcome: 'held', starts_at: '2026-11-30T10:00:00Z', minutes: 60, recap: 'y' },
+    // The group's, which no client row holds.
+    { id: 'g', group_id: 'g1', outcome: 'held', starts_at: '2026-11-28T10:00:00Z', minutes: 60, recap: 'z' },
+    // Sent: never counted.
+    { id: 'sent', profile_id: 'p2', outcome: 'held', starts_at: '2026-11-25T10:00:00Z', minutes: 60, recap: 'w', recap_sent_at: '2026-11-25T12:00:00Z' },
+  ];
+  const attention = [
+    { key: 'r:h1', profileId: 'p1', name: 'Harriet Cole' },
+    { key: 'o:inv', profileId: 'p2', name: 'Ellis Grant' },
+  ];
+  const needsItems = [{ kind: 'reminder', key: 'k1', data: {} }];
+  const r = needsCount({ needsItems, attention, sessions, now, todayKey: '2026-12-02', clients, groups });
+  const listed = needsItems.length + r.rows.length;
+  assert.equal(r.count, listed, 'the number is the items listed');
+  assert.equal(new Set(r.rows.map((x) => x.key)).size, r.rows.length, 'each once');
+  assert.deepEqual(r.rows.map((x) => x.key), ['r:h1', 'o:inv', 'n:g', 'n:h2'], 'the waiting summaries no row held follow, oldest first');
+  assert.equal(r.rows.find((x) => x.key === 'n:g').line, 'Sat 28 Nov’s summary hasn’t been sent yet.');
+  assert.equal(r.rows.find((x) => x.key === 'n:g').name, 'Kestrel leadership team');
+  assert.equal(r.rows.find((x) => x.key === 'n:h2').action, 'Send the summary');
 });

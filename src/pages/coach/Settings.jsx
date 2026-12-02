@@ -506,7 +506,7 @@ function NoteLayouts() {
           />
         );
       })}
-      <p className="cc-note">Prompts are split by commas. After a call uses them when recaps arrive.</p>
+      <p className="cc-note">Prompts are split by commas. After a call uses them when summaries arrive.</p>
     </>
   );
 }

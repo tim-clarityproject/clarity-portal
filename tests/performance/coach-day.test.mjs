@@ -293,9 +293,9 @@ test('sessions left after each kind of session, a late cancellation and Waive it
 });
 
 test('a session’s row, what is waiting to be written up, and the calls either side', () => {
-  assert.deepEqual(sessionRow({ starts_at: at(5, 10), minutes: 60, outcome: 'held', kind: 'coaching', recap: 'x', recap_sent_at: at(5, 12) }, TODAY), { title: 'Coaching session', facts: ['60 minutes', 'Recap sent'], when: 'Thu 5 Nov' });
+  assert.deepEqual(sessionRow({ starts_at: at(5, 10), minutes: 60, outcome: 'held', kind: 'coaching', recap: 'x', recap_sent_at: at(5, 12) }, TODAY), { title: 'Coaching session', facts: ['60 minutes', 'Summary sent'], when: 'Thu 5 Nov' });
   assert.deepEqual(sessionRow({ starts_at: at(8, 10), minutes: 60, outcome: 'late_cancel', waived: true }, TODAY).facts, ['Waived']);
-  assert.equal(sessionRow({ starts_at: at(8, 10), minutes: 60, outcome: 'held', recap: 'x' }, TODAY).facts[1], 'Recap to send');
+  assert.equal(sessionRow({ starts_at: at(8, 10), minutes: 60, outcome: 'held', recap: 'x' }, TODAY).facts[1], 'Summary to send');
   const now = new Date(2026, 10, 17, 14, 0);
   const sessions = [{ id: 'a', profile_id: 'c', starts_at: at(16, 15, 30), minutes: 60 }, { id: 'b', profile_id: 'c', starts_at: at(17, 13, 30), minutes: 60 }, { id: 'c', profile_id: 'c', starts_at: at(5, 10), minutes: 60, outcome: 'held' }, { id: 'd', profile_id: 'c', starts_at: at(19, 10), minutes: 60 }];
   assert.deepEqual(toWriteUp(sessions, now).map((s) => s.id), ['a'], 'a call still running isn’t waiting yet');
@@ -385,7 +385,7 @@ test('the day’s and the week’s summaries', () => {
   const sessions = [{ starts_at: at(17, 9), minutes: 60, outcome: 'held', recap_sent_at: at(17, 11) }, { starts_at: at(17, 12), minutes: 60, outcome: 'held' }, { starts_at: at(17, 15), minutes: 60 }, { starts_at: at(24, 9), minutes: 60 }, { starts_at: at(26, 9), minutes: 60 }, { starts_at: at(26, 11), minutes: 60 }];
   const todos = [todo('a', { done_at: at(17, 10) }), todo('b', { done_at: at(16, 10) }), todo('c', { done_at: at(10, 10) }), todo('d')];
   const day = dayDone({ sessions, todos, todayKey: TODAY });
-  assert.deepEqual([day.calls, day.held, day.sent, day.done, day.line], [3, 2, 1, 1, '2 calls held, 1 recap sent.']);
+  assert.deepEqual([day.calls, day.held, day.sent, day.done, day.line], [3, 2, 1, 1, '2 calls held, 1 summary sent.']);
   assert.deepEqual(doneThisWeek(todos, TODAY).map((t) => t.id), ['a', 'b']);
   const week = weekDone({ sessions, todos, target: 15, todayKey: TODAY });
   assert.equal(week.capacity.words, '3 of 15');
@@ -405,12 +405,12 @@ test('the recap nudge’s line: the oldest, then how many more are waiting', () 
   const groups = [{ id: 'g', name: 'Kestrel leadership team' }];
   const now = at(19, 9);
   const one = [{ id: 'a', profile_id: 'h', starts_at: at(16, 14), minutes: 60, outcome: 'held' }];
-  assert.equal(recapNudgeLine({ sessions: one, clients, groups, now, todayKey: '2026-11-19' }).line, 'Hannah’s recap from Mon 16 Nov hasn’t been sent yet.');
+  assert.equal(recapNudgeLine({ sessions: one, clients, groups, now, todayKey: '2026-11-19' }).line, 'Hannah’s summary from Mon 16 Nov hasn’t been sent yet.');
   const three = [...one, { id: 'b', profile_id: 's', starts_at: at(17, 9), minutes: 60, outcome: 'held' }, { id: 'c', group_id: 'g', starts_at: at(13, 9), minutes: 90, outcome: 'held' }];
   const line = recapNudgeLine({ sessions: three, clients, groups, now, todayKey: '2026-11-19' });
   assert.equal(line.session.id, 'c', 'the oldest first');
-  assert.equal(line.line, 'The recap for Kestrel leadership team from Fri 13 Nov hasn’t been sent yet, and 2 more are waiting.');
-  assert.equal(recapNudgeLine({ sessions: three.slice(0, 2), clients, groups, now, todayKey: '2026-11-19' }).line, 'Hannah’s recap from Mon 16 Nov hasn’t been sent yet, and 1 more is waiting.');
+  assert.equal(line.line, 'The summary for Kestrel leadership team from Fri 13 Nov hasn’t been sent yet, and 2 more are waiting.');
+  assert.equal(recapNudgeLine({ sessions: three.slice(0, 2), clients, groups, now, todayKey: '2026-11-19' }).line, 'Hannah’s summary from Mon 16 Nov hasn’t been sent yet, and 1 more is waiting.');
   assert.equal(recapNudgeLine({ sessions: [{ ...one[0], recap_sent_at: at(16, 16) }], clients, groups, now, todayKey: '2026-11-19' }), null);
   assert.equal(recapNudgeLine({ sessions: [{ ...one[0], starts_at: at(18, 14) }], clients, groups, now, todayKey: '2026-11-19' }), null, 'not before 24 hours have passed');
 });
@@ -524,8 +524,8 @@ test('after a call: the words for what was sent, where an action goes and a grou
   assert.equal(recapSentWords({ people: 2, emailed: true }), 'Sent. Both get it by email and in the portal.');
   assert.equal(goesWords({ goes_to: 'week' }), 'Goes to this week');
   assert.equal(goesWords({ goes_to: 'backlog' }), 'Goes to the Backlog');
-  assert.equal(oneRecapWords(6), 'One recap to all 6');
-  assert.equal(oneRecapWords(2), 'One recap to both');
+  assert.equal(oneRecapWords(6), 'One summary to all 6');
+  assert.equal(oneRecapWords(2), 'One summary to both');
   assert.equal(sessionOutcomeLine({ outcome: 'late_cancel', waived: false }, { name: 'Hannah Wells' }), 'It counts as one of Hannah’s sessions.');
   assert.equal(sessionOutcomeLine({ outcome: 'late_cancel', waived: false }, { group: true }), 'It counts as one of the group’s sessions.');
   assert.equal(sessionOutcomeLine({ outcome: 'late_cancel', waived: true }, { group: true }), 'Waived. It no longer counts as used.');

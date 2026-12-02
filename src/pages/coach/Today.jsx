@@ -122,7 +122,7 @@ export default function Today() {
     if (!prev || !next || prev.length !== next.length) return next;
     return prev.every((x, i) => x.key === next[i].key && x.kind === next[i].kind && x.data?.agreementId === next[i].data?.agreementId) ? prev : next;
   }), []);
-  const needs = useMemo(() => needsCount({ needsItems: needsItems || [], attention: attentionAll, agreements: rowsOf(state, 'agreements'), sessions, older: sessionsOlder, now }), [needsItems, attentionAll, state, sessions, sessionsOlder, now]);
+  const needs = useMemo(() => needsCount({ needsItems: needsItems || [], attention: attentionAll, agreements: rowsOf(state, 'agreements'), sessions, older: sessionsOlder, now, todayKey, clients, groups }), [needsItems, attentionAll, state, sessions, sessionsOlder, now, todayKey, clients, groups]);
   const attention = needs.rows;
   const attentionShown = allAttention ? attention : attention.slice(0, ATTENTION_FIRST);
   // Send again, for one of the coach's own reminders whose sending couldn't be confirmed, once checked (follow-up 5).

@@ -96,8 +96,8 @@ export default function GroupPage() {
           })}
           </div>
         </Card>
-        <Card label="Sessions and recaps" add={<AddLink label="Add a session" onClick={() => setAddingSession(true)} />}>
-          {mySessions.length === 0 && <Empty>The group’s coaching sessions and their recaps will appear here.</Empty>}
+        <Card label="Sessions and summaries" add={<AddLink label="Add a session" onClick={() => setAddingSession(true)} />}>
+          {mySessions.length === 0 && <Empty>The group’s coaching sessions and their summaries will appear here.</Empty>}
           <SessionRows sessions={mySessions} people={members.length} label="Group sessions" />
         </Card>
         <div className="cc-acts">

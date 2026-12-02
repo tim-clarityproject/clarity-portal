@@ -114,8 +114,8 @@ export const STAND_INS = Object.freeze({
   billing: {
     send: () => ({}),
     send_reminder: () => ({}),
-    delivered_invoice: () => ({ invoiceId: null, number: `CLARITY-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
-    top_up: () => ({ invoiceId: null, number: `CLARITY-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
+    delivered_invoice: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
+    top_up: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
     org_invoice_preview: () => ({ pdf: STAND_PDF, fileName: 'Invoice preview.pdf', pages: 1 }),
     org_invoice_send: (b) => ({ invoiceId: null, number: (standNumber += 1), fileName: 'Invoice.pdf', sentTo: b.sentTo || '', dueOn: null }),
     mark_uploaded: () => ({ uploadedAt: today() }),

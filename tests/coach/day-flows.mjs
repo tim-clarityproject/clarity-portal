@@ -580,7 +580,7 @@ export async function runDay({ browser, report, parts }) {
     await undo(page);
     pass(`${tag}: Undo brings the engagement back, with the same count`, (await engagement(SES.eHannah))?.status === 'active' && await hannahHeld(9) && (await toGo(12)) === '3', `${(await engagement(SES.eHannah))?.sessions_held} ${await toGo(12)}`);
     // A count the coach types stands; editing the engagement afterwards (its funder here) leaves the count alone, and so does Undo.
-    await openFold(page, 'Sessions and recaps');
+    await openFold(page, 'Sessions and summaries');
     await button(page, 'One more session held').click(); await settle(page, 800);
     pass(`${tag}: a count the coach types stands: 2 of 12 to go`, (await toast(page)) === 'Saved' && (await toGo(12)) === '2' && await hannahHeld(10), `${await toGo(12)} ${(await engagement(SES.eHannah))?.sessions_held}`);
     await page.getByRole('button', { name: 'End this engagement' }).locator('xpath=..').getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
@@ -958,7 +958,7 @@ export async function runDay({ browser, report, parts }) {
     const before = { hannah: await toGo() };
     // A count typed on the device before the tables are there (Sam's: one more held).
     await go(page, `/coach/clients/${ID.sam}`);
-    await openFold(page, 'Sessions and recaps');
+    await openFold(page, 'Sessions and summaries');
     await button(page, 'One more session held').click(); await settle(page, 800);
     before.sam = await toGo();
     const device = {};

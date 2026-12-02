@@ -33,7 +33,7 @@ test('What needs you: an agreement, an invoice, a review, a session’s prep and
     checkin: { first: false, time: '~10 minutes', action: { to: '/monthly-review' } },
     sessions: [session('2026-11-26T09:00:00Z')],
     prepWritten: false,
-    news: { lines: ['Alex sent a recap of your session.'], action: { to: '/coaching' } },
+    news: { lines: ['Alex sent the summary of your session.'], action: { to: '/coaching' } },
     today: TODAY,
     zone: ZONE,
     now: NOW,

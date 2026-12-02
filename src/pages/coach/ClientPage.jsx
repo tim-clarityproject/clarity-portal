@@ -42,8 +42,6 @@ import LinksToSend from './LinksToSend';
 import SendTool from './SendTool';
 import ClientCards from './money/ClientCards';
 import { agreementRows, somethingWaiting } from '../../lib/coach/money';
-import { signedPdfProblem } from '../../lib/agreements/askClient';
-import { closePdfTab, openPdfFile, pdfTab } from '../../lib/pdf/saveFile';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
 // A client's page (M11: Sam, Leo, Marcus, Priya and Jordan): the Mission, the next session (run 3), sessions to go,
@@ -493,7 +491,8 @@ export default function ClientPage() {
             else if (open.type === 'lead') navigate(`/coach/leads/${open.id}`);
             else if (open.type === 'agreement') {
               const r = agreementList.find((x) => x.id === open.id);
-              if (r?.run1) { setPdfProblem(null); if (r.version?.status === 'signed' || r.version?.client_signed_at) openSignedAgreement(r.version, setPdfProblem, () => setPanel('agreement')); else setPanel('agreement'); }
+              // A signed one opens its own page in this tab, Download the PDF there and Back here (fix list 3, item t).
+              if (r?.run1) { setPdfProblem(null); if (r.version?.status === 'signed' || r.version?.client_signed_at) navigate(r.to); else setPanel('agreement'); }
               else if (r) navigate(r.to);
             } else if (open.type === 'note') {
               // Back to the page with its Private notes open, the note in view.
@@ -552,7 +551,7 @@ export default function ClientPage() {
               profile={profile} first={first} next={next} last={last} sessions={sessions} engaged={Boolean(engagement)} loading={agreementLoading}
               onBrief={(sid) => { setBriefAsked(true); setBriefId(sid); }}
               onBook={() => navigate('/coach/calendar/book', { state: { clientId: profile.id } })}
-              onRun1={(version) => { setPdfProblem(null); return version?.status === 'signed' || version?.client_signed_at ? openSignedAgreement(version, setPdfProblem, () => setPanel('agreement')) : setPanel('agreement'); }}
+              onRun1={(version) => { setPdfProblem(null); return version?.status === 'signed' || version?.client_signed_at ? navigate(`/coach/agreements/${version.agreement_id}`) : setPanel('agreement'); }}
               pdfProblem={pdfProblem}
               onDetails={showDetails}
               whatsapp={contacts.find((c) => c.key === 'whatsapp') || null}
@@ -594,7 +593,7 @@ export default function ClientPage() {
                   ? <StatGroup className="cc-stats"><Stat label="Performance score, latest week" value={`${Math.round(shared.latest_week_score)}%`} good={shared.latest_week_score >= 85} /></StatGroup>
                   : <p className="cc-quiet">{profile.user_id ? `${first} isn’t sharing a score with you yet.` : `${first} has no portal account yet, so there is nothing to show.`}</p>}
               </Fold>
-              <Fold title="Sessions and recaps" open={Boolean(folds.ses)} onToggle={() => toggle('ses')} summary={heldWords(counted)}>
+              <Fold title="Sessions and summaries" open={Boolean(folds.ses)} onToggle={() => toggle('ses')} summary={heldWords(counted)}>
                 {profile.status !== 'past' && <div className="cc-fold-add"><AddLink square={false} label="Add a session" onClick={() => setPanel('session')} /></div>}
                 <SessionRows sessions={mySessions} label="Sessions" />
                 {engagement && (
@@ -760,37 +759,9 @@ export default function ClientPage() {
   );
 }
 
-let openingAgreement = false; // one PDF at a time
-/**
- * M11's "Open the agreement" for a signed version: the signed PDF exactly as it was made and kept at signing, with
- * the coach's and the client's signatures (follow-up 5, 064: agreement_signed_pdf, with the 6-digit code; made and
- * kept by the server first if it wasn't). The code loads only when it is asked for.
- */
-async function openSignedAgreement(version, setProblem, beforeMigration) {
-  if (openingAgreement || !version?.id) return;
-  openingAgreement = true;
-  // Stage D item 14: it opens, never quietly saves. The tab opens inside the tap, before anything is awaited.
-  const tab = pdfTab();
-  const words = import('../../lib/friendlyError');
-  try {
-    const { loadSignedPdf } = await import('../../lib/coaching/agreements');
-    const { bytes, fileName } = await loadSignedPdf(version);
-    openPdfFile(bytes, fileName, tab);
-  } catch (e) {
-    closePdfTab(tab);
-    // Only until 064 has run on the database: its text in the panel, as before.
-    if (e?.code === 'PGRST202' || e?.code === '42883') { beforeMigration(); return; }
-    const { isOffline, needsConnection } = await words.catch(() => ({ isOffline: () => false, needsConnection: null }));
-    // One mistake line under the agreements (P13): offline in the client's words, off the live site that it's made there.
-    setProblem(needsConnection && (e?.offline || isOffline(e)) ? needsConnection('This PDF') : signedPdfProblem());
-  } finally {
-    openingAgreement = false;
-  }
-}
-
 /**
  * The agreement's full text in the side panel (Phase 6b run 1): its sections as sent, for a version waiting to be
- * signed. A signed version opens its kept PDF instead (openSignedAgreement).
+ * signed. A signed version opens the agreement's own page instead, with Download the PDF there (fix list 3, item t).
  */
 function AgreementPanel({ open, onClose, version, profile, coach }) {
   const sections = version ? agreementSections(version, { clientName: profile.name, clientEmail: profile.email || '', coachName: coach.full_name || coach.display_first_name || '' }) : [];

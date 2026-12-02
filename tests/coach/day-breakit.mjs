@@ -723,7 +723,7 @@ export async function runDayBreak({ browser, report, parts }) {
     // app keeps every file through its service worker; these tests run without one). Then the signal goes.
     const toSession = async () => {
       await page.locator('.cc-row', { hasText: 'Hannah Wells' }).first().click(); await settle(page, 800);
-      const fold = page.locator('.cc-fold-btn', { hasText: 'Sessions and recaps' }).first();
+      const fold = page.locator('.cc-fold-btn', { hasText: 'Sessions and summaries' }).first();
       if ((await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await settle(page, 300); }
       await page.locator('.cc-ses-rows .cc-row').nth(1).click(); await settle(page, 900); // newest first: next week's, then yesterday's
     };
@@ -982,7 +982,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const openFold = async (name) => { const b = page.locator('.cc-fold-btn', { hasText: name }).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') { await b.click(); await settle(page, 300); } };
       // A session at 24:00, or with no real day.
       const n = store.rows.coach_sessions.length;
-      await openFold('Sessions and recaps');
+      await openFold('Sessions and summaries');
       await page.locator('.ds-addrow', { hasText: 'Add session' }).first().click(); await settle(page, 500);
       const typed = await dialog(page).locator('input[type=time]').fill('24:00').then(() => 'taken', () => 'not taken');
       await dialog(page).getByRole('button', { name: 'Add session', exact: true }).click(); await settle(page, 500);
@@ -1005,7 +1005,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await closePanel(page);
       // Sessions held is never typed: one more, one fewer, and never below nothing.
       await go(page, `/coach/clients/${ID.mia}`);
-      await openFold('Sessions and recaps');
+      await openFold('Sessions and summaries');
       const held = () => store.rows.engagements.find((e) => e.id === ID.eMia).sessions_held;
       const start = held();
       const savesBefore = count(store, /^POST engagements$/);

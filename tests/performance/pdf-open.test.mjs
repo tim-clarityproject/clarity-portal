@@ -80,11 +80,12 @@ test('the PDF couldn’t be had: the tab opened for it closes', () => {
 test('the places that open a signed agreement use it, and none of them saves the file quietly', async () => {
   const { readFileSync } = await import('node:fs');
   const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  // Fix list 3 (t): the coach's client page opens a signed agreement's own page in the same tab, never its PDF; the
+  // PDF is that page's "Download the PDF".
   const client = src('src/pages/coach/ClientPage.jsx');
-  const fn = client.slice(client.indexOf('async function openSignedAgreement'), client.indexOf('function AgreementPanel'));
-  assert.match(fn, /const tab = pdfTab\(\);[\s\S]*await import/, 'the tab opens before anything is awaited');
-  assert.match(fn, /openPdfFile\(bytes, fileName, tab\)/);
-  assert.doesNotMatch(fn, /savePdfFile/);
+  assert.doesNotMatch(client, /openSignedAgreement|openPdfFile|pdfTab\(/);
+  assert.match(client, /navigate\(`\/coach\/agreements\/\$\{version\.agreement_id\}`\)/);
+  assert.match(src('src/pages/coach/agreements/AgreementPage.jsx'), /name="Download the PDF"/);
   assert.match(src('src/pages/coaching/Coaching.jsx'), /await openPdf\(\(\) => agreementDocument/);
   assert.match(src('src/pages/coaching/Welcome.jsx'), /await openPdf\(\(\) => agreementDocument/);
 });

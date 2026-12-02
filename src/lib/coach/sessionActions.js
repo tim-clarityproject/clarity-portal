@@ -288,7 +288,8 @@ async function send(userId, { session, notes = null, actions = [] }, { base } = 
   if ((await coachDayReady()) === true) {
     if (saved === 'queued') { const e = new Error('Sending needs a connection, so try again when you’re back online.'); e.code = 'offline'; throw e; }
     const { data, error } = await sendInDatabase(session.id, row.recap);
-    if (error) { const e = new Error(error.code === '22023' || error.code === '42501' ? error.message : 'That didn’t send. Check your connection and try again.'); e.code = error.code; throw e; }
+    // The database's own refusals still say "recap" (050, 054): they reach the coach as "summary" (fix list 3, item p).
+    if (error) { const e = new Error(error.code === '22023' || error.code === '42501' ? String(error.message || '').replace(/\brecap\b/g, 'summary').replace(/\bRecap\b/g, 'Summary') : 'That didn’t send. Check your connection and try again.'); e.code = error.code; throw e; }
     if (data === 'already_sent') { loadCoach(userId, { again: true }); return { status: 'already_sent', message: ALREADY_SENT }; }
     if (data === 'changed') { loadCoach(userId, { again: true }); return CHANGED; }
     // The device's copy follows the database's at once; the next load brings its own time.

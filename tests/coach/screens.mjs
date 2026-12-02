@@ -479,8 +479,8 @@ export const GROUPS = [
         await settle(page, 2600);
       }, { full: true, expects: ['changed'] }],
       ['close', `/coach/clients/${ID.priya}/close`, null, { full: true }],
-      ['client-sessions', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and recaps'); await openFold(page, 'To-dos'); }, { full: true }],
-      ['client-add-session', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and recaps'); await page.getByRole('button', { name: 'Add a session' }).first().click(); await settle(page, 500); }, { expects: ['panel', 'level'] }],
+      ['client-sessions', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and summaries'); await openFold(page, 'To-dos'); }, { full: true }],
+      ['client-add-session', `/coach/clients/${SES.hannah}`, async (page) => { await openFold(page, 'Sessions and summaries'); await page.getByRole('button', { name: 'Add a session' }).first().click(); await settle(page, 500); }, { expects: ['panel', 'level'] }],
       ['group-sessions', `/coach/groups/${ID.group}`, null, { full: true }],
     ],
   },

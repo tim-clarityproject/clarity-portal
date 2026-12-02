@@ -45,7 +45,7 @@ const bar = (minutes) => async (page) => {
 const M11_WORDS = 'Send the renewal pack to Dana tomorrow #Kestrel @email ! 30m'; // the line M11 shows typed
 const openTodo = async (page, id) => { await page.locator(`[data-todo="${id}"]`).click(); await settle(page, 600); };
 const openBox = async (page, label) => { await page.getByRole('combobox', { name: new RegExp(`^${label}`) }).first().click(); await settle(page, 400); };
-const client = (id) => [`/coach/clients/${id}`, async (page) => { await openFold(page, 'Sessions and recaps'); await openFold(page, 'To-dos'); }];
+const client = (id) => [`/coach/clients/${id}`, async (page) => { await openFold(page, 'Sessions and summaries'); await openFold(page, 'To-dos'); }];
 
 export const EXTRA_GROUPS = [
   {
@@ -191,14 +191,14 @@ const TODAY = {
     ['v Rangers, away, New York, 19:00 there, 00:00 for you', 'v Rangers, away, New York', NOTIME, { on: 'd' }],
     ['Keynote, 10:00', 'Keynote at the Leeds Leaders Forum', `${NOTIME}; M11’s phone gives the moment a shorter name of its own, and a moment has one name`, { on: 'p' }],
     ['v Rangers, 00:00 for you', 'v Rangers, away', `${NOTIME}; on a phone the line is shorter: the place is left off`, { on: 'p' }],
-    seed(/^(Hannah Wells|Leo Grant|Marcus Bell|Check the recap|Yesterday’s recap is ready to check\.|2 hours 10 minutes of time credit are left\.|Show all 9|Nothing is booked after today, and a session is due by Tue 1 Dec\.|Book a call)$/, null, 'Who needs attention follows the seed’s own sessions, so M11’s rows are others or sit behind Show all', { say: 'M11’s own rows in Who needs attention' }),
+    seed(/^(Hannah Wells|Leo Grant|Marcus Bell|Check the summary|Yesterday’s summary is ready to check\.|2 hours 10 minutes of time credit are left\.|Show all 9|Nothing is booked after today, and a session is due by Tue 1 Dec\.|Book a call)$/, null, 'Who needs attention follows the seed’s own sessions, so M11’s rows are others or sit behind Show all', { say: 'M11’s own rows in Who needs attention' }),
   ],
   added: [
-    [/’s recap from .+ hasn’t been sent yet\.$/, NUDGE, null, { say: 'Leo’s recap from Sun 15 Nov hasn’t been sent yet.' }], ['Send the summary', NUDGE],
+    [/’s summary from .+ hasn’t been sent yet\.$/, NUDGE, null, { say: 'Leo’s summary from Sun 15 Nov hasn’t been sent yet.' }], ['Send the summary', NUDGE],
     [/ has \d sessions? left\.$/, RENEW, null, { say: 'Jordan has 1 session left.' }], ['Offer a renewal', RENEW],
     [/^(Yesterday|Today)’s session is ready to write up\.$/, WRITEUP, null, { say: 'Yesterday’s session is ready to write up.' }], ['Write it up', WRITEUP],
     ['Open Marcus’ page', 'one possessive helper, an apostrophe alone after a final s (Stage D, src/lib/possessive.js); time credit’s row opens the client’s page: Invoice a top-up is Finances, Phase 6b (coach rule 26)'], TAG_P,
-    seeded(/^((Sun|Wed) \d+ Nov’s recap is ready to check\.|Show all \d|Jordan Reyes|Priya Nair|Marcus Bell|Leo Grant|Sam Okafor|Check the recap|2 hours 10 minutes of time credit are left\.)$/, 'the seed’s own rows in Who needs attention', { say: 'the seed’s own rows in Who needs attention' }),
+    seeded(/^((Sun|Wed) \d+ Nov’s summary is ready to check\.|Show all \d|Jordan Reyes|Priya Nair|Marcus Bell|Leo Grant|Sam Okafor|Check the summary|2 hours 10 minutes of time credit are left\.)$/, 'the seed’s own rows in Who needs attention', { say: 'the seed’s own rows in Who needs attention' }),
   ],
   moved: [seeded(/^(check the recap|priya nair|leo grant|marcus bell|jordan reyes|sam okafor)$/, 'Who needs attention’s rows are the seed’s, in its own order', { say: 'a row of Who needs attention' })],
 };
@@ -213,7 +213,7 @@ const QUICK = {
 };
 const SESSIONS = {
   changes: [
-    seed(/^(Late cancellation|Waived|Three-way meeting|With (Dana Whitfield|Paul Garner|Ruth Adams|Kim Alvarez)|Goals shared|Thu 22 Oct|Thu 8 Oct|Mon 14 Sep|Thu 5 Nov|Recap sent|Coaching session|60 minutes)$/, null, 'each client’s sessions are the seed’s own; M11 gives every client the same four', { say: 'M11’s four sessions' }),
+    seed(/^(Late cancellation|Waived|Three-way meeting|With (Dana Whitfield|Paul Garner|Ruth Adams|Kim Alvarez)|Goals shared|Thu 22 Oct|Thu 8 Oct|Mon 14 Sep|Thu 5 Nov|Summary sent|Coaching session|60 minutes)$/, null, 'each client’s sessions are the seed’s own; M11 gives every client the same four', { say: 'M11’s four sessions' }),
     ['2 weeks after I finish it', null, T_REP_SEED],
     [/^name: Select /, null, T_SELECT, { on: 'd', say: 'Select on a client’s to-do' }],
   ],
@@ -221,7 +221,7 @@ const SESSIONS = {
     [/^name: Add a session$/, `${ADDSESSION}; the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)`, null, { say: 'Add a session' }],
     [/^(Sessions held|Take one off|Add one|\d+|\d+ recorded here, counted with the ones from before\.|Each session you write up is counted here\.)$/, HELD, null, { say: 'Sessions held, with Take one off and Add one' }],
     [/^name: One (fewer|more) session held$/, HELD, null, { say: 'One fewer and One more session held' }],
-    seeded(/^((Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ Nov|To write up|Recap to send|Recap sent|30 minutes|60 minutes|Coaching session|SESSIONS AND RECAPS|Add an engagement to count sessions against it\.)$/, 'the seed’s own sessions, the ones to come included (every session is listed, newest first: the prompt)', { say: 'the seed’s own sessions' }),
+    seeded(/^((Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ Nov|To write up|Summary to send|Summary sent|30 minutes|60 minutes|Coaching session|SESSIONS AND SUMMARIES|Add an engagement to count sessions against it\.)$/, 'the seed’s own sessions, the ones to come included (every session is listed, newest first: the prompt)', { say: 'the seed’s own sessions' }),
     [/^(Today|Planned for Sat 21 Nov)$/, SAID, null, { say: 'a to-do’s day on a client’s page' }],
     [/^Your own to-dos for .+ show here\.$/, 'the calm empty line: these are the coach’s own to-dos for the client, never the client’s (coach rule 16)', null, { say: 'Your own to-dos for Leo show here.' }],
   ],
@@ -233,7 +233,7 @@ const PANEL = {
   added: [['Time, if it has one', 'When I’ll do it is a day and an optional time (the prompt)'], [/^(Client|No client)$/, 'the client a to-do belongs to (the prompt)', null, { say: 'Client' }]],
 };
 const AFTER_WORK = [/^(After work|It sits apart from your working day\.)$/, T_WHEN, null, { say: 'After work as a switch' }];
-const clientRow = (name, who, more = {}) => ({ name: `${name}’s sessions and to-dos`, m11: `client:${who}`, clicks: ['fold:todo'], sections: ['Sessions and recaps', 'To-dos'], built: `m11-client-${who}`, ...SESSIONS, ...more });
+const clientRow = (name, who, more = {}) => ({ name: `${name}’s sessions and to-dos`, m11: `client:${who}`, clicks: ['fold:todo'], sections: ['Sessions and summaries', 'To-dos'], built: `m11-client-${who}`, ...SESSIONS, ...more });
 
 export const ROWS = [
   // ---- the frame
@@ -306,7 +306,7 @@ export const ROWS = [
     added: [seeded(/^(It’s Priya Nair’s birthday today\.|60 minutes|90 minutes)$/, 'the seed’s evening: the calls aren’t written up, and Priya’s birthday is always the pinned day', { say: 'the seed’s own evening' })],
   }) },
   { name: 'Close the day, step 1', m11: 'shutdown', part: 'sheet', built: 'today-close-1',
-    changes: [seed('5 calls held, 3 recaps sent.', '0 calls held, 0 recaps sent.', 'none of the seed’s calls today is written up')],
+    changes: [seed('5 calls held, 3 recaps sent.', '0 calls held, 0 summaries sent.', 'none of the seed’s calls today is written up')],
     added: [seeded(/^7$/, 'the seed has 7 to-dos done today')] },
   { name: 'Close the day, step 2', m11: 'shutdown', clicks: steps(1), part: 'sheet', built: 'today-close-2' },
   { name: 'Close the day, step 3', m11: 'shutdown', clicks: steps(2), part: 'sheet', built: 'today-close-3',
@@ -375,9 +375,9 @@ export const ROWS = [
       ['Send the request', 'Not asked yet', ASKED],
       [/( at the start, and .+ now\.|^Done in July\.)$/, null, T_GOALS, { say: 'each goal’s rating at the start and now' }]],
     added: [[/^name: (Testimonial|Results for case studies): I’ve asked Priya$/, ASKED, null, { say: 'I’ve asked Priya' }], ['What Priya most wanted from coaching, in their own words.', T_GOALS]] },
-  { name: 'A group’s sessions', m11: 'group', sections: ['Next group session', 'Sessions and recaps'], built: 'group-sessions',
-    changes: [['Open the brief', 'Open', T_GROUP], ['Join on Zoom', null, ZOOM], seed('One recap to all 6', 'One recap to all 3', 'the Kestrel group has 3 members, where M11’s has 6')],
-    added: [[/^name: Open the next group session$/, T_GROUP, null, { say: 'Open the next group session' }], [/^name: Add a session$/, `${ADDSESSION}; the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)`, null, { say: 'Add a session' }], ['Recap sent', 'a sent recap says so on its row, as a client’s session does (M11’s client pages)'],
+  { name: 'A group’s sessions', m11: 'group', sections: ['Next group session', 'Sessions and summaries'], built: 'group-sessions',
+    changes: [['Open the brief', 'Open', T_GROUP], ['Join on Zoom', null, ZOOM], seed('One summary to all 6', 'One summary to all 3', 'the Kestrel group has 3 members, where M11’s has 6')],
+    added: [[/^name: Open the next group session$/, T_GROUP, null, { say: 'Open the next group session' }], [/^name: Add a session$/, `${ADDSESSION}; the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)`, null, { say: 'Add a session' }], ['Summary sent', 'a sent recap says so on its row, as a client’s session does (M11’s client pages)'],
       seeded('Tue 17 Nov', 'today’s group session is listed with the others (every session, newest first: the prompt)')] },
   clientRow('Sam', 'sam'), clientRow('Mia', 'mia'), clientRow('Leo', 'leo'), clientRow('Marcus', 'marcus'), clientRow('Jordan', 'jordan'),
 ];

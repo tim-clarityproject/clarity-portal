@@ -91,7 +91,7 @@ export function coachingEmpty(data, opts = {}) {
  * Home's one quiet line, only when something on the Coaching page is new:
  * an invite, a View as client request or cover still to answer ("Tim has
  * sent something for you."), or a recap sent since the page was last
- * opened on this device ("Tim sent a recap of your session."). Null when
+ * opened on this device ("Tim sent the summary of your session."). Null when
  * nothing is new. `seenAt`: when the page was last opened (ms), or null.
  */
 export function coachingNews(data, { now = new Date(), today = '', notNow = [], seenAt = null } = {}) {
@@ -101,7 +101,7 @@ export function coachingNews(data, { now = new Date(), today = '', notNow = [], 
   if (waiting.length) return { key: 'coaching', lines: [`${waiting[0].coach_first_name || NO_COACH_NAME} has sent something for you.`], action: { label: 'Open', to: COACHING_PATH } };
   const seen = Number.isFinite(seenAt) ? seenAt : -Infinity;
   const fresh = d.recaps.filter((r) => instantMs(r.sent_at) > seen).sort((a, b) => instantMs(b.sent_at) - instantMs(a.sent_at))[0];
-  if (fresh) return { key: 'coaching', lines: [`${fresh.coach_first_name || NO_COACH_NAME} sent a recap of your session.`], action: { label: 'Open', to: COACHING_PATH } };
+  if (fresh) return { key: 'coaching', lines: [`${fresh.coach_first_name || NO_COACH_NAME} sent the summary of your session.`], action: { label: 'Open', to: COACHING_PATH } };
   return null;
 }
 

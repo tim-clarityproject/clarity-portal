@@ -6,6 +6,7 @@ import { canChoose, sixUpFront } from '../agreements/upfront.js';
 import { currentEnd, earlyEnd, isSigned, sessionsIn } from '../agreements/duringAgreement.js';
 import { quoteNumber } from '../agreements/quote.js';
 import { NOT_YET } from '../agreements/status.js';
+import { shownInvoiceNumber } from '../billing/money.js';
 
 // The coach's money screens (Polish 1, Stage C, C2; M28 version 6: "client", "sent", "needs"): the words of a client's
 // Agreements and Money cards, worked out from the coach's own rows. Pure, so tests/performance/coach-money.test.mjs
@@ -133,7 +134,7 @@ export function moneySummary({ invoices = [], agreements = [], versions = [], pr
       const g = (i.currency || 'GBP') !== 'GBP' ? gbpValue(remaining(i), i.currency, rateOf(i)) : null;
       const amount = `${moneyText(remaining(i), i.currency || 'GBP')}${g != null ? ` (about ${moneyText(Math.round(g / 100) * 100, 'GBP')})` : ''}`;
       const when = late ? `${late} ${late === 1 ? 'day' : 'days'} overdue` : i.due_on ? (i.due_on === today ? 'Due today' : `Due ${dayKeyWords(i.due_on)}`) : 'Sent';
-      return { id: i.id, name: `${amount} owed`, sub: i.number != null ? `Invoice CLARITY-${i.number}` : 'Invoice', value: when, late: late > 0 };
+      return { id: i.id, name: `${amount} owed`, sub: shownInvoiceNumber(i) ? `Invoice ${shownInvoiceNumber(i)}` : 'Invoice', value: when, late: late > 0 };
     });
   const funder = versions.filter((v) => theirs.has(v.agreement_id) && isSigned(v) && v.funded_by)
     .sort((a, b) => String(b.client_signed_at || '').localeCompare(String(a.client_signed_at || '')))[0]?.funded_by || null;

@@ -221,7 +221,7 @@ export default function AgreementPage() {
             {(v || signed) && (
               <Card label="The agreement">
                 {v && <Row name={`See it as ${first || 'they'} ${client ? 'sees' : 'see'} it`} value={<Chevron direction="right" />} onClick={() => navigate(`/coach/agreements/${a.id}/preview`)} className="ap-go" />}
-                {signed && <Row name="Download the signed PDF" value={<Chevron direction="right" />} onClick={downloadPdf} className="ap-go" />}
+                {signed && <Row name="Download the PDF" value={<Chevron direction="right" />} onClick={downloadPdf} className="ap-go" />}
                 {signed && pdfProblem && <MistakeLine>{pdfProblem}</MistakeLine>}
               </Card>
             )}

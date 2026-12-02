@@ -86,8 +86,9 @@ test('(h) only this client\'s rows are ever searched', () => {
 
 test('(h) every kind is found by its own word, and newest first', () => {
   const kinds = (q) => find(q).map((r) => r.kind);
-  assert.deepEqual(kinds('summary'), ['summary']);
-  assert.ok(kinds('recap').includes('summary')); // the session's own line says "Recap sent" too
+  // The summary itself, and the session whose own line says "Summary sent" (fix list 3, item p).
+  assert.deepEqual(kinds('summary').sort(), ['session', 'summary']);
+  assert.ok(kinds('recap').includes('summary')); // the older word still finds a summary
   assert.deepEqual(kinds('invoice'), ['invoice']);
   assert.deepEqual(kinds('agreement'), ['agreement']);
   assert.deepEqual(kinds('email'), ['email']);

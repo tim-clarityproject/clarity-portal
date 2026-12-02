@@ -188,7 +188,7 @@ function SessionBody({ session, who }) {
     if (a && clean(a.title) && !('title' in patch)) saveAction(userId, { ...a, ...patch, title: cut(clean(a.title), 300) }).catch((e) => { if (e?.code !== 'locked') toast.error(); });
   };
   const addAct = () => {
-    if (acts.length >= ACTIONS_MAX) { toast.show(`A recap carries up to ${ACTIONS_MAX} actions. Take one out first.`); return; }
+    if (acts.length >= ACTIONS_MAX) { toast.show(`A summary carries up to ${ACTIONS_MAX} actions. Take one out first.`); return; }
     const row = { id: newId(), session_id: session.id, coach_id: coach.id, title: '', send: true, goes_to: 'week', position: Math.max(0, ...acts.map((a) => Number(a.position) || 0)) + 1, done_at: null, placed_at: null };
     focusNext.current = row.id;
     setActs((list) => [...list, row]);

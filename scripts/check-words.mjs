@@ -1,0 +1,74 @@
+// Retired words (fix list 3, item p; 2 Dec 2026). Stops the build, and tests/performance/words.test.mjs fails, when a
+// word the portal no longer uses is in anything a coach or client can read.
+//
+//   "recap" / "recaps": the coach writes and sends a session's **summary** (Phase 6c, 1 Dec). Every screen, email and
+//   PDF says "summary" ("Send the summary", "Harriet's summary from Fri 27 Nov hasn't been sent yet.").
+//
+// What it reads: the same strings as the capitals check (scripts/check-capitals.mjs `stringsIn`: every string and
+// piece of JSX text in src/ and api/, never comments, imports, object keys or names in code). Code's own words never
+// fail: a stored value or key with no space ("recap", "session-recap"), a class name or column joined to another
+// word by - or _ ("cc-ses-recap", "recap_sent_at"), and a database column list ("id, recap, updated_at").
+//
+// Run: node scripts/check-words.mjs (the build runs it).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { capitalsFiles, stringsIn } from './check-capitals.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Each retired word, the word that replaced it, and why. */
+export const RETIRED = [
+  { re: /(?<![\p{L}\p{N}_-])recaps?(?![\p{L}\p{N}_-])/iu, word: 'recap', use: 'summary', why: 'Phase 6c, 1 Dec: a session’s summary' },
+];
+
+/** Real exceptions, each with its reason (`file` from the repo's root; `text` matches the string). */
+export const EXCEPTIONS = [
+  // Search words: people may still type the older word, and it finds their summaries.
+  { file: 'src/lib/search/tools.js', text: /^recaps?$/, why: 'search words people may type' },
+  { file: 'src/lib/coach/clientSearch.js', text: /^recaps?$/, why: 'search words people may type' },
+  { file: 'src/pages/coach/frameParts.jsx', text: /^recaps?$/, why: 'search words people may type' },
+];
+
+/** A string that is code's own, never read by a person: no space, or a lower-case column list. */
+export function isCodeText(text) {
+  const raw = String(text || '');
+  const t = raw.trim();
+  // No space anywhere, not even at an edge: a key or stored value. (A piece of a template string with its space at an
+  // edge, " recap" in `${name} recap`, is words.) A plural or a capital on its own is a word made for people, as in
+  // n(sent, 'recap', 'recaps') or a label 'Recaps': a stored value or column is lower-case and singular.
+  if (!/\s/.test(raw)) return !(/^\p{Lu}/u.test(t) || /^[a-z]+s$/.test(t) && RETIRED.some((r) => r.re.test(t)));
+  if (/^[a-z0-9_*]+(\s*,\s*[a-z0-9_*:()!.>-]+)+$/.test(t)) return true; // "id, recap, updated_at"
+  if (/^[a-z0-9_-]+(\s+[a-z0-9_-]+)+$/.test(t) && /(^|\s)[a-z]+-[a-z-]+/.test(t)) return true; // "cc-soft cc-ses-recap"
+  return false;
+}
+
+/** The retired words in one string: [{ word, use }]. */
+export function wordsIn(text) {
+  if (isCodeText(text)) return [];
+  return RETIRED.filter((r) => r.re.test(text)).map((r) => ({ word: r.word, use: r.use }));
+}
+
+export function wordsProblems(files = capitalsFiles()) {
+  const problems = [];
+  for (const file of files) {
+    const rel = file.split(path.sep).join('/');
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const { text, line } of stringsIn(file, src)) {
+      for (const p of wordsIn(text)) {
+        if (EXCEPTIONS.some((e) => e.file === rel && e.text.test(text))) continue;
+        problems.push(`${rel}:${line}: “${p.word}” (use “${p.use}”) in “${text.replace(/\s+/g, ' ').trim().slice(0, 140)}”`);
+      }
+    }
+  }
+  return [...new Set(problems)];
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const problems = wordsProblems();
+  if (problems.length) {
+    console.error(`Retired words (fix list 3, item p): ${problems.length} place${problems.length === 1 ? '' : 's'} to fix.\n${problems.join('\n')}`);
+    process.exit(1);
+  }
+  console.log('Words: no retired word in anything a coach or client reads.');
+}

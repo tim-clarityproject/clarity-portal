@@ -732,7 +732,7 @@ export function sessionRow(session, todayKey) {
   if (session.outcome === 'moved') return { title: 'Moved', facts: session.moved_to ? [`To ${dayWords(dayOfInstant(session.moved_to), todayKey)}`] : [], when: day };
   const title = SESSION_KINDS[session.kind] || SESSION_KINDS.coaching;
   if (!session.outcome) return { title, facts: [mins], when: day };
-  return { title, facts: [mins, session.recap_sent_at ? 'Recap sent' : (clean(session.recap) ? 'Recap to send' : 'No recap yet')], when: day };
+  return { title, facts: [mins, session.recap_sent_at ? 'Summary sent' : (clean(session.recap) ? 'Summary to send' : 'No summary yet')], when: day };
 }
 
 /** Sessions that have ended and haven't been written up, oldest first. */
@@ -850,7 +850,7 @@ export function attentionRows({ clients = [], engagements = [], packs = [], entr
     const unsent = mine.filter((s) => s.outcome === 'held' && !s.recap_sent_at && clean(s.recap)).sort(byStart)[0];
     if (unsent && unsent !== waiting) {
       const day = dayOfInstant(unsent.starts_at);
-      rows.push({ key: `r:${unsent.id}`, profileId: c.id, name: c.name, line: `${day === addDays(todayKey, -1) ? 'Yesterday’s' : possessive(dayWords(day, todayKey))} recap is ready to check.`, action: 'Check the recap', to: `/coach/sessions/${unsent.id}` });
+      rows.push({ key: `r:${unsent.id}`, profileId: c.id, name: c.name, line: `${day === addDays(todayKey, -1) ? 'Yesterday’s' : possessive(dayWords(day, todayKey))} summary is ready to check.`, action: 'Check the summary', to: `/coach/sessions/${unsent.id}` });
     }
     const raw = engagements.find((e) => e.profile_id === c.id && e.status !== 'ended');
     const engagement = withSessions(raw, sessions, people, older);
@@ -876,14 +876,14 @@ export const ATTENTION_FIRST = 4;
 
 // ---------------------------------------------------------------- the day's and the week's summaries
 
-/** Close the day, step 1: "4 calls held, 3 recaps sent." */
+/** Close the day, step 1: "4 calls held, 3 summaries sent." */
 export function dayDone({ sessions = [], todos = [], todayKey }) {
   const today = sessions.filter((s) => dayOfInstant(s.starts_at) === todayKey);
   const held = today.filter((s) => s.outcome === 'held').length;
   const sent = today.filter((s) => s.recap_sent_at).length;
   const done = todos.filter((t) => t.done_at && dayOfInstant(t.done_at) === todayKey).length;
   const n = (count, one, many) => countWords(count, one, many);
-  return { calls: today.filter((s) => !s.outcome || s.outcome === 'held').length, held, sent, done, line: `${n(held, 'call', 'calls')} held, ${n(sent, 'recap', 'recaps')} sent.` };
+  return { calls: today.filter((s) => !s.outcome || s.outcome === 'held').length, held, sent, done, line: `${n(held, 'call', 'calls')} held, ${n(sent, 'summary', 'summaries')} sent.` };
 }
 
 /** The weekly review's figures: hours, calls, to-dos done and recaps sent this week, and next week's calls a day. */
@@ -923,7 +923,7 @@ export function recapNudgeLine({ sessions = [], clients = [], groups = [], older
   if (!waiting.length) return null;
   const [first, ...rest] = waiting;
   const name = nameOfSession(first, clients, groups);
-  const whose = first.group_id ? `The recap for ${name || 'the group'}` : `${possessive(firstName(name) || 'A client')} recap`;
+  const whose = first.group_id ? `The summary for ${name || 'the group'}` : `${possessive(firstName(name) || 'A client')} summary`;
   const others = rest.length + (Number(older?.nudges) || 0);
   const more = others ? `, and ${countFigure(others)} more ${others === 1 ? 'is' : 'are'} waiting` : '';
   return { session: first, more: others, line: `${whose} from ${dayWords(dayOfInstant(first.starts_at), todayKey)} hasn’t been sent yet${more}.` };
@@ -1104,8 +1104,8 @@ export function recapSentWords({ name = '', people = 0, emailed = false } = {}) 
   return emailed ? `Sent. ${first} gets it by email and in the portal, with the actions you ticked.` : `Sent. ${first} sees it in the portal, with the actions you ticked.`;
 }
 
-/** "One recap to all 6", "One recap to both", "One recap to the group". */
-export const oneRecapWords = (people) => (people > 2 ? `One recap to all ${people}` : people === 2 ? 'One recap to both' : 'One recap to the group');
+/** "One summary to all 6", "One summary to both", "One summary to the group". */
+export const oneRecapWords = (people) => (people > 2 ? `One summary to all ${people}` : people === 2 ? 'One summary to both' : 'One summary to the group');
 
 /** The line under "What happened?" for a client's or a group's session. */
 export function sessionOutcomeLine(session, { name = '', group = false } = {}) {
@@ -1306,17 +1306,31 @@ export function closeRows(profile, engagement, todayKey) {
 /**
  * What needs the coach on Today, counted once (fix list 2, item j; the UI tester): Needs you's drafted items, the Who
  * needs attention rows Needs you doesn't already hold (a renewal offered there drops "Offer a renewal"; a block of hours
- * there drops "time credit left"), and every waiting recap the page's nudge line names that no attention row holds
- * (a group's, a past client's, or one older than the device's copy).
+ * there drops "time credit left"), and every waiting summary the page's nudge line names that no attention row holds
+ * (a group's, a past client's, or one older than the device's copy) as its own row, so the headline counts exactly the
+ * rows the page lists (fix list 3, item q).
  * @returns {{ rows: object[], count: number }} the attention rows to show, and the headline's count
  */
-export function needsCount({ needsItems = [], attention = [], agreements = [], sessions = [], older = null, now }) {
+export function needsCount({ needsItems = [], attention = [], agreements = [], sessions = [], older = null, now, todayKey = null,
+  clients = [], groups = [] }) {
   const profileOf = new Map((agreements || []).map((a) => [a.id, a.profile_id]));
   const covered = (kind) => new Set(needsItems.filter((i) => i.kind === kind).map((i) => profileOf.get(i.data?.agreementId)).filter(Boolean));
   const renewing = covered('renew');
   const hours = covered('hours');
   const rows = attention.filter((r) => !(r.key.startsWith('l:') && renewing.has(r.profileId)) && !(r.key.startsWith('c:') && hours.has(r.profileId)));
   const held = new Set(rows.filter((r) => /^[wr]:/.test(r.key)).map((r) => r.key.slice(2)));
-  const recaps = recapNudges(sessions, now).filter((s) => !held.has(s.id)).length + (Number(older?.nudges) || 0);
-  return { rows, count: needsItems.length + rows.length + recaps };
+  // Every waiting summary the headline counts is a row the page lists (fix list 3, item q): a group's, a past
+  // client's, or a second one of a client's that no row holds yet, each its own row; those older than the device's
+  // copy one row together.
+  for (const s of recapNudges(sessions, now).filter((x) => !held.has(x.id))) {
+    const day = dayOfInstant(s.starts_at);
+    const name = nameOfSession(s, clients, groups) || (s.group_id ? 'A group' : 'A client');
+    const whose = todayKey && day === addDays(todayKey, -1) ? 'Yesterday’s' : possessive(dayWords(day, todayKey || day));
+    rows.push({ key: `n:${s.id}`, profileId: s.profile_id || null, name, line: `${whose} summary hasn’t been sent yet.`, action: 'Send the summary', to: `/coach/sessions/${s.id}` });
+  }
+  const olderWaiting = Number(older?.nudges) || 0;
+  if (olderWaiting > 0) {
+    rows.push({ key: 'n:older', profileId: null, name: 'Older sessions', line: `${countFigure(olderWaiting)} older ${olderWaiting === 1 ? 'summary hasn’t' : 'summaries haven’t'} been sent yet.` });
+  }
+  return { rows, count: needsItems.length + rows.length };
 }

@@ -81,8 +81,8 @@ test('Home’s one quiet line: something to answer first, then a recap sent sinc
   assert.equal(line({ invites: [invite] }, { ...opts, notNow: [`${TODAY}|${id(1)}`] }), null);
   // A recap is new until the page has been opened after it was sent.
   const recaps = [recap(10, '2026-11-16T10:00:00Z', '2026-11-16T11:00:00Z')];
-  assert.equal(line({ recaps }), 'Tim sent a recap of your session.');
-  assert.equal(line({ recaps }, { ...opts, seenAt: Date.UTC(2026, 10, 16, 10, 30) }), 'Tim sent a recap of your session.');
+  assert.equal(line({ recaps }), 'Tim sent the summary of your session.');
+  assert.equal(line({ recaps }, { ...opts, seenAt: Date.UTC(2026, 10, 16, 10, 30) }), 'Tim sent the summary of your session.');
   assert.equal(line({ recaps }, { ...opts, seenAt: Date.UTC(2026, 10, 16, 12) }), null);
   // Something to answer comes before a recap.
   assert.equal(line({ recaps, invites: [invite] }), 'Tim has sent something for you.');
@@ -90,7 +90,7 @@ test('Home’s one quiet line: something to answer first, then a recap sent sinc
   const news = coachingNews({ recaps }, opts);
   const quiet = quietLines({ person: 'new', hasCoach: false, mission: null, joinedDaysAgo: 20, coaching: news });
   assert.deepEqual(quiet.map((q) => q.key), ['coaching', 'mission']);
-  assert.deepEqual(quiet[0], { key: 'coaching', lines: ['Tim sent a recap of your session.'], action: { label: 'Open', to: '/coaching' } });
+  assert.deepEqual(quiet[0], { key: 'coaching', lines: ['Tim sent the summary of your session.'], action: { label: 'Open', to: '/coaching' } });
   assert.equal(quietLines({ person: 'sprint', hasCoach: true, coaching: null }).length, 0, 'Home is as it was with nothing from a coach');
 });
 

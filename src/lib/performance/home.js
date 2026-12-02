@@ -376,7 +376,7 @@ function suggestionInTurn(input) {
  * (homeSuggestion; Tim, 5 Nov).
  * "Ready to add your mission?" shows once, two weeks after someone
  * without a coach joined, until Not now. "Tim has sent something for you."
- * (or "Tim sent a recap of your session.") shows while something on the
+ * (or "Tim sent the summary of your session.") shows while something on the
  * Coaching page is new.
  */
 export function quietLines({ person, hasCoach, mission, joinedDaysAgo = 0, dismissed = [], checkin = null, coaching = null }) {

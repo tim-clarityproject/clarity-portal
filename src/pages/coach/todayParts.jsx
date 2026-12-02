@@ -661,7 +661,7 @@ export function ReviewPanel({ open, onClose }) {
         <>
           <Figures label="What got done">
             <Stat label="To-dos done" value={countFigure(week.todosDone.length)} />
-            <Stat label="Recaps sent" value={countFigure(week.recapsSent)} />
+            <Stat label="Summaries sent" value={countFigure(week.recapsSent)} />
           </Figures>
           {week.todosDone.length > 0 && (
             <div className="cc-today-list cc-today-list--after" role="list" aria-label="To-dos done this week">

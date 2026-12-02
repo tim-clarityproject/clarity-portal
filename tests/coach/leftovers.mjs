@@ -608,7 +608,7 @@ async function coaching(size, theme) {
   data.invites = []; data.views = []; data.covers = [];
   t = await openClient('/welcome', { size, theme, data });
   page = t.page;
-  const recapLine = page.locator('.ds-quiet-row').filter({ hasText: 'Tim sent a recap of your session.' });
+  const recapLine = page.locator('.ds-quiet-row').filter({ hasText: 'Tim sent the summary of your session.' });
   report.pass(`${tag}: a recap sent since the page was last opened is Home’s line`, (await recapLine.count()) === 1, (await page.locator('.ds-quiet').innerText().catch(() => 'no quiet lines')).slice(0, 160));
   if (await recapLine.count()) { await recapLine.getByRole('button', { name: 'Open' }).click(); await settle(page, 1500); }
   await page.goto(`${APP}/welcome`);
