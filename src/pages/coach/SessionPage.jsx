@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { DONT_RECORD, sessionDontRecord } from '../../lib/agreements/signingChoices';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import {
@@ -76,7 +77,9 @@ export default function SessionPage() {
 }
 
 function SessionBody({ session, who }) {
-  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [], sessions: allSessions = [] } = useCoachPortal();
+  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [], sessions: allSessions = [], agreements = [], agreementVersions = [] } = useCoachPortal();
+  // The client asked, when signing, not to be recorded (086; legal M5): said on each of their sessions (a group's when anyone in it asked).
+  const dontRecord = sessionDontRecord(session, { agreements, versions: agreementVersions, peopleOf: () => (who.members || []).map((m) => m.profile_id) });
   // An older session's calendar item may not be on the device yet (the calendar is read by the weeks shown).
   const sessionDay = typeof session.starts_at === 'string' ? dayOfInstant(session.starts_at) : null; // the coach's day (time-zones.md rule 12)
   useEffect(() => { if (sessionDay) ensureCalRange(userId, sessionDay, sessionDay); }, [userId, sessionDay]);
@@ -355,6 +358,7 @@ function SessionBody({ session, who }) {
         <Back to={who.name} onClick={() => navigate(who.to)} />
         <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })} />
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
+        {dontRecord && <p className="cc-ses-flag">{DONT_RECORD}</p>}
         <MovedInGoogle item={calItem} />
         {joinHref && !session.outcome && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
 

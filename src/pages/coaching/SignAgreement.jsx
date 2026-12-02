@@ -25,6 +25,7 @@ import SignBox from './SignBox';
 import './coaching.css';
 import './clientAgreement.css';
 import MistakeLine from '../../components/agreements/MistakeLine';
+import SigningChoices from '../../components/agreements/SigningChoices';
 
 // Read and sign (Phase 6b run 3, Group C; Polish 1, Stage C, C3: M28 v6 "sign"): /coaching/agreement/:versionId, steps
 // 1 and 2 of the client's Read, Sign and Settle, in focus mode (ToolFrame: × "Close and save my place", "Step 1 of 3",
@@ -104,6 +105,9 @@ export default function SignAgreement() {
 
   const [agreed, setAgreed] = useState(false);
   const [startNow, setStartNow] = useState(false);
+  // The two signing choices (086): unticked to start with, apart from the agreement's tick, never needed to sign.
+  const [health, setHealth] = useState(false);
+  const [noRecording, setNoRecording] = useState(false);
   const [name, setName] = useState('');
   const [nameFrom, setNameFrom] = useState('');
   const [need, setNeed] = useState(null);
@@ -115,11 +119,13 @@ export default function SignAgreement() {
 
   const { clear: clearDraft } = useDraft({
     userId, name: `agreement-sign:${versionId}`, ready: Boolean(version),
-    value: { name, agreed, startNow, choice },
+    value: { name, agreed, startNow, choice, health, noRecording },
     onRestore: (d) => {
       if (typeof d?.name === 'string') setName(d.name);
       if (d?.agreed === true) setAgreed(true);
       if (d?.startNow === true) setStartNow(true);
+      if (d?.health === true) setHealth(true);
+      if (d?.noRecording === true) setNoRecording(true);
       if (d?.choice === 'upfront' || d?.choice === 'plan') setChoice(d.choice);
     },
   });
@@ -227,7 +233,7 @@ export default function SignAgreement() {
     setNeed(null);
     const res = await signAgreementV2({
       userId, versionId, name, fingerprint, startNow: self && coolingApplies(terms) && !version.amends ? startNow : false,
-      choice: shownChoice, signature: typed ? { kind: 'typed' } : { kind: 'drawn', image },
+      choice: shownChoice, healthConsent: health, noRecording, signature: typed ? { kind: 'typed' } : { kind: 'drawn', image },
     });
     busy.current = false;
     if (res.ok || res.kind === 'signed') {
@@ -277,6 +283,7 @@ export default function SignAgreement() {
             {need === SIGN_NEEDS.tick && <MistakeLine>{need}</MistakeLine>}
             {self && coolingApplies(terms) && !version.amends && <Checkbox checked={startNow} onChange={setStartNow}>{START_NOW_LINE}</Checkbox>}
           </div>
+          <SigningChoices coachFirst={coachFirst} health={health} onHealth={setHealth} noRecording={noRecording} onNoRecording={setNoRecording} />
           <SettleSwitch terms={fullTerms} value={shownChoice} onChange={setChoice} chosenExtras={terms.extrasChosen} />
           {need && ![SIGN_NEEDS.name, SIGN_NEEDS.signature, SIGN_NEEDS.tick].includes(need) && <MistakeLine>{need}</MistakeLine>}
           {failure && <MistakeLine>{failure.lines.map((l) => <span key={l} className="ds-line">{l}</span>)}</MistakeLine>}

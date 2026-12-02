@@ -3,7 +3,7 @@
 // link_server_view, link_sign, link_renew: alive, its client still the coach's, its thing still theirs), so the
 // server's key is used only after it has said yes, and only for that link's own thing.
 //
-//   POST { kind: 'sign', token, name, image?, typed?, fingerprint, startNow?, choice? }
+//   POST { kind: 'sign', token, name, image?, typed?, fingerprint, startNow?, choice?, healthConsent?, noRecording? }
 //        signs by link (073's link_sign), keeps the signed PDF, and emails the client their signed copy
 //   POST { kind: 'settle', token }      the first invoice's own Stripe page after signing (made and finalised once, as
 //                                       agreement-settle does, without Stripe's own email): { url } or { settled: true }
@@ -51,8 +51,10 @@ export function askedFor(body) {
     if ((image && !PNG.test(image)) || (image && image.length > 300000) || !image === !typed) return null;
     if (typeof b.name !== 'string' || b.name.length > 400 || typeof b.fingerprint !== 'string' || b.fingerprint.length > 64) return null;
     if (b.startNow != null && typeof b.startNow !== 'boolean') return null;
+    // The two signing choices (086), each false unless ticked.
+    if ((b.healthConsent != null && typeof b.healthConsent !== 'boolean') || (b.noRecording != null && typeof b.noRecording !== 'boolean')) return null;
     return { ...out, name: b.name, image, typed, fingerprint: b.fingerprint, startNow: b.startNow === true,
-      choice: b.choice === 'plan' ? 'plan' : b.choice === 'upfront' ? 'upfront' : null };
+      choice: b.choice === 'plan' ? 'plan' : b.choice === 'upfront' ? 'upfront' : null, healthConsent: b.healthConsent === true, noRecording: b.noRecording === true };
   }
   if (b.kind === 'session_email') {
     if (!UUID.test(String(b.sessionId || '')) || !['booked', 'moved'].includes(b.what)) return null;
@@ -83,7 +85,8 @@ export function oneClickApi({ server, env = {}, origin = 'https://portal.theclar
   return {
     async sign(asked) {
       const r = await server.rpc('link_sign', { p_token: asked.token, p_name: asked.name, p_image: asked.image, p_typed: asked.typed,
-        p_fingerprint: asked.fingerprint, p_start_now: asked.startNow, p_choice: asked.choice });
+        p_fingerprint: asked.fingerprint, p_start_now: asked.startNow, p_choice: asked.choice,
+        p_health_consent: asked.healthConsent === true, p_no_recording: asked.noRecording === true });
       if (r.error) throw refusalOf(r.error);
       const d = r.data || {};
       let emailed = false;

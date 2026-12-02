@@ -71,7 +71,13 @@ with checks (number, name, what, query) as (values
   (81, '081_two_year_cleanups', 'column alignment_sessions.last_visit_at, function run_cleanups',
    'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''alignment_sessions'' and column_name = ''last_visit_at'') and exists (select 1 from pg_proc where proname = ''run_cleanups'' and pronamespace = ''public''::regnamespace))::int as n'),
   (82, '082_account_deletion', 'table storage_purge_queue, column client_profiles.account_deleted_at',
-   'select (to_regclass(''public.storage_purge_queue'') is not null and exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''account_deleted_at''))::int as n')
+   'select (to_regclass(''public.storage_purge_queue'') is not null and exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''account_deleted_at''))::int as n'),
+  (86, '086_signing_choices', 'column agreement_versions.health_consent, link_sign''s two choices',
+   'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''agreement_versions'' and column_name = ''health_consent'') and to_regprocedure(''public.link_sign(text,text,text,text,text,boolean,text,boolean,boolean)'') is not null)::int as n'),
+  (87, '087_tax_year_and_leads', 'table money_records_kept, function leads_purge_old',
+   'select (to_regclass(''public.money_records_kept'') is not null and exists (select 1 from pg_proc where proname = ''leads_purge_old'' and pronamespace = ''public''::regnamespace))::int as n'),
+  (88, '088_complaint_sends', 'table complaint_sends',
+   'select (to_regclass(''public.complaint_sends'') is not null)::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)

@@ -1,5 +1,7 @@
 // A client signs a version of their coaching agreement (follow-up 5, item 4).
-//   POST /api/agreement-sign  { versionId, name, signatureId, fingerprint, startNow?, choice? }
+//   POST /api/agreement-sign  { versionId, name, signatureId, fingerprint, startNow?, choice?, healthConsent?, noRecording? }
+//   (086: the two signing choices, consent to note health details and "Please don't record my sessions", each false
+//   unless ticked, kept with the signing.)
 //   (Phase 6b run 3: signed with 065's sign_agreement_v2, which also records the "Start my coaching straight away" tick
 //   with its time for a self-funded client, and the way of settling where it is offered.)
 // with the client's own sign-in as the Authorization header.
@@ -35,7 +37,9 @@ export function signRequest(body) {
     && typeof b.name === 'string' && b.name.length <= 400
     && (b.fingerprint == null || (typeof b.fingerprint === 'string' && b.fingerprint.length <= 64));
   if (!ok || (b.startNow != null && typeof b.startNow !== 'boolean') || (b.choice != null && !['upfront', 'plan'].includes(b.choice))) return null;
-  return { versionId: b.versionId, signatureId: b.signatureId, name: b.name, fingerprint: b.fingerprint ?? null, startNow: b.startNow === true, choice: b.choice ?? null };
+  if ((b.healthConsent != null && typeof b.healthConsent !== 'boolean') || (b.noRecording != null && typeof b.noRecording !== 'boolean')) return null;
+  return { versionId: b.versionId, signatureId: b.signatureId, name: b.name, fingerprint: b.fingerprint ?? null, startNow: b.startNow === true, choice: b.choice ?? null,
+    healthConsent: b.healthConsent === true, noRecording: b.noRecording === true };
 }
 
 export default async function handler(req, res) {
@@ -51,7 +55,7 @@ export default async function handler(req, res) {
   try {
     signed = await asCaller(env, token).rpc('sign_agreement_v2', {
       p_version: asked.versionId, p_name: asked.name, p_signature: asked.signatureId, p_fingerprint: asked.fingerprint,
-      p_start_now: asked.startNow, p_choice: asked.choice,
+      p_start_now: asked.startNow, p_choice: asked.choice, p_health_consent: asked.healthConsent, p_no_recording: asked.noRecording,
     });
   } catch {
     return reply(res, 502, { ok: false, message: '' });
@@ -69,5 +73,6 @@ export default async function handler(req, res) {
     try { pdf = Boolean(await makeAndKeep(server, asked.versionId)); } catch { pdf = false; }
   }
   return reply(res, 200, { ok: true, signed_at: d.signed_at || null, fingerprint: d.fingerprint || null, version: d.version ?? null, pdf,
-    start_now: d.start_now ?? null, settle_choice: d.settle_choice ?? null, self_funded: d.self_funded ?? null, amends: d.amends === true });
+    start_now: d.start_now ?? null, settle_choice: d.settle_choice ?? null, self_funded: d.self_funded ?? null, amends: d.amends === true,
+    health_consent: d.health_consent ?? null, no_recording: d.no_recording ?? null });
 }

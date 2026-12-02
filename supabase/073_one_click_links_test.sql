@@ -99,7 +99,9 @@ begin
                    has_function_privilege('anon', 'public.link_move(text,timestamptz,boolean)', 'execute'),
                    has_function_privilege('anon', 'public.link_cancel(text,boolean)', 'execute'),
                    has_function_privilege('anon', 'public.link_ask_change(text,text,text)', 'execute'),
-                   has_function_privilege('anon', 'public.link_sign(text,text,text,text,text,boolean,text)', 'execute')), 't:t:t:t:t:t:t');
+                   -- 086 adds the two signing choices as two last arguments; either list is 073's link_sign.
+                   has_function_privilege('anon', coalesce(to_regprocedure('public.link_sign(text,text,text,text,text,boolean,text,boolean,boolean)'),
+                                                           to_regprocedure('public.link_sign(text,text,text,text,text,boolean,text)'))::oid, 'execute')), 't:t:t:t:t:t:t');
   f := f || pg_temp.t73_eq('a only the server renews, makes for a coach and reads a link''s facts; only a coach copies',
     concat_ws(':', has_function_privilege('anon', 'public.link_renew(text)', 'execute'), has_function_privilege('authenticated', 'public.link_renew(text)', 'execute'),
                    has_function_privilege('service_role', 'public.link_renew(text)', 'execute'),

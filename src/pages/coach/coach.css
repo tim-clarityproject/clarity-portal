@@ -921,3 +921,10 @@ body:has(> #root .ui-root.cc-app) {
 .ui-root .cc-setpane .cc-addr small { font-size: var(--fs-note); }
 /* The side list's first item level with the card's label, at its padding (Tim's walk of Stage B). */
 .ui-root .cc-settings:has(> .cc-setpane.ds-card) > .cc-setnav { padding-top: var(--space-px10); }
+
+/* The client's own signing choices (086; legal M4 and M5): short labels under the client's name, in the text colour so
+   the coach sees them before a session ("Don't record", "No consent to note health details"). No coral: they aren't
+   mistakes. */
+.ui-root .cc-flags { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-px20); font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text); }
+.ui-root .cc-flags li { margin: 0; overflow-wrap: anywhere; }
+.ui-root .cc-ses-flag { margin: var(--space-px14) 0 0; font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text); }
