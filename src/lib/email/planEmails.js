@@ -7,6 +7,7 @@ import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
 import { greeting } from './emails.js';
 import { PLANS, priceWords } from '../levels.js';
 import { moneyWords } from '../billing/money.js';
+import { planConfirmationBlocks } from '../legal/planCancellation.js';
 
 const nameOf = (level) => (PLANS.find((p) => p.level === level && p.month) || PLANS[1]).name;
 const httpsOnly = (href) => {
@@ -16,8 +17,12 @@ const httpsOnly = (href) => {
 const FOOTER = Object.freeze({ lines: ['You get this because you chose a plan in The Clarity Portal.', EMAIL_SIGN_OFF] });
 const KEEPS = 'The free tools carry on, and you keep everything you’ve made.';
 
-/** The plan has started: its price, Stripe's invoice number, and the 14 days. */
-export function planStartedEmail({ firstName, level, interval = 'month', number = null, invoiceUrl = null, portalLink }) {
+/**
+ * The plan has started: its price, Stripe's invoice number, and the cancellation information the Consumer Contracts
+ * Regulations ask for after the first payment (legal final: planConfirmationBlocks, the Terms section 9's words, in this
+ * one email rather than a second). With no manage or Terms link (an older caller), the short 14-day line stands in.
+ */
+export function planStartedEmail({ firstName, level, interval = 'month', number = null, invoiceUrl = null, portalLink, manageLink = null, termsLink = null, paidDayWords = '', lastDayWords = '' }) {
   const name = nameOf(level);
   const numberLine = /^[A-Z]+-\d{3,}$/.test(oneLine(number)) ? `Invoice ${oneLine(number)}, for ${priceWords(level, interval)}, is settled.` : `It’s ${priceWords(level, interval)}, settled.`;
   return {
@@ -27,11 +32,16 @@ export function planStartedEmail({ firstName, level, interval = 'month', number 
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `Thanks for choosing the ${name} plan. Every tool in it is open now.` },
       { type: 'text', text: numberLine },
-      { type: 'text', text: 'You can cancel any time in My Account, under Your plan, and within 14 days of first investing you get a full refund.' },
-      { type: 'button', label: 'Open my portal', href: httpsOnly(portalLink) },
+      ...(manageLink && termsLink
+        // The legal information, with its own one button (Manage my plan), so the email still has one button.
+        ? planConfirmationBlocks({ level, interval, paidDayWords, lastDayWords, manageLink, termsLink })
+        : [{ type: 'text', text: 'You can cancel any time in My Account, under Your plan, and within 14 days of first investing you get a full refund.' },
+          { type: 'button', label: 'Open my portal', href: httpsOnly(portalLink) }]),
       ...(invoiceUrl ? [{ type: 'link', label: 'See my invoice', href: httpsOnly(invoiceUrl) }] : []),
     ],
-    footer: FOOTER,
+    footer: manageLink && termsLink
+      ? { lines: ['You get this because you chose a plan in The Clarity Portal. Keep it: it confirms your plan and how to cancel.', EMAIL_SIGN_OFF] }
+      : FOOTER,
   };
 }
 

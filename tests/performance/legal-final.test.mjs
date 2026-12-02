@@ -212,3 +212,23 @@ test('the confirmation email holds the cancellation information, through the tem
   }
   assert.throws(() => planConfirmationEmail({ firstName: 'Sam', level: 'individual', interval: 'month', manageLink: 'http://x', termsLink: 'https://x' }));
 });
+
+// ---------------------------------------------------------------- item 3, wired (after Part 1's merge)
+test('the real Checkout call sends the words above the button and the Terms tick to Stripe', async () => {
+  const { stripeApi } = await import('../../src/lib/billing/stripe.js');
+  let sent = null;
+  const fetcher = async (url, init) => { sent = { url, body: new URLSearchParams(init.body) }; return { ok: true, status: 200, json: async () => ({ id: 'cs_test', url: 'https://checkout.stripe.com/c/x' }) }; };
+  const api = stripeApi('sk_test_' + 'x'.repeat(24), fetcher, {}); // an invented test-mode key's shape
+  await api.checkout({ priceId: 'price_x', customer: 'cus_x', userId: 'u', level: 'individual', interval: 'month', successUrl: 'https://p.example/a', cancelUrl: 'https://p.example/b',
+    legal: checkoutLegalFields('individual', 'month', 'https://portal.theclarityproject.co.uk') });
+  assert.match(sent.url, /\/checkout\/sessions$/);
+  assert.equal(sent.body.get('custom_text[submit][message]'), checkoutText('individual', 'month'));
+  assert.equal(sent.body.get('consent_collection[terms_of_service]'), 'required');
+  assert.match(sent.body.get('custom_text[terms_of_service_acceptance][message]'), /legal\/terms/);
+});
+
+test('the started email after the first payment is the one confirmation, with the cancellation information', async () => {
+  const { planEmailFor } = await import('../../api/_planEmails.js');
+  const r = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'executive', interval: 'month', number: 'CLARITY-0120', paidAt: '2026-12-04T09:00:00Z' } }));
+  for (const must of ['£49 a month', 'If you cancel by Fri 18 Dec', 'Manage my plan', 'Read the Terms of Service', CONTACT_EMAIL]) assert.ok(r.text.includes(must), `says "${must}"`);
+});

@@ -20,9 +20,10 @@
 //
 // Environment variables (Vercel): STRIPE_SECRET_KEY (a test key, or a live one on the live site only: agreements.md
 // rule 31), SUPABASE_SERVICE_ROLE_KEY, and the Supabase URL and anon key the app has.
+import { checkoutLegalFields } from '../../src/lib/legal/planCancellation.js';
 import { createClient } from '@supabase/supabase-js';
 import { asCallerClient, isMissingFunction, supabaseOf } from '../_coachEmails.js';
-import { portalOrigin } from '../_portalOrigin.js';
+import { LIVE_ORIGIN, portalOrigin } from '../_portalOrigin.js';
 import { keyAllowed, stripeApi } from '../../src/lib/billing/stripe.js';
 import { PLANS, included, levelFrom, lookupKey } from '../../src/lib/levels.js';
 
@@ -104,8 +105,18 @@ export default async function handler(req, res, env = process.env, opts = {}) {
       const { data: again } = await server.from('portal_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
       customer = again?.stripe_customer_id || made.id;
     }
-    const session = await stripe.checkout({ priceId: price.id, customer, userId: user.id, level, interval,
-      successUrl: `${back}?chosen=1`, cancelUrl: back });
+    // The cancellation information above Checkout's button and the Terms tick (legal final, M7). The tick needs the Terms'
+    // address saved in Stripe's settings (go-live step 10b); until it is, Stripe refuses the tick, so the session is
+    // made again with the words above the button alone, which still carry the 14 days and how to cancel.
+    const legal = checkoutLegalFields(level, interval, LIVE_ORIGIN);
+    const ask = (fields) => stripe.checkout({ priceId: price.id, customer, userId: user.id, level, interval, successUrl: `${back}?chosen=1`, cancelUrl: back, legal: fields });
+    let session;
+    try {
+      session = await ask(legal);
+    } catch (e) {
+      if (!/terms of service/i.test(String(e?.message || ''))) throw e;
+      session = await ask({ custom_text: { submit: legal.custom_text.submit } });
+    }
     if (!STRIPE_PAGE.test(String(session?.url || ''))) return reply(res, 502, { ok: false });
     return reply(res, 200, { ok: true, url: session.url });
   } catch {

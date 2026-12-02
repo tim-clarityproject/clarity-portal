@@ -18,7 +18,14 @@ const dayWords = (isoTime) => {
 /** The document for one kind, or null. Pure, for the tests. */
 export function planEmailFor(kind, { firstName = '', facts = {}, origin = LIVE_ORIGIN } = {}) {
   const portalLink = `${origin}/welcome`;
-  if (kind === 'started') return planStartedEmail({ firstName, level: facts.level, interval: facts.interval || 'month', number: facts.number, invoiceUrl: facts.invoiceUrl, portalLink });
+  if (kind === 'started') {
+    // The cancellation information (legal final): the first payment's day and the 14th day after it, in words.
+    const paid = Date.parse(facts.paidAt || '');
+    return planStartedEmail({ firstName, level: facts.level, interval: facts.interval || 'month', number: facts.number, invoiceUrl: facts.invoiceUrl, portalLink,
+      manageLink: `${origin}/my-account/plan`, termsLink: `${origin}/legal/terms`,
+      paidDayWords: Number.isFinite(paid) ? dayWords(new Date(paid).toISOString()) : '',
+      lastDayWords: Number.isFinite(paid) ? dayWords(new Date(paid + 14 * 86400000).toISOString()) : '' });
+  }
   if (kind === 'ending') return planEndingEmail({ firstName, level: facts.level, endDayWords: dayWords(facts.endsAt), portalLink });
   if (kind === 'refunded') return planRefundedEmail({ firstName, level: facts.level, refundedMinor: facts.refundedMinor, portalLink });
   if (kind === 'failed') return planCardEmail({ firstName, level: facts.level, graceDayWords: dayWords(facts.graceUntil), planLink: `${origin}/my-account/plan` });

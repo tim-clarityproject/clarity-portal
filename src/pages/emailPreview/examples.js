@@ -276,7 +276,8 @@ export const EMAIL_EXAMPLES = [
     name: 'Your plan has started (paid plans)',
     from: 'From The Clarity Portal, to Sam',
     sends: 'When Stripe settles the first invoice of a plan chosen in Your plan, with Stripe’s own CLARITY number. Stripe’s own emails stay off.',
-    doc: () => planStartedEmail({ firstName: 'Sam', level: 'individual', interval: 'month', number: 'CLARITY-0118', invoiceUrl: 'https://invoice.stripe.com/i/acct_example/test_plan', portalLink: `${PORTAL}/welcome` }),
+    doc: () => planStartedEmail({ firstName: 'Sam', level: 'individual', interval: 'month', number: 'CLARITY-0118', invoiceUrl: 'https://invoice.stripe.com/i/acct_example/test_plan', portalLink: `${PORTAL}/welcome`,
+      manageLink: `${PORTAL}/my-account/plan`, termsLink: `${PORTAL}/legal/terms`, paidDayWords: 'Tue 10 Nov', lastDayWords: 'Tue 24 Nov' }),
   },
   {
     key: 'plan-ending',

@@ -199,8 +199,10 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       return r?.data?.[0] || null;
     },
     /** Stripe Checkout in subscription mode, for one person's own customer and one price. */
-    checkout: ({ priceId, customer, customerEmail, userId, level, interval, successUrl, cancelUrl }, idem) => call('POST', '/checkout/sessions', {
+    checkout: ({ priceId, customer, customerEmail, userId, level, interval, successUrl, cancelUrl, legal = null }, idem) => call('POST', '/checkout/sessions', {
       mode: 'subscription', line_items: [{ price: priceId, quantity: 1 }], success_url: successUrl, cancel_url: cancelUrl,
+      // The cancellation information above the button and the Terms tick (legal final: planCancellation.js).
+      ...(legal || {}),
       ...(customer ? { customer } : { customer_email: customerEmail }),
       client_reference_id: userId, metadata: { user_id: userId, level, interval },
       subscription_data: { metadata: { user_id: userId, level } },
@@ -426,11 +428,12 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     // ---- Portal plans, as Stripe's Checkout, customer portal and billing would act (paid-plans-and-legal.md, Part 1).
     findPrice: async (lookupKey) => structuredClone(s.prices.get(lookupKey) || null),
     /** A Checkout session: nothing exists in Stripe until the person finishes on Stripe's page (completeCheckout). */
-    checkout: async ({ priceId, customer, customerEmail, userId, level, successUrl, cancelUrl }) => {
+    checkout: async ({ priceId, customer, customerEmail, userId, level, successUrl, cancelUrl, legal = null }) => {
       const price = [...s.prices.values()].find((p) => p.id === priceId);
       if (!price) throw Object.assign(new Error('No such price.'), { code: 'resource_missing' });
       const cs = { id: id('cs'), object: 'checkout.session', mode: 'subscription', price: priceId, customer: customer || null, customer_email: customerEmail || null,
-        client_reference_id: userId, metadata: { user_id: userId, level }, success_url: successUrl, cancel_url: cancelUrl, status: 'open' };
+        client_reference_id: userId, metadata: { user_id: userId, level }, success_url: successUrl, cancel_url: cancelUrl, status: 'open',
+        custom_text: legal?.custom_text || null, consent_collection: legal?.consent_collection || null };
       s.sessions.set(cs.id, cs);
       return { id: cs.id, url: `https://checkout.stripe.example/${cs.id}` };
     },

@@ -4,6 +4,7 @@
 // inside and outside the 14 days; an upgrade and a downgrade; a card that doesn't go through (the 7 days); messages
 // arriving twice and out of order; and the break-it checks that nobody gets a level without Stripe saying so.
 // Nothing here reaches Stripe or a database.
+import { checkoutText } from '../../src/lib/legal/planCancellation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleEvent } from '../../api/stripe-webhook.js';
@@ -346,6 +347,11 @@ test('break-it: Choose this plan never for a client of a coach, an organisation 
   const first = await call({ level: 'free', source: 'free' }, checkout, { w });
   assert.equal(first.r.body.ok, true);
   assert.match(first.r.body.url, /^https:\/\/checkout\.stripe\.example\//);
+  // Legal final (M7): the cancellation information sits above Checkout's button, and the Terms tick asks to start now.
+  const made = [...w.stripe.state.sessions.values()][0];
+  assert.equal(made.custom_text.submit.message, checkoutText('executive', 'month'));
+  assert.equal(made.consent_collection.terms_of_service, 'required');
+  assert.match(made.custom_text.terms_of_service_acceptance.message, /\(https:\/\/portal\.theclarityproject\.co\.uk\/legal\/terms\).*start straight away/);
   await call({ level: 'free', source: 'free' }, checkout, { w });
   assert.equal(w.db.tables.portal_customers.length, 1, 'one customer however many taps');
   // Once a plan runs, a second Checkout is refused: switching is Manage my plan's.
@@ -399,7 +405,14 @@ test('the plan emails: one shared template, the prices and Stripe’s number, no
   const started = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'individual', interval: 'year', number: 'CLARITY-0118', invoiceUrl: 'https://invoice.stripe.com/i/x' } }));
   assert.equal(started.subject, 'Your Individual plan has started');
   assert.match(started.text, /Invoice CLARITY-0118, for £190 a year, is settled\./);
-  assert.match(started.text, /within 14 days of first investing you get a full refund/);
+  // Legal final (M7): the one started email carries the cancellation information, with the 14 days' last day.
+  const withDay = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'individual', interval: 'year', number: 'CLARITY-0118', paidAt: '2026-12-02T10:00:00Z' } }));
+  for (const must of ['£190 a year', 'your first payment was on Wed 2 Dec', 'renews automatically every year', 'If you cancel by Wed 16 Dec', 'Moving to Free never deletes your data', 'at least 30 days before any price change', '12817337']) {
+    assert.ok(withDay.text.includes(must), `the started email says "${must}"`);
+  }
+  assert.ok(withDay.text.includes('https://portal.theclarityproject.co.uk/my-account/plan') && withDay.text.includes('https://portal.theclarityproject.co.uk/legal/terms'));
+  assert.equal((withDay.html.match(/class="btn"/g) || []).length <= 1, true, 'one button');
+  assert.ok(started.text.includes('If you cancel within 14 days of your first payment'));
   const refunded = renderEmail(planEmailFor('refunded', { firstName: 'Sam', facts: { level: 'executive', refundedMinor: 4900 } }));
   assert.match(refunded.text, /refunded your £49 in full/);
   const ending = renderEmail(planEmailFor('ending', { facts: { level: 'executive', endsAt: '2026-12-18T09:00:00Z' } }));
