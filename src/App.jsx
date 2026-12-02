@@ -147,10 +147,6 @@ const ToughConversationSummary = page(() => import('./pages/ToughConversationSum
 const ToughConversationStep2Coaching = page(() => import('./pages/ToughConversationStep2Coaching'));
 const EditPersonalDetails = page(() => import('./pages/EditPersonalDetails'));
 const OnboardingMission = page(() => import('./pages/OnboardingMission'));
-const PersonalOperatingPlan = page(() => import('./pages/PersonalOperatingPlan'));
-const PersonalOperatingPlanEdit = page(() => import('./pages/PersonalOperatingPlanEdit'));
-const PersonalOperatingPlanHistory = page(() => import('./pages/PersonalOperatingPlanHistory'));
-const PersonalOperatingPlanHistoryVersion = page(() => import('./pages/PersonalOperatingPlanHistoryVersion'));
 const PerformancePlan = page(() => import('./pages/performance/PerformancePlan'));
 const PlanHistory = page(() => import('./pages/performance/PlanHistory'));
 const PlanVersion = page(() => import('./pages/performance/PlanVersion'));
@@ -169,9 +165,6 @@ const ReviewMyDay = page(() => import('./pages/performance/ReviewMyDay'));
 const SleepWindDown = page(() => import('./pages/performance/SleepWindDown'));
 const CheckIn = page(() => import('./pages/performance/CheckIn'));
 const Dashboard = page(() => import('./pages/performance/Dashboard'));
-const PersonalOperatingPlanArchived = page(() => import('./pages/PersonalOperatingPlanArchived'));
-const PersonalOperatingPlanArchivedOne = page(() => import('./pages/PersonalOperatingPlanArchivedOne'));
-const MissionProgressReviewDetail = page(() => import('./pages/MissionProgressReviewDetail'));
 const SignIn = page(() => import('./pages/signin/SignIn'), null, SIGN_IN);
 const CreateAccount = page(() => import('./pages/signin/CreateAccount'), null, SIGN_IN);
 const CheckEmail = page(() => import('./pages/signin/CheckEmail'), null, SIGN_IN);
@@ -725,17 +718,21 @@ function AppContent() {
             <Route key={from} path={from} element={<MovedTo to={to} />} />
           ))}
           <Route path="/onboarding-mission" element={<OnboardingMission />} />
-          <Route path="/personal-operating-plan" element={<PersonalOperatingPlan />} />
-          <Route path="/personal-operating-plan-edit" element={<PersonalOperatingPlanEdit />} />
+          {/* The old plan's pages (fix list 5, ii): every old plan is an earlier version of the Individual Performance
+              Plan once 084's conversion has run at go-live, so each old address goes to the plan, its query and hash
+              with it; the earlier versions are under the plan's Version history, Earlier versions. */}
+          <Route path="/personal-operating-plan" element={<MovedTo to="/performance-plan" />} />
+          <Route path="/personal-operating-plan-edit" element={<MovedTo to="/performance-plan" />} />
           {/* Retired in Phase 3, step 4: the end-of-sprint review replaces the
-              POP review. Saved POP reviews stay readable at
-              /mission-progress-review. The page file is kept. */}
+              POP review. Saved reviews of an old plan are read under the plan's Earlier versions at
+              /performance-plan (fix list 5). The page file is kept. */}
           <Route path="/personal-operating-plan-review" element={<Navigate to="/performance-sprint/review" replace />} />
-          <Route path="/personal-operating-plan-history" element={<PersonalOperatingPlanHistory />} />
-          <Route path="/personal-operating-plan-history/:version" element={<PersonalOperatingPlanHistoryVersion />} />
-          <Route path="/personal-operating-plan-archived" element={<PersonalOperatingPlanArchived />} />
+          <Route path="/personal-operating-plan-history" element={<MovedTo to="/performance-plan" />} />
+          <Route path="/personal-operating-plan-history/:version" element={<MovedTo to="/performance-plan" />} />
+          <Route path="/personal-operating-plan-archived" element={<MovedTo to="/performance-plan" />} />
           <Route path="/performance-plan" element={<PerformancePlan />} />
           <Route path="/performance-plan/history" element={<PlanHistory />} />
+          <Route path="/performance-plan/history/earlier/:id" element={<PlanVersion earlier />} />
           <Route path="/performance-plan/history/:version" element={<PlanVersion />} />
           <Route path="/performance-plan/build" element={<PlanBuilder />} />
           <Route path="/performance-plan/edit" element={<PlanBuilder editing />} />
@@ -762,8 +759,8 @@ function AppContent() {
           <Route path="/monthly-review" element={<CheckIn />} />
           <Route path="/monthly-review/:month" element={<CheckIn />} />
           <Route path="/monthly-review/:month/answers" element={<CheckIn />} />
-          <Route path="/personal-operating-plan-archived/:missionId" element={<PersonalOperatingPlanArchivedOne />} />
-          <Route path="/mission-progress-review" element={<MissionProgressReviewDetail />} />
+          <Route path="/personal-operating-plan-archived/:missionId" element={<MovedTo to="/performance-plan" />} />
+          <Route path="/mission-progress-review" element={<MovedTo to="/performance-plan" />} />
           {/* /account is My Account (Tim, Stage A walk): its query and hash go with it. */}
           <Route path="/account" element={<MovedTo to="/my-account" />} />
           <Route path="/my-account" element={<MyAccount />} />

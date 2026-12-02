@@ -30,7 +30,8 @@ import {
   keepWords,
   titleWithAside,
 } from '../../components/design';
-import { usePlanPage } from '../../lib/performance/hooks';
+import { usePlanPage, usePlanVersions } from '../../lib/performance/hooks';
+import { earlierRows } from '../../lib/performance/earlierPlan';
 import { loadPlanEditor, saveMilestoneReached, saveSharing } from '../../lib/performance/api';
 import { readCache, writeCache } from '../../lib/pageCache';
 import { isNetworkError } from '../../lib/connection';
@@ -71,6 +72,9 @@ export default function PerformancePlan() {
   // "Show my results" in Recovery: this visit only, never stored (M15).
   const [showResults, setShowResults] = useState(false);
   const { view, loading, error, setData, reload } = usePlanPage(userId, { showResults });
+  // Someone with only an older plan (fix list 5, ii; 084) is shown where it is, never a dead end.
+  const versions = usePlanVersions(userId);
+  const hasEarlier = earlierRows(versions.data?.earlier).length > 0;
   const [openId, setOpenId] = useState(null);
   const [system, setSystem] = useState(false);
 
@@ -243,6 +247,7 @@ export default function PerformancePlan() {
               question="Ready to build your Individual Performance Plan?"
               action={{ label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }}
             />
+            {hasEarlier && <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/history#earlier')}>See your earlier versions</MoreLink></div>}
           </div>
         ) : (
           <>

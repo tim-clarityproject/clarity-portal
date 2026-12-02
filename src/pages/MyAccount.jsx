@@ -326,7 +326,7 @@ export default function MyAccount() {
           <Row name="Customise my dashboard" value={<Chevron direction="right" />} onClick={() => setCustomising(true)} />
           {/* Only when there is one: a section with nothing in it stays hidden. */}
           {!loadingArchivedMissions && archivedMissionsCount > 0 && (
-            <Row name={`Open my archived plans (${archivedMissionsCount})`} value={<Chevron direction="right" />} onClick={() => navigate('/personal-operating-plan-archived')} />
+            <Row name={`Open my archived plans (${archivedMissionsCount})`} value={<Chevron direction="right" />} onClick={() => navigate('/performance-plan/history#earlier')} />
           )}
           <Row name="About The Clarity Portal" value={<Chevron direction="right" />} onClick={() => navigate('/about')} />
           {/* Hidden help (tidy pass, item 13): only once an explanation has been hidden. */}

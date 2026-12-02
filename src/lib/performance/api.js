@@ -344,14 +344,34 @@ export async function loadFixedStandard() {
   return data ?? null;
 }
 
-/** Every version of the active plan, newest first. */
+/** One earlier version (fix list 5, ii; 084) with its whole snapshot, the person's own, or null. */
+export async function loadEarlierVersion(userId, id) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return null;
+  const { data, error } = await supabase.from('plan_versions').select('id, plan_id, major, minor, kind, change_note, snapshot, created_at')
+    .eq('user_id', userId).eq('id', id).not('snapshot->oldPlan', 'is', null).limit(1);
+  if (error) throw error;
+  return data?.[0] || null;
+}
+
+/**
+ * Every version of the active plan, newest first, and the earlier plans' versions (fix list 5, ii: each old plan,
+ * converted by 084 at go-live, is kept as earlier versions; `snapshot.oldPlan` marks them), newest first.
+ */
 export async function loadPlanVersions(userId) {
-  const plan = await loadActivePlan(userId);
-  if (!plan) return { plan: null, versions: [] };
+  const [plan, earlier] = await Promise.all([
+    loadActivePlan(userId),
+    // Quiet if anything goes wrong: the plan's own versions still show.
+    // A few small columns each (the break-it tester: whole snapshots made the plan page heavy); one version's whole
+    // snapshot is read when it's opened (loadEarlierVersion).
+    supabase.from('plan_versions').select('id, plan_id, major, minor, kind, change_note, created_at, mission:snapshot->mission, title:snapshot->oldPlan->title')
+      .eq('user_id', userId).not('snapshot->oldPlan', 'is', null).order('created_at', { ascending: false }).limit(2000)
+      .then(({ data, error }) => (error ? [] : data || []), () => []),
+  ]);
+  if (!plan) return { plan: null, versions: [], earlier };
   const versions = await rows(supabase.from('plan_versions')
     .select('id, major, minor, kind, change_note, snapshot, created_at')
     .eq('plan_id', plan.id).order('major', { ascending: false }).order('minor', { ascending: false }));
-  return { plan, versions };
+  return { plan, versions, earlier };
 }
 
 // ---------------------------------------------------------------- writes

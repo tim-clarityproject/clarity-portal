@@ -5,9 +5,11 @@
 export const MISSION_ANCHOR = 'my-mission';
 export const MISSION_PLACE = `/performance-plan#${MISSION_ANCHOR}`;
 export const MISSION_STEP = '/performance-plan/build?step=mission';
+export const EARLIER_PLACE = '/performance-plan/history#earlier';
 
 /** The address My Mission opens, from whether there is a plan and a Mission. */
 export function missionAddress({ hasPlan, hasMission }) {
   if (hasPlan) return MISSION_PLACE;
-  return hasMission ? '/personal-operating-plan' : MISSION_STEP;
+  // An older Mission is in the plan's earlier versions (fix list 5, ii).
+  return hasMission ? EARLIER_PLACE : MISSION_STEP;
 }
