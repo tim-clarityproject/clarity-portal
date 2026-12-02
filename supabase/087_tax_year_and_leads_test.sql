@@ -18,6 +18,8 @@
 --      client's), its booking and that booking's calendar entry, its proposal, its to-do and the lead merged into it
 --   f  a lead kept: contact a year ago, a step planned ahead, a lead merged into it with recent contact, one won by a
 --      client
+--   h  a to-do planned ahead and a guest link finished lately keep a lead (the functionality tester)
+--   i  a record merged into a deleted account's, with later coaching, keeps them both (the functionality tester)
 --   g  run_cleanups runs all five; 087 is recorded
 -- It ends with 087 CHECKS PASSED, or stops with FAILED.
 -- (b's last invoice is paid a minute more than 6 years ago; in the first minute after midnight on 6 April, UK time,
@@ -194,6 +196,35 @@ begin
         (select count(*) from public.proposals where title = 'C087 proposal'), (select count(*) from public.coach_todos where title = 'C087 follow up')), '0:0:0:0');
     f := f || pg_temp.c87_eq('f kept: contact a year ago, a step planned, a merged lead''s recent contact, a client''s',
       (select count(*)::text from public.coach_leads where id in (l_year, l_step, l_parent, l_child, l_won)), '5');
+
+    -- h: planned and used contact keeps a lead
+    insert into public.coach_leads (id, coach_id, name, email, created_at, last_contact_on) values
+      (l_old, c, 'Todo Lead C087', 'todolead.c087@example.invalid', ago3, ago3::date);
+    insert into public.coach_todos (coach_id, lead_id, title, planned_on, created_at) values (c, l_old, 'C087 call them', (now() + interval '1 month')::date, ago3);
+    perform pg_temp.c87_server();
+    perform public.leads_purge_old();
+    perform pg_temp.c87_admin();
+    f := f || pg_temp.c87_eq('h a to-do planned ahead keeps the lead', (select count(*)::text from public.coach_leads where id = l_old), '1');
+
+    -- i: a merged record's later coaching keeps both
+    declare p_main uuid := gen_random_uuid(); p_merged uuid := gen_random_uuid(); u_main uuid := gen_random_uuid();
+    begin
+      insert into auth.users (id, email, aud, role, email_confirmed_at) values (u_main, 'main.c087@example.invalid', 'authenticated', 'authenticated', now());
+      perform set_config('clarity.linking', 'on', true);
+      insert into public.client_profiles (id, coach_id, name, email, user_id, created_at) values (p_main, c, 'Main C087', 'main.c087@example.invalid', u_main, ago8);
+      insert into public.client_profiles (id, coach_id, name, email, created_at) values (p_merged, c, 'Merged C087', 'merged.c087@example.invalid', ago8);
+      perform set_config('clarity.linking', '', true);
+      insert into public.coach_sessions (coach_id, profile_id, kind, starts_at, minutes, outcome, created_at) values
+        (c, p_main, 'coaching', ago8, 60, 'held', ago8), (c, p_merged, 'coaching', now() - interval '1 year', 60, 'held', now() - interval '1 year');
+      perform set_config('clarity.linking', 'on', true);
+      update public.client_profiles set merged_into = p_main where id = p_merged;
+      perform set_config('clarity.linking', '', true);
+      delete from auth.users where id = u_main;
+      perform pg_temp.c87_server();
+      perform public.coaching_records_purge_old();
+      perform pg_temp.c87_admin();
+      f := f || pg_temp.c87_eq('i a merged record''s later coaching keeps both', (select count(*)::text from public.client_profiles where id in (p_main, p_merged)), '2');
+    end;
 
     -- g
     r := public.run_cleanups();

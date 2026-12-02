@@ -87,8 +87,9 @@ export default function ComplaintPage() {
         body: JSON.stringify({ name: name.trim(), email: email.trim(), words: words.trim(), website }),
       });
       const answer = await res.json().catch(() => null);
-      // No server here (a developer's machine or the local stand-in): nothing could be sent.
-      if (!answer) { setDone('preview'); return; }
+      // No server here (a developer's machine or the local stand-in: a page that isn't the API's own answer to a 404):
+      // nothing could be sent. A server error is never taken for that (the functionality tester).
+      if (!answer) { if (res.status === 404 && !import.meta.env.PROD) setDone('preview'); else setProblem(W.failed); return; }
       if (answer.ok && answer.sent === false) { setDone('preview'); return; }
       if (answer.ok) { setDone(answer.acknowledged === false ? 'sent-no-ack' : 'sent'); return; }
       setProblem(typeof answer.message === 'string' && answer.message ? answer.message : W.failed);

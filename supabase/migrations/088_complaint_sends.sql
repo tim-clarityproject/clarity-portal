@@ -10,7 +10,9 @@
 --      send), 'wait' (3 from that email address, or 10 from that place, in the last day) or 'busy' (100 from everyone
 --      in the last day). One at a time, so two at the same moment can't both pass the limit.
 --
--- Additive and safe to run twice.
+--   3. complaint_sends_purge(), run nightly by run_cleanups (made again from 087's with this sixth clean-up).
+--
+-- Additive and safe to run twice. Needs 087.
 -- Tests: supabase/088_complaint_sends_test.sql and supabase/088_complaint_sends_breakit_test.sql.
 -- =============================================================================
 
@@ -59,5 +61,57 @@ comment on function public.complaint_claim(text, text) is
   'The server asks before sending a complaint (088): ok, wait (3 a day from one email, 10 from one place) or busy (100 a day in all).';
 revoke all on function public.complaint_claim(text, text) from public, anon, authenticated;
 grant execute on function public.complaint_claim(text, text) to service_role;
+
+-- The scrambled forms go a day after they were made even when no complaint follows (the functionality tester): the
+-- nightly job (081's run_cleanups, as 087 left it) clears them too.
+create or replace function public.complaint_sends_purge()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare n integer;
+begin
+  delete from public.complaint_sends where sent_at < now() - interval '1 day';
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.complaint_sends_purge() from public, anon, authenticated, service_role;
+
+do $$
+begin
+  if to_regprocedure('public.leads_purge_old()') is null then
+    raise exception '088 needs 087 first (it adds a sixth clean-up to 087''s run_cleanups).';
+  end if;
+end
+$$;
+
+create or replace function public.run_cleanups()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare g integer; a integer; c integer; mo integer; le integer; co integer;
+begin
+  begin g := public.guest_purge_old();
+  exception when others then raise warning '088: the guest clean-up stopped: %', sqlerrm; end;
+  begin a := public.alignment_purge_old();
+  exception when others then raise warning '088: the Health Check clean-up stopped: %', sqlerrm; end;
+  begin c := public.coaching_records_purge_old();
+  exception when others then raise warning '088: the coaching records clean-up stopped: %', sqlerrm; end;
+  begin mo := public.money_records_purge_old();
+  exception when others then raise warning '088: the invoice and payment clean-up stopped: %', sqlerrm; end;
+  begin le := public.leads_purge_old();
+  exception when others then raise warning '088: the leads clean-up stopped: %', sqlerrm; end;
+  begin co := public.complaint_sends_purge();
+  exception when others then raise warning '088: the complaints form clean-up stopped: %', sqlerrm; end;
+  return jsonb_build_object('guests', g, 'health_checks', a, 'coaching_records', c, 'money_records', mo, 'leads', le, 'complaint_sends', co);
+end;
+$$;
+comment on function public.run_cleanups() is
+  'Run by pg_cron every day at 03:40 (081, cron job clarity-cleanups): guests and outside Health Checks 2 years after the last visit; a deleted account''s coaching records 6 years after the coaching ended (082), its invoices and payments 6 years after the end of the tax year of the last invoice paid (087); leads 2 years after the last contact (087); the complaints form''s scrambled forms after a day (088).';
+revoke all on function public.run_cleanups() from public, anon, authenticated, service_role;
 
 select public.record_migration(88, '088_complaint_sends');

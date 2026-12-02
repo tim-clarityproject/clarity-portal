@@ -372,12 +372,12 @@ export function preparedFor({ clientFirst, clientName, coachName }) {
   return [who && `Prepared for ${who}`, text(coachName) && `by ${text(coachName)}`].filter(Boolean).join(' ') || FLOW.agreementLabel;
 }
 
-/** The done screen's line (M28 v6: "Tim has your signed agreement. A copy is on its way to your email."), with what was settled. */
+/** The done screen's line (M28 v6: "Tim has your signed agreement."), with what was settled. */
 export function doneLine({ coachFirst, settled = null, inFull = false }) {
   const who = text(coachFirst) || 'Your coach';
   // A single payment up front settles the whole agreement, so it is never "your first" (the functionality tester, P7).
-  if (settled && inFull) return `${who} has your signed agreement, and it is settled in full. A copy is on its way to your email.`;
-  return settled ? `${who} has your signed agreement, and your first ${settled} is settled. A copy is on its way to your email.` : `${who} has your signed agreement. A copy is on its way to your email.`;
+  if (settled && inFull) return `${who} has your signed agreement, and it is settled in full.`;
+  return settled ? `${who} has your signed agreement, and your first ${settled} is settled.` : `${who} has your signed agreement.`;
 }
 
 /** The quotation's label (M28: "Quotation Q-0042 · Valid until Fri 25 Dec"). */

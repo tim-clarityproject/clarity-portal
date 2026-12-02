@@ -9,6 +9,7 @@
 --   b  the server sends three from one email address in a day, then 'wait'; another address still goes
 --   c  ten from one place in a day, then 'wait'
 --   d  rows over a day old are cleared and no longer count
+--   f  the nightly job clears a day-old row with no complaint following, and runs six clean-ups
 --   e  088 is recorded
 -- It ends with 088 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
@@ -57,6 +58,10 @@ begin
     perform pg_temp.c88_server();
     f := f || pg_temp.c88_eq('d a day later it goes again', public.complaint_claim(pg_temp.c88_h('sam.c088@example.invalid'), null), 'ok');
     perform pg_temp.c88_admin();
+    insert into public.complaint_sends (who, sent_at) values (pg_temp.c88_h('old.c088'), now() - interval '2 days');
+    got := (select count(*)::text from jsonb_object_keys(public.run_cleanups()));
+    f := f || pg_temp.c88_eq('f the nightly job clears it, with six clean-ups', concat_ws(':', got,
+        (select count(*) from public.complaint_sends where who = pg_temp.c88_h('old.c088'))), '6:0');
     f := f || pg_temp.c88_eq('d and the old rows are gone', (select count(*)::text from public.complaint_sends where sent_at < now() - interval '1 day'), '0');
 
     raise exception 'undo' using errcode = 'P0088';

@@ -47,7 +47,7 @@ export function checkoutText(level, interval) {
   const every = intervalOf(interval);
   const text = [
     `Your ${p.name} plan is ${priceLine(level, every)}. It starts as soon as you pay, and renews automatically every ${every} until you cancel.`,
-    'If you cancel within 14 days of this first payment, we refund everything you paid, automatically. You don’t need to give a reason.',
+    `If you cancel within 14 days of this first payment, in My Account under Manage my plan or by emailing ${CONTACT_EMAIL}, we refund everything you paid, automatically. You don’t need to give a reason.`,
     `After that, you can cancel at any time in My Account under Manage my plan. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Free. Moving to Free never deletes your data.`,
   ].join(' ');
   if (text.length > STRIPE_CUSTOM_TEXT_MAX) throw new Error('Checkout’s custom text is too long for Stripe.');
@@ -94,7 +94,7 @@ export function planConfirmationBlocks({ level, interval, paidDayWords, lastDayW
   if (!/^https:\/\//i.test(String(manageLink || '')) || !/^https:\/\//i.test(String(termsLink || ''))) throw new Error('An email link must be an https address.');
   return [
     { type: 'text', text: `Your ${p.name} plan is ${priceLine(level, every)}${paid ? `, and your first payment was on ${paid}` : ''}. It renews automatically every ${every} until you cancel.` },
-    { type: 'text', text: last ? `If you cancel by ${last}, within 14 days of your first payment, we refund everything you paid, automatically. You don’t need to give a reason.` : 'If you cancel within 14 days of your first payment, we refund everything you paid, automatically. You don’t need to give a reason.' },
+    { type: 'text', text: `${last ? `If you cancel by ${last}, within 14 days of your first payment,` : 'If you cancel within 14 days of your first payment,'} we refund everything you paid, automatically. You don’t need to give a reason: use Manage my plan below, or reply to this email.` },
     { type: 'text', text: `After that, you can cancel at any time. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Free. Moving to Free never deletes your data.` },
     { type: 'button', label: 'Manage my plan', href: safeHref(manageLink) },
     { type: 'text', text: 'We’ll tell you at least 30 days before any price change, and you can cancel before it applies.', quiet: true },

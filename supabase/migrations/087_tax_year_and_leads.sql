@@ -211,6 +211,58 @@ revoke all on function public._profile_purge(uuid) from public, anon, authentica
 comment on function public.coaching_records_purge_old() is
   'Deletes a deleted account''s coaching records 6 years after the coaching ended (082); its invoices and payments stay until 6 years after the end of the UK tax year of the last invoice paid (087). Run daily by run_cleanups.';
 
+-- 082's clean-up, with one change (the functionality tester): when the coaching ended counts the records merged into
+-- this one too (049's merge moves notes and files but not sessions, agreements or invoices), so a merged record's later
+-- coaching never goes early with the record it was merged into.
+create or replace function public._profile_coaching_ended_all(p_profile uuid)
+returns timestamptz
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v timestamptz;
+begin
+  v := public._profile_coaching_ended(p_profile);
+  v := greatest(v, (select max(public._profile_coaching_ended_all(c.id)) from public.client_profiles c where c.merged_into = p_profile and c.id <> p_profile));
+  return v;
+end;
+$$;
+revoke all on function public._profile_coaching_ended_all(uuid) from public, anon, authenticated, service_role;
+
+create or replace function public.coaching_records_purge_old()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer := 0;
+  p record;
+begin
+  if not (coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role'
+          or (coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = '' and (select auth.uid()) is null)
+          or public.is_owner()) then
+    raise exception 'Only the owner can do this. Ask them to do it.' using errcode = '42501';
+  end if;
+  for p in
+    select id from public.client_profiles
+     where account_deleted_at is not null and user_id is null and merged_into is null
+       and coalesce(public._profile_coaching_ended_all(id), account_deleted_at) < now() - interval '6 years'
+  loop
+    begin
+      perform public._profile_purge(p.id);
+      n := n + 1;
+    exception when others then
+      raise warning '087: a deleted account''s coaching records couldn''t be deleted (%): %', p.id, sqlerrm;
+    end;
+  end loop;
+  return n;
+end;
+$$;
+revoke all on function public.coaching_records_purge_old() from public, anon, authenticated;
+grant execute on function public.coaching_records_purge_old() to authenticated; -- the owner (the function checks)
+
 -- ---------------------------------------------------------------- 5. the money, once the tax year's 6 years have passed
 create or replace function public.money_records_purge_old()
 returns integer
@@ -292,8 +344,8 @@ begin
     (select least(max(greatest(m.sent_at, m.created_at)), v_now) from public.coach_email_links k join public.coach_emails m on m.id = k.email_id
       where k.person_kind = 'lead' and k.person_id = p_lead having count(*) > 0),
     (select max(greatest(p.created_at, p.sent_at, p.last_opened_at)) from public.proposals p where p.lead_id = p_lead),
-    (select max(t.created_at) from public.coach_todos t where t.lead_id = p_lead),
-    (select max(g.created_at) from public.guest_links g where g.lead_id = p_lead));
+    (select least(max(greatest(t.created_at, t.planned_on::timestamptz, t.due_on::timestamptz, t.done_at)), v_now) from public.coach_todos t where t.lead_id = p_lead having count(*) > 0),
+    (select least(max(greatest(g.created_at, g.first_used_at, g.finished_at)), v_now) from public.guest_links g where g.lead_id = p_lead having count(*) > 0));
   -- the leads merged into this one are the same person's
   v := greatest(v, (select max(public._lead_last_contact(c.id)) from public.coach_leads c where c.merged_into = p_lead and c.id <> p_lead));
   return v;

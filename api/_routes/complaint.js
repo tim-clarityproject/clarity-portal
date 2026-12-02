@@ -12,7 +12,7 @@
 //    sender, then the acknowledgement to the sender, both through the shared template.
 // Answers: 200 { ok: true, sent: true, acknowledged }; 400 the wrong shape; 429 { calm } over the limit; 502 { calm }
 // when the complaint itself didn't send. Nothing is logged, and nothing technical goes back.
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { canSend, supabaseOf } from '../_coachEmails.js';
 import { maySend, oneAddress } from '../_guestEmails.js';
@@ -39,17 +39,18 @@ export function complaintAsked(body) {
   return { name, email, words, robot: typeof b.website === 'string' && b.website.trim() !== '' };
 }
 
-const scrambled = (what) => createHash('sha256').update(String(what)).digest('hex');
+// Keyed with the server's own secret, so a known address can't be matched by hashing it (the functionality tester).
+const scrambled = (what, env = process.env) => createHmac('sha256', String(env.SUPABASE_SERVICE_ROLE_KEY || 'clarity complaint')).update(String(what)).digest('hex');
 
 /** Where the request came from, as Vercel gives it (the first address it was forwarded for), or null. */
-export function placeOf(headers = {}) {
+export function placeOf(headers = {}, env = process.env) {
   const raw = String(headers['x-forwarded-for'] || headers['x-real-ip'] || '').split(',')[0].trim();
-  return raw ? scrambled(`complaint place ${raw}`) : null;
+  return raw ? scrambled(`complaint place ${raw}`, env) : null;
 }
 
 /** The sending itself, with the server's client and the sender passed in (so the tests need no network). */
 export async function sendComplaint({ server, env, asked, place, send = sendAs, now = new Date() }) {
-  const claim = await server.rpc('complaint_claim', { p_who: scrambled(`complaint who ${asked.email.toLowerCase()}`), p_place: place });
+  const claim = await server.rpc('complaint_claim', { p_who: scrambled(`complaint who ${asked.email.toLowerCase()}`, env), p_place: place });
   if (claim.error) return { status: 502, body: { ok: false, calm: true, message: COMPLAINT_WORDS.failed } };
   if (claim.data === 'wait') return { status: 429, body: { ok: false, calm: true, message: COMPLAINT_WORDS.wait } };
   if (claim.data === 'busy') return { status: 429, body: { ok: false, calm: true, message: COMPLAINT_WORDS.busy } };
@@ -73,7 +74,7 @@ export default async function handler(req, res, env = process.env) {
   if (!url || !env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 502, { ok: false, calm: true, message: COMPLAINT_WORDS.failed });
   const server = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
-    const out = await sendComplaint({ server, env, asked, place: placeOf(req.headers || {}) });
+    const out = await sendComplaint({ server, env, asked, place: placeOf(req.headers || {}, env) });
     return reply(res, out.status, out.body);
   } catch {
     return reply(res, 502, { ok: false, calm: true, message: COMPLAINT_WORDS.failed });
