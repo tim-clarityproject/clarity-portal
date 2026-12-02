@@ -173,7 +173,7 @@ export async function planInvoice({ server, event, stripe, tell = async () => {}
       ...(settlesFailure ? { payment_failed_at: null } : {}), ...(number ? { last_invoice_number: number } : {}), updated_at: nowIso,
     }).eq('stripe_subscription_id', subId));
     if (first && inv.billing_reason === 'subscription_create' && was.status !== 'cancelled') {
-      await tell('started', was.user_id, { level: was.level, interval: was.billing_interval, amountMinor: Number(inv.amount_paid) || 0, number, invoiceUrl: inv.hosted_invoice_url || null });
+      await tell('started', was.user_id, { level: was.level, interval: was.billing_interval, amountMinor: Number(inv.amount_paid) || 0, number, invoiceUrl: inv.hosted_invoice_url || null, paidAt });
     }
   } else if (event.type === 'invoice.payment_failed') {
     // The invoice as Stripe has it now: a retry that went through since (a late message, or the nightly replay) is no
