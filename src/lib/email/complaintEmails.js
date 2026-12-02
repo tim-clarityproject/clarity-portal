@@ -37,12 +37,21 @@ export function complaintToUsEmail({ name, email, words, when }) {
  * The acknowledgement, to the sender.
  * @param {{ name: string }} o
  */
+/** A name fit to greet with: nothing that reads as a web or email address. */
+export const safeName = (name) => {
+  const n = String(name || '').trim();
+  return /:\/\/|www\.|@|\.(com|co|uk|org|net|io|ly|me|app)\b/i.test(n) ? '' : n;
+};
+
 export function complaintReceivedEmail({ name }) {
   return {
     brand: 'portal',
     subject: 'We’ve received your complaint',
     blocks: [
-      { type: 'heading', text: greeting(name) },
+      // The acknowledgement goes to an address nobody has confirmed, so the greeting never carries anything that a mail
+      // client would turn into a link (the Part 5 break-it tester: "Hi https://…,"): a name that looks like an address or
+      // a web address isn't used.
+      { type: 'heading', text: greeting(safeName(name)) },
       { type: 'text', text: 'Thank you for telling us. Your complaint has reached us, and this email is our acknowledgement of it.' },
       { type: 'text', text: 'We’ll look into it and tell you the outcome. If we need anything more from you, we’ll ask.' },
       { type: 'text', text: `You can add to it at any time by replying to this email, or by writing to ${CONTACT_EMAIL}.` },

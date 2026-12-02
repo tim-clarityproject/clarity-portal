@@ -212,10 +212,16 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     /** A customer's subscriptions, whatever their status (never two plans at once). */
     customerPlans: async (customer) => ((await call('GET', `/subscriptions?status=all&limit=20&customer=${encodeURIComponent(customer)}`))?.data || []),
     /** Closes every Checkout still open for a customer (another tab's), so only the newest can be finished. */
-    expireOpenCheckouts: async (customer) => {
+    /**
+     * Closes the customer's open Checkouts. With `keepNewest`, the newest stays open (by Stripe's created time, then id),
+     * so two requests at once agree on the one survivor (the Part 5 break-it tester: two first Checkouts made two plans).
+     * Returns the id kept, or null.
+     */
+    expireOpenCheckouts: async (customer, { keepNewest = false } = {}) => {
       const open = (await call('GET', `/checkout/sessions?status=open&limit=20&customer=${encodeURIComponent(customer)}`))?.data || [];
-      for (const cs of open) await call('POST', `/checkout/sessions/${cs.id}/expire`).catch(() => null);
-      return open.length;
+      const newest = keepNewest ? [...open].sort((x, y) => (Number(y.created) - Number(x.created)) || String(y.id).localeCompare(String(x.id)))[0] : null;
+      for (const cs of open) if (cs !== newest) await call('POST', `/checkout/sessions/${cs.id}/expire`).catch(() => null);
+      return newest?.id || null;
     },
     /** Ends a plan now (the 14-day refund): no proration, no last invoice. */
     cancelNow: (id) => call('DELETE', `/subscriptions/${id}`, { prorate: false, invoice_now: false }),
@@ -459,10 +465,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       return { ok: true, subscription: structuredClone(sub), invoice: structuredClone(inv) };
     },
     customerPlans: async (customer) => [...s.subs.values()].filter((x) => x.customer === customer).map((x) => structuredClone(x)),
-    expireOpenCheckouts: async (customer) => {
-      let n = 0;
-      for (const cs of s.sessions.values()) if (cs.customer === customer && cs.status === 'open') { cs.status = 'expired'; n += 1; }
-      return n;
+    expireOpenCheckouts: async (customer, { keepNewest = false } = {}) => {
+      const open = [...s.sessions.values()].filter((cs) => cs.customer === customer && cs.status === 'open');
+      const newest = keepNewest ? open.at(-1) : null; // the stand-in keeps them in the order they were made
+      for (const cs of open) if (cs !== newest) cs.status = 'expired';
+      return newest?.id || null;
     },
     portalSession: async ({ customer, returnUrl }) => ({ id: id('bps'), url: `https://billing.stripe.example/${customer}?return=${encodeURIComponent(returnUrl || '')}` }),
     /** In the customer portal: another plan. An upgrade is charged at once for what's left (one invoice); a downgrade isn't. */

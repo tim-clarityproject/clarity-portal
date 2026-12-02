@@ -146,6 +146,7 @@ export function planAnswerWords(status, answer, lv = null, kind = 'checkout') {
   if (answer?.reason === 'included') return includedLine(lv) || PLAN_WORDS.notReady;
   if (answer?.reason === 'has_plan') return PLAN_WORDS.switching;
   if (answer?.reason === 'no_plan') return 'There’s no plan to manage yet. Choose one first.';
+  if (answer?.reason === 'another_tab') return 'Your plan is being chosen in another window, so finish it there.';
   if (answer?.reason === 'not_ready') return PLAN_WORDS.notReady;
   return PLAN_WORDS.notReached;
 }

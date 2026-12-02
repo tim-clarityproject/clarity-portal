@@ -502,6 +502,23 @@ test('break-it: two tabs choosing at once: the first Checkout is closed, and a p
   assert.deepEqual(await ask({ kind: 'checkout', level: 'individual', interval: 'year' }), { ok: false, reason: 'has_plan' });
 });
 
+test('Part 5 break-it: two FIRST Checkouts at the very same moment leave exactly one that can be finished', async () => {
+  const w = world();
+  const token = 'y'.repeat(40);
+  const ask = async (body) => {
+    const r = { code: 0, body: null }; r.status = (c) => { r.code = c; return r; }; r.setHeader = () => r; r.json = (b) => { r.body = b; return r; };
+    const caller = { auth: { getUser: async () => ({ data: { user: { id: 'u-race', email: 'race@example.invalid' } } }) }, rpc: async () => ({ data: { level: 'free', source: 'free' }, error: null }) };
+    await planRoute({ method: 'POST', headers: { authorization: `Bearer ${token}` }, body }, r, {}, { caller, server: w.db, stripe: w.stripe });
+    return r.body;
+  };
+  // No customer yet for either: both make (or find) the one customer, then only the newest Checkout stays open.
+  const answers = await Promise.all([ask({ kind: 'checkout', level: 'individual', interval: 'month' }), ask({ kind: 'checkout', level: 'executive', interval: 'month' })]);
+  const open = [...w.stripe.state.sessions.values()].filter((cs) => cs.status === 'open');
+  assert.equal(open.length, 1, 'one Checkout left open');
+  assert.equal(answers.filter((a) => a.ok).length <= 2 && answers.some((a) => a.ok), true);
+  for (const a of answers.filter((x) => !x.ok)) assert.equal(a.reason, 'another_tab');
+});
+
 test('break-it: a price that isn’t one of the plans gives no level, whatever Checkout’s metadata says', async () => {
   const w = world();
   await buy(w, 'u-sly', 'clarity_individual_month');
@@ -531,4 +548,34 @@ test('break-it: a locked tool’s address in capitals or escaped is still locked
   assert.equal(lockedAt('/dash%62oard', free), 'dash');
   assert.equal(lockedAt('/personal-operating-plan-edit', free), 'ipp');
   assert.equal(lockedAt('/%E0%A4%A', free), null, 'a malformed escape never throws');
+});
+
+// ---------------------------------------------------------------- the Part 5 break-it tester's fixes (089 and the routes)
+import { planSubscription as planSubscription5 } from '../../src/lib/billing/plans.js';
+import { safeName } from '../../src/lib/email/complaintEmails.js';
+
+test('a plan whose account was deleted before its webhook landed is ended at Stripe, never left charging', async () => {
+  const cancelled = [];
+  const server = {
+    from: () => ({
+      select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }),
+      upsert: async () => ({ error: { code: '23503' } }),
+    }),
+    rpc: async () => ({ data: null, error: null }),
+  };
+  const sub = { id: 'sub_gone', object: 'subscription', status: 'active', customer: 'cus_gone', metadata: { user_id: '00000000-0000-4000-8000-0000000000aa' },
+    items: { data: [{ price: { lookup_key: 'clarity_individual_month', recurring: { interval: 'month' }, unit_amount: 1900, currency: 'gbp' } }] },
+    current_period_start: 1764000000, current_period_end: 1766600000 };
+  const answer = await planSubscription5({ server, event: { id: 'evt_gone', type: 'customer.subscription.created', created: 1764000000, data: { object: sub } },
+    stripe: { cancelNow: async (id) => { cancelled.push(id); } } });
+  assert.equal(answer, 'handled');
+  assert.deepEqual(cancelled, ['sub_gone']);
+});
+
+test('the complaint acknowledgement never greets with something a mail client would make a link', () => {
+  assert.equal(safeName('https://evil.example/claim x'), '');
+  assert.equal(safeName('www.evil.example'), '');
+  assert.equal(safeName('someone@evil.example'), '');
+  assert.equal(safeName('evil.com'), '');
+  assert.equal(safeName('Robin Hart'), 'Robin Hart');
 });

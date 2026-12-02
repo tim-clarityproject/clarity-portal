@@ -90,13 +90,6 @@ export default async function handler(req, res, env = process.env, opts = {}) {
     const price = await stripe.findPrice(lookupKey(level, interval));
     if (!priceMatches(price, level, interval)) return reply(res, 200, { ok: false, reason: 'not_ready' });
     let customer = mine?.stripe_customer_id || null;
-    // Never two plans (the break-it tester): Stripe's own word on the customer's subscriptions, whatever the webhook has
-    // kept so far, and any Checkout still open for them (another tab) is closed, so only this one can be finished.
-    if (customer && stripe.customerPlans) {
-      const subs = await stripe.customerPlans(customer);
-      if (subs.some((s) => ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].includes(s.status))) return reply(res, 200, { ok: false, reason: 'has_plan' });
-      await stripe.expireOpenCheckouts(customer);
-    }
     if (!customer) {
       const made = await stripe.customer({ email: user.email || undefined, metadata: { user_id: user.id } }, `plan-customer:${user.id}`);
       if (!/^cus_[A-Za-z0-9]{1,200}$/.test(String(made?.id || ''))) return reply(res, 502, { ok: false });
@@ -104,6 +97,12 @@ export default async function handler(req, res, env = process.env, opts = {}) {
       if (kept.error) return reply(res, 502, { ok: false });
       const { data: again } = await server.from('portal_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
       customer = again?.stripe_customer_id || made.id;
+    }
+    // Never two plans (the break-it tester): Stripe's own word on the customer's subscriptions, whatever the webhook has
+    // kept so far, asked once the customer exists, even one made a moment ago by another tab.
+    if (stripe.customerPlans) {
+      const subs = await stripe.customerPlans(customer);
+      if (subs.some((x) => ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].includes(x.status))) return reply(res, 200, { ok: false, reason: 'has_plan' });
     }
     // The cancellation information above Checkout's button and the Terms tick (legal final, M7). The tick needs the Terms'
     // address saved in Stripe's settings (go-live step 10b); until it is, Stripe refuses the tick, so the session is
@@ -118,6 +117,12 @@ export default async function handler(req, res, env = process.env, opts = {}) {
       session = await ask({ custom_text: { submit: legal.custom_text.submit } });
     }
     if (!STRIPE_PAGE.test(String(session?.url || ''))) return reply(res, 502, { ok: false });
+    // Only one Checkout can be finished: every open one but the newest is closed, here and in any other tab asking at the
+    // same moment, which all agree on the same newest. A tab whose own session lost says so instead of opening it.
+    if (stripe.expireOpenCheckouts) {
+      const kept = await stripe.expireOpenCheckouts(customer, { keepNewest: true });
+      if (kept && kept !== session.id) return reply(res, 200, { ok: false, reason: 'another_tab' });
+    }
     return reply(res, 200, { ok: true, url: session.url });
   } catch {
     return reply(res, 502, { ok: false });

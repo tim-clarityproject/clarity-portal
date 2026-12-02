@@ -109,8 +109,13 @@ export async function planSubscription({ server, event, stripe, tell = async () 
   // An older message than the one kept changes no row, but a cancel inside the 14 days still refunds (below).
   if (!row) return was?.status === 'cancelled' ? 'handled' : refundIfInside({ server, stripe, event, sub, userId, was, nowIso, tell, now, level: was?.level });
   const kept = await server.from('portal_subscriptions').upsert({ ...row, updated_at: nowIso }, { onConflict: 'stripe_subscription_id' });
-  // A person whose account was deleted since (the foreign key): nothing to keep, and Stripe needn't try again.
-  if (kept?.error?.code === '23503') return 'ignored';
+  // A person whose account was deleted since (the foreign key): nothing to keep, and the plan must not go on charging
+  // someone with no account (the Part 5 break-it tester: a Checkout or a 3-D Secure finished after the delete), so it is
+  // ended at Stripe now, with no proration and no last invoice.
+  if (kept?.error?.code === '23503') {
+    if (stripe?.cancelNow && !['canceled', 'incomplete_expired'].includes(sub.status)) await stripe.cancelNow(sub.id);
+    return 'handled';
+  }
   if (kept?.error) throw kept.error;
   if (row.stripe_customer_id) {
     await must(server.from('portal_customers').upsert({ user_id: userId, stripe_customer_id: row.stripe_customer_id }, { onConflict: 'user_id', ignoreDuplicates: true }));

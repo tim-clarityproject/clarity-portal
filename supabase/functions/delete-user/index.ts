@@ -41,9 +41,11 @@ serve(async (req) => {
 
     // A portal plan that still takes money is cancelled first (paid plans, migration 085): deleting the account can't
     // reach Stripe, so the subscription would carry on charging someone with no account. A plan already cancelling,
-    // or cancelled, takes nothing more. Before 085 the table has no such rows, so nothing is refused.
+    // or cancelled, takes nothing more. A plan still being paid for (incomplete: a 3-D Secure step open) counts as running
+    // too (the Part 5 break-it tester). Before 085 the table has no such rows, so nothing is refused. A plan whose webhook
+    // arrives only after the account has gone is ended at Stripe by the webhook itself (src/lib/billing/plans.js).
     const { data: running } = await supabaseAdmin.from('portal_subscriptions').select('id')
-      .eq('user_id', user.id).eq('source', 'self').in('status', ['active', 'past_due']).limit(1)
+      .eq('user_id', user.id).eq('source', 'self').in('status', ['active', 'past_due', 'trialing', 'incomplete', 'unpaid']).limit(1)
     if (running && running.length) {
       return new Response(
         JSON.stringify({ error: 'plan_running' }),

@@ -59,7 +59,7 @@ export default function MyAccount() {
   const plan = usePortalLevel(GATING_ON ? user?.id : null);
   // Past due counts even after its 7 days: Stripe is still trying the card (the functionality tester). The server's
   // delete-user refuses too (supabase/functions/delete-user).
-  const planStillTakes = ['active', 'past_due'].includes(plan.own?.status);
+  const planStillTakes = ['active', 'past_due', 'trialing', 'incomplete', 'unpaid'].includes(plan.own?.status);
   const [deleteStage, setDeleteStage] = useState(0);
   const [deleteError, setDeleteError] = useState('');
   const toast = useToast();

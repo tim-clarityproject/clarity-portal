@@ -599,7 +599,8 @@ export default function ClientPage() {
             />
 
             {/* M29: Links to send, with Copy link on every row (073). The coach's own client only. */}
-            {profile.coach_id === coach?.id && (
+            {/* None for someone who deleted their account (089 refuses new links for them too). */}
+            {profile.coach_id === coach?.id && !(profile.account_deleted_at && !profile.user_id) && (
               <LinksToSend profile={profile} first={first} coachFirst={coach?.display_first_name || ''} zone={coachZone} onDetails={showDetails} />
             )}
             {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
