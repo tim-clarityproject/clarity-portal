@@ -49,6 +49,7 @@ declare
   owner_c uuid; assoc_c uuid;
   p uuid := gen_random_uuid(); p2 uuid := gen_random_uuid(); lead uuid := gen_random_uuid();
   em constant text := 'sam.g078@example.invalid';
+  has79 boolean := exists (select 1 from public.migration_log where number = 79); -- read before anyone signs in
   l1 jsonb; l2 jsonb; l3 jsonb; l4 jsonb; j jsonb; v text; the_plan uuid := gen_random_uuid(); obj uuid := gen_random_uuid(); strat uuid := gen_random_uuid();
 begin
   begin
@@ -105,7 +106,10 @@ begin
     update public.coach_leads set won_profile_id = p where id = lead;
     perform pg_temp.g78_as(owner_u);
     f := f || pg_temp.g78_eq('d a won lead''s link shows on their client page', (select count(*)::text from jsonb_array_elements(public.coach_guest_links(p, null)) r where (r ->> 'lead_id')::uuid = lead), '1');
-    f := f || pg_temp.g78_eq('d Prepare for a difficult conversation is off until its page is built', pg_temp.g78_try(format('select public.guest_link_make(%L, %L)::text', 'prepare-conversation', em)), 'error 22023');
+    -- Off until its guest page is built; 079 (the Friday pack, part 4) switches it on.
+    f := f || pg_temp.g78_eq('d Prepare for a difficult conversation is off until 079',
+      (select case when r like 'error%' then r else 'made' end from (select pg_temp.g78_try(format('select public.guest_link_make(%L, %L)::text', 'prepare-conversation', em)) r) x),
+      case when has79 then 'made' else 'error 22023' end);
 
     -- e: the guest's answers, in the account's shapes, then claimed
     l4 := public.guest_link_make('give-feedback', em, 'Sam', p, null);

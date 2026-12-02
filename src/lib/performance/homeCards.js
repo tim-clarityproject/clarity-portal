@@ -36,8 +36,10 @@ export function comingSessions(rows, now = new Date()) {
  *   sessions    comingSessions(); prep is asked for the next one when it's today or tomorrow
  *   prepWritten whether something is already written for the next session
  *   news        coachingNews(): an invite, a request or a recap that's new, or null
+ *   conversation  a finished Prepare for a difficult conversation whose day has passed and isn't answered
+ *                 (howDueFrom in src/lib/prepareConversation/model.js): { row, p }, or null
  */
-export function homeNeeds({ agreement = null, invoice = null, checkin = null, sessions = [], prepWritten = false, news = null, today, zone, now = new Date() } = {}) {
+export function homeNeeds({ agreement = null, invoice = null, checkin = null, sessions = [], prepWritten = false, news = null, conversation = null, today, zone, now = new Date() } = {}) {
   const out = [];
   if (agreement) {
     out.push({ key: 'agreement', name: 'Sign your coaching agreement', value: agreement.sentDay ? `Sent ${dayKeyWords(agreement.sentDay)}` : null, to: `/coaching/agreement/${agreement.id}` });
@@ -55,6 +57,10 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, se
   if (next && !prepWritten) {
     const at = sessionWhen(next.starts_at, zone, now);
     if (at.when !== 'later') out.push({ key: 'prep', name: `Prepare for ${at.when === 'today' ? 'today’s' : 'tomorrow’s'} session`, value: PREP_TIME, to: '/coaching' });
+  }
+  // Draft 6: "How did it go?" from the day after the conversation (the Friday pack, part 4).
+  if (conversation?.row?.id && conversation.p?.whenOn) {
+    out.push({ key: 'conversation', name: 'How did your conversation go?', value: dayKeyWords(conversation.p.whenOn, { year: true, today }), to: `/prepare-for-a-difficult-conversation?id=${conversation.row.id}` });
   }
   if (news?.lines?.length && news.action?.to) {
     out.push({ key: 'news', name: news.lines[0], value: null, to: news.action.to });

@@ -192,6 +192,15 @@ export const TOOLS = {
     to: '/plan-meeting',
     routes: ['/plan-meeting', '/meeting-summary'],
   },
+  // Prepare for a difficult conversation (the Friday pack, part 4; Draft 6: ~12 minutes).
+  prep: {
+    name: 'Prepare for a difficult conversation',
+    menu: 'Difficult conversation',
+    line: 'See their side, then plan what you’ll say.',
+    time: '~12 minutes',
+    to: '/prepare-for-a-difficult-conversation',
+    routes: ['/prepare-for-a-difficult-conversation'],
+  },
   fb: {
     name: 'Give difficult feedback',
     menu: 'Difficult feedback',
@@ -281,7 +290,7 @@ export const HUBS = {
     area: 'interpersonal',
     info: pageText.hubInterpersonal,
     groups: [
-      { title: 'Meetings and conversations', tools: ['meet', 'fb'] },
+      { title: 'Meetings and conversations', tools: ['meet', 'fb', 'prep'] },
       { title: 'Your people', tools: ['team'] },
     ],
     recent: { list: 'plans', area: 'interpersonal', title: 'My plans', to: '/my-plans?area=interpersonal' },

@@ -258,6 +258,7 @@ const openingPage = (() => {
 // Wheel of Life (Review section, inside the portal). Lazy-loaded, like the
 // Health Check, so its pages and styles stay out of the main bundle.
 const GetUnstuck = lazy(() => loadWithReload(() => import('./pages/getUnstuck/GetUnstuck')));
+const PrepareConversation = lazy(() => loadWithReload(() => import('./pages/prepareConversation/PrepareConversation')));
 const TeamCheck = lazy(() => loadWithReload(() => import('./pages/teamCheck/TeamCheck')));
 const HealthCheckInside = lazy(() => loadWithReload(() => import('./pages/healthCheckInside/HealthCheckInside')));
 const EmotionalWash = lazy(() => loadWithReload(() => import('./pages/emotionalWash/EmotionalWash')));
@@ -793,6 +794,7 @@ function AppContent() {
           {/* Get unstuck is one guided tool (M9; Tim, 13 Nov). Its old step
               addresses come to it with their query, hash and state. */}
           <Route path="/get-unstuck" element={lazyPage(GetUnstuck)} />
+          <Route path="/prepare-for-a-difficult-conversation" element={lazyPage(PrepareConversation)} />
           <Route path="/team-performance-check" element={lazyPage(TeamCheck)} />
           {/* The Health Check inside the portal (M7 version 8.2): teams, versions, Compare. */}
           <Route path="/strategic-alignment/*" element={lazyPage(HealthCheckInside)} />

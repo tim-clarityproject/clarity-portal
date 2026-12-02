@@ -14,6 +14,7 @@ import {
   useToast,
 } from '../../components/design';
 import { newId } from '../../lib/syncQueue';
+import { dayKeyWords, todayIn } from '../../lib/time/index.js';
 import { TOOLS } from '../../lib/navigation';
 import {
   GUEST_WORDS,
@@ -50,6 +51,10 @@ import { planSaves } from '../../lib/performance';
 import GetUnstuckTool from '../getUnstuck/GetUnstuckTool';
 import GuestFeedbackTool from './GuestFeedbackTool';
 import GuestPlan from './GuestPlan';
+import PrepareConversationTool from '../prepareConversation/PrepareConversationTool';
+import {
+  TOOL_NAME as PREP_NAME, emptyPrep, hasPrep, prepForm, prepFrom, prepTitle, tidyPrep,
+} from '../../lib/prepareConversation/model';
 import '../performance/performance.css';
 
 // A tool used without an account, through a coach's link (mock-up M9,
@@ -83,6 +88,11 @@ const TOOL_PAGES = {
   'give-feedback': {
     name: FEEDBACK_NAME, time: TOOLS.fb.time, start: 'Start my script',
     empty: emptyFeedback, tidy: tidyFeedback, has: hasFeedback, fromForm: feedbackFrom, toForm: feedbackForm, title: feedbackTitle,
+  },
+  // The Friday pack, part 4: Draft 6's tool, one decisions row ('difficult-conversation').
+  'prepare-conversation': {
+    name: PREP_NAME, time: TOOLS.prep.time, start: 'Start my plan',
+    empty: emptyPrep, tidy: (p) => tidyPrep(p, newId), has: hasPrep, fromForm: (f) => prepFrom(f, newId), toForm: prepForm, title: prepTitle,
   },
   // Saves as it goes in the plan's own tables (GuestPlan), so it has no decisions row.
   'performance-plan': {
@@ -458,6 +468,37 @@ function Guest({ token }) {
     );
   }
 
+  if (phase === 'tool' && visit && toolKey === 'prepare-conversation') {
+    return (
+      <div className="ui-root plan-builder-wait">
+        <CoachContext.Provider value={null}>
+          <PrepareConversationTool
+            guest
+            plan={item.plan}
+            onPlan={onPlan}
+            coachName={coachName}
+            pdf={(
+              <PdfDownload
+                variant="text"
+                label="Download my PDF"
+                getDocument={async () => {
+                  const { prepareConversationPdf } = await import('../../lib/pdf/docs/prepareConversation');
+                  return prepareConversationPdf({ plan: itemRef.current.plan });
+                }}
+              />
+            )}
+            draftKey={`guest-${token.slice(0, 16)}`}
+            initialStep={item.status === 'completed' ? 'sum' : undefined}
+            onShare={onShare}
+            onClose={close}
+            onFinish={finish}
+            onEdited={edited}
+          />
+        </CoachContext.Provider>
+      </div>
+    );
+  }
+
   if (phase === 'tool' && visit && toolKey === 'give-feedback') {
     return (
       <div className="ui-root plan-builder-wait">
@@ -602,6 +643,11 @@ const ENDS = {
     line: 'Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool.',
     sub: 'It’s free, and this script moves into it.',
   },
+  'prepare-conversation': {
+    title: 'Here’s when you’ll have the conversation.',
+    line: 'Keep your plans and see them through with The Clarity Portal, your personal performance tool.',
+    sub: 'It’s free, and this plan moves into it.',
+  },
   'performance-plan': {
     title: 'Here’s what you’ll do first.',
     line: 'Run this plan week by week with The Clarity Portal, your personal performance tool.',
@@ -614,7 +660,9 @@ function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, o
   const plan = item.plan || {};
   // Only the commit, as Get unstuck lists only its next steps (the UI tester): the rest is in the PDF.
   const lines = [];
-  const commit = tool === 'give-feedback' ? tidyFeedback(plan).whenWhere.trim() : String(plan.firstStep || '').trim();
+  const commit = tool === 'give-feedback' ? tidyFeedback(plan).whenWhere.trim()
+    : tool === 'prepare-conversation' ? [tidyPrep(plan).whenOn ? dayKeyWords(tidyPrep(plan).whenOn, { year: true, today: todayIn() }) : '', tidyPrep(plan).whenWhere.trim()].filter(Boolean).join(', ')
+      : String(plan.firstStep || '').trim();
   if (commit) lines.push(commit);
   return (
     <div className="ui-root">
@@ -635,6 +683,10 @@ function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, o
             if (tool === 'give-feedback') {
               const { feedbackPdf } = await import('../../lib/pdf/docs/feedback');
               return feedbackPdf({ feedback: plan, guest: true });
+            }
+            if (tool === 'prepare-conversation') {
+              const { prepareConversationPdf } = await import('../../lib/pdf/docs/prepareConversation');
+              return prepareConversationPdf({ plan });
             }
             const { performancePlanPdf } = await import('../../lib/pdf/docs/performancePlan');
             return performancePlanPdf({ rows: plan.rows, firstStep: plan.firstStep });

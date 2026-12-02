@@ -16,6 +16,8 @@ import { oneLine } from '../email/template.js';
 export const SENDABLE_TOOLS = [
   { tool: 'grow', label: TOOLS.grow.name, inSentence: 'get unstuck', time: TOOLS.grow.time },
   { tool: 'give-feedback', label: TOOLS.fb.name, inSentence: 'give difficult feedback', time: TOOLS.fb.time },
+  // The Friday pack, part 4 (079).
+  { tool: 'prepare-conversation', label: TOOLS.prep.name, inSentence: 'prepare for a difficult conversation', time: TOOLS.prep.time },
   { tool: 'performance-plan', label: TOOLS.ipp.name, inSentence: 'build your Individual Performance Plan', time: TOOLS.ipp.time },
 ];
 

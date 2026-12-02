@@ -52,6 +52,13 @@ const question = async (page) => (await page.locator('.ds-guide-question').first
 // On a phone a long-writing box opens its own full-screen page (FocusWriter): Done puts the words back.
 const done = async (page) => { const d = page.getByRole('button', { name: 'Done', exact: true }); if (await d.isVisible().catch(() => false)) await d.click(); };
 const write = async (page, box, words) => { await box.click(); await page.waitForTimeout(250); const open = page.locator('.ds-focus textarea').first(); if (await open.isVisible().catch(() => false)) { await open.fill(words); await done(page); } else await box.fill(words); };
+// The commit's day: the shared date box, next month's 15th (never in the past).
+const pickDay = async (page) => {
+  await page.locator('.ds-date').first().click();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await page.getByRole('button', { name: /^15 [A-Z][a-z]+ 20\d\d$/ }).first().click();
+  await page.waitForTimeout(300);
+};
 const next = async (page) => { await done(page); await page.waitForTimeout(500); await page.locator('.ds-guide-next').click(); await page.waitForTimeout(700); };
 const guestOf = (email) => `(select id from public.guests where email = '${email}')`;
 
@@ -96,6 +103,33 @@ try {
       check('feedback: Undo saves it again', (await sql(`select count(*)::int n from public.decisions where guest_id = ${guestOf(link.email)} and status = 'completed'`))[0]?.n === 1);
     }
     check(`feedback ${width}: no page error`, errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- 1b. Prepare for a difficult conversation (part 4, 079)
+  {
+    const link = await makeLink('prepare-conversation');
+    const { ctx, page, errors } = await guestPage(link, 390);
+    check('prepare 390: opens on what success looks like', (await question(page)) === 'What would success look like for you?');
+    await write(page, page.locator('textarea').first(), 'We agree how the budget is split');
+    await next(page);
+    for (let i = 0; i < 9; i += 1) await next(page); // the rest skipped with Next, up to the commit
+    check('prepare 390: the commit comes last', (await question(page)) === 'When and where will you have the conversation?', await question(page));
+    await next(page);
+    check('prepare 390: the commit can\'t be skipped', (await question(page)) === 'When and where will you have the conversation?');
+    await write(page, page.locator('textarea').first(), 'Thursday at 10, in my office');
+    await pickDay(page);
+    await next(page);
+    const sum = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    check('prepare 390: the summary, with no to-do or chat for a guest', sum.includes('Here’s how you’ll handle the conversation.') && !sum.includes('Add it to my week') && !/talk this through/i.test(sum), sum.slice(0, 200));
+    await page.locator('.ds-guide-next').click();
+    await page.getByText('Here’s when you’ll have the conversation.').waitFor();
+    const end = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    check('prepare 390: the end page offers the PDF, an account and Delete my answers', ['Thursday at 10, in my office', 'Download my PDF', 'Create my free account', 'Delete my answers'].every((w) => end.includes(w)), end.slice(0, 240));
+    check('prepare 390: no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    const row = (await sql(`select tool_type, status, form_data->>'when_where' w from public.decisions where guest_id = ${guestOf(link.email)}`))[0];
+    check('prepare 390: saved as a finished Prepare for a difficult conversation', row?.tool_type === 'difficult-conversation' && row.status === 'completed' && row.w === 'Thursday at 10, in my office', JSON.stringify(row));
+    check('prepare 390: no page error', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 

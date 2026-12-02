@@ -14,10 +14,10 @@ const NOW = new Date('2026-12-02T12:00:00Z');
 const base = { link_id: 'l1', tool: 'give-feedback', tool_label: 'Give difficult feedback', created_at: '2026-12-01 09:00:00', expires_at: '2027-03-01 09:00:00', ended_at: null, first_used_at: null, finished_at: null, shared: true };
 
 test('only tools with a guest page can be sent, each with its time', () => {
-  assert.deepEqual(SENDABLE_TOOLS.map((t) => t.tool), ['grow', 'give-feedback', 'performance-plan']);
-  assert.deepEqual(SENDABLE_TOOLS.map((t) => t.label), ['Get unstuck', 'Give difficult feedback', 'Individual Performance Plan']);
+  assert.deepEqual(SENDABLE_TOOLS.map((t) => t.tool), ['grow', 'give-feedback', 'prepare-conversation', 'performance-plan']);
+  assert.deepEqual(SENDABLE_TOOLS.map((t) => t.label), ['Get unstuck', 'Give difficult feedback', 'Prepare for a difficult conversation', 'Individual Performance Plan']);
   for (const t of SENDABLE_TOOLS) assert.match(t.time, /~\d+ minutes/);
-  assert.equal(toolOf('prepare-conversation'), null);
+  assert.equal(toolOf('prepare-conversation')?.label, 'Prepare for a difficult conversation', 'sendable since 079 (the Friday pack, part 4)');
 });
 
 test('a link’s state line, one sentence for each stage', () => {

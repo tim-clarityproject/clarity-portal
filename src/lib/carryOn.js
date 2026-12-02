@@ -67,6 +67,8 @@ export function carryOnItems(userId, { today, yesterday, exclude = [], finished 
 
   // Get unstuck (M9): the plan closed part-way, with the step it was left on.
   add('get-unstuck', 'Get unstuck', '/get-unstuck', { step: `get-unstuck-${userId}-new`, draft: 'get-unstuck:new' });
+  // Prepare for a difficult conversation (the Friday pack, part 4): the plan closed part-way, with its step.
+  add('prepare-conversation', 'Prepare for a difficult conversation', '/prepare-for-a-difficult-conversation', { step: `prepare-conversation-${userId}-new`, draft: 'prepare-conversation:new' });
   // The Team performance check (M10): its step, and the check as it was left.
   add('team-check', 'Team performance check', '/team-performance-check', { step: `team-check-${userId}-new`, draft: 'team-check:new' });
   // The Emotional wash (M10): only the tool's name ever shows, never what was typed.

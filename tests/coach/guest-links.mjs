@@ -63,7 +63,7 @@ try {
   check('the API: an associate can’t list the owner’s client’s links', theirList.status >= 400, String(theirList.status));
   const own = await rpc(associate, 'guest_link_make', { p_tool: 'give-feedback', p_email: `ana@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: null });
   check('the API: an associate makes a link for someone with no page', own.status === 200 && /^\/guest\/[0-9a-f]{64}$/.test(own.body?.link_path || ''), String(own.status));
-  const off = await rpc(associate, 'guest_link_make', { p_tool: 'prepare-conversation', p_email: `ana@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: null });
+  const off = await rpc(associate, 'guest_link_make', { p_tool: 'pre-mortem', p_email: `ana@${DOMAIN}`, p_name: 'Ana', p_profile: null, p_lead: null });
   check('the API: a tool with no guest page can’t be sent', off.status >= 400, String(off.status));
   const ownerCopy = await rpc(owner, 'guest_link_copy', { p_link: own.body?.link_id });
   check('the API: the owner can’t copy an associate’s link', ownerCopy.status >= 400, String(ownerCopy.status));

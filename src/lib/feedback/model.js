@@ -57,7 +57,7 @@ export const feedbackFrom = (form) => tidyFeedback(form);
 /** The saved item's name, as the signed-in page suggests it: the observation's first 60 characters. */
 export function feedbackTitle(f) {
   const t = String(f?.observation || '').replace(/\s+/g, ' ').trim();
-  return t ? t.slice(0, NAME_MAX) : 'New difficult feedback';
+  return t ? Array.from(t).slice(0, NAME_MAX).join('') : 'New difficult feedback'; // whole characters, never half an emoji
 }
 
 // The script's three parts without the words its own sentence already says ("I've noticed…").

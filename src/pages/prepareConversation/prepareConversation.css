@@ -1,0 +1,39 @@
+/* Prepare for a difficult conversation (the Friday pack, part 4): the pairs, the day and the box, the summary's extras. */
+.ui-root .pc-pair {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+
+.ui-root .pc-pair + .pc-pair {
+  padding-top: var(--space-3);
+  border-top: var(--line-w) solid var(--line);
+}
+
+.ui-root .pc-when {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ui-root .pc-how {
+  margin-bottom: var(--space-4);
+}
+
+.ui-root .pc-todo,
+.ui-root .pc-talk {
+  margin: var(--space-4) 0 0;
+}
+
+.ui-root .pc-todo-line {
+  margin: 0;
+  color: var(--good);
+}
+
+.ui-root .pc-todo-link,
+.ui-root .pc-talk-link {
+  min-height: var(--tap-min);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-w);
+  text-underline-offset: var(--space-1);
+}
