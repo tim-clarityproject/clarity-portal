@@ -301,7 +301,10 @@ export function planRows(data, today = getLocalDateKey()) {
     }));
   });
 
-  (data.plans || []).forEach((p) => {
+  // An old plan converted by 084 is an archived plan with no Mission of its own, made on the old plan's first day: it's
+  // listed once, as the old plan's own row below, never twice.
+  const oldPlanDays = new Set((data.missions || []).flatMap((m) => [m.created_at, m.updated_at]).filter(Boolean).map((t) => parseDbTimestamp(t).getTime()));
+  (data.plans || []).filter((p) => !(p.status === 'archived' && !p.mission && oldPlanDays.has(parseDbTimestamp(p.created_at).getTime()))).forEach((p) => {
     out.push(base(today, {
       id: `plan:${p.id}`,
       dbId: p.id,
@@ -357,7 +360,8 @@ export function planRows(data, today = getLocalDateKey()) {
       title: (m.title || '').trim() || 'Individual Performance Plan',
       typeLabel: 'Individual Performance Plan',
       at: m.updated_at || m.created_at,
-      to: { path: m.archived_at ? `/personal-operating-plan-archived/${m.id}` : '/personal-operating-plan' },
+      // Every old plan is an earlier version of the Individual Performance Plan (fix list 5, ii; 084).
+      to: { path: '/performance-plan/history#earlier' },
     }));
   });
 
@@ -467,7 +471,8 @@ export function reviewRows(data, today = getLocalDateKey()) {
       isDraft: r.status === 'draft',
       // Retired in Phase 3, step 4: read only, so no pencil or Continue.
       canDelete: true,
-      to: { path: '/mission-progress-review', state: { reviewId: r.id } },
+      // Read with the earlier version it reviewed (fix list 5, ii; 084): that version's page, else the earlier versions.
+      to: { path: r.earlierId ? `/performance-plan/history/earlier/${r.earlierId}` : '/performance-plan/history#earlier' },
     }));
   });
 

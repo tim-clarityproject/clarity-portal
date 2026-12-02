@@ -1,12 +1,13 @@
-import { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useContext, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
-import { EmptyState, List, ListRow, Loading, LoadError, PageOpening } from '../../components/design';
+import { EmptyState, List, ListRow, Loading, LoadError, PageOpening, Section } from '../../components/design';
 import { usePlanVersions } from '../../lib/performance/hooks';
 import { VERSION_KIND_LABEL, versionLabel } from '../../lib/performance';
 import { dayAndTime } from './planDates';
+import { earlierRows } from '../../lib/performance/earlierPlan';
 import './performance.css';
 import { B1_LINES } from '../../content/pageLines/client';
 import '../../pages/hubs/clientPage.css';
@@ -21,6 +22,32 @@ export default function PlanHistory() {
   const { user } = useContext(AuthContext);
   const { data, loading, error } = usePlanVersions(user?.id);
   const versions = data?.versions || [];
+  // The earlier plans (fix list 5, ii; 084): each old plan, kept as earlier versions, read only.
+  const earlier = earlierRows(data?.earlier);
+  // Opened at the earlier versions (My plans, My reviews, My Mission with only an older plan): brought into view once
+  // they're drawn.
+  const location = useLocation();
+  const atEarlier = location.hash === '#earlier' && earlier.length > 0;
+  useEffect(() => {
+    if (atEarlier) document.getElementById('earlier')?.scrollIntoView({ block: 'start' });
+  }, [atEarlier]);
+  const earlierList = earlier.length > 0 && (
+    <div id="earlier" className="ipp-gap">
+    <Section title="Earlier versions" className="ipp-version-block">
+      <List label="Earlier versions of your plan" className="ipp-version-list">
+        {earlier.map((v) => (
+          <ListRow
+            key={v.id}
+            title={v.mission || versionLabel(v)}
+            type={versionLabel(v)}
+            date={dayAndTime(v.at)}
+            onClick={() => navigate(`/performance-plan/history/earlier/${v.id}`)}
+          />
+        ))}
+      </List>
+    </Section>
+    </div>
+  );
 
   return (
     <div className="ui-root">
@@ -33,12 +60,19 @@ export default function PlanHistory() {
         ) : error ? (
           <div className="ipp-gap"><LoadError>Your version history didn’t load. Check your connection and try again.</LoadError></div>
         ) : !data?.plan ? (
-          <div className="ipp-gap">
-            <EmptyState question="Ready to build your Individual Performance Plan?" action={{ label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }} />
-          </div>
+          <>
+            <div className="ipp-gap">
+              <EmptyState question="Ready to build your Individual Performance Plan?" action={{ label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }} />
+            </div>
+            {earlierList}
+          </>
         ) : versions.length === 0 ? (
-          <div className="ipp-gap"><p className="ipp-muted">Your first version is kept when you finish building your plan.</p></div>
+          <>
+            <div className="ipp-gap"><p className="ipp-muted">Your first version is kept when you finish building your plan.</p></div>
+            {earlierList}
+          </>
         ) : (
+          <>
           <List label="Versions of your plan" className="ipp-version-list">
             {versions.map((v, i) => (
               <ListRow
@@ -50,6 +84,8 @@ export default function PlanHistory() {
               />
             ))}
           </List>
+          {earlierList}
+          </>
         )}
       </div>
     </div>

@@ -44,7 +44,7 @@ export async function loadSavedPlans(userId) {
     // Reviews of plans live in journal_entries (prompt 8); without them a
     // plan just shows no Reviewed tag.
     part('plan reviews', () => loadPlanReviews(userId)),
-    part('plans', () => rows(supabase.from('performance_plans').select('id, status, major, minor, created_at, updated_at').eq('user_id', userId))),
+    part('plans', () => rows(supabase.from('performance_plans').select('id, status, mission, major, minor, created_at, updated_at').eq('user_id', userId))),
     part('sprints', () => rows(supabase.from('sprints').select('id, number, label, start_on, status').eq('user_id', userId))),
     part('day plans', () => rows(supabase.from('day_plans')
       .select('id, local_date, status, grateful_for, way_of_being, biggest_risk, risk_response').eq('user_id', userId))),
@@ -104,9 +104,18 @@ export async function loadSavedReviews(userId) {
         const { data: found } = await supabase.from('mission_versions').select('id, major, minor').in('id', versionIds);
         versions = Object.fromEntries((found || []).map((v) => [v.id, v]));
       }
+      // Each review is kept with the earlier version it reviewed once the old plans are converted (084): the row opens
+      // that version's own page (the UI tester). Quiet when it can't be read: the row opens the earlier versions.
+      const earlierOf = {};
+      if (data.length) {
+        // The reviews' ids alone (084's reviewIds), never every snapshot (the break-it tester).
+        const { data: kept } = await supabase.from('plan_versions').select('id, reviewIds:snapshot->oldPlan->reviewIds')
+          .eq('user_id', userId).not('snapshot->oldPlan', 'is', null);
+        for (const v of kept || []) for (const rid of Array.isArray(v.reviewIds) ? v.reviewIds : []) if (typeof rid === 'string') earlierOf[rid] = v.id;
+      }
       return data.map((r) => {
         const v = versions[r.plan_version_id];
-        return { id: r.id, status: r.status, created_at: r.created_at, review_data: { mission_title: r.review_data?.mission_title }, version: v ? formatVersion(v.major, v.minor) : null };
+        return { id: r.id, status: r.status, created_at: r.created_at, review_data: { mission_title: r.review_data?.mission_title }, version: v ? formatVersion(v.major, v.minor) : null, earlierId: earlierOf[r.id] || null };
       });
     }),
     part('journals', () => rows(supabase.from('daily_journals').select('id, journal_date, status, created_at').eq('user_id', userId).eq('status', 'final'))),

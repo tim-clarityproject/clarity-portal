@@ -36,7 +36,7 @@ export const TEST_HOST = new URL(DB_ORIGIN).host;
 export const TEST_HOSTNAME = new URL(DB_ORIGIN).hostname;
 
 /**
- * The four standing accounts on the local stand-in (tests/scale/seed/05-standing-accounts.sql).
+ * The five standing accounts on the local stand-in (tests/scale/seed/05-standing-accounts.sql).
  * The TOTP keys are made-up stand-ins: the local GoTrue stand-in takes any six-digit code
  * from a coach with an authenticator, so the coaches reach aal2 the real way (challenge, verify).
  */
@@ -53,6 +53,10 @@ export const LOCAL_ACCOUNTS = {
   TEST_CLIENT_PASSWORD: PASSWORD,
   TEST_ORG_CLIENT_EMAIL: 'local-org-client@example.com',
   TEST_ORG_CLIENT_PASSWORD: PASSWORD,
+  // A Health Check partner (075; fix list 5): signs in with the code, as the coaches do.
+  TEST_PARTNER_EMAIL: 'local-partner@example.com',
+  TEST_PARTNER_PASSWORD: PASSWORD,
+  TEST_PARTNER_TOTP_KEY: 'JBSWY3DPEHPK3PXP',
 };
 
 const ACCOUNTS_FILE = join(homedir(), '.clarity-test-accounts.env');

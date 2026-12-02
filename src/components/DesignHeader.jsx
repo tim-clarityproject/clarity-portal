@@ -479,7 +479,7 @@ export default function DesignHeader({ className = '' }) {
             <button
               type="button"
               className={`hdr-mis${hasMission ? '' : ' hdr-mis--none'}`}
-              onClick={missionPending ? undefined : !hasMission ? openMissionStep : activePlan ? openPlanPanel : () => navigate('/personal-operating-plan')}
+              onClick={missionPending ? undefined : !hasMission ? openMissionStep : activePlan ? openPlanPanel : () => navigate('/performance-plan/history#earlier')}
               aria-busy={missionPending || undefined}
             >
               <PillWords key={hasMission ? mission : ''} text={hasMission ? mission : NO_MISSION} none={!hasMission} pending={missionPending} />

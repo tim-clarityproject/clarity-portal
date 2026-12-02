@@ -15,7 +15,7 @@ Times The Clarity Portal's main pages at Tim's scale (1,000 clients, 15 coaches)
 
 ## The browser suites' stand-in (25 Nov 2026)
 
-Every browser suite runs here by default (tests/target.mjs; HOSTED=1 for the hosted test project, end-of-run smoke check only). Make a snapshot with the four standing accounts once, start it, and build the app against it:
+Every browser suite runs here by default (tests/target.mjs; HOSTED=1 for the hosted test project, end-of-run smoke check only). Make a snapshot with the five standing accounts once, start it, and build the app against it:
 
 ```bash
 node seed.mjs --from $P/base-0NN.tar --to $P/base-suites.tar --only 5     # seed/05-standing-accounts.sql

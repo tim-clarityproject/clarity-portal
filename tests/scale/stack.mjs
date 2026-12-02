@@ -65,6 +65,22 @@ const people = new Map();
      where u.email is not null`);
   for (const p of r.rows) people.set(p.email, p);
 }
+// Someone added after the stand-in started (a standing account seeded into a running stand-in, fix list 5's test
+// partner): read from the database the first time they're asked for, then kept like the rest.
+async function personOf(email) {
+  const key = String(email || '').toLowerCase();
+  if (people.has(key)) return people.get(key);
+  if (!key) return undefined;
+  const r = await db.query(`
+    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role,
+           (a.user_id is not null) as has_code, a.factor_id
+      from auth.users u
+      left join public.coaches c on c.user_id = u.id and c.active
+      left join public.coach_authenticators a on a.user_id = u.id
+     where lower(u.email) = $1 limit 1`, [key]);
+  if (r.rows[0]) people.set(key, r.rows[0]);
+  return r.rows[0];
+}
 const socket = new PGLiteSocketServer({ db, port: DB_PORT, host: '127.0.0.1', maxConnections: 1 });
 await socket.start();
 console.log(`database ready on ${DB_PORT} (${people.size} people, ${Date.now() - t0} ms)`);
@@ -127,7 +143,7 @@ async function gotrue(req, res, path, url) {
     const body = JSON.parse(String(await readBody(req)) || '{}');
     const grant = url.searchParams.get('grant_type');
     if (grant === 'password') {
-      const p = people.get(String(body.email || '').toLowerCase());
+      const p = await personOf(body.email);
       if (!p || body.password !== PASSWORD) return send(res, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 'invalid_credentials' });
       return send(res, 200, sessionFor(p, 'aal1'));
     }
@@ -135,7 +151,7 @@ async function gotrue(req, res, path, url) {
       const s = sessions.get(body.refresh_token);
       if (!s) return send(res, 400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token', code: 'refresh_token_not_found' });
       sessions.delete(body.refresh_token);
-      return send(res, 200, sessionFor(people.get(s.email), s.aal, s.sid));
+      return send(res, 200, sessionFor(await personOf(s.email), s.aal, s.sid));
     }
     return send(res, 400, { error: 'unsupported_grant_type' });
   }
@@ -324,7 +340,7 @@ const router = createServer(async (req, res) => {
     if (url.pathname === '/__stats') { send(res, 200, stats.filter((s) => s.n > Number(url.searchParams.get('since') || 0))); return; }
     if (url.pathname === '/__seq') { send(res, 200, { seq }); return; }
     if (url.pathname === '/__session') {
-      const p = people.get(String(url.searchParams.get('email') || '').toLowerCase());
+      const p = await personOf(url.searchParams.get('email'));
       if (!p) { send(res, 404, { msg: 'no such person' }); return; }
       send(res, 200, sessionFor(p, url.searchParams.get('aal') || undefined)); return;
     }

@@ -69,7 +69,8 @@ test('My plans: every type, named in words, with its tool, area and date', () =>
   assert.equal(by('day-plan:dp2').isDraft, true);
   assert.equal(by('day-plan:dp2').edit.path, '/daily-plan/2026-10-18');
   assert.equal(by('day-plan:dp3'), undefined);
-  assert.equal(by('pop:m1').to.path, '/personal-operating-plan-archived/m1');
+  // Every old plan is an earlier version of the Individual Performance Plan (fix list 5, ii; 084).
+  assert.equal(by('pop:m1').to.path, '/performance-plan/history#earlier');
   assert.equal(by('pop:m1').typeLabel, 'Individual Performance Plan', 'the old plan’s name is never shown (Tim, 27 Nov)');
   for (const r of rows) {
     assert.ok(r.title && !/^\d|^(mon|tue|wed|thu|fri|sat|sun)(?![a-z]*day’s )/i.test(r.title), `${r.id} is named in words: ${r.title}`);

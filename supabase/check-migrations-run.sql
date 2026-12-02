@@ -71,7 +71,11 @@ with checks (number, name, what, query) as (values
   (81, '081_two_year_cleanups', 'column alignment_sessions.last_visit_at, function run_cleanups',
    'select (exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''alignment_sessions'' and column_name = ''last_visit_at'') and exists (select 1 from pg_proc where proname = ''run_cleanups'' and pronamespace = ''public''::regnamespace))::int as n'),
   (82, '082_account_deletion', 'table storage_purge_queue, column client_profiles.account_deleted_at',
-   'select (to_regclass(''public.storage_purge_queue'') is not null and exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''account_deleted_at''))::int as n')
+   'select (to_regclass(''public.storage_purge_queue'') is not null and exists (select 1 from information_schema.columns where table_schema = ''public'' and table_name = ''client_profiles'' and column_name = ''account_deleted_at''))::int as n'),
+  (83, '083_data_exports', 'table data_exports',
+   'select (to_regclass(''public.data_exports'') is not null)::int as n'),
+  (84, '084_old_plans_to_versions', 'functions old_plans_preview and old_plans_convert',
+   'select (exists (select 1 from pg_proc where proname = ''old_plans_preview'' and pronamespace = ''public''::regnamespace) and exists (select 1 from pg_proc where proname = ''old_plans_convert'' and pronamespace = ''public''::regnamespace))::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)
