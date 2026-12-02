@@ -143,7 +143,7 @@ test('What\'s included is the value as a list; the Health Check only when ticked
   const list = includedList(T);
   assert.deepEqual(list, ['A Mission and Outcome Objectives you’re working to', 'Performance Sprints, with a Performance score you can see week by week',
     'Coaching sessions every 2 weeks, 60 minutes on Zoom', 'A written summary after each session', 'Messages between sessions, with a reply within 2 working days',
-    'Your own Clarity Portal, with every tool', 'A check-in at the start, and reviews halfway and at the end']);
+    'Your own account in The Clarity Portal, with every tool', 'A check-in at the start, and reviews halfway and at the end']);
   assert.ok(includedList({ ...T, healthCheck: true }).includes('A Health Check at the start and the end'));
   assert.ok(!includedList({ ...T, adhoc: false, portal: false }).some((x) => /Messages|Clarity Portal/.test(x)));
   assert.equal(includedList({ ...T, blocks: [{ n: 1, minutes: 90 }, { n: 11, minutes: 60 }], place: 'either' })[2], 'Coaching sessions every 2 weeks, the first 90 minutes, then 60 minutes, on Zoom or in person');

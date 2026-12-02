@@ -80,7 +80,14 @@ export function pendingClause(changePending, clauses = []) {
 }
 
 /** Brief item 36: the line that replaces the signing block while a change is unanswered. */
-export const pendingLine = (clause, coachFirst) => `You asked for a change to ${clause || 'this agreement'}. ${text(coachFirst) || 'Your coach'} will look at it and send you a new version to sign.`;
+// The clause by its name alone, lower case inside the sentence: no numbered sections (Tim, 30 Nov; the Part 5 UI tester saw
+// "a change to 3. Your investment").
+const clauseInSentence = (clause) => {
+  const name = String(clause || '').replace(/^\s*\d+\.\s*/, '').trim();
+  if (!name) return 'this agreement';
+  return /^The Clarity Portal/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+};
+export const pendingLine = (clause, coachFirst) => `You asked for a change to ${clauseInSentence(clause)}. ${text(coachFirst) || 'Your coach'} will look at it and send you a new version to sign.`;
 
 /** s-c-asked: "Sent to Tim. You’ll get a new version to sign." */
 export const askedLine = (coachFirst) => `Sent to ${text(coachFirst) || 'your coach'}. You’ll get a new version to sign.`;

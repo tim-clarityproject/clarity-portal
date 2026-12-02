@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Button, ErrorMessage, Row, Rows } from './design';
+import { Button, Chevron, ErrorMessage, Row, Rows } from './design';
 import { useDataExport } from '../lib/dataExport/useDataExport';
 import { EXPORT_WORDS } from '../lib/dataExport/words';
 import './dataExport.css';
@@ -41,7 +41,8 @@ export default function DownloadMyData({ userId }) {
         <Row
           name={EXPORT_WORDS.row}
           sub={EXPORT_WORDS.sub}
-          value={ex.busy ? 'Preparing' : undefined}
+          // A row that does something shows it, as every other row here (the Part 5 UI tester).
+          value={ex.busy ? 'Preparing' : <Chevron direction="right" />}
           onClick={ex.busy ? undefined : ex.start}
         />
       </Rows>

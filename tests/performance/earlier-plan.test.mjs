@@ -35,7 +35,7 @@ test('an earlier version shows its Mission, its Strategies with their actions, a
 test('odd old plans still read: junk strategies, an action with no target or words, a version with no strategies of its own', () => {
   assert.deepEqual(actionLine({ type: 'measurable' }), { name: 'An action with no words', line: 'No figure yet', note: '' });
   assert.equal(actionLine({ action: 'Steps', type: 'measurable', current_value: 1200 }).line, '1,200 so far');
-  assert.equal(actionLine({ action: 'Call', type: 'tickable' }).line, 'Not done yet');
+  assert.equal(actionLine({ action: 'Call', type: 'tickable' }).line, 'Not done');
   const v = earlierView({ mission: 'M', strategies: [{ name: 'From the plan' }], oldPlan: { title: 'M', snapshot: { strategies: 'junk' }, reviews: 'junk' } });
   assert.deepEqual(v.strategies.map((s) => s.name), ['From the plan']);
   assert.deepEqual(v.reviews, []);

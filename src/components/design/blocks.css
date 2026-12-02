@@ -343,6 +343,10 @@
   .ui-root .ds-cols > div { width: 100%; min-width: 0; }
   .ui-root .ds-cols > div > .ds-card:last-child { margin-bottom: var(--card-gap); }
   .ui-root .ds-cols--needs-first { flex-direction: column-reverse; }
+  /* The visually last card brings no gap of its own when a card follows, which brings its 20px (card-gap; the Part 5 UI
+     tester saw 40px on a coach's client page). */
+  .ui-root .ds-cols:not(.ds-cols--needs-first):has(+ .ds-card) > div:last-child > .ds-card:last-child,
+  .ui-root .ds-cols--needs-first:has(+ .ds-card) > div:first-child > .ds-card:last-child { margin-bottom: 0; }
 }
 
 @media (max-width: 1023px) {
@@ -352,6 +356,8 @@
   .ui-root .ds-cols > div > .ds-card:last-child { margin-bottom: var(--card-gap); }
   /* On a phone the cards that need the person come first (rule 20): put them in the second column. */
   .ui-root .ds-cols--needs-first { flex-direction: column-reverse; }
+  .ui-root .ds-cols:not(.ds-cols--needs-first):has(+ .ds-card) > div:last-child > .ds-card:last-child,
+  .ui-root .ds-cols--needs-first:has(+ .ds-card) > div:first-child > .ds-card:last-child { margin-bottom: 0; }
 }
 
 /* ---------- Links that open more (.lk, .cv) ---------- */

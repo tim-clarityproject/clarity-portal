@@ -428,8 +428,9 @@ function Money() {
               <i className="fin-track-paid" style={{ width: `${(s.paid / sectorMax) * 100}%` }} />
               {s.toCome > 0 && <i className="fin-track-come" style={{ width: `${(s.toCome / sectorMax) * 100}%` }} />}
             </span>
-            <span className="fin-sector-fig" aria-label={`Settled ${poundsWords(s.paid)}, ${s.share}% of income`}>{poundsWords(s.paid)}</span>
-            <span className="fin-sector-fig fin-sector-fig--come" aria-label={`To come ${poundsWords(s.toCome)}`}>{poundsWords(s.toCome)}</span>
+            {/* No bare zeros (the Part 5 UI tester): a column with nothing in it says so in words. */}
+            <span className="fin-sector-fig" aria-label={s.paid ? `Settled ${poundsWords(s.paid)}, ${s.share}% of income` : 'Nothing settled yet'}>{s.paid ? poundsWords(s.paid) : 'None yet'}</span>
+            <span className="fin-sector-fig fin-sector-fig--come" aria-label={s.toCome ? `To come ${poundsWords(s.toCome)}` : 'Nothing to come'}>{s.toCome ? poundsWords(s.toCome) : 'None yet'}</span>
           </div>
         ))}
       </FinPart>

@@ -109,10 +109,10 @@ export function workingDaysLeft(today) {
   return n;
 }
 
-/** "6 working days left", "1 working day left", "No working days left". */
+/** "6 working days to go", "1 working day to go", "No working days to go" (rule 29an). */
 export function workingDaysWords(n) {
-  if (n <= 0) return 'No working days left';
-  return n === 1 ? '1 working day left' : `${n} working days left`;
+  if (n <= 0) return 'No working days to go';
+  return n === 1 ? '1 working day to go' : `${n} working days to go`;
 }
 
 /** Today on Tim's clock (Europe/London unless given). */

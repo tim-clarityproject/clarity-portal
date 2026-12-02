@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, ErrorMessage, MoreLink, PageOpening } from '../../components/design';
 import { supabase } from '../../lib/supabase';
@@ -18,6 +18,8 @@ import '../../components/dataExport.css';
 const LINK = /^[0-9a-f]{64}$/;
 
 export default function DownloadPage() {
+  // The tab names the page, as the other link pages do (the Part 5 UI tester).
+  useEffect(() => { document.title = `${DOWNLOAD_WORDS.title}, The Clarity Project`; }, []);
   const { token } = useParams();
   const [state, setState] = useState(LINK.test(String(token || '')) ? 'idle' : 'unknown');
   const busy = state === 'taking';

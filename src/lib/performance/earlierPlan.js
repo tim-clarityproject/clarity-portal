@@ -26,7 +26,7 @@ export function actionLine(t, { reviewed = false } = {}) {
     return { name, line, note: reviewed ? text(t.reviewed_note) : '' };
   }
   const done = reviewed ? t?.reviewed_is_done : t?.is_done;
-  return { name, line: done ? 'Done' : 'Not done yet', note: reviewed ? text(t?.reviewed_note) : '' };
+  return { name, line: done ? 'Done' : 'Not done', note: reviewed ? text(t?.reviewed_note) : '' };
 }
 
 // A review keeps no unit: it's taken from the plan's own action of the same Strategy and name (the UI tester).

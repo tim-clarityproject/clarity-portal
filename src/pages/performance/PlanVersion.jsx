@@ -56,7 +56,8 @@ export default function PlanVersion({ earlier = false }) {
           ) : (
             <>
               {/* The old version's own note, kept by the conversion (the functionality tester). */}
-              {row.change_note && <p className="ipp-muted ipp-gap">{`“${row.change_note}”`}</p>}
+              {/* The conversion's own note is the portal's words, a plain sentence; a note the person wrote keeps its quotes. */}
+              {row.change_note && <p className="ipp-muted ipp-gap">{/^The plan as it stood when it moved to the Individual Performance Plan\.?$/.test(row.change_note) ? 'This is the plan as it stood when it moved to the Individual Performance Plan.' : `“${row.change_note}”`}</p>}
               <EarlierVersion view={old} />
             </>
           )}

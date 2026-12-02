@@ -26,8 +26,8 @@ test('quarters of the 1 May year, and working days left (Monday to Friday, count
   assert.equal(f.workingDaysLeft('2026-11-23'), 6);
   assert.equal(f.workingDaysLeft('2026-11-24'), 5);
   assert.equal(f.workingDaysLeft('2026-11-28'), 1); // Saturday: only Mon 30 Nov is left
-  assert.equal(f.workingDaysWords(1), '1 working day left');
-  assert.equal(f.workingDaysWords(0), 'No working days left');
+  assert.equal(f.workingDaysWords(1), '1 working day to go');
+  assert.equal(f.workingDaysWords(0), 'No working days to go');
 });
 
 test('targets per month, per quarter and per year add up the months', () => {

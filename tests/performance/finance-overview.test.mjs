@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as f from '../../src/lib/finance/index.js';
 import { rateWords } from '../../src/lib/billing/money.js';
 
-const TODAY = '2026-11-23'; // Mon 23 Nov 2026: 6 working days left
+const TODAY = '2026-11-23'; // Mon 23 Nov 2026: 6 working days to go
 const pay = (day, pounds, sector, extra = {}) => ({ id: `p-${day}-${sector}-${pounds}`, amount_minor: pounds * 100, currency: 'GBP', landed_gbp_minor: null,
   fee_minor: Math.round(pounds * 1.5), paid_at: `${day}T10:00:00`, sector, invoice_id: null, profile_id: `client-${sector}`, ...extra });
 
@@ -47,7 +47,7 @@ test('Overview figures: "£2,300" "of £5,000" this month and "£23,100" "of £6
 test('Your targets: This month, This quarter (November to January) and This year, word for word', () => {
   const rows = f.targetRows({ today: TODAY, lines, targets, minimumMinor: 200000, associatePayMinor: 20000 });
   assert.deepEqual([rows.month.label, rows.month.figure, rows.month.detail, rows.month.minimum, rows.month.percentWords],
-    ['This month', '£2,300 of £5,000', '6 working days left', 'Minimum £2,000, reached', '46%']);
+    ['This month', '£2,300 of £5,000', '6 working days to go', 'Minimum £2,000, reached', '46%']);
   assert.deepEqual([rows.quarter.label, rows.quarter.figure, rows.quarter.percentWords], ['This quarter, November to January', '£2,300 of £15,000', '15%']);
   assert.deepEqual([rows.year.label, rows.year.figure, rows.year.percentWords], ['This year, from 1 May', '£23,100 of £60,000', '39%']);
 });
@@ -92,11 +92,11 @@ test('the chart reads out every bar as M11 words it, and the year ends around £
   assert.equal(sport.line, null);
 });
 
-test('a month that beat the target: "£900 over, with 6 working days left", 118%', () => {
+test('a month that beat the target: "£900 over, with 6 working days to go", 118%', () => {
   const more = f.incomeLines({ payments: [...payments, pay('2026-11-20', 3600, 'Business')], invoices });
   const rows = f.targetRows({ today: TODAY, lines: more, targets, minimumMinor: 200000 });
   assert.deepEqual([rows.month.figure, rows.month.detail, rows.month.minimum, rows.month.percentWords],
-    ['£5,900 of £5,000', '£900 over, with 6 working days left', 'Minimum £2,000, reached', '118%']);
+    ['£5,900 of £5,000', '£900 over, with 6 working days to go', 'Minimum £2,000, reached', '118%']);
   assert.equal(f.ofWords(rows.month.paid, rows.month.target), 'of £5,000, £900 over');
 });
 

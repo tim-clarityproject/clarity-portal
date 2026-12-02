@@ -139,7 +139,7 @@ export function includedList(t) {
     'A written summary after each session',
   ];
   if (t?.adhoc !== false) out.push('Messages between sessions, with a reply within 2 working days');
-  if (t?.portal !== false) out.push(t?.level === 'Individual' ? 'Your own Clarity Portal' : 'Your own Clarity Portal, with every tool');
+  if (t?.portal !== false) out.push(t?.level === 'Individual' ? 'Your own account in The Clarity Portal' : 'Your own account in The Clarity Portal, with every tool');
   out.push('A check-in at the start, and reviews halfway and at the end');
   if (t?.healthCheck) out.push('A Health Check at the start and the end');
   if (t?.visitDays?.n) out.push(`${t.visitDays.n} visit or workshop ${t.visitDays.n === 1 ? 'day' : 'days'}, in person`);

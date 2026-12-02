@@ -476,7 +476,9 @@ function strategyRows(d, weeks, sprint, span, today) {
     let latest = null;
     for (let i = begun.length - 1; i >= 0; i -= 1) {
       const v = begun[i].strategies.get(s.id);
-      if (v != null) { latest = { value: m0Round(v), now: begun[i].now }; break; }
+      // This week counts once something in it is done: a week just begun reads its last week, or "Not yet", never a
+      // bare 0% (the Part 5 UI tester).
+      if (v != null && !(begun[i].now && m0Round(v) === 0)) { latest = { value: m0Round(v), now: begun[i].now }; break; }
     }
     const finished = begun.filter((w) => w.finished && w.strategies.get(s.id) != null);
     const atStandard = finished.filter((w) => m0AtStandard(w.strategies.get(s.id), w.standard)).length;

@@ -125,7 +125,7 @@ export function trimGreyLine(line, on) {
 /**
  * A grey line trimmed as it is drawn, before anything is painted or read (coach rule 49: a first screen's line is the
  * whole page's line). useGreyLines trims on the frame after a change, which is a moment too late for a line that
- * arrives with the first screen ("£100 over, with 4 working days left" on a phone, shown and then left out).
+ * arrives with the first screen ("£100 over, with 4 working days to go" on a phone, shown and then left out).
  */
 export function useGreyLineNow(lineRef) {
   const on = useIsPhone();

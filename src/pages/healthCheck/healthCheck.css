@@ -831,6 +831,9 @@
   text-transform: none;
   text-align: center;
   cursor: pointer;
+  /* The card's own top corners (the card clips it anyway): never a square-cornered control beside the 12px buttons
+     (design check `radius`; the Part 5 UI tester). */
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
 .ui-root .hc-bigplay-mark {

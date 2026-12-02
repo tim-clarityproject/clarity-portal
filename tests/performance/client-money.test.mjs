@@ -26,7 +26,7 @@ test('signing waits while a change is unanswered, naming the clause by its numbe
   const clauses = [{ key: 'purpose', number: 1, title: 'Purpose' }, { key: 'ending', number: 8, title: 'Ending and changes' }];
   const clause = m.pendingClause({ clause_key: 'ending' }, clauses);
   assert.equal(clause, '8. Ending and changes');
-  assert.equal(m.pendingLine(clause, 'Tim'), 'You asked for a change to 8. Ending and changes. Tim will look at it and send you a new version to sign.');
+  assert.equal(m.pendingLine(clause, 'Tim'), 'You asked for a change to ending and changes. Tim will look at it and send you a new version to sign.');
   assert.equal(m.pendingClause({ clause_key: 'gone', title: 'Old clause' }, clauses), 'Old clause');
   assert.equal(m.askedLine('Tim'), 'Sent to Tim. You’ll get a new version to sign.');
   assert.equal(m.sendChangeWords('Tim'), 'Send to Tim');
