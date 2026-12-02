@@ -10,6 +10,7 @@ import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
 import { greeting } from './emails.js';
 import { organisationLine } from './billingEmails.js';
 import { INVOICE_NUMBER } from '../billing/money.js';
+import { possessive } from '../possessive.js';
 
 const firstOf = (name) => oneLine(name).split(' ')[0];
 const coachLine = (coachFirst) => {
@@ -108,4 +109,26 @@ export function invoiceWhatsApp({ firstName, forWords, link, dueDayWords, coachF
   const first = firstOf(firstName);
   // Past its day it says so truly ("It was due Tue 24 Nov."; the UI tester, 1 Dec).
   return `${first ? `Hi ${first}, h` : 'H'}ere’s your invoice for ${oneLine(forWords) || 'your coaching'}: ${String(link || '').trim()}. ${overdue ? 'It was due' : 'It’s due'} ${oneLine(dueDayWords)}. Thanks, ${coachLine(coachFirst)}`;
+}
+
+/**
+ * "Download my data" ready (the Friday pack 2, part 3): when the ZIP took longer than a minute, the link that downloads
+ * it, once, for 7 days. `client` is the coach's export of one client's data (their own name then).
+ */
+export function dataReadyEmail({ firstName, link, client = null }) {
+  const whose = client ? `${possessive(oneLine(client).slice(0, 80))} data` : null;
+  const about = whose || 'your data';
+  return {
+    brand: 'portal',
+    subject: whose ? `${whose} is ready to download` : 'Your data is ready to download',
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `Here’s ${about} from The Clarity Portal, as one ZIP file.` },
+      { type: 'button', label: client ? 'Download the data' : 'Download my data', href: httpsOnly(link) },
+      // Exactly 7 days from when it was made, so never a day's name that reads as the whole day (the UI tester).
+      { type: 'text', text: 'The link works once, for 7 days.' },
+      { type: 'text', text: 'If you didn’t ask for this, you can ignore this email.' },
+    ],
+    footer: { lines: [client ? 'You get this because you asked to download a client’s data from The Clarity Portal.' : 'You get this because you asked to download your data from The Clarity Portal.', EMAIL_SIGN_OFF] },
+  };
 }

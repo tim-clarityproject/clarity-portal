@@ -32,6 +32,7 @@ const NOT_PERSONAL = {
   'clarity-chat-app': 'which chat app this device opens',
   'clarity-chunk-reload-at': 'a time: when the page last reloaded for a new version',
   'clarity-diag': 'whether the diagnostics log is on',
+  'clarity-test-export-wait': 'a test’s shorter wait for Download my data, read only off the live site (sessionStorage)',
   'clarity-tab-id': 'this tab’s id (sessionStorage)',
   'clarity-queue-tab': 'this tab’s id for the queue (sessionStorage)',
   'clarity-hidden-help': 'hidden help with nobody signed in (a signed-in person’s is in the account)',

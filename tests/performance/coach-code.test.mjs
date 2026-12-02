@@ -39,7 +39,9 @@ test('every server function that acts on a coach\'s own sign-in asks for the cod
   // The handlers live in api/_routes/ since the functions were joined (24 Nov); the stripe webhook stays in api/.
   const dir = new URL('../../api/_routes/', import.meta.url);
   // Functions with no coach sign-in: a guest's key, the schedulers' secret, the inbound-email secret, the Health Check.
-  const noCoachSignIn = new Set(['alignment-email.js', 'booking-email.js', 'guest-copy.js', 'coach-reminders.js', 'workshop-emails.js', 'billing-nightly.js', 'stripe-webhook.js']);
+  // data-export.js acts on anyone's own sign-in (a client's Download my data too); a coach's export of a client needs
+  // the code through the database itself (083's data_export_may_link asks coach_owns_profile, which asks for aal2).
+  const noCoachSignIn = new Set(['alignment-email.js', 'booking-email.js', 'guest-copy.js', 'coach-reminders.js', 'workshop-emails.js', 'billing-nightly.js', 'stripe-webhook.js', 'data-export.js']);
   const asked = [];
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.js') && !n.startsWith('_'))) {
     const src = readFileSync(new URL(name, dir), 'utf8');

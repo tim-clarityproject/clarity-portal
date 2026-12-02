@@ -10,7 +10,7 @@ Push `feature/performance-overhaul` after every commit, never `main`. **A previe
 
 CLAUDE.md holds the rules every task needs. Each area's full rules live in its own file, moved word for word on 22 Nov 2026 (run 7, step 0); they apply exactly as before, and "sign-in rule 38", "Health Check rule 12", "coach rule 16" and so on refer to the numbered rules in these files. **Before building, changing or testing anything in an area, read its file in full.**
 
-- `docs/rules/sign-in.md`: Sign-in pages, the coach authenticator and My Account’s Password and Email pages (M26): 51 rules (49: one left edge, every page with a form or list on the left and short messages centred; Tim, 23 Nov, 17:40; 51: follow-up 5, 25 Nov).
+- `docs/rules/sign-in.md`: Sign-in pages, the coach authenticator and My Account’s Password and Email pages (M26): 52 rules (52: Download my data, migration 083, the Friday pack 2, part 3; 49: one left edge, every page with a form or list on the left and short messages centred; Tim, 23 Nov, 17:40; 51: follow-up 5, 25 Nov).
 - `docs/rules/get-unstuck-timer-guests.md`: Get unstuck, the shared Timer and guest pages (M9): 22 rules (22: guest links for any tool, the coach's Send a tool and Guests, migration 078; the Friday pack, part 3).
 - `docs/rules/team-check.md`: Team performance check and the Visual tools’ shared parts (M10): 14 rules.
 - `docs/rules/emotional-wash.md`: Emotional wash (M10; Draft 6 and Draft 7, 27 Nov): 13 rules.
@@ -18,7 +18,7 @@ CLAUDE.md holds the rules every task needs. Each area's full rules live in its o
 - `docs/rules/health-check.md`: The Strategic Alignment Health Check, outside (M7b) and inside the portal (M7): rules 1 to 24 and 13a (23: fix list 1, the progress line and the weights; 24: a switched-off partner's links, 076).
 - `docs/rules/peak-moments.md`: Peak moments (M18): 6 rules.
 - `docs/rules/travel-plan.md`: Travel plan (M21): 8 rules.
-- `docs/rules/coach-portal.md`: Clarity Coach, the coach portal (M11, runs 1 to 8): 54 rules (54: session summaries from Fathom, migration 080, Phase 6c, 1 Dec; 53: Health Check partners, migration 075, and fix list 2, 1 Dec; 49: a first visit draws the page’s own first screen first; 24 Nov; 50: follow-up 5, 25 Nov; 51: fix list 1, 30 Nov, a client's page is one page with its history search; 52: one-click links and Links to send, M29, 1 Dec).
+- `docs/rules/coach-portal.md`: Clarity Coach, the coach portal (M11, runs 1 to 8): 55 rules (55: a client's Export, migration 083, the Friday pack 2, part 3; 54: session summaries from Fathom, migration 080, Phase 6c, 1 Dec; 53: Health Check partners, migration 075, and fix list 2, 1 Dec; 49: a first visit draws the page’s own first screen first; 24 Nov; 50: follow-up 5, 25 Nov; 51: fix list 1, 30 Nov, a client's page is one page with its history search; 52: one-click links and Links to send, M29, 1 Dec).
 - `docs/rules/pdf.md`: PDF rules 1 to 33 (Tim, 26 Oct) and how to check a PDF.
 - `docs/rules/list-rows.md`: List row guidelines (My plans, My reviews, My journals) and filters.
 - `docs/rules/emails.md`: Emails: the one shared template, always light, footers, Health Check emails, the sign-in templates, /email-preview, the invoice email and new links (M29): 11 rules.
