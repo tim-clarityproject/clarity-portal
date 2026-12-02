@@ -117,37 +117,10 @@ export default function MyAccount() {
   const performDeleteAccount = async () => {
     setIsDeleting(true);
     try {
-      // Delete all user data from public tables first
-      // Delete missions and their data
-      await supabase
-        .from('missions')
-        .delete()
-        .eq('user_id', user.id);
-
-      // Delete decisions
-      await supabase
-        .from('decisions')
-        .delete()
-        .eq('user_id', user.id);
-
-      // Delete reflections/journal
-      await supabase
-        .from('reflections')
-        .delete()
-        .eq('user_id', user.id);
-
-      // Delete profiles
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', user.id);
-
-      if (profileError) {
-        reportDeleteError('Your account didn’t delete. Check your connection and try again.');
-        setIsDeleting(false);
-        return;
-      }
-
+      // The server deletes the account first, and only the server: deleting the sign-in takes everything personal with it
+      // in the database (every personal table follows it; 082 keeps the coaching records). Nothing is deleted from here
+      // first, so a failed or slow request never leaves a sign-in with no profile and no Mission (the Part 5
+      // functionality tester).
       // Delete from Supabase Auth (auth.users table) using Edge Function
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -166,10 +139,15 @@ export default function MyAccount() {
           }
         );
 
-        const responseData = await response.json();
+        const responseData = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          console.error('Delete auth user error:', responseData);
+          // A plan that still takes money: said in the page's own words, and nothing was deleted (085).
+          if (responseData?.error === 'plan_running') {
+            setIsDeleting(false);
+            reportDeleteError('Cancel your plan first in Your plan, under Coaching, so nothing more is taken.');
+            return;
+          }
           throw new Error(responseData.error || 'Failed to delete account from authentication system');
         }
 
@@ -372,9 +350,9 @@ export default function MyAccount() {
         open={deleteStage > 0}
         title={deleteStage === 2 ? 'Are you absolutely sure?' : 'Delete your account?'}
         body={deleteStage === 2
-          ? (coachName
-            ? `This can’t be undone. If you’ve had coaching, your coaching records stay with ${coachName} for 6 years after it ends, and then they’re deleted too.`
-            : 'This can’t be undone.')
+          // Said to everyone, as it holds for anyone ever coached, whether or not a coach is linked today (082 keeps the
+          // records by the client record; the Part 5 functionality tester).
+          ? `This can’t be undone. If you’ve had coaching, your coaching records stay with ${coachName || 'your coach'} for 6 years after it ends, and then they’re deleted too.`
           : 'This deletes your account and everything personal in it straight away.'}
         onConfirm={() => {
           if (deleteStage === 1) {

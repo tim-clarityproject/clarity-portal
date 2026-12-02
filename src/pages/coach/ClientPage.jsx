@@ -507,6 +507,11 @@ export default function ClientPage() {
             {choiceFlags.map((w) => <li key={w}>{w}</li>)}
           </ul>
         )}
+        {/* 082: the client deleted their portal account. Their coaching records stay with the coach for 6 years after the
+            coaching ends; the page says so, so it never reads as an active portal user (the Part 5 functionality tester). */}
+        {profile.account_deleted_at && !profile.user_id && (
+          <p className="cc-quiet cc-account-gone">{`${first} deleted their portal account on ${dayWords(dayOfInstant(profile.account_deleted_at), todayKey)}. Their coaching records stay here for 6 years after the coaching ends, then they’re deleted.`}</p>
+        )}
         {birthday && <p className="cc-quiet">It’s <InlineLink onClick={() => setPanel('note')}>{possessive(first)}</InlineLink> birthday today.</p>}
         {pinned.length > 0 && (
           <div className="cc-pins" aria-label="Pinned notes">

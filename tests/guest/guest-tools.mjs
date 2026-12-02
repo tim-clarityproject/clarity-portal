@@ -216,12 +216,11 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     await page.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' });
-    await page.getByLabel('Email').fill(link.email);
-    await page.getByLabel('Access code').fill(link.code);
-    await page.locator('form button[type="submit"]').click();
     await page.waitForTimeout(1500);
+    // Said on arrival, before anything is typed (the Part 5 functionality tester): no boxes to fill for a closed link.
     const said = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-    check('an ended link says it has closed', /link has closed/i.test(said), said.slice(0, 200));
+    check('an ended link says it has closed as it opens', /link has closed/i.test(said), said.slice(0, 200));
+    check('an ended link asks for nothing', (await page.getByLabel('Email').count()) === 0 && (await page.getByLabel('Access code').count()) === 0);
     await ctx.close();
   }
 } finally {

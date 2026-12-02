@@ -41,6 +41,7 @@ import {
   visitFrom,
 } from '../../lib/guest/api';
 import { guestLinkEmail, sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
+import { closedLine } from '../../lib/guest/rules';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
 import {
@@ -643,6 +644,19 @@ function Guest({ token }) {
         <GuestFrame message>
           <h1 className="ds-guest-question">Your answers have been deleted.</h1>
           <p className="ds-guest-sub">You can close this page now.</p>
+        </GuestFrame>
+      </div>
+    );
+  }
+
+  // A link the coach has ended, or one past its day, says so on arrival, before anything is typed (the Part 5
+  // functionality tester); a visit already under way carries on to its own answer.
+  if (!visit && info && info.open === false) {
+    return (
+      <div className="ui-root">
+        <GuestFrame message>
+          <h1 className="ds-guest-question">{page?.name || info.toolLabel || TOOL_NAME}</h1>
+          <p className="ds-guest-sub" role="status">{closedLine(info.coachName)}</p>
         </GuestFrame>
       </div>
     );
