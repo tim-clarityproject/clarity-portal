@@ -35,7 +35,9 @@ export const COMPLAINT_WORDS = Object.freeze({
   sentLine: 'We’ve emailed you to say so, and we’ll tell you the outcome once we’ve looked into it.',
   sentNoAck: 'We’ll email you once we’ve looked into it.',
   previewTitle: 'Nothing was sent',
-  previewLine: `This is a preview, so complaints are sent only from the live site. Write to ${CONTACT_EMAIL} instead.`,
+  previewLine: 'This is a preview, so complaints are sent only from the live site.',
+  writeInstead: `Email ${CONTACT_EMAIL} instead`,
+  backToPolicy: 'Back to the Privacy Policy',
 });
 const W = COMPLAINT_WORDS;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,8 +56,20 @@ export default function ComplaintPage() {
   const busy = useRef(false);
   const cameFromPortal = location.key !== 'default';
 
-  if (done === 'preview') return <LinkMessage title={W.previewTitle} line={W.previewLine} />;
-  if (done) return <LinkMessage title={W.sentTitle} line={done === 'sent' ? W.sentLine : W.sentNoAck} />;
+  if (done === 'preview') {
+    return (
+      <LinkMessage title={W.previewTitle} line={W.previewLine}>
+        <p className="cl-say"><a className="ds-link" href={`mailto:${CONTACT_EMAIL}`}>{W.writeInstead}</a></p>
+      </LinkMessage>
+    );
+  }
+  if (done) {
+    return (
+      <LinkMessage title={W.sentTitle} line={done === 'sent' ? W.sentLine : W.sentNoAck}>
+        <p className="cl-say"><a className="ds-link" href="/legal/privacy">{W.backToPolicy}</a></p>
+      </LinkMessage>
+    );
+  }
 
   const send = async () => {
     if (!name.trim()) { setNeed({ field: 'name', line: W.needName }); return; }
@@ -100,8 +114,8 @@ export default function ComplaintPage() {
           {mistake('email')}
         </div>
         <div>
-          <TextBox label={W.words} placeholder={W.example} value={words} maxLength={COMPLAINT_MAX} onChange={(v) => { setWords(v); setNeed(null); }} />
-          {mistake('words')}
+          <TextBox label={W.words} placeholder={W.example} value={words} onChange={(v) => { setWords(v); setNeed(null); }} />
+          {need?.field === 'words' ? mistake('words') : words.trim().length > COMPLAINT_MAX && <MistakeLine>{W.tooLong}</MistakeLine>}
         </div>
         {/* People never see this box; a robot filling it is told it went, and nothing is sent. */}
         <input className="ds-sr lg-trap" name="website" aria-hidden="true" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />

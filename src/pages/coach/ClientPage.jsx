@@ -503,7 +503,7 @@ export default function ClientPage() {
         {/* The client's own signing choices (086; legal M4 and M5): "Don't record" and "No consent to note health
             details", from their newest signed agreement, before anything else about them. */}
         {choiceFlags.length > 0 && (
-          <ul className="cc-flags" aria-label={`What ${first} chose when signing`}>
+          <ul className="cc-flags" aria-label={`Before a session with ${first}`}>
             {choiceFlags.map((w) => <li key={w}>{w}</li>)}
           </ul>
         )}
