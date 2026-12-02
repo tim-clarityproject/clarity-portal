@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 const UNIQUE = {
   stripe_events: [['id']], payments: [['stripe_id']], credit_notes: [['stripe_id'], ['number']], portal_subscriptions: [['stripe_subscription_id']],
+  portal_customers: [['user_id'], ['stripe_customer_id']],
   invoices: [['number'], ['stripe_invoice_id'], ['agreement_id', 'kind', 'instalment_n']], invoice_reminders: [['invoice_id', 'stage']],
 };
 
@@ -32,7 +33,7 @@ export function fakeDb(seed = {}) {
       if (op === 'lt') return r[k] != null && String(r[k]) < v;
       return String(r[k]) === v;
     };
-    const match = (r) => where.every(([k, v, how]) => (how === 'or' ? v.split(',').some((p) => orPart(r, p)) : how === 'is' ? (r[k] ?? null) === v : how === 'lt' ? r[k] != null && r[k] < v : r[k] === v));
+    const match = (r) => where.every(([k, v, how]) => (how === 'or' ? v.split(',').some((p) => orPart(r, p)) : how === 'is' ? (r[k] ?? null) === v : how === 'lt' ? r[k] != null && r[k] < v : how === 'in' ? v.includes(r[k]) : r[k] === v));
     const run = () => {
       let out;
       if (op === 'insert' || op === 'upsert') {
@@ -68,6 +69,7 @@ export function fakeDb(seed = {}) {
       eq(k, v) { where.push([k, v]); return b; },
       is(k, v) { where.push([k, v, 'is']); return b; },
       lt(k, v) { where.push([k, v, 'lt']); return b; },
+      in(k, v) { where.push([k, v, 'in']); return b; },
       or(expr) { where.push([null, expr, 'or']); return b; },
       order(k) { order = k; return b; },
       limit(n) { lim = n; return b; },

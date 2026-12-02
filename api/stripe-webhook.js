@@ -19,7 +19,9 @@
 // and the Supabase URL the app has.
 import { createClient } from '@supabase/supabase-js';
 import { supabaseOf } from './_coachEmails.js';
-import { freshEvent, invoiceChange, landedFrom, refundRow, subscriptionRow, verifySignature } from '../src/lib/billing/stripeWebhook.js';
+import { freshEvent, invoiceChange, landedFrom, refundRow, verifySignature } from '../src/lib/billing/stripeWebhook.js';
+import { planInvoice, planInvoiceSubscription, planSubscription } from '../src/lib/billing/plans.js';
+import { planTeller } from './_planEmails.js';
 import { keyAllowed, stripeApi } from '../src/lib/billing/stripe.js';
 
 // Stripe signs the exact bytes, so the body is read as it came, never parsed first.
@@ -44,9 +46,10 @@ async function rawBodyOf(req) {
  * Acts on one message, exactly once (the claim in stripe_events), with the server's own key. Shared with the nightly
  * round (api/_routes/billing-nightly.js), which hands it the messages Stripe kept, already signed by Stripe's own API.
  * `stripe` (optional: the real API or the stand-in) is asked what a new payment landed as in pounds, and its fee.
+ * `tell(kind, userId, facts)` sends a plan's email to its person (api/_planEmails.js; nothing off the live site).
  * @returns {Promise<'handled'|'already'|'ignored'>}
  */
-export async function handleEvent(server, given, stripe = null) {
+export async function handleEvent(server, given, stripe = null, tell = async () => {}) {
   if (!given?.id || typeof given.type !== 'string') return 'ignored';
   // The message is used only for its type and its object's id: the object is read fresh from Stripe at the code's own
   // version whenever Stripe can be asked (follow-up 5: the webhook now runs on 2025-04-30.basil).
@@ -71,6 +74,8 @@ export async function handleEvent(server, given, stripe = null) {
   const must = async (q) => { const r = await q; if (r?.error) throw r.error; return r; };
   if (obj.object === 'invoice' && obj.id) {
     const { data: row } = await must(server.from('invoices').select('*').eq('stripe_invoice_id', obj.id).maybeSingle());
+    // A portal plan's invoice (paid-plans-and-legal.md, Part 1): never in the coaching invoices, always a subscription's.
+    if (!row && planInvoiceSubscription(obj)) await planInvoice({ server, event, stripe, tell });
     if (row) {
       const change = invoiceChange(event, row);
       if (change.payment) {
@@ -87,10 +92,9 @@ export async function handleEvent(server, given, stripe = null) {
     const { data: notes } = row ? await must(server.from('credit_notes').select('amount_minor, kind').eq('invoice_id', row.id)) : { data: [] };
     const credit = refundRow(event, row, notes || []);
     if (credit) await must(server.from('credit_notes').upsert(credit, { onConflict: 'stripe_id', ignoreDuplicates: true }));
-  } else if (obj.object === 'subscription' && obj.id && obj.metadata?.user_id) {
-    const { data: was } = await must(server.from('portal_subscriptions').select('user_id, status, stripe_updated_at').eq('stripe_subscription_id', obj.id).maybeSingle());
-    const sub = subscriptionRow(event, was?.user_id || obj.metadata.user_id, was);
-    if (sub) await must(server.from('portal_subscriptions').upsert({ ...sub, updated_at: new Date().toISOString() }, { onConflict: 'stripe_subscription_id' }));
+  } else if (obj.object === 'subscription' && obj.id) {
+    // A portal plan: its row, the 14-day refund and the person's emails (src/lib/billing/plans.js).
+    await planSubscription({ server, event, stripe, tell });
   } else {
     await must(server.from('stripe_events').update({ handled_at: new Date().toISOString() }).eq('id', event.id));
     return 'ignored';
@@ -144,7 +148,8 @@ export default async function handler(req, res, env = process.env) {
     let stripe = null;
     try { stripe = keyAllowed(env.STRIPE_SECRET_KEY || '', env) ? stripeApi(env.STRIPE_SECRET_KEY, undefined, env) : null; } catch { stripe = null; }
     if (!stripe) return reply(res, 503, { ok: false });
-    const done = await handleEvent(serverClient(env), event, stripe);
+    const server = serverClient(env);
+    const done = await handleEvent(server, event, stripe, planTeller(env, server));
     return reply(res, 200, { ok: true, done });
   } catch {
     // Stripe tries again later; the claim keeps it from being acted on twice.

@@ -94,6 +94,10 @@
       "destination": "/api/guest?__route=data-export"
     },
     {
+      "source": "/api/plan",
+      "destination": "/api/coach?__route=plan"
+    },
+    {
       "source": "/health-check/(.*)",
       "destination": "/health-check.html"
     },

@@ -90,6 +90,14 @@
 .ui-root .cl-plan-line { margin: 0; font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text-2); }
 .ui-root .cl-plan-cur { align-self: end; display: flex; align-items: center; min-height: var(--btn-h); margin: 0; font-size: var(--fs-secondary); color: var(--mint-text); }
 .ui-root .cl-plan .ds-btn { width: 100%; align-self: end; }
+/* Paid plans (paid-plans-and-legal.md, Part 1): the price once for Monthly or Yearly, its unit 16px grey as every
+   figure's (Figure's unit), Yearly's "Two months free" 13px grey under it; Choose this plan with its mistake line under. */
+.ui-root .cl-plan-often { margin-bottom: var(--space-3); }
+.ui-root .cl-plan-cost { display: grid; gap: var(--space-1); align-content: start; }
+.ui-root .cl-plan-unit { font-family: var(--font-body); font-weight: var(--fw-regular); font-size: var(--fs-fig-unit); color: var(--text-2); }
+.ui-root .cl-plan-note { margin: 0; font-size: var(--fs-note); line-height: var(--lh-text); color: var(--text-2); }
+.ui-root .cl-plan-act { display: grid; gap: var(--space-1); align-self: end; }
+.ui-root .cl-plan-manage { display: grid; justify-items: start; gap: var(--space-1); margin-top: var(--space-2); }
 
 /* The three cards sit side by side only while each card's Choose fits on one line (UI finding 3): the query is in the
    box's own em, so a larger text size, which needs wider cards, puts them one under another as on a phone. 16px in at
@@ -100,8 +108,10 @@
 @container (max-width: 43em) {
   .ui-root .cl-plans { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--space-px14); }
   .ui-root .cl-plan { grid-row: auto; grid-template-rows: none; padding: var(--space-px20); }
-  /* One under another there's nothing to line up with: the Free card's empty name place goes. */
+  /* One under another there's nothing to line up with: the Free card's empty name place goes, and so does an empty
+     action place (a plan someone isn't on while another runs, or Free). */
   .ui-root span.cl-plan-name:empty { display: none; }
+  .ui-root p.cl-plan-cur:empty { display: none; }
 }
 
 /* ---- A tool on the free plan (M28 s-locked) */

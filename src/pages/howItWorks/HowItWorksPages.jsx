@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import DesignHeader from '../../components/DesignHeader';
 import { Button, MoreLink, PageOpening, useCoachName } from '../../components/design';
 import HowItWorksBody from '../../components/howItWorks/HowItWorks';
+import { GATING_ON } from '../../lib/levels';
 import { AuthContext } from '../../context/AuthContext';
 import { HOW_IT_WORKS_BUTTONS, HOW_IT_WORKS_LINE, HOW_IT_WORKS_TITLE } from '../../content/howItWorks';
 import LinkFrame from '../agreementLink/LinkFrame';
@@ -36,7 +37,7 @@ export function HowItWorksPublic() {
     <LinkFrame>
       <div className="hiw-page hiw-page--public">
         <Opening />
-        <HowItWorksBody />
+        <HowItWorksBody plans={GATING_ON} />
         <Foot which={auth?.user ? 'inside' : 'public'} />
       </div>
     </LinkFrame>
@@ -53,7 +54,8 @@ export function HowItWorksInside() {
       <div className="cp-page hiw-page">
         <div className="cp-back"><MoreLink back onClick={() => navigate('/about')}>Back to About</MoreLink></div>
         <Opening />
-        <HowItWorksBody coach={coach} />
+        {/* Tim's prices for anyone who chooses their own plan; a coaching client's coaching includes theirs. */}
+        <HowItWorksBody coach={coach} plans={GATING_ON && !coach} />
         <Foot which="inside" />
       </div>
     </div>

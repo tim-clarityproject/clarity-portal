@@ -135,9 +135,10 @@ test('My Account’s rows only where there is something behind them; Your plan o
   assert.equal(m.accountRows({ planLine: 'Individual' })[0].title, 'Your plan');
 });
 
-test('levels: gating off by default, so nothing is ever locked (plan risk 20)', () => {
-  assert.equal(lv.GATING_ON, false);
-  assert.equal(lv.isLocked(['individual', 'executive'], 'free'), false);
+test('levels: paid plans on at go-live (paid-plans-and-legal.md, Part 1); a build with VITE_PLANS_GATING=off locks nothing', () => {
+  assert.equal(lv.GATING_ON, true);
+  assert.equal(lv.isLocked(['individual', 'executive'], 'free', false), false);
+  assert.equal(lv.isLocked(['individual', 'executive'], 'free'), true);
   assert.equal(lv.isLocked(['individual', 'executive'], 'free', true), true);
   assert.equal(lv.isLocked(['individual', 'executive'], 'executive', true), false);
   assert.equal(lv.onPlans(['individual', 'executive']), 'On Individual and Executive');

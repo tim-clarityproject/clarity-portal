@@ -1,6 +1,7 @@
 import Chevron from '../design/Chevron';
 import {
   HOW_IT_WORKS_CYCLE,
+  HOW_IT_WORKS_PLANS,
   HOW_IT_WORKS_PRIVATE,
   HOW_IT_WORKS_SECTIONS,
   privateText,
@@ -12,6 +13,7 @@ import './howItWorks.css';
 // Each section is a 13px grey label, a 20px line and its two or three sentences (the 25 Nov reference's rhythm).
 // `heading`: the level of each section's label ('h2' on a page, 'h3' inside the pop-up, under its own title).
 // `coach`: inside the portal, the client's own coach's first name (null: "your coach"); left out in public ("Tim").
+// `plans`: the Plans section with Tim's prices (paid-plans-and-legal.md, Part 1), for anyone who chooses their own.
 
 /**
  * The cycle under section 2: Plan, then Sprint, then Review, and back to Plan, with Reset beside the Sprint. Drawn
@@ -39,7 +41,7 @@ export function HowItWorksCycle() {
   );
 }
 
-export default function HowItWorksBody({ heading: Heading = 'h2', className = '', coach }) {
+export default function HowItWorksBody({ heading: Heading = 'h2', className = '', coach, plans = false }) {
   return (
     <div className={`hiw ${className}`.trim()}>
       {HOW_IT_WORKS_SECTIONS.map((s) => (
@@ -50,6 +52,13 @@ export default function HowItWorksBody({ heading: Heading = 'h2', className = ''
           {s.cycle && <HowItWorksCycle />}
         </section>
       ))}
+      {plans && (
+        <section className="hiw-section" aria-labelledby="hiw-plans">
+          <Heading id="hiw-plans" className="ds-label hiw-label">{HOW_IT_WORKS_PLANS.label}</Heading>
+          <p className="hiw-line">{HOW_IT_WORKS_PLANS.line}</p>
+          <p className="hiw-text">{HOW_IT_WORKS_PLANS.text}</p>
+        </section>
+      )}
       <section className="hiw-section hiw-private" aria-labelledby="hiw-private">
         <Heading id="hiw-private" className="ds-label hiw-label">{HOW_IT_WORKS_PRIVATE.label}</Heading>
         <p className="hiw-text">{privateText(coach)}</p>

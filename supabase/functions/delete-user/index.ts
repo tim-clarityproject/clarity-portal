@@ -39,6 +39,18 @@ serve(async (req) => {
       )
     }
 
+    // A portal plan that still takes money is cancelled first (paid plans, migration 085): deleting the account can't
+    // reach Stripe, so the subscription would carry on charging someone with no account. A plan already cancelling,
+    // or cancelled, takes nothing more. Before 085 the table has no such rows, so nothing is refused.
+    const { data: running } = await supabaseAdmin.from('portal_subscriptions').select('id')
+      .eq('user_id', user.id).eq('source', 'self').in('status', ['active', 'past_due']).limit(1)
+    if (running && running.length) {
+      return new Response(
+        JSON.stringify({ error: 'plan_running' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     // Delete the user from auth.users
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id)
 

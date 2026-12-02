@@ -57,7 +57,8 @@ export const TOOLS = {
     line: 'Align your Mission, Objectives and Strategies to speed up your growth.',
     time: 'Set up once, ~20 minutes',
     to: '/performance-plan',
-    routes: ['/performance-plan', '/personal-operating-plan', '/onboarding-mission', '/mission-progress-review'],
+    routes: ['/performance-plan', '/personal-operating-plan', '/personal-operating-plan-edit', '/personal-operating-plan-history',
+      '/personal-operating-plan-archived', '/onboarding-mission', '/mission-progress-review'],
   },
   sprint: {
     name: 'Performance Sprint',
@@ -494,7 +495,6 @@ const PAGE_NAMES = [
   ['/my-account/invoices', 'Invoices'],
   ['/my-account/hours', 'Block of hours'],
   ['/my-account/plan', 'Your plan'],
-  ['/my-account/plan/cancel', 'Cancel my plan'],
   ['/quote', 'Your quote'],
   ['/sign', 'Your agreement'],
   ['/peak-moments', 'Peak moments'],

@@ -232,7 +232,6 @@ const PAGES_ALL = [
   ['my-account-invoices', '/my-account/invoices'],
   ['my-account-hours', '/my-account/hours'],
   ['my-account-plan', '/my-account/plan'],
-  ['my-account-plan-cancel', '/my-account/plan/cancel'],
   ['quote', `/quote/${process.env.QUOTE_TOKEN || '0'.repeat(64)}`],
   ['sponsor-sign', `/sign/${'c'.repeat(64)}`],
 ];

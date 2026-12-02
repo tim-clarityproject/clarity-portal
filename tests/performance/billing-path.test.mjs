@@ -122,7 +122,10 @@ test('another coach\'s invoice can\'t be sent, settled or refunded, the owner\'s
 test('a portal subscription started and cancelled, through Stripe\'s messages', async () => {
   const now = { value: new Date('2026-12-01T12:00:00Z') };
   const { db, stripe } = world(now);
-  await stripe.checkout({ customerEmail: 'ana@example.invalid', userId: 'u-ana', level: 'executive' });
+  // Checkout makes nothing until the person finishes on Stripe's page (paid-plans-and-legal.md, Part 1).
+  const price = await stripe.findPrice('clarity_executive_month');
+  const session = await stripe.checkout({ priceId: price.id, customerEmail: 'ana@example.invalid', userId: 'u-ana', level: 'executive' });
+  await stripe.completeCheckout(session.id);
   await deliver(db, stripe);
   const [sub] = db.tables.portal_subscriptions;
   assert.deepEqual([sub.user_id, sub.level, sub.status], ['u-ana', 'executive', 'active']);

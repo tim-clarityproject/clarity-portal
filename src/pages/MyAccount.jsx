@@ -24,6 +24,8 @@ import { DashboardCustomise } from './performance/DashboardCustomise';
 import { SLEEP_SUGGESTED_LINE, rangeWords } from '../lib/performance/sleepChart';
 import { useStartChat } from '../components/coach/startChat';
 import { useIsPartner } from '../lib/coach/role';
+import { usePortalLevel } from '../lib/plans/planClient';
+import { GATING_ON } from '../lib/levels';
 
 // My Account's underlined tabs (Polish 1; example-pages-25nov.html "My Account"): one section at a
 // time, the chosen one kept in the address (?tab=), so Back from a page it opened returns to it.
@@ -52,6 +54,12 @@ export default function MyAccount() {
   const [firstName, setFirstName] = useState('');
   const [loading, setLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  // A plan that still takes money is cancelled first (paid-plans-and-legal.md, Part 1): deleting the account can't reach
+  // Stripe, so it would carry on. A plan already cancelling takes nothing more.
+  const plan = usePortalLevel(GATING_ON ? user?.id : null);
+  // Past due counts even after its 7 days: Stripe is still trying the card (the functionality tester). The server's
+  // delete-user refuses too (supabase/functions/delete-user).
+  const planStillTakes = ['active', 'past_due'].includes(plan.own?.status);
   const [deleteStage, setDeleteStage] = useState(0);
   const [deleteError, setDeleteError] = useState('');
   const toast = useToast();
@@ -101,6 +109,7 @@ export default function MyAccount() {
   // old window.confirm chain asked): "Are you sure?" then "This cannot be
   // undone". Only the second one's Delete runs performDeleteAccount.
   const handleDeleteAccount = () => {
+    if (planStillTakes) { setDeleteError('Cancel your plan first in Your plan, under Coaching, so nothing more is taken.'); return; }
     setDeleteError('');
     setDeleteStage(1);
   };

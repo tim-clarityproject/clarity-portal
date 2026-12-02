@@ -98,6 +98,9 @@ import { setTick, ticksOn, useTravelPlans } from '../lib/travel/store';
 import { addDays as addDayKeys, deviceZone } from '../lib/time/index.js';
 import { loadRecentConversations } from '../lib/prepareConversation/load';
 import { howDueFrom } from '../lib/prepareConversation/model';
+import { GATING_ON, graceLines } from '../lib/levels';
+import { lockedAt } from '../lib/plans/toolLevels';
+import { usePortalLevel } from '../lib/plans/planClient';
 import './performance/performance.css';
 import './home.css';
 
@@ -293,7 +296,13 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     : day.yesterday?.tomorrow;
 
   const peakCard = peakHomeCard(peak.moments, peak.reviews, today, peakNotNow.filter((k) => k.startsWith(`${today}|`)).map((k) => k.slice(today.length + 1)));
-  const card = homeSuggestion({
+  // Paid plans (paid-plans-and-legal.md, Part 1): a card that didn't go through gets one calm line while the 7 days run;
+  // someone on Free is offered what Free has (the daily plan and review), never a plan they can't open yet.
+  const plan = usePortalLevel(GATING_ON ? userId : null);
+  const planGrace = graceLines(plan, plan.own?.graceUntil ? getLocalDateKey(parseDbTimestamp(plan.own.graceUntil)) : null);
+  const onFree = GATING_ON && plan.known && plan.level === 'free';
+  const suggestionInput = {
+    onFree,
     peak: peakCard,
     onBreak: Boolean(peakOnBreak(peak.moments, today)),
     today,
@@ -314,7 +323,14 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     checkin: person !== 'new' ? checkin : null,
     tomorrow: tomorrowList,
     reviewTo: reviewed ? '/daily-review' : `/daily-review/${addDayKey(today, -1)}`,
-  });
+  };
+  const suggested = homeSuggestion(suggestionInput);
+  // Someone on Free with a sprint or plan from before (a lapsed plan, a coaching client whose agreement leaves the portal
+  // out) is never sent to a tool their plan doesn't have: the suggestion falls back to what Free has (the
+  // functionality tester).
+  const card = onFree && suggested?.action?.to && lockedAt(suggested.action.to, plan)
+    ? homeSuggestion({ ...suggestionInput, person: 'new', hasCoach: false })
+    : suggested;
   const joined = user?.created_at ? Math.floor((now - parseDbTimestamp(user.created_at)) / 86400000) : 0;
   const quiet = quietLines({ person, hasCoach: Boolean(coach), mission: day.plan?.mission, joinedDaysAgo: joined, dismissed: notNow, coaching: coachingNew });
 
@@ -621,13 +637,13 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       {/* One quiet link, shown once, under the opening: the question the coach suggested (run 7). */}
       {person !== 'recovery' && <HomeOwnSuggestion userId={userId} />}
       <QuietLines
-        items={quiet.filter((q) => q.key !== 'coaching').map((q) => ({
+        items={[...(planGrace ? [{ key: 'plan-card', lines: planGrace, action: { label: 'Check my card', onClick: () => go('/my-account/plan') } }] : []), ...quiet.filter((q) => q.key !== 'coaching' && !(onFree && q.key === 'mission')).map((q) => ({
           key: q.key,
           lines: q.lines,
           action: { label: q.action.label, onClick: () => go(q.action.to) },
           time: q.time,
           onDismiss: q.dismissable ? () => { addNotNow(q.key); toast.show('We won’t ask again.'); } : undefined,
-        }))}
+        }))]}
       />
 
       {tripOffer && tripOfferState.show && person !== 'recovery' && (
@@ -668,7 +684,15 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
         <div>
           {logCard}
           {todayCard}
-          {person === 'new' && (
+          {person === 'new' && onFree && (
+            <Card label="Your plan" className="home-plan">
+              <p className="home-card-line">Your Individual Performance Plan comes with Individual and Executive.</p>
+              <div className="home-links">
+                <MoreLink onClick={() => go('/my-account/plan')}>See plans</MoreLink>
+              </div>
+            </Card>
+          )}
+          {person === 'new' && !onFree && (
             <Card label="Your plan" className="home-plan">
               {coach && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
               <PlanSteps steps={steps} />

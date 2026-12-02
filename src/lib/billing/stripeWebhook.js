@@ -119,10 +119,29 @@ export function refundRow(event, invoice, notes = []) {
     stripe_id: `${ch.id}:refunded:${refunded}`, reason: 'Refunded in Stripe' };
 }
 
+/** A plan's level and interval from its price: the lookup key the products script gives it, then the price's own metadata. */
+export function planOfPrice(price) {
+  const key = String(price?.lookup_key || '');
+  const m = /^clarity_(individual|executive)_(month|year)$/.exec(key);
+  const level = m ? m[1] : ['individual', 'executive'].includes(price?.metadata?.level) ? price.metadata.level : null;
+  const interval = m ? m[2] : ['month', 'year'].includes(price?.recurring?.interval) ? price.recurring.interval : null;
+  return { level, interval };
+}
+
+/** Stripe's subscription status as the portal keeps it (085): only active, cancelling and past due give a level. */
+export function planStatus(event, sub) {
+  if (event?.type === 'customer.subscription.deleted' || sub.status === 'canceled' || sub.status === 'incomplete_expired') return 'cancelled';
+  if (sub.status === 'incomplete') return 'incomplete';
+  if (sub.status === 'unpaid' || sub.status === 'paused') return 'unpaid';
+  if (sub.status === 'past_due') return 'past_due';
+  return sub.cancel_at_period_end ? 'cancelling' : 'active';
+}
+
 /**
- * A subscription message: the portal level row to keep (Individual or Executive by the price's own name). A message
- * older than the last one kept changes nothing, cancelled is final, and the person never changes once kept (`was`,
- * the row as it stands; break-it tester, 6b run 1).
+ * A subscription message: the portal level row to keep (Individual or Executive by the price: a switch in Stripe's
+ * customer portal changes the price, never the metadata given at Checkout, which is kept only as a fallback). A
+ * message older than the last one kept changes nothing, cancelled is final, and the person never changes once kept
+ * (`was`, the row as it stands; break-it tester, 6b run 1).
  */
 export function subscriptionRow(event, userId, was = null) {
   const sub = event?.data?.object;
@@ -130,13 +149,20 @@ export function subscriptionRow(event, userId, was = null) {
   const at = new Date((Number(event.created) || 0) * 1000).toISOString();
   if (was?.status === 'cancelled') return null;
   if (was?.stripe_updated_at && at < new Date(was.stripe_updated_at).toISOString()) return null;
-  const level = sub.metadata?.level === 'executive' ? 'executive' : sub.metadata?.level === 'individual' ? 'individual' : null;
+  const price = sub.items?.data?.[0]?.price || null;
+  const fromPrice = planOfPrice(price);
+  // A price that isn't one of the plans' gives no level (the break-it tester): Checkout's metadata counts only where
+  // Stripe sent no price at all.
+  const level = price ? fromPrice.level : (sub.metadata?.level === 'executive' ? 'executive' : sub.metadata?.level === 'individual' ? 'individual' : null);
   if (!level) return null;
-  const status = event.type === 'customer.subscription.deleted' || sub.status === 'canceled' ? 'cancelled'
-    : sub.cancel_at_period_end ? 'cancelling' : sub.status === 'past_due' ? 'past_due' : 'active';
+  const status = planStatus(event, sub);
+  const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id;
   return { user_id: was?.user_id || userId, level, source: 'self', stripe_subscription_id: sub.id, status, stripe_updated_at: at,
     current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
-    cancelled_at: status === 'cancelled' ? new Date((Number(event.created) || 0) * 1000).toISOString() : null };
+    cancelled_at: status === 'cancelled' ? new Date((Number(event.created) || 0) * 1000).toISOString() : null,
+    ...(fromPrice.interval ? { billing_interval: fromPrice.interval } : {}),
+    ...(/^price_[A-Za-z0-9]{1,200}$/.test(String(price?.id || '')) ? { stripe_price_id: price.id } : {}),
+    ...(/^cus_[A-Za-z0-9]{1,200}$/.test(String(customer || '')) ? { stripe_customer_id: customer } : {}) };
 }
 
 /** The kind of object a message is about, from its type alone: 'invoice', 'charge', 'subscription', or null. */

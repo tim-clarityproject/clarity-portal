@@ -916,7 +916,9 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
           blocks: Array.isArray(t.blocks) && t.blocks.length ? t.blocks : blankTerms('team').blocks, rhythm: t.rhythm || 'Every 2 weeks', place: t.place || 'zoom',
           startsOn: t.startsOn || null, endsOn: t.endsOn || null, clientName: profile.name, clientFirst: firstName(profile.name),
           coachName: t.coachName || c.display_first_name, coachFirst: t.coachFirst || c.display_first_name, offerUpfront: false, fullTerm: false,
-          expiryDays: t.expiryDays || 30, settle: 'full', totalMinor: 0 };
+          expiryDays: t.expiryDays || 30, settle: 'full', totalMinor: 0,
+          // The team's portal level reaches each person coached (paid plans, 085: my_portal_level reads their own agreement).
+          level: t.level || 'Executive', ...(t.portal === false ? { portal: false } : {}) };
         const ins = await db.from('agreements').insert({ coach_id: coach.id, kind: 'coaching', profile_id: profile.id, organisation_id: a.organisation_id,
           agreement_kind: 'sessions', team_parent_id: a.id, status: 'draft' }).select('*');
         if (ins.error) continue;

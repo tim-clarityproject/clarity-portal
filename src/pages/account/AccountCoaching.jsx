@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, Empty, Figure, MoreLink, Row, useIsPhone } from '../../components/design';
+import { Card, Chevron, Empty, ErrorMessage, Figure, MoreLink, Row, useIsPhone } from '../../components/design';
 import { useCachedLoad } from '../../lib/pageCache';
-import { currentAgreement, loadHours, loadSubscriptions, showsBilling } from '../../lib/coaching/agreements';
+import { currentAgreement, loadHours, showsBilling } from '../../lib/coaching/agreements';
 import { HOURS_CACHE, INVOICES, accountRows, invoiceList } from '../../lib/coaching/clientMoney';
 import { coachingCard } from '../../lib/coaching/coachingCard';
-import { GATING_ON, PLAN_CACHE, levelOf, planLine } from '../../lib/levels';
+import { GATING_ON, PLAN_WORDS, included, planLine } from '../../lib/levels';
+import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { useAgreements } from '../coaching/agreementData';
 
@@ -19,7 +21,22 @@ export default function AccountCoaching({ userId, coachName, startChat }) {
   const phone = useIsPhone();
   const { data } = useAgreements(userId);
   const hours = useCachedLoad({ userId, name: HOURS_CACHE, load: () => loadHours(userId) });
-  const plan = useCachedLoad({ userId: GATING_ON ? userId : null, name: PLAN_CACHE, load: () => loadSubscriptions(userId) });
+  // Your plan, for someone whose level isn't given to them (085's my_portal_level): a coaching client, an organisation
+  // seat or a coach never sees a plan to choose (paid-plans-and-legal.md, Part 1).
+  const lv = usePortalLevel(GATING_ON ? userId : null);
+  const choosesPlan = GATING_ON && lv.known && !included(lv);
+  const running = Boolean(lv.own?.gives && ['active', 'cancelling', 'past_due'].includes(lv.own.status));
+  const [manageProblem, setManageProblem] = useState(null);
+  const [managing, setManaging] = useState(false);
+  const manage = async () => {
+    if (managing) return;
+    setManaging(true);
+    setManageProblem(null);
+    const answer = await askPlan('manage', {}, lv);
+    if (answer.ok) { window.location.assign(answer.url); return; }
+    setManaging(false);
+    setManageProblem(answer.message);
+  };
   const today = getLocalDateKey();
   const version = currentAgreement(data.agreements);
   const card = coachingCard(version, new Date().getFullYear(), today, coachName);
@@ -28,7 +45,7 @@ export default function AccountCoaching({ userId, coachName, startChat }) {
   const more = accountRows({
     hasAgreement: false,
     seesInvoices: false,
-    planLine: GATING_ON ? planLine(levelOf(plan.data).level) : null,
+    planLine: choosesPlan ? planLine(lv.level) : null,
     hours: Array.isArray(hours.data) ? hours.data : [],
   });
 
@@ -57,9 +74,12 @@ export default function AccountCoaching({ userId, coachName, startChat }) {
             ) : <Empty>{INVOICES.none}</Empty>}
         </Card>
       </div>
-      {(more.length > 0 || (phone && coachName && startChat)) && (
+      {(more.length > 0 || (GATING_ON && running) || (phone && coachName && startChat)) && (
         <Card className="acct-more">
-          {more.map((r) => <Row key={r.key} name={r.title} sub={r.meta} onClick={() => navigate(r.to)} />)}
+          {more.map((r) => <Row key={r.key} name={r.title} sub={r.meta} value={<Chevron direction="right" />} onClick={() => navigate(r.to)} />)}
+          {/* Manage my plan opens Stripe's own customer portal: change card, switch plan or cancel. */}
+          {GATING_ON && running && <Row name={PLAN_WORDS.manage} value={<Chevron direction="right" />} onClick={manage} />}
+          {manageProblem && <ErrorMessage>{manageProblem}</ErrorMessage>}
           {/* Chat to the coach: in the header on a laptop, here on a phone. */}
           {phone && coachName && startChat && <Row name={`Chat to ${coachName}`} onClick={startChat} />}
         </Card>

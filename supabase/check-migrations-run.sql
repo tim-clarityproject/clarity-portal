@@ -75,7 +75,9 @@ with checks (number, name, what, query) as (values
   (83, '083_data_exports', 'table data_exports',
    'select (to_regclass(''public.data_exports'') is not null)::int as n'),
   (84, '084_old_plans_to_versions', 'functions old_plans_preview and old_plans_convert',
-   'select (exists (select 1 from pg_proc where proname = ''old_plans_preview'' and pronamespace = ''public''::regnamespace) and exists (select 1 from pg_proc where proname = ''old_plans_convert'' and pronamespace = ''public''::regnamespace))::int as n')
+   'select (exists (select 1 from pg_proc where proname = ''old_plans_preview'' and pronamespace = ''public''::regnamespace) and exists (select 1 from pg_proc where proname = ''old_plans_convert'' and pronamespace = ''public''::regnamespace))::int as n'),
+  (85, '085_paid_plans', 'table portal_customers, function my_portal_level',
+   'select (to_regclass(''public.portal_customers'') is not null and exists (select 1 from pg_proc where proname = ''my_portal_level'' and pronamespace = ''public''::regnamespace))::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)

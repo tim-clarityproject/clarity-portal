@@ -41,7 +41,9 @@ test('every server function that acts on a coach\'s own sign-in asks for the cod
   // Functions with no coach sign-in: a guest's key, the schedulers' secret, the inbound-email secret, the Health Check.
   // data-export.js acts on anyone's own sign-in (a client's Download my data too); a coach's export of a client needs
   // the code through the database itself (083's data_export_may_link asks coach_owns_profile, which asks for aal2).
-  const noCoachSignIn = new Set(['alignment-email.js', 'booking-email.js', 'guest-copy.js', 'coach-reminders.js', 'workshop-emails.js', 'billing-nightly.js', 'stripe-webhook.js', 'data-export.js']);
+  const noCoachSignIn = new Set(['alignment-email.js', 'booking-email.js', 'guest-copy.js', 'coach-reminders.js', 'workshop-emails.js', 'billing-nightly.js', 'stripe-webhook.js', 'data-export.js',
+    // plan.js acts on anyone's own sign-in: Choose this plan and Manage my plan are a person's own (085), never a coach's.
+    'plan.js']);
   const asked = [];
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.js') && !n.startsWith('_'))) {
     const src = readFileSync(new URL(name, dir), 'utf8');

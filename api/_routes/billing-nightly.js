@@ -24,6 +24,7 @@
 import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
 import { billing } from './coach-billing.js';
 import { fillLanded, handleEvent, serverClient } from '../stripe-webhook.js';
+import { planTeller } from '../_planEmails.js';
 import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { dayIn, daysBetween, isZone } from '../../src/lib/time/index.js';
 import { firstPayment } from '../../src/lib/agreements/settling.js';
@@ -34,7 +35,7 @@ const reply = (res, status, body) => { res.status(status).setHeader('Cache-Contr
 const CATCH_UP_DAYS = 3;
 
 /** One round, with the server's key and a Stripe (real or stand-in): what it drafted and caught up. */
-export async function nightlyRound({ server, stripe, now = () => new Date() }) {
+export async function nightlyRound({ server, stripe, now = () => new Date(), tell = async () => {} }) {
   const out = { invoices: 0, reminders: 0, caughtUp: 0, landed: 0, problems: 0 };
   const { data: coaches } = await server.from('coaches').select('id, role, active').eq('active', true);
   for (const coach of (coaches || []).filter((c) => c.role !== 'partner')) {
@@ -49,7 +50,7 @@ export async function nightlyRound({ server, stripe, now = () => new Date() }) {
   const { data: events } = await stripe.events({ since });
   // Oldest first, as Stripe sent them; each is claimed once, whoever handles it first.
   for (const e of [...(events || [])].sort((x, y) => (x.created || 0) - (y.created || 0))) {
-    try { if ((await handleEvent(server, e, stripe)) === 'handled') out.caughtUp += 1; } catch { out.problems += 1; }
+    try { if ((await handleEvent(server, e, stripe, tell)) === 'handled') out.caughtUp += 1; } catch { out.problems += 1; }
   }
   // Payments still without the pounds that landed and Stripe's fee (Stripe couldn't be asked when they came in).
   try { out.landed = await fillLanded({ server, stripe, now }); } catch { out.problems += 1; }
@@ -196,7 +197,7 @@ export default async function handler(req, res, env = process.env) {
     // A live key only on the live site (the Friday pack, part 2): elsewhere it is refused and never used.
     const check = stripeKeyCheck(env);
     if (!check.ok) return reply(res, 200, { ok: false, reason: check.reason, agreements, files, ...(await remindersNightly({ server })) });
-    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env) })), agreements, files });
+    return reply(res, 200, { ok: true, ...(await nightlyRound({ server, stripe: stripeApi(env.STRIPE_SECRET_KEY, undefined, env), tell: planTeller(env, server) })), agreements, files });
   } catch {
     return reply(res, 500, { ok: false });
   }

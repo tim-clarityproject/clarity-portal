@@ -1,4 +1,4 @@
-// One function for 12 addresses (api/_router.js):
+// One function for 13 addresses (api/_router.js):
 // /api/coach-billing → api/_routes/coach-billing.js
 // /api/coach-calendar → api/_routes/coach-calendar.js
 // /api/coach-calendar-connect → api/_routes/coach-calendar-connect.js
@@ -11,6 +11,7 @@
 // /api/coach-agreements → api/_routes/coach-agreements.js (Phase 6b run 3: sending, reminders, changes, cancelling)
 // /api/agreement-settle → api/_routes/agreement-settle.js (Phase 6b run 3: the client's first payment at signing)
 // /api/partner-health-check → api/_routes/partner-health-check.js (075: a Health Check partner sends a link)
+// /api/plan → api/_routes/plan.js (085: Choose this plan opens Stripe Checkout, Manage my plan Stripe's customer portal)
 import coachBilling from './_routes/coach-billing.js';
 import coachCalendar from './_routes/coach-calendar.js';
 import coachCalendarConnect from './_routes/coach-calendar-connect.js';
@@ -23,6 +24,7 @@ import agreementPdf from './_routes/agreement-pdf.js';
 import coachAgreements from './_routes/coach-agreements.js';
 import agreementSettle from './_routes/agreement-settle.js';
 import partnerHealthCheck from './_routes/partner-health-check.js';
+import plan from './_routes/plan.js';
 import { route } from './_router.js';
 
 export const config = { maxDuration: 60 };
@@ -40,4 +42,5 @@ export default route({
   'coach-agreements': coachAgreements,
   'agreement-settle': agreementSettle,
   'partner-health-check': partnerHealthCheck,
+  'plan': plan,
 });

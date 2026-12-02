@@ -149,3 +149,7 @@
   line-height: 1.55;
   color: var(--text-2);
 }
+
+/* A tool on a plan someone isn't on (M28 s-locked; paid-plans-and-legal.md, Part 1): its place kept, its name in the
+   secondary grey, "On Individual and Executive" where its time would be. Still a link: its page explains. */
+.ui-root .ds-hub-page .ds-hub-tile--locked .ds-hub-tile-name { color: var(--text-2); }
