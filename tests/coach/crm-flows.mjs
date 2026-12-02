@@ -135,7 +135,7 @@ async function run() {
         pass(`${tag}: the help says they add to-dos and move stages and never send (never tags or keep in touch)`, text.includes('Automations add to-dos and move stages. They never send anything.') && !/add tags|keep people in touch|keep in touch every/.test(text));
 
         // Add one that adds a to-do. Pressed too early, it says what's missing.
-        await press(page, 'Add automation');
+        await press(page, 'Add an automation');
         let d = dialog(page);
         const whens = await (async () => { await d.getByLabel('When', { exact: true }).click(); await settle(page, 300); const o = await page.getByRole('option').allInnerTexts(); await page.keyboard.press('Escape'); await settle(page, 300); return o; })();
         pass(`${tag}: what can start one: a stage, a proposal opened, a quiet lead, a call booked, won, coaching ends`, JSON.stringify(whens) === JSON.stringify(['A lead moves to a stage', 'A proposal is opened', 'A lead goes quiet', 'A call is booked', 'A lead is won', 'Coaching ends']), whens.join(', '));
@@ -188,7 +188,7 @@ async function run() {
         // One that moves a stage: a proposal opened once moves the lead to Deciding. The watch asks about it while the portal is
         // open; its own move then sets off the automation above (a follow-on), once.
         await go(page, '/coach/leads/automations');
-        await press(page, 'Add automation');
+        await press(page, 'Add an automation');
         d = dialog(page);
         await choose(page, 'When', 'A proposal is opened', d);
         await choose(page, 'How many times?', 'Once', d);
@@ -226,7 +226,7 @@ async function run() {
         await go(page, '/coach/leads/automations');
 
         // One that would loop is refused, calmly, when saved and when switched on.
-        const addMove = async (from, to) => { await press(page, 'Add automation'); d = dialog(page); await choose(page, 'Which stage?', from, d); await choose(page, 'Then', 'Move the lead to a stage', d); await choose(page, 'Which stage does it move to?', to, d); await press(page, 'Save', d); };
+        const addMove = async (from, to) => { await press(page, 'Add an automation'); d = dialog(page); await choose(page, 'Which stage?', from, d); await choose(page, 'Then', 'Move the lead to a stage', d); await choose(page, 'Which stage does it move to?', to, d); await press(page, 'Save', d); };
         const count = async () => (await a.rowsNow('coach_automations')).length;
         const before = await count();
         await addMove('Deciding', 'Proposal sent');
@@ -264,6 +264,7 @@ async function run() {
       if (on('crm-keep')) {
         const tag = `crm-keep, ${mode}`;
         // Ben's 3-month check-in is due today (M11's Tuesday); Leah's 12-month one is still to come.
+        seedClock(TUE); // the seed's days are counted from M11's Tuesday, not the real today, before openAt sets the clock
         const rows = seedWithCrm({ accounts: true, network: false });
         rows.client_check_ins = rows.client_check_ins.map((c) => (c.id === CRM.ciBen ? { ...c, due_on: '2026-11-17' } : c));
         const a = await openAt({ db, tag, path: '/coach/leads/automations', rows });
@@ -302,6 +303,7 @@ async function run() {
       if (on('crm-watch')) {
         const tag = `crm-watch, ${mode}`;
         // The seed, with none of its runs carrying a real event's key: nothing has yet run for what is true today.
+        seedClock(TUE); // the seed's days are counted from M11's Tuesday, not the real today, before openAt sets the clock
         const rows = seedWithCrm({ accounts: true, network: false });
         rows.coach_automation_runs = rows.coach_automation_runs.map((r, i) => ({ ...r, event_key: `seed-only:${i}` }));
         const a = await openAt({ db, tag, path: '/coach', rows });
@@ -360,6 +362,7 @@ async function run() {
         pass(`${tag}: an associate with a shared board has no Boards in the menu, and its address goes to Today`, !/Boards|Speaking/.test(await menuText(b.page)) && new URL(b.page.url()).pathname === '/coach', b.page.url());
         await b.close();
       }
+      if (on('crm-board') && !BOARDS_ON) console.log(`  skipped: crm-board's own flows, ${mode}: Boards are off (BOARDS_ON); only the off state above is checked`);
       if (on('crm-board') && BOARDS_ON) {
         const tag = `crm-board, ${mode}`;
         const a = await openAt({ db, tag, path: '/coach/boards' });
@@ -452,6 +455,7 @@ async function run() {
         await a.close();
       }
 
+      if (on('crm-shared') && !BOARDS_ON) console.log(`  skipped: crm-shared, ${mode}: Boards are off (BOARDS_ON); crm-board checks an associate's menu and address while they are`);
       if (on('crm-shared') && BOARDS_ON) {
         const tag = `crm-shared, ${mode}`;
         const a = await openAt({ role: 'associate', db, tag, path: '/coach/boards', rows: withSharedBoard() });
@@ -652,7 +656,7 @@ async function run() {
         pass(`${tag}: the account map has its three parts as M11 draws them`, has(text, MAP), missing(text, MAP));
         pass(`${tag}: a monthly rate is spoken as “per month”`, await page.locator('.cc-map-deal b[aria-label="£640 per month"]').count() === 1);
 
-        await press(page, 'Add agreement or proposal');
+        await press(page, 'Add an agreement or proposal');
         let d = dialog(page);
         await press(page, 'Add to this organisation', d);
         pass(`${tag}: an agreement with no name says what's missing`, (await d.innerText()).includes('Type its name to carry on.'));

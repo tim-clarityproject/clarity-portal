@@ -53,8 +53,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { accountId, APP, clearDevice, coachContext, makeReport, openSearch, OTHER, seedDevice, seedNetworkDevice, settle, SIZES, standIn, toastText } from './shared.mjs';
+import { accountId, APP, clearDevice, coachContext, frameMenuWords, makeReport, openSearch, OTHER, seedDevice, seedNetworkDevice, settle, SIZES, standIn, toastText } from './shared.mjs';
 import { CRM, ID, manyNetwork, networkDeviceSeed, seedClock, seedWithCrm } from './seed.mjs';
+import { BOARDS_ON } from '../../src/lib/coach/navigation.js';
 
 const ID_TAGS = { exec: ID.tagExec, finance: ID.tagFinance };
 const ID_LEO = ID.leo;
@@ -96,7 +97,8 @@ const NOT_YET = ['clarity-coach-not-yet', 'clarity-coach-day-not-yet', 'clarity-
 const rowNames = (page) => page.locator('.cc-net-table tbody .cc-table-name').allInnerTexts();
 const netCell = (page, column, name) => page.locator('.cc-net-table').getByRole('button', { name: new RegExp(`^${column} for ${name}`) }).first();
 const cellText = async (page, name, index) => (await page.locator('.cc-net-table tbody tr', { has: page.getByRole('link', { name, exact: true }) }).locator('td, th').nth(index).innerText()).trim();
-const actionRows = (page, title) => page.locator('.cc-part', { has: page.locator('.ds-section-title', { hasText: title }) }).locator('.cc-row').evaluateAll((rows) => rows.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+// Actions' lists are reference cards of list rows since Polish 1 (as network-flows.mjs reads them).
+const actionRows = (page, title) => page.locator('.ds-card', { has: page.locator('.ds-label', { hasText: title }) }).locator('.ds-li').evaluateAll((rows) => rows.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
 /** Search: what the one box finds for some words. */
 const search = async (page, typed) => {
   await openSearch(page); await settle(page, 300);
@@ -119,6 +121,8 @@ const parts = (process.env.PARTS || CRM_BREAK_PARTS.join(',')).split(',');
 const on = (p) => parts.includes(p);
 const browser = await chromium.launch();
 const timings = [];
+// Seeds made before openAt (r-reach's asOthers, r-loop's) count their days from M11's Tuesday too, never the real today.
+seedClock(TUE);
 
 /**
  * A signed-in coach on M11's Tuesday. One stand-in answers every tab of the context.
@@ -258,8 +262,9 @@ PARTS['r-reach'] = async () => {
   const owners = asOthers(seedWithCrm({ accounts: true }));
   const a = await openAt({ role: 'associate', db: 'there', tag, rows: owners, path: '/coach' });
   const { page, store } = a;
-  // Leo Grant is also one of her own clients in the seed, Tom Hale in one of her to-dos, and Henley a card on the shared board, so neither is looked for.
-  const OWNERS_NAMES = ['Amy Cole', 'Elena Ruiz', 'Chris Lowe', 'Sofia Marsh', 'Dana Whitfield', 'David Stark', 'Partners', 'Quillmark Publishing', 'Proposal sent', 'Ready to decide'];
+  // Leo Grant is also one of her own clients in the seed, Tom Hale and Elena Ruiz in her own to-dos ("Reply to Elena Ruiz", which
+  // Today lists), and Henley a card on the shared board, so none of them is looked for.
+  const OWNERS_NAMES = ['Amy Cole', 'Chris Lowe', 'Sofia Marsh', 'Dana Whitfield', 'David Stark', 'Partners', 'Quillmark Publishing', 'Proposal sent', 'Ready to decide'];
   const addresses = [
     ['/coach/leads', 'Leads'], [`/coach/leads/${CRM.amy}`, 'a lead’s own address'], ['/coach/leads/cold', 'Cold leads'], ['/coach/leads/automations', 'Automations'],
     ['/coach/network', 'Network'], [`/coach/network?person=${CRM.sofia}`, 'a Network person’s address'], ['/coach/network?tab=table', 'Network’s table'], ['/coach/network?tab=map', 'Network’s map'],
@@ -283,12 +288,16 @@ PARTS['r-reach'] = async () => {
   const netCalls = store.calls.slice(a.callsFrom).filter((c) => /network_(page|map|counts)|coach_lead_stages_start/.test(c));
   pass(`${tag}: no Network question was answered for her (each, if asked, refused)`, netCalls.every((c) => c.startsWith('refused') || /\(not/.test(c)) || netCalls.length === 0, netCalls.slice(0, 4).join('; '));
   const seen = [];
-  for (const typed of ['Amy', 'Sofia', 'Partners', 'Elena', 'Automation', 'Import leads']) { const found = await search(page, typed); if (/Amy Cole|Sofia Marsh|Partners|Elena Ruiz|Add automation|Import leads/.test(found)) seen.push(typed); }
+  for (const typed of ['Amy', 'Sofia', 'Partners', 'Automation', 'Import leads']) { const found = await search(page, typed); if (/Amy Cole|Sofia Marsh|Partners|Add automation|Import leads/.test(found)) seen.push(typed); }
   pass(`${tag}: search finds no lead, Network person, unshared board or the owner’s actions`, seen.length === 0, seen.join(', '));
-  await page.getByRole('button', { name: /^(Open the menu|Menu)$/ }).first().click(); await settle(page, 600);
-  const menu = await page.locator('.cc-menu').innerText().catch(() => '');
+  // The menu is the Polish 1 frame's column on a laptop (shared.mjs frameMenuWords), with nothing to open.
+  const menu = (await frameMenuWords(page)).join('\n');
   pass(`${tag}: the menu has no Leads, Network or Partners`, !/Leads|Network|Partners/.test(menu), menu.replace(/\n/g, ' ').slice(0, 160));
-  await page.keyboard.press('Escape'); await settle(page, 300);
+  if (!BOARDS_ON) {
+    console.log(`  skipped: ${tag}: the shared board, read only and then unshared: Boards are off (BOARDS_ON); its addresses go to Today, checked above`);
+    await a.close();
+    return;
+  }
   await go(page, `/coach/boards/${CRM.speaking}`);
   const text = await words(page);
   pass(`${tag}: the shared board shows only its own cards, read only`, text.includes('CIPD Festival of Work') && !text.includes('Quillmark') && !text.includes('Edit this board') && !text.includes('Add card'), text.slice(0, 120).replace(/\n/g, ' '));
@@ -344,7 +353,7 @@ PARTS['r-many'] = async () => {
     pass(`${tag}: the device keeps no copy of 5,000 people (${held.toLocaleString('en-GB')} characters of Network kept)`, held < 400000);
     await timed('the map', () => page.locator('.cc-net-views').getByRole('button', { name: 'Map', exact: true }).click(), () => document.querySelectorAll('.cc-net-map .cc-net-dot').length > 20, 2000);
     pass(`${tag}: the map shows 150 of 4,850`, (await words(page)).includes('Showing 150 of 4,850 people'));
-    await timed('Actions again', () => page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(), () => document.querySelectorAll('.cc-part .cc-row').length >= 8, 2000);
+    await timed('Actions again', () => page.locator('.cc-net-views').getByRole('button', { name: 'Actions', exact: true }).click(), () => document.querySelectorAll('#cc-net-panel .ds-card .ds-li').length >= 8, 2000);
     await a.close({ refusals: 0 });
   }
   {
@@ -495,6 +504,8 @@ PARTS['r-tabs'] = async () => {
 
 // ================================================================ 4. offline and back
 /** Moves a page to another address inside the portal without loading it again (as a link in the menu does). */
+/** A person's name in Network's table: a real link since Polish 1 (B4), a button before. */
+const nameIn = (page, name) => { const t = page.locator('.cc-net-table'); return t.getByRole('link', { name, exact: true }).or(t.getByRole('button', { name, exact: true })).first(); };
 const within = async (page, to) => { await page.evaluate((path) => { window.history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }, to); await settle(page, 1200); };
 PARTS['r-offline'] = async () => {
   const tag = 'r-offline, 049 to 052 there, the connection lost and back';
@@ -510,7 +521,7 @@ PARTS['r-offline'] = async () => {
   await page.keyboard.press('Escape'); await settle(page, 300);
   const callsAt2 = store.calls.length;
   store.down = false;
-  await page.locator('.cc-net-table').getByRole('button', { name: 'David Stark', exact: true }).first().click(); await settle(page, 1200);
+  await nameIn(page, 'David Stark').click(); await settle(page, 1200);
   store.down = true;
   let giveSaid = '';
   if (await dialog(page).getByRole('button', { name: 'Log what you gave', exact: true }).count()) {
@@ -525,7 +536,7 @@ PARTS['r-offline'] = async () => {
   await page.getByRole('menuitemradio', { name: '5', exact: true }).click(); await settle(page, 1200);
   said.push(['a rating', flat(await toastText(page))]);
   void callsAt2;
-  await page.locator('.cc-net-table').getByRole('button', { name: 'Sofia Marsh', exact: true }).first().click(); await settle(page, 300);
+  await nameIn(page, 'Sofia Marsh').click(); await settle(page, 300);
   const personSaid = [];
   for (let i = 0; i < 20 && !/connection|Log what you gave/.test(await panelWords(page)); i += 1) { personSaid.push(flat(await panelWords(page))); await settle(page, 400); }
   pass(`${tag}: a person never opened here, with no connection, never reads as gone: the panel says it needs a connection`, /needs a connection/.test(await panelWords(page)) && !personSaid.some((x) => /isn’t in your Network any more/.test(x)), [...new Set(personSaid)].join(' | ').slice(0, 200));
@@ -553,16 +564,19 @@ PARTS['r-offline'] = async () => {
   await dialog(B).locator('.cc-stage-row input').first().fill('First contact');
   await press(B, 'Save my edit', dialog(B)); await settle(B, 1000);
   said.push(['a stage renamed', flat(await toastText(B))]);
-  await within(B, `/coach/boards/${CRM.speaking}`);
-  await B.getByRole('button', { name: 'Add card to Ideas' }).click(); await settle(B, 500);
-  await dialog(B).getByLabel('Name', { exact: true }).fill('Offline Summit');
-  await press(B, 'Add card', dialog(B)); await settle(B, 900);
-  said.push(['a board card added', flat(await toastText(B))]);
+  if (BOARDS_ON) {
+    await within(B, `/coach/boards/${CRM.speaking}`);
+    await B.getByRole('button', { name: 'Add card to Ideas' }).click(); await settle(B, 500);
+    await dialog(B).getByLabel('Name', { exact: true }).fill('Offline Summit');
+    await press(B, 'Add card', dialog(B)); await settle(B, 900);
+    said.push(['a board card added', flat(await toastText(B))]);
+  } else console.log(`  skipped: ${tag}: a board card added offline: Boards are off (BOARDS_ON)`);
+  const cardThere = () => !BOARDS_ON || store.rows.coach_board_items.filter((x) => x.title === 'Offline Summit').length === 1;
   console.log(`  COUNT offline: ${said.map(([w, x]) => `${w}: “${x}”`).join('; ')}`);
   const technical = said.filter(([, x]) => /23514|PGRST|violates|TypeError|Failed to fetch|error|fail/i.test(x));
   pass(`${tag}: each change made with no connection is said calmly, never in technical words`, technical.length === 0, technical.map(([w, x]) => `${w}: ${x}`).join(' | '));
   const wills = said.filter(([w]) => w !== 'an archive review');
-  pass(`${tag}: the rating, the give, the lead, the move, the stage and the card each say “Will sync”`, wills.every(([, x]) => x === 'Will sync'), wills.map(([w, x]) => `${w}: ${x}`).join(' | '));
+  pass(`${tag}: the rating, the give, the lead, the move, the stage${BOARDS_ON ? ' and the card' : ''} each say “Will sync”`, wills.every(([, x]) => x === 'Will sync'), wills.map(([w, x]) => `${w}: ${x}`).join(' | '));
   pass(`${tag}: an archive review with no connection says calmly that it needs one, and archives nobody`, /connection/i.test(archiveSaid) && !store.rows.network_people.some((p) => p.archived_at && [CRM.beaR, CRM.danielV, CRM.zaraN].includes(p.id)), archiveSaid);
   pass(`${tag}: and the database holds none of it yet`, !store.rows.coach_leads.some((l) => l.name === 'Hana Okafor') && store.rows.network_people.find((p) => p.id === CRM.dana)?.trust === 8);
   // Back online: each waiting change once, in order; the automation once, with the two tabs open.
@@ -571,11 +585,11 @@ PARTS['r-offline'] = async () => {
   const listen = (p) => p.on('request', (req) => { if (!/\/rest\/v1\/(coach_|network_)/.test(req.url()) || req.method() === 'GET') return; let ids = ''; try { const body = req.postDataJSON(); ids = (Array.isArray(body) ? body : [body]).map((r) => r?.id || '').join(','); } catch { /* a delete */ } writes.push(`${req.method()} ${req.url().split('/rest/v1/')[1].split('?')[0]} ${ids}`); });
   listen(page); listen(B);
   for (const p of [page, B]) await p.evaluate(() => { window.dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
-  for (let i = 0; i < 40 && !(store.rows.coach_leads.some((l) => l.name === 'Hana Okafor') && store.rows.coach_board_items.some((x) => x.title === 'Offline Summit')); i += 1) await settle(page, 500);
+  for (let i = 0; i < 40 && !(store.rows.coach_leads.some((l) => l.name === 'Hana Okafor') && (!BOARDS_ON || store.rows.coach_board_items.some((x) => x.title === 'Offline Summit'))); i += 1) await settle(page, 500);
   await settle(page, 3500);
   const leads = store.rows.coach_leads.filter((l) => l.name === 'Hana Okafor');
   const ruth = store.rows.coach_leads.find((l) => l.name === 'Ruth Adeyemi');
-  pass(`${tag}: back online, the lead arrives once, the move, the stage’s new name and the card too`, leads.length === 1 && ruth?.stage_id === CRM.stProp && store.rows.coach_lead_stages.find((x) => x.id === CRM.stNew)?.name === 'First contact' && store.rows.coach_board_items.filter((x) => x.title === 'Offline Summit').length === 1,
+  pass(`${tag}: back online, the lead arrives once, the move, the stage’s new name${BOARDS_ON ? ' and the card too' : ''}`, leads.length === 1 && ruth?.stage_id === CRM.stProp && store.rows.coach_lead_stages.find((x) => x.id === CRM.stNew)?.name === 'First contact' && cardThere(),
     JSON.stringify([leads.length, ruth?.stage_id === CRM.stProp, store.rows.coach_lead_stages.find((x) => x.id === CRM.stNew)?.name]));
   const dana = store.rows.network_people.find((p) => p.id === CRM.dana);
   const gives = store.rows.network_gives.filter((g) => g.person_id === CRM.david && g.kind === 'idea' && g.happened_on === '2026-11-17' && !g.note);
@@ -922,7 +936,7 @@ PARTS['r-loop'] = async () => {
     await a.page.waitForFunction(() => document.querySelectorAll('[role=switch]').length >= 200, null, { timeout: 15000 }).catch(() => {});
     const ms = Date.now() - t0;
     pass(`${tag}: 200 automations show, each with its switch, within 3 seconds (${ms} ms)`, (await a.page.getByRole('switch').count()) >= 205 && ms < 3000, String(await a.page.getByRole('switch').count()));
-    await press(a.page, 'Add automation');
+    await press(a.page, 'Add an automation');
     const d = dialog(a.page);
     await d.getByLabel('To-do', { exact: true }).fill('y'.repeat(5000)); await settle(a.page, 300);
     const typed = await d.getByLabel('To-do', { exact: true }).inputValue();
@@ -1009,15 +1023,21 @@ PARTS['r-odd'] = async () => {
     const waitingName = (/You emailed ([^,]+), who isn’t in the portal yet\./.exec(await words(page)) || [])[1];
     if (waitingName) {
       const addIn = (p) => p.locator('.cc-lead-line', { hasText: waitingName }).getByRole('button', { name: 'Add as a lead', exact: true });
-      await Promise.all([addIn(page).click(), addIn(B).click()]); await settle(page, 1500);
+      // Both tabs show the line before the two presses race (the second tab can still be drawing: a flaky timeout, 2 Dec).
+      for (const p of [page, B]) await addIn(p).waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+      // A press that finds the line already gone (the other tab's add landed first and this tab heard it) is the race won,
+      // not a stall: the count below still needs exactly one lead.
+      await Promise.all([addIn(page).click({ timeout: 10000 }).catch(() => {}), addIn(B).click({ timeout: 10000 }).catch(() => {})]); await settle(page, 1500);
       const made = store.rows.coach_leads.filter((l) => l.name === waitingName && !l.merged_into);
       pass(`${tag}: “Add as a lead” for one waiting email pressed in two tabs at once makes one lead (${waitingName})`, made.length === 1, `${made.length} leads`);
     } else pass(`${tag}: someone waits on Leads to be added`, false, (await words(page)).slice(0, 160));
     await B.close();
     // Addresses that aren’t real.
     const NOBODY = '00000000-0000-4000-8000-000000099999';
+    const boardsGone = BOARDS_ON ? [['/coach/boards/not-a-real-id', 'This board isn’t here any more.'], [`/coach/boards/${NOBODY}`, 'This board isn’t here any more.']] : [];
+    if (!BOARDS_ON) console.log(`  skipped: ${tag}: a board's address that isn't real: Boards are off (BOARDS_ON), so every board address goes to Leads`);
     for (const [to, want] of [['/coach/leads/not-a-real-id', 'This lead isn’t in your list any more.'], [`/coach/leads/${NOBODY}`, 'This lead isn’t in your list any more.'], ['/coach/network/not-a-real-id', null],
-      [`/coach/network?person=${NOBODY}`, 'This person isn’t in your Network any more.'], ['/coach/boards/not-a-real-id', 'This board isn’t here any more.'], [`/coach/boards/${NOBODY}`, 'This board isn’t here any more.']]) {
+      [`/coach/network?person=${NOBODY}`, 'This person isn’t in your Network any more.'], ...boardsGone]) {
       await go(page, to, 1800);
       const text = flat(`${await allWords(page)} ${await panelWords(page)}`);
       const path = new URL(page.url()).pathname;
@@ -1025,7 +1045,7 @@ PARTS['r-odd'] = async () => {
     }
     // Back out of every panel.
     await go(page, '/coach/leads');
-    const panels = [['Add lead', async () => { await openAddLead(page); }], ['Edit stages', () => press(page, 'Edit stages')], ['Import from a spreadsheet', () => page.getByRole('button', { name: 'Import from a spreadsheet', exact: true }).click()], ['Export', () => page.locator('.cc-acts').getByRole('button', { name: /^Export/ }).first().click()], ['Review', () => press(page, 'Review')]];
+    const panels = [['Add lead', async () => { await openAddLead(page); }], ['Edit stages', () => press(page, 'Edit stages')], ['Import from a spreadsheet', () => page.getByRole('button', { name: 'Import from a spreadsheet', exact: true }).click()], ['Export', () => page.locator('.cc-pfoot').getByRole('button', { name: /^Export/ }).first().click()], ['Review', () => press(page, 'Review')]];
     const stuck = [];
     for (const [name, open] of panels) {
       await open(); await settle(page, 600);
@@ -1155,8 +1175,8 @@ PARTS['r-odd'] = async () => {
         localStorage.setItem(`clarity-coach-local:${id}`, JSON.stringify(kept));
       }, a.me);
       const shown = [];
-      for (const to of ['/coach/leads', '/coach/network', '/coach/network?tab=table', '/coach/leads/automations', '/coach/boards']) { await go(page, to, 1200); shown.push(`${to}: ${flat(await words(page)).slice(0, 40)}`); }
-      pass(`${tag}: Leads, Network, Automations and Boards each open with what can be read`, shown.every((x) => x.split(': ')[1].length > 5), shown.join(' | '));
+      for (const to of ['/coach/leads', '/coach/network', '/coach/network?tab=table', '/coach/leads/automations', ...(BOARDS_ON ? ['/coach/boards'] : [])]) { await go(page, to, 1200); shown.push(`${to}: ${flat(await words(page)).slice(0, 40)}`); }
+      pass(`${tag}: Leads, Network, Automations${BOARDS_ON ? ' and Boards' : ''} each open with what can be read`, shown.every((x) => x.split(': ')[1].length > 5), shown.join(' | '));
       await go(page, '/coach/network?tab=table', 1200);
       if (!(await page.locator('.cc-net-table').count())) { await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 900); }
       pass(`${tag}: Network keeps the one person that could be read`, (await rowNames(page)).includes('Ok Person'), `${(await rowNames(page)).join(',')} ${flat(await words(page)).slice(0, 100)}`);
@@ -1164,12 +1184,13 @@ PARTS['r-odd'] = async () => {
     }
   }
   if (ODD.includes('big')) {
+    if (!BOARDS_ON) console.log('  skipped: r-odd, twice the text size: the two Boards pages: Boards are off (BOARDS_ON)');
     for (const size of [1440, 400]) {
       const tag = `r-odd, twice the text size, ${size}px, 049 to 052 there`;
       const a = await openAt({ db: 'there', tag, size, path: '/coach/leads' });
       const { page } = a;
       const big = async () => { await page.addStyleTag({ content: 'html{font-size:32px !important}' }); await settle(page, 600); };
-      for (const path of ['/coach/leads', `/coach/leads/${CRM.amy}`, '/coach/leads/cold', '/coach/leads/automations', '/coach/network', '/coach/network?tab=table', '/coach/network?tab=map', `/coach/boards/${CRM.speaking}`, '/coach/boards', '/coach/past-clients', `/coach/organisations/${ID.kestrel}`]) {
+      for (const path of ['/coach/leads', `/coach/leads/${CRM.amy}`, '/coach/leads/cold', '/coach/leads/automations', '/coach/network', '/coach/network?tab=table', '/coach/network?tab=map', ...(BOARDS_ON ? [`/coach/boards/${CRM.speaking}`, '/coach/boards'] : []), '/coach/past-clients', `/coach/organisations/${ID.kestrel}`]) {
         await go(page, path, 900); await big();
         const f = await fits(page);
         pass(`${tag}: ${path.replace(/[0-9a-f-]{36}/, '<id>')} has no sideways scroll and nothing off the side`, f.wide <= 1 && f.cut.length === 0, JSON.stringify(f));
