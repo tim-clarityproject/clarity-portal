@@ -1,5 +1,6 @@
 // Strategic Alignment Health Check: sends the two emails.
 //   POST /api/alignment-email  { token, email, code, kind: 'link' | 'complete' | 'code' }
+//   POST /api/alignment-email  { token, kind: 'who' }  -> { ok: true, partner: boolean } (sends nothing)
 //
 // The browser never says who the email goes to:
 //   'link'     -> always the session's own email address (from the database)
@@ -42,6 +43,12 @@
 // PDF can't be made the email still goes, and then doesn't say a PDF is
 // attached. An unfinished one has no PDF and says it can be carried on.
 // Results never close (Tim, 25 Nov): the link and code open them at any time.
+//
+// 'who' (Thursday 3 Dec, part 3; Tim's 2 Dec decision that partners always see their guests' answers): whether the
+// link is a Health Check partner's (alignment_sessions.partner_owned, read with the server's key through
+// alignment_recipients), so the page offers a partner's guest no "Only you". It takes the link alone, as
+// alignment_sender does for the partner's first name, answers only that one yes or no (never the address or the zone
+// alignment_recipients also holds), sends nothing and works on a preview too.
 //
 // Environment variables (Vercel): RESEND_API_KEY, ALIGNMENT_EMAIL_FROM,
 // ALIGNMENT_NOTIFY_TO, SUPABASE_SERVICE_ROLE_KEY (only to ask who made the
@@ -100,6 +107,19 @@ async function coachEmailFor(check, token) {
   return { email, partnerOff: who.partner_off === true, coachZone: who.coach_zone || null, ownerZone: who.owner_zone || null };
 }
 
+/** 'who': { ok: true, partner } for a link that exists, { ok: false } otherwise. */
+export async function linkKind(res, token) {
+  if (typeof token !== 'string' || token.length < 8 || token.length > 128) return reply(res, 400, { ok: false, error: 'invalid' });
+  let who;
+  try {
+    who = await rpc('alignment_recipients', { p_token: token }, { server: true });
+  } catch {
+    return reply(res, 502, { ok: false, error: 'failed' });
+  }
+  if (!who || (who.ok === false && who.error !== 'private')) return reply(res, 400, { ok: false, error: 'invalid' });
+  return reply(res, 200, { ok: true, partner: who.partner_owned === true });
+}
+
 async function sendWithResend({ to, subject, html, text, attachments }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.ALIGNMENT_EMAIL_FROM;
@@ -117,6 +137,7 @@ export default async function handler(req, res) {
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const { token, email, code, kind } = body;
+  if (kind === 'who') return linkKind(res, token);
   // Only to choose the PDF's paper (serverPaper): a zone name, or nothing.
   const timeZone = typeof body.timeZone === 'string' && /^[A-Za-z_+\-/0-9]{1,64}$/.test(body.timeZone) ? body.timeZone : null;
   if (

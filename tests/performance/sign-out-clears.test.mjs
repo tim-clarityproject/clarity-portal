@@ -59,6 +59,7 @@ const NOT_PERSONAL = {
   'hc-last-saved:': 'the outside Health Check’s link, not an account',
   'hc-seen:': 'the outside Health Check’s link, not an account',
   'hc-coach-036:': 'the outside Health Check’s link, not an account',
+  'hc-partner:': 'whether an outside Health Check’s link is a partner’s, not an account',
   'hc-told:': 'the outside Health Check’s link, not an account',
   'hc-quick-guide-watched': 'that the Quick guide was watched on this device',
 };

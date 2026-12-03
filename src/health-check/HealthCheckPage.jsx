@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { openSession, createSaveQueue, readBackup, clearBackup, setSharing, linkSender, linkEnded, SAVE_REFUSED } from '../lib/alignmentApi';
-import { keepChoice, keptChoice, mayTellCoach, openingChoice, saveChoice, sendKeptChoice } from '../lib/guest/sharing';
+import { forgetChoice, keepChoice, keptChoice, mayTellCoach, maySendChoice, openingChoice, saveChoice, sendKeptChoice } from '../lib/guest/sharing';
 import { loadWithReload } from '../lib/loadWithReload';
-import { requestAlignmentEmail } from '../lib/alignmentEmail';
+import { linkFromPartner, requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
 import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
@@ -54,6 +54,9 @@ const shareStore = () => { try { return window.localStorage; } catch { return nu
 // from 036 on: before it, an older link was named from 034 although its
 // answers go to the owner list, so a name kept then is never read.
 const coachKey = (token) => `hc-coach-036:${token}`;
+// Whether the link is a Health Check partner's, as the server last said ('1' or '0'; Thursday 3 Dec, part 3), so a
+// return visit with no connection still offers a partner's guest no "Only you". Only that yes or no is kept.
+const partnerKey = (token) => `hc-partner:${token}`;
 const store = {
   get(area, key) { try { return window[area].getItem(key); } catch { return null; } },
   set(area, key, v) { try { window[area].setItem(key, v); } catch { /* storage blocked: nothing kept */ } },
@@ -133,6 +136,11 @@ function Page() {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+  // A Health Check partner's link (Thursday 3 Dec, part 3; Tim's 2 Dec decision): the partner always sees the answers,
+  // so the eye offers no "Only you" and says in one sentence where they go. null until the server says (a link from
+  // Tim, or one not known yet, keeps the choice as before).
+  const [partner, setPartner] = useState(() => ({ 1: true, 0: false })[store.get('localStorage', partnerKey(token))] ?? null);
+  const partnerRef = useRef(partner);
   const [serverCompletedAt, setServerCompletedAt] = useState(null);
   const [panel, setPanel] = useState(null); // 'guide' | 'pdf' | 'doc:privacy' | 'doc:dataStorage'
   const [linkMail, setLinkMail] = useState({ status: 'idle' });
@@ -270,6 +278,8 @@ function Page() {
   const sendChoice = useCallback(async (value) => {
     const creds = credsRef.current;
     if (!creds) return { ok: false };
+    // A partner's link never sends Only you (a choice kept from before is dropped where it is read).
+    if (!maySendChoice(partnerRef.current, value)) return { ok: false };
     const r = await setSharing(token, creds.email, creds.code, value);
     if (r.ok && r.newCode) onNewCode(creds);
     // The answer to this page's own change was lost, and the code had changed.
@@ -292,6 +302,7 @@ function Page() {
   }, [token, sendChoice]);
 
   const onShare = useCallback(async (next) => {
+    if (!maySendChoice(partnerRef.current, next)) return { quiet: true };
     // Only you may replace the code (045), after which the old one saves
     // nothing: whatever waits is sent first.
     if (!next) await settledSave(queueRef.current);
@@ -335,6 +346,31 @@ function Page() {
     };
   }, [token, sendChoice]);
 
+  // A partner's link: an Only you kept on this device and never sent (chosen before the page knew) is dropped, never
+  // sent, and the eye goes back to the answers going to the partner. One already saved in the database stays as it is.
+  const dropPartnerOnlyYou = useCallback(() => {
+    if (partnerRef.current !== true) return false;
+    const kept = keptChoice(shareId(token), shareStore());
+    if (!kept || kept.sent || kept.shared !== false) return false;
+    forgetChoice(shareId(token), shareStore());
+    return true;
+  }, [token]);
+  useEffect(() => {
+    if (!token) return undefined;
+    let live = true;
+    linkFromPartner(token).then((p) => {
+      if (!live || typeof p !== 'boolean') return;
+      partnerRef.current = p;
+      setPartner(p);
+      store.set('localStorage', partnerKey(token), p ? '1' : '0');
+      if (dropPartnerOnlyYou() && sharedRef.current === false) {
+        sharedRef.current = true;
+        setShared(true);
+      }
+    });
+    return () => { live = false; };
+  }, [token, dropPartnerOnlyYou]);
+
   // ---- opening the Health Check ----
   const leave = useCallback((message) => {
     queueRef.current?.destroy();
@@ -374,6 +410,7 @@ function Page() {
     setServerCompletedAt(session.completedAt || null);
     // The choice: one kept on this device and not yet sent wins, and is sent
     // now; otherwise the database's (044), then the device's, then the default.
+    dropPartnerOnlyYou();
     const kept = keptChoice(shareId(token), shareStore());
     const choice = openingChoice(kept, session.sharedWithCoach);
     sharedRef.current = choice;
@@ -447,7 +484,7 @@ function Page() {
     if (applyBackup) queue.queueSave({ data: dataFromDraft(d), currentStep: stepToJson(s), complete: s.screen === 'results' }, { immediate: true });
     setEdit(null);
     setPhase(s.screen === 'results' && !firstGap(d) ? 'results' : 'flow');
-  }, [token, leave, toast, tellCoach, sendChoice, onReplaced, endLink]);
+  }, [token, leave, toast, tellCoach, sendChoice, onReplaced, endLink, dropPartnerOnlyYou]);
 
   const openingRef = useRef(false); // one request per press
   const open = useCallback(async (e, c) => {
@@ -751,7 +788,7 @@ function Page() {
   }
 
   const done = serverCompletedAt || draft.completedAt;
-  const eye = <HealthCheckEye coachName={coachName} shared={shared} onShare={onShare} />;
+  const eye = <HealthCheckEye coachName={coachName} shared={shared} onShare={onShare} partner={partner === true} />;
   const pdfPanel = <PdfPanel open={panel === 'pdf'} onClose={() => setPanel(null)} getDocument={pdfDocument} />;
 
   if (phase === 'results') {
