@@ -636,7 +636,7 @@ test('the guided close: the engagement’s line, the scores at the start and now
   const rows = closeRows({ id: 'p', status: 'active', ended_on: null }, { id: 'e', status: 'active' }, TODAY);
   assert.deepEqual([rows.profile.status, rows.profile.ended_on, rows.engagement.status], ['past', TODAY, 'ended']);
   assert.equal(closeRows({ id: 'p' }, null, TODAY).engagement, null);
-  assert.deepEqual(KEEPS.map((k) => k.label), ['Individual', 'Free']);
+  assert.deepEqual(KEEPS.map((k) => k.label), ['Pro', 'Basic']);
 });
 
 test('a repeat ticked in two tabs makes one next to-do, not two (the break-it tester, 22 Nov)', async () => {

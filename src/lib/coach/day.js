@@ -3,6 +3,7 @@
 // Pure functions only, as model.js: nothing here reads the database, the
 // device or the clock by itself, so every rule is a unit test
 // (tests/performance/coach-day.test.mjs).
+import { planName } from '../levels.js';
 import { clockOfInstant, dayOfInstant, instantOnDay, minutesOfInstant, shownZone } from '../time/index.js';
 import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minutesWords, possessive, rangeWords, sessionsLeft, timeCredit, toDayKey } from './model.js';
 import { DEFAULT_STANDARD, m7IsValidStandard, m7WeekColour } from '../scores/m7.js';
@@ -1252,7 +1253,7 @@ export function sharedReview(reviews, moments, lastSessionAt, todayKey, name) {
 
 // ---------------------------------------------------------------- the guided close
 
-export const KEEPS = [{ value: 'individual', label: 'Individual' }, { value: 'free', label: 'Free' }];
+export const KEEPS = [{ value: 'individual', label: planName('individual') }, { value: 'free', label: planName('free') }];
 
 /** "6-month coaching, Mon 4 May to Fri 4 Dec": the engagement being closed. */
 export function closeLine(engagement, todayKey) {

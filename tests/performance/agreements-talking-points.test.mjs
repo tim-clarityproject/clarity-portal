@@ -7,11 +7,11 @@ test('the five moments, in M28’s order and titles', () => {
   assert.deepEqual(tp.MOMENTS.map((m) => tp.MOMENT_TITLES[m]), ['Raising your price', 'Renewing', 'Extra work', 'Ending well', 'Testimonials and referrals']);
 });
 
-test('“From January, my fee for your coaching is £3,300 a month.”', () => {
+test('“From January, my fee for your coaching is £3,300/month.”', () => {
   const p = tp.fill('price', { price: 330000, from: '2027-01-04' });
-  assert.equal(p.lines[0], '“From January, my fee for your coaching is £3,300 a month.”');
+  assert.equal(p.lines[0], '“From January, my fee for your coaching is £3,300/month.”');
   assert.equal(p.tip, 'Say the price first, give one reason, then stop and let them respond. Don’t apologise or explain further.');
-  assert.equal(tp.fill('extra', { rate: 75000 }).lines[1], '“I can do it as an extra coaching session, at £750 an hour. Shall I send that over?”');
+  assert.equal(tp.fill('extra', { rate: 75000 }).lines[1], '“I can do it as an extra coaching session, at £750/hr. Shall I send that over?”');
   assert.equal(tp.fill('renew').lines[2], '“Most people settle the six months up front, which saves 5%. I’ll send it over today.”');
 });
 

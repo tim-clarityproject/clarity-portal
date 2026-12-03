@@ -91,7 +91,7 @@ export function planCardEmail({ firstName, level, graceDayWords, planLink }) {
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `Your card didn’t go through for your ${name} plan, so Stripe will try it again.` },
-      { type: 'text', text: day ? `Your plan stays on until ${day}. If it still hasn’t gone through by then, you move to the Free plan and keep everything you’ve made.` : 'Your plan stays on for 7 days. If it still hasn’t gone through by then, you move to the Free plan and keep everything you’ve made.' },
+      { type: 'text', text: day ? `Your plan stays on until ${day}. If it still hasn’t gone through by then, you move to Basic and keep everything you’ve made.` : 'Your plan stays on for 7 days. If it still hasn’t gone through by then, you move to Basic and keep everything you’ve made.' },
       { type: 'button', label: 'Check my card', href: httpsOnly(planLink) },
     ],
     footer: FOOTER,

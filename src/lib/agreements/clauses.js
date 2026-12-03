@@ -1,4 +1,5 @@
 import { dayKeyWords } from '../time/index.js';
+import { planName } from '../levels.js';
 import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blockMinutes } from './hours.js';
 import { investmentWords, teamOptions } from './settling.js';
@@ -167,7 +168,7 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
   if (t.healthCheck) inc.push('a Health Check with a debrief');
   if (t.visitDays?.n) inc.push(`${t.visitDays.n} visit days`);
   for (const e of (t.extrasOffered || []).filter((x) => (t.extrasChosen || []).includes(x.key))) inc.push(lowerFirst(e.title));
-  if (t.portal !== false) inc.push(`the ${t.level || 'Executive'} level of the portal`);
+  if (t.portal !== false) inc.push(`the ${planName(t.level || 'Executive')} level of the portal`);
   return [...head,
     { label: 'Your coaching', value: t.coaching || '' },
     { label: 'Coaching sessions', value: sessionsText(t) },

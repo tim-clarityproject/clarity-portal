@@ -118,8 +118,8 @@ test('the quote\'s options: only when the coach lets them choose, the agreement\
   const o = optionsOf(chooses);
   assert.deepEqual(o.map((x) => x.key), ['main', 'b', 'c'], 'three at most, only the keys a coach can make, never an empty one');
   assert.deepEqual(o.map(optionName), ['6 months, recommended', '3 months', '12 months']);
-  assert.equal(optionLine(o[0], T), '12 sessions. £9,600 in full, or £1,600 a month for 6 months');
-  assert.equal(optionLine(o[1], T), '6 sessions. £5,100 in full, or £1,700 a month for 3 months');
+  assert.equal(optionLine(o[0], T), '12 sessions. £9,600 in full, or £1,600/month for 6 months');
+  assert.equal(optionLine(o[1], T), '6 sessions. £5,100 in full, or £1,700/month for 3 months');
   assert.equal(optionLine({ sessions: 18, months: 12, totalMinor: 1748000 }, T), '18 sessions. £17,480 in full, or 12 monthly payments of £1,456.66, with £1,456.74 for the first',
     'uneven months say so exactly');
   assert.equal(optionLine(o[0], { ...T, settle: 'full' }), '12 sessions. £9,600 in full');

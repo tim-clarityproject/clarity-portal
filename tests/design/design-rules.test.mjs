@@ -757,3 +757,13 @@ test('tap44 (item 4): the phone header’s My Mission box is drawn 40px and tapp
   r = await check(HEADER, { phone: true, extra: '.ui-root .hdr-mbox:not(#_)::after { left: -40px; }' });
   assert.match(all(r), /tap44: My Mission's tap area in the header overlaps "Menu"'s by \d+ by \d+px/);
 });
+
+// plan-words (follow-up 7, parts 6 and 7b; helper A): the old plan names and a rate in words fail; Basic's "Free" price
+// (data-price) and "£19/month" pass.
+test('plan-words: "Individual plan", "On Individual", a plan named Free and "£19 a month" fail; Basic, Free as a price and £19/month pass', async () => {
+  let r = await check('<div class="cl-plans"><div class="cl-plan"><h2 class="cl-plan-name">Basic</h2><p class="cl-plan-price" data-price="">Free</p></div><div class="cl-plan"><h2 class="cl-plan-name">Pro</h2><p class="cl-plan-price" data-price="">£19<span class="cl-plan-unit">/month</span></p></div></div>');
+  assert.equal(r.problems.filter((p) => p.startsWith('plan-words')).length, 0, r.problems.join('; '));
+  r = await check('<div class="cl-plans"><div class="cl-plan"><h2 class="cl-plan-name">Free</h2></div></div><p>Your Individual plan ends soon.</p><p>On Individual and Executive</p><p>It costs £19 a month.</p>');
+  const said = r.problems.filter((p) => p.startsWith('plan-words')).join('; ');
+  for (const must of ['Individual plan', 'On Individual', 'a rate in words', 'named "Free"']) assert.ok(said.includes(must), `fails ${must}: ${said}`);
+});

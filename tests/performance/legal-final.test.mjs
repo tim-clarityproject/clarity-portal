@@ -48,9 +48,7 @@ test('the contact, the complaints form and the ICO are named, from the one place
 test('the plan prices are the plan list\'s own', () => {
   const terms = textOf(legalDocuments.terms);
   for (const p of PLANS.filter((x) => x.level !== 'free')) {
-    const month = String(p.price).replace('/month', ' a month');
-    const year = String(p.yearly).replace('/year', ' a year');
-    assert.ok(terms.includes(`${p.name}, ${month} or ${year}`), `${p.name}'s price`);
+    assert.ok(terms.includes(`${p.name}, ${p.price} or ${p.yearly}`), `${p.name}'s price`);
   }
   assert.ok(terms.includes('within 14 days of the first payment for a plan you start'));
   assert.ok(terms.includes('for the Portal (not for coaching)'));
@@ -195,7 +193,7 @@ test('Checkout\'s words fit Stripe, for every plan and period', () => {
       assert.ok(t.includes('within 14 days') && t.includes('renews automatically') && t.includes('Manage my plan'));
     }
   }
-  assert.equal(priceLine('executive', 'year'), '£490 a year');
+  assert.equal(priceLine('executive', 'year'), '£490/year');
   assert.throws(() => checkoutText('free', 'month'));
   const f = checkoutLegalFields('individual', 'year', 'https://portal.example.invalid');
   assert.equal(f.consent_collection.terms_of_service, 'required');
@@ -206,8 +204,8 @@ test('Checkout\'s words fit Stripe, for every plan and period', () => {
 test('the confirmation email holds the cancellation information, through the template', () => {
   const r = renderEmail(planConfirmationEmail({ firstName: 'Sam', level: 'individual', interval: 'month', paidDayWords: 'Tue 10 Nov', lastDayWords: 'Tue 24 Nov',
     manageLink: 'https://portal.example.invalid/my-account/plan', termsLink: 'https://portal.example.invalid/legal/terms' }));
-  assert.equal(r.subject, 'Your Individual plan has started');
-  for (const must of ['£19 a month', 'renews automatically', 'If you cancel by Tue 24 Nov', 'Moving to Free never deletes your data', '12817337', CONTACT_EMAIL]) {
+  assert.equal(r.subject, 'Your Pro plan has started');
+  for (const must of ['£19/month', 'renews automatically', 'If you cancel by Tue 24 Nov', 'Moving to Basic never deletes your data', '12817337', CONTACT_EMAIL]) {
     assert.ok(r.text.includes(must), `says "${must}"`);
   }
   assert.throws(() => planConfirmationEmail({ firstName: 'Sam', level: 'individual', interval: 'month', manageLink: 'http://x', termsLink: 'https://x' }));
@@ -230,5 +228,5 @@ test('the real Checkout call sends the words above the button and the Terms tick
 test('the started email after the first payment is the one confirmation, with the cancellation information', async () => {
   const { planEmailFor } = await import('../../api/_planEmails.js');
   const r = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'executive', interval: 'month', number: 'CLARITY-0120', paidAt: '2026-12-04T09:00:00Z' } }));
-  for (const must of ['£49 a month', 'If you cancel by Fri 18 Dec', 'Manage my plan', 'Read the Terms of Service', CONTACT_EMAIL]) assert.ok(r.text.includes(must), `says "${must}"`);
+  for (const must of ['£49/month', 'If you cancel by Fri 18 Dec', 'Manage my plan', 'Read the Terms of Service', CONTACT_EMAIL]) assert.ok(r.text.includes(must), `says "${must}"`);
 });

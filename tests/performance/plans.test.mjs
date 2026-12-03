@@ -51,11 +51,11 @@ async function buy(w, userId, lookup, card = {}) {
 }
 
 // ---------------------------------------------------------------- the prices and the words
-test('Tim’s prices, once: £19 or £190 a year for Individual, £49 or £490 for Executive, a year two months free', () => {
-  assert.equal(lv.priceWords('individual', 'month'), '£19 a month');
-  assert.equal(lv.priceWords('individual', 'year'), '£190 a year');
-  assert.equal(lv.priceWords('executive', 'month'), '£49 a month');
-  assert.equal(lv.priceWords('executive', 'year'), '£490 a year');
+test('Tim’s prices, once: £19/month or £190/year for Pro, £49/month or £490/year for Executive, a year two months free', () => {
+  assert.equal(lv.priceWords('individual', 'month'), '£19/month');
+  assert.equal(lv.priceWords('individual', 'year'), '£190/year');
+  assert.equal(lv.priceWords('executive', 'month'), '£49/month');
+  assert.equal(lv.priceWords('executive', 'year'), '£490/year');
   assert.equal(lv.priceWords('free', 'year'), 'Free');
   for (const p of lv.PLANS.filter((x) => x.month)) assert.equal(p.year, p.month * 10, `${p.name}: a year is ten months`);
   assert.equal(lv.PLAN_WORDS.twoMonthsFree, 'Two months free');
@@ -84,15 +84,15 @@ test('paid plans are on; nothing is locked while the level isn’t known, or wit
   assert.equal(lockedAt('/strategic-alignment', lv.levelFrom({ level: 'executive', source: 'coaching' })), null);
   assert.equal(toolForPath('/performance-sprint/debrief/2026-12-01'), 'debrief', 'the longest route wins');
   assert.equal(toolForPath('/my-account/plan'), null);
-  assert.equal(lv.onPlans(levelsFor('hc')), 'On Executive');
-  assert.equal(lv.onPlans(levelsFor('dash')), 'On Individual and Executive');
+  assert.equal(lv.onPlans(levelsFor('hc')), 'Executive plan');
+  assert.equal(lv.onPlans(levelsFor('dash')), 'Pro plan');
 });
 
 test('a coaching client, a seat and a coach are told their plan is included, never asked to choose', () => {
   const client = lv.levelFrom({ level: 'executive', source: 'coaching', coached: true });
   assert.equal(lv.included(client), true);
   assert.equal(lv.includedLine(client, 'Tim'), 'Your coaching with Tim includes the Executive plan, so there’s nothing to choose.');
-  assert.equal(lv.includedLine(lv.levelFrom({ level: 'individual', source: 'organisation', seat: true })), 'Your organisation’s seat includes the Individual plan, so there’s nothing to choose.');
+  assert.equal(lv.includedLine(lv.levelFrom({ level: 'individual', source: 'organisation', seat: true })), 'Your organisation’s seat includes the Pro plan, so there’s nothing to choose.');
   assert.equal(lv.included(lv.levelFrom({ level: 'executive', source: 'coach' })), true);
   // 090: an account from before go-live keeps every tool for good, with no plan to choose and nothing locked.
   const existing = lv.levelFrom({ level: 'executive', source: 'existing' });
@@ -108,7 +108,7 @@ test('the 7 days: a calm line while a card hasn’t gone through, and none once 
   const due = lv.levelFrom({ level: 'executive', source: 'self', own: { level: 'executive', status: 'past_due', gives: true, paymentFailedAt: '2026-12-02T10:00:00Z', graceUntil: '2026-12-09T10:00:00Z' } });
   assert.deepEqual(lv.graceLines(due, '2026-12-09'), ['Your card didn’t go through for your Executive plan.', 'Your plan stays on until Wed 9 Dec, so check your card in Manage my plan.']);
   assert.deepEqual(lv.graceLines(lv.levelFrom({ level: 'free', source: 'free', own: { level: 'executive', status: 'past_due', gives: false, paymentFailedAt: 'x' } }), '2026-12-09'),
-    ['Your card didn’t go through for your Executive plan, so you’re on Free for now.', 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'], 'after the 7 days, Free, said once');
+    ['Your card didn’t go through for your Executive plan, so you’re on Basic for now.', 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'], 'after the 7 days, Free, said once');
   assert.equal(lv.graceLines(lv.levelFrom({ level: 'individual', source: 'self', own: { level: 'individual', status: 'active', gives: true } }), '2026-12-09'), null);
 });
 
@@ -468,11 +468,11 @@ test('the products script refuses a live key without --live, and --live with a t
 
 test('the plan emails: one shared template, the prices and Stripe’s number, nothing sent off the live site', async () => {
   const started = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'individual', interval: 'year', number: 'CLARITY-0118', invoiceUrl: 'https://invoice.stripe.com/i/x' } }));
-  assert.equal(started.subject, 'Your Individual plan has started');
-  assert.match(started.text, /Invoice CLARITY-0118, for £190 a year, is settled\./);
+  assert.equal(started.subject, 'Your Pro plan has started');
+  assert.match(started.text, /Invoice CLARITY-0118, for £190\/year, is settled\./);
   // Legal final (M7): the one started email carries the cancellation information, with the 14 days' last day.
   const withDay = renderEmail(planEmailFor('started', { firstName: 'Sam', facts: { level: 'individual', interval: 'year', number: 'CLARITY-0118', paidAt: '2026-12-02T10:00:00Z' } }));
-  for (const must of ['£190 a year', 'your first payment was on Wed 2 Dec', 'renews automatically every year', 'If you cancel by Wed 16 Dec', 'Moving to Free never deletes your data', 'at least 30 days before any price change', '12817337']) {
+  for (const must of ['£190/year', 'your first payment was on Wed 2 Dec', 'renews automatically every year', 'If you cancel by Wed 16 Dec', 'Moving to Basic never deletes your data', 'at least 30 days before any price change', '12817337']) {
     assert.ok(withDay.text.includes(must), `the started email says "${must}"`);
   }
   assert.ok(withDay.text.includes('https://portal.theclarityproject.co.uk/my-account/plan') && withDay.text.includes('https://portal.theclarityproject.co.uk/legal/terms'));

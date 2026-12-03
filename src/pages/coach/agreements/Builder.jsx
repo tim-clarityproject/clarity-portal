@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { planName } from '../../../lib/levels';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AddLink, Button, Card, CalendarBar, Chevron, ControlRow, InlineChoice, Loading, MonthGrid, MoreLink, PageOpening, QuickAdd, Row, Rows,
@@ -758,7 +759,7 @@ function ExtrasQuestion({ t, save, first }) {
       <SwitchLine name="The Clarity Portal" sub={`${possessive(first)} personal performance platform, for the length of the coaching`} checked={t.portal !== false} onChange={(v) => save({ ...t, portal: v })} />
       {t.portal !== false && (
         <ControlRow name="Level of access" className="ab-lvl">
-          <InlineChoice ariaLabel="Level of access" form="pills" options={[{ value: 'Individual', label: 'Individual' }, { value: 'Executive', label: 'Executive' }]} value={t.level || 'Executive'} onChange={(v) => save({ ...t, level: v })} />
+          <InlineChoice ariaLabel="Level of access" form="pills" options={[{ value: 'Individual', label: planName('individual') }, { value: 'Executive', label: planName('executive') }]} value={t.level || 'Executive'} onChange={(v) => save({ ...t, level: v })} />
         </ControlRow>
       )}
       <SwitchLine name="Strategic Alignment Health Check" sub="For a team, at the start and the end" checked={Boolean(t.healthCheck)} onChange={(v) => save({ ...t, healthCheck: v })} />

@@ -3,11 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
-import { Button, ErrorMessage, LoadError, PageHeader, SegmentedControl } from '../../components/design';
+import { Button, LoadError, PageHeader, SegmentedControl } from '../../components/design';
 import { useCoach } from '../../components/design/coachContext';
+import { PlanNotice } from '../../components/plans/PlanGate';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
-import { GATING_ON, PLANS, PLAN_WORDS, cancelLine, graceLines, included, includedLine, priceWords } from '../../lib/levels';
+import { GATING_ON, PLANS, PLAN_WORDS, cancelLine, graceLines, included, includedLine, planName, priceWords } from '../../lib/levels';
 import '../coaching/coaching.css';
 import '../coaching/clientAgreement.css';
 
@@ -94,10 +95,10 @@ export default function Plan() {
               break-it tester). */}
           {stillOn && (
             <>
-              <p className="cl-say">{`You also have your own ${own.level === 'executive' ? 'Executive' : 'Individual'} plan, so you can cancel it in Manage my plan.`}</p>
+              <p className="cl-say">{`You also have your own ${planName(own.level === 'executive' ? 'executive' : 'individual')} plan, so you can cancel it in Manage my plan.`}</p>
               <div className="cl-plan-manage">
                 <Button variant="primary" onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
-                {mistake?.at === 'manage' && <ErrorMessage>{mistake.text}</ErrorMessage>}
+                {mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
               </div>
             </>
           )}
@@ -126,20 +127,19 @@ export default function Plan() {
             <div className="cl-plans-box"><div className="cl-plans">
               {PLANS.map((p) => {
                 const price = priceWords(p.level, often);
-                const [figure, ...unit] = price.split(' ');
+                // "£19/month": the figure large, "/month" smaller and grey (follow-up 7b). Basic's "Free" is one word.
+                const cut = price.indexOf('/');
+                const figure = cut > 0 ? price.slice(0, cut) : price;
+                const unit = cut > 0 ? price.slice(cut) : '';
                 return (
                   <div key={p.level} className="cl-plan">
-                    {/* The Free plan says "Free" once, as its price (Stage E UI tester, item 11): its name's place is kept
-                        empty, so the three prices still line up, and the heading screen readers hear is the price itself. */}
-                    {p.price === p.name ? <><span className="cl-plan-name" aria-hidden="true" /><h2 className="cl-plan-price" data-price="">{p.price}</h2></> : (
-                      <>
-                        <h2 className="cl-plan-name">{p.name}</h2>
-                        <div className="cl-plan-cost">
-                          <p className="cl-plan-price" data-price="">{figure}{unit.length > 0 && <span className="cl-plan-unit">{` ${unit.join(' ')}`}</span>}</p>
-                          {often === 'year' && <p className="cl-plan-note">{PLAN_WORDS.twoMonthsFree}</p>}
-                        </div>
-                      </>
-                    )}
+                    {/* One layout for the three cards (follow-up 7, part 6): the name in small spaced capitals, then the
+                        price line, Basic's "Free" in the same size and place as "£19/month". */}
+                    <h2 className="cl-plan-name">{p.name}</h2>
+                    <div className="cl-plan-cost">
+                      <p className="cl-plan-price" data-price="">{figure}{unit && <span className="cl-plan-unit">{unit}</span>}</p>
+                      {often === 'year' && p.month && <p className="cl-plan-note">{PLAN_WORDS.twoMonthsFree}</p>}
+                    </div>
                     <p className="cl-plan-line">{p.line}</p>
                     {level === p.level ? <p className="cl-plan-cur">{PLAN_WORDS.current}</p>
                       : (p.level === 'free' || stillOn) ? <p className="cl-plan-cur" aria-hidden="true" />
@@ -148,7 +148,7 @@ export default function Plan() {
                             <Button variant={p.level === 'executive' ? 'primary' : 'outline'} onClick={() => choose(p.level)} aria-busy={busy === p.level || undefined} aria-label={`${PLAN_WORDS.choose}: ${p.name}, ${price}`}>
                               {PLAN_WORDS.choose}
                             </Button>
-                            {mistake?.at === p.level && <ErrorMessage className="cl-plan-mistake">{mistake.text}</ErrorMessage>}
+                            {mistake?.at === p.level && <PlanNotice>{mistake.text}</PlanNotice>}
                           </div>
                         )}
                   </div>
@@ -163,7 +163,7 @@ export default function Plan() {
           <div className="cl-plan-manage">
             {/* After a card didn't go through, Manage my plan is the page's one main button (the UI tester). */}
             <Button variant={own?.status === 'past_due' ? 'primary' : 'text'} onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
-            {mistake?.at === 'manage' && <ErrorMessage>{mistake.text}</ErrorMessage>}
+            {mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
           </div>
         )}
       </div>

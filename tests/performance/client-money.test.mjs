@@ -141,7 +141,7 @@ test('My Account’s rows only where there is something behind them; Your plan o
   assert.deepEqual(m.accountRows({}), []);
   const rows = m.accountRows({ hasAgreement: true, seesInvoices: true, hours: [{ block_minutes: 800, used_minutes: 640 }] });
   assert.deepEqual(rows.map((r) => [r.title, r.to]), [['Coaching', '/coaching'], ['Invoices', '/my-account/invoices'], ['Block of hours', '/my-account/hours']]);
-  assert.equal(m.accountRows({ planLine: 'Individual' })[0].title, 'Your plan');
+  assert.equal(m.accountRows({ planLine: 'Pro' })[0].title, 'Your plan');
 });
 
 test('levels: paid plans on at go-live (paid-plans-and-legal.md, Part 1); a build with VITE_PLANS_GATING=off locks nothing', () => {
@@ -150,10 +150,10 @@ test('levels: paid plans on at go-live (paid-plans-and-legal.md, Part 1); a buil
   assert.equal(lv.isLocked(['individual', 'executive'], 'free'), true);
   assert.equal(lv.isLocked(['individual', 'executive'], 'free', true), true);
   assert.equal(lv.isLocked(['individual', 'executive'], 'executive', true), false);
-  assert.equal(lv.onPlans(['individual', 'executive']), 'On Individual and Executive');
+  assert.equal(lv.onPlans(['individual', 'executive']), 'Pro plan');
   assert.deepEqual(lv.levelOf([]), { level: 'free', endsOn: null, source: 'self', periodEnd: null });
   assert.equal(lv.levelOf([{ level: 'individual', status: 'active', created_at: '2026-10-01' }, { level: 'free', status: 'cancelled', created_at: '2026-11-01' }]).level, 'individual');
-  assert.equal(lv.cancelLine('individual', '2026-12-18'), 'Your Individual plan ends on Fri 18 Dec.');
+  assert.equal(lv.cancelLine('individual', '2026-12-18'), 'Your Pro plan ends on Fri 18 Dec.');
   assert.equal(lv.chooseWords('executive'), 'Choose Executive');
   assert.match(lv.PLANS[0].line, /^It has the daily plan, the daily review, Breathe and the other Reset tools\.$/, 'Tim’s split (3 Dec), with the daily tools’ names (CLAUDE.md rule 26a), lower case inside a sentence (Stage D, item 6)');
 });

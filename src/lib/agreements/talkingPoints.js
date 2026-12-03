@@ -15,7 +15,7 @@ export const SAY_LABEL = 'What to say';
 
 export const DEFAULT_POINTS = Object.freeze({
   price: {
-    lines: ['From {month}, my fee for your coaching is {price} a month.', 'It reflects where my practice is now and the results we’re getting together.', 'Everything else stays the same, and I’ll send the updated agreement today.'],
+    lines: ['From {month}, my fee for your coaching is {price}/month.', 'It reflects where my practice is now and the results we’re getting together.', 'Everything else stays the same, and I’ll send the updated agreement today.'],
     tip: 'Say the price first, give one reason, then stop and let them respond. Don’t apologise or explain further.',
   },
   renew: {
@@ -23,7 +23,7 @@ export const DEFAULT_POINTS = Object.freeze({
     tip: 'Assume the renewal: ask what to focus on, not whether to carry on.',
   },
   extra: {
-    lines: ['That’s outside what we agreed, so I’d treat it as a separate piece of work.', 'I can do it as an extra coaching session, at {rate} an hour. Shall I send that over?'],
+    lines: ['That’s outside what we agreed, so I’d treat it as a separate piece of work.', 'I can do it as an extra coaching session, at {rate}/hr. Shall I send that over?'],
     tip: 'Say yes to the need and no to the free version.',
   },
   ending: {
@@ -46,7 +46,7 @@ export function pointsFor(moment, rows = []) {
 
 /**
  * The points with this moment's facts filled in: { price (minor), from (day key), currency, rate (minor), focus }.
- * "From January, my fee for your coaching is £3,300 a month." M28's examples are the defaults when a fact is missing.
+ * "From January, my fee for your coaching is £3,300/month." M28's examples are the defaults when a fact is missing.
  */
 export function fill(moment, facts = {}, rows = []) {
   const p = pointsFor(moment, rows);

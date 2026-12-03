@@ -1,5 +1,6 @@
 import { possessive as ownWord } from '../possessive.js';
 import { addDays, dayKeyWords, dayOfInstant, weekdayOf } from '../time/index.js';
+import { planName } from '../levels.js';
 import { andList, hoursWords, isCurrency, lowerFirst, moneyText, rateText } from '../agreements/currency.js';
 import { buildClauses, forStorage, mainPoints, resolveChoice } from '../agreements/clauses.js';
 import { endHint, endOptions, sessionCount, suggestEnd } from '../agreements/endDate.js';
@@ -53,7 +54,7 @@ export const TEAM_SESSIONS = Object.freeze([
   { value: '6 of 90 minutes each', blocks: [{ n: 6, minutes: 90 }] },
 ]);
 export const LEVELS = Object.freeze([
-  { value: 'Executive', label: 'Executive, for the length of the agreement' }, { value: 'Individual', label: 'Individual, for the length of the agreement' },
+  { value: 'Executive', label: `${planName('executive')}, for the length of the agreement` }, { value: 'Individual', label: `${planName('individual')}, for the length of the agreement` },
 ]);
 export const NOTICE_CHOICES = Object.freeze([12, 24, 48]);
 export const DUE_CHOICES = Object.freeze([7, 14, 30]);

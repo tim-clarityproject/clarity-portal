@@ -77,7 +77,7 @@ export function optionsOf(t) {
 /** "6 months, recommended" or "3 months". */
 export const optionName = (o) => `${o.months} ${o.months === 1 ? 'month' : 'months'}${o.recommended ? ', recommended' : ''}`;
 
-/** "12 sessions. £9,600 in full, or £1,600 a month for 6 months" (a month's figure only where it's settled monthly). */
+/** "12 sessions. £9,600 in full, or £1,600/month for 6 months" (a month's figure only where it's settled monthly). */
 export function optionLine(o, t) {
   const c = t?.currency || 'GBP';
   const head = `${o.sessions} ${o.sessions === 1 ? 'session' : 'sessions'}. ${moneyText(o.totalMinor, c)} in full`;
@@ -86,7 +86,7 @@ export function optionLine(o, t) {
     const each = Math.floor(o.totalMinor / o.months);
     const firstOne = o.totalMinor - each * (o.months - 1);
     return firstOne === each
-      ? `${head}, or ${moneyText(each, c)} a month for ${o.months} months`
+      ? `${head}, or ${moneyText(each, c)}/month for ${o.months} months`
       : `${head}, or ${o.months} monthly payments of ${moneyText(each, c)}, with ${moneyText(firstOne, c)} for the first`;
   }
   return head;

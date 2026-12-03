@@ -472,7 +472,7 @@ async function flows() {
   report.pass('flow: a request is ticked by the coach, with its date and Undo', (await toast(page)) === 'Ticked as asked' && /Asked Tue 17 Nov/.test(await words(page)));
   await undo(page);
   report.pass('flow: Undo unticks it', /Not asked yet[\s\S]*Not asked yet/.test(await words(page)));
-  await pick(page, 'Which portal level does Priya keep', 'Free');
+  await pick(page, 'Which portal level does Priya keep', 'Basic');
   report.pass('flow: the portal level is kept on the profile', (await kept(page, me, 'client_profiles')).find((p) => p.id === ID.priya)?.getting_started?.close?.keeps === 'free');
   await press(page, 'Move to Past clients');
   report.pass('flow: Move to Past clients says exactly what happened', (await toast(page)) === 'Priya is in Past clients, still searchable, and you can start a new engagement from Priya’s page.', await toast(page));

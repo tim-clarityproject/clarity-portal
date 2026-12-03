@@ -95,8 +95,10 @@ test('the codes page after Make new codes says where its button goes (item 15)',
   assert.equal(COACH_AUTH_WORDS.codes.button, 'Open the coach portal', 'the first set-up keeps M26’s words');
 });
 
-test('the Free plan’s price is its name, so its card says "Free" once (item 11)', () => {
+// Follow-up 7, part 6 (Tim, 3 Dec): the plan is named Basic, and "Free" is only its price line, once.
+test('Basic’s price is "Free", so its card says "Free" once, as its price (item 11; follow-up 7)', () => {
   const free = PLANS.find((p) => p.level === 'free');
-  assert.equal(free.price, free.name);
+  assert.equal(free.name, 'Basic');
+  assert.equal(free.price, 'Free');
   assert.ok(PLANS.filter((p) => p.level !== 'free').every((p) => p.price !== p.name));
 });

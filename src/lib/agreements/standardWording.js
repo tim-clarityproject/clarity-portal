@@ -1,4 +1,5 @@
 import { dayKeyWords } from '../time/index.js';
+import { planName } from '../levels.js';
 import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
@@ -104,7 +105,7 @@ export const STANDARD = {
         title: 'The coaching',
         paragraphs: [
           P(`Each person has ${teamSessionsWords(t)}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, ${where(t)}.`),
-          ...(t.portal !== false ? [P(`The Clarity Portal is included for each person for the length of this agreement, at the ${t.level || 'Executive'} level.`)] : []),
+          ...(t.portal !== false ? [P(`The Clarity Portal is included for each person for the length of this agreement, at the ${planName(t.level || 'Executive')} level.`)] : []),
           ...(t.adhoc !== false ? [P('Between coaching sessions each person can reach their coach by WhatsApp or Chat in the portal, and the coach replies within 2 working days.')] : []),
           P('Each person’s coaching sessions are recorded with Fathom to write their session summary, only with their agreement, and they can say no at any time.'),
           P('The coach checks each session summary and sends it to that person after the session; nothing is sent before they have.'),
@@ -119,7 +120,7 @@ export const STANDARD = {
       paragraphs: [
         first,
         // Polish 1, Stage C (M28 version 6's "What's included alongside the coaching?"): each can be switched off.
-        ...(t.portal !== false ? [P(`The Clarity Portal is included for the length of this agreement, at the ${t.level || 'Executive'} level.`)] : []),
+        ...(t.portal !== false ? [P(`The Clarity Portal is included for the length of this agreement, at the ${planName(t.level || 'Executive')} level.`)] : []),
         ...(t.adhoc !== false ? [P('Between coaching sessions you can reach your coach by WhatsApp or Chat in the portal, and they reply within 2 working days.')] : []),
         P('Your coaching sessions are recorded with Fathom to write your session summary, only with your agreement. You can say no at any time, for one coaching session or for all of them.'),
         P('Your coach checks each session summary and sends it to you after the session; nothing is sent before they have.'),
