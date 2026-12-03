@@ -4,7 +4,9 @@
 // partner (partner_details, migration 092). The database holds the same template (partner_agreement_versions) and
 // fills it the same way, so what a partner reads, signs and gets as a PDF is exactly one text, whose SHA-256 is kept with
 // the signature. tests/partner/partner-agreement.test.mjs checks that 092's copy of each version is this one, and that
-// version 1 filled with the details in Tim's own file is that file exactly.
+// version 1 filled with the details in Tim's own file is that file exactly, with one change Tim made before anyone
+// signed (3 Dec, after 15:00): the Partner is "they" and "their" throughout, never "he" and "his" (the test lists each
+// sentence changed).
 //
 // A new version: add it here, then publish it in the database (go-live.md, 092's note), so partners sign it at their next
 // sign-in. Published versions never change.
@@ -25,7 +27,7 @@ Version 1, 3 December 2026
 This agreement is between:
 
 - **The Clarity Project LTD**, company number 12817337, 30 Francis Green Lane, Penkridge, Stafford, ST19 5HF ("we" or "The Clarity Project").
-- **{{party_name}}**{{company_number}}, {{registered_address}} ("the Partner"). The Partner acts through its {{signer_role}}, {{signer_name}}, who is the only person who uses the partner login. In this agreement, "he" and "his" mean the Partner acting through {{signer_first_name}}.
+- **{{party_name}}**{{company_number}}, {{registered_address}} ("the Partner"). The Partner acts through its {{signer_role}}, {{signer_name}}, who is the only person who uses the partner login. In this agreement, "they" and "their" mean the Partner acting through {{signer_first_name}}.
 
 It starts on 4 December 2026, or the day both people sign it if that is later. It carries on until either side ends it under section 8.
 
@@ -38,25 +40,25 @@ In this agreement:
 
 ## 2. What the Partner does
 
-The Partner uses a partner login to the Portal to send Health Checks to his own contacts and to give them their results.
+The Partner uses a partner login to the Portal to send Health Checks to their own contacts and to give them their results.
 
-2.1 We give the Partner a partner login. With it he can create and send Health Check links, and see the list and results of the links he sent. He cannot see anything else in the Portal.
+2.1 We give the Partner a partner login. With it they can create and send Health Check links, and see the list and results of the links they sent. They cannot see anything else in the Portal.
 
 2.2 Guests see the Partner's first name on their Health Check, under The Clarity Project's name.
 
 2.3 When a guest finishes, their answers go to the Partner only. We see that the Health Check is finished, but not the answers.
 
-2.4 The Partner keeps his login details private, uses the login himself and nobody else, and tells us straight away if he thinks someone else has used it.
+2.4 The Partner keeps their login details private, uses the login themselves and nobody else, and tells us straight away if they think someone else has used it.
 
-2.5 The Partner sends Health Check links only to people he has a real working reason to contact, such as a client, a prospective client or someone who asked for one.
+2.5 The Partner sends Health Check links only to people they have a real working reason to contact, such as a client, a prospective client or someone who asked for one.
 
 ## 3. Who is responsible for the data
 
-The Clarity Project is responsible for guest answers held in the Portal. The Partner is responsible for any copy he takes out of it.
+The Clarity Project is responsible for guest answers held in the Portal. The Partner is responsible for any copy they take out of it.
 
 3.1 Inside the Portal, The Clarity Project is the controller under the UK GDPR and the Data Protection Act 2018. The Partner uses the Portal on our behalf and follows this agreement and our Privacy Policy.
 
-3.2 Outside the Portal, the Partner is the controller of any guest answers he downloads, copies, notes down or uses in his own work with a guest. He is responsible for meeting data protection law for that use, and for paying any data protection fee he owes to the ICO.
+3.2 Outside the Portal, the Partner is the controller of any guest answers they download, copy, note down or use in their own work with a guest. They are responsible for meeting data protection law for that use, and for paying any data protection fee they owe to the ICO.
 
 3.3 Each side helps the other meet the law. That includes passing on, within 5 working days, any request from a guest to see, correct or delete their data, or any complaint about it.
 
@@ -67,7 +69,7 @@ The Partner uses guest answers only to give that guest their Health Check result
 4.1 The Partner may:
 
 - discuss a guest's results with that guest, and with the people in the guest's organisation who took part or who the guest agrees can see them;
-- use the results in work the guest has asked him to do for them;
+- use the results in work the guest has asked them to do for them;
 - use figures that are fully anonymous and can't identify a person or an organisation.
 
 4.2 The Partner must not:
@@ -82,15 +84,15 @@ The Partner uses guest answers only to give that guest their Health Check result
 
 ## 5. Keeping data safe and deleting it
 
-The Partner keeps copies safe, deletes them within 2 years of his last contact with the guest, and tells us of any data breach within 24 hours.
+The Partner keeps copies safe, deletes them within 2 years of their last contact with the guest, and tells us of any data breach within 24 hours.
 
-5.1 The Partner keeps any copy of guest answers on devices and accounts that are protected by a password or passcode, kept up to date, and used only by him.
+5.1 The Partner keeps any copy of guest answers on devices and accounts that are protected by a password or passcode, kept up to date, and used only by them.
 
-5.2 The Portal deletes Health Check data 2 years after the guest's last visit. The Partner deletes his own copies within 2 years of his last contact with that guest, or sooner if the guest asks.
+5.2 The Portal deletes Health Check data 2 years after the guest's last visit. The Partner deletes their own copies within 2 years of their last contact with that guest, or sooner if the guest asks.
 
-5.3 If a guest asks the Partner to delete their answers, he deletes his copies within 1 month and tells us, so we can delete them from the Portal too.
+5.3 If a guest asks the Partner to delete their answers, they delete their copies within 1 month and tell us, so we can delete them from the Portal too.
 
-5.4 If the Partner loses guest answers, or thinks someone has seen them who shouldn't have, he tells us within 24 hours at tim@theclarityproject.co.uk. Each side then helps the other decide whether the ICO or the guest must be told, which the law requires within 72 hours.
+5.4 If the Partner loses guest answers, or thinks someone has seen them who shouldn't have, they tell us within 24 hours at tim@theclarityproject.co.uk. Each side then helps the other decide whether the ICO or the guest must be told, which the law requires within 72 hours.
 
 ## 6. Brand and what the Partner says about the Health Check
 
@@ -98,11 +100,11 @@ The Health Check stays The Clarity Project's tool, and the Partner describes it 
 
 6.1 The Health Check, its questions, scoring, reports and name belong to The Clarity Project. The Partner may use them only through the Portal, while this agreement lasts.
 
-6.2 The Partner does not copy the Health Check, or make his own version of it, during this agreement or for 12 months after it ends.
+6.2 The Partner does not copy the Health Check, or make their own version of it, during this agreement or for 12 months after it ends.
 
-6.3 The Partner may say he is a partner of The Clarity Project. He doesn't say he works for us, or speak for us, unless we agree in writing.
+6.3 The Partner may say they are a partner of The Clarity Project. They don't say they work for us, or speak for us, unless we agree in writing.
 
-6.4 The Partner doesn't claim more than the evidence shows. He never says the Health Check or The Clarity Project caused an organisation's results.
+6.4 The Partner doesn't claim more than the evidence shows. They never say the Health Check or The Clarity Project caused an organisation's results.
 
 ## 7. Money
 
@@ -116,7 +118,7 @@ Either side can end this agreement with 30 days' notice by email, or straight aw
 
 8.2 When the agreement ends, we switch off the partner login. Links nobody has started stop working and show that the link has ended. A guest who has already started can finish, and their answers still go to the Partner.
 
-8.3 After it ends, the Partner may keep his copies of guest answers only to finish work he is doing for those guests, and deletes them as section 5.2 says.
+8.3 After it ends, the Partner may keep their copies of guest answers only to finish work they are doing for those guests, and deletes them as section 5.2 says.
 
 8.4 Sections 3, 4, 5, 6.2 and 9 carry on after the agreement ends.
 
@@ -128,7 +130,7 @@ Each side is responsible for its own breaches, and the law of England and Wales 
 
 9.2 The Portal is provided as it is. We aim to keep it running, but we don't promise it will never be unavailable.
 
-9.3 The Partner is independent. Nothing here makes him an employee, agent or business partner of The Clarity Project in a legal sense.
+9.3 The Partner is independent. Nothing here makes them an employee, agent or business partner of The Clarity Project in a legal sense.
 
 9.4 Changes to this agreement count only if both sides agree them by email or in writing.
 

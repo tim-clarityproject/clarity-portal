@@ -17,10 +17,31 @@ const MIGRATION = readFileSync(new URL('../../supabase/migrations/092_partner_ag
 const TIMS_FILE = `${homedir()}/Downloads/clarity-phase-6a/partner-agreement-v1.md`;
 const EXAMPLE = { party_name: 'Example Partners Limited', company_number: '01234567', registered_address: '1 Example Street, Leeds, LS1 1AA', signer_name: 'Rowan Pell', signer_role: 'Director' };
 const sha = (t) => createHash('sha256').update(t, 'utf8').digest('hex');
+// Tim's change before anyone signed (3 Dec, after 15:00): the Partner is "they" and "their", each sentence as changed.
+const THEY = [
+  ["\"he\" and \"his\" mean the Partner", "\"they\" and \"their\" mean the Partner"],
+  ["to send Health Checks to his own contacts", "to send Health Checks to their own contacts"],
+  ["With it he can create and send Health Check links, and see the list and results of the links he sent. He cannot see anything else in the Portal.", "With it they can create and send Health Check links, and see the list and results of the links they sent. They cannot see anything else in the Portal."],
+  ["The Partner keeps his login details private, uses the login himself and nobody else, and tells us straight away if he thinks someone else has used it.", "The Partner keeps their login details private, uses the login themselves and nobody else, and tells us straight away if they think someone else has used it."],
+  ["only to people he has a real working reason to contact", "only to people they have a real working reason to contact"],
+  ["responsible for any copy he takes out of it.", "responsible for any copy they take out of it."],
+  ["any guest answers he downloads, copies, notes down or uses in his own work with a guest. He is responsible for meeting data protection law for that use, and for paying any data protection fee he owes to the ICO.", "any guest answers they download, copy, note down or use in their own work with a guest. They are responsible for meeting data protection law for that use, and for paying any data protection fee they owe to the ICO."],
+  ["the guest has asked him to do for them;", "the guest has asked them to do for them;"],
+  ["deletes them within 2 years of his last contact with the guest", "deletes them within 2 years of their last contact with the guest"],
+  ["kept up to date, and used only by him.", "kept up to date, and used only by them."],
+  ["The Partner deletes his own copies within 2 years of his last contact with that guest", "The Partner deletes their own copies within 2 years of their last contact with that guest"],
+  ["to delete their answers, he deletes his copies within 1 month and tells us", "to delete their answers, they delete their copies within 1 month and tell us"],
+  ["who shouldn't have, he tells us within 24 hours", "who shouldn't have, they tell us within 24 hours"],
+  ["or make his own version of it", "or make their own version of it"],
+  ["The Partner may say he is a partner of The Clarity Project. He doesn't say he works for us, or speak for us", "The Partner may say they are a partner of The Clarity Project. They don't say they work for us, or speak for us"],
+  ["He never says the Health Check or The Clarity Project caused", "They never say the Health Check or The Clarity Project caused"],
+  ["may keep his copies of guest answers only to finish work he is doing for those guests", "may keep their copies of guest answers only to finish work they are doing for those guests"],
+  ["Nothing here makes him an employee", "Nothing here makes them an employee"],
+];
 
 // ---------------------------------------------------------------- the text
-test('version 1 filled with the details in Tim’s own file is that file, word for word', { skip: !existsSync(TIMS_FILE) && 'Tim’s file isn’t on this machine' }, () => {
-  const file = readFileSync(TIMS_FILE, 'utf8');
+test('version 1 filled with the details in Tim’s own file is that file, word for word, with "they" and "their"', { skip: !existsSync(TIMS_FILE) && 'Tim’s file isn’t on this machine' }, () => {
+  const file = THEY.reduce((t, [from, to]) => { assert.equal(t.split(from).length, 2, `once in Tim’s file: ${from}`); return t.replace(from, to); }, readFileSync(TIMS_FILE, 'utf8'));
   // The details come from the file itself, so they are never written into the repository.
   const bullet = /- \*\*(.+?)\*\*, company number (\d+), (.+?) \("the Partner"\)\. The Partner acts through its (\w+), (.+?), who/.exec(file);
   assert.ok(bullet, 'the Partner bullet is in Tim’s file');
@@ -47,6 +68,12 @@ test('the details fill section 1 and section 10, the company number only when th
   assert.equal(detailsReady(EXAMPLE), true);
   assert.equal(detailsReady({ ...EXAMPLE, company_number: '' }), true);
   assert.equal(detailsReady({ ...EXAMPLE, signer_role: ' ' }), false);
+});
+
+test('version 1 speaks of the Partner as they and their, never he, his or him', () => {
+  const t = fillPartnerAgreement(latestPartnerAgreement().body, EXAMPLE);
+  assert.doesNotMatch(t, /\b(he|his|him|himself)\b/i);
+  assert.match(t, /In this agreement, "they" and "their" mean the Partner acting through Rowan\./);
 });
 
 test('the text reads as sections, paragraphs and lists, with no bold marks shown', () => {

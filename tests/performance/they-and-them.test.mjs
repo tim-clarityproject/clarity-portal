@@ -27,8 +27,6 @@ const WORDS = /\b(she|he|her|hers|herself|his|him|himself)\b/i;
 // Real quotes only, each with its reason. Keep it short.
 const ALLOW = [
   // { file: 'src/…', text: /…/, why: 'the published title of …' },
-  { file: 'src/content/partnerAgreement.js', text: /"he" and "his" mean the Partner acting through/,
-    why: 'Tim’s Health Check partner agreement, version 1, word for word (3 Dec): a signed legal text that defines its own "he" and "his"; changed only by a new version Tim publishes' },
 ];
 
 const walkDir = (dir, keep, out = []) => {
