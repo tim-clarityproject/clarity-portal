@@ -514,6 +514,11 @@
   text-align: right;
 }
 
+/* A row's chevron stands on the name's baseline (the row lines its parts up by their baselines): lowered from there
+   by half its square less half the name's cap height (DM Sans 0.70em), its centre is on the name's capitals (fix list
+   6, item 1; it sat 0.4px high). */
+.ui-root .ds-li-value > .ds-chevron { translate: 0 calc(var(--arrow-size) / 2 - 0.35 * var(--fs-text)); }
+
 .ui-root .ds-dot {
   display: inline-block;
   width: var(--space-2);
@@ -562,14 +567,14 @@
   .ui-root .ds-li-value { text-align: left; }
   /* A row that opens something keeps its chevron at the right end, on the
      name's line, at every width (walk item 8): it never drops under the name. */
+  /* Fix list 6, item 1: the chevron stands on the name's first line's baseline, as on a laptop, so it is centred on
+     the name's capitals (centred on the name's line box it sat 1px low). */
   .ui-root .ds-li:has(> .ds-li-value > .ds-chevron) {
     flex-direction: row;
-    align-items: flex-start;
+    align-items: baseline;
     gap: var(--space-3);
   }
   .ui-root .ds-li:has(> .ds-li-value > .ds-chevron) > .ds-li-value {
-    min-height: calc(var(--fs-text) * 1.55);
-    align-items: center;
     text-align: right;
   }
 }
