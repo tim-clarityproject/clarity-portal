@@ -21,6 +21,30 @@ export function sharingLine(coachName, shared) {
     : `${who} won’t see your answers, but you still get your PDF.`;
 }
 
+// ------------------------------------------------------------ a partner's link (Thursday 3 Dec, part 3)
+// Tim's 2 Dec decision: a Health Check partner always sees their guests' answers (the legal text says so), so a
+// partner's guest is never offered "Only you". The eye stays, and its pop-up says in one sentence where the answers go.
+// A link from Tim (or any coach), or one whose kind isn't known (null), keeps the choice as before.
+
+/** Whether the guest is offered "Only you": never on a partner's link. */
+export const offersOnlyYou = (partner) => partner !== true;
+
+/**
+ * The eye's one sentence on a partner's link, with no switch. An Only you saved before this (shared false) is said as
+ * it stands, never as going to the partner.
+ */
+export function partnerLine(partnerName, shared = true) {
+  const name = String(partnerName || '').trim();
+  if (shared === false) return 'Only you can see your answers.';
+  return name ? `Your answers go to ${name}, who sent you this link.` : 'Your answers go to the person who sent you this link.';
+}
+
+/**
+ * Whether the page may send this choice: on a partner's link never Only you (a choice kept on the device from before
+ * is dropped, not sent). Anything else goes as before.
+ */
+export const maySendChoice = (partner, shared) => !(partner === true && shared === false);
+
 /** The default: You and the coach (Tim, 14 Nov, 09:52). */
 export const SHARED_BY_DEFAULT = true;
 

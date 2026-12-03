@@ -26,3 +26,24 @@ export async function requestAlignmentEmail({ token, email, code, kind, timeZone
     return { ok: false, error: 'failed' };
   }
 }
+
+/**
+ * Whether the link is a Health Check partner's (Thursday 3 Dec, part 3): the server reads it with its own key and
+ * answers that alone (api/_routes/alignment-email.js kind 'who'). True or false, or null when it can't be told (no
+ * connection, a developer's machine with no /api): the page then keeps what this device knew, or offers the choice as
+ * before (the database keeps the choice either way; see health-check.md rule 25).
+ * @returns {Promise<boolean|null>}
+ */
+export async function linkFromPartner(token) {
+  try {
+    const res = await apiFetch('/api/alignment-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, kind: 'who' }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body.ok && typeof body.partner === 'boolean' ? body.partner : null;
+  } catch {
+    return null;
+  }
+}

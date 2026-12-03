@@ -52,10 +52,11 @@ export function whoSeesSentence(audience, coach) {
 // the eye carries a small dot, so the change shows without words (Claude's
 // call). A changeable eye (onChange) opens "Who can see this?" on a click
 // or tap, and previews its sentence when pointed at.
-export default function WhoSees({ audience = 'me', coachName, name, onChange, plain = false, note = null, line = null }) {
+export default function WhoSees({ audience = 'me', coachName, name, onChange, plain = false, note = null, line = null, say = null }) {
   const coach = useCoachName(coachName);
   const [open, setOpen] = useState(false);
-  const sentence = whoSeesSentence(audience, coach);
+  // `say`: the pop-up's own one sentence in place of the usual one (a partner's guest, GuestEye's `partner`).
+  const sentence = say || whoSeesSentence(audience, coach);
   const popId = useId();
   const { open: tipOpen, buttonRef, panelRef, buttonProps } = useInfoToggle();
   const [hover, setHover] = useState(false);
