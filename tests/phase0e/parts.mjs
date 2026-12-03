@@ -18,6 +18,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DB_ORIGIN } from '../target.mjs';
 
 const APP = process.env.APP_URL || 'http://localhost:5173';
 const out = process.argv[2] || null;
@@ -119,7 +120,8 @@ const hcSession = {
 // The Health Check follows the device, light or dark (Tim, 10 Nov, 23:22), so the device's mode is set here.
 async function openHealthCheck(width, touch, mode = 'dark') {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: touch, isMobile: touch, colorScheme: mode });
-  await ctx.route(/supabase\.co/, (route) => {
+  // The database the app was built against (the local stand-in by default, tests/target.mjs), answered here.
+  await ctx.route((u) => u.origin === DB_ORIGIN || /supabase\.co/.test(u.host), (route) => {
     const url = route.request().url();
     if (/rpc\/alignment_open/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(hcSession) });
     if (/rpc\/alignment_save/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, version: 3 }) });
@@ -129,7 +131,7 @@ async function openHealthCheck(width, touch, mode = 'dark') {
   await page.goto(`${APP}/health-check/invented-test-token`);
   await page.getByLabel('Email').fill('respondent@example.com');
   await page.locator('form input:not([type=email])').first().fill('ABCDEF');
-  await page.getByRole('button', { name: /^(begin|continue)$/i }).click();
+  await page.getByRole('button', { name: /^(begin|continue|start the health check|pick up where you left off)$/i }).click();
   await page.locator('.al-chart').waitFor({ timeout: 20000 });
   await page.waitForTimeout(1500);
   return { ctx, page };

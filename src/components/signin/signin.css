@@ -1020,3 +1020,15 @@
    takes the card's width and no line sits straight under the card's label (CLAUDE.md rule 4a). */
 .ui-root .si-col.si-col--settings { max-width: none; margin-inline: 0; }
 .ui-root .si-col--settings .si-srows > .si-srow:first-child { border-top: 0; padding-top: 0; }
+
+/* A short Back under the button ("Back", 40px wide) still answers taps 44px wide, its look unchanged (follow-up 7's
+   final checks: tap44 on the coach's recovery-codes and help pages). */
+.ui-root .si-back-under { position: relative; }
+.ui-root .si-back-under::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: max(100%, var(--tap-min));
+  transform: translateX(-50%);
+}

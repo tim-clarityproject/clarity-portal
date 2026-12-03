@@ -425,7 +425,7 @@ function measure({ phone }) {
   }
 
   const page = document.querySelector('.ui-root') || document.body;
-  const heading = document.querySelector('.ds-page-title, .ds-guide-question, .ds-guide-title, .ds-hub-page h1, h1');
+  const heading = document.querySelector('.ds-page-title, .ds-guide-question, .ds-guide-title, .ds-hub-page h1, h1:not(.ds-sr)');
   return {
     text,
     addIcons,
@@ -737,8 +737,8 @@ function measureHealthCheck({ layer }) {
   // The first solid colour behind the page.
   const solid = (el) => { for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return null; };
   // Under an open panel the page is inert (results and the example are the page's own frame since 52.2): its title still says the colour.
-  const heading = [...hc.querySelectorAll('h1, .ds-guide-question, .ds-guide-title')].find(vis)
-    || [...hc.querySelectorAll('h1, .ds-guide-question, .ds-guide-title')].find((el) => el.getBoundingClientRect().width > 0);
+  const heading = [...hc.querySelectorAll('h1:not(.ds-sr), .ds-guide-question, .ds-guide-title')].find(vis)
+    || [...hc.querySelectorAll('h1:not(.ds-sr), .ds-guide-question, .ds-guide-title')].find((el) => el.getBoundingClientRect().width > 0);
   const scroller = top.querySelector('.ds-guide-scroll, .ds-dialog-body') || top;
   return {
     small,
