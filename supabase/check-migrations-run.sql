@@ -94,11 +94,16 @@ with checks (number, name, what, query) as (values
    'select (to_regclass(''public.partner_agreement_signatures'') is not null and exists (select 1 from public.partner_agreement_versions where version = 1) and exists (select 1 from pg_proc where proname = ''_partner_session_ok'' and pronamespace = ''public''::regnamespace))::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
--- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)
+-- "not there", never an error. (79 reads guest_tools, 89 agreement_versions, 92 partner_agreement_versions, 021
+-- profiles and auth.users.)
 found as (
   select c.number, c.name, c.what,
     case when c.number = 79 and to_regclass('public.guest_tools') is null then false
          when c.number = 71 and to_regclass('public.tool_answers') is null then false
+         -- 089 and 092 read tables made by 065 and 092: before those, "not there" (the go-live rehearsal, 3 Dec: on
+         -- live as it is today this file stopped with "relation public.agreement_versions does not exist").
+         when c.number = 89 and to_regclass('public.agreement_versions') is null then false
+         when c.number = 92 and to_regclass('public.partner_agreement_versions') is null then false
          else (xpath('/table/row/n/text()', query_to_xml(c.query, false, false, '')))[1]::text = '1'
     end as there
   from checks c

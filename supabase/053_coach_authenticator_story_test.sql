@@ -92,6 +92,9 @@ begin
 
     perform pg_temp.s_admin();
     own_u := pg_temp.s_user('owner'); maya_u := pg_temp.s_user('maya');
+    -- A database with a real owner already (live's Tim, the test project's coach-owner): Tess is the only owner for
+    -- the story, put back by the undo at the end.
+    update public.coaches set role = 'coach' where role = 'owner';
     insert into public.coaches (user_id, role, display_first_name) values (own_u, 'owner', 'Tess') returning id into own_c;
     insert into public.coaches (user_id, role, display_first_name) values (maya_u, 'coach', 'Maya') returning id into maya_c;
 

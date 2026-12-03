@@ -193,9 +193,15 @@ begin
       f := f || pg_temp.t_eq('5e the migration log records 037',
         (select count(*)::text from public.migration_log where number = 37), '1');
     end if;
-  exception when others then
-    perform pg_temp.t_admin();
-    f := f || array['the checks stopped early: ' || sqlstate || ' ' || sqlerrm];
+    -- Undo everything above (the six invented accounts, their coach rows and links), so the test leaves nothing
+    -- behind when it's pasted into the SQL editor (go-live rehearsal, 3 Dec: it left an owner row, "Tim037").
+    raise exception 'undo' using errcode = 'P0037';
+  exception
+    when sqlstate 'P0037' then
+      perform pg_temp.t_admin();
+    when others then
+      perform pg_temp.t_admin();
+      f := f || array['the checks stopped early: ' || sqlstate || ' ' || sqlerrm];
   end;
   perform pg_temp.t_admin();
 

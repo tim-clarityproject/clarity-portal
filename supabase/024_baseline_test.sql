@@ -440,6 +440,9 @@ expected (kind, key, val) as (values
 -- Changes made by later migrations to things in the baseline. A database is
 -- still a match if it has either the baseline's version or the later one.
 later_version (kind, key, val, migration) as (values
+    -- Live's own copy of 018's alignment_open: the same words, with fewer line breaks (read from live's structure
+    -- of 23 Oct in the go-live rehearsal, 3 Dec). Without it live shows 1 DIFFERENCE that isn't one.
+    ('function', 'alignment_open(text,text,text)', '3f60e84ae283dda0ddc2718647a67c43', '018 (live''s copy, the same apart from line breaks)'),
     ('function', 'alignment_open(text,text,text)', 'e4051cae7f3cdbadd0336526d48c5902', '022'),
     ('function', 'alignment_open(text,text,text)', '63afb02a4bba308894e5245ee7694928', '034'),
     ('function', 'create_alignment_session(text,text)', '498565d6ba6631cf18170c3c6b51f5ba', '034'),

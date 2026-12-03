@@ -288,6 +288,10 @@ begin
     -- A coach with no zone saved is on London's day.
     update public.coach_settings set time_zone = null where coach_id = c;
     d := (now() at time zone 'Europe/London')::date + 3;
+    -- The call 20 hours after the second ask, on London's day d, whatever zone the loop left it in (it was the last
+    -- case's, so the check depended on the time of day it ran: go-live rehearsal, 3 Dec).
+    update public.coach_cal_items set starts_at = pg_temp.g_at('Europe/London', d - 1, '23:50') + interval '20 hours',
+                                      ends_at = pg_temp.g_at('Europe/London', d - 1, '23:50') + interval '21 hours' where id = it_one;
     insert into public.coach_away (coach_id, starts_on, ends_on) values (c, d, d);
     f := f || pg_temp.g_eq('1.9 no zone saved: London''s day', concat(
       (select least(count(*), 1) from public.cal_reminders_coming(pg_temp.g_at('Europe/London', d, '00:10')) r where r.coach_id = c), '/',
