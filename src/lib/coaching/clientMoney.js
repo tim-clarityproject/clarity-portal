@@ -60,6 +60,17 @@ export function signNeeds({ agreed = false, name = '', hasSignature = false } = 
   return null;
 }
 
+/**
+ * What a press of Sign does: `need`, the line to show under its part (null when nothing is missing), and `sign`, true
+ * only when nothing is missing and the press wasn't too soon after the step opened (`tooSoon`: ToolFrame's tap guard,
+ * which keeps a double tap on I've read it from signing). A press always says what's missing, however soon it comes
+ * (Tim, 3 Dec, Part 4: the message showed nothing on a fast first press).
+ */
+export function signPress({ tooSoon = false, ...answers } = {}) {
+  const need = signNeeds(answers);
+  return { need, sign: !need && !tooSoon };
+}
+
 /** "Prepared for Sam Reid by Dr. Tim Dutton · Version 1" or "… · Quote Q-0042" (M28's cover). */
 export function preparedLine({ clientName, coachName, version = null, quoteNo = null }) {
   const who = [text(clientName) && `Prepared for ${text(clientName)}`, text(coachName) && `by ${text(coachName)}`].filter(Boolean).join(' ');

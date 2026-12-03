@@ -6,7 +6,7 @@
 //   read    Step 1 of 3 in focus mode (no menu column), "Prepared for Sam by …", the coach's note, The main points, The
 //           agreement with its clause count, the first clause open and the clauses opening one at a time, I've read it.
 //   check   the sign step: Your full name filled from the agreement, the typed name as the signature to start with,
-//           Sign pressed too early says "Tick the box to say you agree.", then "Type your full name to sign.", Draw instead
+//           Sign pressed too early (at once on arriving, and again later) says "Tick the box to say you agree.", then "Type your full name to sign.", Draw instead
 //           opens the box, Type it instead closes it, the start-now tick (self-funded), Back goes to Read.
 // Once (the first size and mode), as it writes:
 //   sign    5eed0c40-…02 signed with a drawn signature → Settle (Step 3 of 3, the amount "today", Card / Apple Pay, the
@@ -108,6 +108,11 @@ async function readAndCheck(width, mode) {
   await shot(page, `read-${width}-${mode}`);
   pass(`read ${tag}: I've read it`, /I’ve read it/.test(await next(page).textContent()));
   await next(page).click();
+  // Sign pressed at once, inside the tap guard after the move: it still says what's missing (Tim, 3 Dec, Part 4; one
+  // run in four showed no line when the press came this soon).
+  await page.waitForSelector('.cl-signstep', { timeout: 10000 }).catch(() => {});
+  await next(page).click();
+  pass(`sign step ${tag}: Sign pressed at once still asks for the tick`, /Tick the box to say you agree\./.test(await need(page)), await need(page));
   await page.waitForTimeout(400);
 
   // The sign step.
