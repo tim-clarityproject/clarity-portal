@@ -275,3 +275,11 @@
    row's, never a box stretched round a figure. */
 .ui-root button.fin-row:focus-visible { border-radius: var(--radius-control); }
 .ui-root .fin-row--go > .fin-row-value { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Over rows that are themselves tapped (Your targets), Edit targets' 44px box reaches up into the card's padding instead
+   of 6px down into the first row, as View all does (blocks.css); its words stay on the label's line. The Part 5
+   sweep's coach UI check found the two tap areas sharing pixels. */
+.ui-root .ds-card-head:is(:has(+ .ds-li--go), :has(+ .ds-rows-list > .ds-li--go:first-child)) .fin-head-aside > .ds-link {
+  align-items: flex-end;
+  margin: calc(var(--fs-meta) * 1.3 - var(--tap-min)) 0 0;
+}
