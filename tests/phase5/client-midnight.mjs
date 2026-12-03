@@ -95,7 +95,7 @@ try {
 
         // Home's own date.
         const shown = (await page.locator('.home-page .ds-open-label, .ds-mdial-date, .home-page .ds-page-meta') /* PageOpening's label holds the date (Polish 1, rule 12) */.first().innerText().catch(() => '')).trim();
-        pass(`${tag}: Home shows the client's own day (${dayWords(now, place.zone)})`, shown.includes(dayWords(now, place.zone)), shown);
+        pass(`${tag}: Home shows the client's own day (${dayWords(now, place.zone)})`, (() => { const [, d, m] = dayWords(now, place.zone).split(' '); return new RegExp(`\\b${d} ${m}`, 'i').test(shown); })(), shown); // PageOpening's label spells the day out ("MONDAY 30 NOVEMBER")
 
         // A to-do added on Home.
         const words = `${TAG} ${place.name} ${label}`;
