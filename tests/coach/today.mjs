@@ -61,7 +61,8 @@ const STATES = {
       ['plan-1', async (page) => { await take(page); }],
       ['plan-2', async (page) => { await press(page, 'Next'); await page.locator('.ds-dialog [role=checkbox]').first().click(); await settle(page, 200); }],
       ['plan-3', async (page) => { await press(page, 'Next'); await page.locator('.ds-dialog .cc-today-still .ds-link').first().click(); await settle(page, 300); }, { then: closePanel }],
-      ['add', async (page) => { await press(page, 'Add to-do'); }, { then: closePanel }],
+      // The card head's square add, named by what it adds (Stage C, Tim's decisions of 27 Nov), opens Quick add.
+      ['add', async (page) => { await press(page, 'Add a to-do'); }, { then: closePanel }],
       ['attention-all', async (page) => { await page.getByRole('button', { name: /^Show all \d+$/ }).click(); await settle(page, 300); await page.getByRole('button', { name: 'Show fewer' }).scrollIntoViewIfNeeded(); }],
     ],
   },

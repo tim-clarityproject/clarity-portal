@@ -178,12 +178,12 @@ async function seed() {
   expectPlans.push({ title: `Sprint ${sprint.number}`, tool: 'Performance Sprint', date: dayLabel(sprint.start_on), path: '/performance-sprint', area: 'personal' });
 
   const [mission] = await insert('missions', { user_id: me, title: `${STAMP}: Grow the studio`, archived_at: '2026-09-01T09:00:00Z', created_at: '2026-06-01T09:00:00Z', updated_at: '2026-09-01T09:00:00Z' }, 'missions');
-  expectPlans.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan', date: 'Tue 1 Sep', path: `/personal-operating-plan-archived/${mission.id}`, area: 'personal' });
+  expectPlans.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan', date: 'Tue 1 Sep', path: '/performance-plan/history', area: 'personal' }); // fix list 5 (ii), 084: an old plan is an earlier version
   await insert('mission_progress_reviews', {
     user_id: me, mission_id: mission.id, status: 'final', created_at: '2026-08-03T17:00:00Z', updated_at: '2026-08-03T17:00:00Z',
     review_data: { mission_title: `${STAMP}: Grow the studio`, strategies: [{ id: 's1', name: 'Strengthen client relationships', description: '', tactics: [{ id: 't1', action: 'Ask three clients for an introduction', type: 'tickable', reviewed_is_done: true, reviewed_note: 'Two asked.' }] }] },
   }, 'popReviews');
-  expectReviews.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan review', date: 'Mon 3 Aug', path: '/mission-progress-review', area: 'personal' });
+  expectReviews.push({ title: `${STAMP}: Grow the studio`, tool: 'Individual Performance Plan review', date: 'Mon 3 Aug', path: /^\/performance-plan\/history/, area: 'personal' }); // fix list 5 (ii): its review opens under the earlier version
 
   const entry = (type, title, day, content) => ({ user_id: me, review_type: type, entry_date: day, title, status: 'final', content: JSON.stringify({ ...content, reviewType: type }), created_at: `${day}T17:00:00Z` });
   await insert('journal_entries', [

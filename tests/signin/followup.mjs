@@ -245,8 +245,11 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   pass('the second link, opened where its owner is signed in: “Saved”, with the new email in the box', (await title(v.page)) === 'email' && (await words(v.page, '.si-col--account')).includes('Saved') && (await v.page.locator('input[type=email]').inputValue().catch(() => '')) === SAM.newEmail, await title(v.page));
   await v.page.getByRole('link', { name: 'My Account' }).first().click().catch(() => null);
   await v.page.waitForURL(/\/my-account$/, { timeout: 15000 }).catch(() => null);
-  await v.page.locator('.account-page').getByText(SAM.newEmail).first().waitFor({ timeout: 10000 }).catch(() => null);
-  const account = await words(v.page, '.account-page');
+  // Since Stage C the email is Profile's own box ("What's your email?"), so its value is read with the page's words.
+  const emailBox = v.page.getByLabel('What’s your email?');
+  await emailBox.waitFor({ timeout: 10000 }).catch(() => null);
+  for (let i = 0; i < 50 && (await emailBox.inputValue().catch(() => '')) !== SAM.newEmail; i++) await sleep(200);
+  const account = `${await words(v.page, '.account-page')} ${await emailBox.inputValue().catch(() => '')}`;
   pass('My Account then shows the new email, and the old one nowhere', account.includes(SAM.newEmail) && !account.includes(SAM.email), path(v.page));
   await v.ctx.close();
 }
@@ -272,7 +275,9 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   await heading(page, 'Welcome, Sam');
   const g = await page.getByRole('button', { name: 'Continue with Google' }).boundingBox();
   const box = await page.getByRole('checkbox').boundingBox();
-  pass('the invite shows the one tick box, as Create my account does', Boolean(box) && box.y > g.y);
+  // Polish 1, Stage A (the 25 Nov example): the tick sits with the password above Set my password, and Continue with
+  // Google comes after "or", as on Create my account.
+  pass('the invite shows the one tick box, as Create my account does', Boolean(box) && (await page.getByRole('checkbox').count()) === 1 && box.y < g.y);
   await press(page, 'Continue with Google');
   pass('Continue with Google without the tick: “Tick the box to carry on.”, and Google is not opened', (await message(page)) === 'Tick the box to carry on.' && state.joins.length === 0 && state.authorize === 0, `${await message(page)} ${state.joins.length}`);
   const err = await page.locator('.si-err').boundingBox();
@@ -297,11 +302,12 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   await press(page, 'Continue with Google');
   await page.locator('.si-err').first().waitFor({ timeout: 30000 }).catch(() => null);
   pass('a Google account with another email: they stay on the invite’s page', path(page) === '/auth/invite' && (await title(page)) === 'welcome, sam', `${path(page)} ${await title(page)}`);
-  pass('“This invite is for …. Continue with that Google account, or set a password.”', (await message(page)) === `! This invite is for ${SAM.email}. Continue with that Google account, or set a password.`, await message(page));
+  pass('“This invite is for …. Continue with that Google account, or set a password.”', (await message(page)) === `This invite is for ${SAM.email}. Continue with that Google account, or set a password.`, await message(page));
   const err = await page.locator('.si-err').boundingBox();
   const g = await page.getByRole('button', { name: 'Continue with Google' }).boundingBox();
   const or = await page.locator('.si-or').boundingBox();
-  pass('the words sit under the Google button, above “or”', Boolean(err && g && or) && err.y >= g.y + g.height && err.y + err.height <= or.y + 1, err && g && or ? `${g.y + g.height} ${err.y} ${or.y}` : 'not found');
+  // Since Polish 1, Stage A, Continue with Google is after "or", so its line sits straight under it.
+  pass('the words sit under the Google button, which comes after “or”', Boolean(err && g && or) && err.y >= g.y + g.height && or.y < g.y, err && g && or ? `${g.y + g.height} ${err.y} ${or.y}` : 'not found');
   pass('no second account: Google was only ever joined to the invited one, and the wrong one is taken off again', state.authorize === 0 && state.joins.length === 1 && state.unlinked === 1, `${state.authorize} ${state.joins.length} ${state.unlinked}`);
   pass('nothing was agreed for them, and the portal stays shut', state.saved.length === 0, JSON.stringify(state.saved.map((b) => Object.keys(b))));
   await page.goto(`${APP}/welcome`);
@@ -357,7 +363,7 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   await page.getByRole('checkbox').click();
   await press(page, 'Continue with Google');
   await page.locator('.si-err').first().waitFor({ timeout: 30000 }).catch(() => null);
-  pass('a Google account that is someone else’s portal account: the same line, on the invite’s page', path(page) === '/auth/invite' && (await message(page)) === `! This invite is for ${SAM.email}. Continue with that Google account, or set a password.` && state.saved.length === 0, `${path(page)} ${await message(page)}`);
+  pass('a Google account that is someone else’s portal account: the same line, on the invite’s page', path(page) === '/auth/invite' && (await message(page)) === `This invite is for ${SAM.email}. Continue with that Google account, or set a password.` && state.saved.length === 0, `${path(page)} ${await message(page)}`);
   await v.ctx.close();
 }
 for (const how of ['cancel', 'error']) {
@@ -391,7 +397,7 @@ for (const how of ['cancel', 'error']) {
   await page.getByRole('checkbox').click();
   await press(page, 'Continue with Google');
   await page.locator('.si-err').first().waitFor({ timeout: 30000 }).catch(() => null);
-  pass('a wrong Google account that can’t be taken off: still the invite’s page and its line, nothing agreed', path(page) === '/auth/invite' && (await message(page)) === `! This invite is for ${SAM.email}. Continue with that Google account, or set a password.` && state.saved.length === 0 && state.unlinked >= 1, `${path(page)} ${state.unlinked}`);
+  pass('a wrong Google account that can’t be taken off: still the invite’s page and its line, nothing agreed', path(page) === '/auth/invite' && (await message(page)) === `This invite is for ${SAM.email}. Continue with that Google account, or set a password.` && state.saved.length === 0 && state.unlinked >= 1, `${path(page)} ${state.unlinked}`);
   await v.ctx.close();
 }
 {
@@ -647,9 +653,15 @@ for (const [name, minutes] of [['right', 0], ['4 minutes fast', 4], ['4 minutes 
   // The invite's page and Before you start left open while someone else
   // signs in on this device (another tab): Google is joined to nobody
   // else, and nothing is agreed for anybody else.
+  // Written here, then told to the page as another tab's write is (a storage event): the sign-in's storage keeps an
+  // in-memory copy kept in step with other tabs' storage events (src/lib/authStorage.js; Polish 1, Stage D, item 17),
+  // and a write in this same tab never happens for real.
   const swap = (page) => page.evaluate(() => {
     const kept = JSON.parse(localStorage.getItem('clarity-portal-auth'));
-    localStorage.setItem('clarity-portal-auth', JSON.stringify({ ...kept, user: { ...kept.user, id: '00000000-0000-4000-8000-0000000000b2', email: 'jo.other@harbourlane.co' } }));
+    const oldValue = localStorage.getItem('clarity-portal-auth');
+    const newValue = JSON.stringify({ ...kept, user: { ...kept.user, id: '00000000-0000-4000-8000-0000000000b2', email: 'jo.other@harbourlane.co' } });
+    localStorage.setItem('clarity-portal-auth', newValue);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'clarity-portal-auth', oldValue, newValue, storageArea: localStorage, url: location.href }));
   });
   const v = await visit({ who: (u) => invited(sam(u)) });
   await v.page.goto(`${APP}/auth/invite?token_hash=a-mock-token&type=invite`);

@@ -199,6 +199,9 @@ const ALLOW = [
   { part: /^title$/, key: 'colour', screen: /./, why: 'the mock-up’s crosshair and title sit in a link the browser colours its own blue; the app’s title is the text colour, as the reference draws it' },
   { side: 'inside', part: /^(title|meta|pdf)$/, key: /^(x|gap|w)$/, screen: /results|example/, upTo: 40, why: 'inside, the opening is the portal’s PageOpening (Back over the title, the menu column beside it): M7 keeps the portal’s frame, 52.2 its own' },
   { side: 'inside', part: /^cards$/, key: 'w', screen: /results|example/, upTo: 120, why: 'inside, the cards take the portal panel’s column (52.2’s own width on a laptop, the frame’s padding on a phone)' },
+  // Fix list 2 (Tim, 1 Dec): every list-foot add row runs the list's width with the reference's line above it, so "Add a
+  // Success Factor" and "Add a project" are as wide as the list (its words and plus where 52.2 draws them).
+  { part: /^add row$/, key: 'w', screen: /Success Factors|projects/, why: 'fix list 2: a list-foot add row runs the list’s width with the reference’s line above it' },
   // The inside's own differences, as M7 approved them
   { side: 'inside', part: /^step words$/, key: /^(x|w)$/, screen: /objective|Success Factors|weights|projects/, upTo: 6, why: 'inside, the team’s name is its first step (M7), so the list questions read “Step 2 of 5” where the outside’s read “Step 1 of 4”' },
   { side: 'inside', part: /^(cards|keep)$/, key: /^(h|count)$/, screen: /results/, upTo: 200, why: 'inside, Versions is the card after Questions to start with (M7, drawn as 52.2’s Keep your results card); results are kept on the account, so there is no Keep your results' },

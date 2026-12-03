@@ -98,6 +98,15 @@ async function appPage(browser, { width, mode, who, route, wait }) {
     const v = JSON.stringify(await sessionOf(who));
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', s); } catch { /* none */ } }, v);
   }
+  // The example pages are drawn by day: the portal's pages change with the clock (Sleep wind down from 21:00 to 03:00
+  // becomes Home's main button, with "Not tonight"), so a client's page is measured at 19:00, today's or yesterday's
+  // (the coach's pages follow their own seeded day).
+  if (!/^\/coach/.test(route)) {
+    const at = new Date();
+    if (at.getHours() < 19) at.setDate(at.getDate() - 1);
+    at.setHours(19, 0, 0, 0);
+    await ctx.clock.install({ time: at });
+  }
   const page = await ctx.newPage();
   await page.goto(APP + route, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
   await page.waitForSelector(wait, { timeout: 20000 });
@@ -212,6 +221,9 @@ const ALLOW = [
   { page: /./, part: /^(box|answer|answer box)$/, key: 'edge', why: 'box and answer edges take --field-line (3 to 1, rule 8a) where the reference draws the fainter --line (the lead’s call, Polish 1 Stage A)' },
   { page: /^sign-in$/, part: /^brand$/, key: 'case', why: 'the same capitals: the example types “THE CLARITY PORTAL” in capitals, the portal draws its words in capitals (text-transform)' },
   { page: /^coach today$/, part: /^card$/, key: 'gap', upTo: 240, why: 'coach Today’s opening also offers Plan my day (with Not now) beside its main button, stacked under it on a phone, and its quiet line (a recap waiting to be sent, with its link) sits before the first card when there is one; the example has neither that day' },
+  // The client search (client-search.md; Tim approved 30 Nov; 077): Home's "Search everything" box sits between the
+  // opening and the first card, one box (56px, 52 on a phone) and the card gap (20px), so the first card is that much lower.
+  { page: /^home$/, part: /^card$/, key: 'gap', upTo: 76, why: 'Home’s Search everything box (the client search, approved 30 Nov) sits between the opening and the first card: one box and the 20px card gap' },
 ];
 const allowed = (page, part, key, diff, width) => ALLOW.find((a) => a.page.test(page) && a.part.test(part) && (!a.phone || width <= 600) && (!a.laptop || width > 600)
   && (typeof a.key === 'string' ? a.key === key : a.key.test(key)) && (a.upTo == null || Math.abs(diff) <= a.upTo));
