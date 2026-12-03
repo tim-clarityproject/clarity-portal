@@ -20,7 +20,7 @@ import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chevronsOff, measureChevrons } from './chevrons.mjs';
-const APP = 'http://localhost:5173';
+const APP = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
 const env = {};
 for (const line of accountsText().split('\n')) { const m = line.match(/^([A-Z_]+)=(.*)$/); if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, ''); }
 if (!env.TEST_SUPABASE_URL?.includes(TARGET_HOST)) throw new Error('Not the test project.');

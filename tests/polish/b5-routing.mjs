@@ -7,7 +7,7 @@
 // 2. A client opening /coach goes Home: at once on a device that knows them, and on a first visit never through a blank
 //    page (the turning crosshair until the role's answer), even with a slow database; a coach's first visit still opens
 //    the coach portal.
-// 3. Coach Today on a phone keeps the example's order (This month, This week, then Needs you and Coaching sessions), one
+// 3. Coach Today on a phone puts Needs you first (Stage C walk fixes), then the sessions; This month and This week after; one
 //    20px gap between every card, 32px from the opening's last line to the first card; never a bare £0 or 0.
 // 4. Calendar on a phone: the one drop-down is 44px at the example's width (200px); the main action is Add a session.
 // 5. The booking page with no free times keeps its month grid, no day open, and the line under it; it says Discovery call.
@@ -17,8 +17,8 @@ import { refuseHostedLoad } from '../hosted-guard.mjs';
 refuseHostedLoad('The B5 routing check');
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
-const APP = opt('app', 'http://localhost:5173').replace(/\/$/, '');
-const API = opt('api', 'http://localhost:54400').replace(/\/$/, '');
+const APP = opt('app', process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const API = opt('api', process.env.LOCAL_SUPABASE_URL || 'http://localhost:54400').replace(/\/$/, '');
 for (const u of [APP, API]) if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(u).hostname)) { console.error('Local stand-in only.'); process.exit(2); }
 const CLIENT = 'local-client@example.com';
 const OWNER = 'local-coach-owner@example.com';
@@ -109,7 +109,9 @@ async function watch(page, until, ms) {
   const order = await page.evaluate(() => [...document.querySelectorAll('.cc-today-cols .ds-card')].map((c) => ({ label: c.querySelector('.ds-label')?.textContent.trim(), top: c.getBoundingClientRect().top, bottom: c.getBoundingClientRect().bottom })));
   const at = (l) => order.findIndex((c) => (c.label || '').toLowerCase() === l);
   const needs = at('needs you'); const month = at('this month'); const week = at('this week');
-  check(needs >= 0 && week >= 0 && order[week].top < order[needs].top && (month < 0 || order[month].top < order[week].top), 'Today on a phone keeps the example\u2019s order: This month, This week, then Needs you', order.map((c) => c.label).join(', '));
+  // Polish 1, Stage C walk fixes (24d7c346): in one column Needs you comes first, then the sessions, the left column
+  // before the right (replaces Stage B's This month and This week first).
+  check(needs === 0 && week >= 0 && order[needs].top < order[week].top && (month < 0 || order[month].top < order[week].top), 'Today on a phone puts Needs you first, the left column before This month and This week', order.map((c) => c.label).join(', '));
   const sorted = [...order].sort((a, b) => a.top - b.top);
   const gaps = sorted.slice(1).map((c, i) => Math.round(c.top - sorted[i].bottom));
   check(gaps.length > 0 && gaps.every((g) => g === 20), 'one 20px gap between every card', gaps.join(', '));

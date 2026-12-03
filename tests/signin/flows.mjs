@@ -7,6 +7,7 @@
 import { chromium } from 'playwright';
 import { APP, SAM, guard, makeChecks, sleep, testEnv } from './shared.mjs';
 import { openedResetLink, signedIn } from './screens.mjs';
+// A mistake is one coral line with no "!" (CLAUDE.md, the UI tester's fixes of 26 Nov, decisions part 12), so messages are matched without it.
 
 const env = testEnv();
 const { pass, done } = makeChecks();
@@ -60,7 +61,7 @@ const want = (list, expected) => JSON.stringify(list.map((b) => [b.label, b.auto
   // Nothing filled in, then details that don't match.
   await page.locator('.si-pw input').fill('');
   await press(page, 'Sign in');
-  pass('Sign in with nothing typed: the button works and says what happened', (await message(page)).startsWith('! That email or password doesn’t match.'), await message(page));
+  pass('Sign in with nothing typed: the button works and says what happened', (await message(page)).startsWith('That email or password doesn’t match.'), await message(page));
   await page.locator('input[type=email]').fill(env.TEST_CLIENT_EMAIL);
   await page.locator('.si-pw input').fill('not-the-password-7391');
   await press(page, 'Sign in');
@@ -135,20 +136,20 @@ const want = (list, expected) => JSON.stringify(list.map((b) => [b.label, b.auto
   pass('Create my account is never greyed out', !(await button.isDisabled()));
   // One message at a time, top to bottom.
   await button.click();
-  pass('nothing typed: asks for the first name', (await message(page)) === '! Add your first name to carry on.', await message(page));
+  pass('nothing typed: asks for the first name', (await message(page)) === 'Add your first name to carry on.', await message(page));
   await page.getByLabel('First name').fill(SAM.first);
   await page.locator('input[type=email]').fill('sam.carter');
   await button.click();
-  pass('an email that isn’t one: says so, then what to do', (await message(page)) === '! That email address doesn’t look right. Check it and try again.', await message(page));
+  pass('an email that isn’t one: says so, then what to do', (await message(page)) === 'That email address doesn’t look right. Check it and try again.', await message(page));
   await page.locator('input[type=email]').fill(SAM.email);
   await page.locator('.si-pw input').fill('harbour');
   await button.click();
-  pass('a 7-character password: “Please use at least 8 characters.”', (await message(page)) === '! Please use at least 8 characters.', await message(page));
+  pass('a 7-character password: “Please use at least 8 characters.”', (await message(page)) === 'Please use at least 8 characters.', await message(page));
   const under = await page.evaluate(() => { const e = document.querySelector('.si-err').getBoundingClientRect(); const p = document.querySelector('.si-pw').getBoundingClientRect(); const t = document.querySelector('.si-terms').getBoundingClientRect(); return e.top > p.bottom && e.bottom <= t.top + 1; });
   pass('it sits under the Password box, above the tick box', under);
   await page.locator('.si-pw input').fill('harbourlane42');
   await button.click();
-  pass('not ticked: “Tick the box to carry on.”', (await message(page)) === '! Tick the box to carry on.', await message(page));
+  pass('not ticked: “Tick the box to carry on.”', (await message(page)) === 'Tick the box to carry on.', await message(page));
   pass('nothing was sent while anything was missing', sent(calls, '/auth/v1/signup').length === 0);
   // The words tick the box too; "terms" opens the one panel with all three documents.
   await page.locator('.si-terms-words').click({ position: { x: 4, y: 8 } });
@@ -199,7 +200,10 @@ const want = (list, expected) => JSON.stringify(list.map((b) => [b.label, b.auto
   const v = await open({ answers: { 'POST /auth/v1/signup': () => ({ status: 200, body: { id: '00000000-0000-4000-8000-000000000000', email: SAM.email, identities: [], user_metadata: {} } }) } });
   await v.page.goto(`${APP}/auth/sign-up?email=${encodeURIComponent(SAM.email)}`);
   await ready(v.page);
-  pass('an email brought in by a link is filled in', (await v.page.locator('input[type=email]').inputValue()) === SAM.email);
+  // Fix list 4 (w; Tim, 2 Dec): no email in any address. An older link's ?email= is ignored and taken out of the address;
+  // a guest page or the Health Check hands the email over on the device instead.
+  pass('an older link\u2019s ?email= is not used, and leaves the address', (await v.page.locator('input[type=email]').inputValue()) === '' && !v.page.url().includes('email='), v.page.url().replace(/email=[^&]*/, 'email=…'));
+  await v.page.locator('input[type=email]').fill(SAM.email);
   await v.page.getByLabel('First name').fill(SAM.first);
   await v.page.locator('.si-pw input').fill('lighthouse-keeper-77');
   await v.page.getByRole('checkbox').click();
@@ -252,7 +256,7 @@ for (const address of ['/auth/confirmed', '/auth/mission', '/email-confirmation'
   pass('its Email box is username, tied to its label', want(b, [['Email', 'username']]), JSON.stringify(b));
   await page.locator('input[type=email]').fill('');
   await press(page, 'Email my reset link');
-  pass('no email: says what to add', (await message(page)) === '! Add your email to carry on.', await message(page));
+  pass('no email: says what to add', (await message(page)) === 'Add your email to carry on.', await message(page));
   await page.locator('input[type=email]').fill(SAM.email);
   await press(page, 'Email my reset link');
   await page.waitForURL(/\/forgot-password\/check-email$/, { timeout: 15000 }).catch(() => null);
@@ -293,7 +297,7 @@ for (const address of ['/auth/confirmed', '/auth/mission', '/email-confirmation'
   pass('no hint before a password is tried', !(await text(page)).includes('at least 8 characters'));
   await page.locator('.si-pw input').fill('harbour');
   await press(page, 'Save my new password');
-  pass('too short: “Please use at least 8 characters.”', (await message(page)) === '! Please use at least 8 characters.', await message(page));
+  pass('too short: “Please use at least 8 characters.”', (await message(page)) === 'Please use at least 8 characters.', await message(page));
   await page.locator('.si-pw input').fill('lighthouse-keeper-77');
   await press(page, 'Save my new password');
   await page.waitForURL(/\/welcome$/, { timeout: 30000 }).catch(() => null);
@@ -313,11 +317,11 @@ for (const address of ['/auth/confirmed', '/auth/mission', '/email-confirmation'
   const { page, calls, answers } = v;
   await signedIn(page, v.o);
   await page.goto(`${APP}/my-account`);
-  // Polish 1 (25 Nov reference, My Account's Profile tab): the email is a row that opens the Email page, and the
-  // password is "Change my password" (the reference's words, which replaced "Edit my password").
+  // Polish 1 (25 Nov reference, My Account's Profile tab): the password is "Change my password" (the reference's words,
+  // which replaced "Edit my password"); since Stage C the email is its own box, "What's your email?" (Stage C decisions).
   await page.getByRole('button', { name: 'Change my password' }).waitFor({ timeout: 20000 });
   const acct = (await page.locator('.account-page').innerText()).replace(/\s+/g, ' ');
-  pass('My Account: Your email as a row, and Change my password', acct.includes('Your email') && acct.includes(SAM.email) && acct.includes('Change my password'), acct.slice(0, 260));
+  pass('My Account: What\u2019s your email? with their email, and Change my password', acct.includes('What’s your email?') && (await page.getByLabel('What’s your email?').inputValue()) === SAM.email && acct.includes('Change my password'), acct.slice(0, 260));
   await page.getByRole('button', { name: 'Change my password' }).click();
   await page.waitForURL(/\/my-account\/password$/);
   await page.waitForSelector('.si-col--account');
@@ -336,7 +340,7 @@ for (const address of ['/auth/confirmed', '/auth/mission', '/email-confirmation'
   await page.locator('.si-pw input').nth(1).fill('harbour');
   await press(page, 'Save my new password');
   await sleep(400);
-  pass('a new password that’s too short: “Please use at least 8 characters.”', (await message(page)) === '! Please use at least 8 characters.', await message(page));
+  pass('a new password that’s too short: “Please use at least 8 characters.”', (await message(page)) === 'Please use at least 8 characters.', await message(page));
   await page.locator('.si-pw input').nth(1).fill('lighthouse-keeper-77');
   await press(page, 'Save my new password');
   await page.waitForSelector('.ds-status--saved');
@@ -344,15 +348,15 @@ for (const address of ['/auth/confirmed', '/auth/mission', '/email-confirmation'
   pass('still signed in, on the same page', path(page) === '/my-account/password');
   await page.locator('.si-back').click();
   await page.waitForURL(/\/my-account(\?|$)/);
-  // Email
-  await page.getByRole('button', { name: /^Your email/ }).click();
-  await page.waitForURL(/\/my-account\/email$/);
-  await page.waitForSelector('.si-col--account');
-  pass('Email: the box starts with their email', (await page.locator('input[type=email]').inputValue()) === SAM.email);
-  await press(page, 'Save my new email');
-  pass('the same email: says so', (await message(page)) === '! That’s already your email. Enter a different one to carry on.', await message(page));
+  // Email. Since Polish 1, Stage C, My Account's Profile asks "What's your email?" with its own box (CLAUDE.md, Stage C
+  // decisions): Save my new email shows only once the email differs, and the Email page then says "Check your email".
+  const emailBox = page.getByLabel('What’s your email?');
+  await emailBox.waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('input[type=email]')].some((x) => x.value));
+  pass('Email: the box starts with their email', (await emailBox.inputValue()) === SAM.email);
+  pass('the same email: nothing to save', (await page.getByRole('button', { name: 'Save my new email' }).count()) === 0);
   const before = sent(calls, '/auth/v1/user', 'PUT').length;
-  await page.locator('input[type=email]').fill(SAM.newEmail);
+  await emailBox.fill(SAM.newEmail);
   await press(page, 'Save my new email');
   await page.getByText('Open both to finish.').waitFor({ timeout: 10000 }).catch(() => null);
   const change = sent(calls, '/auth/v1/user', 'PUT')[before] || {};

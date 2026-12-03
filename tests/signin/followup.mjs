@@ -21,6 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import { APP, SAM, guard, makeChecks, sleep, testEnv } from './shared.mjs';
 import { invited, signedIn } from './screens.mjs';
 import { overlappingTaps } from '../phase5/taps.mjs';
+// A mistake is one coral line with no "!" (CLAUDE.md, the UI tester's fixes of 26 Nov, decisions part 12), so messages are matched without it.
 
 const env = testEnv();
 const { pass, done } = makeChecks();
@@ -178,7 +179,7 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   await v.page.goto(`${APP}/my-account/email?token_hash=a-used-token&type=email_change`);
   await v.page.waitForURL(/\/auth\/login$/, { timeout: 20000 }).catch(() => null);
   await v.page.locator('.si-err').first().waitFor({ timeout: 15000 }).catch(() => null);
-  pass('a change-of-email link that has run out, opened signed out: Sign in says so, and what to do', (await message(v.page)) === '! This link has run out or has already been used. Sign in, then save your new email again in My Account.', await message(v.page));
+  pass('a change-of-email link that has run out, opened signed out: Sign in says so, and what to do', (await message(v.page)) === 'This link has run out or has already been used. Sign in, then save your new email again in My Account.', await message(v.page));
   await v.ctx.close();
 }
 
@@ -273,7 +274,7 @@ const noToken = (page) => !/token_hash|type=/.test(new URL(page.url()).search);
   const box = await page.getByRole('checkbox').boundingBox();
   pass('the invite shows the one tick box, as Create my account does', Boolean(box) && box.y > g.y);
   await press(page, 'Continue with Google');
-  pass('Continue with Google without the tick: “Tick the box to carry on.”, and Google is not opened', (await message(page)) === '! Tick the box to carry on.' && state.joins.length === 0 && state.authorize === 0, `${await message(page)} ${state.joins.length}`);
+  pass('Continue with Google without the tick: “Tick the box to carry on.”, and Google is not opened', (await message(page)) === 'Tick the box to carry on.' && state.joins.length === 0 && state.authorize === 0, `${await message(page)} ${state.joins.length}`);
   const err = await page.locator('.si-err').boundingBox();
   const row = await page.locator('.si-terms').boundingBox();
   pass('the words sit beside the box they are about', Boolean(err && row) && err.y >= row.y + row.height - 1 && err.y - (row.y + row.height) < 40, err && row ? `${err.y} after ${row.y + row.height}` : 'not found');
@@ -375,7 +376,7 @@ for (const how of ['cancel', 'error']) {
   if (how === 'error') await page.locator('.si-err').first().waitFor({ timeout: 10000 }).catch(() => null);
   else await sleep(800);
   const said = await message(page);
-  pass(how === 'cancel' ? 'Google closed by the person on an invite: back on the invite’s page, with no message' : 'Google not working on an invite: back on the invite’s page, with “That didn’t work.”', path(page) === '/auth/invite' && (await title(page)) === 'welcome, sam' && (how === 'cancel' ? said === '' : said === '! That didn’t work. Try again, or use your email and password.') && state.saved.length === 0 && state.unlinked === 0, `${path(page)} ${await title(page)} ${said}`);
+  pass(how === 'cancel' ? 'Google closed by the person on an invite: back on the invite’s page, with no message' : 'Google not working on an invite: back on the invite’s page, with “That didn’t work.”', path(page) === '/auth/invite' && (await title(page)) === 'welcome, sam' && (how === 'cancel' ? said === '' : said === 'That didn’t work. Try again, or use your email and password.') && state.saved.length === 0 && state.unlinked === 0, `${path(page)} ${await title(page)} ${said}`);
   await page.reload();
   await heading(page, 'Welcome, Sam');
   pass('and a refresh keeps the invite’s page', (await title(page)) === 'welcome, sam', await title(page));
@@ -404,7 +405,7 @@ for (const how of ['cancel', 'error']) {
   pass('it says who they are signing in as, with the one tick box', text.includes(`You’re signing in as ${SAM.email}.`) && (await page.getByRole('checkbox').count()) === 1, text.slice(0, 160));
   pass('no “Use a different Google account” (this isn’t a Google account)', !text.includes('Use a different Google account'));
   await press(page, 'Create my account');
-  pass('without the tick: “Tick the box to carry on.”, and nothing saved', (await message(page)) === '! Tick the box to carry on.' && state.saved.length === 0, await message(page));
+  pass('without the tick: “Tick the box to carry on.”, and nothing saved', (await message(page)) === 'Tick the box to carry on.' && state.saved.length === 0, await message(page));
   await page.getByRole('checkbox').click();
   await press(page, 'Create my account');
   await heading(page, 'New password');
@@ -606,7 +607,7 @@ for (const [name, minutes] of [['right', 0], ['4 minutes fast', 4], ['4 minutes 
   await page.waitForSelector('.si-col .si-google');
   await press(page, 'Continue with Google');
   await page.locator('.si-err').first().waitFor({ timeout: 30000 }).catch(() => null);
-  pass('a wrong Google account left on an unfinished invite, used from Sign in: back on Sign in with “That didn’t work.”', path(page) === '/auth/login' && (await message(page)) === '! That didn’t work. Try again, or use your email and password.', `${path(page)} ${await message(page)}`);
+  pass('a wrong Google account left on an unfinished invite, used from Sign in: back on Sign in with “That didn’t work.”', path(page) === '/auth/login' && (await message(page)) === 'That didn’t work. Try again, or use your email and password.', `${path(page)} ${await message(page)}`);
   pass('it is taken off the account, nothing is agreed, and nobody is left signed in', state.unlinked === 1 && state.saved.length === 0 && !(await page.evaluate(() => localStorage.getItem('clarity-portal-auth'))), `${state.unlinked} taken off, ${state.saved.length} saved, ${out} signed out`);
   await page.goto(`${APP}/welcome`);
   await page.waitForURL(/\/auth\/login/, { timeout: 20000 }).catch(() => null);

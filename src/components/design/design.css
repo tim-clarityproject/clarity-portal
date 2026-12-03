@@ -5512,8 +5512,12 @@
 }
 
 @media (hover: hover) {
+  /* --coral-text is the text colour since Polish 1 (coral for mistakes only), so the name also underlines on hover,
+     as the Dashboard's fold heads do (Stage E); the Part 5 sweep's focus-hover check found the tile unchanged. */
   .ui-root .ds-stile:hover .ds-stile-name {
     color: var(--coral-text);
+    text-decoration-line: underline;
+    text-underline-offset: var(--space-1);
   }
 }
 

@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
 import { APP, SAM, guard, makeChecks, sleep, testEnv } from './shared.mjs';
 import { invited, signedIn } from './screens.mjs';
+// A mistake is one coral line with no "!" (CLAUDE.md, the UI tester's fixes of 26 Nov, decisions part 12), so messages are matched without it.
 
 const env = testEnv();
 const { pass, done } = makeChecks();
@@ -176,7 +177,7 @@ async function askForReset(page) {
   pass('a refresh keeps the page, without spending the invite twice', state.verifies === 1 && (await title(page)) === 'welcome, sam', `${state.verifies} ${await title(page)}`);
   await page.locator('.si-pw input').fill('lighthouse-keeper-77');
   await press(page, 'Set my password');
-  pass('Set my password without the tick: “Tick the box to carry on.”', (await page.locator('.si-err').innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === '! Tick the box to carry on.' && state.saved.length === 0);
+  pass('Set my password without the tick: “Tick the box to carry on.”', (await page.locator('.si-err').innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === 'Tick the box to carry on.' && state.saved.length === 0);
   await page.getByRole('checkbox').click();
   await press(page, 'Set my password');
   await page.waitForURL(/\/welcome$/, { timeout: 30000 }).catch(() => null);
@@ -271,7 +272,7 @@ const someoneElse = (u) => ({ ...u, id: '00000000-0000-4000-8000-00000000000b', 
   // A password longer than Supabase keeps is said in the page first.
   await page.locator('.si-pw input').fill('a'.repeat(73));
   await press(page, 'Save my new password');
-  pass('73 characters: “Please use 72 characters or fewer.”, nothing sent', (await says(page)) === '! Please use 72 characters or fewer.' && state.saved.length === 0, await says(page));
+  pass('73 characters: “Please use 72 characters or fewer.”, nothing sent', (await says(page)) === 'Please use 72 characters or fewer.' && state.saved.length === 0, await says(page));
   await page.locator('.si-pw input').fill('lighthouse-keeper-77');
   await press(page, 'Save my new password');
   await heading(page, 'Link not working');
@@ -288,6 +289,22 @@ const someoneElse = (u) => ({ ...u, id: '00000000-0000-4000-8000-00000000000b', 
   answered(v);
   await v.ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => null);
   await signInHere(page, /\/coach\/sign-in\/code$/);
+  // Polish 1, rule 23 (the code squares): the sixth digit sends the code by itself, so what is checked is the code sent,
+  // its six digits, answered here as a wrong code so the page stays on the squares.
+  const codes = [];
+  v.answers['POST /challenge'] = async ({ url }) => (url.pathname.includes('/factors/') ? { status: 200, body: { id: '00000000-0000-4000-8000-0000000000c1', type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 } } : undefined);
+  v.answers['POST /verify'] = async ({ url, body }) => {
+    if (!url.pathname.includes('/factors/')) return undefined;
+    codes.push(String(body?.code ?? ''));
+    return { status: 422, body: { code: 422, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' } };
+  };
+  // After 5 wrong codes in a row the next try waits 30 seconds (CoachCode, kept on the device): the count is cleared
+  // between these checks, which are about reading the digits, not about the wait (covered by coach-auth.mjs).
+  const sentNow = async (n) => {
+    for (let i = 0; i < 40 && codes.length < n; i++) await sleep(100);
+    await page.evaluate(() => { for (const s of [localStorage, sessionStorage]) s.removeItem('clarity-sign-in-code-tries'); });
+    return codes[n - 1] || '';
+  };
   const box = page.getByLabel('Code');
   await box.waitFor({ timeout: 20000 });
   for (const copied of ['123 456', '123-456', ' 123456 ', '１２３ ４５６']) {
@@ -295,18 +312,20 @@ const someoneElse = (u) => ({ ...u, id: '00000000-0000-4000-8000-00000000000b', 
     await page.evaluate((text) => navigator.clipboard.writeText(text), copied);
     await box.focus();
     await page.keyboard.press('ControlOrMeta+V');
-    await sleep(200);
-    pass(`a code pasted as “${copied}” reads as its six digits`, (await box.inputValue()) === '123456', await box.inputValue());
+    const got = await sentNow(codes.length + 1);
+    pass(`a code pasted as “${copied}” reads as its six digits`, got === '123456', got.replace(/\d/g, '#'));
   }
   for (const put of ['123 456', '12-34-56']) {
     await box.fill('');
     await box.focus();
     await page.keyboard.insertText(put);
-    pass(`a code put in at once as “${put}” (a keyboard’s suggestion) reads as its six digits`, (await box.inputValue()) === '123456', await box.inputValue());
+    const got = await sentNow(codes.length + 1);
+    pass(`a code put in at once as “${put}” (a keyboard’s suggestion) reads as its six digits`, got === '123456', got.replace(/\d/g, '#'));
   }
   await box.fill('');
   await box.pressSequentially('12a3 4567');
-  pass('typed a key at a time: digits only, six at most', (await box.inputValue()) === '123456' && (await box.getAttribute('maxlength')) === '6', await box.inputValue());
+  const typed = await sentNow(codes.length + 1);
+  pass('typed a key at a time: digits only, six at most', typed === '123456' && (await box.getAttribute('maxlength')) === '6', typed.replace(/\d/g, '#'));
   await v.ctx.close();
 }
 
@@ -318,11 +337,11 @@ const someoneElse = (u) => ({ ...u, id: '00000000-0000-4000-8000-00000000000b', 
   await signInHere(page, /never/).catch(() => null);
   await page.waitForSelector('.si-err', { timeout: 10000 }).catch(() => null);
   const banned = await says(page);
-  pass('an account that is switched off is never told its password doesn’t match (or anything raw)', banned.startsWith('! That didn’t sign you in.') && !/banned|match/i.test(banned), banned);
+  pass('an account that is switched off is never told its password doesn’t match (or anything raw)', banned.startsWith('That didn’t sign you in.') && !/banned|match/i.test(banned), banned);
   answers['POST /auth/v1/token'] = () => ({ status: 400, body: { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' } });
   await press(page, 'Sign in');
   await page.getByText('That email or password doesn’t match.').waitFor({ timeout: 10000 }).catch(() => null);
-  pass('a wrong password still says “That email or password doesn’t match.”', (await says(page)).startsWith('! That email or password doesn’t match.'), await says(page));
+  pass('a wrong password still says “That email or password doesn’t match.”', (await says(page)).startsWith('That email or password doesn’t match.'), await says(page));
   await v.ctx.close();
 }
 
@@ -346,7 +365,7 @@ const someoneElse = (u) => ({ ...u, id: '00000000-0000-4000-8000-00000000000b', 
   await press(page, 'Save my new password');
   await page.waitForSelector('.si-err', { timeout: 25000 }).catch(() => null);
   const line = await says(page);
-  pass('Password, an answer that never comes: asked once, then a calm line (never a dead button)', asked === 1 && /^! (That didn’t save\.|Saving a new password needs a connection)/.test(line) && state.saved.length === 0, `${asked} asked; ${line}`);
+  pass('Password, an answer that never comes: asked once, then a calm line (never a dead button)', asked === 1 && /^(That didn’t save\.|Saving a new password needs a connection)/.test(line) && state.saved.length === 0, `${asked} asked; ${line}`);
 
   // Sign out in one tab: the person's other tab closes too, and keeps no page to land on.
   answered(v);

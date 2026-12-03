@@ -890,7 +890,10 @@ part('keep', async ({ browser, w, mode, tag }) => {
   const tab = await popup;
   await until(async () => asked.length > 0, 5000);
   const url = asked[0] ? new URL(asked[0]) : null;
-  pass(`${tag}, keep: “Create my free account” opens the sign-up page in a new tab, with the email filled in`, Boolean(tab) && Boolean(url) && url.pathname === '/auth/sign-up' && url.searchParams.get('email') === session.email, url ? `${url.pathname}?email=${url.searchParams.get('email') === session.email ? 'the same email' : 'another'}` : 'not opened');
+  // Fix list 4 (w; Tim, 2 Dec): no email in any address. The email goes across on the device (handOverSignUpEmail), and
+  // Create my account fills it in from there.
+  const handed = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('clarity-sign-in-handover-email') || 'null')?.email || ''; } catch { return ''; } });
+  pass(`${tag}, keep: “Create my free account” opens the sign-up page in a new tab, the email handed over on the device and not in the address`, Boolean(tab) && Boolean(url) && url.pathname === '/auth/sign-up' && !url.search.includes('email') && handed === session.email, url ? `${url.pathname}${url.search ? ' with a query' : ''}, handed ${handed === session.email}` : 'no tab');
   const card = (await page.locator('.hc-out-kp').last().innerText()).replace(/\s+/g, ' ');
   pass(`${tag}, keep: the offer names The Clarity Portal and says it’s free`, card.includes('Keep all your work in The Clarity Portal, your personal performance tool.') && card.includes('It’s free, and this Health Check moves into it.'), card);
   if (tab) await tab.close().catch(() => {});

@@ -12,7 +12,7 @@
 
 import { chromium, devices } from 'playwright';
 
-const URL = process.env.GALLERY_URL || 'http://localhost:5173/design-reference';
+const URL = process.env.GALLERY_URL || `${(process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '')}/design-reference`;
 const SETTLE_MS = 700;
 const results = [];
 

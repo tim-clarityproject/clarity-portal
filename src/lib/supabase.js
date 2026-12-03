@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { setProbeUrl } from './connection';
 import { noRetryOnConnectionLoss } from './noRetry';
 import { authStorage } from './authStorage';
+// Before the client is made: the address as the app opened (an email link's code is swapped and tidied away at once).
+import { listenForRecovery } from './signIn/firstAddress';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -36,6 +38,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   // on one that hangs (src/lib/connection.js).
   global: { fetch: noRetryOnConnectionLoss },
 });
+listenForRecovery(supabase);
 if (supabaseUrl) setProbeUrl(`${supabaseUrl}/auth/v1/health`);
 
 // Auth functions

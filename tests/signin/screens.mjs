@@ -36,7 +36,11 @@ export async function signedIn(page, { env, answers, SAM }, { email = SAM.email,
   answers['GET /auth/v1/user'] = async ({ route }) => {
     const res = await route.fetch();
     const body = await res.json();
-    await route.fulfill({ status: res.status(), contentType: 'application/json', body: JSON.stringify(res.ok() ? patch(body) : body) });
+    // As Supabase does, the account keeps a new email waiting for its links (new_email) once one was asked for, so the
+    // Email page reached after Profile's Save my new email (Stage C) says the links were sent.
+    const out = res.ok() ? patch(body) : body;
+    if (res.ok() && current?.new_email) out.new_email = current.new_email;
+    await route.fulfill({ status: res.status(), contentType: 'application/json', body: JSON.stringify(out) });
     return 'handled';
   };
   await go(page, '/auth/login');

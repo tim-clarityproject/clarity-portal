@@ -11,8 +11,8 @@ import { chromium } from 'playwright';
 import { focusHoverProblems } from './focus-hover.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > -1 ? process.argv[i + 1] : d; };
-const APP = arg('app', 'http://localhost:5173').replace(/\/$/, '');
-const API = arg('api', 'http://127.0.0.1:54400').replace(/\/$/, '');
+const APP = arg('app', process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const API = arg('api', process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54400').replace(/\/$/, '');
 const AS = arg('as', 'none');
 const THEMES = arg('themes', 'light,dark').split(',');
 const OUT = arg('out', '');

@@ -45,6 +45,8 @@
   margin: 0 0 var(--card-gap);
 }
 .ui-root .ds-search-box .ds-glass { color: var(--text-2); }
+/* An edge people rely on is a step stronger on hover (rule 8a: --text-2), so the box shows it can be pressed. */
+@media (hover: hover) { .ui-root .ds-search-box:hover { border-color: var(--text-2); } }
 .ui-root .ds-search-box:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); }
 
 /* The panel. */

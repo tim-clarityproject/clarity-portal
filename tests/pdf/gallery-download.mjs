@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
-const BASE = 'http://localhost:5173/design-reference';
+const BASE = `${(process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '')}/design-reference`;
 const results = [];
 
 async function run(name, browserType, contextOptions, { slow = false } = {}) {

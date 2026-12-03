@@ -405,6 +405,10 @@
   .ui-root .ds-more:hover .ds-chevron--right { transform: translateX(2px); }
   /* Back's chevron moves 2px back on hover, as the forward one moves on (ToolFrame's Back; focus-hover check). */
   .ui-root .ds-more:hover .ds-chevron--left { transform: rotate(180deg) translateX(2px); }
+  /* A quiet link that opens something in place (Calendar settings) nudges its chevron the way it opens (focus-hover check,
+     Part 5's sweep): its words are already underlined, so the chevron is what moves. */
+  .ui-root .ds-more:hover .ds-chevron--down { transform: rotate(90deg) translateX(2px); }
+  .ui-root .ds-more:hover .ds-chevron--up { transform: rotate(-90deg) translateX(2px); }
 }
 
 .ui-root .ds-more:focus-visible {

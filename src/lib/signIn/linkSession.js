@@ -1,40 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
-import { SIGN_IN_PATHS } from './addresses';
-import { codeWasSwapped, linkPage, noteStands } from './linkRules';
+import { codeWasSwapped, noteStands } from './linkRules';
+import { FIRST_ADDRESS, heardRecovery } from './firstAddress';
 
 // The kinds of email link a page may finish by itself (see verifyLanding).
 const LINK_TYPES = ['signup', 'invite', 'recovery', 'email_change', 'email'];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// A link that carries its own token, landed somewhere other than the page
-// that finishes its kind: the site's root (Supabase sends a link there
-// when the page that asked isn't on its allowed list) or an address with
-// a doubled slash (a Site URL saved with a slash on its end). It is put
-// on its own page before the app reads the address, so it still opens.
-function toItsOwnPage() {
-  try {
-    const query = new URLSearchParams(window.location.search);
-    if (!query.get('token_hash')) return;
-    const page = linkPage(query.get('type'), SIGN_IN_PATHS);
-    if (!page || page === window.location.pathname) return;
-    window.history.replaceState(window.history.state, '', `${page}${window.location.search}${window.location.hash}`);
-  } catch { /* the address stays as it came */ }
-}
-toItsOwnPage();
+// A token link landed on the site's root is put on its own page as the app starts (firstAddress.js).
 
-// What the address held when the page first loaded. Supabase swaps an
+// What the address held when the app first loaded. Supabase swaps an
 // email link's or Google's one-time code for a session by itself and then
-// tidies the address, so this is read once, straight away, before that.
+// tidies the address, so this is read from the address kept as the app
+// started (firstAddress.js), never from the address as it is now.
 function readLanding() {
   try {
-    const query = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const query = new URLSearchParams(FIRST_ADDRESS.search);
+    const hash = new URLSearchParams(FIRST_ADDRESS.hash.replace(/^#/, ''));
     const get = (name) => query.get(name) || hash.get(name) || '';
     const tokenHash = query.get('token_hash') || '';
     const type = query.get('type') || '';
     return {
-      path: window.location.pathname,
+      path: FIRST_ADDRESS.pathname,
       hadCode: Boolean(get('code') || tokenHash || get('access_token')),
       code: Boolean(query.get('code')),
       tokenHash: LINK_TYPES.includes(type) ? tokenHash : '',
@@ -61,15 +48,7 @@ export function cancelledAtGoogle(landing) {
   return landing.error === 'access_denied' || /denied|cancel/i.test(landing.errorDescription || '');
 }
 
-// Supabase says "a reset link was opened" with its own event, and only
-// for the link's own one-time code: heard from the moment the app loads,
-// so it is never missed while a page is still starting.
-let heardRecovery = false;
-try {
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') heardRecovery = true;
-  });
-} catch { /* no reset link is ever taken as opened */ }
+// Supabase's "a reset link was opened" is heard from the moment the client is made (firstAddress.js).
 
 // A link that carries its own one-time token ("token_hash" with its
 // "type": the form Supabase gives for links that must open on any device,
@@ -186,7 +165,7 @@ export function useLinkSession(pathname, { waitMs = 8000 } = {}) {
         return verified?.session ? done(verified.session, true, landing.type) : stop('expired');
       }
       const swapped = () => codeWasSwapped(landing);
-      const kind = () => (heardRecovery ? 'recovery' : 'signIn');
+      const kind = () => (heardRecovery() ? 'recovery' : 'signIn');
       const first = await supabase.auth.getSession().catch(() => null);
       if (first?.data?.session?.user) return done(first.data.session, swapped(), kind());
       if (!landing.hadCode) return stop('none');

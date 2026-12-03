@@ -12,6 +12,7 @@
 import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
 import { APP, SAM, guard, makeChecks, sleep, testEnv } from './shared.mjs';
+// A mistake is one coral line with no "!" (CLAUDE.md, the UI tester's fixes of 26 Nov, decisions part 12), so messages are matched without it.
 
 const env = testEnv();
 const { pass, done } = makeChecks();
@@ -106,7 +107,7 @@ const profileWrites = (calls) => calls.filter((c) => c.path?.endsWith('/rest/v1/
   const button = page.getByRole('button', { name: 'Create my account' });
   pass('Create my account is never greyed out', !(await button.isDisabled()) && (await button.evaluate((el) => getComputedStyle(el).opacity)) === '1');
   await button.click();
-  pass('pressing it without the tick says “Tick the box to carry on.”', (await message(page)) === '! Tick the box to carry on.', await message(page));
+  pass('pressing it without the tick says “Tick the box to carry on.”', (await message(page)) === 'Tick the box to carry on.', await message(page));
   pass('nothing was saved without the tick', state.saved.length === 0);
   await page.getByRole('checkbox').click();
   pass('ticking clears the message', (await page.locator('.si-err').count()) === 0);
@@ -135,7 +136,7 @@ const profileWrites = (calls) => calls.filter((c) => c.path?.endsWith('/rest/v1/
   pass('Create my account: First name, Email, Password, then Continue with Google', JSON.stringify(order) === JSON.stringify(['First name', 'Email', 'Password', 'Continue with Google']), order.join(' | '));
   await google(page).click();
   await sleep(500);
-  pass('Continue with Google without the tick says “Tick the box to carry on.”', (await message(page)) === '! Tick the box to carry on.', await message(page));
+  pass('Continue with Google without the tick says “Tick the box to carry on.”', (await message(page)) === 'Tick the box to carry on.', await message(page));
   pass('and never leaves for Google', state.authorize.length === 0 && path(page) === '/auth/sign-up');
   const besideBox = await page.evaluate(() => {
     const err = document.querySelector('.si-err').getBoundingClientRect(); const row = document.querySelector('.si-terms').getBoundingClientRect();
@@ -201,7 +202,7 @@ for (const [name, opts] of [['Google answers with an error', { back: 'miss' }], 
   await google(page).click();
   await page.waitForSelector('.si-err', { timeout: 25000 });
   pass(`${name}: back on Sign in`, path(page) === '/auth/login');
-  pass(`${name}: “That didn’t work.” then what to do`, (await message(page)) === '! That didn’t work. Try again, or use your email and password.', await message(page));
+  pass(`${name}: “That didn’t work.” then what to do`, (await message(page)) === 'That didn’t work. Try again, or use your email and password.', await message(page));
   const lines = await page.locator('.si-err span > span').allInnerTexts();
   pass(`${name}: what happened, then what to do, on two lines`, lines.length === 2, lines.join(' / '));
   await v.ctx.close();
@@ -218,13 +219,13 @@ for (const [name, opts] of [['Google answers with an error', { back: 'miss' }], 
   await sleep(300);
   await google(page).click();
   await sleep(400);
-  pass('offline, Continue with Google: one calm line that signing in needs a connection', (await message(page)) === '! Signing in needs a connection, so try again when you’re back online.', await message(page));
+  pass('offline, Continue with Google: one calm line that signing in needs a connection', (await message(page)) === 'Signing in needs a connection, so try again when you’re back online.', await message(page));
   pass('offline: Google is not asked', state.authorize.length === 0);
   await page.locator('input[type=email]').fill(SAM.email);
   await page.locator('.si-pw input').fill('harbourlane42');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await sleep(400);
-  pass('offline, Sign in: the same calm line', (await message(page)) === '! Signing in needs a connection, so try again when you’re back online.', await message(page));
+  pass('offline, Sign in: the same calm line', (await message(page)) === 'Signing in needs a connection, so try again when you’re back online.', await message(page));
   await v.ctx.setOffline(false);
   await v.ctx.close();
 }
@@ -289,7 +290,7 @@ for (const [name, opts] of [['Google answers with an error', { back: 'miss' }], 
   v.fail();
   await page.getByRole('button', { name: 'Use a different Google account' }).click();
   await page.waitForSelector('.si-err', { timeout: 25000 }).catch(() => null);
-  pass('the second sign-in can’t be finished: back on Sign in with “That didn’t work.”', path(page) === '/auth/login' && (await message(page)) === '! That didn’t work. Try again, or use your email and password.', `${path(page)} ${await message(page)}`);
+  pass('the second sign-in can’t be finished: back on Sign in with “That didn’t work.”', path(page) === '/auth/login' && (await message(page)) === 'That didn’t work. Try again, or use your email and password.', `${path(page)} ${await message(page)}`);
   pass('the account that was here is never passed off as the one just chosen (nothing saved, not let in)', state.saved.length === 0);
   await v.ctx.close();
 }

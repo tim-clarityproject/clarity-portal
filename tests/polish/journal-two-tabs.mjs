@@ -16,8 +16,8 @@ import { ANON_KEY } from '../scale/local-keys.mjs';
 refuseHostedLoad('The Journal two-tab check');
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
-const APP = opt('app', 'http://localhost:5173').replace(/\/$/, '');
-const API = opt('api', 'http://127.0.0.1:54400').replace(/\/$/, '');
+const APP = opt('app', process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const API = opt('api', process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54400').replace(/\/$/, '');
 for (const u of [APP, API]) if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(u).hostname)) { console.error('Local stand-in only.'); process.exit(2); }
 const CLIENT = 'local-client@example.com';
 const LINE = 'This entry changed on another device. You’re seeing the latest.';
