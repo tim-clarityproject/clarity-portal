@@ -6,7 +6,7 @@
 //
 // Needs the dev server on http://localhost:5173.
 //  1. Colours: in Dark and Light panes, with the device set to light and
-//     to dark, every good mark, tick, switch, bar and score is the mint of
+//     to dark, every good mark, tick, bar and score is the mint of
 //     its own pane's mode, and nothing good is coral; a bar under the
 //     standard is the below grey, and a guided tool's step bar is neutral
 //     (26 Oct rule 1).
@@ -31,6 +31,7 @@ const pass = (name, ok, detail = '') => {
 
 const MINT = { dark: 'rgb(95, 239, 187)', light: 'rgb(11, 122, 82)' };
 const ON_MINT = { dark: 'rgb(0, 0, 0)', light: 'rgb(255, 255, 255)' };
+const SWITCH_ON = { dark: 'rgb(242, 242, 240)', light: 'rgb(17, 17, 17)' };
 const CORAL = { dark: 'rgb(255, 111, 92)', light: 'rgb(194, 65, 46)' };
 const CORALS = ['rgb(255, 111, 92)', 'rgb(194, 65, 46)'];
 const BELOW = { dark: 'rgb(99, 99, 98)', light: 'rgb(143, 141, 136)' };
@@ -95,7 +96,8 @@ for (const device of ['light', 'dark']) {
     await pane.locator('button.ds-who[aria-label*="Edit what"]').first().click();
     await page.waitForTimeout(450);
     const sw = await page.evaluate(() => [...document.querySelectorAll(".ds-switch[aria-checked='true']")].map((el) => getComputedStyle(el).backgroundColor));
-    pass(`Colour, device ${device}, ${mode} pane: switches that are on (${sw.length})`, sw.length > 0 && sw.every((c) => c === MINT[mode]), [...new Set(sw)].join(', '));
+    // A switch that is on is the text colour, never mint (switch-reference.html, Tim, 3 Dec 2026).
+    pass(`Colour, device ${device}, ${mode} pane: switches that are on (${sw.length})`, sw.length > 0 && sw.every((c) => c === SWITCH_ON[mode]), [...new Set(sw)].join(', '));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(450);
   }

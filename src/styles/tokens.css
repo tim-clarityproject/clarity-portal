@@ -420,9 +420,17 @@
   --icon-line: 1.5px;
   --icon-gap: 6px;
   --icon-item-gap: 20px;
-  --switch-w: 52px;          /* 25 Nov reference .sw-t: 52 by 32, a 24px knob */          /* one switch everywhere (Tim, 18 Nov, follow-up 1): a 40 by 24px track, a round knob */
-  --switch-h: 32px;
-  --switch-knob: var(--card);
+  /* The on or off switch (switch-reference.html, Tim approved 3 Dec 2026; replaces 25 Nov's 52 by 32 and mint): a 36 by
+     20px track, a 16px round knob 2px in, the text colour when on, a quiet grey when off. */
+  --switch-w: 36px;
+  --switch-h: 20px;
+  --switch-pad: 2px;         /* the knob's gap from the track's edge */
+  --switch-off: #3A3A38;     /* dark: off */
+  --switch-on: #F2F2F0;      /* dark: on */
+  --switch-knob: #FFFFFF;
+  --switch-knob-on: #000000; /* dark: the knob on the light track */
+  --dur-switch: 180ms;       /* the reference's .18s, its own timing (Tim, 3 Dec: "match it exactly") */
+  --ease-switch: ease;
   /* The chart pop-up (Tim, 26 Oct; M4 dashboard v46) */
   --tip-edge: 12px;          /* never closer than this to a screen edge */
   --tip-gap: 8px;            /* between the mark and the pop-up */
@@ -841,6 +849,9 @@
 :root[data-theme="light"] .ui-root:not([data-theme="dark"]),
 .ui-root[data-theme="light"] {
   --bg: #F9F8F5;
+  --switch-off: #D6D5D0;     /* the switch (switch-reference.html, 3 Dec): off */
+  --switch-on: #111111;      /* on */
+  --switch-knob-on: #FFFFFF;
   --si-qr-pull: 1;           /* the QR code's quiet zone is the page's colour here */
   --surface: #FFFFFF;        /* boxes (the old name for --card) */
   --card: #FFFFFF;
@@ -937,6 +948,7 @@
     --dur-fast: 0ms;
     --dur: 0ms;
     --dur-slow: 0ms;
+    --dur-switch: 0ms;
   }
 }
 

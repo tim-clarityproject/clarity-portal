@@ -3,7 +3,7 @@ import './design.css';
 
 // A switch with its words (M1 debrief summary, "Share with Tim"): the
 // words on the left (a short label, then one grey line saying what
-// switching it on does) and the shared switch on the right, mint when on.
+// switching it on does) and the shared switch on the right (switch-reference.html, 3 Dec: the text colour when on).
 // The whole row reads as one switch to a screen reader; the switch has a
 // 44px tap area, and a tap anywhere on the row switches it too (Tim, 18
 // Nov, follow-up 1: the whole row is the tap area on a phone).

@@ -156,8 +156,8 @@
   .ui-root .ds-switch::after {
     forced-color-adjust: none;
     background: CanvasText !important;
-    top: calc(var(--space-px3) - var(--line-w));
-    left: calc(var(--space-px3) - var(--line-w));
+    top: calc(var(--switch-pad) - var(--line-w));
+    left: calc(var(--switch-pad) - var(--line-w));
   }
   .ui-root .ds-switch[aria-checked='true'] { background: CanvasText !important; }
   .ui-root .ds-switch[aria-checked='true']::after { background: Canvas !important; }
@@ -3186,9 +3186,11 @@
   color: var(--label);
 }
 
-/* The switch (Tim, 18 Nov, follow-up 1): one everywhere, a 40 by 24px
-   track with a round knob; off the quiet grey track, on the mode's mint
-   (never coral) with the knob at the right. A row holding a switch
+/* The switch (switch-reference.html, Tim approved 3 Dec 2026; replaces 18 Nov's
+   and 25 Nov's): one everywhere, a 36 by 20px track with a 16px round knob 2px
+   in; off a quiet grey, on the text colour (black in light with a white knob,
+   near-white in dark with a black knob), never mint or coral, the knob at the
+   right. Its tap area is 44 by 44, invisible. A row holding a switch
    (`.ds-switch-tap`) switches it from a tap anywhere on it. */
 .ui-root .ds-switch-tap {
   cursor: pointer;
@@ -3206,8 +3208,8 @@
   min-height: var(--switch-h) !important;
   padding: 0 !important;
   border-radius: calc(var(--switch-h) / 2);
-  background: var(--line);
-  transition: background-color var(--dur) var(--ease);
+  background: var(--switch-off);
+  transition: background-color var(--dur-switch) var(--ease-switch);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -3221,20 +3223,21 @@
 .ui-root .ds-switch::after {
   content: '';
   position: absolute;
-  top: var(--space-1);
-  left: var(--space-1);
-  width: calc(var(--switch-h) - 2 * var(--space-1));
-  height: calc(var(--switch-h) - 2 * var(--space-1));
+  top: var(--switch-pad);
+  left: var(--switch-pad);
+  width: calc(var(--switch-h) - 2 * var(--switch-pad));
+  height: calc(var(--switch-h) - 2 * var(--switch-pad));
   border-radius: 50%;
   background: var(--switch-knob);
-  transition: transform var(--dur) var(--ease);
+  transition: transform var(--dur-switch) var(--ease-switch), background-color var(--dur-switch) var(--ease-switch);
 }
 
 .ui-root .ds-switch[aria-checked='true'] {
-  background: var(--good);
+  background: var(--switch-on);
 }
 
 .ui-root .ds-switch[aria-checked='true']::after {
+  background: var(--switch-knob-on);
   transform: translateX(calc(var(--switch-w) - var(--switch-h)));
 }
 
@@ -11421,7 +11424,7 @@
   }
   .ui-root .ds-stepper-btn:not([aria-disabled='true']):not(#_):hover,
   .ui-root .ds-daycount-btn:not([aria-disabled='true']):not(#_):hover { color: var(--text); background: var(--raised); }
-  .ui-root .ds-switch:hover { box-shadow: 0 0 0 var(--line-w) var(--text-2); }
+  /* The switch has no hover ring (switch-reference.html, 3 Dec); keyboard focus keeps its outline. */
 }
 
 /* The yes/no week buttons are drawn 40px; their tap area stays 44 by 44 (rule 4a; BI-K's debrief run). */

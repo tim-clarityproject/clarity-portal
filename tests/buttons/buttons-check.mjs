@@ -310,8 +310,10 @@ export function chevronOnlyFolds() {
 //     one toggle: 8px corners on its track, the chosen option a raised tile
 //     with 6px corners, 40px high (44px on a phone; taller only when larger
 //     words wrap, or to match a box beside it in the same row);
-//   - an on or off switch that isn't the quiet precision switch: 40 by 24,
-//     mint when on (never coral);
+//   - an on or off switch that isn't the approved switch (switch-reference.html,
+//     Tim, 3 Dec 2026): 36 by 20, its 16px knob 2px in, off the quiet grey
+//     (--switch-off), on the text colour (--switch-on), never mint or coral,
+//     with a tap area of at least 44 by 44;
 //   - a pill inside any control: a button, link or option with words, drawn
 //     with an edge or a fill and round ends (chips have 6px corners);
 //   - a button of the wrong height or corners: anything drawn as a button
@@ -466,18 +468,29 @@ export function controlsFamily({ phone, scale = 1 }) {
     }
   }
 
-  // 3. On or off switches: the quiet precision switch.
+  // 3. On or off switches: the approved switch (switch-reference.html, Tim, 3 Dec 2026).
   const mint = new Set([token(root, '--good'), token(root, '--mint'), token(root, '--mint-text')].filter((c) => !clear(c)));
+  const forced = matchMedia('(forced-colors: active)').matches;
   for (const sw of top.querySelectorAll('[role=switch]')) {
     if (!vis(sw)) continue;
     const st = getComputedStyle(sw);
     const b = sw.getBoundingClientRect();
     const bad = [];
-    if (scale === 1 && (!near(b.width, 52) || !near(b.height, 32))) bad.push(`${Math.round(b.width)} by ${Math.round(b.height)}, not 52 by 32`);
-    if (sw.getAttribute('aria-checked') === 'true') {
-      // In forced colours the switch takes the system's colours (rule 8b).
-      if (!matchMedia('(forced-colors: active)').matches && !mint.has(st.backgroundColor)) bad.push(`on, but ${st.backgroundColor}, not mint`);
+    if (scale === 1 && (!near(b.width, 36) || !near(b.height, 20))) bad.push(`${Math.round(b.width)} by ${Math.round(b.height)}, not 36 by 20`);
+    const on = sw.getAttribute('aria-checked') === 'true';
+    // In forced colours the switch takes the system's colours (rule 8b).
+    if (!forced) {
+      const want = token(sw, on ? '--switch-on' : '--switch-off');
+      if (st.backgroundColor !== want) bad.push(`${on ? 'on' : 'off'}, but ${st.backgroundColor}, not ${want}`);
+      if (mint.has(st.backgroundColor)) bad.push('mint');
+      const knob = getComputedStyle(sw, '::after');
+      if (scale === 1 && (!near(parseFloat(knob.width), 16) || !near(parseFloat(knob.top), 2))) bad.push(`its knob ${Math.round(parseFloat(knob.width))}px at ${Math.round(parseFloat(knob.top))}px, not 16px at 2px`);
     }
+    // Its tap area: the invisible ::before, at least 44 by 44.
+    const tap = getComputedStyle(sw, '::before');
+    const tapW = b.width - 2 * (parseFloat(tap.left) || 0);
+    const tapH = b.height - 2 * (parseFloat(tap.top) || 0);
+    if (scale === 1 && (tapW < 43.5 || tapH < 43.5)) bad.push(`a tap area of ${Math.round(tapW)} by ${Math.round(tapH)}, under 44 by 44`);
     if (corals.has(st.backgroundColor)) bad.push('coral');
     if (bad.length) out.push(`switch ${name(sw)}: ${bad.join(', ')}`);
   }

@@ -617,7 +617,8 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await sw.click();
     await settle(page, 800);
     const look = await sw.evaluate((el) => { const b = el.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), on: el.getAttribute('aria-checked'), colour: getComputedStyle(el).backgroundColor }; });
-    pass('settings: a switch is 52 by 32 (the 25 Nov reference), mint when on', look.w === 52 && look.h === 32 && look.on === 'true' && /11, 122, 82|95, 239, 187/.test(look.colour), JSON.stringify(look));
+    // switch-reference.html (Tim, 3 Dec 2026): 36 by 20, the text colour when on (#111 light, #F2F2F0 dark), never mint.
+    pass('settings: a switch is 36 by 20 (the 3 Dec reference), the text colour when on', look.w === 36 && look.h === 20 && look.on === 'true' && /17, 17, 17|242, 242, 240/.test(look.colour), JSON.stringify(look));
 
     await open(page, '/coach/settings/away');
     await button(page, 'Add time away').click();

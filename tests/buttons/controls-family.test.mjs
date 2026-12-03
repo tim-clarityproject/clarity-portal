@@ -1,5 +1,6 @@
 // Brought to the 25 Nov design reference (polish 1): the joined switch with a 1px line and 12px corners,
-// 12px corners on every control, a 52 by 32 switch.
+// 12px corners on every control; the switch of switch-reference.html (Tim, 3 Dec 2026): 36 by 20, a 16px knob 2px in,
+// off a quiet grey and on the text colour, its tap area 44 by 44.
 // The lasting controls check (Tim, 22 Nov; tests/buttons/buttons-check.mjs
 // controlsFamily) read on small pages of its own, so it is known to fail
 // what it should: a round pill toggle, Nekst inside a control, a control of
@@ -29,8 +30,12 @@ const STYLE = `
   .pilltoggle { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid #636362; height: 40px; box-sizing: border-box; }
   .pilltoggle button { height: 32px; padding: 0 16px; border-radius: 999px; }
   .pilltoggle button[aria-pressed=true] { background: #fff; color: #000; }
-  .sw { width: 52px; height: 32px; border-radius: 16px; background: #262626; }
-  .sw[aria-checked=true] { background: #5FEFBB; }
+  .ui-root { --switch-off: #3A3A38; --switch-on: #F2F2F0; }
+  .sw { position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--switch-off); }
+  .sw::before { content: ''; position: absolute; inset: -12px -4px; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .sw[aria-checked=true] { background: var(--switch-on); }
+  .sw[aria-checked=true]::after { left: 18px; background: #000; }
 `;
 const page = (body) => `<!doctype html><html><head><style>${STYLE}</style></head><body><div class="ui-root">${body}</div></body></html>`;
 const GLIDE = '<div class="glide" role="group" aria-label="Show"><button aria-pressed="true">Board</button><button aria-pressed="false">List</button></div>';
@@ -105,11 +110,19 @@ test('a second coral button fails, whatever its class', async () => {
   assert.match(r.problems.join('; '), /2 coral buttons on one screen/);
 });
 
-test('a switch that is not 52 by 32, or not mint when on, fails', async () => {
-  const r = await check('<button class="sw" role="switch" aria-checked="true" aria-label="Small" style="width:40px;height:24px"></button><button class="sw" role="switch" aria-checked="true" aria-label="Coral" style="background:#FF6F5C"></button>');
+test('a switch that is not the approved one fails: its size, its colours, mint, coral, its knob, its tap area', async () => {
+  const r = await check('<button class="sw" role="switch" aria-checked="true" aria-label="Big" style="width:52px;height:32px"></button>'
+    + '<button class="sw" role="switch" aria-checked="true" aria-label="Mint" style="background:#5FEFBB"></button>'
+    + '<button class="sw" role="switch" aria-checked="true" aria-label="Coral" style="background:#FF6F5C"></button>'
+    + '<button class="sw sw-knob" role="switch" aria-checked="false" aria-label="Knob"></button>'
+    + '<button class="sw sw-tap" role="switch" aria-checked="false" aria-label="Tap"></button>'
+    + '<style>.sw-knob::after { width: 12px; height: 12px; } .sw-tap::before { inset: 0; } :root { --mint: #5FEFBB; }</style>');
   const all = r.problems.join('; ');
-  assert.match(all, /"Small": 40 by 24, not 52 by 32/);
-  assert.match(all, /"Coral": on, but rgb\(255, 111, 92\), not mint, coral/);
+  assert.match(all, /"Big": 52 by 32, not 36 by 20/);
+  assert.match(all, /"Mint": on, but rgb\(95, 239, 187\), not rgb\(242, 242, 240\)/);
+  assert.match(all, /"Coral": on, but rgb\(255, 111, 92\), not rgb\(242, 242, 240\), coral/);
+  assert.match(all, /"Knob": its knob 12px at 2px, not 16px at 2px/);
+  assert.match(all, /"Tap": a tap area of 36 by 20, under 44 by 44/);
 });
 
 test('underlined tabs are left to themselves', async () => {
