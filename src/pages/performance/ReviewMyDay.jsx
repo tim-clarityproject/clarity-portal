@@ -34,10 +34,11 @@ import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { readCache, useCachedLoad, writeCache } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
-import { extrasKnown } from '../../lib/performance/answerExtras';
+import { extrasKnown, extrasReady } from '../../lib/performance/answerExtras';
 import { readDayChoices, refreshDayChoices, subscribeDayChoices } from '../../lib/performance/dayPlanHabits';
 import { friendlyError } from '../../lib/friendlyError';
 import { keepForLater, newId, saveOrQueue, useQueueState, useSuperseded } from '../../lib/syncQueue';
+import { useSendWaiting } from '../../lib/sendWaiting';
 import { toStored } from '../../lib/units';
 import {
   createDayReview,
@@ -271,6 +272,9 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
     const next = (w || '').trim().slice(0, 120);
     if (!extrasKnown()) {
       setLocal(({ wayTyped: _typed, ...l }) => ({ ...l, way: next }));
+      // Not known yet on this device (a first visit whose look at 040's column hasn't answered): asked now, and once
+      // it answers the way goes to the day's row at once, never only on the next visit (Tim, 3 Dec, Part 4).
+      extrasReady().then((ok) => { if (ok) chooseWay(next); }).catch(() => null);
       return;
     }
     setData((d) => ({ ...d, dayReview: { ...(d.dayReview || {}), way_of_being: next || null } }));
@@ -424,6 +428,9 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
     // Only when the answers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers]);
+
+  // Leaving a box or the screen sends what waits at once, as well as the pause (Tim, 3 Dec, Part 4).
+  useSendWaiting(() => { if (waiting.current) sendAnswers(); });
 
   // Closing or refreshing with answers or numbers still waiting keeps them
   // on the device, sent on the next start; leaving the page sends them now.

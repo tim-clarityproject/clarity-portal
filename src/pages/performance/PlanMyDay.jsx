@@ -36,6 +36,7 @@ import { useCachedLoad } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
 import { keepForLater, newId, saveOrQueue, useQueueState, useSuperseded } from '../../lib/syncQueue';
+import { useSendWaiting } from '../../lib/sendWaiting';
 import { createDayPlan, dayPlanAnswersOp, loadDayPlan, loadDayPlanRow, readDayPlanTodos, saveTodo, setTodoDeleted } from '../../lib/performance/api';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
 import { dayLimitRefused, dayTodoCap, fitDayTodos, learnDayTodoCap, readDayChoices, refreshDayChoices, saveDayChoices, subscribeDayChoices } from '../../lib/performance/dayPlanHabits';
@@ -398,6 +399,9 @@ function PlanFlow({ userId, date, today, loaded }) {
     // Only when the answers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers]);
+
+  // Leaving a box or the screen sends what waits at once, as well as the pause (Tim, 3 Dec, Part 4).
+  useSendWaiting(() => { if (waiting.current) sendAnswers(); });
 
   // Closing or refreshing with answers still waiting keeps them on the
   // device, sent on the next start; leaving the page sends them now.

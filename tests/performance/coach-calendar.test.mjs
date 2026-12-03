@@ -376,6 +376,25 @@ test('a crowded day: past the most side by side, the rest fold into “+N more�
   assert.deepEqual([cal.gridColumnsMax({ view: 'week' }), cal.gridColumnsMax({ view: 'week', narrow: true }), cal.gridColumnsMax({ view: 'day', phone: true }), cal.gridColumnsMax({ view: 'day' })], [4, 3, 4, Infinity]);
 });
 
+test('every event is at least 44px wide: a day’s column holds as many side by side as fit, the rest in “+N more” (Tim, 3 Dec, Part 4)', () => {
+  // 44px each inside a 3px gap at each side: 50px a column.
+  assert.equal(cal.columnsThatFit(0, { max: 4 }), 4, 'not measured yet: the view’s own most');
+  assert.equal(cal.columnsThatFit(272, { gap: 3, max: 4 }), 4, 'a phone’s day');
+  assert.equal(cal.columnsThatFit(130, { gap: 3, max: 3 }), 2, 'a laptop’s narrow week');
+  assert.equal(cal.columnsThatFit(90, { gap: 3, max: 3 }), 1, 'too narrow for two');
+  assert.equal(cal.columnsThatFit(1000, { gap: 3 }), 20, 'a laptop’s day has no most of its own');
+  for (const width of [90, 130, 200, 272, 400]) {
+    const n = cal.columnsThatFit(width, { gap: 3, max: 4 });
+    assert.ok(width / n - 6 >= 44, `${width}px: ${n} side by side leaves each ${width / n - 6}px`);
+  }
+  // One column: two at once are one “+2 more” across the column; one on its own keeps its tile.
+  const data = { items: [item('a', 'Quick call', '2026-11-25', '10:00', '10:15'), item('b', 'Another call', '2026-11-25', '10:00', '10:30'), item('c', 'Alone', '2026-11-25', '12:00', '12:15')], sessions: [], clients: [] };
+  const day = cal.layoutDay(view(data, '2026-11-25', '2026-11-25'), '2026-11-25', LON);
+  const one = cal.crowdedTiles(day.tiles, 1);
+  assert.deepEqual(one.tiles.map((t) => [t.entry.key, t.columns]), [['c', 1]]);
+  assert.deepEqual(one.more.map((m) => [m.words, m.column, m.columns, m.entries.length]), [['+2 more', 0, 1, 2]]);
+});
+
 test('the owner sees an associate’s coaching sessions, and nothing else of their calendar (tidy follow-up 3, run 6’s 25)', () => {
   const rows = [
     { id: 'a1', coach_id: 'maya', coach_first_name: 'Maya', starts_at: at('2026-11-17', '10:00'), minutes: 60, kind: 'coaching', client_name: 'Sam Okafor' },

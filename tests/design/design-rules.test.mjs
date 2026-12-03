@@ -481,6 +481,13 @@ test('tap44: a calendar event keeps the height of its time (a 22px tile passes),
   assert.match(all(r), /tap44: .* has a 30 by 44px tap area/);
 });
 
+test('tap44: two short events side by side each need 44px of their own width; an ::after reaching into the other one does not count (Part 4)', async () => {
+  const pair = (w, after = '') => `<style>.t-ev{all:unset;position:absolute;display:block;top:20px;height:22px;font-size:13px}${after}</style><div style="position:relative;height:200px;margin:20px;width:${2 * w + 12}px"><div role="button" tabindex="0" class="cc-cal-tile t-ev" style="left:3px;width:${w}px">Sam</div><div role="button" tabindex="0" class="cc-cal-tile t-ev" style="left:${w + 9}px;width:${w}px">Joel</div></div>`;
+  assert.ok(!has(await check(pair(48), {}), 'tap44'));
+  const r = await check(pair(30, '.t-ev::after{content:"";position:absolute;top:0;height:22px;left:-12px;width:54px}'), {});
+  assert.match(all(r), /tap44: "(Sam|Joel)" .* has a 30 by 44px tap area/);
+});
+
 test('tap44: a 40px drop-down inside a label with its words fails; a switch whose whole row is its label passes', async () => {
   const dd = `<style>.t-dd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;width:180px;height:40px}</style><label style="display:block;padding:20px">Which income<br><button type="button" class="t-dd">All income</button></label>`;
   const r = await check(dd, {});

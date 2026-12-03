@@ -16,7 +16,7 @@ import {
 } from '../../lib/coaching/agreements';
 import {
   AGREEMENT_TITLE, AGREE_TICK, FLOW, FULL_NAME, SIGN_NEEDS,
-  afterSigning, choiceFor, noteText, readingChoice, pendingClause, pendingLine, preparedFor, signNeeds, stepsFor,
+  afterSigning, choiceFor, noteText, readingChoice, pendingClause, pendingLine, preparedFor, signPress, stepsFor,
 } from '../../lib/coaching/clientMoney';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 import { AGREEMENTS_CACHE, agreementDocument, leaveTool } from './agreementData';
@@ -230,12 +230,18 @@ export default function SignAgreement() {
     );
   }
 
+  // What's still missing, said under its part. Pressed too soon after the step opened (ToolFrame's tap guard, which
+  // stops a double tap on I've read it signing), Sign still says what's missing and never signs (Tim, 3 Dec, Part 4).
+  const press = (tooSoon) => {
+    const signature = Boolean(sigRef.current?.has()) && Boolean(sigRef.current?.typed || sigRef.current?.image());
+    const { need: missing, sign: go } = signPress({ agreed, name, hasSignature: signature, tooSoon });
+    if (missing) setNeed(missing);
+    return go;
+  };
   const sign = async () => {
-    const missing = signNeeds({ agreed, name, hasSignature: Boolean(sigRef.current?.has()) });
-    if (missing) { setNeed(missing); return; }
+    if (!press(false)) return;
     const typed = Boolean(sigRef.current?.typed);
     const image = typed ? '' : sigRef.current?.image();
-    if (!typed && !image) { setNeed(SIGN_NEEDS.signature); return; }
     if (busy.current) return;
     busy.current = true;
     setFailure(null);
@@ -274,6 +280,7 @@ export default function SignAgreement() {
         question={FLOW.signQuestion}
         onClose={close}
         onNext={sign}
+        onNextTooSoon={() => press(true)}
         nextLabel={FLOW.signNext}
         onBack={() => { toRead(); setNeed(null); }}
       >

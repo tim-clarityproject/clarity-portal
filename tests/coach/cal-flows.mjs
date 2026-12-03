@@ -69,7 +69,7 @@ async function run() {
   const dbs = (process.env.DB || 'none,there').split(',');
   const browser = await chromium.launch();
 
-  async function openAt({ role, size, db, path = '/coach/calendar?view=week', tag }) {
+  async function openAt({ role, size, db, path = '/coach/calendar?view=week', tag, extra = null }) {
     const theme = role === 'owner' ? 'light' : 'dark';
     const there = db === 'there';
     const ctx = await coachContext(browser, { size, theme });
@@ -89,6 +89,7 @@ async function run() {
     const rows = seedWithCal({ accounts: true });
     // Another coach's own item: no coach ever sees another's calendar, the owner included.
     rows.coach_cal_items.push({ ...rows.coach_cal_items.find((i) => i.id === CAL.writing), id: '00000000-0000-4000-8000-000000009901', coach_id: OTHER, title: 'Someone else’s own time' });
+    if (extra) rows.coach_cal_items.push(...extra(rows));
     const store = await standIn(page, there ? { role, db: 'there', day: true, cal: true, strict: true, rows, now: () => new Date(TUE) } : { role, db: 'none' });
     if (!there) await page.route('**/rest/v1/rpc/**', (route) => json(route, null));
     const read = (body) => (route) => (route.request().method() === 'GET' ? json(route, body) : route.fallback());
@@ -133,6 +134,10 @@ async function run() {
     if (has('cal-view')) {
       const heads = () => page.locator('.cc-cal-day').count();
       pass(`${tag}: the week is Monday to Friday by default`, (await heads()) === 5 && (await text()).includes('16 to 20 Nov'));
+      // Every event, side by side with another (Wednesday's Writing and Nora Ellis) or alone, is a tap target at least
+      // 44px wide; its height stays its time (Tim, 3 Dec, Part 4).
+      const narrow = await page.$$eval('.cc-cal-col > .cc-cal-tile:not(.cc-cal-tile--new)', (els) => els.filter((el) => el.getBoundingClientRect().width < 44 - 0.5).map((el) => `${el.textContent.trim().slice(0, 30)} ${Math.round(el.getBoundingClientRect().width)}px`));
+      pass(`${tag}: every event on the week is at least 44px wide, side by side too`, narrow.length === 0, narrow.join(' | '));
       pass(`${tag}: another coach's own item is never shown`, !(await text()).includes('Someone else’s own time'));
       const zones = await page.locator('.cc-cal-zone').allTextContents();
       pass(`${tag}: two time columns, the second on the next client call outside the UK (Chicago), then the UK`, zones[0] === 'Chicago' && zones[1] === 'UK', zones.join(' | '));
@@ -453,11 +458,26 @@ async function run() {
   // ---------------------------------------------------------------- a phone
   async function phone(role, db) {
     const tag = `${role} on a phone, ${db === 'there' ? '051 there' : 'device only'}`;
-    const t = await openAt({ role, size: 400, db, path: '/coach/calendar', tag });
+    // Two short items on Tuesday at once (Tim, 3 Dec, Part 4): a 15-minute one and a half hour.
+    const short = (rows) => {
+      const like = rows.coach_cal_items.find((i) => i.id === CAL.admin);
+      return [
+        { ...like, id: '00000000-0000-4000-8000-000000009911', title: 'Quick check-in', starts_at: at(D.tue, '11:00'), ends_at: at(D.tue, '11:15'), repeat_rule: null },
+        { ...like, id: '00000000-0000-4000-8000-000000009912', title: 'Short call back', starts_at: at(D.tue, '11:00'), ends_at: at(D.tue, '11:30'), repeat_rule: null },
+      ];
+    };
+    const t = await openAt({ role, size: 400, db, path: '/coach/calendar', tag, extra: short });
     const { page } = t;
     const text = () => page.evaluate(() => document.querySelector('.cc-app').innerText);
     // Polish 1 (25 Nov): a phone opens on the month too, the chosen day's list under it.
     pass(`${tag}: the phone opens on the month, with today's list`, (await page.locator('.ds-cal-day').count()) >= 35 && (await page.locator('.cc-cal').count()) === 0 && (await page.locator('.cc-cal-dayname').textContent()) === 'Tuesday 17 November');
+    // A 15-minute item opens from the day's list (Tim, 3 Dec, Part 4): a 44px row, whatever its tile's height.
+    const quickRow = page.locator('.cc-cal-daylist .ds-li', { hasText: 'Quick check-in' }).first();
+    const rowH = await quickRow.evaluate((el) => el.getBoundingClientRect().height).catch(() => 0);
+    pass(`${tag}: a 15-minute item is in the day's list, a row at least 44px high`, rowH >= 44 - 0.5, `${rowH}px`);
+    await quickRow.click().catch(() => {}); await settle(page, 700);
+    pass(`${tag}: and the row opens it`, /Quick check-in/.test(await dialog(page).textContent().catch(() => '')), (await dialog(page).textContent().catch(() => '')).slice(0, 80));
+    await closePanel(page);
     await page.goto(page.url().replace(/\/coach\/calendar.*$/, '/coach/calendar?view=schedule')); await page.waitForSelector('.cc-app'); await settle(page, 1000);
     const square = page.locator('.cc-sched-row', { hasText: 'Parents’ evening' }).first().locator('.cc-sched-square');
     pass(`${tag}: a 10px square of each tile's colour sits before the time, dashed for a family item`, (await square.evaluate((el) => { const b = el.getBoundingClientRect(); return Math.round(b.width) === 10 && Math.round(b.height) === 10 && getComputedStyle(el).borderTopStyle === 'dashed'; })));
@@ -465,6 +485,10 @@ async function run() {
     await page.goto(page.url().replace(/\/coach\/calendar.*$/, '/coach/calendar?view=day')); await page.waitForSelector('.cc-app'); await settle(page, 1000);
     pass(`${tag}: the day (its own address) has both time columns, with both time columns`, (await page.locator('.cc-cal-day').count()) === 1 && (await page.locator('.cc-cal-zone').count()) === 2);
     pass(`${tag}: nothing scrolls sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    const quick = await tile(page, D.tue, 'Quick check-in').boundingBox().catch(() => null);
+    pass(`${tag}: on the day the 15-minute item keeps its time's height, at least 44px wide beside the other`, Boolean(quick) && quick.height < 44 && quick.width >= 44 - 0.5, JSON.stringify(quick));
+    const narrowDay = await page.$$eval('.cc-cal-col > .cc-cal-tile:not(.cc-cal-tile--new)', (els) => els.filter((el) => el.getBoundingClientRect().width < 44 - 0.5).length);
+    pass(`${tag}: every event on the phone's day is at least 44px wide`, narrowDay === 0, String(narrowDay));
     await press(page, 'Add to calendar');
     pass(`${tag}: Add to calendar opens a full-screen panel`, (await dialog(page).evaluate((el) => el.getBoundingClientRect().width >= window.innerWidth - 2)));
     await closePanel(page);

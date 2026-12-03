@@ -6,7 +6,7 @@ import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy } from '../../lib/coach/googleBusy';
 import { estimateWords } from '../../lib/coach/day';
 import {
-  bannerRows, calendarEntries, coachZoneOf, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
+  bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
   moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, zoneColumnLabel,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
@@ -197,6 +197,21 @@ export function CalGrid({
   const zoneBtn = useRef(null);
   const [moreOpen, setMoreOpen] = useState(null); // the "+N more" whose list is open: { key, day, entries }
   const moreBtn = useRef(null);
+  // Each event is at least 44px wide, so the whole tile is its tap target (Tim, 3 Dec, Part 4): a day's column measured,
+  // as many side by side as fit at that width, the rest folded into "+N more". Its height stays its time.
+  const [colWidth, setColWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = root.current?.querySelector('.cc-cal-col');
+    if (!el) return undefined;
+    const measure = () => setColWidth(el.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [days.length]);
+  const tileGap = useMemo(() => (root.current ? parseFloat(getComputedStyle(root.current).getPropertyValue('--cal-tile-gap')) || 3 : 3), [colWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sideBySide = columnsThatFit(colWidth, { gap: tileGap, max: maxColumns });
   const span = win.toMin - win.fromMin;
   const pct = (min) => `${((Math.min(win.toMin, Math.max(win.fromMin, min)) - win.fromMin) / span) * 100}%`;
   const high = (a, b) => `${((Math.min(win.toMin, b) - Math.max(win.fromMin, a)) / span) * 100}%`;
@@ -428,7 +443,7 @@ export function CalGrid({
         <div className="cc-cal-times" aria-hidden="true">{labels.map((l) => <div key={l.hour} className="cc-cal-hour">{l.coach}</div>)}</div>
         {days.map((day) => {
           const lay = layoutDay(entries, day, coachZone);
-          const crowd = crowdedTiles(lay.tiles, maxColumns);
+          const crowd = crowdedTiles(lay.tiles, sideBySide);
           const off = outOfHours(shownSettings, day).filter((s) => s.toMin > win.fromMin && s.fromMin < win.toMin);
           return (
             <div

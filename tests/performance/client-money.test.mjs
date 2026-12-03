@@ -40,6 +40,15 @@ test('what is missing before signing, one line at a time in M28’s order', () =
   assert.equal(m.signNeeds({ agreed: true, name: 'Sam Reid', hasSignature: true }), null);
 });
 
+test('Sign always says what’s missing, a fast first press too, and a press too soon never signs (Tim, 3 Dec, Part 4)', () => {
+  assert.deepEqual(m.signPress({ tooSoon: true }), { need: 'Tick the box to say you agree.', sign: false });
+  assert.deepEqual(m.signPress({}), { need: 'Tick the box to say you agree.', sign: false });
+  assert.deepEqual(m.signPress({ agreed: true, name: '', tooSoon: true }), { need: 'Type your full name to sign.', sign: false });
+  assert.deepEqual(m.signPress({ agreed: true, name: 'Sam Reid', tooSoon: true }), { need: 'Draw or type your signature.', sign: false });
+  assert.deepEqual(m.signPress({ agreed: true, name: 'Sam Reid', hasSignature: true, tooSoon: true }), { need: null, sign: false }, 'a double tap on I’ve read it never signs');
+  assert.deepEqual(m.signPress({ agreed: true, name: 'Sam Reid', hasSignature: true }), { need: null, sign: true });
+});
+
 test('self-funded signs and continues to settle; a funded client signs and has no Settle step', () => {
   assert.equal(m.signButton(sam), 'Sign and continue');
   assert.equal(m.signButton(funded), 'Sign my agreement');

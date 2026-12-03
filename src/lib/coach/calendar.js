@@ -669,17 +669,32 @@ export function gridColumnsMax({ view, phone = false, narrow = false }) {
   return narrow ? 3 : 4;
 }
 
+/** The least width an event is drawn, so the whole tile is a tap target 44px wide (Tim, 3 Dec, Part 4). */
+export const TILE_TAP_WIDTH = 44;
+
+/**
+ * How many events fit side by side in a day's column of `width` pixels while each stays at least 44px wide inside its
+ * gaps (`gap` each side): never more than `max`, never fewer than 1 (one column then folds every overlap into "+N more").
+ * A width not measured yet (0) leaves `max` as it is.
+ */
+export function columnsThatFit(width, { gap = 3, max = Infinity } = {}) {
+  if (!(width > 0)) return max;
+  return Math.max(1, Math.min(max, Math.floor(width / (TILE_TAP_WIDTH + 2 * gap))));
+}
+
 /**
  * A day's tiles with no more than `max` side by side: where a run of
  * overlapping tiles needs more columns, the first max - 1 keep theirs and
  * the rest fold into one "+N more" in the last column, one for each run of
  * the folded tiles that overlap, from the first one's start to the last
  * one's end. Nothing is lost: each folded entry is listed in its "+N more".
+ * With `max` 1 (a day's column too narrow for two 44px events) every run of
+ * overlapping tiles is one "+N more" across the column.
  * @param {ReturnType<typeof layoutDay>['tiles']} tiles
  * @returns {{ tiles: object[], more: { key: string, startMin: number, endMin: number, column: number, columns: number, entries: object[], words: string }[] }}
  */
 export function crowdedTiles(tiles, max = Infinity) {
-  if (!Number.isFinite(max) || max < 2) return { tiles, more: [] };
+  if (!Number.isFinite(max) || max < 1) return { tiles, more: [] };
   const sorted = [...tiles].sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
   const clusters = [];
   let end = -1;
