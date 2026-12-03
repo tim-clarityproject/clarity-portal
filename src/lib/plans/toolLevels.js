@@ -3,7 +3,7 @@ import { GATING_ON, LEVELS, isLocked } from '../levels';
 
 // Which plan has which tool (paid-plans-and-legal.md, Part 1), for the pages only (navigation.js is the app's, so this
 // stays out of src/lib/levels.js, which the server shares).
-// The plans' own lines say it: Free has the daily plan, the daily review, the confidence bank, and Breathe and Reset
+// Tim's split (confirmed 3 Dec): Free has the daily plan, the daily review, Breathe and the rest of Reset
 // (the whole Reset hub: Breathe, Sleep wind down, Pressure plan, Emotional wash and the Journal); Executive adds the
 // tools for leading others (Interpersonal and Strategic: the Meeting planner, Give difficult feedback, Prepare for a
 // difficult conversation, the Team performance check and the Health Check); Individual has everything else.

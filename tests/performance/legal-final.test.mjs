@@ -52,7 +52,7 @@ test('the plan prices are the plan list\'s own', () => {
     const year = String(p.yearly).replace('/year', ' a year');
     assert.ok(terms.includes(`${p.name}, ${month} or ${year}`), `${p.name}'s price`);
   }
-  assert.ok(terms.includes('within 14 days of your first payment'));
+  assert.ok(terms.includes('within 14 days of the first payment for a plan you start'));
   assert.ok(terms.includes('for the Portal (not for coaching)'));
 });
 

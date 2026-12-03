@@ -25,7 +25,7 @@ export const INTERVALS = Object.freeze(['month', 'year']);
  */
 export const PLANS = Object.freeze([
   // The Free plan's price is the word, never a bare £0 (Stage E; bare-zero).
-  { level: 'free', name: 'Free', price: 'Free', line: 'It has the daily plan, the daily review, the confidence bank, and Breathe and Reset.' },
+  { level: 'free', name: 'Free', price: 'Free', line: 'It has the daily plan, the daily review, Breathe and the other Reset tools.' },
   { level: 'individual', name: 'Individual', month: 1900, year: 19000, price: '£19 a month', yearly: '£190 a year', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
   { level: 'executive', name: 'Executive', month: 4900, year: 49000, price: '£49 a month', yearly: '£490 a year', line: 'Everything in Individual, plus the strategy tools for leading teams.' },
 ]);
@@ -49,7 +49,7 @@ export const PLAN_WORDS = Object.freeze({
   twoMonthsFree: 'Two months free',
   choose: 'Choose this plan',
   manage: 'Manage my plan',
-  refund: 'You can cancel any time, and you get a full refund within 14 days of first investing.',
+  refund: 'You can cancel any time, and you get a full refund within 14 days of starting a plan.',
   cancel: 'Cancel my plan',
   keep: 'Keep my plan',
   keepsLine: 'You keep everything you’ve made, and the free tools carry on.',
@@ -87,8 +87,11 @@ export function levelFrom(answer) {
   return { known: true, level: answer.level, source: String(answer.source || 'free'), coached: answer.coached === true, seat: answer.seat === true, own };
 }
 
-/** Whether someone's level is given to them (coaching, an organisation seat, a coach), so they never choose a plan. */
-export const included = (lv) => Boolean(lv?.known) && ['coaching', 'organisation', 'coach'].includes(lv.source);
+/**
+ * Whether someone's level is given to them (coaching, an organisation seat, a coach, or an account that existed before
+ * go-live: 090's 'existing', every tool for good), so they never choose a plan.
+ */
+export const included = (lv) => Boolean(lv?.known) && ['coaching', 'organisation', 'coach', 'existing'].includes(lv.source);
 
 /** "Your coaching includes the Executive plan, so there’s nothing to choose." and its kin. */
 export function includedLine(lv, coachFirst = '') {
@@ -96,6 +99,8 @@ export function includedLine(lv, coachFirst = '') {
   if (lv?.source === 'coaching') return `Your coaching${coachFirst ? ` with ${coachFirst}` : ''} includes the ${name} plan, so there’s nothing to choose.`;
   if (lv?.source === 'organisation') return `Your organisation’s seat includes the ${name} plan, so there’s nothing to choose.`;
   if (lv?.source === 'coach') return 'As a coach you have every tool, so there’s nothing to choose.';
+  // 090: an account from before go-live keeps every tool for good (Tim, 3 Dec).
+  if (lv?.source === 'existing') return 'Your account includes every tool for good, so there’s nothing to choose.';
   return '';
 }
 

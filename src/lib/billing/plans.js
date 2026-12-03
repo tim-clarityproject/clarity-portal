@@ -10,7 +10,7 @@
 import { PLANS, lookupKey } from '../levels.js';
 import { subscriptionRow } from './stripeWebhook.js';
 
-/** Days after the first payment for a plan in which cancelling refunds everything (Tim's 14-day promise). */
+/** Days after a subscription's first payment in which cancelling refunds everything (Tim's 14-day promise, per subscription). */
 export const REFUND_DAYS = 14;
 /** Days a plan stays on after a card didn't go through, before it drops to Free (085's my_portal_level). */
 export const GRACE_DAYS = 7;
@@ -33,7 +33,7 @@ export function askedToEnd(event, sub) {
   return (event?.type === 'customer.subscription.deleted' || sub.status === 'canceled') && reason === 'cancellation_requested';
 }
 
-/** Whether a cancel at `nowMs` is inside the 14 days from the person's first payment for a plan (an ISO time). */
+/** Whether a cancel at `nowMs` is inside the 14 days from the subscription's first payment (an ISO time). */
 export function insideRefundDays(firstPaidIso, nowMs) {
   const first = Date.parse(firstPaidIso || '');
   return Number.isFinite(first) && nowMs - first >= 0 && nowMs - first <= REFUND_DAYS * 86400000;
@@ -88,9 +88,13 @@ async function refundNow({ server, stripe, sub, nowIso }) {
   return total;
 }
 
-/** The person's first payment for any plan: the earliest kept, or the earliest of these payments. */
-async function firstPaid(server, userId, payments = []) {
-  const { data } = await must(server.from('portal_subscriptions').select('first_invested_at').eq('user_id', userId).eq('source', 'self'));
+/**
+ * This subscription's first payment: the time kept on its own row, or the earliest of its payments (Tim, 3 Dec: each new
+ * subscription has its own 14 days from its first payment, so someone who comes back after a plan has ended has 14 days
+ * again, while switching plans in Stripe's customer portal keeps the same subscription and so never starts them again).
+ */
+async function firstPaid(server, subId, payments = []) {
+  const { data } = await must(server.from('portal_subscriptions').select('first_invested_at').eq('stripe_subscription_id', subId));
   const times = [...(data || []).map((r) => r.first_invested_at), ...payments.map((p) => iso(p.paidAt))].filter(Boolean).map((t) => Date.parse(t)).filter(Number.isFinite);
   return times.length ? new Date(Math.min(...times)).toISOString() : null;
 }
@@ -129,7 +133,7 @@ export async function planSubscription({ server, event, stripe, tell = async () 
 async function refundIfInside({ server, stripe, event, sub, userId, was, nowIso, tell, now, level }) {
   if (!askedToEnd(event, sub) || was?.refunded_at || !stripe?.planPayments) return 'handled';
   const payments = await stripe.planPayments(sub.id);
-  const first = await firstPaid(server, userId, payments);
+  const first = await firstPaid(server, sub.id, payments);
   // Measured from when the person cancelled: Stripe's own canceled_at, else the message's time, so a late or
   // out-of-order delivery never loses the refund.
   const at = (Number(sub.canceled_at) * 1000) || (Number(event.created) * 1000) || now();
