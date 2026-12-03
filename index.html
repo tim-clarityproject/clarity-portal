@@ -33,7 +33,10 @@
         });
         set('link[rel="apple-touch-icon"]', 'href', '/coach-app/apple-touch-icon.png');
         set('meta[name="apple-mobile-web-app-title"]', 'content', 'Clarity Coach');
-        document.title = 'Clarity Coach';
+        // The coach's sign-in pages name their own page from the first paint (fix list 6, item 3: the tab showed
+        // "Clarity Coach" for a moment first), as navigation.js tabTitle names them once the app runs.
+        var signIn = { '/coach/sign-in': 'Coach sign in', '/coach/sign-in/code': 'Enter your code', '/coach/sign-in/help': 'Lost your authenticator app' }[path.replace(/\/+$/, '')];
+        document.title = signIn ? signIn + ', The Clarity Portal' : 'Clarity Coach';
       })();
     </script>
     <script>

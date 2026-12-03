@@ -54,7 +54,9 @@ for (const route of routes) {
         await page.addStyleTag({ content: '* { transition: none !important; animation-duration: 0s !important; }' }).catch(() => {});
         const landed = new URL(page.url()).pathname;
         const r = await page.evaluate(designProblems, { phone: width < 600, scale: 1, route: landed });
-        cell = { landed, problems: r.problems };
+        // The chevrons' measured offsets (chevron-centre): the worst kept, for a run's report.
+        const worst = (r.chevrons || []).reduce((w, c) => (!w || Math.abs(c.off) > Math.abs(w.off) ? c : w), null);
+        cell = { landed, problems: r.problems, chevrons: (r.chevrons || []).length, worstChevron: worst };
       } catch (e) {
         cell = { error: String(e.message || e).slice(0, 120), problems: [] };
       }

@@ -317,6 +317,13 @@ if (PARTS.includes('screens')) {
   // Where the 25 Nov reference wins (polish 1, rule 23): Enter your code has the example's one line and no
   // button (the sixth digit sends it), so M26's two lines and its Sign in are not looked for.
   if (mock['coach-code']) mock['coach-code'] = mock['coach-code'].filter((l) => !/^(Open your authenticator app for the 6.digit code\.|You’re only asked on a new phone or computer\.|Sign in)$/.test(l)).concat([]);
+  // Fix list 6, item 2 (Tim, 3 Dec; sign-in rule 49's note): on a centred page M26's Back at the top is the last link,
+  // under the main button, so it is looked for last (My Account's left-aligned pages keep it at the top).
+  for (const s of SCREENS) {
+    if (s.acct || !mock[s.key]) continue;
+    const backs = mock[s.key].filter((l) => /^Back\b/.test(l));
+    if (backs.length) mock[s.key] = mock[s.key].filter((l) => !/^Back\b/.test(l)).concat(backs);
+  }
   for (const mode of MODES) {
     for (const width of SIZES) {
       for (const s of SCREENS) {

@@ -15,8 +15,9 @@ import './design.css';
 //            words, like a back link).
 // beside:    'words' or 'capitals' when the chevron sits beside one line of
 //            text (Tim, 11 Nov, 14:36): it is then centred on that text,
-//            on the middle of the x-height beside lowercase words and the
-//            middle of the cap height beside capitals, by standing on the
+//            on the middle of its capitals, lowercase words included (fix
+//            list 6, item 1; 'capitals' keeps Nekst's own cap height for a
+//            browser without the cap unit), by standing on the
 //            text's own baseline (see .ds-chevron-line in design.css)
 //            rather than in the middle of its box. 'block' when it sits
 //            beside a name with a line under it (Tim, 12 Nov): its row

@@ -329,7 +329,7 @@ const HLIST_CSS = `
   transition: color var(--dur) var(--ease);
 }
 
-.ui-root .hlist-sort-link .ds-chevron-line { --chev-nudge: 0.2px; }
+/* (Its 0.2px nudge went with fix list 6, item 1: centred on the capitals from the font's cap height, it reads 0.) */
 
 .ui-root .hlist-sort-link:hover,
 .ui-root .hlist-sort-link:focus-visible { color: var(--text); }

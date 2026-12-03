@@ -122,6 +122,10 @@
   min-width: 0;
 }
 
+/* The chevron stands on "This week"'s own baseline, so it is centred on its capitals (fix list 6, item 1): the row
+   centred the chevron's taller line (the head's 1.55) on the name's 1.3, which left it 0.67px low. */
+.ui-root .home-fold .ds-collapse-head { align-items: baseline; }
+
 /* "This week" is a row name (500, 16px), its line small and grey (rule 1). */
 .ui-root .home-fold-title {
   display: inline;

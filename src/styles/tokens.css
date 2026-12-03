@@ -330,7 +330,7 @@
      (measured from pixels, 5 Nov), so its visible edge can line up (29t). */
   --chev-left-inset: 2.7px;  /* the 25 Nov chevron (.cv) pointing left in its 12px square: its ink from 2.7px to 8.8px */
   --chev-right-inset: 3.2px;
-  --chev-down-lift: 0.75px;  /* the 25 Nov chevron pointing down sits 0.75px lower than pointing up (measured, Stage D) */
+  --chev-down-lift: calc(0.37 / 12 * var(--arrow-size)); /* the 25 Nov chevron's strokes pointing down sit 0.37 of its 12px square low, pointing up as much high (fix list 6: Stage D's 0.75px was the two together) */
   /* From a title's last letter to its eye or play icon: 12px, measured from
      the letter's own ink to the icon's visible edge (rule 29d, Tim, 5 Nov;
      M9 and M10, read from their pixels, 14 Nov). A letter's box ends about

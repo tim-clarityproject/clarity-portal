@@ -29,6 +29,17 @@ export function BackTo({ to = SIGN_IN_PATHS.signIn, state, onClick, children = '
 }
 
 /**
+ * "Back to sign in" on a centred page (fix list 6, item 2; Tim, 3 Dec): under the main button, a centred underlined
+ * text link with no chevron, drawn and spaced as "Forgotten your password?" is on Sign in, so a centred page never mixes
+ * a left-aligned link above its centred title. Left-aligned pages (My Account's) keep BackTo at the top.
+ */
+function BackUnder({ to = SIGN_IN_PATHS.signIn, state, onClick, children = 'Back to sign in' }) {
+  // With no chevron the words say it: a place's name alone ("Settings", "Coaches") reads "Back to Settings".
+  const words = typeof children === 'string' && !/^Back\b/.test(children) ? `Back to ${children}` : children;
+  return <Alt><Link className="si-link si-back-under" to={to} state={state} onClick={onClick}>{words}</Link></Alt>;
+}
+
+/**
  * One sign-in page, as the 25 Nov reference draws it (polish 1, rule 22):
  * the crosshair near the top of the screen (about 11% of its height down,
  * at least 80px), the form in the middle, and THE CLARITY PORTAL in Nekst
@@ -57,13 +68,15 @@ export function SignInPage({ title, core = false, back = false, onSubmit, messag
       <main className="si-frame">
         <div className="si-mark" aria-hidden="true"><BoldCrosshair size={MARK_SIZE} /></div>
         <div className="si-mid">
-          {back ? <BackTo {...(back === true ? {} : back)} /> : null}
+          {/* Every SignInPage is centred, so Back is the last link under the main button (BackUnder), never at the
+              top on the left (fix list 6, item 2). */}
           {/* Centred throughout (the 25 Nov reference): a page with boxes says
               so (data-form), and its lists and tick box rows keep their own
               left edge inside the column (data-align="start" on each). */}
           <Col className={message ? 'si-col si-col--message' : 'si-col'} data-align="centre" data-form={message ? undefined : 'centred'} {...formProps}>
             {title ? <h1 className="si-ttl">{title}</h1> : null}
             {children}
+            {back ? <BackUnder {...(back === true ? {} : back)} /> : null}
           </Col>
         </div>
         <Foot className="si-brand">The Clarity Portal</Foot>

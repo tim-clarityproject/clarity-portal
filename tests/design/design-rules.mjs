@@ -81,6 +81,15 @@
 //   breathe-height   a button, joined switch or drop-down on a Breathe screen not 40px high (44px on a phone); the
 //                    exercises' answer boxes are 56px (52px), and the × and quiet links keep their 44px tap height
 //
+// Fix list 6 (Tim, 3 Dec):
+//   chevron-centre  a chevron's centre (its strokes' middle) more than 0.5px from the middle of the capitals of the words
+//                   on its row, read from the font's own measures (the baseline less half the cap height), lowercase
+//                   words included (item 1; the rule of 13 Nov). The result also lists every offset (`chevrons`).
+//   centred-top     on a page whose title is centred, a link, button or line of words above the title off its middle
+//                   (item 2: "Back to sign in" goes under the main button on a centred page)
+//   tap44           also My Mission in the phone header with a hit area under 44px high, or one reaching into another
+//                   hit area in the header, the crosshair's included (item 4)
+//
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
 export function designProblems({ phone = false, scale = 1, route = null, tools = null } = {}) {
@@ -718,6 +727,21 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       if (calEvent) h = Math.max(h, 44);
       if (w < 44 - 0.5 || h < 44 - 0.5) say('tap44', `${name(el)} (${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''}) has a ${Math.round(w)} by ${Math.round(h)}px tap area (44 by 44)`);
     }
+    // The phone header's My Mission box (fix list 6, item 4; Tim, 3 Dec): drawn 40px, its hit area at least 44px high
+    // through its invisible ::after, and no hit area in the header reaching into another's (the crosshair's, Search's).
+    for (const box of document.querySelectorAll('.hdr-mbox')) {
+      if (!vis(box)) continue;
+      const r = hit(box);
+      if (r.b - r.t < 44 - 0.5) say('tap44', `My Mission in the header has a ${Math.round(r.b - r.t)}px high tap area (44)`);
+      const head = box.parentElement;
+      for (const other of head ? head.querySelectorAll(TAPS) : []) {
+        if (other === box || box.contains(other) || !vis(other)) continue;
+        const o = hit(other);
+        const x = Math.min(r.r, o.r) - Math.max(r.l, o.l);
+        const y = Math.min(r.b, o.b) - Math.max(r.t, o.t);
+        if (x > 0.5 && y > 0.5) say('tap44', `My Mission's tap area in the header overlaps ${name(other)}'s by ${Math.round(x)} by ${Math.round(y)}px`);
+      }
+    }
   }
 
   // bare-zero in a row: a row's value reading a bare 0, 0%, £0 or £0/month.
@@ -996,5 +1020,110 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     }
   }
 
-  return { problems: [...new Set(out)], counts: { controls: controls.length, cards: top.querySelectorAll('.ds-card').length } };
+  // centred-top (fix list 6, item 2; sign-in rule 49, one alignment per centred page): on a page whose title is centred,
+  // nothing to read or tap above the title sits off the middle: a left-aligned "Back to sign in" over a centred title
+  // is a fault (Back goes under the main button there, as a centred link). Read from what is drawn: each line of words'
+  // own middle, and each link's or button's box, against the title's middle, within 2px.
+  for (const h of document.querySelectorAll(TITLE)) {
+    if (!vis(h) || h.closest('[role=dialog], .ds-pmenu, .ds-qa')) continue;
+    const hs = getComputedStyle(h);
+    if (!/center/.test(hs.textAlign)) continue;
+    const hb = h.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(h);
+    const inked = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!inked.length) continue;
+    const hl = Math.min(...inked.map((r) => r.left)); const hr = Math.max(...inked.map((r) => r.right));
+    const mid = (hl + hr) / 2;
+    // A centred title in a left-aligned column isn't a centred page (its column's own middle is the test).
+    const col = h.parentElement?.getBoundingClientRect();
+    if (!col || Math.abs(col.left + col.width / 2 - mid) > 2) continue;
+    const region = h.closest('main') || document.body;
+    const off = [];
+    for (const el of region.querySelectorAll('a[href], button, [role=button], p, span, div, label, small')) {
+      if (el === h || el.contains(h) || h.contains(el) || !vis(el)) continue;
+      const tap = el.matches('a[href], button, [role=button]');
+      if (!tap && !textNodesOf(el).length) continue;
+      if (!tap && el.closest('a[href], button, [role=button]')) continue;
+      let l; let r; let bottom;
+      if (tap) { const b = el.getBoundingClientRect(); l = b.left; r = b.right; bottom = b.bottom; } else {
+        const rr = document.createRange();
+        rr.selectNodeContents(el);
+        const rs = [...rr.getClientRects()].filter((x) => x.width > 0);
+        if (!rs.length) continue;
+        l = Math.min(...rs.map((x) => x.left)); r = Math.max(...rs.map((x) => x.right)); bottom = Math.max(...rs.map((x) => x.bottom));
+      }
+      if (bottom > hb.top + 1) continue;
+      if (Math.abs((l + r) / 2 - mid) > 2) off.push(name(el));
+    }
+    if (off.length) say('centred-top', `above the centred title ${name(h)}, ${[...new Set(off)].slice(0, 3).join(', ')} ${off.length === 1 ? 'is' : 'are'} off its middle (one alignment per centred page)`);
+  }
+
+  // chevron-centre (fix list 6, item 1; Tim's rule of 13 Nov, 5e rule 29d): every chevron beside words has its centre
+  // within 0.5px of the middle of those words' capitals, read from the font's own measures: the baseline less half the
+  // cap height (the canvas's measure of a capital H's ink, which is DM Sans's capHeight, 0.70em), never the line box.
+  // The chevron's centre is its strokes' middle: its square's middle, moved by where the strokes sit in it (the 25 Nov
+  // path, M4 1.5 8.5 6 4 10.5 at 1.6 wide: pointing down the strokes run 3.43 to 9.3 of 12, 0.37 of 12 low; up, as
+  // much high; left and right centred). A chevron beside a name with a line under it (.ds-chevron--block) is centred on
+  // the two lines (rule 29ao), and one with no words on its row (a calendar's arrows) isn't measured.
+  const chevrons = [];
+  {
+    const ctx = document.createElement('canvas').getContext('2d');
+    // (A chevron is always aria-hidden, its control carrying the words: it is seen when it is drawn.)
+    const drawn = (el) => {
+      const b = el.getBoundingClientRect();
+      if (!(b.width > 0 && b.height > 0) || el.closest('[hidden],[inert],.ds-sr,.sr,.ds-seg-measure')) return false;
+      for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.05) return false;
+      }
+      return true;
+    };
+    for (const chev of document.querySelectorAll('.ds-chevron')) {
+      if (!drawn(chev) || chev.classList.contains('ds-chevron--block')) continue;
+      const control = chev.closest('button, a, summary, label, [role=button], [role=combobox], [role=tab], .ds-li') || chev.parentElement?.parentElement || chev.parentElement;
+      if (!control) continue;
+      const cb = chev.getBoundingClientRect();
+      const size = chev.offsetHeight || cb.height;
+      const dir = (chev.className.match(/ds-chevron--(up|down|left|right)/) || [])[1] || 'right';
+      const mid = cb.top + cb.height / 2 + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0) * 0.37 * (size / 12);
+      let best = null;
+      const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || chev.contains(n)) continue;
+        const parent = n.parentElement;
+        if (!parent || !vis(parent)) continue;
+        const pcs = getComputedStyle(parent);
+        if (pcs.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || clear(pcs.color)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        // The control's own words: the first on the chevron's row, in reading order (a fold's name, not the grey line
+        // or figure between it and the chevron), as tests/phase5/chevrons.mjs reads them; of words that wrap, the line
+        // the chevron is on.
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+        const on = rects.filter((r) => r.top - 2 <= mid && r.bottom + 2 >= mid);
+        if (on.length) {
+          // One run of words that has wrapped, the chevron beside the block (a section label at 390 wide): no rule
+          // says where it belongs, so it is passed over, as chevrons.mjs passes it over (label-wrap fails the wrapping).
+          const tops = new Set(rects.map((r) => Math.round(r.top)));
+          if (tops.size > 1 && !on.some((r) => r.top <= mid && r.bottom >= mid)) break;
+          const r = on.sort((a, b) => Math.abs(a.top + a.height / 2 - mid) - Math.abs(b.top + b.height / 2 - mid))[0];
+          best = { r, parent, text: n.textContent.trim() };
+          break;
+        }
+      }
+      if (!best) continue;
+      const cs = getComputedStyle(best.parent);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = ctx.measureText('H');
+      const asc = m.fontBoundingBoxAscent; const desc = m.fontBoundingBoxDescent;
+      const baseline = best.r.top + (best.r.height - asc - desc) / 2 + asc;
+      const off = mid - (baseline - m.actualBoundingBoxAscent / 2);
+      const label = `"${best.text.slice(0, 30)}" (${dir})`;
+      chevrons.push({ label, off: Math.round(off * 100) / 100 });
+      if (Math.abs(off) > 0.5) say('chevron-centre', `the chevron beside ${label} is ${Math.abs(off).toFixed(2)}px ${off > 0 ? 'below' : 'above'} the middle of the capitals`);
+    }
+  }
+
+  return { problems: [...new Set(out)], counts: { controls: controls.length, cards: top.querySelectorAll('.ds-card').length }, chevrons };
 }
