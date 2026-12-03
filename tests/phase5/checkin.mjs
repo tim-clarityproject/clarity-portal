@@ -546,7 +546,9 @@ if (part('D')) {
     for (const o of q.options) if (!LATER.has(o.label)) pass(`M12 words: ${q.code} "${o.label}"`, src.includes(`'${o.label}'`), o.label);
   }
   for (const [k, lines] of Object.entries(TIPS)) for (const l of lines) if (k === 'fuel') results.push(`NOTE  M12 words: tip fuel reworded (Tim, 5 Nov): ${l}`); else pass(`M12 words: tip ${k} "${l.slice(0, 30)}"`, src.includes(l), l);
-  for (const l of HARDWARE_SOFTWARE) pass(`M12 words: "${l.slice(0, 30)}"`, src.includes(l));
+  // Hardware and Software keep their capitals inside a sentence (Tim, 3 Dec, part 5), where M12 wrote them lower case.
+  const namedParts = (t) => t.replace(/\b(hardware|software)\b/gi, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
+  for (const l of HARDWARE_SOFTWARE) pass(`M12 words: "${l.slice(0, 30)}"`, src.includes(l) || namedParts(src).includes(l));
 
   for (const width of [1280, 390, 360]) for (const mode of ['dark', 'light']) {
     const phone = width < 769;
