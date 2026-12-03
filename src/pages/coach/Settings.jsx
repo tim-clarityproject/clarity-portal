@@ -2,7 +2,9 @@ import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SearchField, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
-import { clockOfInstant, dayOfInstant, zonePlace, isZone } from '../../lib/time';
+import { clockOfInstant, dayOfInstant, zonePlace, isZone, shownZone } from '../../lib/time';
+import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
+import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
 import { addCoach, decideProfile, saveCapacity, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
@@ -638,6 +640,69 @@ function TagsAndFields() {
   );
 }
 
+// ---------------------------------------------------------------- A partner's agreement (owner; 092)
+// The legal party, its company number (optional) and registered address, and who signs for it and their role: section
+// 1's Partner bullet and section 10 of the partner agreement are filled from them (src/content/partnerAgreement.js).
+const NO_DETAILS = { party_name: '', company_number: '', registered_address: '', signer_name: '', signer_role: '' };
+const DETAIL_FIELDS = [
+  ['party_name', 'Legal name', 200],
+  ['company_number', 'Company number (optional)', 40],
+  ['registered_address', 'Registered address', 400],
+  ['signer_name', 'Who signs for them', 160],
+  ['signer_role', 'Their role', 80],
+];
+async function savePartnerDetails(coachId, d) {
+  const { error } = await supabase.rpc('partner_details_save', {
+    p_coach: coachId, p_party: clean(d.party_name), p_company_number: clean(d.company_number) || null, p_address: clean(d.registered_address),
+    p_signer_name: clean(d.signer_name), p_signer_role: clean(d.signer_role),
+  });
+  if (error) throw new Error(error.code === '22023' && error.message?.length < 120 ? error.message : 'That didn’t save. Check your connection and try again.');
+}
+
+function PartnerDetailFields({ value, onChange }) {
+  return DETAIL_FIELDS.map(([key, label, max]) => (
+    <div key={key} className="cc-field">
+      <TextField label={label} value={value[key] || ''} maxLength={max} autoComplete="off" onChange={(e) => onChange({ [key]: e.target.value })} />
+    </div>
+  ));
+}
+
+/** Tim's partner page: the partner agreement's state, the details it's filled from, and each signed version's PDF. */
+function PartnerAgreementSection({ partner, state, onSaved }) {
+  const toast = useToast();
+  const saved = { ...NO_DETAILS, ...(state?.details || {}) };
+  const [form, setForm] = useState(() => Object.fromEntries(Object.keys(NO_DETAILS).map((k) => [k, saved[k] || ''])));
+  const [problem, setProblem] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true); setProblem(null);
+    try { await savePartnerDetails(partner.coach_id, form); toast.saved({ message: 'Saved' }); onSaved(); } catch (e) { setProblem(e.message); } finally { setBusy(false); }
+  };
+  const download = async (v) => {
+    try { await openPartnerPdf(v, partner.coach_id); } catch { toast.error('That didn’t download. Check your connection and try again.'); }
+  };
+  return (
+    <>
+      <p className="cc-small-label">Partner agreement</p>
+      {/* The current version's signing shows once, on its own row; the line says only when it isn't signed yet. */}
+      {!state?.signed_current && <p className="cc-quiet">{partnerSignedLine(state, shownZone())}</p>}
+      {(state?.signatures || []).map((x) => (
+        <div key={x.version} className="cc-setrow cc-setrow--still">
+          <span className="cc-setrow-label">Version {x.version}</span>
+          <span className="cc-setrow-value" data-year="">Signed {signedWhen(x.signed_at, shownZone())}</span>
+          <span className="cc-setrow-acts"><TextLink aria-label={`Download version ${x.version}`} onClick={() => download(x.version)}>Download</TextLink></span>
+        </div>
+      ))}
+      <p className="cc-small-label">Their details for the agreement</p>
+      <PartnerDetailFields value={form} onChange={(v) => { setForm({ ...form, ...v }); setProblem(null); }} />
+      {problem && <ErrorMessage>{problem}</ErrorMessage>}
+      <div className="cc-acts"><Button aria-busy={busy || undefined} onClick={save}>Save the details</Button></div>
+      <p className="cc-note">A version already signed keeps the details it was signed with.</p>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- Coaches (owner)
 // Who someone added does (075): an associate coach, or a Health Check partner.
 const ADD_ROLES = [{ value: 'coach', label: 'Associate coach' }, { value: 'partner', label: 'Health Check partner' }];
@@ -651,7 +716,7 @@ function Coaches({ setAdd }) {
   const toast = useToast();
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(location.state?.open === 'coach');
-  const [form, setForm] = useState({ firstName: '', fullName: '', email: '', role: 'coach' });
+  const [form, setForm] = useState({ firstName: '', fullName: '', email: '', role: 'coach', ...NO_DETAILS });
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const others = coaches.filter((c) => c.coach_id !== coach.id);
@@ -664,6 +729,15 @@ function Coaches({ setAdd }) {
     supabase.rpc('partner_hc_counts').then(({ data, error }) => { if (live && !error && data && typeof data === 'object') setPartnerCounts(data); });
     return () => { live = false; };
   }, [hasPartner, coaches]);
+  // Each partner's partner agreement (092): their details, and whether the current version is signed. Null before 092.
+  const [agreements, setAgreements] = useState(null);
+  const [agreementTurn, setAgreementTurn] = useState(0);
+  useEffect(() => {
+    if (!hasPartner) return undefined;
+    let live = true;
+    supabase.rpc('partner_agreements_for_owner').then(({ data, error }) => { if (live && !error && data && typeof data === 'object') setAgreements(data); });
+    return () => { live = false; };
+  }, [hasPartner, coaches, agreementTurn]);
   // "Add a coach" is the 32px square in the card's head (Stage E UI tester, item 17; Claude's walk of Stage C), not the
   // old add row: the section's card is Settings', so the pane hands it its add.
   useEffect(() => {
@@ -717,7 +791,9 @@ function Coaches({ setAdd }) {
     if (c.role === 'partner') {
       const n = partnerCounts[c.coach_id];
       const sent = n ? (Number(n.sent) > 0 ? `${n.sent} sent, ${Number(n.finished) > 0 ? `${n.finished} finished` : 'none finished yet'}` : 'none sent yet') : null;
-      return [c.active ? 'Health Check partner' : 'Switched off', sent].filter(Boolean).join(', ');
+      // "Signed 4 Dec 2026, 10:12" or "Not signed yet" (092), once the agreements are known.
+      const signedLine = agreements ? partnerSignedLine(agreements.partners?.[c.coach_id], shownZone()) : null;
+      return [c.active ? 'Health Check partner' : 'Switched off', sent, signedLine].filter(Boolean).join(', ');
     }
     // No bare "0 clients" (Stage E UI tester, item 17): "no clients yet" until there's one.
     const count = c.clients == null ? null : Number(c.clients) > 0 ? `${c.clients} ${Number(c.clients) === 1 ? 'client' : 'clients'}` : 'no clients yet';
@@ -734,8 +810,13 @@ function Coaches({ setAdd }) {
     setBusy(true);
     try {
       const answer = await addCoach({ firstName: clean(form.firstName), fullName: clean(form.fullName) || null, email: clean(form.email).toLowerCase(), role: form.role });
+      // A partner's details for their partner agreement (092), once their coach row is there (never on a preview).
+      if (form.role === 'partner' && answer.sent && clean(form.party_name)) {
+        const { data: made } = await supabase.from('coaches').select('id').eq('email', clean(form.email).toLowerCase()).eq('role', 'partner').maybeSingle();
+        if (made?.id) await savePartnerDetails(made.id, form).catch(() => {});
+      }
       toast.show(answer.sent ? `The invite is on its way to ${clean(form.email).toLowerCase()}.` : 'Added. Nothing is sent from a preview.');
-      setAdding(false); setForm({ firstName: '', fullName: '', email: '', role: 'coach' }); setProblem(null);
+      setAdding(false); setForm({ firstName: '', fullName: '', email: '', role: 'coach', ...NO_DETAILS }); setProblem(null);
       reloadCoaches();
     } catch (error) {
       setProblem(error.message);
@@ -749,7 +830,8 @@ function Coaches({ setAdd }) {
       {others.map((c) => (
         <div key={c.coach_id} className="cc-setrow">
           <span className="cc-setrow-label">{c.full_name || c.first_name}</span>
-          <span className="cc-setrow-value">{facts(c)}</span>
+          {/* A partner's "Signed 4 Dec 2026, 10:12" is a signing record, so it keeps its year (Tim, 3 Dec; data-year). */}
+          <span className="cc-setrow-value" data-year={c.role === 'partner' ? '' : undefined}>{facts(c)}</span>
           <span className="cc-setrow-acts">
             <TextLink aria-label={`Edit ${c.full_name || c.first_name}`} onClick={() => setOpen(c.coach_id)}>{c.profile_waiting ? `Approve ${c.first_name}’s profile` : 'Edit'}</TextLink>
             {/* The More menu: Reset authenticator (Phase 6a run 5), for a switched-on associate only. */}
@@ -787,6 +869,9 @@ function Coaches({ setAdd }) {
             />}
             {chosen.role !== 'partner' && <p className="cc-small-label">{chosen.first_name}’s clients</p>}
             {chosen.role === 'partner' && <p className="cc-quiet">{chosen.first_name} sends Health Checks to their own contacts, and their guests’ answers go to them alone.</p>}
+            {chosen.role === 'partner' && agreements && (
+              <PartnerAgreementSection partner={chosen} state={agreements.partners?.[chosen.coach_id]} onSaved={() => setAgreementTurn((n) => n + 1)} />
+            )}
             {chosen.role !== 'partner' && theirs.length === 0 && <p className="cc-quiet">{chosen.first_name} has no clients yet.</p>}
             {theirs.map((a) => (
               <div key={a.profile_id} className="cc-setrow cc-setrow--still">
@@ -832,6 +917,7 @@ function Coaches({ setAdd }) {
         <div className="cc-field"><TextField label="Email" type="email" value={form.email} autoComplete="off" onChange={(e) => { setForm({ ...form, email: e.target.value }); setProblem(null); }} /></div>
         {/* An associate coach, or a Health Check partner (075): sends outside Health Checks to their own contacts. */}
         <div className="cc-field"><InlineChoice label="What will they do?" options={ADD_ROLES} value={form.role} onChange={(v) => setForm({ ...form, role: v })} /></div>
+        {form.role === 'partner' && <PartnerDetailFields value={form} onChange={(v) => { setForm({ ...form, ...v }); setProblem(null); }} />}
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
         <p className="cc-note">{form.role === 'partner'
           ? 'They get an invite to set their password, then sign in at the coaches’ page. They can send Health Checks and see only their own.'

@@ -30,6 +30,20 @@ if (!before) { console.error('The stand-in has no second coach account.'); proce
 const restore = before === 'partner' ? 'coach' : before;
 const setRole = (role) => exec(`alter table public.coaches disable trigger coaches_partner_075; update public.coaches set role = '${role}' where user_id = (select id from auth.users where email = '${WHO}'); alter table public.coaches enable trigger coaches_partner_075;`);
 await setRole('partner');
+// 092: a partner works once they've signed the current partner agreement, so this partner signs it (invented details,
+// kept: a signed record is never deleted, and the row is theirs again on the next run).
+await exec(`do $s$ begin if to_regclass('public.partner_agreement_signatures') is null then return; end if;
+  insert into public.partner_details (coach_id, party_name, registered_address, signer_name, signer_role)
+    select c.id, 'Collins Example Ltd', '3 Example Lane, Exampletown, EX3 3CC', 'Maya Collins', 'Director' from public.coaches c
+     where c.user_id = (select id from auth.users where email = '${WHO}') on conflict (coach_id) do nothing;
+  insert into public.partner_agreement_signatures (coach_id, user_id, version, party_name, registered_address, signer_name, signer_role,
+      signed_name, signed_text, text_sha256, published_at, signed_for)
+    select d.coach_id, c.user_id, v.version, d.party_name, d.registered_address, d.signer_name, d.signer_role, d.signer_name,
+           public._partner_agreement_fill(v.body, d), public._partner_sha256(public._partner_agreement_fill(v.body, d)), v.published_at, v.signed_for
+      from public.partner_details d join public.coaches c on c.id = d.coach_id
+      cross join (select * from public.partner_agreement_versions order by version desc limit 1) v
+     where c.user_id = (select id from auth.users where email = '${WHO}')
+    on conflict (coach_id, version) do nothing; end $s$;`);
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'] });
 try {
   const session = await sessionOf(WHO);
@@ -69,8 +83,9 @@ try {
   await page.locator('h1').first().waitFor();
   check('the browser: Health Checks opens', /health checks/i.test(await page.locator('h1').first().innerText()));
   const menu = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  check('the browser: the menu holds Health Checks alone', JSON.stringify(menu) === JSON.stringify(['Health Checks', 'Sign out', 'Privacy']), JSON.stringify(menu));
-  for (const p of ['/coach/clients', '/coach/finances', '/coach/calendar', '/coach/leads', '/coach/settings']) {
+  // Settings holds My partner agreement since 092.
+  check('the browser: the menu holds Health Checks and Settings', JSON.stringify(menu) === JSON.stringify(['Health Checks', 'Settings', 'Sign out', 'Privacy']), JSON.stringify(menu));
+  for (const p of ['/coach/clients', '/coach/finances', '/coach/calendar', '/coach/leads', '/coach/business']) {
     await page.goto(`${APP}${p}`, { waitUntil: 'networkidle' });
     check(`the browser: ${p} goes back to Health Checks`, new URL(page.url()).pathname === '/coach');
   }

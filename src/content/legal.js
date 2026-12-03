@@ -8,7 +8,7 @@
 //
 // The privacy and complaints contact is written once (src/content/legalContact.js). LegalDocBody makes the email
 // addresses and the portal's and the ICO's addresses links, and shows "**text**" as plain text.
-import { COMPLAINT_ADDRESS, CONTACT_EMAIL, LEGAL_EFFECTIVE, icoNumber } from './legalContact.js';
+import { COMPLAINT_ADDRESS, CONTACT_EMAIL, LEGAL_EFFECTIVE, PRIVACY_OFFICER, icoNumber } from './legalContact.js';
 
 const EMAIL = CONTACT_EMAIL;
 const FORM = COMPLAINT_ADDRESS;
@@ -160,7 +160,7 @@ export const legalDocuments = {
       { type: 'heading', text: "1. Who is responsible for your data" },
       { type: 'paragraph', text: `We are responsible for your personal data (in law, we are its “controller”). Our details are:` },
       { type: 'paragraph', text: `The Clarity Project LTD\n30 Francis Green Lane, Penkridge, Stafford, England, ST19 5HF\nCompany number: 12817337\nPrivacy contact: ${EMAIL}` },
-      { type: 'paragraph', text: `You can contact our privacy officer at ${EMAIL}.` },
+      { type: 'paragraph', text: `Our privacy officer is ${PRIVACY_OFFICER}, who you can contact at ${EMAIL}.` },
       { type: 'paragraph', text: `We are registered with the Information Commissioner’s Office under number ${icoNumber}.` },
       { type: 'paragraph', text: `Where one of our associate coaches coaches you, or one of our Health Check partners sends you a Strategic Alignment Health Check, we remain responsible for the data the Portal holds.` },
       { type: 'heading', text: "2. The data we collect" },

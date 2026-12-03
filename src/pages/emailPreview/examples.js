@@ -8,7 +8,7 @@ import {
   sessionTomorrowEmail, sessionInOneHourEmail, leadingIdeasClientEmail, leadingIdeasPublicEmail,
   confirmEmailEmail, resetPasswordEmail, changeEmailEmail, inviteEmail, guestPlanCopyEmail,
   workshopTomorrowEmail, workshopInOneHourEmail, workshopFollowUpEmail, sessionRecapEmail, clientInviteEmail, bookingConfirmedEmail, callTomorrowEmail, callInOneHourEmail,
-  groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail,
+  groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail,
 } from '../../lib/email/emails.js';
 import {
   invoiceReminderEmail, agreementReadyEmail, agreementChangeAskedEmail, agreementSignedEmail, sponsorAgreementEmail,
@@ -546,5 +546,19 @@ export const EMAIL_EXAMPLES = [
     sends: 'Paid plans, after the first payment (the legal audit’s M7: the confirmation the Consumer Contracts Regulations ask for). Part 1’s first-payment email takes these words once it is merged.',
     doc: () => planConfirmationEmail({ firstName: 'Sam', level: 'individual', interval: 'month', paidDayWords: 'Tue 10 Nov', lastDayWords: 'Tue 24 Nov',
       manageLink: `${PORTAL}/my-account/plan`, termsLink: `${PORTAL}/legal/terms` }),
+  },
+  {
+    key: 'partner-agreement-signed',
+    name: 'Your signed partner agreement, to the partner',
+    from: 'From Tim (The Clarity Portal), to a Health Check partner, with the signed PDF attached',
+    sends: 'When a partner signs their partner agreement in the coach portal (migration 092), from the live site only.',
+    doc: () => partnerAgreementSignedEmail({ firstName: 'Rowan', partyName: 'Example Partners Limited', ownerFirst: 'Tim' }),
+  },
+  {
+    key: 'partner-agreement-signed-owner',
+    name: 'A partner signed the partner agreement, to the owner',
+    from: 'From The Clarity Portal, to Tim, with the signed PDF attached',
+    sends: 'When a partner signs their partner agreement in the coach portal (migration 092), from the live site only.',
+    doc: () => partnerAgreementSignedForOwnerEmail({ ownerFirst: 'Tim', signerName: 'Rowan Pell', partyName: 'Example Partners Limited', version: 1, when: '4 Dec 2026, 10:12 UK time' }),
   },
 ];

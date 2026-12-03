@@ -201,6 +201,26 @@ export const LOCKED_TABLES = [
     make: ({ n }) => `insert into public.fx_reference_rates (day, currency, units_per_gbp, source) values (date '2000-01-01' + ${n}, 'EUR', 1.19, 'ECB')`,
     change: 'units_per_gbp = t.units_per_gbp',
   },
+  // 092: the Health Check partner agreement, reached only through its checked functions (the partner's own, the owner's
+  // with the 6-digit code, and the server's): its versions, a partner's details and the signatures.
+  {
+    table: 'partner_agreement_versions',
+    ifExists: true,
+    make: ({ n }) => `insert into public.partner_agreement_versions (version, body) values (100000 + ${n}, repeat('x', 100) || '{{party_name}}')`,
+    change: 'signed_for = t.signed_for',
+  },
+  {
+    table: 'partner_agreement_signatures',
+    ifExists: true,
+    make: ({ id }) => `insert into public.partner_agreement_signatures (id, coach_id, version, party_name, registered_address, signer_name, signer_role, signed_name, signed_text, text_sha256, published_at, signed_for) values (${id}, ${id}, 1, 'Rules test', 'Rules test', 'Rules test', 'Rules test', 'Rules test', 'Rules test', repeat('0', 64), now(), 'Rules test')`,
+    change: 'emailed_at = t.emailed_at',
+  },
+  {
+    table: 'partner_details',
+    ifExists: true,
+    make: () => `insert into public.partner_details (coach_id, party_name, registered_address, signer_name, signer_role) select c.id, 'Rules test', 'Rules test', 'Rules test', 'Rules test' from public.coaches c where c.role = 'partner' limit 1 on conflict (coach_id) do nothing`,
+    change: 'party_name = t.party_name',
+  },
   ...PHASE1_LOCKED_TABLES,
   ...GUEST_LOCKED_TABLES,
 ];
@@ -209,6 +229,27 @@ export const LOCKED_TABLES = [
 // Functions the app (or anyone with the public key) could call directly.
 // `call` is a harmless call; inside the test everything is undone anyway.
 export const FUNCTIONS = [
+  // 092: the partner agreement. No test account is a partner or the owner with the 6-digit code, so every call is refused.
+  { sig: 'partner_agreement_mine()', ifExists: true, call: 'select public.partner_agreement_mine()', access: NOBODY,
+    note: 'A Health Check partner\'s own agreement to read and sign: a partner signed in with the code only (092).' },
+  { sig: 'partner_agreement_sign(integer,text,text,boolean)', ifExists: true, call: "select public.partner_agreement_sign(1, repeat('0', 64), 'Rules Test', true)", access: NOBODY,
+    note: 'A partner signs their own agreement: a partner signed in with the code only (092).' },
+  { sig: 'partner_agreement_record(integer,uuid)', ifExists: true, call: 'select public.partner_agreement_record(1, null)', access: NOBODY,
+    note: 'A signed agreement in full: the partner\'s own, or the owner\'s with the code (092).' },
+  { sig: 'partner_agreements_for_owner()', ifExists: true, call: 'select public.partner_agreements_for_owner()', access: NOBODY,
+    note: 'Every partner\'s agreement state: the owner only, with the code (092).' },
+  { sig: 'partner_details_save(uuid,text,text,text,text,text)', ifExists: true, call: "select public.partner_details_save(gen_random_uuid(), 'x', null, 'x', 'x', 'x')", access: NOBODY,
+    note: 'A partner\'s details for the agreement: the owner only, with the code (092).' },
+  { sig: 'partner_agreement_pdf_source(uuid)', ifExists: true, call: 'select public.partner_agreement_pdf_source(gen_random_uuid())', access: NOBODY,
+    note: 'What the signed PDF and its emails are made from: the server only (092).' },
+  { sig: 'partner_agreement_pdf_keep(uuid,text,text)', ifExists: true, call: "select public.partner_agreement_pdf_keep(gen_random_uuid(), 'x', 'a.pdf')", access: NOBODY,
+    note: 'Keeps a signed agreement\'s PDF once: the server only (092).' },
+  { sig: 'partner_agreement_emailed(uuid,boolean)', ifExists: true, call: 'select public.partner_agreement_emailed(gen_random_uuid(), true)', access: NOBODY,
+    note: 'Claims the signed agreement\'s emails once: the server only (092).' },
+  { sig: 'partner_agreement_publish(integer,text)', ifExists: true, call: "select public.partner_agreement_publish(999, 'x')", access: NOBODY,
+    note: 'Publishes a new version: the SQL editor only (092).' },
+  { sig: 'partner_agreements_cleanup()', ifExists: true, call: 'select public.partner_agreements_cleanup()', access: NOBODY,
+    note: 'Deletes records 6 years after an agreement ends: the nightly job only (092).' },
   // 065 (Phase 6b run 3): a quote's and a sponsor's link pages are open to anyone with a link; taking a quote number,
   // accepting a quote, a sponsor's signing and the Fathom mark are the server's alone; a block of hours is a client's own.
   { sig: 'quote_open(text)', ifExists: true, call: "select public.quote_open(repeat('a', 64))", access: ANYONE,

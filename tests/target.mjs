@@ -57,6 +57,9 @@ export const LOCAL_ACCOUNTS = {
   TEST_PARTNER_EMAIL: 'local-partner@example.com',
   TEST_PARTNER_PASSWORD: PASSWORD,
   TEST_PARTNER_TOTP_KEY: 'JBSWY3DPEHPK3PXP',
+  // A second partner who hasn't signed the partner agreement yet (092), for tests/partner/partner-signing.mjs.
+  TEST_PARTNER_NEW_EMAIL: 'local-partner-new@example.com',
+  TEST_PARTNER_NEW_PASSWORD: PASSWORD,
   // A new associate coach with no authenticator yet (Tim, 3 Dec, Part 4): the coach sign-in leads to set-up
   // (tests/signin/coach.mjs's set-up walk). Only the stand-in has one; on the hosted project the owner has none.
   TEST_COACH_NEW_EMAIL: 'local-coach-new@example.com',

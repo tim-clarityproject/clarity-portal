@@ -16,6 +16,22 @@
 --   f  091 is recorded
 -- It ends with 091 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
+-- 092: a partner works only once they have signed the current partner agreement. Each partner this test makes signs it
+-- here (undone with everything else at the end); before 092 there is nothing to sign.
+create or replace function pg_temp.sign_092() returns void language plpgsql as $f$
+begin
+  if to_regclass('public.partner_agreement_signatures') is null then
+    return;
+  end if;
+  execute $s$insert into public.partner_agreement_signatures (coach_id, user_id, version, party_name, registered_address, signer_name,
+      signer_role, signed_name, signed_text, text_sha256, published_at, signed_for)
+    select c.id, c.user_id, v.version, 'A test partner', 'A test address', 'A test signer', 'Director', 'A test signer', 'A test',
+           repeat('0', 64), v.published_at, v.signed_for
+      from public.coaches c cross join (select * from public.partner_agreement_versions order by version desc limit 1) v
+     where c.role = 'partner'
+    on conflict (coach_id, version) do nothing$s$;
+end $f$;
+
 create or replace function pg_temp.p91_as(p uuid, p_aal text default 'aal2') returns void language plpgsql as $f$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -58,6 +74,7 @@ begin
       (partner_u, 'partners-091-partner@example.invalid', 'authenticated', 'authenticated', now()),
       (assoc_u, 'partners-091-assoc@example.invalid', 'authenticated', 'authenticated', now());
     insert into public.coaches (user_id, role, display_first_name) values (partner_u, 'partner', 'Pax');
+    perform pg_temp.sign_092();
     insert into public.coaches (user_id, role, display_first_name) values (assoc_u, 'coach', 'Ari');
 
     perform pg_temp.p91_as(partner_u);

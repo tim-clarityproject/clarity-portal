@@ -1,0 +1,20 @@
+/* The Health Check partner agreement in the partner's pages (092): read as the legal pages read, in the card's column.
+   Every value is a token (design rule 2). */
+.ui-root .pa-text { display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-root .pa-h {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-body);
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+  color: var(--text);
+}
+.ui-root .pa-h:first-child { margin-top: 0; }
+.ui-root .pa-p,
+.ui-root .pa-list li {
+  margin: 0;
+  font-size: calc(16 * var(--u));
+  line-height: 1.5;
+  color: var(--text);
+}
+.ui-root .pa-list { margin: 0; padding-left: var(--space-4); list-style: disc outside; display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-root .pa-sign { display: flex; flex-direction: column; gap: var(--space-4); }

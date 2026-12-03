@@ -89,7 +89,9 @@ with checks (number, name, what, query) as (values
   (90, '090_existing_accounts_keep_everything', 'table portal_existing_accounts, function keep_everything_for_accounts_before',
    'select (to_regclass(''public.portal_existing_accounts'') is not null and exists (select 1 from pg_proc where proname = ''keep_everything_for_accounts_before'' and pronamespace = ''public''::regnamespace))::int as n'),
   (91, '091_partner_answers_always', 'trigger alignment_partner_shared_091 on alignment_sessions',
-   'select (exists (select 1 from pg_trigger where tgname = ''alignment_partner_shared_091'' and tgrelid = ''public.alignment_sessions''::regclass))::int as n')
+   'select (exists (select 1 from pg_trigger where tgname = ''alignment_partner_shared_091'' and tgrelid = ''public.alignment_sessions''::regclass))::int as n'),
+  (92, '092_partner_agreement', 'tables partner_details, partner_agreement_versions (version 1), partner_agreement_signatures; partner_code_ok asks for the signature',
+   'select (to_regclass(''public.partner_agreement_signatures'') is not null and exists (select 1 from public.partner_agreement_versions where version = 1) and exists (select 1 from pg_proc where proname = ''_partner_session_ok'' and pronamespace = ''public''::regnamespace))::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)

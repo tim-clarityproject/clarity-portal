@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PortalFrame, { MenuButton } from '../../components/design/Frame';
-import { Button, Card, ErrorMessage, LoadError, Loading, MoreLink, PageOpening, Row, Rows, TextField, useToast } from '../../components/design';
+import { Button, Card, Checkbox, ErrorMessage, LoadError, Loading, MoreLink, PageOpening, Row, Rows, TextField, useToast } from '../../components/design';
+import MistakeLine from '../../components/agreements/MistakeLine';
 import { useSignOut } from '../../components/SignOut';
 import { supabase } from '../../lib/supabase';
 import { apiFetch } from '../../lib/readShare';
@@ -11,6 +12,11 @@ import { partnerStatusLine, when } from './partnerLines';
 import { draftFromData } from '../alignment/alignmentFlow';
 import { HealthCheckResults } from '../healthCheck';
 import { PARTNER } from '../../content/pageLines/coach';
+import { agreementBlocks } from '../../content/partnerAgreement';
+import { AGREEMENT_WORDS as AW, partnerSignNeeds, signRefusal, signedWhen } from '../../lib/partners/agreement';
+import { shownZone } from '../../lib/time/shownZone';
+import { openPartnerPdf } from '../../lib/partners/pdf';
+import './partnerAgreement.css';
 import '../../health-check/outside.css';
 import '../healthCheckInside/inside.css';
 
@@ -179,27 +185,177 @@ function Results() {
   );
 }
 
-/** The frame round a partner's pages: the menu holds Health Checks alone, then Sign out and Privacy. */
+
+// ---------------------------------------------------------------- the partner agreement (Tim, 3 Dec; migration 092)
+// Until the partner has signed the current version, every partner page is "Your partner agreement": the full text, the
+// tick, their full name and Sign. The database refuses everything else meanwhile (092's partner_code_ok), so this page
+// is the way in, not the lock.
+function useAgreement() {
+  const [state, setState] = useState({ loading: true, data: null, error: null });
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('partner_agreement_mine').then(({ data, error }) => {
+      if (live) setState({ loading: false, data: error ? null : data, error: error || null });
+    });
+    return () => { live = false; };
+  }, [turn]);
+  return { ...state, reload: useCallback(() => setTurn((n) => n + 1), []) };
+}
+
+/** The agreement's text: its sections, paragraphs and lists, as the database filled it. */
+export function AgreementText({ text }) {
+  const blocks = useMemo(() => agreementBlocks(text), [text]);
+  return (
+    // Tim's legal text, word for word: its own dates keep their years (the design check's `.ds-legal`).
+    <div className="pa-text ds-legal">
+      {blocks.map((b, i) => {
+        const key = `${b.type}-${i}`;
+        if (b.type === 'title') return null;
+        if (b.type === 'heading') return <h2 key={key} className="pa-h">{b.text}</h2>;
+        if (b.type === 'list') return <ul key={key} className="pa-list">{b.items.map((t, j) => <li key={`${key}-${j}`}>{t}</li>)}</ul>;
+        return <p key={key} className="pa-p">{b.text}</p>;
+      })}
+    </div>
+  );
+}
+
+function AgreementGate({ agreement, onSigned }) {
+  const toast = useToast();
+  const [agreed, setAgreed] = useState(false);
+  const [name, setName] = useState('');
+  const [need, setNeed] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const a = agreement || {};
+  const again = (a.signatures || []).length > 0;
+  if (!a.ready) {
+    return (
+      <div className="cc-page"><div className="cc-col">
+        <PageOpening title={AW.title} line={AW.notReady(a.owner_first)} />
+      </div></div>
+    );
+  }
+  const sign = async () => {
+    if (busy) return;
+    const missing = partnerSignNeeds({ agreed, name });
+    if (missing) { setNeed(missing); return; }
+    setNeed(null);
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc('partner_agreement_sign', { p_version: a.version, p_sha256: a.sha256, p_name: name.trim(), p_agreed: true });
+      if (error || !data?.ok) { setNeed(signRefusal(error)); return; }
+      // The signed PDF, kept and emailed by the server (nothing to wait for: the stand-in has no server, and a download
+      // makes it from the same record).
+      try {
+        const { data: s } = await supabase.auth.getSession();
+        apiFetch('/api/partner-agreement', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.session?.access_token || ''}` },
+          body: JSON.stringify({ version: a.version }),
+        }).catch(() => {});
+      } catch { /* signing stands */ }
+      toast.saved({ message: AW.signed });
+      onSigned();
+    } catch {
+      setNeed(AW.failed);
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="cc-page">
+      <div className="cc-col">
+        <PageOpening title={AW.title} line={again ? AW.newVersionLine : AW.line} />
+        <Card>
+          <AgreementText text={a.text} />
+        </Card>
+        <Card>
+          <div className="pa-sign">
+            <div>
+              <Checkbox checked={agreed} onChange={(v) => { setAgreed(v); setNeed(null); }}>{AW.tick(a.party_name)}</Checkbox>
+              {need === AW.needs.tick && <MistakeLine>{need}</MistakeLine>}
+            </div>
+            <div>
+              <TextField label={AW.fullName} autoComplete="name" value={name} maxLength={160} onChange={(e) => { setName(e.target.value); setNeed(null); }} />
+              {need === AW.needs.name && <MistakeLine>{need}</MistakeLine>}
+            </div>
+            <div className="cc-acts">
+              <Button variant="primary" onClick={sign} aria-busy={busy || undefined}>{AW.sign}</Button>
+            </div>
+            {need && need !== AW.needs.tick && need !== AW.needs.name && <MistakeLine>{need}</MistakeLine>}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** The partner's Settings: My partner agreement, each version they signed, to download. */
+function PartnerSettings({ agreement }) {
+  const toast = useToast();
+  const signed = agreement?.signatures || [];
+  const download = async (v) => {
+    try { await openPartnerPdf(v); } catch { toast.error('That didn’t download. Check your connection and try again.'); }
+  };
+  return (
+    <div className="cc-page">
+      <div className="cc-col">
+        <PageOpening title={AW.settingsTitle} line={AW.settingsLine} />
+        <Card label={AW.myAgreement}>
+          {signed.length === 0 ? <p className="cc-quiet">{AW.notSigned}</p> : (
+            <Rows>
+              {signed.map((x) => (
+                <Row key={x.version} name={`Version ${x.version}`} sub={<span data-year>{`Signed ${signedWhen(x.signed_at, shownZone())}`}</span>}
+                  value={<MoreLink bare aria-label={`Download version ${x.version}`} onClick={() => download(x.version)}>{AW.download}</MoreLink>} />
+              ))}
+            </Rows>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** The frame round a partner's pages: the menu holds Health Checks and Settings, then Sign out and Privacy. */
 export default function PartnerApp() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const signOut = useSignOut({ to: '/coach/sign-in' });
-  const menu = useMemo(() => ({
+  const agreement = useAgreement();
+  const signed = agreement.data?.signed === true;
+  const menu = useMemo(() => (signed ? {
     groups: [[{ key: 'health-checks', name: PARTNER.title, to: '/coach', current: pathname === '/coach' || pathname.startsWith('/coach/health-checks') || pathname === '/coach/send' }]],
+    foot: [{ key: 'settings', name: AW.settingsTitle, to: '/coach/settings', current: pathname === '/coach/settings' }],
+  } : {
+    // Until it is signed, the agreement is the one page.
+    groups: [[{ key: 'agreement', name: AW.title, to: '/coach', current: true }]],
     foot: [],
-  }), [pathname]);
+  }), [pathname, signed]);
+  let body;
+  if (agreement.loading) body = <Loading label="Loading your partner agreement" className="ds-loading--page" />;
+  else if (agreement.error) body = <div className="cc-page"><div className="cc-col"><LoadError onRetry={agreement.reload} message={friendlyError(agreement.error)} /></div></div>;
+  else if (!signed) {
+    body = (
+      <Routes>
+        <Route path="*" element={<AgreementGate agreement={agreement.data} onSigned={() => { agreement.reload(); navigate('/coach', { replace: true }); }} />} />
+      </Routes>
+    );
+  } else {
+    body = (
+      <Routes>
+        <Route index element={<List />} />
+        <Route path="send" element={<Send />} />
+        <Route path="health-checks/:token" element={<Results />} />
+        <Route path="settings" element={<PartnerSettings agreement={agreement.data} />} />
+        <Route path="*" element={<Navigate to="/coach" replace />} />
+      </Routes>
+    );
+  }
   return (
     <PortalFrame className="cc-app cc-partner" menu={{ ...menu, onGo: (item) => navigate(item.to), onSignOut: signOut.start, signOutBusy: signOut.busy, privacyHref: '/legal/privacy' }}>
       <header className="cc-header cc-header--frame">
         <div className="cc-header-in"><MenuButton className="cc-frame-menu" /></div>
       </header>
       <main className="cc-main" id="cc-main">
-        <Routes>
-          <Route index element={<List />} />
-          <Route path="send" element={<Send />} />
-          <Route path="health-checks/:token" element={<Results />} />
-          <Route path="*" element={<Navigate to="/coach" replace />} />
-        </Routes>
+        {body}
       </main>
       {signOut.choice}
     </PortalFrame>

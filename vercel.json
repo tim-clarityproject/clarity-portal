@@ -46,6 +46,10 @@
       "destination": "/api/coach?__route=partner-health-check"
     },
     {
+      "source": "/api/partner-agreement",
+      "destination": "/api/coach?__route=partner-agreement"
+    },
+    {
       "source": "/api/coach-auth-reset",
       "destination": "/api/coach?__route=coach-auth-reset"
     },

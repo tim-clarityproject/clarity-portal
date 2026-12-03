@@ -776,3 +776,39 @@ export function callInOneHourEmail({ callName, coach, at = null, zone = null, zo
     footer: { lines: bookedFooter(what) },
   };
 }
+
+/**
+ * To a Health Check partner, once they have signed their partner agreement (Tim, 3 Dec: partner-agreement-signing.md,
+ * item 4; migration 092), with the signed PDF attached: both signatures and the signing record.
+ */
+export function partnerAgreementSignedEmail({ firstName = '', partyName = '', ownerFirst = 'Tim' }) {
+  const party = oneLine(partyName).slice(0, 200);
+  return {
+    brand: 'portal',
+    subject: 'Your signed partner agreement',
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: party ? `Thank you for signing the Health Check partner agreement for ${party}.` : 'Thank you for signing the Health Check partner agreement.' },
+      { type: 'text', text: 'Your signed copy is attached, with both signatures and the signing record.' },
+      { type: 'text', text: 'You can download it again at any time from Settings, under My partner agreement.' },
+      signedBy(ownerFirst),
+    ],
+    footer: { lines: ['You get this because you signed your partner agreement in The Clarity Portal.', EMAIL_SIGN_OFF] },
+  };
+}
+
+/** To the owner, when a Health Check partner signs their partner agreement (092), with the same signed PDF attached. */
+export function partnerAgreementSignedForOwnerEmail({ ownerFirst = '', signerName = '', partyName = '', version = 1, when = '' }) {
+  const party = oneLine(partyName).slice(0, 200);
+  const signer = oneLine(signerName).slice(0, 160);
+  return {
+    brand: 'portal',
+    subject: party ? `${party} signed the partner agreement` : 'A partner signed the partner agreement',
+    blocks: [
+      { type: 'heading', text: greeting(ownerFirst) },
+      { type: 'text', text: `${signer || 'Your partner'} signed version ${Number(version) || 1} of the Health Check partner agreement${party ? ` for ${party}` : ''}${oneLine(when) ? ` on ${oneLine(when)}` : ''}.` },
+      { type: 'text', text: 'The signed copy is attached. It’s also on their page in Settings, under Coaches.' },
+    ],
+    footer: { lines: ['You get this because a Health Check partner signed their agreement.', EMAIL_SIGN_OFF] },
+  };
+}

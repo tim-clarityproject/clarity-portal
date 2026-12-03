@@ -14,6 +14,22 @@
 --   g  081 is recorded
 -- It ends with 081 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
+-- 092: a partner works only once they have signed the current partner agreement. Each partner this test makes signs it
+-- here (undone with everything else at the end); before 092 there is nothing to sign.
+create or replace function pg_temp.sign_092() returns void language plpgsql as $f$
+begin
+  if to_regclass('public.partner_agreement_signatures') is null then
+    return;
+  end if;
+  execute $s$insert into public.partner_agreement_signatures (coach_id, user_id, version, party_name, registered_address, signer_name,
+      signer_role, signed_name, signed_text, text_sha256, published_at, signed_for)
+    select c.id, c.user_id, v.version, 'A test partner', 'A test address', 'A test signer', 'Director', 'A test signer', 'A test',
+           repeat('0', 64), v.published_at, v.signed_for
+      from public.coaches c cross join (select * from public.partner_agreement_versions order by version desc limit 1) v
+     where c.role = 'partner'
+    on conflict (coach_id, version) do nothing$s$;
+end $f$;
+
 create or replace function pg_temp.c81_as(p uuid) returns void language plpgsql as $f$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -53,6 +69,7 @@ begin
     insert into auth.users (id, email, aud, role, email_confirmed_at) values
       (partner_u, 'partner.c081@example.invalid', 'authenticated', 'authenticated', now());
     insert into public.coaches (user_id, role, display_first_name) values (partner_u, 'partner', 'Pax') returning id into partner_c;
+    perform pg_temp.sign_092();
 
     -- Two partner links (075), made as the partner does.
     perform pg_temp.c81_as(partner_u);

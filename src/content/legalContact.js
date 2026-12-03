@@ -12,3 +12,6 @@ export const LEGAL_EFFECTIVE = 'Effective from 4 December 2026';
 
 /** Our registration number with the Information Commissioner’s Office, named in the Privacy Policy, section 1. */
 export const icoNumber = 'ZC302333';
+
+/** Our privacy officer, named in the Privacy Policy, section 1 (Tim, 3 Dec). */
+export const PRIVACY_OFFICER = 'Dr Tim Dutton';
