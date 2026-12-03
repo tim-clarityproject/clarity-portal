@@ -78,7 +78,7 @@ export default function LegalDocBody({ blocks, classNames }) {
     const key = `block-${i}`;
     if (block.type === 'heading') {
       return (
-        <h4 key={key} className={classNames.heading}>
+        <h4 key={key} id={block.id || undefined} className={classNames.heading}>
           {renderInlineText(block.text, key, classNames.link)}
         </h4>
       );

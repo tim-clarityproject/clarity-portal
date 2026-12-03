@@ -7,7 +7,7 @@ import { linkFromPartner, requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
 import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
-import { READING, endedLine } from './words';
+import { HEALTH_DATA_NOTICE, READING, endedLine } from './words';
 import { Button } from '../components/design/Button';
 import ButtonNote from '../components/design/ButtonNote';
 import { Card } from '../components/design/Blocks';
@@ -741,15 +741,16 @@ function Page() {
           </form>
           <div className="hc-out-legal">
             {!ret && <Button variant="text" onClick={() => showPhase('example')}>See an example report</Button>}
-            {[READING.privacy, READING.dataStorage].map((d) => (
+            {[READING.privacy, HEALTH_DATA_NOTICE, READING.dataStorage].map((d) => (
               <a
                 key={d.key}
                 className="ds-link"
                 href={d.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-haspopup="dialog"
+                aria-haspopup={d === HEALTH_DATA_NOTICE ? undefined : 'dialog'}
                 onClick={(e) => {
+                  if (d === HEALTH_DATA_NOTICE) return; // its own page, at the section, in a new tab
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // a new tab when asked for one
                   e.preventDefault();
                   setPanel(`doc:${d.key}`);

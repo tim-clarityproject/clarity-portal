@@ -37,6 +37,8 @@ export default function LegalFooterLinks({ align = 'left', newTab = false }) {
       <span className="legal-footer-links-sep" aria-hidden="true">·</span>
       <AuthTextLink to="/legal/privacy" {...tabProps}>Privacy Policy</AuthTextLink>
       <span className="legal-footer-links-sep" aria-hidden="true">·</span>
+      <AuthTextLink to="/legal/privacy#health-data-us" {...tabProps}>Health data notice (US)</AuthTextLink>
+      <span className="legal-footer-links-sep" aria-hidden="true">·</span>
       <AuthTextLink to="/legal/data-storage" {...tabProps}>Data Storage Notice</AuthTextLink>
     </div>
   );

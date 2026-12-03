@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
 import { legalDocuments } from '../../content/legal';
 import LegalDocBody from '../../components/legal/LegalDocBody';
@@ -40,6 +41,24 @@ export default function LegalDocumentPage() {
   // screens), so nobody loses their place; opened on its own (a new tab, a
   // bookmark), it goes to sign in (the functionality tester, 22 Nov).
   const cameFromPortal = location.key !== 'default';
+  // A link to one section (the footers' "Health data notice (US)", #health-data-us) opens the page at it: the page is
+  // loaded after the browser has already looked for the section, so it is found again once drawn.
+  useEffect(() => {
+    const id = decodeURIComponent((location.hash || '').slice(1));
+    if (!id) return;
+    // Tried again for a moment, since the page's fade and fonts can move it after the first draw; 'instant' because
+    // index.css makes scrolling smooth.
+    let tries = 0;
+    let timer;
+    const go = () => {
+      const at = document.getElementById(id);
+      if (at) at.scrollIntoView({ block: 'start', behavior: 'instant' });
+      tries += 1;
+      if (tries < 6) timer = setTimeout(go, 150);
+    };
+    go();
+    return () => clearTimeout(timer);
+  }, [location.hash, key]);
 
   if (!key) {
     return <Navigate to="/auth/login" replace />;

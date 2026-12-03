@@ -9,3 +9,6 @@ export const COMPLAINT_ADDRESS = `portal.theclarityproject.co.uk${COMPLAINT_PATH
 
 /** The date the final legal text takes effect, shown at the top of each document. */
 export const LEGAL_EFFECTIVE = 'Effective from 4 December 2026';
+
+/** Our registration number with the Information Commissioner’s Office, named in the Privacy Policy, section 1. */
+export const icoNumber = 'ZC302333';

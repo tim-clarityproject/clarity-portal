@@ -278,6 +278,9 @@ export const READING = {
   dataStorage: { key: 'dataStorage', title: 'Data Storage Notice', href: '/legal/data-storage' },
 };
 
+/** The Privacy Policy's US health data section (legal amendments, 3 Dec, W4): a plain link beside the Privacy Policy, opening its page there. */
+export const HEALTH_DATA_NOTICE = { key: 'healthData', title: 'Health data notice (US)', href: '/legal/privacy#health-data-us' };
+
 /**
  * The run-out page's line for a switched-off partner's link nobody had started (076; the Friday pack, part 1):
  * "Ask Adie for a new one.", under the title "This link has ended".

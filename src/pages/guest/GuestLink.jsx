@@ -845,6 +845,7 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
           </ButtonNote>
           <div className="ds-guest-legal">
             <Button variant="text" onClick={() => navigate('/legal/privacy')}>Privacy Policy</Button>
+            <Button variant="text" onClick={() => navigate('/legal/privacy#health-data-us')}>Health data notice (US)</Button>
             <Button variant="text" onClick={() => navigate('/legal/data-storage')}>Data Storage Notice</Button>
           </div>
         </form>
