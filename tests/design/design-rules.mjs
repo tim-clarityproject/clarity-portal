@@ -689,10 +689,10 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     const TAPS = 'a[href], button, [role=button], [role=radio]:not(input), [role=tab], [role=switch], [role=checkbox]:not(input), [role=option], summary, select';
     for (const el of top.querySelectorAll(TAPS)) {
       if (!vis(el) || el.disabled || el.closest('svg, .ds-chart, [class*="-chart"], .ds-sr')) continue;
-      // A calendar event is drawn at its own time's height (a 15-minute call is 22px on the week's grid), so its height
-      // is its meaning, as a chart mark's is (coach rule 27, the calendar's tiles are events, not controls). Its width
-      // is still checked, and every event is also a 44px row in the Schedule view and reached by keyboard (Part 5,
-      // 3 Dec; Tim to confirm).
+      // A calendar event is drawn at its own time's height (a 15-minute call is 22px on the week's grid), as Google
+      // Calendar draws it, so its height is its meaning, as a chart mark's is (coach rule 27, the calendar's tiles are
+      // events, not controls). Its width is still checked, by hitting it too, so side-by-side events each keep 44px; every
+      // event is also a 44px row in the day's list and the Schedule, and reached by keyboard (Tim, 3 Dec, Part 4).
       const calEvent = el.matches(CAL_TILES);
       const host = el.parentElement;
       if (host && /^(P|LI|SPAN|SMALL|DD|TD)$/.test(host.tagName) && (host.innerText || '').trim().length > (el.innerText || '').trim().length + 12) continue; // inside a sentence
@@ -701,7 +701,7 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       let w = r.r - r.l; let h = r.b - r.t;
       // Measured by hitting it too: the hit area answers to it at the middle of each side, unless something tappable of
       // its own owns that spot (a neighbour) or it is off the screen.
-      if (w >= 44 - 0.5 && h >= 44 - 0.5) {
+      if (w >= 44 - 0.5 && (h >= 44 - 0.5 || calEvent)) {
         const b = el.getBoundingClientRect();
         const cx = (r.l + r.r) / 2; const cy = (r.t + r.b) / 2;
         const mine = (n) => n && (n === el || el.contains(n) || (label && label.contains(n)));
@@ -710,8 +710,9 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
           const at = document.elementFromPoint(x, y);
           if (!at || mine(at)) continue;
           const other = at.closest(TAPS);
-          if (other && !other.contains(el)) continue;
-          if (axis === 'h') h = Math.min(h, b.height); else w = Math.min(w, b.width);
+          // (Side-by-side calendar events are the exception: each needs 44px of its own, never a neighbour's.)
+          if (other && !other.contains(el) && !(calEvent && other.matches(CAL_TILES))) continue;
+          if (axis === 'h') { if (!calEvent) h = Math.min(h, b.height); } else w = Math.min(w, b.width);
         }
       }
       if (calEvent) h = Math.max(h, 44);
