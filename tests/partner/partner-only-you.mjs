@@ -8,7 +8,7 @@
 // For a partner's link and an owner's link, at 1280 and 390: the guest opens the outside Health Check with the email
 // and code; on a partner's link the eye offers no choice (no panel, no "Only you", no "Edit who can see this") and its
 // pop-up says "Your answers go to <first name>, who sent you this link."; an Only you kept on the device from before
-// is dropped, never sent; on the owner's link the eye's panel still offers Only you or You and <owner>. The Vite dev
+// is dropped, never sent; called straight, the database keeps it shared (091); on the owner's link the eye's panel still offers Only you or You and <owner>. The Vite dev
 // server has no /api, so /api/alignment-email is answered by the real handler (api/_routes/alignment-email.js) in this
 // process, reading the stand-in with its own made-up server key; any send kind answers "not sent", as a preview does.
 // Prints page words and counts only, never a token, a code or an email.
@@ -155,7 +155,9 @@ try {
   // ---- the database, called straight (what the page no longer sends)
   const anon = { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' };
   const r = await (await fetch(`${API}/rest/v1/rpc/alignment_set_sharing`, { method: 'POST', headers: anon, body: JSON.stringify({ p_token: partnerLink, p_email: 'guest.only-you@example.invalid', p_code: CODE, p_shared: false }) })).json();
-  console.log(`  NOTE the database ${r?.ok ? 'still accepts' : 'refuses'} Only you on a partner's link when called straight${r?.ok ? ' (it needs a migration to refuse it)' : ''}.`);
+  // 091: the database keeps a partner's link shared, with no new code, whatever the guest's request says.
+  check('the database: Only you on a partner\'s link is answered as shared, with no new code', r?.ok === true && r.shared_with_coach === true && r.new_code === false, JSON.stringify({ ok: r?.ok, shared: r?.shared_with_coach, newCode: r?.new_code }));
+  check('the database: the row stays shared', (await sharedOf(partnerLink)) === true);
 } finally {
   if (tokens.length) await exec(`delete from public.alignment_sessions where token in (${tokens.map((t) => `'${t}'`).join(', ')})`);
   await setRole(restore);

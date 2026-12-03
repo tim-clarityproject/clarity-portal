@@ -47,6 +47,7 @@ $f$;
 
 do $t$
 declare
+  v91 constant boolean := exists (select 1 from public.migration_log where number = 91); -- 091 ran: a partner's link is always shared
   f text[] := '{}';
   owner_u uuid := gen_random_uuid(); partner_u uuid := gen_random_uuid();
   owner_c uuid; partner_c uuid;
@@ -141,7 +142,9 @@ begin
     f := f || pg_temp.q76_eq('g the started Only you guest''s link has not ended', public.alignment_link_ended(t2) ->> 'ended', 'false');
     perform pg_temp.q76_server();
     r := public.alignment_recipients(t2);
-    f := f || pg_temp.q76_eq('g Only you on an off partner: private, and partner_off', concat_ws(':', r ->> 'error', r ->> 'partner_off', r ? 'coach_email'), 'private:true:f');
+    f := f || pg_temp.q76_eq('g Only you on an off partner: private, and partner_off', concat_ws(':', r ->> 'error', r ->> 'partner_off', r ? 'coach_email'),
+      -- 091 (3 Dec): a partner's link is always shared, so the answers still go to the partner (partner_off true).
+      case when v91 then 'true:t' else 'private:true:f' end);
 
     raise exception 'undo' using errcode = 'P0076';
   exception when sqlstate 'P0076' then

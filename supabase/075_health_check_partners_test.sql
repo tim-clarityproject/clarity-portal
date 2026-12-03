@@ -43,6 +43,7 @@ $f$;
 
 do $t$
 declare
+  v91 constant boolean := exists (select 1 from public.migration_log where number = 91); -- 091 ran: a partner's link is always shared
   f text[] := '{}';
   owner_u uuid := gen_random_uuid(); partner_u uuid := gen_random_uuid(); assoc_u uuid := gen_random_uuid();
   owner_c uuid; partner_c uuid; assoc_c uuid;
@@ -84,7 +85,9 @@ begin
     perform pg_temp.p75_as(partner_u);
     r := public.partner_hc_list();
     f := f || pg_temp.p75_eq('c their own link, alone', concat_ws(':', jsonb_array_length(r), r -> 0 ->> 'label', r -> 0 ->> 'status'), '1:Harbour Rowing:invited');
-    f := f || pg_temp.p75_eq('c no answers before the guest shares', concat_ws(':', public.partner_hc_answers(tok) ->> 'shared', public.partner_hc_answers(tok) ? 'data'), 'false:f');
+    f := f || pg_temp.p75_eq('c no answers before the guest shares', concat_ws(':', public.partner_hc_answers(tok) ->> 'shared', public.partner_hc_answers(tok) ? 'data'),
+      -- 091 (3 Dec): a partner always sees their guests' answers, so Only you can't hide them any more.
+      case when v91 then 'true:t' else 'false:f' end);
     perform pg_temp.p75_admin();
     update public.alignment_sessions set shared_with_coach = true, status = 'complete', completed_at = now() where token = tok;
     perform pg_temp.p75_as(partner_u);
