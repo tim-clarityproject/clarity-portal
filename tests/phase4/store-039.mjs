@@ -265,6 +265,8 @@ try {
     await page.goto(`${APP}/breathe`);
     pass('B: the account\'s orb choice (Level) wins over the device\'s copy', Boolean(await until(async () => (await page.evaluate(() => localStorage.getItem('clarity-orb-style'))) === 'level', 10000)));
 
+    await page.goto(`${APP}/welcome`);
+
     // Another device chooses a different habit for today.
     Object.assign(movedDay, { habit_ids: [H2], pick_order: [`habit:${H2}`], top_pick: `habit:${H2}`, updated_at: rest.stamp() });
     await page.reload();

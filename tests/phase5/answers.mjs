@@ -181,7 +181,7 @@ try {
         pass(`week grid ${tag}: the pop-up stays 12px inside the screen`, Boolean(tipBox) && tipBox.x >= 11.5 && tipBox.x + tipBox.width <= width - 11.5, JSON.stringify(tipBox));
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         pass(`week grid ${tag}: no sideways scroll with the words open`, sideways <= 0, `${sideways}px`);
-        const small = await chooser.locator('button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.height < 43.5 || r.width < 43.5).length);
+        const small = await chooser.locator('button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after'); const on = a.content !== 'none' && a.position === 'absolute'; return { w: Math.max(r.width, on ? parseFloat(a.width) || 0 : 0), h: Math.max(r.height, on ? parseFloat(a.height) || 0 : 0) }; }).filter((r) => r.h < 43.5 || r.w < 43.5).length); // answer boxes drawn 40, tapped 44 (Polish 1, Stage B)
         pass(`week grid ${tag}: each word is 44px or more`, small === 0, `${small}`);
         const box = await row.boundingBox();
         await shot('week-grid-sprint', { fullPage: false, clip: { x: 0, y: Math.max(0, box.y - 90), width, height: Math.min(phone ? 620 : 420, box.height + 180) } });

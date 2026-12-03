@@ -187,7 +187,7 @@ const path = (page) => new URL(page.url()).pathname;
 const textOf = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ').toLowerCase();
 const has = (text, s) => text.includes(s.toLowerCase());
 async function landsOn(page, want, ms = 20000) {
-  return until(async () => path(page) === want, ms);
+  return until(async () => (want instanceof RegExp ? want.test(path(page)) : path(page) === want), ms);
 }
 async function shot(page, name) {
   if (out) await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
@@ -247,7 +247,7 @@ async function checkRedirects(page, tag) {
   await page.waitForSelector('.home-page .ds-page-title', { timeout: 30000 });
   await pushRoute(page, '/my-journal', { reviewType: 'after-action' });
   await until(async () => has(await textOf(page), 'After-action review'));
-  pass(`${tag}: an after-action review still opens`, path(page) === '/my-journal' && has(await textOf(page), 'After-action review'), path(page));
+  pass(`${tag}: an after-action review still opens`, ['/my-journal', '/after-action-review'].includes(path(page)) /* the After-action review's own page since the Friday pack, part 5 */ && has(await textOf(page), 'After-action review'), path(page));
 }
 
 // ---------------------------------------------------------------- 3. old saved items
@@ -317,7 +317,7 @@ async function checkOldItems(page, tag) {
     await until(async () => (await pops.count()) >= 2);
     const target = kind === 'draft' ? pops.filter({ has: page.locator('.hlist-draft-tag') }) : pops.filter({ hasNot: page.locator('.hlist-draft-tag') });
     await target.first().locator('.hlist-row-main').click();
-    pass(`${tag}: the ${kind} POP review opens`, await landsOn(page, '/mission-progress-review'), path(page));
+    pass(`${tag}: the ${kind} POP review opens`, await landsOn(page, /^\/performance-plan\/history/), path(page)); // fix list 5 (ii), 084: under its earlier version
     const want = kind === 'draft' ? POP_DRAFT_TACTIC : POP.tactic;
     await until(async () => has(await textOf(page), want));
     const t = await textOf(page);

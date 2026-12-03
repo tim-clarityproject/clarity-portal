@@ -112,7 +112,8 @@ if (PARTS.includes('direct')) {
   pass(`054 (${label}): at aal1 every coach function and write is refused`, ['coach_admin_clients', 'network_page', 'coach_list', 'write'].every((k) => before[k] === '403'), JSON.stringify(before));
   // Now the code, as the page asks for it.
   await d.page.getByRole('textbox', { name: 'Code', exact: true }).fill(totp(world.keys.values().next().value));
-  await d.page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // The sixth digit sends the code by itself (Polish 1, rule 23, the code squares); a Sign in button is pressed if shown.
+  await d.page.getByRole('button', { name: 'Sign in', exact: true }).click({ timeout: 3000 }).catch(() => null);
   await d.page.waitForURL((u) => !/\/sign-in\//.test(u.pathname), { timeout: 20000 }).catch(() => null);
   await sleep(1500);
   const after = await ask();

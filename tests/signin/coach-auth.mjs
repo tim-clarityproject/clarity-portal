@@ -589,7 +589,7 @@ if (PARTS.includes('flows')) {
     await page.waitForSelector('.si-rc li', { timeout: 10000 }).catch(() => null);
     pass('Make new codes: a new set, shown once', world.madeSets === 1 && (await page.locator('.si-rc li').count()) === 10);
     await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-    await tapButton(page, 'Open the coach portal');
+    await tapButton(page, 'Back to Sign-in security'); // after Make new codes (Stage E, UI tester's fixes)
     await page.waitForURL(/\/coach\/settings\/sign-in-security$/, { timeout: 15000 }).catch(() => null);
     await page.getByText('Your new recovery codes are in force.').waitFor({ timeout: 10000 }).catch(() => null);
     pass('Make new codes: back on Sign-in security, “10 of 10 left”', (await words(page, '.si-col--account')).includes('10 of 10 left'), (await words(page, '.si-col--account')).slice(0, 200));

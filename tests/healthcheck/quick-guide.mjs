@@ -93,7 +93,7 @@ async function open(engine, size) {
     const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (url.endsWith('/rpc/alignment_open')) return json({ ok: true, status: 'invited', current_step: null, data: {}, version: 1, updated_at: '2026-10-29 09:30:00.123', completed_at: null, client_label: 'Kestrel Group', coach_name: 'Tim' });
     if (url.endsWith('/rpc/alignment_save')) return json({ ok: true, version: 2, updated_at: '2026-10-29 09:31:00', status: 'in_progress' });
-    got.outside.push('supabase (other)');
+    got.outside.push(`supabase (other): ${new URL(url).pathname.split('/').slice(-2).join('/')}`);
     return r.abort();
   });
   // The connection check's own probe (src/lib/connection.js: <database>/auth/v1/health) is answered here: on the stand-in

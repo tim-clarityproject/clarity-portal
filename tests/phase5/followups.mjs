@@ -235,7 +235,8 @@ async function checkSearch(page, tag, to, { label, mine, byTool, toolWord, other
   await page.waitForSelector('.hlist-wrap', { timeout: 30000 });
   const q = await until(async () => { const t = await titles(page); return t.length ? t : null; }, 20000);
   pass(`${tag}: ?area=personal&q=harbour opens filtered and searched`, (await box.inputValue()) === 'harbour'
-    && (await page.locator('.ds-filter-line span').first().innerText()) === 'Showing Personal.'
+    // Phase 9 tidy pass 1, item 8: while searching, the line says what is searched for, then the filter.
+    && (await page.locator('.ds-filter-line span').first().innerText()) === 'Showing results for “harbour” in Personal.'
     && Array.isArray(q) && q.every((t) => /harbour/i.test(t)), JSON.stringify(q));
   pass(`${tag}: no sideways scroll`, await noSideways(page));
 }
