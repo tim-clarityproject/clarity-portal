@@ -689,6 +689,11 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     const TAPS = 'a[href], button, [role=button], [role=radio]:not(input), [role=tab], [role=switch], [role=checkbox]:not(input), [role=option], summary, select';
     for (const el of top.querySelectorAll(TAPS)) {
       if (!vis(el) || el.disabled || el.closest('svg, .ds-chart, [class*="-chart"], .ds-sr')) continue;
+      // A calendar event is drawn at its own time's height (a 15-minute call is 22px on the week's grid), so its height
+      // is its meaning, as a chart mark's is (coach rule 27, the calendar's tiles are events, not controls). Its width
+      // is still checked, and every event is also a 44px row in the Schedule view and reached by keyboard (Part 5,
+      // 3 Dec; Tim to confirm).
+      const calEvent = el.matches(CAL_TILES);
       const host = el.parentElement;
       if (host && /^(P|LI|SPAN|SMALL|DD|TD)$/.test(host.tagName) && (host.innerText || '').trim().length > (el.innerText || '').trim().length + 12) continue; // inside a sentence
       const r = hit(el);
@@ -709,6 +714,7 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
           if (axis === 'h') h = Math.min(h, b.height); else w = Math.min(w, b.width);
         }
       }
+      if (calEvent) h = Math.max(h, 44);
       if (w < 44 - 0.5 || h < 44 - 0.5) say('tap44', `${name(el)} (${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''}) has a ${Math.round(w)} by ${Math.round(h)}px tap area (44 by 44)`);
     }
   }

@@ -473,6 +473,14 @@ test('tap44 (fix list 2, item l): a button 75 by 40 or 32 wide fails at 1280 and
   assert.ok(!has(s2, 'tap44'), all(s2));
 });
 
+test('tap44: a calendar event keeps the height of its time (a 22px tile passes), but a narrow one still fails', async () => {
+  const tile = (w, h) => `<div style="position:relative;height:200px;padding:20px"><div role="button" tabindex="0" class="cc-cal-tile" style="all:unset;position:absolute;display:block;width:${w}px;height:${h}px;font-size:13px">Discovery call: Joel</div></div>`;
+  let r = await check(tile(143, 22), {});
+  assert.ok(!has(r, 'tap44'), all(r));
+  r = await check(tile(30, 22), {});
+  assert.match(all(r), /tap44: .* has a 30 by 44px tap area/);
+});
+
 test('tap44: a 40px drop-down inside a label with its words fails; a switch whose whole row is its label passes', async () => {
   const dd = `<style>.t-dd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;width:180px;height:40px}</style><label style="display:block;padding:20px">Which income<br><button type="button" class="t-dd">All income</button></label>`;
   const r = await check(dd, {});
