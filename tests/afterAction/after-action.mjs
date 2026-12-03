@@ -60,7 +60,7 @@ try {
   // The hub's tile, with its time.
   await page.goto(`${APP}/personal/review`, { waitUntil: 'networkidle' });
   const hub = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-  check('the Review hub offers it, with its time', hub.includes('After-action review') && hub.includes('~6 minutes'), hub.slice(0, 300));
+  check('the Review hub offers it, with its time', hub.includes('After-action review') && hub.includes('~5 minutes'), hub.slice(0, 300));
   await page.getByText('After-action review', { exact: true }).first().click();
   await page.locator('.ds-guide-question').first().waitFor({ timeout: 20000 });
   check('it opens at its own address', new URL(page.url()).pathname === '/after-action-review', page.url());

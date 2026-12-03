@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOWED_CAPITALS, EXCEPTIONS, KEEPS_CAPITAL_MID_SENTENCE, LIST_NAMES, OLD_FORMS, SKIPPED_FILES, THIRD_PARTY,
-  capitalsFiles, capitalsProblems, midSentence, problemsIn, toolNames,
+  ALLOWED_CAPITALS, ALWAYS_CAPITAL, EXCEPTIONS, KEEPS_CAPITAL_MID_SENTENCE, LIST_NAMES, OLD_FORMS, ORDINARY_SENSE, SKIPPED_FILES, THIRD_PARTY,
+  capitalsFiles, capitalsProblems, excused, midSentence, problemsIn, toolNames,
 } from '../../scripts/check-capitals.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -70,6 +70,58 @@ test('Performance score keeps its capital P inside a sentence too; the lower-cas
   assert.deepEqual(rules('Average Performance score since Thu 5 Nov'), []);
   assert.deepEqual(rules('Weekly performance debrief'), [], 'another name that starts with performance');
   assert.deepEqual(rules('performance-score'), [], 'a help key');
+});
+
+test('the named parts keep their capitals inside a sentence too; a lower-case one fails (Thursday 3 Dec, part 5)', () => {
+  for (const [text, found] of [
+    ['Your Mission, the strategies that serve it and what you do every day.', 'strategies'],
+    ['Once a month, check your hardware and your software.', 'hardware'],
+    ['What are hardware and software?', 'hardware'],
+    ['Set your outcome objectives first.', 'outcome objectives'],
+    ['Your Outcome objective is due today.', 'Outcome objective'],
+    ['Your performance sprint ends on Friday.', 'performance sprint'],
+    ['Open your individual performance plan.', 'individual performance plan'],
+    ['See your Individual performance dashboard.', 'Individual performance dashboard'],
+    ['Give this strategy a name.', 'strategy'],
+    ['Write your mission in one sentence.', 'mission'],
+  ]) assert.ok(rules(text).includes(`lower-case: ${found}`), `${text}: ${rules(text)}`);
+  for (const text of [
+    'Your Mission, the Strategies that serve it and what you do every day.',
+    'Once a month, check your Hardware and your Software.',
+    'Set your Outcome Objectives first.', 'Your Performance Sprint ends on Friday.',
+    'Open your Individual Performance Plan.', 'See your Individual Performance Dashboard.',
+    'Win added to 2 Strategies.', 'Put your strategy on a page your team can share.',
+    'Your sprint ends on Friday.', 'Serves no objective yet',
+    // Code's own words: a key, a column list, a style sheet.
+    'strategies', 'id, mission, status, major, minor', 'strategy_id, objective_id', '.x { --mission-box: 1px; }',
+  ]) assert.deepEqual(rules(text), [], text);
+  for (const t of ['Mission', 'Outcome Objectives', 'Strategies', 'Strategy', 'Performance Sprint', 'Individual Performance Plan', 'Individual Performance Dashboard', 'Performance score', 'Hardware', 'Software']) {
+    assert.ok(ALWAYS_CAPITAL.includes(t), t);
+  }
+});
+
+test('part 5’s exceptions: a team’s strategy in the ordinary sense, console messages, old stored titles', () => {
+  assert.ok(ORDINARY_SENSE.every((o) => o.why && fs.existsSync(path.join(ROOT, o.dir))), 'each ordinary-sense folder exists, with its reason');
+  const strat = 'Which team’s work would you like to check against its strategy?';
+  const p = (found) => ({ rule: 'lower-case', found });
+  assert.equal(excused('src/pages/healthCheckInside/HealthCheckInside.jsx', p('strategy'), strat), true, 'the Health Check: a team’s strategy');
+  assert.equal(excused('src/health-check/Anything.jsx', p('strategies'), strat), true);
+  assert.equal(excused('src/pages/healthCheck/Anything.jsx', p('hardware'), 'Check your hardware.'), false, 'only Strategy is ordinary there');
+  assert.equal(excused('src/pages/performance/PerformancePlan.jsx', p('strategy'), strat), false, 'elsewhere it needs its own listed exception');
+  assert.equal(excused('src/context/MissionContext.jsx', p('mission'), 'Error fetching mission:', { inConsole: true }), true, 'a console message');
+  assert.equal(excused('src/lib/hiddenHelp.js', p('hardware'), 'What are hardware and software?'), true, 'an old stored title');
+  // A console message is read as one, in a file.
+  const dir = fs.mkdtempSync(path.join(ROOT, 'tests/performance/.capitals-'));
+  try {
+    const other = path.join(dir, 'sample.js');
+    fs.writeFileSync(other, "console.error('Error fetching mission:', e);\nconst a = 'Write your mission here.';\n");
+    const got = capitalsProblems([path.relative(ROOT, other)]);
+    assert.equal(got.length, 1, got.join('\n'));
+    assert.match(got[0], /:2: lower-case: “mission”/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  assert.ok(EXCEPTIONS.some((e) => e.file === 'src/pages/designReference/NavigationDemos.jsx' && e.text.test('Health Check and strategy')));
 });
 
 test('item 6: a name at the start of a sentence, a label or a string keeps its capital', () => {

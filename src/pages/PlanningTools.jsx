@@ -6,7 +6,7 @@ import pageText from '../content/pageText';
 const PLAN_ROWS = [
   { title: 'Daily plan', description: 'Set your intentions and priorities.', route: '/plan-my-day' },
   { title: 'Meeting planner', description: "Bad meetings kill team morale. Let's get it right.", route: '/plan-meeting' },
-  { title: 'Personal operating plan', description: 'Define your Mission, strategies and tactics.', route: '/personal-operating-plan' },
+  { title: 'Personal operating plan', description: 'Define your Mission, Strategies and tactics.', route: '/personal-operating-plan' },
 ];
 
 // Same routes as the Decision tools hub (prompt 7). Inversion is not in

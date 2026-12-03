@@ -16,20 +16,20 @@ import '../pages/hubs/clientPage.css';
 
 // Longer explanations open in the side panel, one sentence per line (Tim, 16 Nov, 23:31).
 const STRATEGY_INFO = {
-  title: 'What is a strategy?',
+  title: 'What is a Strategy?',
   lines: [
-    'A strategy is the big-picture approach you take to achieve your Mission.',
+    'A Strategy is the big-picture approach you take to achieve your Mission.',
     'It’s your overall direction, how you’ll tackle things in a consistent, thoughtful way.',
-    'Unlike tactics, which happen day to day, your strategies don’t change often.',
+    'Unlike tactics, which happen day to day, your Strategies don’t change often.',
     'They’re the foundation that guides your daily actions.',
   ],
 };
 const TACTIC_INFO = {
   title: 'What is a tactic?',
   lines: [
-    'A tactic is a specific action you repeat regularly to carry out your strategy.',
+    'A tactic is a specific action you repeat regularly to carry out your Strategy.',
     'Tactics are the everyday things you actually do, such as habits, routines and practices.',
-    'Several tactics usually work together to carry out one strategy.',
+    'Several tactics usually work together to carry out one Strategy.',
   ],
 };
 
@@ -437,7 +437,7 @@ export default function PersonalOperatingPlanEdit() {
 
         <div className="plan-label-row">
           <span className="ui-section-heading">Strategies</span>
-          <Button type="button" variant="text" onClick={() => setInfoOpen('strategy')}>What is a strategy?</Button>
+          <Button type="button" variant="text" onClick={() => setInfoOpen('strategy')}>What is a Strategy?</Button>
         </div>
 
         {strategies.map((strategy, sIndex) => (
@@ -448,7 +448,7 @@ export default function PersonalOperatingPlanEdit() {
                 <TextBox lines="many" placeholder="Why does this matter? How does it support your Mission?" ariaLabel={`Strategy ${sIndex + 1} description`} value={strategy.description || ''} onChange={(v) => updateStrategy(sIndex, 'description', v)} maxLength={LIMITS.strategyDescription} />
                 {fieldError?.field === `strategy-${sIndex}` && <p className="plan-save-error" role="alert">{fieldError.message}</p>}
               </div>
-              <button type="button" className="plan-bin-btn" aria-label={`Remove strategy ${sIndex + 1}`} onClick={() => setDeleteTarget({ kind: 'strategy', sIndex })}>
+              <button type="button" className="plan-bin-btn" aria-label={`Remove Strategy ${sIndex + 1}`} onClick={() => setDeleteTarget({ kind: 'strategy', sIndex })}>
                 <BinIcon />
               </button>
             </div>
@@ -511,7 +511,7 @@ export default function PersonalOperatingPlanEdit() {
         ))}
 
         <AddButton onClick={addStrategy}>
-          Add strategy
+          Add Strategy
         </AddButton>
 
         {saveError && <p className="plan-save-error" role="alert">{saveError}</p>}
@@ -534,7 +534,7 @@ export default function PersonalOperatingPlanEdit() {
       />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={deleteTarget?.kind === 'strategy' ? 'Delete this strategy?' : 'Delete this tactic?'}
+        title={deleteTarget?.kind === 'strategy' ? 'Delete this Strategy?' : 'Delete this tactic?'}
         message={deleteTarget?.kind === 'strategy' ? 'Its tactics will be deleted with it.' : 'This takes effect when you save.'}
         confirmLabel="Delete"
         confirmClassName="dng"

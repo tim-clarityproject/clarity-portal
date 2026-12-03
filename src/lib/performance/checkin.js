@@ -542,21 +542,21 @@ export const SCORE_EXPLAIN = Object.freeze({
   software: { title: 'How your Software score is worked out', lines: SCORE_INFO.software },
 });
 
-/** "What are hardware and software?", in the side panel: two terms, then why both. */
+/** "What are Hardware and Software?", in the side panel: two terms, then why both. */
 export const HARDWARE_SOFTWARE_EXPLAIN = Object.freeze({
-  title: 'What are hardware and software?',
+  title: 'What are Hardware and Software?',
   terms: [
     { term: 'Hardware', meaning: 'It’s your body’s physiology.' },
     { term: 'Software', meaning: 'It’s your decision-making, emotional control and communication.' },
   ],
-  after: ['Software relies on hardware being maintained, so we look after both.'],
+  after: ['Software relies on Hardware being maintained, so we look after both.'],
 });
 
-/** The "What are hardware and software?" pop-up (writing rule 40, verbatim). */
+/** The "What are Hardware and Software?" pop-up (writing rule 40, verbatim). */
 export const HARDWARE_SOFTWARE = Object.freeze([
   'Hardware is your body’s physiology.',
   'Software is your decision-making, emotional control and communication.',
-  'Software relies on hardware being maintained, so we look after both.',
+  'Software relies on Hardware being maintained, so we look after both.',
 ]);
 
 /**

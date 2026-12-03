@@ -10,7 +10,13 @@
 // 2. Inside a sentence a tool's name is lower case ("Start your daily plan",
 //    "Your pressure plan"), so "your Daily plan" fails. A name at the start of
 //    a sentence, a label or a string keeps its capital.
-// 3. Page lines use contractions ("Here's", never "Here is"): every string in
+// 3. The named parts keep their capitals exactly, inside a sentence too
+//    (`ALWAYS_CAPITAL`; Tim's Thursday 3 Dec brief, part 5): "your
+//    strategies", "check your hardware", "outcome objectives", "Performance
+//    sprint" fail. A team's strategy in the ordinary sense is excused
+//    (`ORDINARY_SENSE`, `EXCEPTIONS`), and so are console messages and code's
+//    own words (a single word, a column list, a style sheet).
+// 4. Page lines use contractions ("Here's", never "Here is"): every string in
 //    src/content/pageLines and every PageOpening `line`.
 //
 // Nekst titles are drawn in capitals by CSS and are unaffected: their source
@@ -80,11 +86,38 @@ export const LIST_NAMES = [
 export const KEEPS_CAPITAL_MID_SENTENCE = new Set(['Breathe', 'Connection call', 'Discovery call']);
 
 /**
- * Allowed terms whose first capital is never dropped, inside a sentence too
- * (CLAUDE.md: "Performance score (a capital P only)"; Stage E): "Average
- * performance score since …" fails, "Average Performance score since …" passes.
+ * The named parts, which keep their capitals exactly as written wherever they
+ * are, inside a sentence too, on screen, in emails and in PDFs (CLAUDE.md:
+ * "Performance score (a capital P only)", Stage E; Tim's Thursday 3 Dec brief,
+ * part 5): "Average performance score since …", "your strategies", "check your
+ * hardware", "outcome objectives" and "Performance Sprint" in any other case
+ * fail. Strategy and Strategies mean a person's own Strategies; a team's or an
+ * organisation's strategy in the ordinary sense is excused in
+ * `ORDINARY_SENSE` and `EXCEPTIONS`, each with its reason. "your sprint" alone
+ * is left as it is (Tim hasn't decided). `unless` keeps a longer name that
+ * starts with the term out of it ("strategy on a page" is a tool's name).
  */
-export const ALWAYS_CAPITAL = ['Performance score'];
+export const ALWAYS_CAPITAL = [
+  'Performance score',
+  'Mission', 'Missions',
+  'Outcome Objectives', 'Outcome Objective',
+  'Strategies', 'Strategy',
+  'Performance Sprints', 'Performance Sprint',
+  'Individual Performance Plan', 'Individual Performance Dashboard', 'Performance Plan', 'Performance Dashboard',
+  'Hardware', 'Software',
+];
+const ALWAYS_CAPITAL_UNLESS = { Strategy: /^strategy on a page/i };
+
+/**
+ * Folders where Strategy and Strategies are always a team's or an
+ * organisation's strategy in the ordinary sense, never a person's Strategies:
+ * the Strategic Alignment Health Check, outside and inside.
+ */
+export const ORDINARY_SENSE = [
+  { dir: 'src/pages/healthCheck/', term: /^strateg/i, why: 'the Health Check: a team’s strategy, in the ordinary sense' },
+  { dir: 'src/pages/healthCheckInside/', term: /^strateg/i, why: 'the Health Check: a team’s strategy, in the ordinary sense' },
+  { dir: 'src/health-check/', term: /^strateg/i, why: 'the Health Check: a team’s strategy, in the ordinary sense' },
+];
 
 /**
  * Old forms that fail wherever they are, as written (Tim's answers, 27 Nov):
@@ -127,6 +160,15 @@ export const EXCEPTIONS = [
   // statement"); "your First check-in" names the session in them.
   { file: 'src/lib/agreements/standardWording.js', rule: 'mid-sentence', text: /First check-in/, why: 'legal text: the agreement clauses' },
   { file: 'src/lib/billing/agreementText.js', rule: 'mid-sentence', text: /First check-in/, why: 'legal text: the agreement clauses' },
+  // A team's or an organisation's strategy in the ordinary sense, never a person's Strategies (part 5, 3 Dec).
+  { file: 'src/content/howItWorks.js', rule: 'lower-case', text: /serving its strategy|the strategy tools for leading teams/, why: 'a team’s strategy, and tools for it, in the ordinary sense' },
+  { file: 'src/content/pageLines/client.js', rule: 'lower-case', text: /lines up with its strategy/, why: 'the Health Check’s line: a team’s strategy' },
+  { file: 'src/lib/levels.js', rule: 'lower-case', text: /the strategy tools for leading teams/, why: 'tools for a team’s strategy, in the ordinary sense' },
+  { file: 'src/lib/navigation.js', rule: 'lower-case', text: /^Health Check and strategy$/, why: 'the Strategic hub’s group: an organisation’s strategy' },
+  { file: 'src/pages/designReference/NavigationDemos.jsx', rule: 'lower-case', text: /^Health Check and strategy$/, why: 'the gallery’s copy of the Strategic hub’s group' },
+  // Never shown: the words a search matches a tool by, and an old help title kept only so help hidden under it stays hidden.
+  { file: 'src/lib/search/tools.js', rule: 'lower-case', text: /^[a-z -]+$/, why: 'search words a tool is found by, never shown' },
+  { file: 'src/lib/hiddenHelp.js', rule: 'lower-case', text: /^What are hardware and software\?$/, why: 'an old stored title, read only to move hidden help across (migrateHidden)' },
 ];
 
 /**
@@ -183,25 +225,27 @@ export function stringsIn(file, src) {
     ast = parseAst(src, { lang: 'jsx' });
   }
   const found = [];
-  const walk = (node, parent, key, inLine) => {
+  const walk = (node, parent, key, inLine, inConsole = false) => {
     if (!node || typeof node.type !== 'string') return;
     if (node.type === 'ImportDeclaration' || node.type === 'ExportAllDeclaration') return;
     // A PageOpening's `line`: a page line, so its contractions are checked.
     let lineHere = inLine;
     if (node.type === 'JSXAttribute' && node.name?.name === 'line' && parent?.type === 'JSXOpeningElement'
       && /PageOpening/.test(parent.name?.name || '')) lineHere = true;
+    // A console message is for developers, never shown: the named parts' capitals aren't asked of it.
+    const consoleHere = inConsole || (node.type === 'CallExpression' && node.callee?.object?.name === 'console');
     if (node.type === 'Literal' && typeof node.value === 'string') {
       const isKey = parent && parent.type === 'Property' && key === 'key' && !parent.computed;
-      if (!isKey && key !== 'source') found.push({ text: node.value, line: lineAt(src, node.start), lineProp: lineHere });
+      if (!isKey && key !== 'source') found.push({ text: node.value, line: lineAt(src, node.start), lineProp: lineHere, inConsole: consoleHere });
     } else if (node.type === 'TemplateElement') {
-      found.push({ text: node.value.cooked ?? node.value.raw, line: lineAt(src, node.start), lineProp: lineHere });
+      found.push({ text: node.value.cooked ?? node.value.raw, line: lineAt(src, node.start), lineProp: lineHere, inConsole: consoleHere });
     } else if (node.type === 'JSXText') {
       found.push({ text: node.value, line: lineAt(src, node.start), lineProp: lineHere });
     }
     for (const k of Object.keys(node)) {
       const v = node[k];
-      if (Array.isArray(v)) v.forEach((c) => c && typeof c === 'object' && walk(c, node, k, lineHere));
-      else if (v && typeof v === 'object') walk(v, node, k, lineHere);
+      if (Array.isArray(v)) v.forEach((c) => c && typeof c === 'object' && walk(c, node, k, lineHere, consoleHere));
+      else if (v && typeof v === 'object') walk(v, node, k, lineHere, consoleHere);
     }
   };
   walk(ast, null, null, false);
@@ -244,10 +288,19 @@ export function problemsIn(text, { names, pageLine = false }) {
       if (midSentence(before)) out.push({ rule: 'mid-sentence', found: got });
     }
   }
-  for (const term of ALWAYS_CAPITAL) {
-    const lower = term[0].toLowerCase() + term.slice(1);
-    const m = flat.match(new RegExp(`(^|[^\\p{L}\\p{N}-])(${escape(lower)})(?![\\p{L}\\p{N}-])`, 'u'));
-    if (m) out.push({ rule: 'lower-case', found: m[2] });
+  // Code's own words are never a sentence: a single word (a key, a stored value, "#strategies"), a column list
+  // ("id, mission, status", every part one word) or a style sheet.
+  const t = flat.trim();
+  const codeWords = !/\s/.test(flat) || (/,/.test(t) && t.split(',').every((part) => !/\s/.test(part.trim())))
+    || /[{};]/.test(t) && /:\s*[^;]+;/.test(t);
+  for (const term of codeWords ? [] : ALWAYS_CAPITAL) {
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}_.>-])(${escape(term)})(?![\\p{L}\\p{N}_-])`, 'giu');
+    for (const m of flat.matchAll(re)) {
+      if (m[2] === term) continue;
+      if (ALWAYS_CAPITAL_UNLESS[term]?.test(flat.slice(m.index + m[1].length))) continue;
+      out.push({ rule: 'lower-case', found: m[2] });
+      break;
+    }
   }
   for (const form of OLD_FORMS) {
     if (new RegExp(`(^|[^\\p{L}])${escape(form)}(?![\\p{L}])`, 'u').test(flat)) out.push({ rule: 'old-name', found: form });
@@ -279,6 +332,12 @@ export function midSentence(before) {
   return /[\p{L}\p{N},’']$/u.test(tail);
 }
 
+/** Whether a problem is excused: a listed exception, a console message, or a Health Check's ordinary strategy. */
+export function excused(rel, p, text, { inConsole = false } = {}) {
+  if (p.rule === 'lower-case' && (inConsole || ORDINARY_SENSE.some((o) => rel.startsWith(o.dir) && o.term.test(p.found)))) return true;
+  return EXCEPTIONS.some((e) => e.file === rel && (!e.rule || e.rule === p.rule) && e.text.test(text));
+}
+
 const isPageLineFile = (file) => file.startsWith(path.join('src', 'content', 'pageLines') + path.sep);
 
 /** Every problem in the given files: "file:line: rule: found in “text”". */
@@ -289,7 +348,8 @@ export function capitalsProblems(files = capitalsFiles(), { names } = {}) {
   for (const file of files) {
     if (SKIPPED_FILES.some((x) => x.file === file.split(path.sep).join('/'))) continue;
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    for (const { text, line, lineProp } of stringsIn(file, src)) {
+    const rel = file.split(path.sep).join('/');
+    for (const { text, line, lineProp, inConsole } of stringsIn(file, src)) {
       if (!/\s/.test(text.trim()) && text.trim().length < 3) continue;
       if (/^(\/|https?:|mailto:)/.test(text.trim())) continue;
       const found = problemsIn(text, { names: allNames, pageLine: lineProp || isPageLineFile(file) });
@@ -297,7 +357,7 @@ export function capitalsProblems(files = capitalsFiles(), { names } = {}) {
       const kept = found.filter((p, i) => !found.some((q, j) => j !== i && q.found.length > p.found.length
         && q.found.toLowerCase().includes(p.found.toLowerCase()) && q.rule === p.rule));
       for (const p of kept) {
-        if (EXCEPTIONS.some((e) => e.file === file.split(path.sep).join('/') && (!e.rule || e.rule === p.rule) && e.text.test(text))) continue;
+        if (excused(rel, p, text, { inConsole })) continue;
         problems.push(`${file}:${line}: ${p.rule}: “${p.found}” in “${text.replace(/\s+/g, ' ').trim().slice(0, 140)}”`);
       }
     }

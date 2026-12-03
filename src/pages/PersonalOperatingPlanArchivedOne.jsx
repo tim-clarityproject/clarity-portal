@@ -140,7 +140,7 @@ export default function PersonalOperatingPlanArchivedOne() {
         </div>
 
         {strategies.length === 0 ? (
-          <EmptyState question="No strategies." />
+          <EmptyState question="No Strategies." />
         ) : (
           strategies.map((strategy) => (
             <div className="pop-view-strategy" key={strategy.id}>

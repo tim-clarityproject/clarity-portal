@@ -150,9 +150,9 @@ test('the drop-down: peak moments that came round in the last 30 days and recent
   assert.equal(subjectValue({}), '');
 });
 
-test('the wiring: its own address, ~6 minutes, My reviews and Home\'s carry on', () => {
+test('the wiring: its own address, ~5 minutes, My reviews and Home\'s carry on', () => {
   assert.equal(TOOLS.aar.to, '/after-action-review');
-  assert.equal(TOOLS.aar.time, '~6 minutes');
+  assert.equal(TOOLS.aar.time, '~5 minutes');
   assert.equal(TOOLS.aar.state, undefined);
   const saved = readFileSync('src/lib/savedItems.js', 'utf8');
   assert.match(saved, /after-action-review\?id=/);

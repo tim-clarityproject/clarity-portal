@@ -477,7 +477,7 @@ function CheckinFlow({ userId, today, month, loaded }) {
       name: 'Start',
       question: 'What would make coaching really useful for you?',
       nudges: ['Let’s start with 5 questions about that.', 'Then your first Hardware and Software review.'],
-      nudgeInfo: { label: 'What are hardware and software?', explain: HARDWARE_SOFTWARE_EXPLAIN, helpKey: 'checkin-hardware-software' },
+      nudgeInfo: { label: 'What are Hardware and Software?', explain: HARDWARE_SOFTWARE_EXPLAIN, helpKey: 'checkin-hardware-software' },
       nextLabel: 'Start with my goals',
       render: () => <WhoSeesFold coach={coach} sharing={sharing} />,
     }

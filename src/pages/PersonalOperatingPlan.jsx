@@ -191,7 +191,7 @@ export default function PersonalOperatingPlan() {
         <div className="plan-page cp-page cp-page">
           <PageOpening title="Individual Performance Plan" line={B1_LINES.pop} />
           <EmptyState
-            question="You don't have a plan yet. Start with your Mission, add the strategies that bring it to life, then the tactics you will do every day."
+            question="You don't have a plan yet. Start with your Mission, add the Strategies that bring it to life, then the tactics you will do every day."
             action={{ label: 'Create your plan', onClick: () => navigate('/personal-operating-plan-edit', { state: { isNew: true } }) }}
           />
           {archivedCount > 0 && (
@@ -241,7 +241,7 @@ export default function PersonalOperatingPlan() {
         </div>
 
         {strategies.length === 0 ? (
-          <EmptyState question="No strategies yet." />
+          <EmptyState question="No Strategies yet." />
         ) : (
           strategies.map((strategy, index) => {
             const isOpen = !collapsed[strategy.id];

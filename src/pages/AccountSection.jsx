@@ -137,7 +137,7 @@ export default function AccountSection() {
         open={deleteStage > 0}
         title={deleteStage === 2 ? 'Are you absolutely sure?' : 'Delete your account?'}
         body={deleteStage === 2
-          ? 'This cannot be undone. All your data including missions, decisions, and reviews will be permanently deleted.'
+          ? 'This cannot be undone. All your data including Missions, decisions, and reviews will be permanently deleted.'
           : 'This will permanently delete your account and all data.'}
         onConfirm={() => {
           if (deleteStage === 1) {

@@ -65,10 +65,7 @@ export const TOOLS = {
     line: 'Your plan in action, tracked week by week.',
     time: '~10 minutes to start',
     to: '/performance-sprint',
-    // Peak moments (M18, Phase 8b) belong with the sprint: no tile of their
-    // own (M3 has none), reached from the sprint page, Start a sprint, View
-    // your year and Home's card.
-    routes: ['/performance-sprint', '/recovery', '/peak-moments'],
+    routes: ['/performance-sprint', '/recovery'],
   },
   pmd: {
     name: 'Daily plan',
@@ -77,6 +74,16 @@ export const TOOLS = {
     time: '~3 minutes',
     to: '/daily-plan',
     routes: ['/daily-plan', '/my-day/plan', '/plan-my-day', '/daily-plan-summary'],
+  },
+  // Peak moments (M18, Phase 8b): reached from the sprint page, Start a
+  // sprint, View your year and Home's card, and since 3 Dec its own tile in
+  // Plan, after the Daily plan, with Draft 5's line and time.
+  peak: {
+    name: 'Peak moments',
+    line: 'Ensure your energy is there in the moments that matter most.',
+    time: '~1 minute to add one',
+    to: '/peak-moments',
+    routes: ['/peak-moments'],
   },
   // The Travel plan (M21 version 7.2; Phase 8b part B): in the menu under
   // Personal, on the Plan hub. Its time is M21's own.
@@ -166,8 +173,8 @@ export const TOOLS = {
   aar: {
     name: 'After-action review',
     line: 'Learn from a pressurised moment while it’s fresh.',
-    // Draft 6's ten questions and its summary (the Friday pack, part 5).
-    time: '~6 minutes',
+    // Draft 5's time (Tim's approval, 27 Nov; the Thursday 3 Dec brief, part 6).
+    time: '~5 minutes',
     to: '/after-action-review',
     routes: ['/after-action-review', '/my-journal'],
   },
@@ -197,7 +204,7 @@ export const TOOLS = {
   prep: {
     name: 'Prepare for a difficult conversation',
     menu: 'Difficult conversation',
-    line: 'See their side, then plan what you’ll say.',
+    line: 'Understand their perspective so you can craft yours.',
     time: '~12 minutes',
     to: '/prepare-for-a-difficult-conversation',
     routes: ['/prepare-for-a-difficult-conversation'],
@@ -261,7 +268,7 @@ export const HUBS = {
     line: 'Set your direction and decide well.',
     info: pageText.hubPlan,
     groups: [
-      { title: 'Plan ahead', tools: ['ipp', 'sprint', 'pmd', 'travel'] },
+      { title: 'Plan ahead', tools: ['ipp', 'sprint', 'pmd', 'peak', 'travel'] },
       { title: 'Decide', tools: ['grow', 'inv', 'time'] },
     ],
     recent: { list: 'plans', area: 'personal', title: 'My plans', to: '/my-plans?area=personal' },
@@ -291,7 +298,7 @@ export const HUBS = {
     area: 'interpersonal',
     info: pageText.hubInterpersonal,
     groups: [
-      { title: 'Meetings and conversations', tools: ['meet', 'fb', 'prep'] },
+      { title: 'Meetings and conversations', tools: ['meet', 'prep', 'fb'] },
       { title: 'Your people', tools: ['team'] },
     ],
     recent: { list: 'plans', area: 'interpersonal', title: 'My plans', to: '/my-plans?area=interpersonal' },

@@ -12,6 +12,7 @@ export const TOOL_MEANING = Object.freeze({
   ipp: 'plan mission objectives strategies goals growth direction',
   sprint: 'sprint week weekly habits to-dos progress tracking',
   pmd: 'day today priorities focus morning plan organise',
+  peak: 'peak moment big day event race match energy ready',
   travel: 'travel flight jet lag time zone trip sleep recover',
   grow: 'stuck blocked problem options decision tricky situation unsure',
   inv: 'risk worried what could go wrong failure prevent anxious',

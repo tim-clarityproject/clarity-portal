@@ -656,7 +656,7 @@ if (part('C') && !others?.length) {
     // Two terms together, so the side panel (Tim, 16 Nov, 23:31).
     await checkExplainOpener(page, page.locator('.ds-guide-nudge .ds-guide-i'), {
       tag: 'first: the ⓘ on hardware and software', pass,
-      words: ['What are hardware and software?', 'Hardware', 'It’s your body’s physiology.', 'Software', 'It’s your decision-making, emotional control and communication.', 'Software relies on hardware being maintained, so we look after both.'],
+      words: ['What are Hardware and Software?', 'Hardware', 'It’s your body’s physiology.', 'Software', 'It’s your decision-making, emotional control and communication.', 'Software relies on Hardware being maintained, so we look after both.'],
     });
     await page.locator('button', { hasText: 'Who sees my answers?' }).click();
     pass('first: Who sees my answers? with a coach', (await text(page, '.ck-who-lines')).split(/\n+/)[0] === 'Only you and Tim see your answers.');

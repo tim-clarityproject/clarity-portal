@@ -8,7 +8,7 @@ const LIVE_CARDS = [
   { id: 'stop-doing', title: "I've got too many things to do", description: 'Reclaim hours by stopping or delegating time-sink activities', route: '/time-audit' },
   { id: 'if-then', title: "I'm feeling anxious about an uncertain situation", description: 'Prepare for uncertain situations with contingency plans', route: '/pressure-plan' },
   { id: 'inversion', title: "I want to make sure something doesn't go wrong", description: 'Look at the risks before you start, then plan to prevent them.', route: '/pre-mortem' },
-  { id: 'personal-operating-plan', title: 'I want to shape my personal operating plan', description: 'Define your Mission, strategies, and tactics', route: '/personal-operating-plan' },
+  { id: 'personal-operating-plan', title: 'I want to shape my personal operating plan', description: 'Define your Mission, Strategies, and tactics', route: '/personal-operating-plan' },
 ];
 
 const COMING_SOON = [

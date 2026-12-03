@@ -129,7 +129,7 @@ export const B3_LINES = Object.freeze({
 // Prepare for a difficult conversation (the Friday pack, part 4).
 export const PREP_LINES = Object.freeze({
   page: 'Plan a conversation with someone who sees it very differently.',
-  hub: 'See their side, then plan what you’ll say.',
+  hub: 'Understand their perspective so you can craft yours.',
 });
 
 /* The After-action review (the Friday pack, part 5): the plain page's line, when a saved review can't be shown. */
@@ -143,7 +143,7 @@ export const AAR_LINES = Object.freeze({
 export const B2_LINES = Object.freeze({
   dailyReview: 'Close your day: what you did, what went well and what’s next.',
   debrief: 'Look back on your week, then set up the next one.',
-  monthlyReview: 'Once a month, check your hardware and your software.',
+  monthlyReview: 'Once a month, check your Hardware and your Software.',
   sprintReview: 'Look back on your sprint before you start the next one.',
   sprintStart: 'Choose your habits and dates for the weeks ahead.',
   sprintReviewRead: 'This is how your sprint went, in your own words.',

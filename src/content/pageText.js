@@ -5,7 +5,7 @@ export const pageText = {
   about: "You won't find an AI chatbot here giving you the easy answers.",
   dailyJournal: 'Write whatever is on your mind. Do not edit, do not aim for good. Keep going until your head is clear.',
   editPersonalDetails: 'Update your personal information.',
-  personalOperatingPlan: 'Your Mission, the strategies that serve it and what you do every day.',
+  personalOperatingPlan: 'Your Mission, the Strategies that serve it and what you do every day.',
   personalOperatingPlanEdit: 'Your Mission is the anchor. Strategies are how you pursue it. Tactics are what you do every day.',
   performancePlan: 'Your plan says what you aim for and how.',
   performanceSprint: 'Your sprint is where you carry out your plan, week by week.',
@@ -58,7 +58,7 @@ export const pageText = {
     'The monthly Hardware and Software review is a look at your body and mind each month, in ~3 minutes.',
     'Hardware is your body’s physiology.',
     'Software is your decision-making, emotional control and communication.',
-    'Software relies on hardware being maintained, so we look after both.',
+    'Software relies on Hardware being maintained, so we look after both.',
   ],
   // The Individual Performance Dashboard (M4; Phase 5 step 2): first what
   // it is, in one full sentence (Tim, 2 Nov), then one sentence per line.

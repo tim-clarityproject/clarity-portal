@@ -103,7 +103,7 @@ export function validatePlan(title, strategies) {
   for (let si = 0; si < strategies.length; si++) {
     const s = strategies[si];
     if (!s.name || !s.name.trim()) {
-      return { field: `strategy-${si}`, message: 'Give this strategy a name.' };
+      return { field: `strategy-${si}`, message: 'Give this Strategy a name.' };
     }
     for (let ti = 0; ti < s.tactics.length; ti++) {
       const t = s.tactics[ti];
