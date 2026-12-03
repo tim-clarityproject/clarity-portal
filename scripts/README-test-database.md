@@ -89,7 +89,7 @@ For **each** of the four:
 
 You don't type names anywhere. The data script in Step 4 adds them.
 
-**Note:** The Clarity Portal doesn't yet have coach, owner or organisation links in its database. Every person only sees their own data. So for now, "owner", "subcontractor coach", "client of Alex" and "Northbridge Logistics" only appear as wording in the invented profiles. They don't change what each account can see.
+**Note (3 Dec 2026):** the seed now makes the coaching links real once the coach tables are there (migrations 026 and 049): Alex and Priya are coaches of the practice (Alex the owner when the project has none), Sam is Alex's client and Jordan is Priya's. A client with a running coach link is on Executive (085's `my_portal_level`), so Sam and Jordan see every tool. Run `bash scripts/seed-test-data.sh` again for it to take effect. "Northbridge Logistics" is still wording only.
 
 ### Save the four sign-ins for the testing agents
 

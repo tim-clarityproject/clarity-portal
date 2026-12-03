@@ -11,9 +11,9 @@
 -- Safe to run again: it first removes the invented data it added before for
 -- the four test accounts, then adds it afresh, so nothing is doubled.
 --
--- The app has no coach, owner or organisation link in its database (every
--- table belongs to one person). So the coaching relationships below exist
--- only as wording in the invented profiles and plans:
+-- The coaching relationships (section 3b makes them real links once the
+-- coach tables are there, migrations 026 and 049: Sam is then a coached client
+-- on Executive, as every client with a coach is; Tim, 3 Dec, follow-up 7):
 --   Alex Morgan  coach-owner@example.com  owner coach
 --   Priya Shah   coach-two@example.com    subcontractor coach
 --   Sam Carter   client@example.com       client of Alex
@@ -640,6 +640,43 @@ begin
   end loop;
 end
 $clients$;
+
+-- -----------------------------------------------------------------------------
+-- 3b. The coaching links (follow-up 7, part 2; Tim, 3 Dec). Before this the
+-- relationships above were wording only, so Sam had no coach in the database
+-- and the plan check (085's my_portal_level) rightly gave him Free. Alex and
+-- Priya become coaches of the practice (Alex the owner when the project has
+-- none, otherwise a coach), Sam Alex's client and Jordan Priya's, each link
+-- running. A client with a running coach link is Executive until an agreement
+-- of theirs ends (agreements.md rule 32). Safe to run again.
+-- -----------------------------------------------------------------------------
+do $links$
+declare
+  v_alex uuid := (select id from seed_people where key = 'alex');
+  v_priya uuid := (select id from seed_people where key = 'priya');
+  v_alex_coach uuid;
+  v_priya_coach uuid;
+begin
+  if to_regclass('public.coaches') is null or to_regclass('public.coach_clients') is null then
+    raise notice 'No coach tables here yet (026, 049), so the coaching links wait.';
+    return;
+  end if;
+  insert into public.coaches (user_id, role, display_first_name, full_name, active)
+  select v_alex, case when exists (select 1 from public.coaches where role = 'owner') then 'coach' else 'owner' end, 'Alex', 'Alex Morgan', true
+   where not exists (select 1 from public.coaches where user_id = v_alex);
+  insert into public.coaches (user_id, role, display_first_name, full_name, active)
+  select v_priya, 'coach', 'Priya', 'Priya Shah', true
+   where not exists (select 1 from public.coaches where user_id = v_priya);
+  update public.coaches set active = true where user_id in (v_alex, v_priya) and role in ('owner', 'coach');
+  select id into v_alex_coach from public.coaches where user_id = v_alex;
+  select id into v_priya_coach from public.coaches where user_id = v_priya;
+  insert into public.coach_clients (client_id, coach_id, started_at)
+  select p.id, case p.key when 'sam' then v_alex_coach else v_priya_coach end, now() - interval '50 days'
+    from seed_people p
+   where p.key in ('sam', 'jordan')
+     and not exists (select 1 from public.coach_clients cc where cc.client_id = p.id and cc.ended_at is null);
+end
+$links$;
 
 -- -----------------------------------------------------------------------------
 -- 4. What was added (one line, read by seed-test-data.sh)
