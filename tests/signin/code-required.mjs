@@ -37,7 +37,9 @@ async function device(world, { aal = 'aal1' } = {}) {
   // Anything of the coach portal itself ever drawn (its frame's classes start cc-).
   await ctx.addInitScript(() => {
     window.__coachShown = 0;
-    const look = () => { if (document.querySelector('[class^="cc-"], [class*=" cc-"]')) window.__coachShown += 1; };
+    // The coach portal's waiting screen (.cc-client-wait, a crosshair and no data) isn't the portal drawn, as in
+    // code-required-breakit.mjs.
+    const look = () => { if ([...document.querySelectorAll('[class^="cc-"], [class*=" cc-"]')].some((e) => !e.closest('.cc-client-wait'))) window.__coachShown += 1; };
     new MutationObserver(look).observe(document, { childList: true, subtree: true });
   });
   await world.attach(ctx, { signedOut: false, aal });

@@ -132,7 +132,10 @@ try {
           probe.remove();
           const boxes = [...el.querySelectorAll('.ds-logweek-rate-box')].map((b) => {
             const r = b.getBoundingClientRect();
-            return { label: b.getAttribute('aria-label'), rating: b.getAttribute('data-rating'), bg: getComputedStyle(b).backgroundColor, text: b.innerText.trim(), w: r.width, h: r.height, disabled: b.disabled };
+            // Drawn 40px, tapped 44 through an invisible ::after (walk item 26, 27 Nov): the tap area is the larger of the two.
+            const a = getComputedStyle(b, '::after');
+            const reach = a.content !== 'none' && a.position === 'absolute' ? { w: parseFloat(a.width) || 0, h: parseFloat(a.height) || 0 } : { w: 0, h: 0 };
+            return { label: b.getAttribute('aria-label'), rating: b.getAttribute('data-rating'), bg: getComputedStyle(b).backgroundColor, text: b.innerText.trim(), w: Math.max(r.width, reach.w), h: Math.max(r.height, reach.h), disabled: b.disabled };
           });
           return { tokens, grounds, boxes, name: el.querySelector('.ds-log-name')?.innerText, group: el.querySelector('[role=group]')?.getAttribute('aria-label') };
         });
@@ -222,7 +225,9 @@ try {
         await settle();
         const labels = await page.locator('.ds-logweek-rate-box').evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')}|${e.innerText.trim()}`));
         pass(`debrief ${tag}: the rated habit's week is boxes of mint, with the word for a screen reader and no number`, labels.length >= 5 && labels.every((l) => new RegExp(`^[A-Z][a-z]+day \\d{1,2} [A-Z][a-z]{2}, (${WORD_RE}|not rated|still to come)\\|$`).test(l)), labels.join(' ; '));
-        pass(`debrief ${tag}: no numbered rating on the screen`, !NUMBERED.test(await pageText()), NUMBERED.exec(await pageText())?.[0]);
+        // The debrief's own scaling question and its summary line are allowed (Stage E, 069; calm-rules' scalingAside).
+        const said = String(await pageText()).replace(/Out of 10, how did (?:week \d+|your week|you perform)[^?\n]*\?/gi, ' ').replace(/(^|\n)Week \d+: (?:10|[1-9]) out of 10(?=\n|$)/g, '$1 ');
+        pass(`debrief ${tag}: no numbered rating on the screen`, !NUMBERED.test(said), NUMBERED.exec(said)?.[0]);
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         pass(`debrief ${tag}: no sideways scroll`, sideways <= 0, `${sideways}px`);
         await shot('week-grid-debrief');

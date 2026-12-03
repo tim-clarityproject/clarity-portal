@@ -97,7 +97,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     // item 2). Boards is switched off (item 1); Leading Ideas and the Library (Phase 6c) are in no menu until they are
     // built (item 23), though their addresses still open the calm page on a build that isn't live.
     const items = await frameMenuWords(page);
-    pass('shell: the owner’s menu, in Tim’s order', /^Today, Calendar, To-dos, (.*, )?Needs you, Clients, Leads, Network, Finances, (.*, )?Settings, Sign out$/.test(items.join(', ')) && !/Boards|Leading Ideas|Library/.test(items.join(', ')), items.join(', '));
+    pass('shell: the owner’s menu, in Tim’s order', /^Today, Calendar, To-dos, (.*, )?Needs you, Clients, Leads, Network, (Guests, )?Finances, (.*, )?Settings, Sign out$/ /* Guests: the Friday pack, part 3 (078) */.test(items.join(', ')) && !/Boards|Leading Ideas|Library/.test(items.join(', ')), items.join(', '));
     pass('shell: menu items are links, Sign out a button', (await page.locator('.ds-frame-side a.ds-mi').count()) === items.length - 1 && (await page.locator('.ds-frame-side button.ds-mi--out').count()) === 1);
     await open(page, '/coach/library');
     await settle(page, 600);
@@ -511,8 +511,13 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await button(page, 'More').click();
     await settle(page, 300);
     const [data] = await Promise.all([page.waitForEvent('download'), button(page, 'Export Priya’s data').click()]);
-    const exported = JSON.parse(await (await data.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
-    pass('more: Export their data is one file with everything the coach holds', data.suggestedFilename().startsWith('Priya Nair, data,') && exported.client.name === 'Priya Nair' && Array.isArray(exported.private_notes) && Array.isArray(exported.engagements));
+    // Since the Friday pack 2, part 3 (coach-portal.md rule 55, 083) a client's Export is one ZIP of readable files.
+    const zipBytes = Buffer.concat(await (await data.createReadStream()).toArray());
+    const { unzipSync, strFromU8 } = await import('fflate');
+    let files = {};
+    try { files = unzipSync(new Uint8Array(zipBytes)); } catch { files = {}; }
+    const inside = Object.values(files).map((f) => strFromU8(f)).join('\n');
+    pass('more: Export their data is one ZIP with everything the coach holds', /^Priya Nair, .*\.zip$/.test(data.suggestedFilename()) && Object.keys(files).length > 0 && inside.includes('Priya Nair'), `${data.suggestedFilename()}: ${Object.keys(files).length} files`);
     await settle(page, 500);
     pass('more: the export is kept as a dated data request', db.rows.data_requests.some((r) => r.kind === 'export' && r.person_name === 'Priya Nair'));
     await button(page, 'Delete Priya’s data').click();

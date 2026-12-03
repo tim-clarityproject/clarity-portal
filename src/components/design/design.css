@@ -1896,6 +1896,14 @@
   overflow: hidden;
 }
 
+/* The measuring copy is a .ds-seg too, and fix list 1 let a joined switch draw past its edge (overflow visible), which
+   made this hidden copy's wide pills give a guided step a sideways scroll at twice the text size (the Part 5 sweep:
+   the Health Check's weights and Emotional wash's "When?"). It stays clipped, whatever .ds-seg allows. */
+.ui-root .ds-seg.ds-seg-measure:not(#_) {
+  overflow: hidden;
+  contain: paint;
+}
+
 .ui-root .ds-seg-measure-pill {
   display: inline-flex;
   align-items: center;

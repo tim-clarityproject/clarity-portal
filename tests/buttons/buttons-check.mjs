@@ -443,7 +443,10 @@ export function controlsFamily({ phone, scale = 1 }) {
     const off = seg.getBoundingClientRect().left - left;
     // A centred layout (Breathe) centres it, a right-aligned one puts it on the right: anything else is pushed along.
     const room = box.clientWidth - (parseFloat(getComputedStyle(box).paddingLeft) || 0) - (parseFloat(getComputedStyle(box).paddingRight) || 0) - seg.getBoundingClientRect().width;
-    const align = getComputedStyle(box).textAlign;
+    // A switch sharing its line with a name (Breathe's How long? and Orb, rule 15's `fit`) sits at the line's right end,
+    // put there by its box's own alignment, text or flex.
+    const bs = getComputedStyle(box);
+    const align = /flex/.test(bs.display) && /end|right/.test(bs.justifyContent) ? 'right' : /flex/.test(bs.display) && /center/.test(bs.justifyContent) ? 'center' : bs.textAlign;
     const meant = align === 'center' ? room / 2 : /right|end/.test(align) ? room : 0;
     if (Math.abs(off - meant) > 1) out.push(`toggle ${name(seg)}: ${Math.round(off)}px from its box's left edge`);
   }
@@ -503,7 +506,7 @@ export function controlsFamily({ phone, scale = 1 }) {
     const r = parseFloat(st.borderTopLeftRadius) || 0;
     const bad = [];
     if (!near(r, 12)) bad.push(`corners ${st.borderTopLeftRadius}, not 12px`);
-    const wantHere = el.matches('.si-btn, .hc-out-big') || (phone && el.matches('.hc-out-begin .ds-btn')) ? (phone ? 52 : 56) : want;
+    const wantHere = el.matches('.si-btn, .si-google, .hc-out-big') /* sign-in buttons 56px, 52 on a phone (Polish 1), Continue with Google too */ || (phone && el.matches('.hc-out-begin .ds-btn')) ? (phone ? 52 : 56) : want;
     if (!near(b.height, wantHere, 0.6)) bad.push(`${Math.round(b.height * 10) / 10}px high, not ${wantHere}`);
     if (bad.length) out.push(`button ${name(el)}: ${bad.join(', ')}`);
   }

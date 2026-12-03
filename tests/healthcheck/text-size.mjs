@@ -60,6 +60,9 @@ function measure({ layer }) {
   const wide = window.innerWidth;
   const sample = root.querySelector('.ds-guide-question, .hc-out-q, .hc-out-lead, .hc-headl, .hc-out-sent, .ds-option-text, .ds-who-options .ds-answer, .ds-sheet-note, .hc-capbar, .ds-guide-nudge, .ds-explain-line, .ds-explain-meaning');
   const outp = { sideways: Math.max(document.documentElement.scrollWidth - wide, scroller.scrollWidth - scroller.clientWidth, 0), off: [], small: [], size: sample ? getComputedStyle(sample).fontSize : '0', pops: [] };
+  // What reaches past the scroller's right edge, named, so a sideways scroll says what causes it.
+  const edge = scroller.getBoundingClientRect().right + 1;
+  outp.wide = [...scroller.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > edge && e.getBoundingClientRect().width > 0).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} ${Math.round(e.getBoundingClientRect().right - edge)}px`);
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -127,7 +130,7 @@ try {
           if (!m) { pass(`${tag}: the screen is there`, false, layer); continue; }
           // Big display text (20px and up) grows by a quarter at most; the rest doubles.
           pass(`${tag}: the text is larger than standard`, parseFloat(m.size) >= 24, m.size);
-          pass(`${tag}: no sideways scroll`, m.sideways <= 0, `${m.sideways}px`);
+          pass(`${tag}: no sideways scroll`, m.sideways <= 0, `${m.sideways}px ${(m.wide || []).join("; ")}`);
           pass(`${tag}: nothing runs off the side or is cut off`, m.off.length === 0, m.off.slice(0, 6).join(' | '));
           pass(`${tag}: every tap area is still 44px`, m.small.length === 0, m.small.slice(0, 6).join(' | '));
           const overlaps = (await b.page.evaluate(overlappingTaps)).filter((o) => !/^hc-dot .* \+ hc-dot /.test(o));
