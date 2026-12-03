@@ -232,7 +232,7 @@ test('empty-box: the code’s six squares, drawn over their one input, are that 
   assert.deepEqual(r.problems.filter((p) => p.startsWith('empty-box')), []);
 });
 
-const PHEAD = (mission) => `<div class="ds-frame"><div class="ds-frame-main"><div class="ui-root hdr-frame-root"><div class="hdr hdr-frame"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu"><svg class="ds-bold-cross" viewBox="0 0 10 10"><path d="M0 5h10M5 0v10" stroke="currentColor"/></svg></button><button type="button" class="hdr-mbox">My Mission<b>${mission}</b></button></div></div></div></div>`;
+const PHEAD = (mission) => `<div class="ds-frame"><div class="ds-frame-main"><div class="ui-root hdr-frame-root"><div class="hdr hdr-frame"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu"><svg class="ds-bold-cross" viewBox="0 0 10 10"><path d="M0 5h10M5 0v10" stroke="currentColor"/></svg></button><button type="button" class="hdr-mbox" title="${mission}">My Mission<b>${mission}</b></button></div></div></div></div>`;
 test('overlap (item 32): a button over the header’s crosshair fails at 600, 768, 960 and 1023px; the header alone passes', async () => {
   for (const width of [600, 768, 960, 1023]) {
     let r = await check(PHEAD('Lead well'), { width, extra: '.ui-root { padding: 0 !important; }' });
@@ -264,23 +264,53 @@ test('overlap (Stage C): a row scrolled under the header, with a full-screen pan
   assert.match(r.problems.join('; '), /overlap: button.ds-li .* is drawn over the menu's crosshair/);
 });
 
-test('mission (item 33): in the phone header My Mission fills the row, 40px high; sized to its words there fails', async () => {
-  for (const width of [390, 600, 768, 960]) {
+// ---- Follow-up 7, part 5 (Tim, 3 Dec, 15:00; replaces walk item 33's full row) ----
+// The phone header's My Mission hugs its words, left after the crosshair, at least 24px clear of the search glass; a
+// long Mission grows to that room and ends in "…" on one line; the full Mission is its title.
+const GLASS = '<button type="button" class="ds-glass-btn" aria-label="Search"><svg class="ds-glass" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6"/></svg></button>';
+const PHEAD7 = (mission, { glass = true, title = mission, none = false } = {}) => `<div class="ds-frame"><div class="ds-frame-main"><div class="ui-root hdr-frame-root"><div class="hdr hdr-frame"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu"><svg class="ds-bold-cross" viewBox="0 0 10 10"><path d="M0 5h10M5 0v10" stroke="currentColor"/></svg></button><button type="button" class="hdr-mbox${none ? ' hdr-mbox--none' : ''}"${title != null ? ` title="${title}"` : ''}>My Mission<b>${mission}</b></button>${glass ? GLASS : ''}</div></div></div></div>`;
+const GLASS_CSS = '.ui-root .ds-glass-btn { all: unset; flex: none; width: 44px; height: 44px; } .ui-root .ds-glass { width: 20px; height: 20px; fill: none; stroke: currentColor; } @media (max-width: 1023px) { .ui-root .hdr-frame .ds-glass-btn { margin-left: auto; } } @media (min-width: 1024px) { .ui-root .hdr-frame .ds-glass-btn { display: none; } }';
+const LONG7 = 'Lead a calm, focused and generous team that does the right thing for every client, every season, and leaves each person stronger, wiser and kinder than they were when they first joined us here.';
+const all7 = (r) => r.problems.join('; ');
+test('mission (follow-up 7, part 5): My Mission hugs its words in the phone header, short, Sam’s and 200 characters, light and dark', async () => {
+  for (const width of [375, 600, 768, 1000]) {
     for (const theme of ['light', 'dark']) {
-      let r = await check(PHEAD('Lead well'), { width, theme, extra: '.ui-root { padding: 0 !important; }' });
-      assert.ok(!rules(r).includes('mission'), `${width} ${theme}: ${r.problems.join('; ')}`);
-      r = await check(PHEAD('Lead well'), { width, theme, extra: '.ui-root { padding: 0 !important; } .ui-root .hdr-frame .hdr-mbox:not(#_):not(#_) { flex: none; }' });
-      assert.match(r.problems.join('; '), /mission: My Mission ends \d+px short of the header's right margin/, `${width} ${theme}`);
+      for (const m of ['Lead well', 'Run a world-class fund my clients trust', LONG7]) {
+        for (const glass of [true, false]) {
+          const r = await check(PHEAD7(m, { glass }), { width, theme, extra: `.ui-root { padding: 0 !important; } ${GLASS_CSS}` });
+          assert.ok(!rules(r).includes('mission'), `${width} ${theme} ${m.length} ${glass}: ${all7(r)}`);
+        }
+      }
+      const none = await check(PHEAD7('Add your Mission when you’re ready', { none: true, title: null }), { width, theme, extra: `.ui-root { padding: 0 !important; } ${GLASS_CSS}` });
+      assert.ok(!rules(none).includes('mission'), `${width} ${theme} none: ${all7(none)}`);
     }
   }
-  // On a laptop there is no box (walk item 5, 27 Nov): frame.css hides it, and one drawn there fails.
-  let r = await check(PHEAD('Lead well'), { width: 1280 });
-  assert.ok(!rules(r).includes('mission'), r.problems.join('; '));
-  r = await check(PHEAD('Lead well'), { width: 1280, extra: '.ui-root .hdr-frame .hdr-mbox:not(#_):not(#_) { display: inline-flex; }' });
-  assert.match(r.problems.join('; '), /mission: a My Mission box is drawn in the laptop header/, r.problems.join('; '));
 });
+test('mission (follow-up 7, part 5): the old full row, too near the glass, cut early, no "…", wrapping, no title or far from the crosshair fails', async () => {
+  const base = `.ui-root { padding: 0 !important; } ${GLASS_CSS}`;
+  const box = '.ui-root .hdr-frame .hdr-mbox:not(#_):not(#_)';
+  let r = await check(PHEAD7('Lead well'), { width: 390, extra: `${base} ${box} { flex: 1 1 0; }` });
+  assert.match(all7(r), /mission: My Mission is \d+px wider than its words/);
+  r = await check(PHEAD7(LONG7), { width: 390, extra: `${base} ${box} { margin-right: 0; }` });
+  assert.match(all7(r), /mission: My Mission comes \d+px too close to the search glass/);
+  r = await check(PHEAD7(LONG7), { width: 390, extra: `${base} ${box} { max-width: 150px; }` });
+  assert.match(all7(r), /mission: a long Mission ends in "…" \d+px before the room it has/);
+  r = await check(PHEAD7(LONG7), { width: 390, extra: `${base} .ui-root .hdr-mbox b { text-overflow: clip !important; }` });
+  assert.match(all7(r), /mission: a long Mission in the phone header is cut without "…"/);
+  r = await check(PHEAD7(LONG7), { width: 390, extra: `${base} ${box} { white-space: normal; height: auto; } .ui-root .hdr-mbox b { white-space: normal; overflow: visible; }` });
+  assert.match(all7(r), /mission: (the Mission in the phone header wraps|My Mission is \d+px high)/);
+  r = await check(PHEAD7('Lead well', { title: null }), { width: 390, extra: base });
+  assert.match(all7(r), /mission: My Mission has no title with the full Mission/);
+  r = await check(PHEAD7('Lead well'), { width: 390, extra: `${base} ${box} { margin-left: 60px; }` });
+  assert.match(all7(r), /mission: My Mission starts \d+px after the crosshair/);
+  // On a laptop there is no box (walk item 5, 27 Nov): frame.css hides it, and one drawn there fails.
+  r = await check(PHEAD7('Lead well'), { width: 1280, extra: GLASS_CSS });
+  assert.ok(!rules(r).includes('mission'), all7(r));
+  r = await check(PHEAD7('Lead well'), { width: 1280, extra: `${GLASS_CSS} ${box} { display: inline-flex; }` });
+  assert.match(all7(r), /mission: a My Mission box is drawn in the laptop header/);
+});
+// ---- end of follow-up 7, part 5 ----
 
-// ------------------------------------------------------------------ Tim's walk fixes (27 Nov)
 const MLINE = (mission, more = '') => `<div class="ds-frame"><div class="ds-frame-main"><header class="ds-open ds-open--mission"><div class="ds-open-label">Friday 27 November</div><h1 class="ds-page-title ds-open-title">Good morning, Sam</h1><a class="ds-mline${mission ? '' : ' ds-mline--none'}" href="#" aria-label="My Mission"${more}><span class="ds-mline-k">My Mission</span><span class="ds-mline-gap" aria-hidden="true">\u00a0\u00a0</span><span class="ds-mline-v">${mission || 'Add your Mission when you’re ready'}</span></a><p class="ds-open-line">Two things need you today.</p></header></div></div>`;
 
 test('mission (walk item 5): the laptop line under the title passes, light and dark; a long Mission ends in "…" on one line', async () => {
@@ -748,7 +778,7 @@ test('centred-top (item 2): a left-aligned back link above a centred title fails
   }
 });
 
-const HEADER = '<div class="hdr hdr-frame" style="padding:16px 20px"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu" style="all:unset;display:inline-block;width:44px;height:44px;flex:none"></button><button type="button" class="hdr-mbox">My Mission<b>Lead a calm, focused team.</b></button></div>';
+const HEADER = '<div class="hdr hdr-frame" style="padding:16px 20px"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu" style="all:unset;display:inline-block;width:44px;height:44px;flex:none"></button><button type="button" class="hdr-mbox" title="Lead a calm, focused team.">My Mission<b>Lead a calm, focused team.</b></button></div>';
 test('tap44 (item 4): the phone header’s My Mission box is drawn 40px and tapped 44px, clear of the crosshair; a 40px hit area or one over the crosshair fails', async () => {
   let r = await check(HEADER, { phone: true });
   assert.ok(!/My Mission/.test(all(r)), all(r));

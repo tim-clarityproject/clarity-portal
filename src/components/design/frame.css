@@ -459,12 +459,19 @@
   .ui-root .hdr-frame-chat {
     display: none;
   }
-  /* My Mission fills the row from the crosshair to the right margin, its
-     words on the left and a long Mission ending in "…"; never sized to its
-     words here (walk item 33). */
+  /* Follow-up 7, part 5 (Tim, 3 Dec, 15:00; replaces walk item 33's full row): My Mission hugs its words, the label,
+     the Mission and its padding, left-aligned after the crosshair. It grows with a longer Mission up to the room there
+     is, always at least 24px clear of the search glass's tap area, and past that the Mission ends in "…" on one line.
+     The glass keeps the right, the open space between them. */
   .ui-root .hdr-frame .hdr-mbox:not(#_) {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     justify-content: flex-start;
+  }
+  .ui-root .hdr-frame:has(.ds-glass-btn) .hdr-mbox:not(#_) {
+    margin-right: calc(var(--space-4) - var(--space-px14));
+  }
+  .ui-root .hdr-frame .ds-glass-btn {
+    margin-left: auto;
   }
 }
 

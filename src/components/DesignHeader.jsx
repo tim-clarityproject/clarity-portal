@@ -178,7 +178,8 @@ export default function DesignHeader({ className = '' }) {
   // frame's column, so My Mission and Chat sit quietly at the top right.
   if (inFrame) {
     // Walk item 5 (27 Nov): the box opens the Individual Performance Plan at My Mission, where it can be changed
-    // (src/lib/performance/missionPlace.js), as the laptop's Mission line does.
+    // (src/lib/performance/missionPlace.js), as the laptop's Mission line does. Follow-up 7, part 5: the box hugs its
+    // words (frame.css), so a long Mission ends in "…"; its title holds the full Mission for hover.
     const openMission = missionPending ? undefined : () => navigate(missionAddress({ hasPlan: Boolean(activePlan), hasMission }));
     return (
       <div className={`ui-root hdr-frame-root ${className}`.trim()}>
@@ -190,6 +191,7 @@ export default function DesignHeader({ className = '' }) {
               className={`hdr-mbox${hasMission ? '' : ' hdr-mbox--none'}`}
               onClick={openMission}
               aria-busy={missionPending || undefined}
+              title={hasMission ? mission : undefined}
             >
               My Mission
               <b className={missionPending ? 'hdr-mbox-pending' : undefined}>{hasMission ? mission : NO_MISSION}</b>
