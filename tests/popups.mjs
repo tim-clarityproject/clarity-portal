@@ -332,7 +332,7 @@ async function healthCheckPage({ width, step, complete }) {
 const beginHc = async (page) => {
   const begin = page.getByRole('button', { name: 'Begin the Health Check' });
   if (await begin.isVisible().catch(() => false)) await begin.click();
-  await page.locator('.ds-guest-question').first().waitFor();
+  await page.locator('.ds-guide-question, .ds-guest-question').first().waitFor(); // 52.2's guided steps (HC restyle) are the focus-mode tool
 };
 
 async function healthCheck(touch) {

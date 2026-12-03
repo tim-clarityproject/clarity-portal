@@ -293,7 +293,7 @@ async function run() {
     // Tim's working day (09:00 to 18:30 UK time) is 20:00 to 05:30 in Sydney in November: no time is inside her 07:00 to 20:00,
     // so nothing is suggested, calmly, and any time that is suggested gives her own clock and her day.
     const none = /No free times in the next 2 weeks\. Choose your own time\./.test(await dialog(page).innerText());
-    pass(`${tag}: no time in Tim's working day is between 07:00 and 20:00 in Sydney, and the panel says so calmly`, offers.length ? offers.every((o) => /\| (\w{3} \d+ Nov, )?\d\d:\d\d for Isla in Sydney$/.test(o)) : none, offers.join(' ; '));
+    pass(`${tag}: no time in Tim's working day is between 07:00 and 20:00 in Sydney, and the panel says so calmly`, offers.length ? offers.every((o) => /\| (\w{3} \d+ Nov, )?\d\d:\d\d for Isla in Sydney( \| Outside your hours)?$/.test(o)) /* tidy follow-up 3 (03bee1dc): a time outside the coach's hours says so */ : none, offers.join(' ; '));
     await press(dialog(page), page, 'Choose my own time');
     await dialog(page).locator('.ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^22$/ }).last().click(); await settle(page, 400);

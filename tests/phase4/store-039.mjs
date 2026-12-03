@@ -260,7 +260,9 @@ try {
     await sleep(1500);
     pass('B: moved once: opening Home again sends nothing new', rest.calls.filter((c) => c.method === 'POST' && TABLES_039.includes(c.table)).length === postsBefore);
 
-    // The orb: the account's Level wins over the device's Rings.
+    // The orb: the account's Level wins over the device's Rings. Since the Breathe round (27 Nov) Home draws no orb (the
+    // round Breathe button has none), so the choice is read where the orb is: Breathe.
+    await page.goto(`${APP}/breathe`);
     pass('B: the account\'s orb choice (Level) wins over the device\'s copy', Boolean(await until(async () => (await page.evaluate(() => localStorage.getItem('clarity-orb-style'))) === 'level', 10000)));
 
     // Another device chooses a different habit for today.

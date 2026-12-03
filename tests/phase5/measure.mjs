@@ -396,6 +396,9 @@ export function bigText() {
     if (!vis(el) || el.closest('.hdr, nav.ds-phone-bar, .ds-orb, .ds-ctable-fold:not([open])')) continue;
     const st = getComputedStyle(el);
     if (!/hidden|clip/.test(st.overflowX + st.overflow) || !el.textContent.trim()) continue;
+    // A line drawn as one line ending in "…" on purpose (the Dashboard's folded rows, the 25 Nov fault; a drop-down in a
+    // card, the UI tester's fixes of 30 Nov) is shortened, not cut off.
+    if (st.textOverflow === 'ellipsis' && st.whiteSpace === 'nowrap') continue;
     if (el.scrollWidth > el.clientWidth + 1) clipped.push(`${String(el.className).split(' ')[0] || el.tagName} "${el.textContent.trim().slice(0, 30)}" ${el.scrollWidth}>${el.clientWidth}`);
   }
   const split = [];

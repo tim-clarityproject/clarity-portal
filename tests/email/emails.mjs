@@ -157,7 +157,7 @@ pass('no email writes a zone in letters or a date in numbers', EMAIL_EXAMPLES.ev
   page.on('request', (r) => { if (/supabase\.co|resend\.com|\/api\//.test(r.url())) requests.push(r.url()); });
   try {
     await page.goto(`${APP}/email-preview`);
-    await page.waitForSelector('.emailp-frame', { timeout: 20000 });
+    await page.waitForSelector('.emailp-frame', { timeout: 60000 }); // its own entry compiles on first open on a dev server
     await page.waitForTimeout(800);
     pass('test page: opens with the first email', (await page.locator('[data-email-subject]').innerText()) === 'Northfield Logistics finished their Health Check');
     for (const e of EMAIL_EXAMPLES) {

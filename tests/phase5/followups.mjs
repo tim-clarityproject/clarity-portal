@@ -179,7 +179,8 @@ async function checkSearch(page, tag, to, { label, mine, byTool, toolWord, other
   const place = await page.evaluate(() => {
     const s = document.querySelector('.ds-search').getBoundingClientRect();
     const f = document.querySelector('.ds-filter > button').getBoundingClientRect();
-    const h = document.querySelector('.hlist-head').getBoundingClientRect();
+    // Since Polish 1, Stage B a list page opens with PageOpening (.ds-open), not .hlist-head.
+    const h = (document.querySelector('.ds-open') || document.querySelector('.hlist-head')).getBoundingClientRect();
     return { belowTitle: s.top >= h.bottom - 1, aboveFilter: s.bottom <= f.top, gap: Math.round(f.top - s.bottom), left: Math.abs(s.left - f.left) < 1 };
   });
   pass(`${tag}: it sits with the Filter button, under the title, on the same left edge`, place.belowTitle && place.aboveFilter && place.left && place.gap <= 24, JSON.stringify(place));

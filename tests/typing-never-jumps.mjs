@@ -148,7 +148,22 @@ const openBox = (path) => async () => {
 
 const results = [
   await check(page, 'Journal', openBox('/daily-journal')),
-  await check(page, 'After-action review', openBox('/my-journal')),
+  // The After-action review (Friday pack, part 5) opens on its subject, a one-line name of at most 60 characters; its
+  // long writing starts on the next step.
+  await check(page, 'After-action review', async () => {
+    await page.goto(`${APP}/after-action-review`);
+    const subject = page.locator('#aar-subject');
+    if (!(await subject.isVisible({ timeout: 8000 }).catch(() => false))) {
+      await page.getByRole('combobox').first().click().catch(() => null);
+      await page.getByRole('option').last().click().catch(() => null);
+    }
+    if (await subject.isVisible().catch(() => false)) await subject.fill('The board meeting');
+    await page.getByRole('button', { name: 'Next', exact: true }).first().click();
+    const box = page.locator('textarea:not(#aar-subject)').first();
+    await box.waitFor({ timeout: 15000 });
+    await box.tap();
+    await page.waitForTimeout(500);
+  }),
 ];
 
 await browser.close();

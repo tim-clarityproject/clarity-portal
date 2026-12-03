@@ -66,7 +66,7 @@ const ENGINE = { chromium, webkit };
 
 let failures = 0;
 let passes = 0;
-const check = (ok, what) => { if (ok) passes += 1; else failures += 1; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); return ok; };
+const check = (ok, what, detail = "") => { if (ok) passes += 1; else failures += 1; console.log(`${ok ? "PASS" : "FAIL"} ${what}${!ok && detail ? `: ${detail}` : ""}`); return ok; };
 
 /** The cues of a WebVTT file: [{ start, end, text }]. */
 export function readCues(text) {
@@ -96,6 +96,9 @@ async function open(engine, size) {
     got.outside.push('supabase (other)');
     return r.abort();
   });
+  // The connection check's own probe (src/lib/connection.js: <database>/auth/v1/health) is answered here: on the stand-in
+  // it is a loopback address, which headless Chrome's local network access refuses from a page served by localhost.
+  await ctx.route(/\/auth\/v1\/health$/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   ctx.session = SESSION;
   // As vercel.json does: /health-check/* is the Health Check's own page.
   await ctx.route(/\/health-check\/[^/.]+$/, async (r) => {
@@ -292,7 +295,7 @@ async function presses(engine, size) {
       }
     }
     check(got.errors.length === 0, `${tag}: no errors${got.errors.length ? ` (${got.errors.slice(0, 3).join(' | ')})` : ''}`);
-    check(got.emails === 0 && got.outside.length === 0, `${tag}: nothing sent, nothing outside localhost asked for`);
+    check(got.emails === 0 && got.outside.length === 0, `${tag}: nothing sent, nothing outside localhost asked for`, `${got.emails} sent; ${[...new Set(got.outside)].join(', ')}`);
   } finally {
     await browser.close();
   }
@@ -346,7 +349,7 @@ async function full(engine, size, cues) {
     // The card ends on Watch again; the panel (a phone) marks the guide as watched, so Begin turns black.
     check(touch ? r.watched === '1' : r.big === 'Watch again', `${tag}: ${touch ? 'ends with the guide marked as watched' : 'ends on Watch again'}`);
     check(r.err.length === 0 && got.errors.length === 0, `${tag}: no errors from the video or the page${got.errors.length || r.err.length ? ` (${[...r.err, ...got.errors].slice(0, 3).join(' | ')})` : ''}`);
-    check(got.emails === 0 && got.outside.length === 0, `${tag}: nothing sent, nothing outside localhost asked for`);
+    check(got.emails === 0 && got.outside.length === 0, `${tag}: nothing sent, nothing outside localhost asked for`, `${got.emails} sent; ${[...new Set(got.outside)].join(', ')}`);
   } finally {
     await browser.close();
   }
