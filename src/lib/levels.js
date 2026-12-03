@@ -186,9 +186,17 @@ export function planAnswerWords(status, answer, lv = null, kind = 'checkout') {
   if (answer?.reason === 'has_plan') return PLAN_WORDS.switching;
   if (answer?.reason === 'no_plan') return 'There’s no plan to manage yet. Choose one first.';
   if (answer?.reason === 'another_tab') return 'Your plan is being chosen in another window, so finish it there.';
-  if (answer?.reason === 'not_ready') return PLAN_WORDS.notReady;
+  if (answer?.reason === 'not_ready') return [PLAN_WORDS.notReady, PREVIEW_SETUP[answer?.setup]].filter(Boolean).join(' ');
   return PLAN_WORDS.notReached;
 }
+
+/** On a preview only (api/_routes/plan.js never sends `setup` on the live site): which setting the preview still needs. */
+export const PREVIEW_SETUP = Object.freeze({
+  stripe_key: 'This preview has no Stripe test key yet (STRIPE_SECRET_KEY in Vercel’s Preview settings).',
+  server_key: 'This preview has no Supabase server key yet (SUPABASE_SERVICE_ROLE_KEY in Vercel’s Preview settings).',
+  migration_085: 'This preview’s database hasn’t had migration 085 yet.',
+  prices: 'Stripe test mode has no plan prices yet (scripts/stripe-plan-products.mjs, in test mode).',
+});
 
 // What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words, tool names lower case inside a sentence by the capitals rule): each part with the tool it names,
 // so the tool someone is looking at is left out.

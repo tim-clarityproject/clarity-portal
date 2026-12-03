@@ -450,7 +450,17 @@ test('break-it: Checkout uses a price only when Stripe’s is exactly Tim’s, a
     const r = { code: 0, body: null }; r.status = (c) => { r.code = c; return r; }; r.setHeader = () => r; r.json = (b) => { r.body = b; return r; };
     await planRoute({ method: 'POST', headers: { authorization: `Bearer ${'y'.repeat(40)}` }, body: { kind: 'checkout', level: 'executive', interval: 'month' } }, r,
       { STRIPE_SECRET_KEY: `sk_live_${'a'.repeat(24)}`, SUPABASE_SERVICE_ROLE_KEY: 'x', VERCEL_ENV: 'preview' });
-    assert.deepEqual(r.body, { ok: false, reason: 'not_ready' });
+    // A preview names what it still needs (follow-up 7d): here, a key this deployment may use.
+    assert.deepEqual(r.body, { ok: false, reason: 'not_ready', setup: 'stripe_key' });
+    assert.equal(fetched, 0);
+    // The live site never names a setting.
+    const live = { code: 0, body: null }; live.status = (c) => { live.code = c; return live; }; live.setHeader = () => live; live.json = (b) => { live.body = b; return live; };
+    await planRoute({ method: 'POST', headers: { authorization: `Bearer ${'y'.repeat(40)}` }, body: { kind: 'checkout', level: 'executive', interval: 'month' } }, live,
+      { STRIPE_SECRET_KEY: '', SUPABASE_SERVICE_ROLE_KEY: 'x', VERCEL_ENV: 'production' });
+    assert.deepEqual(live.body, { ok: false, reason: 'not_ready' });
+    // And the page adds the plain line only when a preview names one.
+    assert.match(planAnswerWords(200, { ok: false, reason: 'not_ready', setup: 'prices' }), /Stripe test mode has no plan prices yet/);
+    assert.doesNotMatch(planAnswerWords(200, { ok: false, reason: 'not_ready' }), /preview|Stripe test mode/);
     assert.equal(fetched, 0);
   } finally {
     globalThis.fetch = was;

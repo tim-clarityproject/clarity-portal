@@ -46,6 +46,10 @@ export function priceMatches(price, level, interval) {
     && price.recurring?.interval === interval && /^price_[A-Za-z0-9]{1,200}$/.test(String(price.id || ''));
 }
 
+// On a preview (never the live site), a 'not_ready' answer also names what's missing, so Tim can see which setting a
+// preview needs (follow-up 7d): only which piece, never a key or a value.
+const notReady = (env, setup) => ({ ok: false, reason: 'not_ready', ...(env.VERCEL_ENV === 'production' ? {} : { setup }) });
+
 export default async function handler(req, res, env = process.env, opts = {}) {
   if (req.method !== 'POST') return reply(res, 405, { ok: false });
   const token = bearer(req);
@@ -58,22 +62,22 @@ export default async function handler(req, res, env = process.env, opts = {}) {
   if (kind === 'checkout' && (!['individual', 'executive'].includes(level) || !['month', 'year'].includes(interval))) return reply(res, 400, { ok: false });
   // A test key anywhere, a live key on the live site only (rule 31); without one nothing goes to Stripe.
   const key = String(env.STRIPE_SECRET_KEY || '').trim();
-  if (!opts.stripe && !keyAllowed(key, env)) return reply(res, 200, { ok: false, reason: 'not_ready' });
-  if (!env.SUPABASE_SERVICE_ROLE_KEY && !opts.server) return reply(res, 200, { ok: false, reason: 'not_ready' });
+  if (!opts.stripe && !keyAllowed(key, env)) return reply(res, 200, notReady(env, 'stripe_key'));
+  if (!env.SUPABASE_SERVICE_ROLE_KEY && !opts.server) return reply(res, 200, notReady(env, 'server_key'));
   try {
     const db = opts.caller || asCallerClient(env, token);
     const who = await db.auth.getUser(token);
     const user = who?.data?.user;
     if (who?.error || !user?.id) return reply(res, 401, { ok: false });
     const asked = await db.rpc('my_portal_level');
-    if (asked.error) return reply(res, isMissingFunction(asked.error) ? 200 : 502, { ok: false, reason: 'not_ready' });
+    if (asked.error) return reply(res, isMissingFunction(asked.error) ? 200 : 502, notReady(env, 'migration_085'));
     const lv = levelFrom(asked.data);
     const server = opts.server || createClient(supabaseOf(env).url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const stripe = opts.stripe || stripeApi(key, undefined, env);
     const origin = portalOrigin(req.headers, env);
     const back = `${origin}/my-account/plan`;
     const { data: mine, error: mineError } = await server.from('portal_customers').select('stripe_customer_id').eq('user_id', user.id).maybeSingle();
-    if (mineError) return reply(res, isMissingFunction(mineError) || mineError.code === '42P01' ? 200 : 502, { ok: false, reason: 'not_ready' });
+    if (mineError) return reply(res, isMissingFunction(mineError) || mineError.code === '42P01' ? 200 : 502, notReady(env, 'migration_085'));
 
     if (kind === 'manage') {
       if (!mine?.stripe_customer_id) return reply(res, 200, { ok: false, reason: 'no_plan' });
@@ -88,7 +92,7 @@ export default async function handler(req, res, env = process.env, opts = {}) {
     if (runError) return reply(res, 502, { ok: false });
     if (running?.length) return reply(res, 200, { ok: false, reason: 'has_plan' });
     const price = await stripe.findPrice(lookupKey(level, interval));
-    if (!priceMatches(price, level, interval)) return reply(res, 200, { ok: false, reason: 'not_ready' });
+    if (!priceMatches(price, level, interval)) return reply(res, 200, notReady(env, 'prices'));
     let customer = mine?.stripe_customer_id || null;
     if (!customer) {
       const made = await stripe.customer({ email: user.email || undefined, metadata: { user_id: user.id } }, `plan-customer:${user.id}`);
