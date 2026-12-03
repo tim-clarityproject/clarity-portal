@@ -188,7 +188,7 @@ function Tip({ tip, onClosed }) {
   );
 }
 
-function StepHead({ step, headingRef, positionId, name }) {
+function StepHead({ step, headingRef, positionId, name, titled = false }) {
   // The "i" opens as every "i" does (useInfoToggle), and Escape closes open help first.
   const { open: infoOpen, buttonRef: infoButtonRef, panelRef: infoPanelRef, buttonProps: infoProps } = useInfoToggle();
   const { open: nudgeOpen, buttonRef: nudgeButtonRef, panelRef: nudgePanelRef, buttonProps: nudgeProps } = useInfoToggle();
@@ -208,7 +208,7 @@ function StepHead({ step, headingRef, positionId, name }) {
     <>
       {(eyebrow || step.info) && (
         <div className={`ds-guide-label${step.label ? '' : ' ds-guide-name'}`}>
-          {eyebrow && <span>{eyebrow}</span>}
+          {eyebrow && <span aria-hidden={titled && !step.label ? 'true' : undefined}>{eyebrow}</span>}
           {step.info?.explain && <ExplainInfo explain={step.info.explain} helpKey={step.info.helpKey} label="Why we ask" className="ds-guide-i" />}
           {step.info && !step.info.explain && (
             <button
@@ -723,6 +723,10 @@ export default function GuidedTool({
                 </div>
               )}
               {!step.bare && !step.plain && !step.noProgress && !step.top && progressLine}
+              {/* The tool's title is the page's one level-1 heading (follow-up 7, part 4; the design check's one-h1),
+                  for screen readers only, so nothing drawn changes: the question under it stays the h2, and the eyebrow
+                  that repeats the name is hidden from them (StepHead). */}
+              {fullscreen && name && <h1 className="ds-sr ds-guide-h1">{name}</h1>}
               {/* Said once for screen readers; the line itself names a percent. */}
               {!step.plain && progress !== 'percent' && <span id={positionId} className="ds-sr">{step.noProgress ? name : positionText}</span>}
               {!step.plain && progress === 'percent' && (step.noProgress || step.top) && <span id={positionId} className="ds-sr">{name}</span>}
@@ -731,7 +735,7 @@ export default function GuidedTool({
                   step.render(tool)
                 ) : (
                   <>
-                    <StepHead step={step} headingRef={headingRef} positionId={positionId} name={name} />
+                    <StepHead step={step} headingRef={headingRef} positionId={positionId} name={name} titled={fullscreen} />
                     <div className="ds-guide-body">{step.render(tool)}</div>
                     {/* Never a greyed-out button: a calm line says what is needed (M9). */}
                     {problem && (

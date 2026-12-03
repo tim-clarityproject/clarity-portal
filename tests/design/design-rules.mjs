@@ -90,6 +90,14 @@
 //   tap44           also My Mission in the phone header with a hit area under 44px high, or one reaching into another
 //                   hit area in the header, the crosshair's included (item 4)
 //
+// Follow-up 7 (Tim, 3 Dec), part 4:
+//   one-h1          a client page without exactly one level-1 heading (an <h1>, or role=heading with aria-level 1) that
+//                   a screen reader reaches: a tool's title is the page's h1, never an h2 with none above it. Headings
+//                   hidden with display none, visibility hidden, hidden, inert or aria-hidden don't count; one shown to
+//                   screen readers only (.ds-sr) does. Read only when `route` is given (a whole page). The coach portal
+//                   (.cc-app, /coach) and an open dialog's own heading are
+//                   left out (a guided tool's full-screen layer, .ds-guide, is the page itself and counts).
+//
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
 export function designProblems({ phone = false, scale = 1, route = null, tools = null } = {}) {
@@ -1057,6 +1065,33 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       if (Math.abs((l + r) / 2 - mid) > 2) off.push(name(el));
     }
     if (off.length) say('centred-top', `above the centred title ${name(h)}, ${[...new Set(off)].slice(0, 3).join(', ')} ${off.length === 1 ? 'is' : 'are'} off its middle (one alignment per centred page)`);
+  }
+
+  // one-h1 (follow-up 7, part 4; Claude's client walk, 3 Dec): every client page has exactly one level-1 heading a screen
+  // reader reaches. Self-contained: its own reachability (a .ds-sr heading counts; hidden, inert or aria-hidden doesn't).
+  {
+    const reached = (el) => {
+      if (el.closest('[hidden],[inert],[aria-hidden=true]')) return false;
+      for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+      }
+      return true;
+    };
+    // Read only on a whole page (the runner gives the address it landed on); a fixture of a few parts with no `route`
+    // isn't a page. The coach portal's pages are left out.
+    const coach = document.querySelector('.cc-app') || /^\/coach(\/|$)/.test(route || '');
+    if (route != null && !coach) {
+      const h1s = [...document.querySelectorAll('h1, [role=heading][aria-level="1"]')]
+        // A guided tool's full-screen layer (.ds-guide, a dialog) is the page itself; any other dialog is a layer over it.
+        .filter((h) => reached(h) && !h.closest('[role=dialog]:not(.ds-guide), [role=alertdialog], dialog'));
+      if (h1s.length !== 1) {
+        const top = [...document.querySelectorAll('h2, [role=heading][aria-level="2"]')].find(reached);
+        say('one-h1', h1s.length === 0
+          ? `no level-1 heading${top ? ` (the first heading is the h2 ${name(top)})` : ''}`
+          : `${h1s.length} level-1 headings: ${h1s.slice(0, 3).map(name).join(', ')}`);
+      }
+    }
   }
 
   // chevron-centre (fix list 6, item 1; Tim's rule of 13 Nov, 5e rule 29d): every chevron beside words has its centre

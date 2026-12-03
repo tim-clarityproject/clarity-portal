@@ -757,3 +757,33 @@ test('tap44 (item 4): the phone header’s My Mission box is drawn 40px and tapp
   r = await check(HEADER, { phone: true, extra: '.ui-root .hdr-mbox:not(#_)::after { left: -40px; }' });
   assert.match(all(r), /tap44: My Mission's tap area in the header overlaps "Menu"'s by \d+ by \d+px/);
 });
+
+// one-h1 (follow-up 7, part 4; Claude's client walk, 3 Dec): every client page has exactly one level-1 heading a screen
+// reader reaches. A guided tool's title is a screen-reader-only h1 over its h2 question (GuidedTool), drawn as before.
+const TOOLPAGE = (h1 = '') => `<main><div class="ds-guide ds-guide--fullscreen ds-guide--focus" role="dialog" aria-modal="true" aria-label="Pressure plan"><div class="ds-tool">${h1}<div class="ds-guide-label ds-guide-name"><span aria-hidden="true">Pressure plan</span></div><h2 class="ds-q ds-guide-question" tabindex="-1">What’s the moment?</h2></div></div></main>`;
+test('one-h1 (follow-up 7, part 4): a tool whose question is an h2 with no h1 fails; its title as a screen-reader h1 passes, laptop and phone, light and dark', async () => {
+  for (const phone of [false, true]) {
+    for (const theme of ['light', 'dark']) {
+      let r = await check(TOOLPAGE(), { phone, theme, route: '/pressure-plan' });
+      assert.match(all(r), /one-h1: no level-1 heading \(the first heading is the h2 "What’s the moment\?"\)/);
+      r = await check(TOOLPAGE('<h1 class="ds-sr ds-guide-h1">Pressure plan</h1>'), { phone, theme, route: '/pressure-plan' });
+      assert.ok(!has(r, 'one-h1'), all(r));
+    }
+  }
+});
+
+test('one-h1: two level-1 headings fail; a hidden, inert or aria-hidden one, an open panel\'s own h1, a coach page and a fixture with no route are not counted', async () => {
+  const PAGE = '<main><header class="ds-open"><h1 class="ds-page-title ds-open-title">Home</h1></header></main>';
+  let r = await check(PAGE + '<section><h1>Second</h1></section>', { route: '/welcome' });
+  assert.match(all(r), /one-h1: 2 level-1 headings: "HOME", "Second"/);
+  r = await check(PAGE + '<div role="heading" aria-level="1">Also</div>', { route: '/welcome' });
+  assert.match(all(r), /one-h1: 2 level-1 headings/);
+  for (const hidden of ['<h1 hidden>X</h1>', '<div inert><h1>X</h1></div>', '<div aria-hidden="true"><h1>X</h1></div>', '<h1 style="display:none">X</h1>', '<div class="ds-panel" role="dialog" aria-modal="true"><h1>Panel</h1></div>']) {
+    r = await check(PAGE + hidden, { route: '/welcome' });
+    assert.ok(!has(r, 'one-h1'), `${hidden}: ${all(r)}`);
+  }
+  r = await check('<main><h2>Only an h2</h2></main>', { route: '/coach/today' });
+  assert.ok(!has(r, 'one-h1'), all(r));
+  r = await check('<main><h2>Only an h2</h2></main>');
+  assert.ok(!has(r, 'one-h1'), all(r));
+});
