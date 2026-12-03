@@ -76,7 +76,8 @@ try {
     const { ctx, page } = await open({ answers: mfaStandIns(asked) });
     await page.goto(`${APP}/coach/sign-in`);
     await page.waitForSelector('.si-col .si-google');
-    await fill(page, 'COACH_OWNER');
+    // The stand-in's new coach, Ellis, has no authenticator (Tim, 3 Dec, Part 4); the hosted project's owner has none either.
+    await fill(page, env.TEST_COACH_NEW_EMAIL ? 'COACH_NEW' : 'COACH_OWNER');
     await page.waitForURL(/\/coach\/sign-in\/set-up$/, { timeout: 30000 }).catch(() => null);
     pass('a coach with no authenticator is taken to set it up after the password', path(page) === '/coach/sign-in/set-up', path(page));
     await page.waitForSelector('.si-qr svg', { timeout: 15000 }).catch(() => null);
