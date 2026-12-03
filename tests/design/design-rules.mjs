@@ -28,8 +28,9 @@
 //   card-gap      cards one above another not 20px apart, or the first card not 32px under the page opening (item 22)
 //   empty-box     an outlined box with no words, no picture and no role (walk item 31)
 //   overlap       anything drawn over the header's crosshair (walk item 32); what lies under it in the stack is not
-//   mission       My Mission in the phone header not filling the row from the crosshair to the right margin at 40px
-//                 high, or on a laptop stretched past its words (walk item 33)
+//   mission       (follow-up 7, part 5, 3 Dec; replaces walk item 33) My Mission in the phone header not hugging its
+//                 words, not 40px high, not left after the crosshair, nearer than 24px to the search glass, cut short
+//                 of its room or without "…", wrapping, or without the full Mission as its title
 //
 // Tim's walk of Stage B (26 Nov; WALK-B.md):
 //   who-line      a page's opening line saying who can see it in words (item 5: the eye alone, 5e rule 10)
@@ -564,21 +565,34 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       if (!near(gap, 24, 1)) say('mission', `${Math.round(gap)}px from the Mission line's hairline to ${name(next).slice(0, 20)}, not 24`);
     }
   }
+  // ---- Follow-up 7, part 5 (Tim, 3 Dec, 15:00; replaces walk item 33's full row) ----
+  // In the phone header My Mission hugs its words: the label, the Mission, then its padding, with no empty space
+  // inside the box; left-aligned after the crosshair; at least 24px clear of the search glass (or the header's right
+  // margin), growing up to there and then ending in "…" on one line; 40px high; the full Mission in its title.
   if (mbox && W < 1024) {
     const b = mbox.getBoundingClientRect();
     const head = mbox.closest('.hdr-frame');
     const hb = head.getBoundingClientRect();
     const hs = getComputedStyle(head);
-    if (W < 1024) {
-      const right = hb.right - parseFloat(hs.paddingRight);
-      const menuBtn = [...head.querySelectorAll('.ds-mbtn')].find(seen);
-      if (!near(b.height, 40, 0.5)) say('mission', `My Mission is ${Math.round(b.height)}px high in the phone header, not 40`);
-      // The search's glass sits right of My Mission (client-search.md): the box then fills the row up to the glass, one
-      // header gap before it; with no glass, to the right margin as before.
-      const glass = [...head.querySelectorAll('.ds-glass-btn')].find(seen);
-      const end = glass ? glass.getBoundingClientRect().left - parseFloat(hs.columnGap || hs.gap || '0') : right;
-      if (!near(b.right, end, 1)) say('mission', `My Mission ends ${Math.round(end - b.right)}px short of ${glass ? 'the search glass' : "the header's right margin"}`);
-      if (menuBtn && b.left - menuBtn.getBoundingClientRect().right > 24) say('mission', `My Mission starts ${Math.round(b.left - menuBtn.getBoundingClientRect().right)}px after the crosshair`);
+    const ms = getComputedStyle(mbox);
+    const right = hb.right - parseFloat(hs.paddingRight);
+    const menuBtn = [...head.querySelectorAll('.ds-mbtn')].find(seen);
+    if (!near(b.height, 40, 0.5)) say('mission', `My Mission is ${Math.round(b.height)}px high in the phone header, not 40`);
+    const glass = [...head.querySelectorAll('.ds-glass-btn')].find(seen);
+    const end = glass ? glass.getBoundingClientRect().left - 24 : right;
+    if (b.right > end + 1) say('mission', `My Mission comes ${Math.round(b.right - end)}px too close to ${glass ? 'the search glass (24px clear)' : "the header's right margin"}`);
+    if (menuBtn && b.left - menuBtn.getBoundingClientRect().right > 24) say('mission', `My Mission starts ${Math.round(b.left - menuBtn.getBoundingClientRect().right)}px after the crosshair`);
+    const v = mbox.querySelector('b');
+    if (v) {
+      const vb = v.getBoundingClientRect();
+      const cut = v.scrollWidth > v.clientWidth + 1;
+      const inner = b.right - parseFloat(ms.paddingRight) - parseFloat(ms.borderRightWidth);
+      // Hugging: the Mission's words end at the box's padding, and the words' own box is no wider than its words.
+      if (inner - vb.right > 1.5 || vb.width > v.scrollWidth + 1.5) say('mission', `My Mission is ${Math.round(Math.max(inner - vb.right, vb.width - v.scrollWidth))}px wider than its words (it hugs them)`);
+      if (cut && getComputedStyle(v).textOverflow !== 'ellipsis') say('mission', 'a long Mission in the phone header is cut without "…"');
+      if (cut && b.right < end - 1) say('mission', `a long Mission ends in "…" ${Math.round(end - b.right)}px before the room it has`);
+      if (lines(v, parseFloat(getComputedStyle(v).fontSize)) > 1) say('mission', 'the Mission in the phone header wraps (one line ending in "…")');
+      if (!mbox.matches('.hdr-mbox--none') && !mbox.getAttribute('aria-busy') && (mbox.getAttribute('title') || '') !== (v.textContent || '')) say('mission', 'My Mission has no title with the full Mission for hover');
     }
   }
 
