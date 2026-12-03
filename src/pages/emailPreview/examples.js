@@ -290,7 +290,7 @@ export const EMAIL_EXAMPLES = [
     key: 'plan-refunded',
     name: 'Your plan is cancelled and refunded (paid plans)',
     from: 'From The Clarity Portal, to Sam',
-    sends: 'When Sam cancels within 14 days of first investing: everything is refunded and the plan ends at once.',
+    sends: 'When Sam cancels within 14 days of starting the plan: everything is refunded and the plan ends at once.',
     doc: () => planRefundedEmail({ firstName: 'Sam', level: 'individual', refundedMinor: 1900, portalLink: `${PORTAL}/welcome` }),
   },
   {

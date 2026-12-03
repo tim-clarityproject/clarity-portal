@@ -58,7 +58,7 @@ export const HOW_IT_WORKS_PRIVATE = {
 export const HOW_IT_WORKS_PLANS = Object.freeze({
   label: 'Plans',
   line: 'Start free, and add more when you’re ready.',
-  text: `The Free plan has the daily plan, the daily review, the confidence bank, and Breathe and Reset. Individual adds everything for your own performance for ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}, and Executive adds the strategy tools for leading teams for ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. A year is two months free, you can cancel any time, and within 14 days of first investing you get a full refund.`,
+  text: `The Free plan has the daily plan, the daily review, Breathe and the other Reset tools. Individual adds everything for your own performance for ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}, and Executive adds the strategy tools for leading teams for ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. A year is two months free, you can cancel any time, and within 14 days of starting a plan you get a full refund.`,
 });
 
 /**

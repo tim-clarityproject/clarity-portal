@@ -146,7 +146,7 @@ test('levels: paid plans on at go-live (paid-plans-and-legal.md, Part 1); a buil
   assert.equal(lv.levelOf([{ level: 'individual', status: 'active', created_at: '2026-10-01' }, { level: 'free', status: 'cancelled', created_at: '2026-11-01' }]).level, 'individual');
   assert.equal(lv.cancelLine('individual', '2026-12-18'), 'Your Individual plan ends on Fri 18 Dec.');
   assert.equal(lv.chooseWords('executive'), 'Choose Executive');
-  assert.match(lv.PLANS[0].line, /daily plan, the daily review, the confidence bank/, 'the daily tools’ names (CLAUDE.md rule 26a), lower case inside a sentence (Stage D, item 6)');
+  assert.match(lv.PLANS[0].line, /^It has the daily plan, the daily review, Breathe and the other Reset tools\.$/, 'Tim’s split (3 Dec), with the daily tools’ names (CLAUDE.md rule 26a), lower case inside a sentence (Stage D, item 6)');
 });
 
 test('no client-facing string in Group C’s files says pay, paid or payment (Apple Pay is a product name), or Opened', () => {

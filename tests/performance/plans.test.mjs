@@ -94,6 +94,12 @@ test('a coaching client, a seat and a coach are told their plan is included, nev
   assert.equal(lv.includedLine(client, 'Tim'), 'Your coaching with Tim includes the Executive plan, so there’s nothing to choose.');
   assert.equal(lv.includedLine(lv.levelFrom({ level: 'individual', source: 'organisation', seat: true })), 'Your organisation’s seat includes the Individual plan, so there’s nothing to choose.');
   assert.equal(lv.included(lv.levelFrom({ level: 'executive', source: 'coach' })), true);
+  // 090: an account from before go-live keeps every tool for good, with no plan to choose and nothing locked.
+  const existing = lv.levelFrom({ level: 'executive', source: 'existing' });
+  assert.equal(lv.included(existing), true);
+  assert.equal(lv.includedLine(existing), 'Your account includes every tool for good, so there’s nothing to choose.');
+  assert.equal(lv.planAnswerWords(200, { ok: false, reason: 'included' }, existing), 'Your account includes every tool for good, so there’s nothing to choose.');
+  for (const path of ['/strategic-alignment', '/team-performance-check', '/dashboard', '/daily-plan']) assert.equal(lockedAt(path, existing, true), null, path);
   assert.equal(lv.included(lv.levelFrom({ level: 'individual', source: 'self' })), false);
   assert.equal(lv.included(lv.levelFrom(null)), false);
 });
@@ -152,7 +158,7 @@ test('3-D Secure (4000 0027 6000 3184): nothing until the bank’s check passes,
 });
 
 // ---------------------------------------------------------------- the 14 days
-test('cancelled within 14 days of first investing: refunded in full at once, the plan ends now, once only', async () => {
+test('cancelled within 14 days of starting the plan: refunded in full at once, the plan ends now, once only', async () => {
   const w = world();
   await buy(w, 'u-dee', 'clarity_executive_year');
   await w.deliver();
@@ -189,7 +195,7 @@ test('cancelled after 14 days: it ends at the end of the period, nothing refunde
   assert.deepEqual(w.told.map((t) => t[0]), ['started', 'ending']);
 });
 
-test('the 14 days run from the first plan ever, so a second plan later isn’t refunded again', async () => {
+test('each new subscription has its own 14 days: someone back after a plan ended is refunded in full again', async () => {
   const w = world();
   await buy(w, 'u-fin', 'clarity_individual_month');
   await w.deliver();
@@ -197,14 +203,73 @@ test('the 14 days run from the first plan ever, so a second plan later isn’t r
   await w.stripe.portalCancel(w.row('u-fin').stripe_subscription_id);
   await w.deliver();
   assert.equal(w.stripe.state.refunds.length, 1);
+  // 60 days later, a new subscription: its own 14 days from its own first payment.
   w.now.v += 60 * DAY;
-  await buy(w, 'u-fin', 'clarity_individual_month');
+  await buy(w, 'u-fin', 'clarity_executive_month');
   await w.deliver();
-  w.now.v += 1 * DAY;
-  await w.stripe.portalCancel(w.row('u-fin').stripe_subscription_id);
+  const second = w.row('u-fin').stripe_subscription_id;
+  w.now.v += 13 * DAY;
+  await w.stripe.portalCancel(second);
   await w.deliver();
-  assert.equal(w.stripe.state.refunds.length, 1, 'no second refund');
-  assert.equal(w.row('u-fin').status, 'cancelling');
+  assert.equal(w.stripe.state.refunds.length, 2, 'the new subscription refunded too');
+  assert.equal(w.stripe.state.refunds[1].amount, 4900, 'everything paid on the new subscription, and only that');
+  assert.deepEqual([w.row('u-fin').status, w.row('u-fin').refunded_minor], ['cancelled', 4900]);
+  assert.deepEqual(w.told.map((t) => t[0]), ['started', 'refunded', 'started', 'refunded']);
+});
+
+test('a plan that ended after its 14 days, then a new subscription: cancelled on day 3, refunded in full', async () => {
+  const w = world();
+  await buy(w, 'u-fay', 'clarity_individual_month');
+  await w.deliver();
+  w.now.v += 20 * DAY;
+  await w.stripe.portalCancel(w.row('u-fay').stripe_subscription_id);
+  await w.deliver();
+  assert.equal(w.row('u-fay').status, 'cancelling');
+  assert.equal(w.stripe.state.refunds.length, 0);
+  w.now.v += 40 * DAY;
+  await buy(w, 'u-fay', 'clarity_individual_month');
+  await w.deliver();
+  w.now.v += 3 * DAY;
+  await w.stripe.portalCancel(w.row('u-fay').stripe_subscription_id);
+  await w.deliver();
+  assert.equal(w.stripe.state.refunds.length, 1);
+  assert.equal(w.stripe.state.refunds[0].amount, 1900);
+  assert.equal(w.row('u-fay').status, 'cancelled');
+});
+
+test('a switch in the customer portal keeps the same subscription, so it never starts the 14 days again', async () => {
+  const w = world();
+  await buy(w, 'u-fox', 'clarity_individual_month');
+  await w.deliver();
+  const sub = w.row('u-fox').stripe_subscription_id;
+  w.now.v += 10 * DAY;
+  await w.stripe.portalSwitch(sub, 'clarity_executive_month');
+  await w.deliver();
+  assert.equal(w.row('u-fox').level, 'executive');
+  // Day 16: 6 days after the switch, but 16 after the subscription's first payment.
+  w.now.v += 6 * DAY;
+  await w.stripe.portalCancel(sub);
+  await w.deliver();
+  assert.equal(w.stripe.state.refunds.length, 0, 'no refund: the 14 days ran from the first payment');
+  assert.equal(w.row('u-fox').status, 'cancelling');
+  assert.equal((w.db.tables.portal_subscriptions || []).length, 1, 'one plan row throughout');
+});
+
+test('a switch inside the 14 days, then a cancel still inside them: every payment refunded', async () => {
+  const w = world();
+  await buy(w, 'u-fig', 'clarity_individual_month');
+  await w.deliver();
+  const sub = w.row('u-fig').stripe_subscription_id;
+  w.now.v += 4 * DAY;
+  await w.stripe.portalSwitch(sub, 'clarity_executive_month');
+  await w.deliver();
+  w.now.v += 5 * DAY;
+  await w.stripe.portalCancel(sub);
+  await w.deliver();
+  const paid = (await w.stripe.planPayments(sub)).reduce((n, p) => n + Number(p.amount), 0);
+  assert.ok(paid > 1900, 'the first payment and the switch’s difference');
+  assert.equal(w.row('u-fig').status, 'cancelled');
+  assert.equal(w.row('u-fig').refunded_minor, paid);
 });
 
 test('Stripe giving up on a card is never a refund', async () => {
@@ -327,7 +392,7 @@ test('break-it: a forged message is refused, and a signed one is believed only a
   assert.equal(w.row('u-ned').level, 'individual');
 });
 
-test('break-it: Choose this plan never for a client of a coach, an organisation seat or a coach, nor a second plan', async () => {
+test('break-it: Choose this plan never for a client of a coach, an organisation seat, a coach or an account from before go-live, nor a second plan', async () => {
   const token = 'x'.repeat(40);
   const call = async (answer, body, extra = {}) => {
     const w = extra.w || world();
@@ -337,7 +402,7 @@ test('break-it: Choose this plan never for a client of a coach, an organisation 
     return { r, w };
   };
   const checkout = { kind: 'checkout', level: 'executive', interval: 'month' };
-  for (const source of ['coaching', 'organisation', 'coach']) {
+  for (const source of ['coaching', 'organisation', 'coach', 'existing']) {
     const { r, w } = await call({ level: 'executive', source }, checkout);
     assert.deepEqual(r.body, { ok: false, reason: 'included' }, source);
     assert.equal(w.stripe.state.sessions.size, 0, `${source}: nothing goes to Stripe`);
@@ -412,7 +477,7 @@ test('the plan emails: one shared template, the prices and Stripe’s number, no
   }
   assert.ok(withDay.text.includes('https://portal.theclarityproject.co.uk/my-account/plan') && withDay.text.includes('https://portal.theclarityproject.co.uk/legal/terms'));
   assert.equal((withDay.html.match(/class="btn"/g) || []).length <= 1, true, 'one button');
-  assert.ok(started.text.includes('If you cancel within 14 days of your first payment'));
+  assert.ok(started.text.includes('If you cancel within 14 days of this plan’s first payment'));
   const refunded = renderEmail(planEmailFor('refunded', { firstName: 'Sam', facts: { level: 'executive', refundedMinor: 4900 } }));
   assert.match(refunded.text, /refunded your £49 in full/);
   const ending = renderEmail(planEmailFor('ending', { facts: { level: 'executive', endsAt: '2026-12-18T09:00:00Z' } }));

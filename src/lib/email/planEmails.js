@@ -35,7 +35,7 @@ export function planStartedEmail({ firstName, level, interval = 'month', number 
       ...(manageLink && termsLink
         // The legal information, with its own one button (Manage my plan), so the email still has one button.
         ? planConfirmationBlocks({ level, interval, paidDayWords, lastDayWords, manageLink, termsLink })
-        : [{ type: 'text', text: 'You can cancel any time in My Account, under Your plan, and within 14 days of first investing you get a full refund.' },
+        : [{ type: 'text', text: 'You can cancel any time in My Account, under Your plan, and within 14 days of starting this plan you get a full refund.' },
           { type: 'button', label: 'Open my portal', href: httpsOnly(portalLink) }]),
       ...(invoiceUrl ? [{ type: 'link', label: 'See my invoice', href: httpsOnly(invoiceUrl) }] : []),
     ],
@@ -63,7 +63,7 @@ export function planEndingEmail({ firstName, level, endDayWords, portalLink }) {
   };
 }
 
-/** Cancelled within 14 days of first investing: a full refund, and the plan ends now. */
+/** Cancelled within 14 days of the subscription's first payment: a full refund, and the plan ends now. */
 export function planRefundedEmail({ firstName, level, refundedMinor = 0, portalLink }) {
   const name = nameOf(level);
   const amount = Number(refundedMinor) > 0 ? moneyWords(Number(refundedMinor), 'GBP') : null;
