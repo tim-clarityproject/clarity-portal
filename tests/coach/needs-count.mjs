@@ -1,5 +1,6 @@
-// Fix list 3, item q (2 Dec 2026): Today's "N things that need you" is exactly the items the page lists, each once:
-// Needs you's rows, every Who needs attention row (with Show all open) and each Fathom recording waiting for a session.
+// Follow-up 7, part 3 (3 Dec 2026): Today has no headline any more; Needs you's label carries its count ("Needs you · 2"),
+// exactly the rows the section lists, and plain "Needs you" with the calm empty line when nothing is drafted. No line
+// under the title counts anything. Each Who needs attention row is listed once (fix list 3, item q).
 // Local stand-in only (API 54910, app 5910 by default), owner and associate, at 1280 and 390.
 //
 // Run: node --import ./tests/scores/register.mjs tests/coach/needs-count.mjs
@@ -9,8 +10,6 @@ const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54910';
 const APP = process.env.APP_URL || 'http://localhost:5910';
 const WHO = (process.env.ROLES || 'local-coach-owner@example.com,local-coach-two@example.com').split(',');
 const WIDTHS = (process.env.SIZES || '1280,390').split(',').map(Number);
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
-  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 
 let passed = 0; let failed = 0;
 const check = (ok, what) => { if (ok) passed += 1; else { failed += 1; console.log(`  - ${what}`); } };
@@ -27,25 +26,37 @@ try {
       const page = await ctx.newPage();
       const who = `${email.split('@')[0]} at ${width}`;
       await page.goto(`${APP}/coach`, { waitUntil: 'networkidle' });
-      // The headline waits for Needs you's items, so wait for the line itself.
-      await page.waitForFunction(() => /things? that needs? you|Nothing needs you|nothing needs you|\bneeds you\b/.test(document.querySelector('.cc-today-page')?.innerText || ''), null, { timeout: 20000 }).catch(() => {});
+      // The label waits for Needs you's items (its crosshair first), so wait for the section's rows or empty line.
+      await page.waitForFunction(() => document.querySelector('.ny-section .ny-rows, .ny-section .cc-quiet'), null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(1500);
-      const show = page.locator('.cc-today-more a, .cc-today-more button').first();
-      if (await show.count() && /Show all/.test(await show.innerText())) await show.click();
       const counts = await page.evaluate(() => {
-        const text = document.querySelector('.cc-today-page')?.innerText || '';
-        const m = text.match(/(\d[\d,]*|[a-z]+) things? that needs? you/i);
+        const label = document.querySelector('.ny-section .ds-label');
+        // What's drawn (less the screen-reader words) and what's heard (less the hidden dot).
+        const words = (skip) => {
+          if (!label) return null;
+          const c = label.cloneNode(true);
+          c.querySelectorAll(skip).forEach((x) => x.remove());
+          return c.textContent.replace(/\s+/g, ' ').trim();
+        };
+        const seen = words('.ds-sr');
+        const heard = words('[aria-hidden="true"]');
         return {
-          headline: m ? m[1] : null,
-          nothing: /no(thing)? (things? )?that needs? you|nothing needs you/i.test(text) && !m,
-          needs: document.querySelectorAll('.ny-rows .ds-li').length,
-          attention: document.querySelectorAll('.cc-today-attrow').length,
-          fathom: document.querySelectorAll('.cc-fathom-waiting .ds-li').length,
+          label: seen,
+          heard,
+          rows: document.querySelectorAll('.ny-rows .ds-li').length,
+          empty: Boolean(document.querySelector('.ny-section > .cc-quiet')),
+          openLine: document.querySelector('.cc-today-page .ds-open-line')?.innerText || null,
         };
       });
-      const listed = counts.needs + counts.attention + counts.fathom;
-      const said = counts.headline == null ? 0 : /^\d/.test(counts.headline) ? Number(counts.headline.replace(/,/g, '')) : WORDS.indexOf(counts.headline.toLowerCase());
-      check(said === listed, `${who}: the headline says ${counts.headline ?? 'nothing'}, the page lists ${listed} (Needs you ${counts.needs}, Who needs attention ${counts.attention}, Fathom ${counts.fathom})`);
+      console.log(`  ${who}: "${counts.label}", ${counts.rows} listed`);
+      check(!counts.openLine, `${who}: Today still has a line under its title: "${counts.openLine}"`);
+      if (counts.rows > 0) {
+        check(counts.label === `Needs you · ${counts.rows}`, `${who}: the label reads "${counts.label}", the section lists ${counts.rows}`);
+        check(counts.heard === `Needs you, ${counts.rows}`, `${who}: screen readers hear "${counts.heard}"`);
+      } else {
+        check(counts.label === 'Needs you', `${who}: with nothing listed the label is "${counts.label}"`);
+        check(counts.empty, `${who}: with nothing listed the calm empty line is missing`);
+      }
       // Each listed once: no two attention rows open the same thing.
       const dupes = await page.evaluate(() => {
         const seen = new Map();
@@ -62,5 +73,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`Today's count: ${passed} passed, ${failed} failed.`);
+console.log(`Needs you's count: ${passed} passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

@@ -3,7 +3,7 @@ import FathomWaiting, { useFathomWaiting } from './FathomWaiting';
 import { useNavigate } from 'react-router-dom';
 import { AddLink, Button, Card, Loading, MoreLink, PageOpening, Row, Rows, useIsPhone, useToast } from '../../components/design';
 import { dayTitle } from '../../components/design/Blocks';
-import { COACH_TODAY, coachTodayLine, openSessionWords } from '../../content/pageLines/coach';
+import { COACH_TODAY, openSessionWords } from '../../content/pageLines/coach';
 import { birthdaysOn, firstName, possessive } from '../../lib/coach/model';
 import { loadCoach, rowsOf } from '../../lib/coach/store';
 import {
@@ -92,8 +92,8 @@ export default function Today() {
   const clockLines = useMemo(() => clockChangeLines({ items: calItems, sessions, clients, now, coachZone: coachZoneOf(settings, deviceZone()) }), [calItems, sessions, clients, settings, todayKey]);
 
   const offer = todayOffer({ now, todayKey, day, week, settings, putOff: off });
-  // Today's coaching sessions, on the same clock as the rest of the page (its date, the times shown, the to-dos): the
-  // headline counts them, Coaching sessions lists them and the main button opens the next of them, so the three always
+  // Today's coaching sessions, on the same clock as the rest of the page (its date, the times shown, the to-dos):
+  // Coaching sessions lists them and the main button opens the next of them, so the three always
   // agree (fix list 2, items i and o; the UI tester saw two clocks mixed when only the sessions read the coach's zone).
   const calls = useMemo(() => callsOn(sessions, todayKey, coachZone), [sessions, todayKey, coachZone]);
   const today = useMemo(() => todayTodos(todos, todayKey), [todos, todayKey]);
@@ -170,19 +170,17 @@ export default function Today() {
   const openBrief = (id) => { setBriefAsked(true); setBriefId(id); };
   const openCall = (s, w) => (w.group ? w.to && navigate(w.to) : openBrief(s.id));
 
-  // The page opening (polish 1, rule 12; the example's Coach Today): the date, TODAY, one line, and the next session's
-  // main button. The line waits while only the first screen is here, so it never counts what hasn't come yet (rule 49).
+  // The page opening (polish 1, rule 12; the example's Coach Today): the date, TODAY and the next session's main button.
   const nowMs = now instanceof Date ? now.getTime() : Number(now) || Date.now();
-  // The next session still to come today, from the same list the headline counts and Coaching sessions shows, so the
+  // The next session still to come today, from the same list Coaching sessions shows, so the
   // three always agree (fix list 2, item i: the button once opened a later day's session the list didn't show).
   const nextCall = useMemo(() => {
     const ends = (x) => new Date(x.starts_at).getTime() + (Number(x.minutes) || 60) * 60000;
     return calls.find((x) => ends(x) > nowMs) || null;
   }, [calls, nowMs]);
   const nextWords = nextCall ? callWords(nextCall) : null;
-  // What needs the coach: Needs you's drafted items and every Who needs attention row (an overdue invoice, a recap to
-  // check, a session to write up...), never counted twice (fix list 2, item j).
-  const line = partial || needsItems === null ? null : coachTodayLine({ sessions: calls.length, needs: needs.count + fathom.rows.length });
+  // No line under the title (follow-up 7, part 3; Tim, 3 Dec 14:57): "Two things need you today" repeated what Needs you
+  // shows, so the count sits in Needs you's own label ("Needs you · 2") and the opening is the date, TODAY and its button.
   // The page's one main action (Tim's walk, item 23): the next session's, as the example; with no session today, the
   // offer for now (Plan my day, Close my day, Rate my energy, the Weekly review) as the button, "Not now" a quiet link
   // beside it. With a session, the offer is a quiet link beside the button.
@@ -264,7 +262,7 @@ export default function Today() {
   return (
     <div className="cc-page cc-today-page">
       <div className="cc-col cc-today-col">
-        <PageOpening label={dayTitle(todayKey)} title="Today" line={line} action={action} />
+        <PageOpening label={dayTitle(todayKey)} title="Today" action={action} />
         {(birthdays.length > 0 || clockLines.length > 0 || nudge) && (
           <div className="cc-today-quiet">
             {birthdays.map((p) => (

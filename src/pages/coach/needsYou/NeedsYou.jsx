@@ -24,6 +24,13 @@ import './needsyou.css';
 
 const NyTitle = (props) => <h2 {...props} id="ny-title" />;
 
+// The section's label carries the count once there is something (follow-up 7, part 3; Tim, 3 Dec 14:57): "Needs you · 2",
+// replacing Today's headline. Screen readers hear "Needs you, 2". Nothing waiting, or still loading, is the plain label.
+export function needsYouLabel(n) {
+  if (!n) return COACH_TODAY.needsLabel;
+  return <>{COACH_TODAY.needsLabel}<span aria-hidden="true">{' · '}</span><span className="ds-sr">, </span>{n}</>;
+}
+
 /**
  * Every Needs you item for the coach, in M28's order, less those Done or put off (needs_you_done): Today's card and the
  * Needs you page (money/NeedsYouPage.jsx) read the same list. Empty while only the first screen is here.
@@ -94,7 +101,7 @@ export default function NeedsYou({ todayKey, partial, onCount, onItems, elsewher
     setOpen(i);
   };
   return (
-    <Card label="Needs you" className="cc-part ny-section" aria-labelledby="ny-title" labelAs={NyTitle}
+    <Card label={needsYouLabel(partial ? 0 : items.length)} className="cc-part ny-section" aria-labelledby="ny-title" labelAs={NyTitle}
       link={!partial && items.length > 0 ? { children: 'View all', href: '/coach/needs-you', onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); navigate('/coach/needs-you'); } } : undefined}>
       {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? <p className="cc-quiet">{elsewhere > 0 ? COACH_TODAY.needsNoneElsewhere : EMPTY_LINE}</p> : (
         <Rows className="ny-rows">
