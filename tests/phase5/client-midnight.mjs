@@ -94,16 +94,17 @@ try {
         await sleep(800);
 
         // Home's own date.
-        const shown = (await page.locator('.ds-mdial-date, .home-page .ds-page-meta').first().innerText().catch(() => '')).trim();
+        const shown = (await page.locator('.home-page .ds-open-label, .ds-mdial-date, .home-page .ds-page-meta') /* PageOpening's label holds the date (Polish 1, rule 12) */.first().innerText().catch(() => '')).trim();
         pass(`${tag}: Home shows the client's own day (${dayWords(now, place.zone)})`, shown.includes(dayWords(now, place.zone)), shown);
 
         // A to-do added on Home.
         const words = `${TAG} ${place.name} ${label}`;
-        await page.locator('.home-add').click();
-        await page.waitForSelector('.ds-panel textarea, .ds-panel input', { timeout: 8000 });
-        await page.getByLabel('What needs doing?').fill(words);
-        await page.locator('.ds-panel').getByText('Strengthen client relationships', { exact: true }).click();
-        await page.locator('.ds-panel').getByRole('button', { name: 'Add to-do' }).click();
+        // Polish 1 (Adding): the card head's square add opens Quick add; Enter adds.
+        await page.getByRole('button', { name: 'Add a to-do' }).first().click();
+        const qa = page.locator('.ds-qa input, .ds-qa textarea').first();
+        await qa.waitFor({ timeout: 8000 });
+        await qa.fill(words);
+        await qa.press('Enter');
         const todo = await until(async () => (await db.from('todos').select('created_on').eq('user_id', me).eq('text', words)).data?.[0], 15000);
         pass(`${tag}: a to-do added on Home is saved on the client's own day`, todo?.created_on === ownDay, JSON.stringify(todo));
 
