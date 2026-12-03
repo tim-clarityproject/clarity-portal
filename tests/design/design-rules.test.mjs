@@ -707,3 +707,53 @@ test('breathe-height: a button off 40px on a laptop (44px on a phone) fails; the
   r = await check(breatheScreen(), { phone: true, extra: squat });
   assert.match(all(r), /breathe-height: "Finish breathing" is (?!44px)\d+px high on a Breathe screen \(44px\)/);
 });
+
+// Fix list 6 (Tim, 3 Dec).
+const CHEV = (dir) => `<span class="ds-chevron-line" aria-hidden="true"><span class="ds-chevron-base"><span class="ds-chevron ds-chevron--${dir}" aria-hidden="true"></span></span></span>`;
+const CHEVRONS = `<p><a class="ds-more" href="#"><span>View all</span>${CHEV('right')}</a></p>`
+  + `<p><a class="ds-more" href="#">${CHEV('left')}<span>Back to sign in</span></a></p>`
+  + `<p><button type="button" class="ds-btn ds-btn--outline" aria-expanded="false"><span>Filter</span>${CHEV('down')}</button></p>`
+  + `<p><button type="button" class="ds-btn ds-btn--outline" aria-expanded="true"><span>Newest first</span>${CHEV('up')}</button></p>`;
+
+test('chevron-centre (item 1): the shared chevron beside words is centred on their capitals, every direction; on the x-height it fails', async () => {
+  for (const phone of [false, true]) {
+    const r = await check(CHEVRONS, { phone });
+    assert.ok(!has(r, 'chevron-centre'), all(r));
+    assert.equal(r.chevrons.length, 4);
+    for (const c of r.chevrons) assert.ok(Math.abs(c.off) <= 0.5, `${c.label} ${c.off}`);
+  }
+  // The rule before fix list 6: half the x-height above the baseline, about 1.4px under the capitals' middle.
+  const r = await check(CHEVRONS, { extra: '.ui-root .ds-chevron-line { --chev-half: 0.5ex !important; }' });
+  assert.match(all(r), /chevron-centre: the chevron beside "View all" \(right\) is \d\.\d\dpx below the middle of the capitals/);
+  assert.match(all(r), /chevron-centre: the chevron beside "Back to sign in" \(left\) is/);
+});
+
+test('chevron-centre: a chevron beside a two-line name (.ds-chevron--block) and one with no words are not measured', async () => {
+  const r = await check('<button type="button" class="ds-btn" aria-label="Next month"><span class="ds-chevron ds-chevron--right"></span></button><button type="button" class="ds-btn"><span>Name</span><span class="ds-chevron ds-chevron--down ds-chevron--block" style="--chev-block-shift: 9px"></span></button>');
+  assert.ok(!has(r, 'chevron-centre'), all(r));
+});
+
+const CENTRED = (above, under = '') => `<main><div style="width:360px;margin:0 auto">${above}<div style="text-align:center"><h1 class="si-ttl" style="text-align:center;margin:0">Reset your password</h1><p style="text-align:center">Type your email.</p><button type="button" class="ds-btn ds-btn--primary" style="width:100%">Email my reset link</button>${under}</div></div></main>`;
+test('centred-top (item 2): a left-aligned back link above a centred title fails; the same link centred under the main button passes', async () => {
+  for (const phone of [false, true]) {
+    let r = await check(CENTRED('<a href="#" style="display:inline-block">Back to sign in</a>'), { phone });
+    assert.match(all(r), /centred-top: above the centred title "Reset your password", "Back to sign in" is off its middle/);
+    r = await check(CENTRED('', '<p style="text-align:center"><a href="#">Back to sign in</a></p>'), { phone });
+    assert.ok(!has(r, 'centred-top'), all(r));
+    // Centred above the title (a short message's own line) passes; a left-aligned page keeps Back at the top.
+    r = await check(CENTRED('<p style="text-align:center;margin:0">One more step</p>'), { phone });
+    assert.ok(!has(r, 'centred-top'), all(r));
+    r = await check('<main><div style="width:360px;margin:0 auto"><a href="#">Back to My Account</a><h1 class="si-ttl" style="margin:0">Your email</h1><p>Type your new email.</p></div></main>', { phone });
+    assert.ok(!has(r, 'centred-top'), all(r));
+  }
+});
+
+const HEADER = '<div class="hdr hdr-frame" style="padding:16px 20px"><button type="button" class="ds-mbtn hdr-frame-menu" aria-label="Menu" style="all:unset;display:inline-block;width:44px;height:44px;flex:none"></button><button type="button" class="hdr-mbox">My Mission<b>Lead a calm, focused team.</b></button></div>';
+test('tap44 (item 4): the phone header’s My Mission box is drawn 40px and tapped 44px, clear of the crosshair; a 40px hit area or one over the crosshair fails', async () => {
+  let r = await check(HEADER, { phone: true });
+  assert.ok(!/My Mission/.test(all(r)), all(r));
+  r = await check(HEADER, { phone: true, extra: '.ui-root .hdr-mbox:not(#_)::after { display: none; }' });
+  assert.match(all(r), /tap44: My Mission in the header has a 40px high tap area \(44\)/);
+  r = await check(HEADER, { phone: true, extra: '.ui-root .hdr-mbox:not(#_)::after { left: -40px; }' });
+  assert.match(all(r), /tap44: My Mission's tap area in the header overlaps "Menu"'s by \d+ by \d+px/);
+});

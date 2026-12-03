@@ -18,7 +18,7 @@
 //   - no answer with a grey second line that repeats or rewords it (Tim,
 //     11 Nov, 12:51);
 //   - every chevron beside one line of text is centred on that text, on the
-//     middle of its x-height or of its capitals, within 0.5px, open and
+//     middle of its capitals (fix list 6, item 1), within 0.5px, open and
 //     closed (Tim, 11 Nov, 14:36; tests/phase5/chevrons.mjs), read at twice
 //     the pixels a point (an ordinary phone or laptop screen); one beside
 //     a name with a line under it is centred on the two together, within
@@ -860,8 +860,8 @@ if (HC_ONLY) {
 
 // ---------------------------------------------------------------------------
 // Chevrons centred on their text (Tim, 11 Nov, 14:36): every chevron beside
-// one line of words sits on the middle of that text's x-height (lowercase)
-// or of its capitals, within 0.5px, closed and open. Read from the screen's
+// one line of words sits on the middle of that text's capitals,
+// lowercase words too (fix list 6, item 1), within 0.5px, closed and open. Read from the screen's
 // own pixels on a screen with two pixels to a point (tests/phase5/chevrons.mjs),
 // on every page in scope at both sizes, with every fold and drop-down opened
 // in turn, and on the outside Health Check.

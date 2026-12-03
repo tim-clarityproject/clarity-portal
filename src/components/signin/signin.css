@@ -60,6 +60,13 @@
   max-width: var(--si-col);
   min-width: 0;
   padding: var(--si-mid-pad) 0;
+  /* Fix list 6, item 2 (Tim, 3 Dec): the middle is at least as tall as Sign in's own (its title, two boxes, the
+     button, "or", Google and its two links, on the column's rhythm), so a shorter page (Reset your password, Link not
+     working, Check your email, Coach sign in) centres the same box and its crosshair and title sit exactly where Sign
+     in's do. A taller page (Create your account) is centred on its own height, as before. */
+  min-height: calc(2 * var(--si-mid-pad) + var(--lh-si-title) * var(--fs-page-title) + var(--si-title-after)
+    + 4 * var(--si-btn-h) + var(--lh-text) * var(--fs-note) + 2 * max(var(--tap-min), var(--lh-text) * var(--fs-body))
+    + 7 * var(--si-gap));
 }
 
 .ui-root .si-col {

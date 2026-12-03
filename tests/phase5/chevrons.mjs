@@ -1,7 +1,9 @@
 // Chevrons centred on their text (Tim, 11 Nov, 14:36; decisions part 5,
 // 15:20): a chevron (the half crosshair) beside text sits centred on that
-// text. Beside lowercase text its centre lines up with the middle of the
-// x-height; beside capitals, the middle of the cap height. Within 0.5px,
+// text: its centre lines up with the middle of the capitals, beside
+// lowercase words too (fix list 6, item 1, Tim, 3 Dec, the rule of 13 Nov;
+// until then lowercase words were held to the x-height's middle, which left
+// every chevron 1.4 to 1.7px under the capitals' middle). Within 0.5px,
 // measured in a browser, open and closed, everywhere: folds, drop-downs,
 // Back, links that go somewhere.
 //
@@ -13,11 +15,11 @@
 //     strokes that can be seen), so the clip, the mask and every transform
 //     are in it;
 //   - the text's middle is read the same way, from one plain letter of the
-//     words as it was really drawn (a letter as tall as "x" beside lowercase
-//     words, a flat capital beside capitals; failing those a round one, o or
-//     O, whose middle is the same). Where the words have no such letter it
+//     words as it was really drawn (a flat capital; failing that a round
+//     one, O, whose middle is the same). Where the words have no capital, a
+//     plain H is drawn in their place for a moment and read; failing that it
 //     comes from the font's own measures: the baseline, less half the height
-//     of "x" or of "H".
+//     of "H".
 //
 // What it will not pass over (break-it, 11 Nov): the chevron is read with
 // the words around it left undrawn, so a first letter close by is never
@@ -188,7 +190,6 @@ function collect(only = null) {
     const ctx = document.createElement('canvas').getContext('2d');
     ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const h = ctx.measureText('H');
-    const x = ctx.measureText('x');
     const baseline = line.r.top + (line.r.height - h.fontBoundingBoxAscent - h.fontBoundingBoxDescent) / 2 + h.fontBoundingBoxAscent;
     const shown = cs.textTransform === 'uppercase' ? line.text.toUpperCase() : line.text;
     const capitals = shown === shown.toUpperCase() && /[A-Z]/.test(shown);
@@ -201,7 +202,7 @@ function collect(only = null) {
     // letter is passed over when a neighbour's own strokes reach into its
     // box (the bar of the T in "Tue" lies over its u, and would be read as
     // the u's top).
-    const wants = capitals ? [/[HEFILTNMZKXBDPRU]/, /[OCSG]/] : [/[xvwznmur]/, /[aceos]/];
+    const wants = [/[HEFILTNMZKXBDPRU]/, /[OCSG]/]; // capitals always (fix list 6, item 1)
     const reachesOn = /[TVWYFPfr'’"“/]/;
     const reachesBack = /[TVWYfjy'’"”/]/;
     const node = [...line.parent.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()) || null;
@@ -238,7 +239,7 @@ function collect(only = null) {
       line: (() => { const w = chev.closest('.ds-chevron-line, .chev-line'); if (!w) return 'no line'; const ws = getComputedStyle(w); return `${parseFloat(ws.fontSize)}px ${ws.fontFamily.split(',')[0].replace(/["']/g, '')} lh${ws.lineHeight}${(w.classList.contains('ds-chevron-line--caps') || w.classList.contains('caps')) ? ' caps' : ''} vs text lh${cs.lineHeight}`; })(),
       dir: (chev.className.match(/ds-chevron--(up|down|left|right)|\b(up|dn|lf)\b/) || []).slice(1).find(Boolean) || '',
       lines: ownRow ? 1 : tops.length,
-      wordsMiddle: baseline - (capitals ? h.actualBoundingBoxAscent : x.actualBoundingBoxAscent) / 2,
+      wordsMiddle: baseline - h.actualBoundingBoxAscent / 2,
       state: control.getAttribute('aria-expanded') === 'true' ? 'open' : control.hasAttribute('aria-expanded') ? 'closed' : '',
     });
   }
@@ -393,14 +394,14 @@ export async function measureChevrons(page) {
     });
     let drawn = c.letter && !c.block ? await strokeMiddle(page, c.letter, 0, view) : null;
     if (drawn == null && c.probe && !c.block) {
-      // A plain x in the words' place, read from its pixels, then the words put back exactly as they were.
-      // (A capital H beside capitals, so their middle is the capitals' middle, not the x-height's.)
+      // A plain capital H in the words' place, read from its pixels, then the words put back exactly as they were
+      // (fix list 6, item 1: always the capitals' middle, never the x-height's).
       const probe = await page.evaluate(([n, caps]) => {
         const holder = document.querySelector(`[data-chev-words="${n}"]`);
         const node = holder && [...holder.childNodes].find((t) => t.nodeType === 3 && t.textContent.trim());
         if (!node) return null;
         window.__chevWords = { node, text: node.textContent };
-        node.textContent = caps ? 'H' : 'x';
+        node.textContent = 'H';
         const one = document.createRange();
         one.setStart(node, 0);
         one.setEnd(node, 1);
@@ -433,7 +434,7 @@ export async function measureChevrons(page) {
 export const chevronsOff = (list, tolerance = 0.5, blockTolerance = 1) => [
   ...list.filter((c) => !Number.isFinite(c.off) || Math.abs(c.off) > (c.block ? blockTolerance : tolerance))
     .map((c) => (Number.isFinite(c.off)
-      ? `${c.label}${c.state ? ` (${c.state})` : ''}: ${c.off > 0 ? 'below' : 'above'} the middle of ${c.block ? `its ${c.lines} lines of words` : `the ${c.capitals ? 'capitals' : 'x-height'}`} by ${Math.abs(c.off).toFixed(2)}px`
+      ? `${c.label}${c.state ? ` (${c.state})` : ''}: ${c.off > 0 ? 'below' : 'above'} the middle of ${c.block ? `its ${c.lines} lines of words` : `the capitals`} by ${Math.abs(c.off).toFixed(2)}px`
       : `${c.label}${c.state ? ` (${c.state})` : ''}: could not be measured`)),
   ...(list.skipped || []).filter((c) => c.fault).map((c) => `${c.label}: ${c.fault}`),
 ];
