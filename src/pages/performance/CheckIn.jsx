@@ -35,6 +35,7 @@ import { useCachedLoad, readCache, writeCache } from '../../lib/pageCache';
 import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
 import { newId, keepForLater, saveOrQueue, useQueueState, waitingFor } from '../../lib/syncQueue';
+import { useSendWaiting } from '../../lib/sendWaiting';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { dropCheckinExtras, extrasKnown, keepCheckinExtras, readCheckinExtras } from '../../lib/performance/answerExtras';
 import {
@@ -418,6 +419,9 @@ function CheckinFlow({ userId, today, month, loaded }) {
     // Only when the answers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, goals]);
+
+  // Leaving a box or the screen sends what waits at once, as well as the pause (Tim, 3 Dec, Part 4).
+  useSendWaiting(() => { if (waiting.current) send(); });
 
   // Closing or refreshing with a save still waiting: kept on the device and sent next time.
   useEffect(() => {

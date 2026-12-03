@@ -39,6 +39,7 @@ import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
 import { isOnline } from '../../lib/connection';
 import { keepForLater, newId, saveOrQueue, useQueueState, waitingFor, waitingToSend } from '../../lib/syncQueue';
+import { useSendWaiting } from '../../lib/sendWaiting';
 import { toStored } from '../../lib/units';
 import {
   createDebrief,
@@ -502,6 +503,9 @@ function DebriefFlow({ userId, today, loaded, view }) {
     // Only when the answers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers]);
+
+  // Leaving a box or the screen sends what waits at once, as well as the pause (Tim, 3 Dec, Part 4).
+  useSendWaiting(() => { if (waiting.current) sendAnswers(); });
 
   // Logs and figures still waiting for their delay: kept on the device when
   // the page is closed or refreshed, sent now when it is left.

@@ -274,6 +274,37 @@ try {
         } finally {
           await b.context.close();
         }
+        // Typed words go when device A leaves the box or the screen, not only after the pause (Tim, 3 Dec, Part 4), and
+        // a second device then shows them.
+        const whereRow = async () => (await sam.db.from('day_reviews').select('id, where_it_showed').eq('user_id', sam.me).eq('local_date', day).limit(1)).data?.[0];
+        const whereBox = (page) => page.locator('.day-stack textarea').first();
+        const WHERE1 = 'In the budget meeting';
+        await toBe(a.page);
+        await whereBox(a.page).fill(WHERE1);
+        await a.page.goto(`${APP}/welcome`);
+        const left = await until(async () => ((await whereRow())?.where_it_showed === WHERE1 ? true : null), 8000);
+        pass('W typed words reach the review once device A leaves the screen', Boolean(left), JSON.stringify(await whereRow()));
+        const b2 = await device(env.TEST_CLIENT_EMAIL, env.TEST_CLIENT_PASSWORD);
+        try {
+          await toBe(b2.page);
+          pass('W device B shows the words device A typed', (await whereBox(b2.page).inputValue().catch(() => '')) === WHERE1, await whereBox(b2.page).inputValue().catch(() => ''));
+        } finally {
+          await b2.context.close();
+        }
+        // Leaving the box (blur) and hiding the page each send at once, inside the 800ms pause.
+        const WHERE2 = 'With the team on Friday';
+        await toBe(a.page);
+        await whereBox(a.page).fill(WHERE2);
+        const t0 = Date.now();
+        await whereBox(a.page).blur();
+        const blurred = await until(async () => ((await whereRow())?.where_it_showed === WHERE2 ? true : null), 8000);
+        pass('W leaving the box sends the words', Boolean(blurred), `${Date.now() - t0}ms ${JSON.stringify(await whereRow())}`);
+        const WHERE3 = 'At home with the children';
+        await whereBox(a.page).fill(WHERE3);
+        await a.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+        const hidden = await until(async () => ((await whereRow())?.where_it_showed === WHERE3 ? true : null), 8000);
+        pass('W hiding the page sends the words', Boolean(hidden), JSON.stringify(await whereRow()));
+        await a.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); });
         // An offline change syncs later.
         const WAY2 = 'Clear and focused';
         await toBe(a.page);
