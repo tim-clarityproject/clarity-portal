@@ -274,7 +274,8 @@
    (the row rule), and its focus ring takes the controls' one radius (at rest square, so its divider runs straight) (walk of 27 Nov, item 20). Its height is a list
    row's, never a box stretched round a figure. */
 .ui-root button.fin-row:focus-visible { border-radius: var(--radius-control); }
-.ui-root .fin-row--go > .fin-row-value { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* Its chevron stands on the row's baseline, as every list row's does, so it is centred on the name's capitals (fix list 6). */
+.ui-root .fin-row--go > .fin-row-value { display: inline-flex; align-items: baseline; gap: var(--space-2); }
 
 /* Over rows that are themselves tapped (Your targets), Edit targets' 44px box reaches up into the card's padding instead
    of 6px down into the first row, as View all does (blocks.css); its words stay on the label's line. The Part 5
