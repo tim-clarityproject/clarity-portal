@@ -33,17 +33,20 @@ const deviceZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().
  * All of one table's rows that are the person's own, a page at a time, in a steady order (by id, so pages never skip
  * or repeat a row). Null when it can't be read now; `cut` set when it stopped at MAX_ROWS.
  */
-async function ownRows(client, table, key, id) {
+export async function ownRows(client, table, key, id, where = null) {
   const out = [];
   let ordered = true;
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let q = client.from(table).select('*').eq(key, id);
+    if (where) q = q.eq(where.col, where.val);
     if (ordered && typeof q.order === 'function') q = q.order('id', { ascending: true });
     let { data, error } = await q.range(from, from + PAGE - 1);
     // A table with no id column is read in the database's own order.
     if (error && ordered && (error.code === '42703' || /column .*id.* does not exist/i.test(error.message || ''))) {
       ordered = false;
-      ({ data, error } = await client.from(table).select('*').eq(key, id).range(from, from + PAGE - 1));
+      let plain = client.from(table).select('*').eq(key, id);
+      if (where) plain = plain.eq(where.col, where.val);
+      ({ data, error } = await plain.range(from, from + PAGE - 1));
     }
     if (error) {
       // A table this database doesn't have (a migration not run yet) is simply not there: nothing to say.

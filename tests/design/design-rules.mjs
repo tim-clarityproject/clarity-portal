@@ -1125,5 +1125,22 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     }
   }
 
+  // plan-words (follow-up 7, parts 6 and 7b; Tim, 3 Dec): the plans are Basic, Pro and Executive, so no screen says
+  // "Individual plan", "Free plan", "On Individual" or names a plan "Free" ("Free" only as Basic's price, data-price);
+  // and a price or rate reads "£19/month", never "£19 a month", "a year", "an hour", "per month" or "/ month".
+  // Self-contained (helper A, follow-up 7): it reads the page's own words only.
+  {
+    const seen = (document.body.innerText || '').replace(/\s+/g, ' ');
+    for (const [re, what] of [[/\bIndividual plan\b/i, 'Individual plan'], [/\bFree plan\b/i, 'Free plan'], [/\bOn Individual\b/i, 'On Individual'],
+      [/\b(?:on|to) Free\b/, 'a plan called Free'], [/£\s?\d[\d,.]*(?: a month| a year| an hour| per month| \/ month)/, 'a rate in words']]) {
+      const m = seen.match(re);
+      if (m) say('plan-words', `the page says "${m[0]}" (${what})`);
+    }
+    for (const el of document.querySelectorAll('.cl-plans *, [data-locked] *, .ds-hub-tile *, .cl-tile *')) {
+      if (el.children.length || !vis(el) || el.closest('[data-price]')) continue;
+      if ((el.textContent || '').trim() === 'Free') say('plan-words', 'a plan is named "Free" (Basic\'s price only, with data-price)');
+    }
+  }
+
   return { problems: [...new Set(out)], counts: { controls: controls.length, cards: top.querySelectorAll('.ds-card').length }, chevrons };
 }

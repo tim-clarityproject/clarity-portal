@@ -61,11 +61,11 @@ test('F2: the fee question refuses nothing, and more than one agreement can hold
     assert.ok(agreementTotal(q.answer(t, 'fee', max), 'plan') <= MAX_MINOR);
     assert.equal(q.stepProblem('fee', q.answer(t, 'fee', 100000000)), `That’s more than one agreement can hold. Over ${months} months the most is ${most} a month, so type that or less.`);
   }
-  // The tester's £400,000 a month for 3 months (F2) and £1,000,000.
+  // The tester's £400,000/month for 3 months (F2) and £1,000,000.
   assert.ok(q.stepProblem('fee', q.answer(t3, 'fee', 40000000)));
   // A longer term over the limit is refused at the term, with the fee that would fit.
   const big = q.answer(monthly(3), 'fee', 20000000);
-  assert.equal(q.stepProblem('term', q.answer(big, 'term', 12)), 'That’s more than one agreement can hold over 12 months. Choose a shorter term, or make the fee £83,333 a month or less.');
+  assert.equal(q.stepProblem('term', q.answer(big, 'term', 12)), 'That’s more than one agreement can hold over 12 months. Choose a shorter term, or make the fee £83,333/month or less.');
   // A total for a one-off: £1,000,000 at most.
   const one = q.asQuestionnaire({ ...blankTerms('oneoff'), work: 'A review' });
   assert.equal(q.stepProblem('fee', q.answer(one, 'fee', MAX_MINOR)), null);

@@ -601,7 +601,7 @@ export async function runDay({ browser, report, parts }) {
     }
     await page.getByRole('checkbox', { name: 'Testimonial: I’ve asked Priya' }).click(); await settle(page, 600);
     pass(`${tag}: a request is ticked as asked, with today’s date`, (await toast(page)) === 'Ticked as asked' && /Asked Tue 17 Nov/.test(await words(page)), await toast(page));
-    await pick(page, 'Which portal level does Priya keep', 'Free');
+    await pick(page, 'Which portal level does Priya keep', 'Basic');
     const closed = async (again = '') => {
       await press(page, 'Move to Past clients');
       await settle(page, 800);

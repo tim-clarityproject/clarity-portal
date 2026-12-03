@@ -6,11 +6,13 @@
 //   STRIPE_SECRET_KEY=<test key> node scripts/stripe-plan-products.mjs --apply                          (test mode)
 //   STRIPE_SECRET_KEY=<live key> node scripts/stripe-plan-products.mjs --apply --live                   (live, go-live)
 //
-// What it makes, from the one list the page uses (src/lib/levels.js PLANS): two Products, "The Clarity Portal,
-// Individual" and "The Clarity Portal, Executive" (metadata level), and four recurring Prices in pounds, each with
-// its lookup key, which is how the server finds it (no price ids to copy anywhere):
-//   clarity_individual_month  £19 a month     clarity_individual_year  £190 a year
-//   clarity_executive_month   £49 a month     clarity_executive_year   £490 a year
+// What it makes, from the one list the page uses (src/lib/levels.js PLANS): two Products, "The Clarity Portal, Pro"
+// and "The Clarity Portal, Executive" (metadata level 'individual' and 'executive': the plans were renamed Basic, Pro
+// and Executive on 3 Dec, the stored values and lookup keys kept), and four recurring Prices in pounds, each with its
+// lookup key, which is how the server finds it (no price ids to copy anywhere):
+//   clarity_individual_month  £19/month     clarity_individual_year  £190/year
+//   clarity_executive_month   £49/month     clarity_executive_year   £490/year
+// A Product already made is found by its metadata and never renamed here: Tim renames it in Stripe's dashboard.
 // Run it twice and nothing changes: a Product is found by its metadata, a Price by its lookup key. A Price whose
 // amount isn't Tim's any more is replaced by a new one that takes over the lookup key (Stripe's Prices can't change;
 // the old one is archived, and plans already on it keep it until they're switched in Stripe).

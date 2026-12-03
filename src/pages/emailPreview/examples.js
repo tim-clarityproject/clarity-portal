@@ -460,7 +460,7 @@ export const EMAIL_EXAMPLES = [
     name: 'Updated agreement after a price review',
     from: 'From Tim (The Clarity Portal, Reply-To Tim), to Sam',
     sends: 'Sent only when the coach presses Send the updated agreement.',
-    doc: () => updatedAgreementEmail({ firstName: 'Sam', coachFirst: 'Tim', note: 'From January my fee is £3,300 a month.', link: `${PORTAL}/coaching/agreement/invented-version` }),
+    doc: () => updatedAgreementEmail({ firstName: 'Sam', coachFirst: 'Tim', note: 'From January my fee is £3,300/month.', link: `${PORTAL}/coaching/agreement/invented-version` }),
   },
   {
     key: 'agreement-change-reply',

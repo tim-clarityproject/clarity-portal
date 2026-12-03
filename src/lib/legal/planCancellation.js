@@ -10,11 +10,12 @@
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from '../email/template.js';
 import { greeting } from '../email/emails.js';
 import { COMPLAINT_ADDRESS, CONTACT_EMAIL } from '../../content/legalContact.js';
+import { planName } from '../levels.js';
 
 /** Tim's prices (paid-plans-and-legal.md; levels.js): pence, by plan and how often. */
 export const PLAN_PRICES = Object.freeze({
-  individual: { name: 'Individual', month: 1900, year: 19000 },
-  executive: { name: 'Executive', month: 4900, year: 49000 },
+  individual: { name: planName('individual'), month: 1900, year: 19000 },
+  executive: { name: planName('executive'), month: 4900, year: 49000 },
 });
 
 /** Stripe's limit for Checkout's custom text (custom_text.submit.message and terms_of_service_acceptance.message). */
@@ -31,11 +32,11 @@ const intervalOf = (interval) => {
   return interval;
 };
 
-/** "£19 a month", "£490 a year". */
+/** "£19/month", "£490/year" (the money-rate rule of 19 Nov; follow-up 7b). */
 export function priceLine(level, interval) {
   const p = planOf(level);
   const every = intervalOf(interval);
-  return `${pounds(p[every])} a ${every}`;
+  return `${pounds(p[every])}/${every}`;
 }
 
 /**
@@ -48,7 +49,7 @@ export function checkoutText(level, interval) {
   const text = [
     `Your ${p.name} plan is ${priceLine(level, every)}. It starts as soon as you pay, and renews automatically every ${every} until you cancel.`,
     `If you cancel within 14 days of this first payment, in My Account under Manage my plan or by emailing ${CONTACT_EMAIL}, we refund everything you paid, automatically. You don’t need to give a reason. Switching plans later doesn’t start a new 14 days.`,
-    `After that, you can cancel at any time in My Account under Manage my plan. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Free. Moving to Free never deletes your data.`,
+    `After that, you can cancel at any time in My Account under Manage my plan. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Basic. Moving to Basic never deletes your data.`,
   ].join(' ');
   if (text.length > STRIPE_CUSTOM_TEXT_MAX) throw new Error('Checkout’s custom text is too long for Stripe.');
   return text;
@@ -98,7 +99,7 @@ export function planConfirmationBlocks({ level, interval, paidDayWords, lastDayW
     { type: 'text', text: `Your ${p.name} plan is ${priceLine(level, every)}${paid ? `, and your first payment was on ${paid}` : ''}. It renews automatically every ${every} until you cancel.` },
     { type: 'text', text: `${last ? `If you cancel by ${last}, within 14 days of this plan’s first payment,` : 'If you cancel within 14 days of this plan’s first payment,'} we refund everything you paid, automatically. You don’t need to give a reason: use Manage my plan below, or reply to this email.` },
     { type: 'text', text: 'Switching plans later doesn’t start a new 14 days, and a plan you start after this one ends has its own 14 days.' },
-    { type: 'text', text: `After that, you can cancel at any time. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Free. Moving to Free never deletes your data.` },
+    { type: 'text', text: `After that, you can cancel at any time. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Basic. Moving to Basic never deletes your data.` },
     { type: 'button', label: 'Manage my plan', href: safeHref(manageLink) },
     { type: 'text', text: 'We’ll tell you at least 30 days before any price change, and you can cancel before it applies.', quiet: true },
     { type: 'link', label: 'Read the Terms of Service', href: safeHref(termsLink) },

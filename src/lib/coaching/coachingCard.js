@@ -1,4 +1,5 @@
 import { dayKeyWords } from '../time/index.js';
+import { planName } from '../levels.js';
 import { CURRENCY_LIST, moneyText } from '../agreements/currency.js';
 import { agreementNow } from '../agreements/duringAgreement.js';
 
@@ -72,7 +73,7 @@ export function coachingCard(version, thisYear = new Date().getFullYear(), today
   if (now.paused && (!today || now.paused.to >= today)) rows.push({ key: 'paused', name: `Paused from ${words(now.paused.from)} to ${words(now.paused.to)}`, value: null });
   const sessions = sessionsWords(t.blocks);
   if (sessions) rows.push({ key: 'sessions', name: sessions, value: text(t.rhythm) || null });
-  if (text(t.level)) rows.push({ key: 'portal', name: `The Clarity Portal, ${text(t.level)} level`, value: 'Included' });
+  if (text(t.level)) rows.push({ key: 'portal', name: `The Clarity Portal, ${planName(text(t.level))} level`, value: 'Included' });
   if (t.healthCheck) rows.push({ key: 'health', name: 'Strategic Alignment Health Check', value: 'Included' });
   if (Number(t.visitDays) > 0) rows.push({ key: 'visits', name: plural(Number(t.visitDays), 'visit day', 'visit days'), value: 'Included' });
   (Array.isArray(t.extrasChosen) ? t.extrasChosen : []).forEach((x, i) => {

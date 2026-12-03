@@ -4,8 +4,8 @@ import { GATING_ON, PLAN_WORDS, isLocked, onPlans } from '../../lib/levels';
 import '../../pages/coaching/clientAgreement.css';
 
 // A tool on the free plan (Phase 6b run 3, Group C; M28 version 4 s-locked; plan risk 20). Gently locked: the tile
-// keeps its place in its hub, quieter (the raised surface, its name in grey), and says which plans have it ("On
-// Individual and Executive") where an open tile says how long it takes. Opening it explains in two lines, the tool's
+// keeps its place in its hub, quieter (the raised surface, its name in grey), and says the lowest plan that has it ("Pro
+// plan") where an open tile says how long it takes. Opening it explains in two lines, the tool's
 // name and what it does, with See plans (coral) and Not now. While gating is off (GATING_ON in src/lib/levels.js, until
 // Tim sets prices and who keeps what) nothing is ever locked: it draws the ordinary tile, which opens the tool.
 //   title:   the tool's name           line:   what it does, one sentence (shown when opened)

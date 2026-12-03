@@ -1,4 +1,5 @@
 import { addDays, dayKeyWords } from '../time/index.js';
+import { planName } from '../levels.js';
 import { MAX_MINOR, andList, lowerFirst, moneyText, rateText, unitMinor } from './currency.js';
 import { afterRhythm, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm, suggestEnd } from './endDate.js';
 import { localFor, localFigures } from './fx.js';
@@ -368,13 +369,13 @@ export function settleOf(t) {
  * The figures the client could see (M28 version 6): rounded up, rounded down, exactly today's rate, each with its £
  * value, then the coach's own: [{ value: mode, label, hint, minor, under }]. Empty while today's rate is unknown.
  */
-export function localChoices(t, unitsPerGbp, { per = 'a month' } = {}) {
+export function localChoices(t, unitsPerGbp, { per = '/month' } = {}) {
   const c = t.currency || 'GBP';
   const out = localFigures(t.gbpMinor, c, unitsPerGbp).map((o) => ({
     value: o.mode,
     minor: o.minor,
     under: o.under,
-    label: `${moneyText(o.minor, c)}${per ? ` ${per}` : ''}`,
+    label: `${moneyText(o.minor, c)}${per || ''}`,
     hint: o.mode === 'up' ? `Rounded up, about ${wholePounds(o.gbpMinor)}`
       : o.mode === 'down' ? `Rounded down, about ${wholePounds(o.gbpMinor)}${o.under ? ', a little under your price' : ''}`
         : `Exactly today’s rate, ${wholePounds(o.gbpMinor)}`,
@@ -383,7 +384,7 @@ export function localChoices(t, unitsPerGbp, { per = 'a month' } = {}) {
 }
 /** Whole pounds, as M28 version 6 writes a £ value beside another currency: "about £752". */
 const wholePounds = (minor) => `£${Math.round((Number(minor) || 0) / 100).toLocaleString('en-GB')}`;
-const perWords = (t) => (['sessions', 'retainer'].includes(kindOf(t)) ? 'a month' : '');
+const perWords = (t) => (['sessions', 'retainer'].includes(kindOf(t)) ? '/month' : '');
 export { perWords };
 
 // ---------------------------------------------------------------- the "So far:" line and the check
@@ -412,7 +413,7 @@ export function soFar(t, key, keys, { first = 'your client', coachFirst = '', to
   if (past('term')) out.push(`${sessionCount(t.blocks)} sessions over ${Number(t.months) || 6} months`);
   if (past('fee') && Number(t.gbpMinor) > 0) {
     const c = t.currency || 'GBP';
-    const per = perWords(t) ? ` ${perWords(t)}` : '';
+    const per = perWords(t);
     out.push(`${moneyText(t.gbpMinor, 'GBP')}${per}${c !== 'GBP' && past('local') ? ` (${moneyText(mainPrice(t), c)})` : ''}`);
   }
   return out.length ? `So far: ${out.join(' · ')}` : '';
@@ -472,25 +473,25 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
 export function alsoIncluded(t, { first = null } = {}) {
   const out = [];
   if (t.adhoc !== false) out.push('ad hoc support by email and WhatsApp between sessions');
-  if (t.portal !== false) out.push(`The Clarity Portal at the ${t.level || 'Executive'} level${first ? `, ${first}’s personal performance platform` : ''}`);
+  if (t.portal !== false) out.push(`The Clarity Portal at the ${planName(t.level || 'Executive')} level${first ? `, ${first}’s personal performance platform` : ''}`);
   if (t.healthCheck) out.push('a Health Check');
   if (t.visitDays?.n) out.push(`${t.visitDays.n} visit ${t.visitDays.n === 1 ? 'day' : 'days'}`);
   return out;
 }
 
-/** The fee as the check says it: "£750 a month, invoiced monthly, £4,500 in all (your £750 a month)" (by Direct Debit once it is on). */
+/** The fee as the check says it: "£750/month, invoiced monthly, £4,500 in all (your £750/month)" (by Direct Debit once it is on). */
 export function feeLine(t, first = 'your client') {
   const k = kindOf(t);
   const c = t.currency || 'GBP';
   const m = (v) => moneyText(v, c);
   const funded = !selfFunded(t) || k === 'team';
-  const gbp = c !== 'GBP' && Number(t.gbpMinor) > 0 ? ` (your ${moneyText(t.gbpMinor, 'GBP')}${perWords(t) ? ` ${perWords(t)}` : ''})` : '';
+  const gbp = c !== 'GBP' && Number(t.gbpMinor) > 0 ? ` (your ${moneyText(t.gbpMinor, 'GBP')}${perWords(t)})` : '';
   const off = discountLines(t).map((l) => l.label.replace(/^./, (x) => x.toLowerCase()));
   const offWords = off.length ? `, with ${andList(off)}` : '';
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     const how = t.retainer?.invoice === 'delivered' ? 'invoiced after each session' : funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit';
-    return `${rateText(fee, 'month', c).replace('/month', ' a month')}, ${how}${gbp}`;
+    return `${rateText(fee, 'month', c)}, ${how}${gbp}`;
   }
   if (k === 'oneoff') return `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
   if (k === 'hours') return `${m(Number(t.hours?.blockMinor) || 0)} for the block, at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}${gbp}`;
@@ -505,8 +506,8 @@ export function feeLine(t, first = 'your client') {
     const upOn = t.offerUpfront !== false && !funded;
     return `${funded ? 'Invoiced up front' : 'All up front'}, ${m(upOn ? upfrontTotal(all) : all)}${upOn ? ` with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;
   }
-  if (t.settle === 'delivered') return `${m(off.length ? each : monthly)} a month, invoiced after each session${offWords}${gbp}`;
-  return `${m(off.length ? each : monthly)} a month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
+  if (t.settle === 'delivered') return `${m(off.length ? each : monthly)}/month, invoiced after each session${offWords}${gbp}`;
+  return `${m(off.length ? each : monthly)}/month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
 }
 
 /** The term's answer rows under "How long will the coaching run?": { count, countNote, end }. */
@@ -619,11 +620,11 @@ export function stepProblem(key, t, ctx = {}) {
   }
   if (key === 'rate') {
     if (!(Number(t.gbpRateMinor ?? t.hours?.rateMinor) > 0)) return 'Type your hourly rate, in pounds, to carry on.';
-    if (Number(t.gbpRateMinor ?? t.hours?.rateMinor) > MAX_MINOR) return `That’s more than one agreement can hold. The most is ${moneyText(MAX_MINOR, 'GBP')} an hour, so type that or less.`;
+    if (Number(t.gbpRateMinor ?? t.hours?.rateMinor) > MAX_MINOR) return `That’s more than one agreement can hold. The most is ${moneyText(MAX_MINOR, 'GBP')}/hr, so type that or less.`;
   }
   if (key === 'term' && !totalFits(t)) {
     const max = maxFee(t, ctx);
-    return `That’s more than one agreement can hold over ${Number(t.months) || 6} months. Choose a shorter term, or make the fee ${moneyText(max ?? 0, 'GBP')} a month or less.`;
+    return `That’s more than one agreement can hold over ${Number(t.months) || 6} months. Choose a shorter term, or make the fee ${moneyText(max ?? 0, 'GBP')}/month or less.`;
   }
   if (key === 'local' && t.localMode === 'own') {
     const c = t.currency || 'GBP';

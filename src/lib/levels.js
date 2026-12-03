@@ -1,6 +1,6 @@
 import { dayKeyWords } from './time/index.js';
 
-// Portal levels (Free, Individual, Executive; 061's portal_subscriptions, 085's my_portal_level). Group C's pages
+// Portal levels (Basic, Pro and Executive, kept as 'free', 'individual' and 'executive'; 061's portal_subscriptions, 085's my_portal_level). Group C's pages
 // (Phase 6b run 3; M28 s-levels, s-cancel, s-locked), switched on for go-live (paid-plans-and-legal.md, Part 1).
 //
 // GATING_ON: paid plans are on in every build unless the build is made with VITE_PLANS_GATING=off (a Vercel Preview
@@ -20,25 +20,42 @@ export const INTERVALS = Object.freeze(['month', 'year']);
 
 /**
  * M28's three plans (s-levels), with the daily tools' names of CLAUDE.md rule 26a. Tim's prices (2 Dec; paid-plans-and-
- * legal.md): Individual £19 a month or £190 a year, Executive £49 a month or £490 a year (a year is two months free).
+ * legal.md): Pro £19/month or £190/year, Executive £49/month or £490/year (a year is two months free).
  * `month` and `year` are pence, so the Stripe script and the page can never disagree (scripts/stripe-plan-products.mjs).
+ *
+ * The names people see (Tim, 3 Dec, 15:01; follow-up 7 part 6): Basic, Pro and Executive. The database keeps its values
+ * ('free', 'individual', 'executive', and an agreement's 'Individual' or 'Executive'), and this list, through
+ * `planName`, is the one place they become names. Prices read "£19/month" and "£190/year" (the money-rate rule of
+ * 19 Nov; follow-up 7b), never "a month". Checked by tests/performance/plan-names.test.mjs.
  */
 export const PLANS = Object.freeze([
-  // The Free plan's price is the word, never a bare £0 (Stage E; bare-zero).
-  { level: 'free', name: 'Free', price: 'Free', line: 'It has the daily plan, the daily review, Breathe and the other Reset tools.' },
-  { level: 'individual', name: 'Individual', month: 1900, year: 19000, price: '£19 a month', yearly: '£190 a year', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
-  { level: 'executive', name: 'Executive', month: 4900, year: 49000, price: '£49 a month', yearly: '£490 a year', line: 'Everything in Individual, plus the strategy tools for leading teams.' },
+  // Basic's price is the word, never a bare £0 (Stage E; bare-zero): its card's price line reads "Free".
+  { level: 'free', name: 'Basic', price: 'Free', line: 'It has the daily plan, the daily review, Breathe and the other Reset tools.' },
+  { level: 'individual', name: 'Pro', month: 1900, year: 19000, price: '£19/month', yearly: '£190/year', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
+  { level: 'executive', name: 'Executive', month: 4900, year: 49000, price: '£49/month', yearly: '£490/year', line: 'Everything in Pro, plus the strategy tools for leading teams.' },
 ]);
+
+/**
+ * A plan's name from any stored value: 'free' Basic, 'individual' Pro, 'executive' Executive, whatever its case (an
+ * agreement keeps 'Individual' or 'Executive'). Anything else is Basic. The one place a level becomes a name.
+ */
+export function planName(level) {
+  const key = String(level || '').trim().toLowerCase();
+  return (PLANS.find((p) => p.level === key) || PLANS[0]).name;
+}
 
 /** Stripe's lookup key for a plan's price (the products script makes them; the server finds the price by it). */
 export const lookupKey = (level, interval) => ['clarity', level, interval].join('_');
 
-/** A plan's price for the interval chosen: "£19 a month", "£190 a year", or "Free". */
+/** A plan's price for the interval chosen: "£19/month", "£190/year", or "Free". */
 export function priceWords(level, interval = 'month') {
   const p = PLANS.find((x) => x.level === level) || PLANS[0];
   if (!p.month) return p.price;
   return interval === 'year' ? p.yearly : p.price;
 }
+
+/** Both prices, for the locked-tool page: "£49/month or £490/year". */
+export const bothPrices = (level) => `${priceWords(level, 'month')} or ${priceWords(level, 'year')}`;
 
 export const PLAN_WORDS = Object.freeze({
   title: 'Your plan',
@@ -56,16 +73,24 @@ export const PLAN_WORDS = Object.freeze({
   switching: 'To switch plans or cancel, use Manage my plan.',
   returned: 'Thanks. Your plan starts as soon as Stripe confirms it.',
   notHere: 'Plans can’t be chosen on this copy of the portal, so nothing was taken.',
-  notReady: 'Plans aren’t ready yet, so nothing was taken. Try again later.',
+  // Not the person's mistake, so a calm line, never coral (follow-up 7d, part 2): what happened, then what to do.
+  notReady: 'Stripe’s page didn’t open, so nothing was taken. Try again in a few minutes.',
   notReached: 'That didn’t reach the server. Check your connection and try again.',
   manageNotHere: 'Manage my plan opens on the live site.',
   refunded: 'We’ve cancelled your plan and refunded you in full.',
   notOpen: 'Plans aren’t open yet, so nothing has changed.',
   seePlans: 'See plans',
   notNow: 'Not now',
+  // The locked-tool page (follow-up 7, part 1; follow-up 7c).
+  compare: 'Compare plans',
+  lockedNote: 'Cancel any time. Full refund within 14 days.',
+  canDownload: 'You can still download what you saved with this tool.',
+  download: 'Download my entries',
+  downloaded: 'Your entries have downloaded.',
+  notDownloaded: 'Your entries didn’t download. Check your connection and try again.',
 });
 
-const nameOf = (level) => (PLANS.find((p) => p.level === level) || PLANS[0]).name;
+const nameOf = planName;
 
 /** The level someone is on from their own rows alone: their newest active (or cancelling) subscription's, else Free. */
 export function levelOf(rows) {
@@ -104,16 +129,16 @@ export function includedLine(lv, coachFirst = '') {
   return '';
 }
 
-/** My Account's row line: the plan's name ("Free", "Individual"). */
+/** My Account's row line: the plan's name ("Basic", "Pro"). */
 export const planLine = (level) => nameOf(level);
 
-/** "Choose Individual". */
+/** "Choose Pro". */
 export const chooseWords = (level) => `Choose ${nameOf(level)}`;
 
-/** "You’re on Individual." */
+/** "You’re on Pro." */
 export const chosenLine = (level) => `You’re on ${nameOf(level)}.`;
 
-/** s-cancel: "Your Individual plan ends on Fri 18 Dec." (the end of the period already invested in), or without a day. */
+/** s-cancel: "Your Pro plan ends on Fri 18 Dec." (the end of the period already invested in), or without a day. */
 export function cancelLine(level, endDay = null) {
   const name = nameOf(level);
   return /^\d{4}-\d{2}-\d{2}$/.test(endDay || '') ? `Your ${name} plan ends on ${dayKeyWords(endDay)}.` : `Your ${name} plan ends at the end of this month.`;
@@ -126,19 +151,28 @@ export const CANCELLED_LINE = 'We’ve cancelled your plan and emailed you to co
  */
 export function graceLines(lv, graceDay) {
   const own = lv?.own;
-  // After the 7 days: Free for now, said once, until a retry goes through (the functionality tester).
+  // After the 7 days: Basic for now, said once, until a retry goes through (the functionality tester).
   if (own && !own.gives && own.status === 'past_due' && own.paymentFailedAt && lv.level === 'free') {
-    return [`Your card didn’t go through for your ${nameOf(own.level)} plan, so you’re on Free for now.`, 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'];
+    return [`Your card didn’t go through for your ${nameOf(own.level)} plan, so you’re on ${nameOf('free')} for now.`, 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'];
   }
   if (!own?.gives || !own.paymentFailedAt || !/^\d{4}-\d{2}-\d{2}$/.test(graceDay || '')) return null;
   return [`Your card didn’t go through for your ${nameOf(own.level)} plan.`, `Your plan stays on until ${dayKeyWords(graceDay)}, so check your card in Manage my plan.`];
 }
 
-/** Which plans have a tool (s-locked's tile line): "On Individual and Executive". */
+/** The lowest plan that has a tool ('individual' or 'executive'), or null when Basic has it too. */
+export function lowestLevel(levels) {
+  const have = (levels || []).filter((l) => LEVELS.includes(l));
+  if (!have.length || have.includes('free')) return null;
+  return LEVELS.find((l) => have.includes(l)) || null;
+}
+
+/**
+ * The lowest plan that opens a tool, and only that one (follow-up 7, part 1): "Pro plan" or "Executive plan", drawn in
+ * spaced capitals above the locked page's title and as a locked tile's line.
+ */
 export function onPlans(levels) {
-  const names = (levels || []).filter((l) => LEVELS.includes(l)).map(nameOf);
-  if (!names.length) return '';
-  return `On ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}`;
+  const lowest = lowestLevel(levels);
+  return lowest ? `${nameOf(lowest)} plan` : '';
 }
 
 /** Whether a tool is locked for someone: never while gating is off. */
@@ -156,8 +190,34 @@ export function planAnswerWords(status, answer, lv = null, kind = 'checkout') {
   return PLAN_WORDS.notReached;
 }
 
-/** Under a locked tool: "Anything you’ve saved is kept, and it’s here again on Executive." */
-export function keptLine(levels) {
-  const plans = (levels || []).filter((l) => l !== 'free');
-  return `Anything you’ve saved with it is kept, and it opens on ${plans.length === 1 ? `the ${nameOf(plans[0])} plan` : 'either plan'}.`;
+// What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words, tool names lower case inside a sentence by the capitals rule): each part with the tool it names,
+// so the tool someone is looking at is left out.
+const EXECUTIVE_GIVES = Object.freeze([
+  { key: 'meet', words: 'the meeting planner' },
+  { key: 'fb', words: 'Give difficult feedback' },
+  { key: 'prep', words: 'Prepare for a difficult conversation' },
+  { key: 'team', words: 'the team check' },
+  { key: 'hc', words: 'the Health Check' },
+]);
+const PRO_GIVES = Object.freeze([
+  { key: 'ipp', words: 'your Performance Plan' },
+  { key: 'sprint', words: 'sprints' },
+  { key: 'dash', words: 'the dashboard' },
+  { key: null, words: 'every tool for your own performance' },
+]);
+const listed = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
+
+/**
+ * "Executive also gives you the meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
+ * sprints, the dashboard and every tool for your own performance.", the tool being looked at (`toolKey`) left out.
+ */
+export function alsoLine(level, toolKey = null) {
+  if (level === 'executive') {
+    return `${nameOf('executive')} also gives you ${listed(EXECUTIVE_GIVES.filter((p) => p.key !== toolKey).map((p) => p.words))}, with everything in ${nameOf('individual')}.`;
+  }
+  if (level === 'individual') return `${nameOf('individual')} gives you ${listed(PRO_GIVES.filter((p) => p.key !== toolKey).map((p) => p.words))}.`;
+  return '';
 }
+
+/** The locked page's main button: "Start Executive", "Start Pro". */
+export const startWords = (level) => `Start ${nameOf(level)}`;
