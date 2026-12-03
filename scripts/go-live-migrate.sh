@@ -191,7 +191,7 @@ for item in $ITEMS; do
       if grep -q -i -E '^[[:space:]]*(begin|commit)[[:space:]]*;' "$f"; then single=(); else single=(--single-transaction); fi
       if ! psql_run ${single[@]+"${single[@]}"} --file="$f" > /dev/null 2> "$ERR"; then
         show_errors "$ERR"
-        fail "$label stopped with the error above. Nothing in that file was kept; the files before it were. Send the error to Claude, then run '$WHAT' again."
+        fail "$label stopped with the error above. Nothing in that file was kept; the files before it were. Send the error to Claude, then carry on from this file: bash scripts/go-live-migrate.sh $WHAT from $item"
       fi
       ;;
   esac
