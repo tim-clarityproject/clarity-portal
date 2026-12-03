@@ -85,7 +85,9 @@ with checks (number, name, what, query) as (values
   (88, '088_complaint_sends', 'table complaint_sends',
    'select (to_regclass(''public.complaint_sends'') is not null)::int as n'),
   (89, '089_breakit_fixes', 'agreement_versions.signed_user_id has no foreign key',
-   'select (not exists (select 1 from pg_constraint where conrelid = ''public.agreement_versions''::regclass and contype = ''f'' and pg_get_constraintdef(oid) like ''%(signed_user_id)%''))::int as n')
+   'select (not exists (select 1 from pg_constraint where conrelid = ''public.agreement_versions''::regclass and contype = ''f'' and pg_get_constraintdef(oid) like ''%(signed_user_id)%''))::int as n'),
+  (90, '090_existing_accounts_keep_everything', 'table portal_existing_accounts, function keep_everything_for_accounts_before',
+   'select (to_regclass(''public.portal_existing_accounts'') is not null and exists (select 1 from pg_proc where proname = ''keep_everything_for_accounts_before'' and pronamespace = ''public''::regnamespace))::int as n')
 ),
 -- A query only runs when the tables it reads are there (query_to_xml runs it from its text), so a missing table is
 -- "not there", never an error. (79 reads guest_tools, 021 profiles and auth.users.)
