@@ -345,7 +345,8 @@ if (part(3)) {
 
     await homeAt(c.page, '2026-10-30', '10:00');
     pass('coming back after a gap: "Good to see you"', (await title(c.page)).startsWith('good to see you'), await title(c.page));
-    pass('coming back after a gap: "…, so let’s start with this week."', (await text(c.page, '.ds-open-line')).endsWith(', so let’s start with this week.'), await text(c.page, '.ds-open-line'));
+    // Follow-up 8, item 1: Home has no line under its title, so "…, so let’s start with this week." went with it.
+    pass('coming back after a gap: no line under the title', !(await c.page.locator('.ds-open-line').count()), await c.page.locator('.ds-open-line').count());
     await homeAt(c.page, '2026-10-23', '10:00');
     pass('no gap two days on: the usual greeting', (await title(c.page)).startsWith('good morning'), await title(c.page));
 

@@ -130,7 +130,10 @@ export async function appPage(browser, width, mode, opts = {}) {
   await ctx.route('**/api/**', (route) => {
     const sent = JSON.parse(route.request().postData() || '{}');
     const kind = sent.kind || 'other';
-    session.emails.push(kind);
+    // Health Check rule 25 (3 Dec): kind 'who' only asks whether the link is a partner's; it sends nothing, so it is
+    // counted on its own and never as an email.
+    if (kind === 'who') session.whoAsked = (session.whoAsked || 0) + 1;
+    else session.emails.push(kind);
     const reply = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     // 045: the new code goes to the guest's own address; the reply never holds it
     if (kind === 'code') {

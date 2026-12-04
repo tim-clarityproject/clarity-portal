@@ -910,8 +910,10 @@ if (run('offline')) {
     await until(async () => (await debriefs())[0]?.status === 'finished', 25000);
     const d = await debriefs();
     pass('offline: a debrief finished offline arrives once, finished, with its answer', d.length === 1 && d[0].status === 'finished' && d[0].adjust === A, JSON.stringify(d.map((x) => [x.status, x.adjust])));
-    // The sprint page freezes the week on its next visit.
-    await page.goto(`${APP}/performance-sprint`);
+    // The sprint page freezes the week on its next visit. Finish can take the page there itself once the save lands
+    // (the overnight sweep, 4 Dec: the test's own goto was interrupted by the app's navigation to the same page), so
+    // a goto interrupted that way counts as arriving.
+    await page.goto(`${APP}/performance-sprint`).catch((e) => { if (!/interrupted by another navigation/.test(e.message)) throw e; });
     await page.waitForSelector('.sprint-page', { timeout: 30000 });
     const frozen = await until(async () => (await q(db.from('week_scores').select('final').eq('sprint_id', sprint.id).eq('sprint_week', DEBRIEF_WEEK))).length === 1, 15000);
     pass('offline: the week\'s score is kept once back online', Boolean(frozen));

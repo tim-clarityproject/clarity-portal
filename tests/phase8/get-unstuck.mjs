@@ -325,7 +325,8 @@ async function guest(browser, width) {
   pass(`${tag}: the code is one plain box`, (await page.locator('.ds-guest-field input').count()) === 2 && (await page.getByLabel('Access code').getAttribute('autocomplete')) === 'one-time-code');
   pass(`${tag}: who sees the answers, with the coach’s name`, (await page.locator('.ds-guest-sentence').innerText()).trim() === `Only you and ${M9.coach} will see your answers.`);
   pass(`${tag}: “~15 minutes” with the button`, (await page.locator('.ds-btn-note-text').innerText()).trim() === '~15 minutes');
-  pass(`${tag}: the two legal links`, (await page.locator('.ds-guest-legal .ds-link').allInnerTexts()).join('|') === 'Privacy Policy|Data Storage Notice');
+  // Legal amend (3 Dec): the US health data notice sits beside the Privacy Policy.
+  pass(`${tag}: the three legal links`, (await page.locator('.ds-guest-legal .ds-link').allInnerTexts()).join('|') === 'Privacy Policy|Health data notice (US)|Data Storage Notice');
   const fonts = await page.evaluate(async () => { await document.fonts.ready; return { dm: document.fonts.check('16px "DM Sans"'), nekst: document.fonts.check('16px Nekst'), body: getComputedStyle(document.querySelector('.ds-guest-sentence')).fontFamily.split(',')[0], loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')) }; });
   pass(`${tag}: DM Sans and Nekst are really loaded, from the page’s own fonts`, fonts.dm && fonts.nekst && /DM Sans/.test(fonts.body) && fonts.loaded.includes('DM Sans') && fonts.loaded.includes('Nekst'), JSON.stringify(fonts));
   pass(`${tag}: the page follows the device (light)`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');

@@ -16,8 +16,15 @@ import { designProblems } from './design-rules.mjs';
 import { TOOLS } from '../../src/lib/navigation.js';
 
 // one-h1 (follow-up 8, item 3): the names a tool's page may give its level-1 heading, by the address it landed on.
+// The tool whose address matches the path most closely: /performance-sprint/debrief is the weekly debrief, not the
+// Performance Sprint whose address starts it (the overnight sweep, a Friday: the debrief page's h1 is its own name).
 const toolNamesAt = (path) => {
-  const t = Object.values(TOOLS).find((x) => (x.routes || [x.to]).some((r) => r && (path === r || path.startsWith(`${r}/`))));
+  let t = null; let best = -1;
+  for (const x of Object.values(TOOLS)) {
+    for (const r of x.routes || [x.to]) {
+      if (r && (path === r || path.startsWith(`${r}/`)) && r.length > best) { t = x; best = r.length; }
+    }
+  }
   if (!t) return null;
   // A coaching client's first monthly review is the First check-in, which keeps its own name (rule 26a).
   const also = t.to === '/monthly-review' ? ['First check-in'] : [];

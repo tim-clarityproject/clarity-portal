@@ -284,9 +284,10 @@
 /* The coach's own row lists (.cc-rows: a group's sessions) too (the sessions suite, 2 Dec: 38 by 6px into the first row). */
 /* Follow-up 8, item 4 (Tim, 3 Dec): the tap area is centred on the square everywhere, 6px round its 32px (44 by 44),
    never shifted up. Where tapped rows follow the head straight away (Home's Today), the head keeps 6px clear under the
-   square so the tap area still never reaches into the first row; the coach's lists and an open Quick add already sit
-   8px under it. */
-.ui-root .ds-card-head:has(.ds-addsq):is(:has(~ .ds-li--go), :has(~ .ds-rows-list > .ds-li--go:first-child)) {
+   square so the tap area still never reaches into the first row; the coach's other lists and an open Quick add already
+   sit 8px under it. */
+/* The overnight sweep (4 Dec): a group's sessions (.cc-rows) follow the head straight away too, so they take the same 6px. */
+.ui-root .ds-card-head:has(.ds-addsq):is(:has(~ .ds-li--go), :has(~ .ds-rows-list > .ds-li--go:first-child), :has(~ .cc-rows)) {
   margin-bottom: calc(var(--space-2) + var(--space-px6));
 }
 

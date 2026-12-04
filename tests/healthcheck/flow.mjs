@@ -338,7 +338,8 @@ part('signin', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, email and code: the button runs the full width`, Math.abs(m.wide) <= 0.5, `${m.wide.toFixed(2)}`);
   const sameRow = m.links.every((l) => Math.abs(l.t - m.links[0].t) < 1);
   const gaps = m.links.slice(1).map((l, i) => (Math.abs(l.t - m.links[i].t) < 1 ? l.l - m.links[i].r : 24));
-  pass(`${tag}, email and code: the three links are 24px apart`, m.links.length === 3 && gaps.every((g) => Math.abs(g - 24) <= 0.5), `${JSON.stringify(gaps)}${sameRow ? '' : ' (they wrap onto more than one row)'}`);
+  // Legal amend (3 Dec): the Health data notice (US) joined the three links, so there are four.
+  pass(`${tag}, email and code: the four links are 24px apart`, m.links.length === 4 && gaps.every((g) => Math.abs(g - 24) <= 0.5), `${JSON.stringify(gaps)}${sameRow ? '' : ' (they wrap onto more than one row)'}`);
   pass(`${tag}, email and code: no eye here (the sentence says who sees the answers)`, m.eye === 0, `${m.eye}`);
   pass(`${tag}, email and code: the boxes have the right autocomplete`, m.auto[0] === 'email' && m.auto[1] === 'one-time-code', JSON.stringify(m.auto));
   pass(`${tag}, email and code: the button is never switched off or greyed`, !m.disabled && m.opacity === '1', JSON.stringify([m.disabled, m.opacity]));

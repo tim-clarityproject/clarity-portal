@@ -211,6 +211,8 @@ const ALLOW = [
   // Words the portal says its own way
   { part: /^who line$/, key: /^(h|gap)$/, screen: /email and code/, upTo: 26, why: '“your coach” before sign-in (HA’s choice, kept by HB): the longer line wraps to two on a phone' },
   { part: /^(submit|legal)$/, key: 'gap', screen: /email and code/, upTo: 24, why: 'follows the who line’s second line on a phone' },
+  // Legal amend (Tim, 3 Dec): "Health data notice (US)" sits beside the Privacy Policy, so the legal links take a second row.
+  { part: /^legal$/, key: 'h', screen: /email and code|return visit/, upTo: 44, why: 'the legal amend of 3 Dec adds “Health data notice (US)” beside the Privacy Policy, so the links wrap onto a second row' },
   { part: /^(begin|begin time)$/, key: /^(w|x)$/, screen: /welcome/, upTo: 4, why: 'Begin, outlined, draws its hairline as an inset shadow (rule 4a: the buttons’ one look) inside the same 18px sides, where the reference’s .ghost has a 1px border outside them: 3.7px narrower, and the time beside it moves with it' },
   { part: /^begin time$/, key: 'colour', screen: /welcome/, why: 'the time beside Begin is --text-2 (13px grey reaches 4.5 to 1, Polish 1 Stage B), where the reference’s .bnote small is the paler --ph' },
   { part: /^(email label|field label)$/, key: 'w', screen: /./, why: 'the label is measured by its own words (the shared FieldLabel’s row), where the reference’s label is a block as wide as its column: same left edge, same words' },

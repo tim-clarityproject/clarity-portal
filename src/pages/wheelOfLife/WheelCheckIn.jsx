@@ -309,6 +309,7 @@ function CheckIn({ userId, areas, checkins }) {
         step={i + 1}
         steps={screens.length - 1}
         name={LIFE_BALANCE_TOOL.name}
+        toolName={LIFE_BALANCE_TOOL.name}
         question={question}
         onClose={close}
         onNext={oneTap ? undefined : next}

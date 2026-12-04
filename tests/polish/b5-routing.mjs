@@ -107,7 +107,8 @@ async function watch(page, until, ms) {
   await page.goto(`${APP}/coach`, { waitUntil: 'networkidle' }).catch(() => {});
   await page.waitForTimeout(2500);
   const order = await page.evaluate(() => [...document.querySelectorAll('.cc-today-cols .ds-card')].map((c) => ({ label: c.querySelector('.ds-label')?.textContent.trim(), top: c.getBoundingClientRect().top, bottom: c.getBoundingClientRect().bottom })));
-  const at = (l) => order.findIndex((c) => (c.label || '').toLowerCase() === l);
+  // Follow-up 7, part 4: Needs you's label carries its count ("Needs you · 2"), so it is found by its start.
+  const at = (l) => order.findIndex((c) => { const t = (c.label || '').toLowerCase(); return t === l || t.startsWith(`${l} ·`); });
   const needs = at('needs you'); const month = at('this month'); const week = at('this week');
   // Polish 1, Stage C walk fixes (24d7c346): in one column Needs you comes first, then the sessions, the left column
   // before the right (replaces Stage B's This month and This week first).
