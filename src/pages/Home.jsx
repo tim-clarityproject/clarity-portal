@@ -1,4 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { usePlanOffer } from '../components/plans/PlanGate';
+import { valueLine } from '../lib/plans/planWords';
 import { SearchBox } from '../components/search/ClientSearch';
 import { saveOrQueue } from '../lib/syncQueue';
 import { alreadyOn } from '../components/SiteMenu';
@@ -131,11 +133,11 @@ const MINUTE_MS = 60000;
 
 // The help list (M2 HELP): situations in plain words, each naming its tool.
 const HELP = [
-  { situation: 'I’m under pressure', tool: 'Pressure plan', to: '/pressure-plan' },
-  { situation: 'I’ve got a hard conversation coming up', tool: 'Give difficult feedback', to: '/give-difficult-feedback' },
-  { situation: 'I’m stuck on a decision', tool: 'Get unstuck', to: '/get-unstuck' },
-  { situation: 'I want a meeting to go well', tool: 'Meeting planner', to: '/plan-meeting' },
-  { situation: 'I need a moment to reset', tool: 'Breathe', to: '/breathe' },
+  { situation: 'I’m under pressure', tool: 'Pressure plan', key: 'pp', to: '/pressure-plan' },
+  { situation: 'I’ve got a hard conversation coming up', tool: 'Give difficult feedback', key: 'fb', to: '/give-difficult-feedback' },
+  { situation: 'I’m stuck on a decision', tool: 'Get unstuck', key: 'grow', to: '/get-unstuck' },
+  { situation: 'I want a meeting to go well', tool: 'Meeting planner', key: 'meet', to: '/plan-meeting' },
+  { situation: 'I need a moment to reset', tool: 'Breathe', key: 'breathe', to: '/breathe' },
 ];
 
 /** The clock, once a minute, so the suggestion changes through the day while Home is open. */
@@ -204,6 +206,8 @@ export default function Home() {
 }
 
 function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () => {} }) {
+  // Tools someone can't use carry their plan's tag and open the plan pop-up; the plan we put forward (follow-up 11c).
+  const { lockedTool, offer, recommended } = usePlanOffer();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -693,7 +697,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           {todayCard}
           {person === 'new' && onFree && (
             <Card label="Your plan" className="home-plan">
-              <p className="home-card-line">Your Individual Performance Plan comes with Individual and Executive.</p>
+              {/* What the plan we put forward gives, in its value words (follow-up 11c, part 1; planWords.js). */}
+              <p className="home-card-line">{valueLine(recommended)}</p>
               <div className="home-links">
                 <MoreLink onClick={() => go('/my-account/plan')}>See plans</MoreLink>
               </div>
@@ -726,7 +731,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       <HelpList
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
-        items={HELP.map((h) => ({ ...h, onClick: () => { setHelpOpen(false); go(h.to); } }))}
+        // A tool someone can't use carries its plan's tag and opens the plan pop-up, not the tool (follow-up 11c).
+        items={HELP.map((h) => { const locked = lockedTool(h.key); return { ...h, tag: locked?.tag || null, label: locked ? `${h.situation}: ${locked.label}` : null, onClick: () => { setHelpOpen(false); if (locked) offer(h.key); else go(h.to); } }; })}
         coach={startChat ? coach : null}
         onChat={() => { setHelpOpen(false); startChat?.(); }}
       />

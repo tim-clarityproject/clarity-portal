@@ -1,7 +1,7 @@
 // Moving to a lower plan locks the tools outside it, but nobody loses what they saved (follow-up 7c, Tim, 3 Dec):
 // Download my entries on a locked tool's page, and Download my data's ZIP with every locked tool's tables. The four
 // ways down (Pro to Basic with and without entries, Executive to Pro, a coaching agreement ending), and each download
-// holding only the person's own rows. The page itself: tests/plans/locked-tool.mjs (local stand-in).
+// holding only the person's own rows. The pop-up itself: tests/plans/plan-offer.mjs (local stand-in).
 //   node --import ./tests/scores/register.mjs --test tests/performance/locked-entries.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -127,11 +127,31 @@ test('the Meeting planner gives its own PDF: one entry is the PDF, several a ZIP
   assert.equal(both.fileName, entriesName('Meeting planner', '2026-12-03'));
 });
 
-test('the locked page\'s words (follow-up 7, part 1, and 7c; tool names lower case, follow-up 9)', () => {
-  assert.equal(lv.alsoLine('executive', 'hc'), 'Executive also gives you the meeting planner, the team check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.');
-  assert.equal(lv.alsoLine('executive', 'meet'), 'Executive also gives you the team check, the Health Check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.');
-  assert.equal(lv.alsoLine('individual', 'grow'), 'Pro gives you your Performance Plan, sprints, the dashboard and every tool for your own performance.');
-  assert.equal(lv.alsoLine('individual', 'dash'), 'Pro gives you your Performance Plan, sprints and every tool for your own performance.');
+test('the plan pop-up\'s words (follow-up 11c: value lines, the plan it leads with)', async () => {
+  const { planOffer, tagWords } = await import('../../src/lib/plans/offer.js');
+  const { PLAN_VALUE } = await import('../../src/lib/plans/planWords.js');
+  const meet = planOffer({ toolKey: 'meet' });
+  assert.equal(meet.label, 'Executive plan');
+  assert.equal(meet.heading, 'Meeting planner is on Executive');
+  assert.equal(meet.value, PLAN_VALUE.executive);
+  assert.equal(meet.price, '£49/month or £490/year');
+  assert.equal(meet.start, 'Start Executive');
+  assert.equal(meet.also, null);
+  // A Pro tool leads with Pro, except for someone we put Executive forward for.
+  const dash = planOffer({ toolKey: 'dash' });
+  assert.equal(dash.heading.endsWith(' is on Pro'), true);
+  assert.equal(dash.value, PLAN_VALUE.individual);
+  assert.equal(dash.price, '£19/month or £190/year');
+  assert.equal(dash.start, 'Start Pro');
+  const senior = planOffer({ toolKey: 'dash', recommended: 'executive' });
+  assert.equal(senior.heading, dash.heading, 'the heading still says the tool is on Pro');
+  assert.equal(senior.value, PLAN_VALUE.executive);
+  assert.equal(senior.start, 'Start Executive');
+  assert.deepEqual(senior.also, { level: 'individual', words: 'Or start Pro, £19/month' });
+  // An Executive tool always leads with Executive; a Basic tool has no offer.
+  assert.equal(planOffer({ toolKey: 'meet', recommended: 'individual' }).lead, 'executive');
+  assert.equal(planOffer({ toolKey: 'pmd' }), null);
+  assert.deepEqual(tagWords('meet'), { tag: 'Executive', label: 'Meeting planner, on the Executive plan, opens a plan offer' });
   assert.equal(lv.PLAN_WORDS.lockedNote, 'Cancel any time. Full refund within 14 days.');
   assert.equal(lv.PLAN_WORDS.canDownload, 'You can still download what you saved with this tool.');
   assert.equal(lv.PLAN_WORDS.download, 'Download my entries');

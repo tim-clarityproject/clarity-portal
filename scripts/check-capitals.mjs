@@ -365,34 +365,8 @@ export function capitalsProblems(files = capitalsFiles(), { names } = {}) {
   return [...new Set(problems)];
 }
 
-/**
- * The locked-tool page's "Executive also gives you …" sentence (follow-up 9, item 1; Tim, 4 Dec: the 27 Nov rule
- * stands). Tool names are lower case inside it: "Give difficult feedback", "Prepare for a difficult conversation",
- * "Meeting planner" and "Team check" with their capital fail anywhere after the sentence's first word; the Health Check
- * keeps its capitals as the one product name, so "health check" fails. Built for every tool it can leave out, as the
- * page builds it (`alsoLine` in src/lib/levels.js).
- */
-export const ALSO_LINE_LOWER = ['Give difficult feedback', 'Prepare for a difficult conversation', 'Meeting planner', 'Team check'];
-export function alsoLineProblems(alsoLine, keys = [null, 'meet', 'fb', 'prep', 'team', 'hc']) {
-  const out = [];
-  for (const key of keys) {
-    const line = alsoLine('executive', key);
-    for (const name of ALSO_LINE_LOWER) {
-      const re = new RegExp(`(^|[^\\p{L}])(${escape(name)})(?![\\p{L}])`, 'gu');
-      for (const m of line.matchAll(re)) {
-        if (m.index + m[1].length > 0) out.push(`src/lib/levels.js: also-line: “${m[2]}” in “${line}” (lower case inside a sentence)`);
-      }
-    }
-    for (const m of line.matchAll(/(^|[^\p{L}])(health check)(?![\p{L}])/giu)) {
-      if (m[2] !== 'Health Check') out.push(`src/lib/levels.js: also-line: “${m[2]}” in “${line}” (write “Health Check”)`);
-    }
-  }
-  return [...new Set(out)];
-}
-
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const { alsoLine } = await import(pathToFileURL(path.join(ROOT, 'src/lib/levels.js')).href);
-  const problems = [...capitalsProblems(), ...alsoLineProblems(alsoLine)];
+  const problems = capitalsProblems();
   if (problems.length) {
     console.error(`The capitals rule (Stage D, item 6): ${problems.length} place${problems.length === 1 ? '' : 's'} to fix.\n${problems.join('\n')}`);
     process.exit(1);

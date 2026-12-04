@@ -1,16 +1,38 @@
-/* The locked-tool page (follow-up 7, part 1, and 7c; PlanGate.jsx): the opening, what else the plan gives, the price,
-   the buttons with Compare plans and the 14 days under them, then Download my entries for someone with saved entries.
-   Every value from tokens; the page's gaps are .cl-page's own. */
-.ui-root .cl-locked-also { color: var(--text-2); }
-/* The price stands as its own line (follow-up 8, item 2): 16px under the "also gives you" sentence, the text colour,
-   one step up the type scale (20px, the question's size). */
-.ui-root .cl-locked-price:not(#_) { margin: var(--space-3) 0 0; font-family: var(--font-body); font-size: var(--fs-question); line-height: var(--lh-question); font-weight: var(--fw-regular); color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
-.ui-root .cl-locked-acts { display: grid; justify-items: start; gap: var(--space-px12); }
-.ui-root .cl-locked-acts > .cl-acts { justify-self: stretch; }
-.ui-root .cl-locked-entries { display: grid; justify-items: start; gap: var(--space-px12); margin-top: var(--space-3); }
+/* The plan pop-up (follow-up 11c, part 5; PlanGate.jsx) and Your plan's confirmation after paying (follow-up 11e).
+   Every value from tokens. */
+
+/* The pop-up: the small spaced-capitals label above the heading, the value line, the prices, the full-width black
+   Start, the quiet "Or start Pro" under it, Compare plans and Not now, then the small grey 14 days. */
+.ui-root .cl-offer .cl-offer-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-menu-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+/* The heading is a sentence in DM Sans at the question's size, as the side panels' titles are (never Nekst capitals). */
+.ui-root .ds-dialog.cl-offer .ds-dialog-title { font-family: var(--font-body); font-weight: var(--fw-regular); font-size: var(--fs-question) !important; line-height: var(--lh-question); letter-spacing: normal; text-transform: none; }
+.ui-root .cl-offer .cl-offer-h { display: block; }
+.ui-root .cl-offer-body { display: grid; justify-items: stretch; gap: var(--space-px12); }
+.ui-root .cl-offer-value { margin: 0; color: var(--text-2); }
+.ui-root .cl-offer-price:not(#_) { margin: var(--space-1) 0 var(--space-1); font-family: var(--font-body); font-size: var(--fs-question); line-height: var(--lh-question); font-weight: var(--fw-regular); color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
+.ui-root .cl-offer-body > .cl-offer-start { width: 100%; }
+.ui-root .cl-offer-body > .cl-offer-also { justify-self: center; }
+.ui-root .cl-offer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); }
+.ui-root .cl-offer-note { margin: 0; text-align: center; }
+.ui-root .cl-offer-entries { display: grid; justify-items: stretch; gap: var(--space-px12); margin-top: var(--space-2); padding-top: var(--space-3); border-top: var(--line-w) solid var(--line-soft); }
+.ui-root .cl-offer-entries > .cl-say { margin: 0; }
 .ui-root .cl-plan-notice { margin: 0; }
-/* On a phone Download my entries is full width, as Start and Not now are (follow-up 8, item 2). */
+
+/* After paying: the soft surface, as an offer row's, with the one line and its button. No coral, no mint, no confetti. */
+.ui-root .cl-paid:empty { display: none; }
+.ui-root .cl-paid-box { display: grid; justify-items: start; gap: var(--space-px12); padding: var(--card-pad); border-radius: var(--radius-control); background: var(--raised); }
+.ui-root .cl-paid-line { margin: 0; color: var(--text); }
+.ui-root .cl-paid-wait { margin: 0; }
 @media (max-width: 600px) {
-  .ui-root .cl-locked-entries { justify-items: stretch; }
-  .ui-root .cl-locked-entries > .ds-btn { width: 100%; }
+  .ui-root .cl-paid-box { justify-items: stretch; }
+  .ui-root .cl-paid-box > .ds-btn { width: 100%; }
 }

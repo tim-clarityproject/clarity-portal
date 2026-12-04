@@ -199,11 +199,13 @@ export function HelpList({ open, onClose, items = [], coach, onChat }) {
       <ul className="ds-helplist">
         {all.map((x) => (
           <li key={x.situation}>
-            <button type="button" className="ds-helplist-row" onClick={x.onClick}>
+            <button type="button" className="ds-helplist-row" onClick={x.onClick} aria-label={x.label || undefined} aria-haspopup={x.tag ? 'dialog' : undefined}>
               <span className="ds-helplist-words">
                 <span className="ds-helplist-situation">{x.situation}</span>
                 <span className="ds-helplist-tool">{x.tool}</span>
               </span>
+              {/* A tool someone can't use: its plan's tag before the chevron (follow-up 11c, part 4). */}
+              {x.tag && <span className="ds-plan-tag" aria-hidden="true">{x.tag}</span>}
               <Chevron direction="right" size="sm" />
             </button>
           </li>

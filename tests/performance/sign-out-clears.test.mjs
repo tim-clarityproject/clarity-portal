@@ -30,6 +30,7 @@ const NOT_PERSONAL = {
   'clarity-orb-style': 'the breathing orb’s look on this device',
   'clarity-timer-minutes': 'the timer length with nobody signed in (a signed-in person’s is a page copy)',
   'clarity-chat-app': 'which chat app this device opens',
+  'clarity-plan-from-tool': 'a tool’s key for one Stripe round trip (sessionStorage; Your plan reads it once and forgets it; follow-up 11e)',
   'clarity-chunk-reload-at': 'a time: when the page last reloaded for a new version',
   'clarity-diag': 'whether the diagnostics log is on',
   'clarity-test-export-wait': 'a test’s shorter wait for Download my data, read only off the live site (sessionStorage)',

@@ -3,6 +3,7 @@
 // own Stripe messages: the plan has started (with Stripe's CLARITY invoice number), it ends at the period's end, it was
 // cancelled within 14 days and refunded in full, and a card didn't go through (the 7 days). Stripe's own emails stay
 // off (emails.md rule 11), so nobody gets two. Money is invested and settled, never paid.
+import { valueLine } from '../plans/planWords.js';
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from './template.js';
 import { greeting } from './emails.js';
 import { PLANS, priceWords } from '../levels.js';
@@ -31,6 +32,8 @@ export function planStartedEmail({ firstName, level, interval = 'month', number 
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `Thanks for choosing the ${name} plan. Every tool in it is open now.` },
+      // What the plan is for, in its value words (follow-up 11c, part 1; planWords.js).
+      { type: 'text', text: valueLine(level) },
       { type: 'text', text: numberLine },
       ...(manageLink && termsLink
         // The legal information, with its own one button (Manage my plan), so the email still has one button.

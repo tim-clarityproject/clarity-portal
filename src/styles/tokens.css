@@ -192,6 +192,15 @@
   --fs-note: calc(13 * var(--u));           /* grey lines under stats, dates, chips */
   --fs-meta: calc(13 * var(--u));           /* small labels; nothing below --fs-min */
   --fs-min: calc(13 * var(--u));
+  /* The plan tag on a tool someone can't use (follow-up 11c, part 4; Tim, 4 Dec): 11px spaced capitals in a 20px
+     black lozenge (the text colour as its fill, the page colour as its letters), 8px sides, 4px corners, 12px in from
+     the tile's right edge and 12px clear of its words. The one text under --fs-min, by Tim's choice: a tag, not words to read. */
+  --fs-plan-tag: calc(11 * var(--u));
+  --ls-plan-tag: 0.1em;
+  --plan-tag-h: 20px;
+  --plan-tag-pad-x: 8px;
+  --plan-tag-radius: 4px;
+  --plan-tag-gap: 12px;
   --fs-glyph: calc(10 * var(--u));          /* Nekst inside the circled i and objective numbers (Nekst never below 10px) */
   --fs-minus: calc(20 * var(--u));          /* the stepper's minus sign */
   --fs-number: calc(24 * var(--u-big));         /* big numbers, Nekst Light (v3 stats) */

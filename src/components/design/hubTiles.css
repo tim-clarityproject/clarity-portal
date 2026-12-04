@@ -150,6 +150,29 @@
   color: var(--text-2);
 }
 
-/* A tool on a plan someone isn't on (M28 s-locked; paid-plans-and-legal.md, Part 1): its place kept, its name in the
-   secondary grey, "Pro plan" or "Executive plan" where its time would be. Still a link: its page explains. */
-.ui-root .ds-hub-page .ds-hub-tile--locked .ds-hub-tile-name { color: var(--text-2); }
+
+/* ---------- The plan tag (follow-up 11c, part 4; Tim, 4 Dec) ----------
+   A tool someone can't use: "PRO" or "EXECUTIVE" at the tile's top right, 12px in from its right edge, its middle level
+   with the first line of the tool's name. The words wrap 12px before it (the head is a row: words, then the tag), so it
+   never touches them; on a tile too narrow for that, it sits on its own line above the name, at the right. Solid: the
+   text colour as fill and the page colour as letters, so black on white in light and the reverse in dark. No icon, no
+   coral or mint, no hover change of its own. */
+.ui-root .ds-hub-tile-words { display: block; min-width: 0; flex: 1 1 auto; }
+.ui-root .ds-hub-page .ds-hub-tile--tagged { container-type: inline-size; }
+.ui-root .ds-hub-page .ds-hub-tile--tagged .ds-hub-tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--plan-tag-gap);
+}
+.ui-root .ds-hub-page .ds-hub-tile--tagged .ds-plan-tag {
+  order: 2;
+  /* 12px from the tile's right edge (inside its 1px edge and --card-pad padding), centred on the name's first line. */
+  margin-right: calc(var(--plan-tag-gap) - var(--card-pad) - var(--line-w));
+  margin-top: calc((var(--fs-text) * 1.4 - var(--plan-tag-h)) / 2);
+}
+.ui-root .ds-hub-page .ds-hub-tile--big.ds-hub-tile--tagged .ds-plan-tag { margin-top: calc((var(--fs-question) * 1.3 - var(--plan-tag-h)) / 2); }
+@container (max-width: 250px) {
+  .ui-root .ds-hub-page .ds-hub-tile--tagged .ds-hub-tile-head { flex-direction: column; gap: var(--space-2); }
+  .ui-root .ds-hub-page .ds-hub-tile--tagged .ds-plan-tag { order: 0; align-self: flex-end; margin-top: calc(var(--plan-tag-gap) - var(--card-pad) - var(--line-w)); }
+}
+

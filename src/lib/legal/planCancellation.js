@@ -7,6 +7,7 @@
 //
 // Money words: these are the legal information the law asks for, so they say "payment" and "pay" plainly, as the Terms
 // do (the portal's own screens say invested and settled).
+import { valueLine } from '../plans/planWords.js';
 import { EMAIL_SIGN_OFF, oneLine, safeHref } from '../email/template.js';
 import { greeting } from '../email/emails.js';
 import { COMPLAINT_ADDRESS, CONTACT_EMAIL } from '../../content/legalContact.js';
@@ -119,6 +120,8 @@ export function planConfirmationEmail({ firstName, ...rest }) {
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `Thanks for choosing the ${p.name} plan. It has started, and every tool in it is open now.` },
+      // What the plan is for, in its value words (follow-up 11c, part 1; planWords.js).
+      { type: 'text', text: valueLine(rest.level) },
       ...planConfirmationBlocks(rest),
     ],
     footer: { lines: ['You get this because you started a paid plan in The Clarity Portal. Keep it: it confirms your plan and how to cancel.', EMAIL_SIGN_OFF] },

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { usePlanOffer } from '../plans/PlanGate';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -110,6 +111,9 @@ let itemsCache = null; // { userId, at, items, hasCoach }
 
 function SearchPanel({ userId, first, onClose }) {
   const navigate = useNavigate();
+  // A tool someone can't use: its plan's tag on the row, and the plan pop-up instead of the tool (follow-up 11c).
+  const { lockedTool, offer } = usePlanOffer();
+  const toolOf = (r) => (r.kind === 'tool' && String(r.key).startsWith('tool:') ? String(r.key).slice(5) : null);
   const isPhone = useIsPhone();
   const [q, setQ] = useState(first || '');
   const [range, setRange] = useState('any');
@@ -166,6 +170,8 @@ function SearchPanel({ userId, first, onClose }) {
   const loading = typed && !data;
 
   const choose = (r) => {
+    const key = toolOf(r);
+    if (key && lockedTool(key)) { onClose?.(); offer(key); return; }
     const next = withRecent(recent, q);
     writeJson(recentKey(userId), next);
     setRecent(next);
@@ -243,7 +249,9 @@ function SearchPanel({ userId, first, onClose }) {
             </div>
           )}
           {typed && results.map((r) => (
-            <button key={r.key} type="button" className="ds-search-row" onClick={() => choose(r)}>
+            <button key={r.key} type="button" className={`ds-search-row${lockedTool(toolOf(r)) ? ' ds-search-row--tagged' : ''}`} onClick={() => choose(r)}
+              aria-label={lockedTool(toolOf(r))?.label || undefined} aria-haspopup={lockedTool(toolOf(r)) ? 'dialog' : undefined}>
+              {lockedTool(toolOf(r)) && <span className="ds-plan-tag" aria-hidden="true">{lockedTool(toolOf(r)).tag}</span>}
               <span className="ds-search-name">{r.titleParts.map((p, i) => (p.match ? <mark key={i} className="ds-search-hit">{p.text}</mark> : <span key={i}>{p.text}</span>))}</span>
               {r.line && <small className="ds-search-line">{r.line}</small>}
               {r.snippet && <span className="ds-search-snip">{r.snippetParts.map((p, i) => (p.match ? <mark key={i} className="ds-search-hit">{p.text}</mark> : <span key={i}>{p.text}</span>))}</span>}

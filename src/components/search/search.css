@@ -161,3 +161,9 @@
   .ui-root .cc-jump:not(#_) { width: 100%; top: 0; border-radius: 0; box-shadow: none; }
   .ui-root .cc-jump-list:not(#_) { padding-left: var(--space-px20); padding-right: var(--space-px20); }
 }
+
+/* A tool someone can't use (follow-up 11c, part 4): its plan's tag at the row's right, level with the tool's name, the
+   words wrapping 12px before it. */
+.ui-root .ds-search-row--tagged { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--plan-tag-gap); row-gap: var(--space-px2); }
+.ui-root .ds-search-row--tagged > :not(.ds-plan-tag) { grid-column: 1; }
+.ui-root .ds-search-row--tagged > .ds-plan-tag { grid-column: 2; grid-row: 1; align-self: center; }

@@ -15,7 +15,7 @@ import { usePins } from '../lib/menuPins';
 import { SignOutLink, useSignOut } from './SignOut';
 import DesignHeader from './DesignHeader';
 import Preparing from '../pages/Preparing';
-import PlanGate from './plans/PlanGate';
+import PlanGate, { PlanOfferProvider } from './plans/PlanGate';
 
 // The portal's menus, wired to the app: the desktop's slim panel (option
 // A, Tim, 9 Nov) and the phone's tile menu (mock-up M3; Phase 4 step 1),
@@ -253,6 +253,7 @@ export function ClientFrame({ children }) {
   // The client search (client-search.md): the glass at the top of the laptop menu column, on the crosshair's line;
   // on a phone it sits in the header (DesignHeader). Not while a new client is still being prepared.
   return (
+    <PlanOfferProvider userId={preparing ? null : userId}>
     <ClientSearch enabled={!preparing}>
     <PortalFrame menu={{ ...menu, onGo, onSignOut: signOutFlow.start, signOutBusy: signOutFlow.busy, ...(preparing ? {} : { markAside: <SearchGlass /> }) }}>
       {watchPreparing && userId && <PreparingWatch key={userId} userId={userId} />}
@@ -262,5 +263,6 @@ export function ClientFrame({ children }) {
       {signOutFlow.choice}
     </PortalFrame>
     </ClientSearch>
+    </PlanOfferProvider>
   );
 }

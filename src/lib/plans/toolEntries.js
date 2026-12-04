@@ -10,7 +10,7 @@ import { makeZip } from '../dataExport/zip.js';
 // sign-in AND filtered to their own rows (`user_id`), as Download my data's are, so nobody else's entry is ever in it.
 // A tool with its own PDF gives that PDF (the Meeting planner, from its saved row); every other tool gives the same
 // files as Download my data, for this tool only. Pure apart from the reads; tested in
-// tests/performance/locked-entries.test.mjs and tests/plans/locked-tool.mjs (local stand-in).
+// tests/performance/locked-entries.test.mjs and tests/plans/plan-offer.mjs (local stand-in).
 
 const of = (table, where = null) => ({ table, where });
 const decision = (type) => of('decisions', { col: 'tool_type', val: type });

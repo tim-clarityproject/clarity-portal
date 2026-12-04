@@ -1,4 +1,5 @@
 import { dayKeyWords } from './time/index.js';
+import { PLAN_VALUE } from './plans/planWords.js';
 
 // Portal levels (Basic, Pro and Executive, kept as 'free', 'individual' and 'executive'; 061's portal_subscriptions, 085's my_portal_level). Group C's pages
 // (Phase 6b run 3; M28 s-levels, s-cancel, s-locked), switched on for go-live (paid-plans-and-legal.md, Part 1).
@@ -30,9 +31,9 @@ export const INTERVALS = Object.freeze(['month', 'year']);
  */
 export const PLANS = Object.freeze([
   // Basic's price is the word, never a bare £0 (Stage E; bare-zero): its card's price line reads "Free".
-  { level: 'free', name: 'Basic', price: 'Free', line: 'It has the daily plan, the daily review, Breathe and the other Reset tools.' },
-  { level: 'individual', name: 'Pro', month: 1900, year: 19000, price: '£19/month', yearly: '£190/year', line: 'Everything for your own performance, from your plan and sprints to the dashboard and the tools.' },
-  { level: 'executive', name: 'Executive', month: 4900, year: 49000, price: '£49/month', yearly: '£490/year', line: 'Everything in Pro, plus the strategy tools for leading teams.' },
+  { level: 'free', name: 'Basic', price: 'Free', line: PLAN_VALUE.free },
+  { level: 'individual', name: 'Pro', month: 1900, year: 19000, price: '£19/month', yearly: '£190/year', line: PLAN_VALUE.individual },
+  { level: 'executive', name: 'Executive', month: 4900, year: 49000, price: '£49/month', yearly: '£490/year', line: PLAN_VALUE.executive },
 ]);
 
 /**
@@ -54,7 +55,7 @@ export function priceWords(level, interval = 'month') {
   return interval === 'year' ? p.yearly : p.price;
 }
 
-/** Both prices, for the locked-tool page: "£49/month or £490/year". */
+/** Both prices, for the plan pop-up: "£49/month or £490/year". */
 export const bothPrices = (level) => `${priceWords(level, 'month')} or ${priceWords(level, 'year')}`;
 
 export const PLAN_WORDS = Object.freeze({
@@ -71,7 +72,6 @@ export const PLAN_WORDS = Object.freeze({
   keep: 'Keep my plan',
   keepsLine: 'You keep everything you’ve made, and the free tools carry on.',
   switching: 'To switch plans or cancel, use Manage my plan.',
-  returned: 'Thanks. Your plan starts as soon as Stripe confirms it.',
   notHere: 'Plans can’t be chosen on this copy of the portal, so nothing was taken.',
   // Not the person's mistake, so a calm line, never coral (follow-up 7d, part 2): what happened, then what to do.
   notReady: 'Stripe’s page didn’t open, so nothing was taken. Try again in a few minutes.',
@@ -198,42 +198,5 @@ export const PREVIEW_SETUP = Object.freeze({
   prices: 'Stripe test mode has no plan prices yet (scripts/stripe-plan-products.mjs, in test mode).',
 });
 
-// What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words): each part with the tool it names,
-// so the tool someone is looking at is left out. Tool names are lower case inside the sentence, as the 27 Nov capitals
-// rule says; the Health Check keeps its capitals as the one product name (follow-up 9, item 1; Tim, 4 Dec): "Executive
-// also gives you the meeting planner, the team check, the Health Check, and the tools for giving difficult feedback and
-// preparing for a difficult conversation, with everything in Pro." Checked by scripts/check-capitals.mjs (`alsoLineProblems`).
-export const EXECUTIVE_GIVES = Object.freeze([
-  { key: 'meet', words: 'the meeting planner' },
-  { key: 'team', words: 'the team check' },
-  { key: 'hc', words: 'the Health Check' },
-  { key: 'fb', words: 'giving difficult feedback', tool: true },
-  { key: 'prep', words: 'preparing for a difficult conversation', tool: true },
-]);
-const PRO_GIVES = Object.freeze([
-  { key: 'ipp', words: 'your Performance Plan' },
-  { key: 'sprint', words: 'sprints' },
-  { key: 'dash', words: 'the dashboard' },
-  { key: null, words: 'every tool for your own performance' },
-]);
-const listed = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
-
-/**
- * "Executive also gives you the meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
- * sprints, the dashboard and every tool for your own performance.", the tool being looked at (`toolKey`) left out.
- */
-export function alsoLine(level, toolKey = null) {
-  if (level === 'executive') {
-    const left = EXECUTIVE_GIVES.filter((p) => p.key !== toolKey);
-    const named = left.filter((p) => !p.tool).map((p) => p.words);
-    const doing = left.filter((p) => p.tool).map((p) => p.words);
-    const parts = doing.length ? [...named, `the tool${doing.length > 1 ? 's' : ''} for ${listed(doing)}`] : named;
-    const list = parts.length < 3 ? listed(parts) : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
-    return `${nameOf('executive')} also gives you ${list}, with everything in ${nameOf('individual')}.`;
-  }
-  if (level === 'individual') return `${nameOf('individual')} gives you ${listed(PRO_GIVES.filter((p) => p.key !== toolKey).map((p) => p.words))}.`;
-  return '';
-}
-
-/** The locked page's main button: "Start Executive", "Start Pro". */
+/** The plan pop-up's main button: "Start Executive", "Start Pro". */
 export const startWords = (level) => `Start ${nameOf(level)}`;

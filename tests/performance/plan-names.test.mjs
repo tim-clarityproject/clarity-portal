@@ -77,7 +77,7 @@ test('the Terms, the Privacy Policy, the Data Storage Notice and How it works us
   assert.ok(terms.includes('Basic, which is free; Pro, £19/month or £190/year; and Executive, £49/month or £490/year'));
   assert.ok(terms.includes('If you move to a lower plan, tools outside it lock, but you can still download anything you saved with them.'));
   assert.deepEqual(problemsIn(HOW_IT_WORKS_PLANS.text), []);
-  assert.ok(HOW_IT_WORKS_PLANS.text.startsWith('Basic is free,'));
+  assert.ok(HOW_IT_WORKS_PLANS.text.startsWith('Basic is free.'));
 });
 
 test('the plan emails name Basic, Pro and Executive, and their prices as rates', () => {

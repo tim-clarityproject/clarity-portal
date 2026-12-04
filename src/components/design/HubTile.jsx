@@ -14,12 +14,21 @@ import './hubTiles.css';
 // `good`). `big` is an area tile on Personal: the name as a 20px question
 // and how many tools it holds (Polish 1: Nekst only for page titles). A
 // real link: onClick handles a plain tap. Drawn as the one card (rule 13).
-export function HubTile({ name, line, time, live, good = false, big = false, href, onClick, className = '' }) {
+//
+// `tag` (follow-up 11c, part 4): a tool someone can't use carries the lowest plan that opens it ("PRO", "EXECUTIVE")
+// at its top right, 12px in, level with the name's first line; the name and line wrap 12px before it, and where the
+// tile is too narrow for that the tag sits on its own line above the name (hubTiles.css). `label` is what a screen
+// reader hears instead ("Meeting planner, on the Executive plan, opens a plan offer").
+export function HubTile({ name, line, time, live, good = false, big = false, href, onClick, className = '', tag = null, label = null }) {
   return (
-    <a href={href} className={`ds-hub-tile${big ? ' ds-hub-tile--big' : ''} ${className}`.trim()} onClick={onClick}>
+    <a href={href} className={`ds-hub-tile${big ? ' ds-hub-tile--big' : ''}${tag ? ' ds-hub-tile--tagged' : ''} ${className}`.trim()} onClick={onClick}
+      aria-label={label || undefined} aria-haspopup={tag ? 'dialog' : undefined}>
       <span className="ds-hub-tile-head">
-        <span className="ds-hub-tile-name">{name}</span>
-        {line && <span className="ds-hub-tile-line">{line}</span>}
+        {tag && <span className="ds-plan-tag" aria-hidden="true">{tag}</span>}
+        <span className="ds-hub-tile-words">
+          <span className="ds-hub-tile-name">{name}</span>
+          {line && <span className="ds-hub-tile-line">{line}</span>}
+        </span>
       </span>
       {(time || live) && (
         <span className="ds-hub-tile-foot">

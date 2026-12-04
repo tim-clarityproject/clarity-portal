@@ -8759,6 +8759,32 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The plan tag (follow-up 11c, part 4): on a tool someone can't use, wherever its tile or row is drawn. The tiles'
+   own placing is in hubTiles.css; in a row it sits before the chevron. */
+.ui-root .ds-plan-tag {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--plan-tag-h);
+  padding: 0 var(--plan-tag-pad-x);
+  border-radius: var(--plan-tag-radius);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-body);
+  font-size: var(--fs-plan-tag);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  letter-spacing: var(--ls-plan-tag);
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+}
+.ui-root .ds-helplist-row .ds-plan-tag { margin-left: auto; }
+@media (forced-colors: active) {
+  .ui-root .ds-plan-tag { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}
+
 .ui-root .ds-helplist-words {
   min-width: 0;
 }

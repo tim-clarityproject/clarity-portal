@@ -4,6 +4,7 @@
 // No research on it (item 18). Tim's open questions are answered as recommended where the draft assumes them: no
 // coaching line, no room for animations yet, "Create my free account" in public, and "your team" in public.
 
+import { valueLine } from '../lib/plans/planWords.js';
 import { planName, priceWords } from '../lib/levels.js';
 
 export const HOW_IT_WORKS_TITLE = 'How it works';
@@ -58,7 +59,8 @@ export const HOW_IT_WORKS_PRIVATE = {
 export const HOW_IT_WORKS_PLANS = Object.freeze({
   label: 'Plans',
   line: 'Start free, and add more when you’re ready.',
-  text: `${planName('free')} is free, with the daily plan, the daily review, Breathe and the other Reset tools. ${planName('individual')} adds everything for your own performance for ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}, and Executive adds the strategy tools for leading teams for ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. A year is two months free, you can cancel any time, and within 14 days of starting a plan you get a full refund.`,
+  // Each plan in its value words (follow-up 11c, part 1; src/lib/plans/planWords.js), never a list of tools.
+  text: `${planName('free')} is free. ${valueLine('free')} ${planName('individual')} is ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}. ${valueLine('individual')} ${planName('executive')} is ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. ${valueLine('executive')} A year is two months free, you can cancel any time, and within 14 days of starting a plan you get a full refund.`,
 });
 
 /**

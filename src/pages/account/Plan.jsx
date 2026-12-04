@@ -5,7 +5,9 @@ import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
 import { Button, LoadError, PageHeader, SegmentedControl } from '../../components/design';
 import { useCoach } from '../../components/design/coachContext';
-import { PlanNotice } from '../../components/plans/PlanGate';
+import { FROM_TOOL_KEY, PlanNotice, usePlanOffer } from '../../components/plans/PlanGate';
+import { GO_HOME, PAID_SLOW, PAID_WAITING, openToolWords, paidLine } from '../../lib/plans/planWords';
+import { TOOLS } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
 import { GATING_ON, PLANS, PLAN_WORDS, cancelLine, graceLines, included, includedLine, planName, priceWords } from '../../lib/levels';
@@ -33,21 +35,44 @@ export default function Plan() {
   const [often, setOften] = useState(own?.interval === 'year' ? 'year' : 'month');
   const [busy, setBusy] = useState(null);
   const [mistake, setMistake] = useState(null);
-  const returned = new URLSearchParams(location.search).get('chosen') === '1';
-  const [startLevel] = useState(lv.level);
-
-  // Back from Checkout: Stripe's message usually lands within seconds, so the page asks again a few times.
-  const { reload } = lv;
+  // The plan we put forward for this person (recommend.js): only its button is black (follow-up 11c, part 3).
+  const { recommended } = usePlanOffer();
+  // Back from Checkout (?chosen=1; follow-up 11e): read once, for this return only. The tool someone started from (the
+  // plan pop-up kept it on the device) gives the confirmation's button; otherwise it's Go to Home.
+  const [returned] = useState(() => new URLSearchParams(location.search).get('chosen') === '1');
+  const [fromTool] = useState(() => {
+    try {
+      const key = window.sessionStorage.getItem(FROM_TOOL_KEY);
+      return key && TOOLS[key] ? key : null;
+    } catch { return null; }
+  });
+  // Read once, then forgotten (after the first draw, so a second draw in development still finds it).
+  useEffect(() => { try { window.sessionStorage.removeItem(FROM_TOOL_KEY); } catch { /* none */ } }, []);
+  const [slow, setSlow] = useState(false);
+  // The address drops ?chosen=1 at once, so a reload or Back never shows the confirmation again.
   useEffect(() => {
-    if (!returned) return undefined;
+    if (!returned) return;
+    const params = new URLSearchParams(location.search);
+    params.delete('chosen');
+    const q = params.toString();
+    navigate({ pathname: location.pathname, search: q ? `?${q}` : '' }, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Stripe's message usually lands within seconds: the page asks again every 2 seconds until the plan is there, and
+  // after about 20 seconds says it's taking longer (and keeps asking a little longer, quietly).
+  const { reload } = lv;
+  const paid = returned && lv.known && lv.level !== 'free' && Boolean(lv.own?.gives);
+  useEffect(() => {
+    if (!returned || paid) return undefined;
     let n = 0;
     const timer = window.setInterval(() => {
       n += 1;
       reload();
-      if (n >= 6) window.clearInterval(timer);
-    }, 3000);
+      if (n === 10) setSlow(true);
+      if (n >= 30) window.clearInterval(timer);
+    }, 2000);
     return () => window.clearInterval(timer);
-  }, [returned, reload]);
+  }, [returned, paid, reload]);
 
   const running = Boolean(own?.gives && ['active', 'cancelling', 'past_due'].includes(own.status));
   const level = lv.known ? lv.level : 'free';
@@ -76,7 +101,6 @@ export default function Plan() {
 
   const grace = graceLines(lv, dayOf(own?.graceUntil));
   const status = [];
-  if (returned && level === startLevel && !running) status.push(PLAN_WORDS.returned);
   if (grace) status.push(...grace);
   else if (running && own.status === 'cancelling') status.push(cancelLine(own.level, dayOf(own.periodEnd)));
   if (own?.refundedAt && !running && level === 'free') status.push(PLAN_WORDS.refunded);
@@ -113,6 +137,18 @@ export default function Plan() {
       <div className="plan-page ipp-page coaching-page cl-page">
         {back}
         <PageHeader title={PLAN_WORDS.title} />
+        {/* After paying (follow-up 11e): one calm confirmation, heard once, politely; never coral or confetti. */}
+        <div className="cl-paid" role="status" aria-live="polite" aria-atomic="true">
+          {returned && paid && (
+            <div className="cl-paid-box">
+              <p className="cl-say cl-paid-line">{paidLine(planName(lv.level))}</p>
+              <Button variant="primary" onClick={() => navigate(fromTool ? TOOLS[fromTool].to : '/welcome')}>
+                {fromTool ? openToolWords(TOOLS[fromTool].name) : GO_HOME}
+              </Button>
+            </div>
+          )}
+          {returned && !paid && <p className="cl-say cl-paid-wait">{slow ? PAID_SLOW : PAID_WAITING}</p>}
+        </div>
         {status.map((line) => <p key={line} className="cl-say" role="status">{line}</p>)}
         {!lv.known && lv.error ? <LoadError>The page didn’t load. Check your connection and try again.</LoadError> : (
           <>
@@ -145,7 +181,8 @@ export default function Plan() {
                       : (p.level === 'free' || stillOn) ? <p className="cl-plan-cur" aria-hidden="true" />
                         : (
                           <div className="cl-plan-act">
-                            <Button variant={p.level === 'executive' ? 'primary' : 'outline'} onClick={() => choose(p.level)} aria-busy={busy === p.level || undefined} aria-label={`${PLAN_WORDS.choose}: ${p.name}, ${price}`}>
+                            {/* Only the plan we put forward is black: Pro for most, Executive for senior leaders (follow-up 11c, part 3). */}
+                            <Button variant={p.level === recommended && !(returned && paid) ? 'primary' : 'outline'} onClick={() => choose(p.level)} aria-busy={busy === p.level || undefined} aria-label={`${PLAN_WORDS.choose}: ${p.name}, ${price}`}>
                               {PLAN_WORDS.choose}
                             </Button>
                             {mistake?.at === p.level && <PlanNotice>{mistake.text}</PlanNotice>}

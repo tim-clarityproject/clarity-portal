@@ -10,9 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOWED_CAPITALS, ALWAYS_CAPITAL, EXCEPTIONS, KEEPS_CAPITAL_MID_SENTENCE, LIST_NAMES, OLD_FORMS, ORDINARY_SENSE, SKIPPED_FILES, THIRD_PARTY,
-  capitalsFiles, capitalsProblems, excused, midSentence, problemsIn, toolNames, alsoLineProblems,
+  capitalsFiles, capitalsProblems, excused, midSentence, problemsIn, toolNames,
 } from '../../scripts/check-capitals.mjs';
-import { alsoLine } from '../../src/lib/levels.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const names = [...new Set([...LIST_NAMES, ...toolNames()])].sort((a, b) => b.length - a.length);
@@ -225,17 +224,3 @@ test('the portal follows the capitals rule (Tim, 27 Nov; Stage D, item 6)', () =
   assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
 });
 
-test('follow-up 9, item 1: the locked page’s also-gives sentence keeps tool names lower case, the Health Check its capitals', () => {
-  assert.deepEqual(alsoLineProblems(alsoLine), []);
-  assert.equal(alsoLine('executive', 'hc'), 'Executive also gives you the meeting planner, the team check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.');
-  // The capitalised tool names fail mid-sentence (follow-up 9, item 1), and a lower-case Health Check fails.
-  for (const [from, to] of [
-    ['the meeting planner', 'the Meeting planner'], ['the team check', 'the Team check'],
-    ['the tools for giving difficult feedback', 'Give difficult feedback'],
-    ['preparing for a difficult conversation', 'Prepare for a difficult conversation'],
-  ]) {
-    const found = alsoLineProblems((l, k) => alsoLine(l, k).replace(from, to)).join('\n');
-    assert.match(found, new RegExp(`“${to.replace(/^the /, '')}”`), to);
-  }
-  assert.match(alsoLineProblems((l, k) => alsoLine(l, k).replace('Health Check', 'health check')).join(''), /health check/);
-});
