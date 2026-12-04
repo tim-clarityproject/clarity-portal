@@ -175,9 +175,13 @@
    tap-overlap check). The words stay where they were. */
 /* Walk item 27 (27 Nov): the link's own box is the 44px (a hub's View all measured 17px high on a phone): it reaches
    up from the words, which stay on the label's line at its foot, and its ::after is the same box. */
+/* Follow-up 9, item 2 (Tim, 4 Dec): the reach is rounded to a whole pixel and the remainder given back below, so the
+   words land where the chevron does when the head wraps (Home's "What needs you · 3" at 150% text on a phone read
+   0.66px low); nothing under the head moves. */
 .ui-root .ds-card-head:is(:has(+ .ds-li--go), :has(+ .ds-rows-list > .ds-li--go:first-child)) > .ds-more {
   align-items: flex-end;
-  margin: calc(var(--fs-meta) * 1.3 - var(--tap-min)) 0 0;
+  margin: round(down, calc(var(--fs-meta) * 1.3 - var(--tap-min)), 1px) 0
+    calc(calc(var(--fs-meta) * 1.3 - var(--tap-min)) - round(down, calc(var(--fs-meta) * 1.3 - var(--tap-min)), 1px));
   min-height: var(--tap-min) !important;
 }
 .ui-root .ds-card-head:is(:has(+ .ds-li--go), :has(+ .ds-rows-list > .ds-li--go:first-child)) > .ds-more::after {

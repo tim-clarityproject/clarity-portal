@@ -127,9 +127,9 @@ test('the Meeting planner gives its own PDF: one entry is the PDF, several a ZIP
   assert.equal(both.fileName, entriesName('Meeting planner', '2026-12-03'));
 });
 
-test('the locked page\'s words (follow-up 7, part 1, and 7c; tool names with their capital, follow-up 8)', () => {
-  assert.equal(lv.alsoLine('executive', 'hc'), 'Executive also gives you the Meeting planner, Give difficult feedback, Prepare for a difficult conversation and the Team check, with everything in Pro.');
-  assert.equal(lv.alsoLine('executive', 'meet'), 'Executive also gives you Give difficult feedback, Prepare for a difficult conversation, the Team check and the Health Check, with everything in Pro.');
+test('the locked page\'s words (follow-up 7, part 1, and 7c; tool names lower case, follow-up 9)', () => {
+  assert.equal(lv.alsoLine('executive', 'hc'), 'Executive also gives you the meeting planner, the team check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.');
+  assert.equal(lv.alsoLine('executive', 'meet'), 'Executive also gives you the team check, the Health Check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.');
   assert.equal(lv.alsoLine('individual', 'grow'), 'Pro gives you your Performance Plan, sprints, the dashboard and every tool for your own performance.');
   assert.equal(lv.alsoLine('individual', 'dash'), 'Pro gives you your Performance Plan, sprints and every tool for your own performance.');
   assert.equal(lv.PLAN_WORDS.lockedNote, 'Cancel any time. Full refund within 14 days.');

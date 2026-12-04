@@ -12,7 +12,8 @@
 .ui-root .cc-auto-open b { font-weight: var(--fw-regular); font-size: var(--fs-text); line-height: var(--lh-row); overflow-wrap: anywhere; transition: color var(--dur) var(--ease); }
 .ui-root .cc-auto-open small { font-size: var(--fs-note); color: var(--text-2); }
 @media (hover: hover) {
-  .ui-root .cc-auto-open:hover b { color: var(--coral-text); }
+  /* Hover as every tappable list row's (.ds-li--go): the name underlined (follow-up 9, item 3). */
+  .ui-root .cc-auto-open:hover b { text-decoration: underline; text-decoration-thickness: var(--line-w); text-underline-offset: var(--space-1); }
 }
 .ui-root .cc-auto-open:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); border-radius: var(--space-px6); }
 .ui-root .cc-auto-open:focus-visible b { color: var(--coral-text); }

@@ -199,14 +199,16 @@ export const PREVIEW_SETUP = Object.freeze({
 });
 
 // What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words): each part with the tool it names,
-// so the tool someone is looking at is left out. Each tool's name starts with its capital here, mid-sentence too
-// ("the Meeting planner", "the Team check"; follow-up 8, item 2), checked by scripts/check-capitals.mjs (`alsoLineProblems`).
+// so the tool someone is looking at is left out. Tool names are lower case inside the sentence, as the 27 Nov capitals
+// rule says; the Health Check keeps its capitals as the one product name (follow-up 9, item 1; Tim, 4 Dec): "Executive
+// also gives you the meeting planner, the team check, the Health Check, and the tools for giving difficult feedback and
+// preparing for a difficult conversation, with everything in Pro." Checked by scripts/check-capitals.mjs (`alsoLineProblems`).
 export const EXECUTIVE_GIVES = Object.freeze([
-  { key: 'meet', words: 'the Meeting planner' },
-  { key: 'fb', words: 'Give difficult feedback' },
-  { key: 'prep', words: 'Prepare for a difficult conversation' },
-  { key: 'team', words: 'the Team check' },
+  { key: 'meet', words: 'the meeting planner' },
+  { key: 'team', words: 'the team check' },
   { key: 'hc', words: 'the Health Check' },
+  { key: 'fb', words: 'giving difficult feedback', tool: true },
+  { key: 'prep', words: 'preparing for a difficult conversation', tool: true },
 ]);
 const PRO_GIVES = Object.freeze([
   { key: 'ipp', words: 'your Performance Plan' },
@@ -217,12 +219,17 @@ const PRO_GIVES = Object.freeze([
 const listed = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 /**
- * "Executive also gives you the Meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
+ * "Executive also gives you the meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
  * sprints, the dashboard and every tool for your own performance.", the tool being looked at (`toolKey`) left out.
  */
 export function alsoLine(level, toolKey = null) {
   if (level === 'executive') {
-    return `${nameOf('executive')} also gives you ${listed(EXECUTIVE_GIVES.filter((p) => p.key !== toolKey).map((p) => p.words))}, with everything in ${nameOf('individual')}.`;
+    const left = EXECUTIVE_GIVES.filter((p) => p.key !== toolKey);
+    const named = left.filter((p) => !p.tool).map((p) => p.words);
+    const doing = left.filter((p) => p.tool).map((p) => p.words);
+    const parts = doing.length ? [...named, `the tool${doing.length > 1 ? 's' : ''} for ${listed(doing)}`] : named;
+    const list = parts.length < 3 ? listed(parts) : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
+    return `${nameOf('executive')} also gives you ${list}, with everything in ${nameOf('individual')}.`;
   }
   if (level === 'individual') return `${nameOf('individual')} gives you ${listed(PRO_GIVES.filter((p) => p.key !== toolKey).map((p) => p.words))}.`;
   return '';

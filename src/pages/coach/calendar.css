@@ -207,7 +207,11 @@
 .ui-root .cc-sched-words b { display: block; font-weight: var(--fw-regular); font-size: var(--fs-text); line-height: var(--lh-row); color: var(--text); overflow-wrap: anywhere; transition: color var(--dur) var(--ease); }
 .ui-root .cc-sched-words small { display: flex; flex-wrap: wrap; gap: 0 var(--space-px14); margin-top: var(--space-px2); font-size: var(--fs-note); color: var(--text-2); }
 .ui-root .cc-sched-row--done b { text-decoration: line-through; color: var(--text-2); }
-@media (hover: hover) { .ui-root .cc-sched-row:hover b { color: var(--coral-text); } }
+/* Hover as every tappable list row's (.ds-li--go): the name underlined (follow-up 9, item 3). */
+@media (hover: hover) {
+  .ui-root .cc-sched-row:hover b { text-decoration: underline; text-decoration-thickness: var(--line-w); text-underline-offset: var(--space-1); }
+  .ui-root .cc-sched-row--done:hover b { text-decoration-line: underline line-through; }
+}
 .ui-root .cc-sched-row:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--radius-btn); }
 /* The small square of each tile's colour: an edge on grey and pale ones, dashed for held and life items. */
 .ui-root .cc-sched-square { all: unset; box-sizing: border-box; display: block; position: static; width: var(--cal-square); height: var(--cal-square); border-radius: var(--radius-bar); background: var(--tile-bg, var(--cal-other)); box-shadow: none; }

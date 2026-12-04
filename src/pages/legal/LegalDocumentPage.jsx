@@ -138,6 +138,22 @@ export default function LegalDocumentPage() {
         .legal-page-doc-link {
           color: var(--coral-text);
         }
+
+        /* Hover and keyboard focus as the Portal's other links and rows (.ds-row, .ds-li--go): the words underline,
+           in the link token's colour (follow-up 9, item 3). */
+        @media (hover: hover) {
+          .legal-page-doc-link:hover {
+            text-decoration: underline;
+            text-decoration-thickness: var(--line-w);
+            text-underline-offset: var(--space-1);
+          }
+        }
+
+        .legal-page-doc-link:focus-visible {
+          text-decoration: underline;
+          text-decoration-thickness: var(--line-w);
+          text-underline-offset: var(--space-1);
+        }
       `}</style>
 
       <div className="legal-page-content">

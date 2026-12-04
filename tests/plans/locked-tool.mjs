@@ -166,7 +166,7 @@ try {
     check('3 the Health Check locks on Pro', await locked(page, '/strategic-alignment'));
     const w = await words(page);
     check('3 the label is Executive plan, with Start Executive and its price', /EXECUTIVE PLAN|Executive plan/.test(w) && w.includes('Start Executive') && w.includes('£49/month or £490/year'), w.slice(0, 120));
-    check('3 what Executive gives, the Health Check left out', w.includes('Executive also gives you the Meeting planner, Give difficult feedback, Prepare for a difficult conversation and the Team check, with everything in Pro.'));
+    check('3 what Executive gives, the Health Check left out', w.includes('Executive also gives you the meeting planner, the team check, and the tools for giving difficult feedback and preparing for a difficult conversation, with everything in Pro.'));
     check('3 the Meeting planner locks too', await locked(page, '/plan-meeting'));
     check('3 Get unstuck stays open on Pro', !(await locked(page, '/get-unstuck')));
     check('3 the Individual Performance Plan stays open on Pro', !(await locked(page, '/performance-plan')));

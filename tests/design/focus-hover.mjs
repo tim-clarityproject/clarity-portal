@@ -12,6 +12,8 @@
 // it has keyboard focus (outline, shadow, edge, fill, words' colour, underline); hover the same for the pointer.
 // Text boxes are left out of hover (a box shows its edge on focus, not on hover), and so is a control already in
 // its chosen state's look (aria-current, aria-pressed=true, aria-checked=true, aria-selected=true) for hover only.
+// The on or off switch is left out of hover (Tim, 3 Dec: no hover ring), and a number box's focus is read on the box
+// round it, `.ds-num:focus-within` (follow-up 9, item 3).
 
 export function fhMark() {
   const vis = (el) => {
@@ -36,6 +38,10 @@ export function fhInstall() {
   const one = (el, pseudo) => { const st = getComputedStyle(el, pseudo); return PROPS.map((p) => st.getPropertyValue(p)).join('|'); };
   window.__fhLook = (el) => {
     const parts = [one(el), one(el, '::before'), one(el, '::after')];
+    // Log today's number boxes show keyboard focus on the box round them (`.ds-num:focus-within`, its edge), not on the
+    // input itself; that edge is the input's look too (follow-up 9, item 3: right as it is).
+    const box = el.matches('.ds-num-input') ? el.closest('.ds-num') : null;
+    if (box) parts.push(one(box));
     for (const k of [...el.querySelectorAll('*')].slice(0, 12)) parts.push(one(k), one(k, '::before'), one(k, '::after'));
     return parts;
   };
@@ -73,6 +79,8 @@ export function fhHoverable(i) {
   const el = window.__fh.list[i];
   if (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select')) return false;
   if (el.matches('[aria-current]:not([aria-current=false]), [aria-pressed=true], [aria-checked=true], [aria-selected=true]')) return false;
+  // The on or off switch has no hover (switch-reference.html, Tim, 3 Dec: "no hover ring"; controls.md rule 3).
+  if (el.matches('.ds-switch, [role=switch]')) return false;
   // The reference's underlined link with no chevron (.lk) is itself unchanged on hover; only a chevron moves.
   const underlined = [el, ...el.children].some((k) => /underline/.test(getComputedStyle(k).textDecorationLine));
   if (underlined && !el.querySelector('.ds-chevron')) return false;

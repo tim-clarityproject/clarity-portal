@@ -46,3 +46,12 @@ test('a text box is left out of hover, and a chosen option too', async () => {
   assert.deepEqual(r.hover, []);
   assert.deepEqual(r.focus, []);
 });
+
+test('follow-up 9, item 3: the switch is left out of hover, and a number box shows focus on the box round it', async () => {
+  const r = await check('<button class="ds-switch" role="switch" aria-checked="false" aria-label="Reminders"><span class="ds-switch-knob"></span></button> <label class="ds-num"><input class="ds-num-input" inputmode="numeric" aria-label="Steps today"><span>steps</span></label>');
+  assert.deepEqual(r.hover, []);
+  assert.deepEqual(r.focus, []);
+  // Without the box's focus edge the number box still fails.
+  const bare = await check('<label class="ds-num"><input class="ds-num-input" aria-label="Steps today"></label>', '.ui-root .ds-num:focus-within { border-color: var(--field-line); }');
+  assert.match(bare.focus.join(''), /Steps today": nothing shows keyboard focus/);
+});
