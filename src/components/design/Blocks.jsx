@@ -616,7 +616,7 @@ export function CalendarBar({ title, onPrev, onNext, onToday, view, onView, filt
  */
 const TOOL_TAP_GUARD_MS = 400; // as GuidedTool's NEXT_GUARD_MS
 
-export function ToolFrame({ step, steps, name, sub, question, eye, hint, onClose, closeLabel = 'Close and save my place', onNext, onNextTooSoon, nextLabel, onBack, onSkip, skipLabel = 'Skip this step', last = false, stepWords, children, className = '' }) {
+export function ToolFrame({ step, steps, name, toolName, sub, question, eye, hint, onClose, closeLabel = 'Close and save my place', onNext, onNextTooSoon, nextLabel, onBack, onSkip, skipLabel = 'Skip this step', last = false, stepWords, children, className = '' }) {
   useFocusMode(true);
   const pct = last ? 100 : Math.min(100, ((step - 1) / Math.max(1, steps)) * 100 + Math.max(8, 100 / Math.max(1, steps) / 3));
   const headingRef = useRef(null);
@@ -638,7 +638,13 @@ export function ToolFrame({ step, steps, name, sub, question, eye, hint, onClose
         {/* A line under the group's name (M28 v6 .sofar: "So far: …"), 13px grey, sentence case (Polish 1, Stage C). */}
         {sub && <p className="ds-tool-sub">{sub}</p>}
         {/* `eye`: who can see this, 12px after the question's last word on its line (rule 29d; UI tester P17). */}
-        {question && <h1 className="ds-q ds-tool-q" ref={headingRef} tabIndex={-1}>{eye ? titleWithAside(question, eye) : question}</h1>}
+        {/* `toolName`: the tool's name is the page's one level-1 heading, for screen readers, and the question its h2,
+            drawn as before (follow-up 8, item 3, as GuidedTool's ds-guide-h1). Without it the question stays the h1
+            (the agreement flows, whose question is the page's subject). */}
+        {toolName && <h1 className="ds-sr ds-tool-h1">{toolName}</h1>}
+        {question && (toolName
+          ? <h2 className="ds-q ds-tool-q" ref={headingRef} tabIndex={-1}>{eye ? titleWithAside(question, eye) : question}</h2>
+          : <h1 className="ds-q ds-tool-q" ref={headingRef} tabIndex={-1}>{eye ? titleWithAside(question, eye) : question}</h1>)}
         {hint && <p className="ds-tool-hint">{hint}</p>}
         {children}
       </div>

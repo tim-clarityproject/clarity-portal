@@ -1069,6 +1069,7 @@ function PlanFlow({ userId, date, today, loaded }) {
     <div className="ui-root plan-builder-wait sf-page">
       <StepFrame
         name={date === today ? DAILY_PLAN.name : `${DAILY_PLAN.name}, ${dayName(date, today)}`}
+        toolName={DAILY_PLAN.name}
         steps={steps}
         saveState={save}
         draftKey={stepKey(userId, date)}

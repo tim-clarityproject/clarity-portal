@@ -25,7 +25,7 @@ import { ErrorMessage } from '../../components/design';
 // (examplesOf); a `required` step (the commit question) has no Skip, and its `check` says what's
 // missing under the answer when Next is pressed too early, never a greyed-out button.
 
-export default function StepFrame({ name, steps, draftKey, initialStep, saveState, finishLabel = 'Finish', onClose, onFinish }) {
+export default function StepFrame({ name, toolName, steps, draftKey, initialStep, saveState, finishLabel = 'Finish', onClose, onFinish }) {
   const saved = draftKey ? readJson(STEP_PREFIX + draftKey, null) : null;
   const [changeLeft] = useState(() => {
     const at = steps.findIndex((s) => s.key === saved?.changing?.step);
@@ -157,6 +157,7 @@ export default function StepFrame({ name, steps, draftKey, initialStep, saveStat
       // A step's own small line (the peak moment's "Board away-day, 2 days to go") takes the
       // eyebrow's place, as GuidedTool's step.label did.
       name={step.label || name}
+      toolName={toolName || name}
       question={step.question ? <>{step.question}{step.eye ? <span className="sf-eye">{step.eye}</span> : null}</> : null}
       hint={nudges.length ? nudges.join(' ') : null}
       onClose={onClose}

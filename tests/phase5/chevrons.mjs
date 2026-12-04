@@ -401,14 +401,21 @@ export async function measureChevrons(page) {
         const node = holder && [...holder.childNodes].find((t) => t.nodeType === 3 && t.textContent.trim());
         if (!node) return null;
         window.__chevWords = { node, text: node.textContent };
+        // The shorter words can reflow a wrapped row (the sprint page's foot on a debrief day at 390px moved "View your
+        // year" a row): how far the words' holder moved is taken off the reading, so the H is read where the words were.
+        const before = holder.getBoundingClientRect().top;
         node.textContent = 'H';
+        const moved = holder.getBoundingClientRect().top - before;
         const one = document.createRange();
         one.setStart(node, 0);
         one.setEnd(node, 1);
         const r = one.getClientRects()[0];
-        return r && r.width > 2 ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
+        return r && r.width > 2 ? { x: r.left, y: r.top, width: r.width, height: r.height, moved } : null;
       }, [i, c.capitals]);
-      if (probe) drawn = await strokeMiddle(page, probe, 0, view);
+      if (probe) {
+        drawn = await strokeMiddle(page, probe, 0, view);
+        if (drawn != null) drawn -= probe.moved || 0;
+      }
       await page.evaluate(() => { const w = window.__chevWords; if (w) { w.node.textContent = w.text; delete window.__chevWords; } });
     }
     await page.evaluate(() => document.getElementById('chev-no-underline')?.remove());

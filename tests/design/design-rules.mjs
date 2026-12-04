@@ -101,7 +101,7 @@
 //
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
-export function designProblems({ phone = false, scale = 1, route = null, tools = null } = {}) {
+export function designProblems({ phone = false, scale = 1, route = null, tools = null, toolNames = null } = {}) {
   const out = [];
   const say = (rule, msg) => out.push(`${rule}: ${msg}`);
   const W = window.innerWidth;
@@ -1104,6 +1104,17 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
         say('one-h1', h1s.length === 0
           ? `no level-1 heading${top ? ` (the first heading is the h2 ${name(top)})` : ''}`
           : `${h1s.length} level-1 headings: ${h1s.slice(0, 3).map(name).join(', ')}`);
+      }
+      // On a tool's page (a focus-mode tool, a guided tool, Breathe) the level-1 heading is the tool's name, never its
+      // question (follow-up 8, item 3; Tim, 3 Dec): the question is the h2 under it. `toolNames` are the names the
+      // runner knows for the address (TOOLS' name, short and menu names); a heading may add the day after a comma
+      // ("Daily plan, Monday's plan").
+      const toolFrame = document.querySelector('.ds-tool, .ds-guide--fullscreen, .bt-page');
+      if (toolFrame && h1s.length === 1) {
+        const h = h1s[0];
+        const text = h.textContent.replace(/\s+/g, ' ').trim();
+        if (h.matches('.ds-q, .ds-tool-q, .ds-guide-question, .bt-q')) say('one-h1', `the level-1 heading is the question ${name(h)}, not the tool's name`);
+        else if (toolNames?.length && !toolNames.some((n) => text === n || text.startsWith(`${n}, `))) say('one-h1', `the level-1 heading ${name(h)} isn't the tool's name (${toolNames.join(' or ')})`);
       }
     }
   }

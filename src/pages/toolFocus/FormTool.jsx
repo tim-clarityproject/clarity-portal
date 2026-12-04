@@ -19,7 +19,7 @@ import './formTool.css';
 // (a step with a table: the whole 720px column), onClose (a tool that saves on ×
 // itself: it resolves to the toast's words, or null to stay; the Journal).
 export default function FormTool({
-  name, step = 1, steps, question, eye, hint, onNext, nextLabel, onBack, need, saveError,
+  name, toolName, step = 1, steps, question, eye, hint, onNext, nextLabel, onBack, need, saveError,
   onSaveDraft, onDiscard, closeTo = '/welcome', wide = false, children, className = '', onClose,
 }) {
   const navigate = useNavigate();
@@ -38,6 +38,7 @@ export default function FormTool({
         step={step}
         steps={steps || 1}
         name={name}
+        toolName={toolName || name}
         question={question}
         eye={eye}
         hint={hint}

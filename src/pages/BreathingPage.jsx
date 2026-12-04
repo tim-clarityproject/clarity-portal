@@ -219,7 +219,9 @@ export default function BreathingPage() {
       <div className="ui-root bt-page bt-page--breathe" ref={pageRef} data-breathe="breathe">
         <TopBar onClose={() => finish(true)} />
         <div className="bt-body ds-bsession">
-          <h1 className="ds-sr" ref={headingRef} tabIndex={-1}>{exercise.label}</h1>
+          {/* Breathe's name is each screen's one level-1 heading (follow-up 8, item 3); the screen's own heading is its h2. */}
+          <h1 className="ds-sr bt-h1">Breathe</h1>
+          <h2 className="ds-sr" ref={headingRef} tabIndex={-1}>{exercise.label}</h2>
           <div className="ds-bsession-stage">
             <div className="ds-bstage">
               <BreathOrb style={orbStyle} pattern={session.technique} startedAt={session.startedAt} size="tool" label={ORB_LABEL} />
@@ -240,7 +242,8 @@ export default function BreathingPage() {
         <TopBar onClose={leave} />
         <div className="bt-body">
           <div className="bt-done">
-            <h1 className="ds-bt-done-title" ref={headingRef} tabIndex={-1}>{`That’s ${breathedFor(breathed)} of breathing.`}</h1>
+            <h1 className="ds-sr bt-h1">Breathe</h1>
+            <h2 className="ds-bt-done-title" ref={headingRef} tabIndex={-1}>{`That’s ${breathedFor(breathed)} of breathing.`}</h2>
             <p className="bt-done-line">
               {saveState === 'failed' ? 'It didn’t save, so it won’t count this week.' : 'It counts towards your breathing this week.'}
             </p>
@@ -259,7 +262,8 @@ export default function BreathingPage() {
       <TopBar onClose={leave} />
       <div className="bt-body">
         <div className="bt-label">Breathe</div>
-        <h1 className="ds-q bt-q" id="bt-q" ref={headingRef} tabIndex={-1}>Which breathing do you want?</h1>
+        <h1 className="ds-sr bt-h1">Breathe</h1>
+        <h2 className="ds-q bt-q" id="bt-q" ref={headingRef} tabIndex={-1}>Which breathing do you want?</h2>
         <Exercises value={technique} onChange={setTechnique} labelledBy="bt-q" />
         <div className="bt-rows">
           <div className="bt-row">

@@ -2,8 +2,15 @@
    the buttons with Compare plans and the 14 days under them, then Download my entries for someone with saved entries.
    Every value from tokens; the page's gaps are .cl-page's own. */
 .ui-root .cl-locked-also { color: var(--text-2); }
-.ui-root .cl-locked-price { margin: 0; font-family: var(--font-body); font-size: var(--fs-text); line-height: var(--lh-text); color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
+/* The price stands as its own line (follow-up 8, item 2): 16px under the "also gives you" sentence, the text colour,
+   one step up the type scale (20px, the question's size). */
+.ui-root .cl-locked-price:not(#_) { margin: var(--space-3) 0 0; font-family: var(--font-body); font-size: var(--fs-question); line-height: var(--lh-question); font-weight: var(--fw-regular); color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
 .ui-root .cl-locked-acts { display: grid; justify-items: start; gap: var(--space-px12); }
 .ui-root .cl-locked-acts > .cl-acts { justify-self: stretch; }
 .ui-root .cl-locked-entries { display: grid; justify-items: start; gap: var(--space-px12); margin-top: var(--space-3); }
 .ui-root .cl-plan-notice { margin: 0; }
+/* On a phone Download my entries is full width, as Start and Not now are (follow-up 8, item 2). */
+@media (max-width: 600px) {
+  .ui-root .cl-locked-entries { justify-items: stretch; }
+  .ui-root .cl-locked-entries > .ds-btn { width: 100%; }
+}

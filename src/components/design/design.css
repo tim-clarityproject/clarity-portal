@@ -11590,3 +11590,12 @@
   height: var(--tap-min);
   transform: translateY(-50%);
 }
+
+/* Follow-up 8, item 3: ToolFrame's and Breathe's question is now the h2 under a screen-reader h1 with the tool's name.
+   As an h1 it took the global heading's word spacing and wrapping (src/index.css); they're kept, so it's drawn exactly
+   as before (Give difficult feedback's question at 390 would otherwise rewrap). */
+.ui-root h2.ds-tool-q,
+.ui-root h2.bt-q {
+  word-spacing: 0.1em;
+  overflow-wrap: break-word;
+}

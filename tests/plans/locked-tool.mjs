@@ -121,6 +121,33 @@ try {
     await ctx.close();
   }
 
+  // 1b  The page's layout (follow-up 8, item 2): the price 16px under the also-gives sentence, 20px in the text colour;
+  //     on a phone Download my entries is as wide as Start and Not now.
+  {
+    const { ctx, page } = await pageAs(ROBIN);
+    await locked(page, '/get-unstuck');
+    const look = await page.evaluate(() => {
+      const also = document.querySelector('.cl-locked-also').getBoundingClientRect();
+      const priceEl = document.querySelector('.cl-locked-price');
+      const price = priceEl.getBoundingClientRect();
+      const s = getComputedStyle(priceEl);
+      const textColour = getComputedStyle(document.querySelector('.cl-locked')).color;
+      return { gap: +(price.top - also.bottom).toFixed(1), size: s.fontSize, colour: s.color, textColour };
+    });
+    check('1b the price stands 16px under the also-gives sentence', Math.abs(look.gap - 16) <= 0.5, JSON.stringify(look));
+    check('1b the price is 20px, in the text colour', look.size === '20px' && look.colour === look.textColour, JSON.stringify(look));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    const widths = await page.evaluate(() => {
+      const w = (el) => el ? Math.round(el.getBoundingClientRect().width) : 0;
+      const start = [...document.querySelectorAll('.cl-acts .ds-btn')].find((b) => /^Start/.test(b.textContent.trim()));
+      const dl = [...document.querySelectorAll('.cl-locked-entries .ds-btn')].find((b) => b.textContent.trim() === 'Download my entries');
+      return { start: w(start), download: w(dl) };
+    });
+    check('1b on a phone Download my entries is full width, as Start is', widths.download > 0 && widths.download === widths.start, JSON.stringify(widths));
+    await ctx.close();
+  }
+
   // 2  Pro to Basic with nothing saved in the tool.
   {
     const { ctx, page } = await pageAs(ROBIN);
@@ -139,7 +166,7 @@ try {
     check('3 the Health Check locks on Pro', await locked(page, '/strategic-alignment'));
     const w = await words(page);
     check('3 the label is Executive plan, with Start Executive and its price', /EXECUTIVE PLAN|Executive plan/.test(w) && w.includes('Start Executive') && w.includes('£49/month or £490/year'), w.slice(0, 120));
-    check('3 what Executive gives, the Health Check left out', w.includes('Executive also gives you the meeting planner, Give difficult feedback, Prepare for a difficult conversation and the team check, with everything in Pro.'));
+    check('3 what Executive gives, the Health Check left out', w.includes('Executive also gives you the Meeting planner, Give difficult feedback, Prepare for a difficult conversation and the Team check, with everything in Pro.'));
     check('3 the Meeting planner locks too', await locked(page, '/plan-meeting'));
     check('3 Get unstuck stays open on Pro', !(await locked(page, '/get-unstuck')));
     check('3 the Individual Performance Plan stays open on Pro', !(await locked(page, '/performance-plan')));

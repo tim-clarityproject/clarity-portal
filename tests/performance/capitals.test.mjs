@@ -10,8 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOWED_CAPITALS, ALWAYS_CAPITAL, EXCEPTIONS, KEEPS_CAPITAL_MID_SENTENCE, LIST_NAMES, OLD_FORMS, ORDINARY_SENSE, SKIPPED_FILES, THIRD_PARTY,
-  capitalsFiles, capitalsProblems, excused, midSentence, problemsIn, toolNames,
+  capitalsFiles, capitalsProblems, excused, midSentence, problemsIn, toolNames, alsoLineProblems,
 } from '../../scripts/check-capitals.mjs';
+import { alsoLine } from '../../src/lib/levels.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const names = [...new Set([...LIST_NAMES, ...toolNames()])].sort((a, b) => b.length - a.length);
@@ -222,4 +223,14 @@ test('the check reads the whole portal: pages, page lines, emails, PDFs and the 
 test('the portal follows the capitals rule (Tim, 27 Nov; Stage D, item 6)', () => {
   const problems = capitalsProblems();
   assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
+});
+
+test('follow-up 8, item 2: the locked page’s also-gives sentence names each tool with its capital', () => {
+  assert.deepEqual(alsoLineProblems(alsoLine), []);
+  assert.equal(alsoLine('executive', 'hc'), 'Executive also gives you the Meeting planner, Give difficult feedback, Prepare for a difficult conversation and the Team check, with everything in Pro.');
+  // The lower-case forms fail.
+  const lower = (level, key) => alsoLine(level, key).replace('Meeting planner', 'meeting planner').replace('Team check', 'team check').replace('Health Check', 'health check');
+  const found = alsoLineProblems(lower).join('\n');
+  for (const form of ['meeting planner', 'team check', 'health check']) assert.match(found, new RegExp(`“${form}”`));
+  assert.match(alsoLineProblems((l, k) => alsoLine(l, k).replace('Give difficult feedback', 'give difficult feedback')).join(''), /give difficult feedback/);
 });

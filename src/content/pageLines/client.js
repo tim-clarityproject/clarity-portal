@@ -3,26 +3,8 @@
 // the portal's voice: a full sentence, no jargon, never "pay". Kept here, one file, so Tim can read
 // and approve them together. A line that depends on the day is a function of plain facts.
 
-const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-const count = (n) => NUMBER_WORDS[n] || String(n);
 
-/**
- * Home's line (example: "Two things need you today, and your coaching session is tomorrow at 09:00.").
- * needs: how many things are waiting on the person. session: the soonest coaching session as
- * { when: 'today' | 'tomorrow' | 'later', day: 'Mon 30 Nov', time: '09:00' } or null.
- * coached: whether the person has a coach (with no coach there is no session to mention).
- */
-export function homeLine({ needs = 0, session = null, coached = false } = {}) {
-  const needsPart = needs === 0 ? 'Nothing needs you today' : `${count(needs)} ${needs === 1 ? 'thing needs' : 'things need'} you today`;
-  if (session) {
-    const at = session.when === 'today' ? `today at ${session.time}`
-      : session.when === 'tomorrow' ? `tomorrow at ${session.time}`
-        : `on ${session.day} at ${session.time}`;
-    return `${needsPart}, and your coaching session is ${at}.`;
-  }
-  if (coached) return `${needsPart}, and no coaching session is booked yet.`;
-  return needs === 0 ? 'Here’s your day: what to log, and what’s on today.' : `${needsPart}.`;
-}
+// Home has no line under its title (follow-up 8, item 1; Tim, 3 Dec 14:57): What needs you's label carries the count.
 
 export const HOME = Object.freeze({
   needsLabel: 'What needs you',

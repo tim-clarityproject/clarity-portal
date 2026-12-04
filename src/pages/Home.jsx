@@ -40,9 +40,9 @@ import {
   useToast,
 } from '../components/design';
 import { TODO_NEEDS } from '../components/design/TodoPanels';
-import { HOME, homeLine } from '../content/pageLines/client';
+import { HOME } from '../content/pageLines/client';
 import Preparing from './Preparing';
-import { comingSessions, homeNeeds, homeUpcoming, sessionWhen } from '../lib/performance/homeCards';
+import { comingSessions, homeNeeds, homeUpcoming } from '../lib/performance/homeCards';
 import { loadMySessions } from '../lib/coach/bookingActions';
 import { useAgreements } from './coaching/agreementData';
 import { nextInvoice, showsBilling } from '../lib/coaching/agreementRules';
@@ -158,6 +158,13 @@ function useDeviceList(userId, name) {
     if (key) writeJson(key, next);
   };
   return [list, add];
+}
+
+/** What needs you's label with its count: "What needs you · 2", which screen readers hear as "What needs you, 2"
+ *  (follow-up 8, item 1, as the coach's needsYouLabel); plain "What needs you" when nothing waits. */
+function needsLabel(n) {
+  if (!n) return HOME.needsLabel;
+  return <>{HOME.needsLabel}<span aria-hidden="true">{' · '}</span><span className="ds-sr">, </span>{n}</>;
 }
 
 export default function Home() {
@@ -454,7 +461,6 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     now,
   });
   const upcoming = homeUpcoming({ sessions: coming, sprint: running ? { name: view.name, endsOn: view.dates?.end } : null, today, zone, now });
-  const line = homeLine({ needs: needs.length, session: coming[0] ? sessionWhen(coming[0].starts_at, zone, now) : null, coached });
 
   // Quick Add for Today (rule 10): the name first; the Strategy and the week once something is typed.
   const [quickNeeds, setQuickNeeds] = useState(false);
@@ -492,7 +498,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       label={dayTitle(today)}
       title={title}
       mission={missionLine}
-      line={(welcomeBack || comingBack) ? `${line.replace(/\.$/, '')}, so let’s start with this week.` : line}
+      // No line under the title (follow-up 8, item 1; Tim, 3 Dec 14:57): "Two things need you today" repeated What needs
+      // you, whose label now carries the count, as the coach's Today does (follow-up 7, part 3).
       action={(cardAction || (cardLink && card?.action)) ? (
         <div className="home-act">
           {cardAction && <Button variant="primary" onClick={cardAction.onClick}>{cardAction.label}</Button>}
@@ -503,7 +510,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   );
 
   const needsCard = (
-    <Card label={HOME.needsLabel} link={{ children: HOME.needsAll, onClick: () => go('/coaching') }} className="home-needs">
+    <Card label={needsLabel(needs.length)} link={{ children: HOME.needsAll, onClick: () => go('/coaching') }} className="home-needs">
       {needs.length
         ? needs.map((n) => <Row key={n.key} name={n.name} value={n.value} onClick={() => (n.href ? window.open(n.href, '_blank', 'noopener') : go(n.to))} />)
         : <Empty>{HOME.needsNone}</Empty>}

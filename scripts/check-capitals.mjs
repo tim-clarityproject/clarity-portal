@@ -166,6 +166,9 @@ export const EXCEPTIONS = [
   { file: 'src/lib/levels.js', rule: 'lower-case', text: /the strategy tools for leading teams/, why: 'tools for a team’s strategy, in the ordinary sense' },
   { file: 'src/lib/navigation.js', rule: 'lower-case', text: /^Health Check and strategy$/, why: 'the Strategic hub’s group: an organisation’s strategy' },
   { file: 'src/pages/designReference/NavigationDemos.jsx', rule: 'lower-case', text: /^Health Check and strategy$/, why: 'the gallery’s copy of the Strategic hub’s group' },
+  // The locked-tool page's "Executive also gives you …" sentence names each tool with its capital (follow-up 8, item 2;
+  // Tim, 3 Dec), checked as a whole sentence by `alsoLineProblems`.
+  { file: 'src/lib/levels.js', rule: 'mid-sentence', text: /^the (Meeting planner|Team check)$/, why: 'the locked page’s also-gives sentence: tool names keep their capital (alsoLineProblems)' },
   // Never shown: the words a search matches a tool by, and an old help title kept only so help hidden under it stays hidden.
   { file: 'src/lib/search/tools.js', rule: 'lower-case', text: /^[a-z -]+$/, why: 'search words a tool is found by, never shown' },
   { file: 'src/lib/hiddenHelp.js', rule: 'lower-case', text: /^What are hardware and software\?$/, why: 'an old stored title, read only to move hidden help across (migrateHidden)' },
@@ -365,8 +368,30 @@ export function capitalsProblems(files = capitalsFiles(), { names } = {}) {
   return [...new Set(problems)];
 }
 
+/**
+ * The locked-tool page's "Executive also gives you …" sentence (follow-up 8, item 2; Tim, 3 Dec): every tool in it
+ * starts with its capital, mid-sentence too ("the Meeting planner", "the Team check", "Give difficult feedback",
+ * "Prepare for a difficult conversation", "the Health Check"); a lower-case form fails. Built for every tool it can
+ * leave out, as the page builds it (`alsoLine` in src/lib/levels.js).
+ */
+export const ALSO_LINE_NAMES = ['Meeting planner', 'Team check', 'Give difficult feedback', 'Prepare for a difficult conversation', 'Health Check'];
+export function alsoLineProblems(alsoLine, keys = [null, 'meet', 'fb', 'prep', 'team', 'hc']) {
+  const out = [];
+  for (const key of keys) {
+    const line = alsoLine('executive', key);
+    for (const name of ALSO_LINE_NAMES) {
+      const re = new RegExp(`(^|[^\\p{L}])(${escape(name)})(?![\\p{L}])`, 'giu');
+      for (const m of line.matchAll(re)) {
+        if (m[2] !== name) out.push(`src/lib/levels.js: also-line: “${m[2]}” in “${line}” (write “${name}”)`);
+      }
+    }
+  }
+  return [...new Set(out)];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const problems = capitalsProblems();
+  const { alsoLine } = await import(pathToFileURL(path.join(ROOT, 'src/lib/levels.js')).href);
+  const problems = [...capitalsProblems(), ...alsoLineProblems(alsoLine)];
   if (problems.length) {
     console.error(`The capitals rule (Stage D, item 6): ${problems.length} place${problems.length === 1 ? '' : 's'} to fix.\n${problems.join('\n')}`);
     process.exit(1);

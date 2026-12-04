@@ -21,12 +21,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function check(body, { phone = false, theme = 'light', extra = '', width, route = null, scale = 1 } = {}) {
+async function check(body, { phone = false, theme = 'light', extra = '', width, route = null, scale = 1, toolNames = null } = {}) {
   await tab.setViewportSize(width ? { width, height: 800 } : phone ? { width: 390, height: 844 } : { width: 1280, height: 800 });
   await tab.setContent(`<!doctype html><html data-theme="${theme}"><head><style>${FONTS} body{margin:0}</style></head><body><div class="ui-root" style="padding:20px">${body}</div></body></html>`);
   for (const path of STYLES) await tab.addStyleTag({ path });
   await tab.addStyleTag({ content: `.ui-root * { transition: none !important; animation: none !important; } ${extra}` });
-  return tab.evaluate(designProblems, { phone, scale, route });
+  return tab.evaluate(designProblems, { phone, scale, route, toolNames });
 }
 const rules = (r) => r.problems.map((p) => p.split(':')[0]);
 
@@ -809,6 +809,28 @@ test('one-h1 (follow-up 7, part 4): a tool whose question is an h2 with no h1 fa
       r = await check(TOOLPAGE('<h1 class="ds-sr ds-guide-h1">Pressure plan</h1>'), { phone, theme, route: '/pressure-plan' });
       assert.ok(!has(r, 'one-h1'), all(r));
     }
+  }
+});
+
+test('one-h1 (follow-up 8, item 3): on a tool page the level-1 heading is the tool\'s name, never its question', async () => {
+  const FRAME = (inner) => `<main><div class="ds-tool">${inner}<div class="ds-open-label">Daily plan</div></div></main>`;
+  for (const phone of [false, true]) {
+    // The question as the h1 fails.
+    let r = await check(FRAME('<h1 class="ds-q ds-tool-q">How did you sleep last night?</h1>'), { phone, route: '/daily-plan', toolNames: ['Daily plan'] });
+    assert.match(all(r), /one-h1: the level-1 heading is the question "How did you sleep last night\?"/);
+    // Another name fails.
+    r = await check(FRAME('<h1 class="ds-sr ds-tool-h1">Plan</h1><h2 class="ds-q ds-tool-q">How did you sleep last night?</h2>'), { phone, route: '/daily-plan', toolNames: ['Daily plan'] });
+    assert.match(all(r), /one-h1: the level-1 heading "Plan" isn't the tool's name \(Daily plan\)/);
+    // The name, or the name and the day, passes.
+    for (const h1 of ['Daily plan', 'Daily plan, Monday’s plan']) {
+      r = await check(FRAME(`<h1 class="ds-sr ds-tool-h1">${h1}</h1><h2 class="ds-q ds-tool-q">How did you sleep last night?</h2>`), { phone, route: '/daily-plan', toolNames: ['Daily plan'] });
+      assert.ok(!has(r, 'one-h1'), all(r));
+    }
+    // Breathe's own page.
+    r = await check('<main class="bt-page"><h1 class="ds-q bt-q">Which breathing do you want?</h1></main>', { phone, route: '/breathe', toolNames: ['Breathe'] });
+    assert.match(all(r), /one-h1: the level-1 heading is the question/);
+    r = await check('<main class="bt-page"><h1 class="ds-sr bt-h1">Breathe</h1><h2 class="ds-q bt-q">Which breathing do you want?</h2></main>', { phone, route: '/breathe', toolNames: ['Breathe'] });
+    assert.ok(!has(r, 'one-h1'), all(r));
   }
 });
 

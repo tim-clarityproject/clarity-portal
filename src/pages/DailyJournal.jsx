@@ -414,6 +414,7 @@ export default function DailyJournal() {
       <style>{JOURNAL_CSS}</style>
       <FormTool
         name={dayLabel}
+        toolName="Journal"
         question={JOURNAL_QUESTION}
         eye={<WhoSees audience="me" />}
         onNext={() => { if (!isLoading) handleSaveJournal(); }}

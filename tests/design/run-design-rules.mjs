@@ -13,6 +13,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { designProblems } from './design-rules.mjs';
+import { TOOLS } from '../../src/lib/navigation.js';
+
+// one-h1 (follow-up 8, item 3): the names a tool's page may give its level-1 heading, by the address it landed on.
+const toolNamesAt = (path) => {
+  const t = Object.values(TOOLS).find((x) => (x.routes || [x.to]).some((r) => r && (path === r || path.startsWith(`${r}/`))));
+  if (!t) return null;
+  // A coaching client's first monthly review is the First check-in, which keeps its own name (rule 26a).
+  const also = t.to === '/monthly-review' ? ['First check-in'] : [];
+  return [t.name, t.short, t.menu, ...also].filter((n) => typeof n === 'string');
+};
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > -1 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:5173').replace(/\/$/, '');
@@ -53,7 +63,7 @@ for (const route of routes) {
         await page.waitForTimeout(1500);
         await page.addStyleTag({ content: '* { transition: none !important; animation-duration: 0s !important; }' }).catch(() => {});
         const landed = new URL(page.url()).pathname;
-        const r = await page.evaluate(designProblems, { phone: width < 600, scale: 1, route: landed });
+        const r = await page.evaluate(designProblems, { phone: width < 600, scale: 1, route: landed, toolNames: toolNamesAt(landed) });
         // The chevrons' measured offsets (chevron-centre): the worst kept, for a run's report.
         const worst = (r.chevrons || []).reduce((w, c) => (!w || Math.abs(c.off) > Math.abs(w.off) ? c : w), null);
         cell = { landed, problems: r.problems, chevrons: (r.chevrons || []).length, worstChevron: worst };

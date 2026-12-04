@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { comingSessions, homeNeeds, homeUpcoming, sessionWhen } from '../../src/lib/performance/homeCards.js';
-import { homeLine, preparingLine, preparingTitle } from '../../src/content/pageLines/client.js';
+import { preparingLine, preparingTitle } from '../../src/content/pageLines/client.js';
 import { isPreparing } from '../../src/lib/preparingRule.js';
 import { coachingCard, sessionsWords } from '../../src/lib/coaching/coachingCard.js';
 
@@ -70,12 +70,12 @@ test('Upcoming: the next three sessions and the sprint’s end within four weeks
   assert.equal(homeUpcoming({ sprint: { name: 'S', endsOn: '2027-02-01' }, today: TODAY, zone: ZONE, now: NOW }).length, 0);
 });
 
-test('Home’s line: what needs the person and the next session, a full sentence', () => {
-  assert.equal(homeLine({ needs: 2, session: { when: 'tomorrow', day: 'Thu 26 Nov', time: '09:00' }, coached: true }), 'Two things need you today, and your coaching session is tomorrow at 09:00.');
-  assert.equal(homeLine({ needs: 1, session: { when: 'later', day: 'Mon 30 Nov', time: '09:00' }, coached: true }), 'One thing needs you today, and your coaching session is on Mon 30 Nov at 09:00.');
-  assert.equal(homeLine({ needs: 0, coached: true }), 'Nothing needs you today, and no coaching session is booked yet.');
-  assert.equal(homeLine({ needs: 0 }), 'Here’s your day: what to log, and what’s on today.');
-  for (const l of [homeLine({ needs: 3 }), homeLine({ needs: 0 })]) assert.match(l, /\.$/);
+test('Home has no line under its title: What needs you carries the count (follow-up 8, item 1)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const home = readFileSync(new URL('../../src/pages/Home.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(home, /homeLine|line=\{line\}/);
+  assert.match(home, /label=\{needsLabel\(needs\.length\)\}/);
+  assert.match(home, /aria-hidden="true">\{' · '\}<\/span><span className="ds-sr">, <\/span>/);
 });
 
 test('a brand-new client: a coach and nothing set up yet; anything unknown is never “being prepared”', () => {

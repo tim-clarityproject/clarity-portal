@@ -198,13 +198,14 @@ export const PREVIEW_SETUP = Object.freeze({
   prices: 'Stripe test mode has no plan prices yet (scripts/stripe-plan-products.mjs, in test mode).',
 });
 
-// What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words, tool names lower case inside a sentence by the capitals rule): each part with the tool it names,
-// so the tool someone is looking at is left out.
-const EXECUTIVE_GIVES = Object.freeze([
-  { key: 'meet', words: 'the meeting planner' },
+// What else a plan gives, on the locked-tool page (follow-up 7, part 1, Tim's words): each part with the tool it names,
+// so the tool someone is looking at is left out. Each tool's name starts with its capital here, mid-sentence too
+// ("the Meeting planner", "the Team check"; follow-up 8, item 2), checked by scripts/check-capitals.mjs (`alsoLineProblems`).
+export const EXECUTIVE_GIVES = Object.freeze([
+  { key: 'meet', words: 'the Meeting planner' },
   { key: 'fb', words: 'Give difficult feedback' },
   { key: 'prep', words: 'Prepare for a difficult conversation' },
-  { key: 'team', words: 'the team check' },
+  { key: 'team', words: 'the Team check' },
   { key: 'hc', words: 'the Health Check' },
 ]);
 const PRO_GIVES = Object.freeze([
@@ -216,7 +217,7 @@ const PRO_GIVES = Object.freeze([
 const listed = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 /**
- * "Executive also gives you the meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
+ * "Executive also gives you the Meeting planner, …, with everything in Pro." or "Pro gives you your Performance Plan,
  * sprints, the dashboard and every tool for your own performance.", the tool being looked at (`toolKey`) left out.
  */
 export function alsoLine(level, toolKey = null) {

@@ -17,7 +17,6 @@ const KEPT = new Set([
 const lines = [
   ...Object.values(client.B1_LINES), ...Object.values(client.B2_LINES), ...Object.values(client.B3_LINES), ...Object.values(client.HUB_LINES),
   client.DASHBOARD_LINE, client.ACCOUNT_LINE,
-  client.homeLine({ needs: 2, session: { when: 'tomorrow', time: '09:00' }, coached: true }), client.homeLine({ needs: 0 }), client.homeLine({ needs: 1, coached: true }),
   coach.CALENDAR_LINE, coach.TODOS_LINE, coach.todoListLine(true), coach.todoListLine(false), coach.SETTINGS_LINE, coach.settingsSectionLine('Email'),
   coach.BOARDS_LINE, coach.boardPageLine(true), coach.boardPageLine(false), coach.AUTOMATIONS_LINE, coach.OPEN_FOR_CALLS_LINE, coach.pollLine('Sam and Jo'), coach.pollLine(''),
   coach.financesLine('April'), coach.sessionLine({ name: 'Sam' }), coach.sessionLine({ name: 'Sam', happened: true }), coach.sessionLine({ name: 'Sam', sent: true }),
