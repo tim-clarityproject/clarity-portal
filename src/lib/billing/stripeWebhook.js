@@ -1,6 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { CURRENCY_LIST } from '../agreements/currency.js';
 
+// Both Stripe shapes (follow-up 13): 2024-06-20, which every request pins, and 2025-04-30.basil, the webhook endpoint's
+// version. In basil an invoice's payment is under payments.data[].payment.payment_intent (payment_intent and charge are
+// gone), and a subscription's period end is on each of its items.
+const idOf = (x) => (typeof x === 'string' ? x : x?.id) || null;
+export const paymentOf = (inv) => idOf(inv?.payment_intent) || idOf(inv?.charge)
+  || idOf((inv?.payments?.data || []).find((p) => p?.payment?.payment_intent)?.payment?.payment_intent) || null;
+export const periodEndOf = (sub) => Number(sub?.current_period_end) || Number(sub?.items?.data?.[0]?.current_period_end) || null;
+
 // Stripe's messages to the portal (Phase 6b run 1, step 5): the rules the webhook (api/stripe-webhook.js) and the
 // nightly round (api/_routes/billing-nightly.js) follow, with no database and no network, checked by
 // tests/performance/billing-webhook.test.mjs. Server only (node:crypto).
@@ -93,7 +101,7 @@ export function invoiceChange(event, row) {
     // Only in the invoice's own currency: a payment in any other is never kept as pounds or dollars (break-it tester).
     && String(inv.currency || '').toUpperCase() === currencyOf(row);
   const payment = paidNow ? {
-    invoice_id: row.id, coach_id: row.coach_id, stripe_id: String(inv.payment_intent || inv.charge || `${inv.id}:paid`),
+    invoice_id: row.id, coach_id: row.coach_id, stripe_id: String(paymentOf(inv) || `${inv.id}:paid`),
     amount_minor: Number(inv.amount_paid), currency: currencyOf(row),
     method: inv.payment_settings?.payment_method_types?.[0] || null, paid_at: patch.paid_at || at, added_by_coach: false,
   } : null;
@@ -158,7 +166,7 @@ export function subscriptionRow(event, userId, was = null) {
   const status = planStatus(event, sub);
   const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id;
   return { user_id: was?.user_id || userId, level, source: 'self', stripe_subscription_id: sub.id, status, stripe_updated_at: at,
-    current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+    current_period_end: periodEndOf(sub) ? new Date(periodEndOf(sub) * 1000).toISOString() : null,
     cancelled_at: status === 'cancelled' ? new Date((Number(event.created) || 0) * 1000).toISOString() : null,
     ...(fromPrice.interval ? { billing_interval: fromPrice.interval } : {}),
     ...(/^price_[A-Za-z0-9]{1,200}$/.test(String(price?.id || '')) ? { stripe_price_id: price.id } : {}),

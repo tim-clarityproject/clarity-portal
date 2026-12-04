@@ -87,8 +87,16 @@ export async function handleEvent(server, given, stripe = null, tell = async () 
       // Paid: the overdue reminders drafted for it go at once (they would ask for what's settled).
       if (change.invoice?.status === 'paid') await must(server.from('invoice_reminders').delete().eq('invoice_id', row.id).is('sent_at', null));
     }
-  } else if (event.type === 'charge.refunded' && obj.invoice) {
-    const { data: row } = await must(server.from('invoices').select('*').eq('stripe_invoice_id', obj.invoice).maybeSingle());
+  } else if (event.type === 'charge.refunded' && (obj.invoice || obj.payment_intent)) {
+    // The invoice the refunded charge settled: named on the charge in 2024-06-20 (the pinned version the re-read
+    // arrives in); a 2025-04-30.basil charge names only its payment, so the invoice is found through the payment kept
+    // when it was settled (follow-up 13).
+    const invoiceId = typeof obj.invoice === 'string' ? obj.invoice : obj.invoice?.id;
+    const paymentId = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id;
+    const { data: byPayment } = !invoiceId && paymentId ? await must(server.from('payments').select('invoice_id').eq('stripe_id', paymentId).maybeSingle()) : { data: null };
+    const { data: row } = invoiceId
+      ? await must(server.from('invoices').select('*').eq('stripe_invoice_id', invoiceId).maybeSingle())
+      : byPayment?.invoice_id ? await must(server.from('invoices').select('*').eq('id', byPayment.invoice_id).maybeSingle()) : { data: null };
     const { data: notes } = row ? await must(server.from('credit_notes').select('amount_minor, kind').eq('invoice_id', row.id)) : { data: [] };
     const credit = refundRow(event, row, notes || []);
     if (credit) await must(server.from('credit_notes').upsert(credit, { onConflict: 'stripe_id', ignoreDuplicates: true }));

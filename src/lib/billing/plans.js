@@ -144,8 +144,13 @@ async function refundIfInside({ server, stripe, event, sub, userId, was, nowIso,
   return 'refunded';
 }
 
-/** The subscription an invoice is for (2024-06-20 names it on the invoice), or null for a coaching invoice. */
-export const planInvoiceSubscription = (inv) => (typeof inv?.subscription === 'string' ? inv.subscription : inv?.subscription?.id) || null;
+/**
+ * The subscription an invoice is for, or null for a coaching invoice. 2024-06-20 (the version every request pins, so the
+ * webhook's re-read arrives in it) names it on the invoice; 2025-04-30.basil moved it to
+ * parent.subscription_details.subscription. Both are read (follow-up 13), so nothing changes if the pin ever moves.
+ */
+const idOf = (x) => (typeof x === 'string' ? x : x?.id) || null;
+export const planInvoiceSubscription = (inv) => idOf(inv?.subscription) || idOf(inv?.parent?.subscription_details?.subscription) || null;
 
 /**
  * An invoice.* message for a plan's invoice: paid makes the plan good (the first payment, Stripe's CLARITY number, the

@@ -372,19 +372,17 @@ if (PARTS.includes('newcodes')) {
   pass(`${tag}: with the current code, a new set`, (await waitPath(page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes', path(page));
   const fresh = await codesOnPage(page);
   pass(`${tag}: 10 new codes, none of the old ones`, fresh.length === 10 && world.madeSets === 1 && !fresh.some((c) => M26_CODES.includes(c.replace('-', ''))));
-  // Back never skips "Have you saved your codes?" (Tim, Stage E, item 15; it passed the codes stop for one step in
-  // Stage D): unticked, the page's Back stays on the codes and says why; the earlier codes stopped working already.
-  await page.getByRole('link', { name: 'Back' }).first().click();
-  await page.waitForSelector('.si-err', { timeout: 10000 }).catch(() => null);
-  pass(`${tag}: Back before the box is ticked stays on the codes and says why`, path(page) === '/coach/sign-in/recovery-codes' && (await message(page)) === COACH_AUTH_WORDS.codes.saveFirst.join(' ') && (await codesOnPage(page)).join() === fresh.join(), `${path(page)} "${await message(page)}"`);
+  // Follow-up 13 (Tim, 4 Dec): no Back here, only Done, which waits for "I've saved them somewhere safe." (the earlier
+  // codes stopped working already, so it never leaves before they're saved).
+  pass(`${tag}: no Back link after Make new codes; Done waits for the tick`, (await page.getByRole('link', { name: 'Back' }).count()) === 0 && await page.getByRole('button', { name: 'Done' }).isDisabled().catch(() => false) && !world.codesSaved);
   // The browser's back to Sign-in security: the guard sends the coach straight back to the same codes, none made.
   await page.goBack();
   await sleep(1500);
   const again = (await waitPath(page, /recovery-codes$/)) === '/coach/sign-in/recovery-codes' ? await codesOnPage(page) : [];
   pass(`${tag}: the browser's back comes straight back to the same codes, none made again`, again.join() === fresh.join() && world.madeSets === 1 && !world.codesSaved, `${path(page)}, ${world.madeSets} sets`);
-  // Ticked, Back saves them as the main button does and returns to Sign-in security.
+  // Ticked, Done saves them and returns to Sign-in security.
   await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-  await page.getByRole('link', { name: 'Back' }).first().click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await waitPath(page, /sign-in-security$/);
   await page.getByText('Your new recovery codes are in force.').waitFor({ timeout: 10000 }).catch(() => null);
   const after = await words(page, '.si-col--account');

@@ -90,8 +90,8 @@ test('a signed agreement says "Signed" once: its line says when and who has a co
   assert.match(signedCopyLine('2025-08-30T18:30:00Z', '', '2026-11-30'), /on Sat 30 Aug 2025 at .*, and your coach has a copy\.$/);
 });
 
-test('the codes page after Make new codes says where its button goes (item 15)', () => {
-  assert.equal(COACH_AUTH_WORDS.codes.buttonSecurity, 'Back to Sign-in security');
+test('the codes page after Make new codes has one button, Done (item 15; follow-up 13: no Back beside it)', () => {
+  assert.equal(COACH_AUTH_WORDS.codes.buttonSecurity, 'Done');
   assert.equal(COACH_AUTH_WORDS.codes.button, 'Open the coach portal', 'the first set-up keeps M26’s words');
 });
 

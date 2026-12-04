@@ -394,6 +394,18 @@
   color: var(--text);
 }
 
+/* On a centred page (the recovery codes; follow-up 13): the tick and its words as one group in the middle. */
+.ui-root .si-terms.si-terms--centred {
+  grid-template-columns: var(--tap-min) auto;
+  justify-content: center;
+  width: auto !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: 100%;
+  /* Centred on what's drawn: the box sits (44 - 18) / 2 into its tap area, so the group moves back by half of that. */
+  translate: calc((var(--checkbox-box) - var(--tap-min)) / 4) 0;
+}
+
 /* When the words wrap (a narrow phone, a reader's larger text), "terms"
    can be on the first or last line: the row grows to hold its 44px tap
    area, so it never reaches the box above or the button underneath. */
@@ -746,6 +758,7 @@
   display: block;
 }
 
+.ui-root .si-kv .si-link { margin-inline-start: var(--space-2); }
 .ui-root .si-kv .si-cpy {
   display: inline-flex;
   vertical-align: middle;

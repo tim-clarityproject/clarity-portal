@@ -9,6 +9,19 @@
 // function, named search-embed, with this file. "Verify JWT" stays on.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// Supabase's own keys for this function (follow-up 13): the new-style key Supabase provides (SUPABASE_SECRET_KEYS or
+// SUPABASE_PUBLISHABLE_KEYS, a JSON list by name, "default" first) when there is one, else the older JWT-style key
+// (SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY). Works whichever style the project uses, and keeps working if the
+// older keys are switched off.
+function projectKey(list: string, older: string): string {
+  try {
+    const keys = JSON.parse(Deno.env.get(list) || '{}');
+    const key = (keys && (keys.default || Object.values(keys)[0])) || '';
+    if (typeof key === 'string' && key) return key;
+  } catch { /* not set, or not JSON: the older key below */ }
+  return Deno.env.get(older) || '';
+}
+
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -29,7 +42,7 @@ Deno.serve(async (req) => {
   const auth = req.headers.get('authorization') || '';
   if (!/^Bearer\s+\S+/.test(auth)) return answer(401, { error: 'sign_in' });
   // Signed in, as a real person (never the anon key alone).
-  const client = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_ANON_KEY') || '', {
+  const client = createClient(Deno.env.get('SUPABASE_URL') || '', projectKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },
   });

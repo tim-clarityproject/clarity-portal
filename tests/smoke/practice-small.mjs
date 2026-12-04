@@ -64,7 +64,10 @@ const WHERE = LOCAL ? 'the local stand-in' : 'the hosted test project';
 // ------------------------------------------------------------------ the one way to the API
 class Stop extends Error {}
 async function api(path, { method = 'GET', token = SERVICE, body, prefer, auth = false } = {}) {
-  const headers = { apikey: auth ? ANON : (token === SERVICE ? SERVICE : ANON), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  // A new-style key (sb_secret_…, sb_publishable_…) is not a JWT, so it goes as the apikey alone; only a JWT (a user's
+  // token, or an older eyJ key) is also sent as the Bearer (follow-up 13), as guest-copy.js does.
+  const headers = { apikey: auth ? ANON : (token === SERVICE ? SERVICE : ANON), 'Content-Type': 'application/json' };
+  if (String(token).startsWith('eyJ')) headers.Authorization = `Bearer ${token}`;
   if (prefer) headers.Prefer = prefer;
   const res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();

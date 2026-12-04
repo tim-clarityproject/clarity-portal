@@ -9,7 +9,20 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { handleFathom } from '../_shared/fathomIntake.js';
 
-const server = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '', {
+// Supabase's own keys for this function (follow-up 13): the new-style key Supabase provides (SUPABASE_SECRET_KEYS or
+// SUPABASE_PUBLISHABLE_KEYS, a JSON list by name, "default" first) when there is one, else the older JWT-style key
+// (SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY). Works whichever style the project uses, and keeps working if the
+// older keys are switched off.
+function projectKey(list: string, older: string): string {
+  try {
+    const keys = JSON.parse(Deno.env.get(list) || '{}');
+    const key = (keys && (keys.default || Object.values(keys)[0])) || '';
+    if (typeof key === 'string' && key) return key;
+  } catch { /* not set, or not JSON: the older key below */ }
+  return Deno.env.get(older) || '';
+}
+
+const server = createClient(Deno.env.get('SUPABASE_URL') || '', projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

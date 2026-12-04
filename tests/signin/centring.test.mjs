@@ -176,3 +176,15 @@ test('the 25 Nov reference’s centred form (polish 1, rule 22): a column marked
   const unmarked = await check(`${TITLE}${FIELD}<button class="btn">Sign in</button>`);
   assert.ok(unmarked.some((p) => /holds a box/.test(p)), unmarked.join('\n'));
 });
+
+test('follow-up 13 (Tim, 4 Dec): on a centred form page (the recovery codes) the tick and its words are one centred group; on the left there they fail', async () => {
+  const centredForm = async (body) => {
+    await page.setContent(page0(body).replace('<div class="col">', '<div class="col" data-align="centre" data-form="centred">'));
+    return centringProblems(await page.evaluate(centredGroups, { root: '.col' }));
+  };
+  assert.deepEqual(await centredForm(`<div class="terms centred" data-align="centre" style="margin-left:auto;margin-right:auto;width:auto;translate:-6.5px 0">${TICK}<span>I’ve saved them somewhere safe.</span></div>`), []);
+  // Download and Copy as a matching pair of words, centred as a group.
+  assert.deepEqual(await centredForm('<div class="row"><a href="#">Download</a><a href="#">Copy</a></div>'), []);
+  const left = await centredForm(`<div class="terms" style="margin-left:0;width:auto;justify-content:start;display:flex">${TICK}<span>I’ve saved them somewhere safe.</span></div>`);
+  assert.ok(left.length >= 1, 'a tick row on the left of a centred page fails');
+});

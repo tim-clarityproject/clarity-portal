@@ -449,7 +449,7 @@ if (PARTS.includes('flows')) {
     // Copy the key: "Copied." in the design reference's toast.
     await page.getByRole('button', { name: 'Copy the key' }).click();
     await page.locator('.ds-toast').getByText('Copied.').waitFor({ timeout: 5000 }).catch(() => null);
-    pass(`${tag}: the copy icon says “Copied.” in the shared toast`, await page.locator('.ds-toast').getByText('Copied.').isVisible().catch(() => false));
+    pass(`${tag}: Copy says “Copied.” in the shared toast`, await page.locator('.ds-toast').getByText('Copied.').isVisible().catch(() => false));
     const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     // Each enrolment has its own key (coming back to set-up made a new one, as Supabase does).
     const shownKey = (await page.locator('.si-key').innerText().catch(() => '')).replace(/\s+/g, '');
@@ -474,7 +474,7 @@ if (PARTS.includes('flows')) {
     pass(`${tag}: Download gives a plain text file named in words`, /^The Clarity Portal recovery codes, \d{1,2} [A-Z][a-z]{2} \d{4}\.txt$/.test(download?.suggestedFilename() || ''), download?.suggestedFilename());
     await page.getByRole('button', { name: 'Copy the codes' }).click();
     const codesCopied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-    pass(`${tag}: the copy icon copies the ten codes`, codesCopied.split('\n').length === 10);
+    pass(`${tag}: Copy copies the ten codes`, codesCopied.split('\n').length === 10);
     // Back returns to set-up, and the same codes come back after.
     await page.getByRole('link', { name: 'Back' }).click();
     await page.waitForURL(/\/coach\/sign-in\/set-up$/, { timeout: 15000 }).catch(() => null);
@@ -596,7 +596,7 @@ if (PARTS.includes('flows')) {
     await page.waitForSelector('.si-rc li', { timeout: 10000 }).catch(() => null);
     pass('Make new codes: a new set, shown once', world.madeSets === 1 && (await page.locator('.si-rc li').count()) === 10);
     await page.getByRole('checkbox', { name: 'I’ve saved them somewhere safe' }).click();
-    await tapButton(page, 'Back to Sign-in security'); // after Make new codes (Stage E, UI tester's fixes)
+    await tapButton(page, 'Done'); // after Make new codes: the one button (follow-up 13)
     await page.waitForURL(/\/coach\/settings\/sign-in-security$/, { timeout: 15000 }).catch(() => null);
     await page.getByText('Your new recovery codes are in force.').waitFor({ timeout: 10000 }).catch(() => null);
     pass('Make new codes: back on Sign-in security, “10 of 10 left”', (await words(page, '.si-col--account')).includes('10 of 10 left'), (await words(page, '.si-col--account')).slice(0, 200));

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { copyText } from '../../lib/copyText';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -12,7 +13,7 @@ import {
   showRecoveryCode, TYPE_RECOVERY_CODE, usedCodeLine, waitSecondsLeft, waitWords,
 } from '../../lib/signIn/coachAuth';
 import { askServerRecovered, endOtherSignIns, loadCoachAuth, makeRecoveryCodes, markCodesSaved, noteAuthenticatorOn, spendRecoveryCode } from '../../lib/signIn/coachAuthData';
-import { Alt, CodeField, CopyButton, Field, keepSixDigit, Line, MainButton, Message, QrCode, SignInPage, TextLink, TickRow, Wait } from '../../components/signin/SignInParts';
+import { Alt, CodeField, Field, keepSixDigit, Line, MainButton, Message, QrCode, SignInPage, TextLink, TickRow, Wait } from '../../components/signin/SignInParts';
 import { useToast } from '../../components/design';
 import useEnter from '../../components/signin/useEnter';
 import { goToStop } from '../../lib/signIn/flow';
@@ -256,13 +257,8 @@ export function CoachSetUp() {
         <span>{W.cantScan}</span>
         <span className="si-kv">
           <strong className="si-key" data-key-shown ref={keyRef}>{factor ? keyInGroups(factor.secret) : ' '}</strong>
-          <CopyButton
-            label={W.copyKey}
-            text={() => plainKey(factor?.secret || '')}
-            onCopied={() => toast.show(COACH_AUTH_WORDS.copied)}
-            onMissed={() => toast.show(COPY_KEY_DIDNT_GO)}
-            selectOnFail={keyRef}
-          />
+          {/* Copy, a text link as on the recovery codes (follow-up 13; it was a lone icon). */}
+          <TextLink onClick={async () => { const ok = await copyText(plainKey(factor?.secret || ''), { selectOnFail: keyRef.current }); toast.show(ok ? COACH_AUTH_WORDS.copied : COPY_KEY_DIDNT_GO); }} aria-label={W.copyKey}>{COACH_AUTH_WORDS.codes.copy}</TextLink>
         </span>
       </div>
       {problem && !message ? <Message lines={problem} /> : null}
@@ -392,20 +388,17 @@ export function CoachCodes() {
     }
   };
 
-  // Back after Make new codes never skips "Have you saved your codes?" (Tim, Stage E, item 15): the earlier codes stopped
-  // working when these were made, so Back leaves only once the box is ticked, and then saves the set as the main
-  // button does; unticked, it stays and says why.
-  const backFromNew = (e) => {
-    e.preventDefault();
-    if (ticked) { open(); return; }
-    setMessage(W.saveFirst);
-    document.querySelector('.si-terms [role="checkbox"]')?.focus();
+  // Copy, the text link beside Download (follow-up 13), through the Portal's one copy (follow-up 10): "Copied." or the line
+  // that says to select the codes, which are then left selected.
+  const copyCodes = async () => {
+    const ok = await copyText(codesForCopy(set.codes), { selectOnFail: codesRef.current });
+    toast.show(ok ? COACH_AUTH_WORDS.copied : COPY_CODES_DIDNT_GO);
   };
 
   return (
-    // Back returns to set-up during a first set-up (sign-in rule 24), and to Sign-in security after Make new codes there
-    // (the Stage D break-it tester: it went to set-up, which offered a new phone instead), only once they're saved.
-    <SignInPage title={W.title} onSubmit={open} back={fromSecurity ? { to: COACH_AUTH_PATHS.security, onClick: backFromNew, children: W.back } : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
+    // Back returns to set-up during a first set-up (sign-in rule 24). After Make new codes in Sign-in security there is
+    // no Back: the one button, Done, goes back there once the codes are saved (follow-up 13; the same action once).
+    <SignInPage title={W.title} onSubmit={open} back={fromSecurity ? null : { to: COACH_AUTH_PATHS.setUp, state: { mode: 'again' }, children: W.back }}>
       {W.lines.map((line) => <Line key={line}>{keepSixDigit(line)}</Line>)}
       {set ? (
         <>
@@ -415,17 +408,11 @@ export function CoachCodes() {
           </ol>
           <div className="si-rcact">
             <TextLink onClick={download}>{W.download}</TextLink>
-            <CopyButton
-              label={W.copyCodes}
-              text={() => codesForCopy(set.codes)}
-              onCopied={() => toast.show(COACH_AUTH_WORDS.copied)}
-              onMissed={() => toast.show(COPY_CODES_DIDNT_GO)}
-              selectOnFail={codesRef}
-            />
+            <TextLink onClick={copyCodes} aria-label={W.copyCodes}>{W.copy}</TextLink>
           </div>
         </>
       ) : (problem ? <Message lines={problem} /> : <Wait>{' '}</Wait>)}
-      <TickRow checked={ticked} onChange={setTicked} label={W.tickLabel}>{W.tick}</TickRow>
+      <TickRow centred checked={ticked} onChange={setTicked} label={W.tickLabel}>{W.tick}</TickRow>
       <Message lines={message} />
       <MainButton disabled={!ticked} aria-disabled={!ticked}>{fromSecurity ? W.buttonSecurity : W.button}</MainButton>
     </SignInPage>

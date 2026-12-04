@@ -348,9 +348,11 @@ export function keepSixDigit(text) {
  * A tick box row in the sign-in pages' own shape (the shared 18px box, a
  * 44px tap area), the box on the page's one left edge (rule 49).
  */
-export function TickRow({ checked, onChange, label, children }) {
+export function TickRow({ checked, onChange, label, children, centred = false }) {
+  // `centred`: on a centred page the tick and its words are one group in the middle (one alignment per page, 23 Nov and
+  // 3 Dec; follow-up 13), never on the left.
   return (
-    <div className="si-terms" data-align="start">
+    <div className={`si-terms${centred ? ' si-terms--centred' : ''}`} data-align={centred ? 'centre' : 'start'}>
       <button type="button" role="checkbox" className="ds-check-box" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}>
         <span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
