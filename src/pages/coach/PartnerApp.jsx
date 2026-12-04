@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/copyText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PortalFrame, { MenuButton } from '../../components/design/Frame';
@@ -104,7 +105,7 @@ function Send() {
     } finally { setBusy(false); }
   };
   const copy = async (words) => {
-    try { await navigator.clipboard.writeText(words); toast.saved({ message: 'Copied' }); } catch { toast.error('That didn’t copy. Select it and copy it yourself.'); }
+    if (await copyText(words)) toast.saved({ message: 'Copied' }); else toast.error('Couldn’t copy. Select it and copy it yourself.');
   };
   if (made) {
     return (

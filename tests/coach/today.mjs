@@ -63,7 +63,8 @@ const STATES = {
       ['plan-3', async (page) => { await press(page, 'Next'); await page.locator('.ds-dialog .cc-today-still .ds-link').first().click(); await settle(page, 300); }, { then: closePanel }],
       // The card head's square add, named by what it adds (Stage C, Tim's decisions of 27 Nov), opens Quick add.
       ['add', async (page) => { await press(page, 'Add a to-do'); }, { then: closePanel }],
-      ['attention-all', async (page) => { await page.getByRole('button', { name: /^Show all \d+$/ }).click(); await settle(page, 300); await page.getByRole('button', { name: 'Show fewer' }).scrollIntoViewIfNeeded(); }],
+      // Follow-up 10, item 1: the waiting summaries are Needs you rows now, so Who needs attention may hold 4 or fewer (no Show all).
+      ['attention-all', async (page) => { const all = page.getByRole('button', { name: /^Show all \d+$/ }); if (!(await all.count())) return; await all.click(); await settle(page, 300); await page.getByRole('button', { name: 'Show fewer' }).scrollIntoViewIfNeeded(); }],
     ],
   },
   eve: {
@@ -364,7 +365,9 @@ has('tue page', '9:45 am Chicago', 'Tuesday: a client in another time zone shows
 // Polish 1 (25 Nov; the example's Coaching sessions card): a call's row is its name with its time and place, so the
 // organisation, "Self-funded" and "Group of 3" stay in the brief and the group's page, no longer on Today's row.
 has('tue page', 'Kestrel leadership team', 'Tuesday: a group’s call is on Today by the group’s name');
-has('tue page', 'hasn’t been sent yet.', 'Tuesday: the recap nudge shows');
+// Follow-up 10, item 1: a waiting summary is a Needs you row ("Leo’s summary from …"), not a line above the card.
+has('tue page', 'summary from', 'Tuesday: the waiting summary is a Needs you row');
+if (said['tue page'] != null) report.pass('Tuesday: no separate summary line and no “other things need your attention”', !/hasn’t been sent yet, and|other things need your attention/i.test(said['tue page']));
 // The test's finance switch went when Finances became real (59a002bf): the stand-in holds no invoices or targets, so the
 // card shows the month's figure from the real model ("£0", "Settled so far."); its shape is what's checked here.
 // Never a bare £0 (Tim's walk, item 9): a month with nothing settled yet says so in words.

@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/copyText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
@@ -153,7 +154,7 @@ export default function OrganisationPage() {
     } finally { making.current = false; }
   };
   const copyCode = async () => {
-    try { await navigator.clipboard.writeText(fresh.code); setCopied(true); } catch { toast.show('That didn’t copy. Select the code and copy it yourself.'); }
+    if (await copyText(fresh.code)) setCopied(true); else toast.show('That didn’t copy. Select the code and copy it yourself.');
   };
   const closeCode = () => { setCodePanel(null); setFresh(null); setCopied(false); setCodeProblem(null); };
 

@@ -1,5 +1,5 @@
 // Follow-up 7, part 3 (3 Dec 2026): Today has no headline any more; Needs you's label carries its count ("Needs you · 2"),
-// exactly the rows the section lists, and plain "Needs you" with the calm empty line when nothing is drafted. No line
+// every item (follow-up 10: the card shows the first 5, View all the rest), and plain "Needs you" with the calm empty line when nothing is drafted. No line
 // under the title counts anything. Each Who needs attention row is listed once (fix list 3, item q).
 // Local stand-in only (API 54910, app 5910 by default), owner and associate, at 1280 and 390.
 //
@@ -44,15 +44,30 @@ try {
           label: seen,
           heard,
           rows: document.querySelectorAll('.ny-rows .ds-li').length,
+          viewAll: Boolean([...document.querySelectorAll('.ny-section a, .ny-section button')].find((a) => a.textContent.trim().startsWith('View all'))),
+          elsewhere: /other things need your attention|hasn’t been sent yet, and/i.test(document.querySelector('.cc-today-page')?.innerText || ''),
           empty: Boolean(document.querySelector('.ny-section > .cc-quiet')),
           openLine: document.querySelector('.cc-today-page .ds-open-line')?.innerText || null,
         };
       });
       console.log(`  ${who}: "${counts.label}", ${counts.rows} listed`);
       check(!counts.openLine, `${who}: Today still has a line under its title: "${counts.openLine}"`);
+      // Follow-up 10, item 1 (Tim, 4 Dec): the label counts every item, the card lists the first 5 and View all opens
+      // the rest; the Needs you page lists exactly the label's number. Never "other things need your attention", and no
+      // summary line apart from Needs you.
+      check(!counts.elsewhere, `${who}: Today says something needs attention outside Needs you's rows`);
       if (counts.rows > 0) {
-        check(counts.label === `Needs you · ${counts.rows}`, `${who}: the label reads "${counts.label}", the section lists ${counts.rows}`);
-        check(counts.heard === `Needs you, ${counts.rows}`, `${who}: screen readers hear "${counts.heard}"`);
+        const n = Number((counts.label || '').match(/· (\d+)$/)?.[1] || 0);
+        check(counts.rows === Math.min(n, 5), `${who}: the label reads "${counts.label}", the section lists ${counts.rows} (at most 5)`);
+        check(counts.heard === `Needs you, ${n}`, `${who}: screen readers hear "${counts.heard}"`);
+        check(counts.viewAll, `${who}: View all is there`);
+        await page.goto(`${APP}/coach/needs-you`);
+        await page.waitForFunction(() => document.querySelector('.cc-money-needs-list .ds-li'), null, { timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        const all = await page.evaluate(() => document.querySelectorAll('.cc-money-needs-list .ds-li').length);
+        check(all === n, `${who}: the Needs you page lists ${all}, the label counts ${n}`);
+        await page.goto(`${APP}/coach`);
+        await page.waitForFunction(() => document.querySelector('.ny-section .ny-rows, .ny-section .cc-quiet'), null, { timeout: 20000 }).catch(() => {});
       } else {
         check(counts.label === 'Needs you', `${who}: with nothing listed the label is "${counts.label}"`);
         check(counts.empty, `${who}: with nothing listed the calm empty line is missing`);

@@ -33,10 +33,6 @@
 .ui-root .cc-today-fin--open:focus-visible { color: var(--coral-text); outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); border-radius: var(--space-1); }
 
 /* A quiet line with its own link: the recap still to send. */
-.ui-root .cc-today-recap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-px14); min-height: var(--tap-min); margin-top: var(--space-1); }
-.ui-root .cc-today-recap > span { min-width: 0; overflow-wrap: anywhere; }
-.ui-root .cc-today-recap .ds-link { min-width: var(--tap-min); }
-.ui-root .cc-quiet + .cc-today-recap { margin-top: 0; }
 
 /* ---------------------------------------------------------------- sections */
 .ui-root .cc-today-head { justify-content: space-between; flex-wrap: nowrap; gap: var(--space-3); min-height: var(--tap-min); }

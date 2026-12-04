@@ -43,6 +43,15 @@
 /* Controls above a chart or a list: the gliding switch, a drop-down and a quiet link, in one row (M11 .bzctl). */
 .ui-root .fin-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-px18); }
 .ui-root .fin-ctl .ds-choice { margin: 0; }
+/* Follow-up 10, item 3 (Tim, 4 Dec): on a phone "Each month" and "Running total" measured 43px tall on the preview.
+   Their tap areas reach 1px further each way than the shared 44 (46 in all), so a neighbour's edge can never take
+   them under 44. */
+@media (max-width: 1023px) {
+  .ui-root .fin-ctl .ds-seg .ds-seg-btn::after {
+    top: min(calc(-1 * var(--line-w)), calc(50% - var(--tap-min) / 2 - var(--line-w)));
+    bottom: min(calc(-1 * var(--line-w)), calc(50% - var(--tap-min) / 2 - var(--line-w)));
+  }
+}
 /* On a laptop the switch is only as wide as its options, so the drop-down and the link sit beside it on one 40px row
    (M11 C4, C6). Its box is as wide as its own hidden measuring copy (laid in the same grid cell as the switch, so it
    takes no height and the switch keeps the box's left edge), which is the width useInlineForm needs to keep pills. */

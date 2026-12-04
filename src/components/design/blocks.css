@@ -294,6 +294,12 @@
 .ui-root .ds-card-head:has(.ds-addsq):is(:has(~ .ds-li--go), :has(~ .ds-rows-list > .ds-li--go:first-child), :has(~ .cc-rows)) {
   margin-bottom: calc(var(--space-2) + var(--space-px6));
 }
+/* Follow-up 10, item 3 (Tim, 4 Dec): the coach's Clients list (.cc-plist, its rows tapped) follows its head straight
+   away too: "Add a client" measured 0px of tap area below the square. Its first row sits 2px further down, so the full
+   6px under the square holds whichever way the browser rounds. */
+.ui-root .ds-card-head:has(.ds-addsq):has(+ .cc-plist) {
+  margin-bottom: calc(var(--space-2) + var(--space-px6) + var(--space-px2));
+}
 
 @media (forced-colors: active) {
   .ui-root .ds-addsq:not(#_) {
@@ -1010,7 +1016,8 @@
   border-radius: 50%;
 }
 
-.ui-root .ds-cal-day--out { color: var(--placeholder); cursor: default; }
+/* Another month's days in the small grey that reaches 4.5 to 1 (--text-2; follow-up 10, item 2). */
+.ui-root .ds-cal-day--out { color: var(--text-2); cursor: default; }
 .ui-root .ds-cal-day--off { opacity: 0.4; cursor: default; }
 .ui-root .ds-cal-day--today > span { background: var(--main-bg); color: var(--main-fg); }
 .ui-root .ds-cal-day--sel:not(.ds-cal-day--today) > span { box-shadow: inset 0 0 0 var(--line-w) var(--text); }

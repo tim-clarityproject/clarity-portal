@@ -226,7 +226,9 @@
 .ui-root .cc-month-cell { all: unset; cursor: pointer; box-sizing: border-box; min-width: 0; min-height: var(--cal-month-cell); display: flex; flex-direction: column; gap: var(--space-px2); padding: var(--space-px6); border-bottom: var(--line-w) solid var(--line-soft); border-left: var(--line-w) solid var(--line-soft); font-family: var(--font-body); transition: background-color var(--dur) var(--ease); -webkit-tap-highlight-color: transparent; }
 .ui-root .cc-month-cell:first-child { border-left: 0; }
 .ui-root .cc-month-cell b { font-weight: var(--fw-regular); font-size: var(--fs-secondary); color: var(--text); font-variant-numeric: tabular-nums; align-self: flex-start; }
-.ui-root .cc-month-cell--out b { color: var(--placeholder); }
+/* Another month's day numbers: the small grey that reaches 4.5 to 1 (--text-2), light and dark (follow-up 10, item 2;
+   --placeholder measured 4.31 on a laptop). */
+.ui-root .cc-month-cell--out b { color: var(--text-2); }
 .ui-root .cc-month-cell--today b { text-decoration: underline; text-decoration-thickness: var(--focus-w); text-underline-offset: var(--space-1); }
 .ui-root .cc-month-cell small { font-size: var(--fs-min); color: var(--text-2); }
 .ui-root .cc-month-item { all: unset; box-sizing: border-box; display: block; position: static; padding: var(--space-px2) var(--space-px6); border-radius: var(--cal-tile-radius); font-size: var(--fs-min); line-height: var(--lh-cal-tile); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--tile-bg, var(--cal-other)); color: var(--tile-text, var(--cal-other-text)); box-shadow: inset 0 0 0 var(--line-w) var(--tile-edge, transparent); }

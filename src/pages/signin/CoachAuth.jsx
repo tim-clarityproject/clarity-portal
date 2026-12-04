@@ -7,7 +7,7 @@ import { SIGN_IN_PATHS } from '../../lib/signIn/addresses';
 import { CODE_SIX_DIGITS, DIDNT_SIGN_IN, TOO_MANY } from '../../lib/signIn/words';
 import {
   afterWrongCode, authenticatorAddress, CODE_DIDNT_WORK, CODES_DIDNT_MAKE, CODES_NOT_YET, CODES_REPLACED, codesFileName, codesFileText, codesForCopy,
-  COACH_AUTH_PATHS, COACH_AUTH_WORDS, COPY_DIDNT_GO, enrolOptions, keepTries, keyInGroups, lostCodesLine, lowCodesLine, makeNewCodesLine,
+  COACH_AUTH_PATHS, COACH_AUTH_WORDS, COPY_CODES_DIDNT_GO, COPY_KEY_DIDNT_GO, enrolOptions, keepTries, keyInGroups, lostCodesLine, lowCodesLine, makeNewCodesLine,
   NO_WRONG_TRIES, plainKey, readTries, RECOVERY_DIDNT_WORK, SAVE_DIDNT_GO, SET_UP_DIDNT_START, SIGN_IN_DIDNT_GO,
   showRecoveryCode, TYPE_RECOVERY_CODE, usedCodeLine, waitSecondsLeft, waitWords,
 } from '../../lib/signIn/coachAuth';
@@ -146,6 +146,7 @@ export function CoachSetUp() {
   const toast = useToast();
   const mode = location.state?.mode;
   const W = COACH_AUTH_WORDS.setUp;
+  const keyRef = useRef(null); // the key's words, selected for the coach when Copy can't copy
   const [factor, setFactor] = useState(null); // { id, secret, uri }: memory only
   const [code, setCode] = useState('');
   const [message, setMessage] = useState(null);
@@ -254,12 +255,13 @@ export function CoachSetUp() {
       <div className="si-keyrow">
         <span>{W.cantScan}</span>
         <span className="si-kv">
-          <strong className="si-key" data-key-shown>{factor ? keyInGroups(factor.secret) : ' '}</strong>
+          <strong className="si-key" data-key-shown ref={keyRef}>{factor ? keyInGroups(factor.secret) : ' '}</strong>
           <CopyButton
             label={W.copyKey}
             text={() => plainKey(factor?.secret || '')}
             onCopied={() => toast.show(COACH_AUTH_WORDS.copied)}
-            onMissed={() => toast.show(COPY_DIDNT_GO)}
+            onMissed={() => toast.show(COPY_KEY_DIDNT_GO)}
+            selectOnFail={keyRef}
           />
         </span>
       </div>
@@ -289,6 +291,7 @@ export function CoachCodes() {
   const goIn = useEnter();
   const toast = useToast();
   const W = COACH_AUTH_WORDS.codes;
+  const codesRef = useRef(null); // the codes' list, selected for the coach when Copy can't copy
   const userId = user?.id || null;
   // Made in Sign-in security: said by the move there, or by the held set once the guard has sent the coach back here
   // (Stage E, item 15: the browser's Back or a typed address while these codes are owed).
@@ -407,7 +410,7 @@ export function CoachCodes() {
       {set ? (
         <>
           {/* One list of ten, two to a row, read in order (as M26 draws them). */}
-          <ol className="si-rc" data-align="start" aria-label={W.listLabel}>
+          <ol className="si-rc" data-align="start" aria-label={W.listLabel} ref={codesRef}>
             {set.codes.map((c) => showRecoveryCode(c)).map((c) => <li key={c}>{c}</li>)}
           </ol>
           <div className="si-rcact">
@@ -416,7 +419,8 @@ export function CoachCodes() {
               label={W.copyCodes}
               text={() => codesForCopy(set.codes)}
               onCopied={() => toast.show(COACH_AUTH_WORDS.copied)}
-              onMissed={() => toast.show(COPY_DIDNT_GO)}
+              onMissed={() => toast.show(COPY_CODES_DIDNT_GO)}
+              selectOnFail={codesRef}
             />
           </div>
         </>

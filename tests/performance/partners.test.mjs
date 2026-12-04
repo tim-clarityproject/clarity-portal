@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { partnerRefusal, sendPartnerLink } from '../../api/_routes/partner-health-check.js';
 import { partnerStatusLine } from '../../src/pages/coach/partnerLines.js';
 import { PARTNER, clientLine, coachTodayLine } from '../../src/content/pageLines/coach.js';
-import { needsCount } from '../../src/lib/coach/day.js';
+import { needsCount, summaryItems } from '../../src/lib/coach/day.js';
 
 // An invented sign-in token: only its "aal" is read here, never checked as real.
 const tokenWith = (aal) => `x.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.y`;
@@ -83,21 +83,22 @@ test('fix list 2 (j; the UI tester): Today counts each thing once, every waiting
     older: { nudges: 2 },
     now,
   });
-  // Fix list 3 (q): the group's summary and the two older ones are rows the page lists, so the count is the rows.
-  assert.deepEqual(r.rows.map((x) => x.key), ['r:s9', 'o:i1', 'n:s8', 'n:older'], 'a renewal and a block of hours in Needs you aren\'t offered again');
-  assert.equal(r.count, 2 + 4, 'two drafted, and the four rows the page lists');
+  // Follow-up 10, item 1: the waiting summaries on the device are Needs you rows (summaryItems), so Who needs attention
+  // drops r:s9 and lists no summary rows of its own; only the two older than the device's copy stay, as one row.
+  assert.deepEqual(r.rows.map((x) => x.key), ['o:i1', 'n:older'], 'a renewal and a block of hours in Needs you aren\'t offered again');
+  assert.equal(r.count, 2 + 2);
   assert.equal(r.rows.find((x) => x.key === 'n:older').line, '2 older summaries haven’t been sent yet.');
 });
 
-test('fix list 3 (q): the headline counts exactly the items Today lists, each once', () => {
+test('fix list 3 (q) and follow-up 10: each waiting summary is one Needs you row, never also in Who needs attention', () => {
   const now = new Date('2026-12-02T11:00:00Z');
   const clients = [{ id: 'p1', name: 'Harriet Cole' }, { id: 'p2', name: 'Ellis Grant' }];
   const groups = [{ id: 'g1', name: 'Kestrel leadership team' }];
   const sessions = [
-    // Harriet: two summaries waiting; the client row holds the oldest, so the second is its own row.
+    // Harriet: two summaries waiting, each its own Needs you row.
     { id: 'h1', profile_id: 'p1', outcome: 'held', starts_at: '2026-11-27T10:00:00Z', minutes: 60, recap: 'x' },
     { id: 'h2', profile_id: 'p1', outcome: 'held', starts_at: '2026-11-30T10:00:00Z', minutes: 60, recap: 'y' },
-    // The group's, which no client row holds.
+    // The group's.
     { id: 'g', group_id: 'g1', outcome: 'held', starts_at: '2026-11-28T10:00:00Z', minutes: 60, recap: 'z' },
     // Sent: never counted.
     { id: 'sent', profile_id: 'p2', outcome: 'held', starts_at: '2026-11-25T10:00:00Z', minutes: 60, recap: 'w', recap_sent_at: '2026-11-25T12:00:00Z' },
@@ -110,9 +111,11 @@ test('fix list 3 (q): the headline counts exactly the items Today lists, each on
   const r = needsCount({ needsItems, attention, sessions, now, todayKey: '2026-12-02', clients, groups });
   const listed = needsItems.length + r.rows.length;
   assert.equal(r.count, listed, 'the number is the items listed');
-  assert.equal(new Set(r.rows.map((x) => x.key)).size, r.rows.length, 'each once');
-  assert.deepEqual(r.rows.map((x) => x.key), ['r:h1', 'o:inv', 'n:g', 'n:h2'], 'the waiting summaries no row held follow, oldest first');
-  assert.equal(r.rows.find((x) => x.key === 'n:g').line, 'Sat 28 Nov’s summary hasn’t been sent yet.');
-  assert.equal(r.rows.find((x) => x.key === 'n:g').name, 'Kestrel leadership team');
-  assert.equal(r.rows.find((x) => x.key === 'n:h2').action, 'Send the summary');
+  // Follow-up 10, item 1: every waiting summary is a Needs you row, oldest first, and Who needs attention holds none.
+  assert.deepEqual(r.rows.map((x) => x.key), ['o:inv'], 'no summary rows in Who needs attention');
+  const items = summaryItems({ sessions, clients, groups, now, todayKey: '2026-12-02' });
+  assert.deepEqual(items.map((i) => i.title), ['Harriet’s summary from Fri 27 Nov', 'The summary for Kestrel leadership team from Sat 28 Nov', 'Harriet’s summary from Mon 30 Nov']);
+  assert.deepEqual(items.map((i) => i.data.to), ['/coach/sessions/h1', '/coach/sessions/g', '/coach/sessions/h2']);
+  assert.ok(items.every((i) => i.kind === 'summary' && i.line === 'It hasn’t been sent yet.'));
+  assert.deepEqual(summaryItems({ sessions: [sessions[3]], clients, groups, now, todayKey: '2026-12-02' }), [], 'a sent summary is never listed');
 });

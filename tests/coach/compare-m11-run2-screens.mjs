@@ -78,7 +78,7 @@ const MONEY = 'invoices, top-ups, agreements and the renewal proposal are Financ
 const KIT = 'the test’s data: run 2’s seed holds no Network people and no past clients’ check-ins, so Today has no Keep in touch (built in run 4, and held against M11’s todaykit with RUN=4)';
 const FACTS = 'Who needs attention is coaching facts only (coach rule 17): sessions, recaps, time credit and no next session';
 const NOTIME = 'a peak moment keeps its day and place, never a time of day, so the forecast and Coming up give none (migration 048)';
-const NUDGE = 'the prompt’s recap nudge: one quiet line when a recap is still unsent 24 hours after a call (coach rule 17)';
+const NUDGE = 'a summary still unsent 24 hours after its call is a Needs you row (coach rule 17; follow-up 10, item 1)';
 const RENEW = 'the prompt’s row for 2 sessions or fewer left; Offer a renewal opens “Coming in this build” until the renewal proposal, Phase 6b (coach rules 17 and 26)';
 const WRITEUP = 'the prompt’s row for a session still to write up (coach rule 17)';
 const ZOOM = 'Join on Zoom shows only when the session has a link, which the calendar brings in run 3 (coach rule 20)';
@@ -194,7 +194,8 @@ const TODAY = {
     seed(/^(Hannah Wells|Leo Grant|Marcus Bell|Check the summary|Yesterday’s summary is ready to check\.|2 hours 10 minutes of time credit are left\.|Show all 9|Nothing is booked after today, and a session is due by Tue 1 Dec\.|Book a call)$/, null, 'Who needs attention follows the seed’s own sessions, so M11’s rows are others or sit behind Show all', { say: 'M11’s own rows in Who needs attention' }),
   ],
   added: [
-    [/’s summary from .+ hasn’t been sent yet\.$/, NUDGE, null, { say: 'Leo’s summary from Sun 15 Nov hasn’t been sent yet.' }], ['Send the summary', NUDGE],
+    // Follow-up 10, item 1: each waiting summary is a Needs you row ("Leo’s summary from Sun 15 Nov", "It hasn’t been sent yet.").
+    [/^(.+’s summary from .+|The summary for .+ from .+|It hasn’t been sent yet\.)$/, NUDGE, null, { say: 'Leo’s summary from Sun 15 Nov' }],
     [/ has \d sessions? left\.$/, RENEW, null, { say: 'Jordan has 1 session left.' }], ['Offer a renewal', RENEW],
     [/^(Yesterday|Today)’s session is ready to write up\.$/, WRITEUP, null, { say: 'Yesterday’s session is ready to write up.' }], ['Write it up', WRITEUP],
     ['Open Marcus’ page', 'one possessive helper, an apostrophe alone after a final s (Stage D, src/lib/possessive.js); time credit’s row opens the client’s page: Invoice a top-up is Finances, Phase 6b (coach rule 26)'], TAG_P,

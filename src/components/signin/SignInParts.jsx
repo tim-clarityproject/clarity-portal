@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
+import { copyText } from '../../lib/copyText';
 import { Link } from 'react-router-dom';
 import BoldCrosshair from '../design/BoldCrosshair';
 import Chevron from '../design/Chevron';
@@ -275,18 +276,15 @@ export function Wait({ children }) {
 }
 
 /**
- * The small copy icon (M26 seq 7: no Copy button). Copies `text` and says
- * "Copied." in the design reference's toast (the page passes `onCopied`).
+ * The small copy icon (M26 seq 7: no Copy button). Copies `text` through the Portal's one copy (src/lib/copyText.js:
+ * the clipboard, then the older way; follow-up 10, item 4) and the page says which happened (`onCopied`, `onMissed`).
+ * When neither works, `selectOnFail` (a ref to the words on the page) is left selected for the person to copy.
  * A 44px tap area; the words are for screen readers.
  */
-export function CopyButton({ text, label, onCopied, onMissed }) {
+export function CopyButton({ text, label, onCopied, onMissed, selectOnFail = null }) {
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(typeof text === 'function' ? text() : text);
-      onCopied?.();
-    } catch {
-      onMissed?.();
-    }
+    const ok = await copyText(typeof text === 'function' ? text() : text, { selectOnFail: selectOnFail?.current || null });
+    if (ok) onCopied?.(); else onMissed?.();
   };
   return (
     <button type="button" className="si-cpy" aria-label={label} onClick={copy}>

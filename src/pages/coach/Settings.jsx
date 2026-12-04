@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -460,7 +461,7 @@ function Email() {
   const email = settings.email || {};
   const addresses = useEmailAddresses();
   const copy = async (address) => {
-    try { await navigator.clipboard.writeText(address); toast.show(EMAIL_SETTINGS.copied); } catch { toast.show('That didn’t copy. Select the address and copy it yourself.'); }
+    if (await copyText(address)) toast.show(EMAIL_SETTINGS.copied); else toast.show('That didn’t copy. Select the address and copy it yourself.');
   };
   const standIn = (name, on) => { setEmailStandIn(userId, name, on); addresses.refresh(); };
   /** One address to copy: its name, the address in full (or the calm line until the email service is set up), and Copy. */

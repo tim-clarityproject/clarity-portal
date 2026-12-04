@@ -6,6 +6,7 @@ import { discardDecisionDraft } from '../lib/discardDraft';
 import { clearProgress } from '../lib/saveProgress';
 import { useDraft } from '../lib/drafts';
 import { COACHING_QUESTIONS } from '../content/coachingQuestions';
+import { copyText } from '../lib/copyText';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import NameDialog from '../components/ui/NameDialog';
@@ -99,9 +100,10 @@ export default function ToughConversationStep2Coaching() {
     setEditValue('');
   };
 
-  const copyScriptToClipboard = () => {
+  const copyScriptToClipboard = async () => {
     const scriptText = `I've noticed ${displayObservation}. The impact of that is ${displayImpact}. So, what I need from you is ${displayNeed}.`;
-    navigator.clipboard?.writeText(scriptText);
+    // The Portal's one copy (follow-up 10, item 4): "Copied" only when it worked, a line saying so when it didn't.
+    if (!(await copyText(scriptText))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

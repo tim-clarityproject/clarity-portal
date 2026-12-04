@@ -931,6 +931,23 @@ export function recapNudgeLine({ sessions = [], clients = [], groups = [], older
 }
 
 /**
+ * Every waiting summary as its own Needs you row (follow-up 10, item 1; Tim, 4 Dec): "Harriet's summary from Fri 27
+ * Nov", oldest first, each opening its session to send. Only summaries on the device are listed; those older than its
+ * copy (057) can't be opened one by one, so they stay one row in Who needs attention and are never counted here.
+ * @returns {object[]} Needs you items, kind 'summary'
+ */
+export function summaryItems({ sessions = [], clients = [], groups = [], now, todayKey }) {
+  return recapNudges(sessions, now).map((s) => {
+    const name = nameOfSession(s, clients, groups);
+    const whose = s.group_id ? `The summary for ${name || 'the group'}` : `${possessive(firstName(name) || 'A client')} summary`;
+    return {
+      key: `summary:${s.id}`, kind: 'summary', title: `${whose} from ${dayWords(dayOfInstant(s.starts_at), todayKey)}`,
+      line: 'It hasn’t been sent yet.', data: { sessionId: s.id, to: `/coach/sessions/${s.id}` },
+    };
+  });
+}
+
+/**
  * Plan my day, as it stands while boxes are ticked: carried-over to-dos
  * left unticked go to tomorrow, upcoming ones ticked come to today, and a
  * to-do given a time between calls takes it.
@@ -1307,9 +1324,8 @@ export function closeRows(profile, engagement, todayKey) {
 /**
  * What needs the coach on Today, counted once (fix list 2, item j; the UI tester): Needs you's drafted items, the Who
  * needs attention rows Needs you doesn't already hold (a renewal offered there drops "Offer a renewal"; a block of hours
- * there drops "time credit left"), and every waiting summary the page's nudge line names that no attention row holds
- * (a group's, a past client's, or one older than the device's copy) as its own row, so the headline counts exactly the
- * rows the page lists (fix list 3, item q).
+ * there drops "time credit left"; a summary Needs you lists drops its write-up and check rows, follow-up 10), and the
+ * summaries older than the device's copy as one row (they can't be listed in Needs you one by one).
  * @returns {{ rows: object[], count: number }} the attention rows to show, and the headline's count
  */
 export function needsCount({ needsItems = [], attention = [], agreements = [], sessions = [], older = null, now, todayKey = null,
@@ -1319,16 +1335,10 @@ export function needsCount({ needsItems = [], attention = [], agreements = [], s
   const renewing = covered('renew');
   const hours = covered('hours');
   const rows = attention.filter((r) => !(r.key.startsWith('l:') && renewing.has(r.profileId)) && !(r.key.startsWith('c:') && hours.has(r.profileId)));
-  const held = new Set(rows.filter((r) => /^[wr]:/.test(r.key)).map((r) => r.key.slice(2)));
-  // Every waiting summary the headline counts is a row the page lists (fix list 3, item q): a group's, a past
-  // client's, or a second one of a client's that no row holds yet, each its own row; those older than the device's
-  // copy one row together.
-  for (const s of recapNudges(sessions, now).filter((x) => !held.has(x.id))) {
-    const day = dayOfInstant(s.starts_at);
-    const name = nameOfSession(s, clients, groups) || (s.group_id ? 'A group' : 'A client');
-    const whose = todayKey && day === addDays(todayKey, -1) ? 'Yesterday’s' : possessive(dayWords(day, todayKey || day));
-    rows.push({ key: `n:${s.id}`, profileId: s.profile_id || null, name, line: `${whose} summary hasn’t been sent yet.`, action: 'Send the summary', to: `/coach/sessions/${s.id}` });
-  }
+  // Every waiting summary on the device is a Needs you row (follow-up 10, item 1: `summaryItems`), so Who needs
+  // attention leaves out its write-up and check rows for those same sessions; one place for each.
+  const inNeeds = new Set(recapNudges(sessions, now).map((x) => x.id));
+  for (let i = rows.length - 1; i >= 0; i -= 1) if (/^[wr]:/.test(rows[i].key) && inNeeds.has(rows[i].key.slice(2))) rows.splice(i, 1);
   const olderWaiting = Number(older?.nudges) || 0;
   if (olderWaiting > 0) {
     rows.push({ key: 'n:older', profileId: null, name: 'Older sessions', line: `${countFigure(olderWaiting)} older ${olderWaiting === 1 ? 'summary hasn’t' : 'summaries haven’t'} been sent yet.` });

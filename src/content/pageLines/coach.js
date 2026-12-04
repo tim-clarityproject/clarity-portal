@@ -27,7 +27,6 @@ export const openSessionWords = ({ first, group = null }) => (group ? `Open ${gr
 export const COACH_TODAY = Object.freeze({
   needsLabel: 'Needs you',
   needsNone: 'Nothing needs you right now.',
-  needsNoneElsewhere: 'Nothing is drafted for you, but other things need your attention.',
   sessionsLabel: 'Coaching sessions',
   sessionsNone: 'No coaching sessions today.',
   todosLabel: 'To-dos',

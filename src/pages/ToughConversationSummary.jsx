@@ -1,3 +1,4 @@
+import { copyText } from '../lib/copyText';
 import './toolFocus/formTool.css';
 import { useState, useContext, useEffect } from 'react';
 import { B3_LINES } from '../content/pageLines/client';
@@ -76,9 +77,10 @@ export default function ToughConversationSummary() {
   const data = conversation.form_data || {};
   const chosenQuestions = (data.selectedQuestions || []).map((i) => COACHING_QUESTIONS[i]).filter(Boolean);
 
-  const copyScript = () => {
+  const copyScript = async () => {
     const scriptText = `I've noticed ${data.observation}. The impact of that is ${data.impact}. So, what I need from you is ${data.need}.`;
-    navigator.clipboard?.writeText(scriptText);
+    // The Portal's one copy (follow-up 10, item 4): "Copied" only when it worked, a line saying so when it didn't.
+    if (!(await copyText(scriptText))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

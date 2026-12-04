@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/copyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, Stepper, TextBox, TextField, useToast } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
@@ -202,10 +203,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
 
 const ENDS = [{ value: '0', label: 'No end date' }, { value: '7', label: 'In 1 week' }, { value: '14', label: 'In 2 weeks' }, { value: '28', label: 'In 4 weeks' }];
 
-/** Copies words to the clipboard; false when the browser won't. */
-export async function copyWords(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-}
+/** Copies words to the clipboard; false when the browser won't (the Portal's one copy, src/lib/copyText.js). */
+export const copyWords = (text) => copyText(text);
 
 /**
  * A single-use link: what it's for, who it's for, its length, when it ends,

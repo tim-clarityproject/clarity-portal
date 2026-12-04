@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/copyText';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
@@ -51,7 +52,7 @@ export default function WorkshopPage() {
   };
   const save = (change, message) => done(() => saveRow(userId, 'workshops', { ...workshop, ...change }), message, () => saveRow(userId, 'workshops', workshop));
   const pageAddress = `${window.location.origin}/workshop/${workshop.page_key}`;
-  const copy = async (text, said) => { try { await navigator.clipboard.writeText(text); toast.show(said); } catch { toast.show('That didn’t copy. Select the address and copy it yourself.'); } };
+  const copy = async (text, said) => { if (await copyText(text)) toast.show(said); else { toast.show('That didn’t copy. Select the address and copy it yourself.'); } };
 
   const preview = parsePeople(pasted);
   const have = new Set(attendees.map((a) => a.email));

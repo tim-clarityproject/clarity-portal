@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COACH_TODAY } from '../../../content/pageLines/coach';
 import { useNavigate } from 'react-router-dom';
+import { summaryItems } from '../../../lib/coach/day';
 import { Card, Loading, Row, Rows } from '../../../components/design';
 import { supabase } from '../../../lib/supabase';
 import { coachZoneOf } from '../../../lib/coach/calendar';
@@ -77,16 +78,21 @@ export function useNeedsYouItems(todayKey, partial) {
       const w = waiting.find((x) => x.agreement_id === i.data.agreementId);
       return w ? { ...i, title: `${w.coach_name || w.coach_first || 'An associate'} made an agreement for you to approve`, line: `${w.client_name || 'A client'}, ${w.coaching || 'coaching'}` } : i;
     });
-    return visible(named, rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey);
-  }, [partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
+    // The waiting session summaries are Needs you rows too, after the drafted items (follow-up 10, item 1): one place
+    // for them, each opening its session to send. They go when sent, so Done and Not now don't apply.
+    const summaries = summaryItems({ sessions: p.sessions, clients: p.clients, groups: p.groups, now: p.now, todayKey });
+    return [...visible(named, rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+  }, [p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
 
 // Polish 1 (25 Nov): drawn as the reference's card with its rows; `onCount` tells Today's opening line how many there are.
 // Stage C (C2; M28 v6 "needs"): View all opens the Needs you page, a list with the chosen item's detail beside it.
-// `elsewhere`: how many rows Who needs attention shows on Today, so an empty Needs you never says nothing needs the
-// coach while something does (fix list 2, item j).
-export default function NeedsYou({ todayKey, partial, onCount, onItems, elsewhere = 0 }) {
+// Follow-up 10, item 1 (Tim, 4 Dec): the card lists what it counts and counts what it lists. It never says other things
+// need attention without listing them; empty is the one calm line. It shows the first NEEDS_FIRST rows, and View all
+// opens the rest; the label counts them all.
+export const NEEDS_FIRST = 5;
+export default function NeedsYou({ todayKey, partial, onCount, onItems }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(null);
   const items = useNeedsYouItems(todayKey, partial);
@@ -98,14 +104,15 @@ export default function NeedsYou({ todayKey, partial, onCount, onItems, elsewher
   useEffect(() => { onItems?.(partial ? null : items); }, [onItems, partial, itemsSig]);
   const openItem = (i) => {
     if (i.kind === 'portal') { navigate(`/coach/invoices/${i.data.invoiceId}`); return; }
+    if (i.kind === 'summary') { navigate(i.data.to); return; }
     setOpen(i);
   };
   return (
     <Card label={needsYouLabel(partial ? 0 : items.length)} className="cc-part ny-section" aria-labelledby="ny-title" labelAs={NyTitle}
       link={!partial && items.length > 0 ? { children: 'View all', href: '/coach/needs-you', onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); navigate('/coach/needs-you'); } } : undefined}>
-      {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? <p className="cc-quiet">{elsewhere > 0 ? COACH_TODAY.needsNoneElsewhere : EMPTY_LINE}</p> : (
+      {partial ? <Loading label="Loading what needs you" /> : items.length === 0 ? <p className="cc-quiet">{EMPTY_LINE}</p> : (
         <Rows className="ny-rows">
-          {items.map((i) => <Row key={i.key} name={i.title} sub={i.line} value={i.when} onClick={() => openItem(i)} />)}
+          {items.slice(0, NEEDS_FIRST).map((i) => <Row key={i.key} name={i.title} sub={i.line} value={i.when} onClick={() => openItem(i)} />)}
         </Rows>
       )}
       <NeedsYouPanel item={open} onClose={() => setOpen(null)} />

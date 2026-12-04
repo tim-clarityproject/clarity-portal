@@ -5,27 +5,8 @@ import { dayWords } from '../time/index.js';
 /** The page's own address for a link: /l/<token> on this site. */
 export const linkAddress = (token, origin = globalThis.location?.origin || '') => `${String(origin).replace(/\/$/, '')}/l/${token}`;
 
-/** Puts words on the clipboard; true when it worked (an older browser's copy command as the fallback). */
-export async function copyText(text) {
-  try {
-    await globalThis.navigator.clipboard.writeText(String(text));
-    return true;
-  } catch {
-    try {
-      const area = document.createElement('textarea');
-      area.value = String(text);
-      area.setAttribute('readonly', '');
-      area.className = 'ds-sr';
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
+/** Puts words on the clipboard: the Portal's one copy (src/lib/copyText.js; follow-up 10, item 4). */
+export { copyText } from '../copyText.js';
 
 /**
  * The client's link for one thing (073's link_make: the same link again while it has 30 days), as its address.

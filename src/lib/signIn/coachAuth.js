@@ -146,8 +146,10 @@ export const SAVE_DIDNT_GO = DIDNT_SAVE;
 export const SET_UP_DIDNT_START = ['Your authenticator couldn’t be set up just now.', 'Reload the page and try again.'];
 /** The codes couldn't be made (Claude's). */
 export const CODES_DIDNT_MAKE = ['Your recovery codes couldn’t be made just now.', 'Reload the page and try again.'];
-/** The copy icon couldn't reach the clipboard (Claude's). */
-export const COPY_DIDNT_GO = 'That didn’t copy. Select it and copy it yourself.';
+/** The copy icon couldn't copy, either way (follow-up 10, item 4; Tim's words): the codes are left selected on the page. */
+export const COPY_CODES_DIDNT_GO = 'Couldn’t copy. Select the codes and copy them.';
+/** The same for the authenticator's key. */
+export const COPY_KEY_DIDNT_GO = 'Couldn’t copy. Select the key and copy it.';
 /** The codes on this page were replaced by newer ones made in another tab (Claude's; the break-it tester, 21 Nov). */
 export const CODES_REPLACED = ['These codes stopped working, because newer ones were made in another window.', 'Reload this page for a new set, and save that one.'];
 /** A sign-in from before the owner's reset (Claude's): shown on Coach sign in. */

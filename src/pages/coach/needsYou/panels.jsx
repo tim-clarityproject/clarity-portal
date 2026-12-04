@@ -552,6 +552,16 @@ export function NeedsYouDetail({ item, onDone }) {
       </Card>
     );
   }
+  // A waiting session summary (follow-up 10, item 1): it's written and sent on its session's page.
+  if (item.kind === 'summary') {
+    return (
+      <Card label="A session summary" className="ny-detail">
+        <p className="ny-say">{`${item.title}.`}</p>
+        <p className="ny-say">{item.line}</p>
+        <div className="ny-detail-acts"><Button variant="primary" onClick={() => navigate(item.data.to)}>Open the summary</Button></div>
+      </Card>
+    );
+  }
   const Body = BODIES[item.kind];
   if (!Body) return null;
   return <DetailFrame key={item.key} item={item} Body={Body} onDone={onDone} />;

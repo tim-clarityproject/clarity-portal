@@ -7,7 +7,7 @@ import { COACH_TODAY, openSessionWords } from '../../content/pageLines/coach';
 import { birthdaysOn, firstName, possessive } from '../../lib/coach/model';
 import { loadCoach, rowsOf } from '../../lib/coach/store';
 import {
-  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, recapNudgeLine, todayOffer, todayTodos,
+  ATTENTION_FIRST, attentionRows, callsOn, needsCount, coveringRows, dayLoad, OFFERS, todayOffer, todayTodos,
 } from '../../lib/coach/day';
 import { usePressure } from '../../lib/coach/dayData';
 import { clockChangeLines, coachZoneOf } from '../../lib/coach/calendar';
@@ -86,7 +86,6 @@ export default function Today() {
   // shows a partial list for a moment (coach first screen run).
   const abouts = rowsOf(state, 'client_about').filter((a) => a.coach_id === coach.id);
   const birthdays = partial ? [] : birthdaysOn(abouts, clients, todayKey);
-  const nudge = recapNudgeLine({ sessions, clients, groups, older: sessionsOlder, now, todayKey });
   // A clock-change week (time-zone-safeguards.md, rule 1): one quiet line from the Monday before, saying which calls move for the coach.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const clockLines = useMemo(() => clockChangeLines({ items: calItems, sessions, clients, now, coachZone: coachZoneOf(settings, deviceZone()) }), [calItems, sessions, clients, settings, todayKey]);
@@ -201,7 +200,7 @@ export default function Today() {
     </span>
   ) : null;
 
-  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} elsewhere={needs.count + fathom.rows.length} />;
+  const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} />;
   const sessionsCard = (
     <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions">
       {calls.length === 0 ? <p className="cc-quiet">{COACH_TODAY.sessionsNone}</p> : (
@@ -263,7 +262,7 @@ export default function Today() {
     <div className="cc-page cc-today-page">
       <div className="cc-col cc-today-col">
         <PageOpening label={dayTitle(todayKey)} title="Today" action={action} />
-        {(birthdays.length > 0 || clockLines.length > 0 || nudge) && (
+        {(birthdays.length > 0 || clockLines.length > 0) && (
           <div className="cc-today-quiet">
             {birthdays.map((p) => (
               <p key={p.id} className="cc-quiet">
@@ -271,12 +270,6 @@ export default function Today() {
               </p>
             ))}
             {clockLines.map((l) => <p key={l} className="cc-quiet">{l}</p>)}
-            {nudge && (
-              <p className="cc-quiet cc-today-recap">
-                <span>{nudge.line}</span>
-                <TextLink onClick={() => navigate(`/coach/sessions/${nudge.session.id}`)}>Send the summary</TextLink>
-              </p>
-            )}
           </div>
         )}
 
