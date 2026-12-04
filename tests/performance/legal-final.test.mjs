@@ -190,9 +190,12 @@ test('Checkout\'s words fit Stripe, for every plan and period', () => {
       const t = checkoutText(level, interval);
       assert.ok(t.length <= STRIPE_CUSTOM_TEXT_MAX);
       assert.ok(t.includes(priceLine(level, interval)));
-      assert.ok(t.includes('within 14 days') && t.includes('renews automatically') && t.includes('Manage my plan'));
+      // Follow-up 11 (Tim, 4 Dec): one short line, word for word.
+      assert.equal(t, `${priceLine(level, interval)}, renewing every ${interval} until you cancel. Cancel any time in My Account. Cancel within 14 days of your first payment for a full refund.`);
     }
   }
+  assert.equal(checkoutText('executive', 'month'), '£49/month, renewing every month until you cancel. Cancel any time in My Account. Cancel within 14 days of your first payment for a full refund.');
+  assert.equal(checkoutTermsText('https://portal.example.invalid'), 'I agree to the [Terms](https://portal.example.invalid/legal/terms) and want my plan to start now.');
   assert.equal(priceLine('executive', 'year'), '£490/year');
   assert.throws(() => checkoutText('free', 'month'));
   const f = checkoutLegalFields('individual', 'year', 'https://portal.example.invalid');
@@ -223,6 +226,8 @@ test('the real Checkout call sends the words above the button and the Terms tick
   assert.equal(sent.body.get('custom_text[submit][message]'), checkoutText('individual', 'month'));
   assert.equal(sent.body.get('consent_collection[terms_of_service]'), 'required');
   assert.match(sent.body.get('custom_text[terms_of_service_acceptance][message]'), /legal\/terms/);
+  // Follow-up 11, item 1: a plan is paid by card only (Apple Pay and Google Pay come with cards).
+  assert.deepEqual(sent.body.getAll('payment_method_types[]').length ? sent.body.getAll('payment_method_types[]') : [sent.body.get('payment_method_types[0]')], ['card']);
 });
 
 test('the started email after the first payment is the one confirmation, with the cancellation information', async () => {

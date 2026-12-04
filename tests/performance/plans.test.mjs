@@ -416,7 +416,8 @@ test('break-it: Choose this plan never for a client of a coach, an organisation 
   const made = [...w.stripe.state.sessions.values()][0];
   assert.equal(made.custom_text.submit.message, checkoutText('executive', 'month'));
   assert.equal(made.consent_collection.terms_of_service, 'required');
-  assert.match(made.custom_text.terms_of_service_acceptance.message, /\(https:\/\/portal\.theclarityproject\.co\.uk\/legal\/terms\).*start straight away/);
+  assert.deepEqual(made.payment_method_types, ['card'], 'a plan is paid by card only (follow-up 11)');
+  assert.match(made.custom_text.terms_of_service_acceptance.message, /\[Terms\]\(https:\/\/portal\.theclarityproject\.co\.uk\/legal\/terms\) and want my plan to start now\./);
   await call({ level: 'free', source: 'free' }, checkout, { w });
   assert.equal(w.db.tables.portal_customers.length, 1, 'one customer however many taps');
   // Once a plan runs, a second Checkout is refused: switching is Manage my plan's.

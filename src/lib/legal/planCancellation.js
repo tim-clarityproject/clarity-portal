@@ -40,24 +40,23 @@ export function priceLine(level, interval) {
 }
 
 /**
- * Checkout's words above the button (custom_text.submit.message): the price, that it starts now and renews, the 14 days
- * and how to cancel later. Plain text, under Stripe's 1,200 characters.
+ * Checkout's one short line under the tick (custom_text.submit.message; follow-up 11, item 2, Tim's words, 4 Dec: "too
+ * much text here for terms"): the price and period, that it renews until cancelled, where to cancel, and the 14 days.
+ * "£49/month, renewing every month until you cancel. Cancel any time in My Account. Cancel within 14 days of your first
+ * payment for a full refund." The rest (switching plans, moving to Basic, data kept, cancelling by email) is in the
+ * Terms the tick agrees to and in the confirmation email after the first payment (planConfirmationBlocks).
  */
 export function checkoutText(level, interval) {
-  const p = planOf(level);
   const every = intervalOf(interval);
-  const text = [
-    `Your ${p.name} plan is ${priceLine(level, every)}. It starts as soon as you pay, and renews automatically every ${every} until you cancel.`,
-    `If you cancel within 14 days of this first payment, in My Account under Manage my plan or by emailing ${CONTACT_EMAIL}, we refund everything you paid, automatically. You don’t need to give a reason. Switching plans later doesn’t start a new 14 days.`,
-    `After that, you can cancel at any time in My Account under Manage my plan. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Basic. Moving to Basic never deletes your data.`,
-  ].join(' ');
+  const text = `${priceLine(level, every)}, renewing every ${every} until you cancel. Cancel any time in My Account. Cancel within 14 days of your first payment for a full refund.`;
   if (text.length > STRIPE_CUSTOM_TEXT_MAX) throw new Error('Checkout’s custom text is too long for Stripe.');
   return text;
 }
 
 /**
  * The tick at Checkout (consent_collection.terms_of_service 'required', its message in
- * custom_text.terms_of_service_acceptance; Stripe allows Markdown links): the Terms, and the express request for the
+ * custom_text.terms_of_service_acceptance; Stripe allows Markdown links): "I agree to the Terms and want my plan to start
+ * now." (follow-up 11), "Terms" linking to the Portal's Terms page. Agreeing to the Terms, and the express request for the
  * plan to start straight away (CCR reg 36(1)). Stripe needs the Terms' address saved in its own settings first: a
  * go-live step for Tim.
  */
@@ -65,7 +64,7 @@ export function checkoutTermsText(origin = 'https://portal.theclarityproject.co.
   const base = String(origin || '').replace(/\/+$/, '');
   // Just an https origin (a host and maybe a port): nothing that could end the Markdown link or add another.
   if (!/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(base)) throw new Error('The Terms’ address must be an https origin.');
-  const text = `I agree to the [Terms of Service](${base}/legal/terms) and ask for my plan to start straight away. I can still cancel within 14 days of this first payment for a full refund.`;
+  const text = `I agree to the [Terms](${base}/legal/terms) and want my plan to start now.`;
   if (text.length > STRIPE_CUSTOM_TEXT_MAX) throw new Error('Checkout’s custom text is too long for Stripe.');
   return text;
 }

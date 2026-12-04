@@ -201,7 +201,11 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     /** Stripe Checkout in subscription mode, for one person's own customer and one price. */
     checkout: ({ priceId, customer, customerEmail, userId, level, interval, successUrl, cancelUrl, legal = null }, idem) => call('POST', '/checkout/sessions', {
       mode: 'subscription', line_items: [{ price: priceId, quantity: 1 }], success_url: successUrl, cancel_url: cancelUrl,
-      // The cancellation information above the button and the Terms tick (legal final: planCancellation.js).
+      // A plan is paid by card only (follow-up 11, item 1; Tim, 4 Dec): no Bacs Direct Debit, Klarna or Revolut Pay.
+      // Cards bring Apple Pay and Google Pay with them wherever the device has them and the wallets are on in Stripe's
+      // Payment methods settings. A coaching invoice keeps its own methods (its own payment_method_types, above).
+      payment_method_types: ['card'],
+      // The short line under the tick and the Terms tick (follow-up 11: planCancellation.js).
       ...(legal || {}),
       ...(customer ? { customer } : { customer_email: customerEmail }),
       client_reference_id: userId, metadata: { user_id: userId, level, interval },
@@ -439,7 +443,7 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       if (!price) throw Object.assign(new Error('No such price.'), { code: 'resource_missing' });
       const cs = { id: id('cs'), object: 'checkout.session', mode: 'subscription', price: priceId, customer: customer || null, customer_email: customerEmail || null,
         client_reference_id: userId, metadata: { user_id: userId, level }, success_url: successUrl, cancel_url: cancelUrl, status: 'open',
-        custom_text: legal?.custom_text || null, consent_collection: legal?.consent_collection || null };
+        custom_text: legal?.custom_text || null, consent_collection: legal?.consent_collection || null, payment_method_types: ['card'] };
       s.sessions.set(cs.id, cs);
       return { id: cs.id, url: `https://checkout.stripe.example/${cs.id}` };
     },
