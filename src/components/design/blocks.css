@@ -1218,3 +1218,27 @@
 @media (max-width: 600px) {
   .ui-root .ds-card { margin-left: 0; margin-right: 0; }
 }
+
+/* A link inside a sentence (follow-up 12; InlineLink): the sentence's own size and colour, underlined as every text link
+   is, and an invisible 44px tap area centred on the words so the line's look never changes. */
+.ui-root .ds-inline-link {
+  all: unset;
+  position: relative;
+  display: inline;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-w);
+  text-underline-offset: var(--space-1);
+  -webkit-tap-highlight-color: transparent;
+  /* An older phone rule pads every button and sets its size (mobile.css): a link inside a sentence keeps the sentence's. */
+  padding: 0 !important;
+  min-height: 0 !important;
+  font-size: inherit !important;
+}
+.ui-root .ds-inline-link::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - var(--tap-min) / 2); height: var(--tap-min); }
+@media (hover: hover) {
+  .ui-root .ds-inline-link:hover { color: var(--text); text-decoration-thickness: var(--focus-w); }
+}
+.ui-root .ds-inline-link:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--space-1); }

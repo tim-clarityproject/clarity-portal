@@ -50,6 +50,7 @@
 //   focus         a tool's address (TOOL_ROUTES) showing the menu, the phone header, My Mission or Breathe: a tool runs
 //                 in focus mode (item 1; rule 21). Give `route` (the runner passes the address it landed on).
 //   duplicate     the same action (three words or more) offered twice on one screen, outside list rows (item 10);
+//   action-once   a sentence naming an action that is offered again as its own button or link (follow-up 12);
 //                 answers (radios, toggles, options) are not actions, and an objective's editor is its own card
 //   card          also a card with no label whose first row doesn't start at its padding (item 11)
 //
@@ -989,6 +990,28 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     actions.set(key, (actions.get(key) || 0) + 1);
   }
   for (const [key, n] of actions) if (n > 1) say('duplicate', `"${key.slice(key.indexOf('|') + 1).slice(0, 40)}" is offered ${n} times`);
+
+  // action-once (follow-up 12; Tim, 4 Dec: "manage my plan should only be there once and be the link"): a sentence that
+  // names an action (three words or more) while the action is offered again as its own button or link on the screen.
+  // The sentence should hold the action as its link (InlineLink), or not name it at all.
+  const offered = new Set();
+  for (const el of top.querySelectorAll('a[href], button, [role=button]')) {
+    if (!vis(el) || el.matches(ANSWER) || el.closest('nav, [role=menu], .ds-menu, .ds-dmenu')) continue;
+    const w = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    if (w.split(' ').length >= 3 && /^[A-Z]/.test(w)) offered.add(w);
+  }
+  if (offered.size) {
+    for (const p of top.querySelectorAll('p')) {
+      if (!vis(p) || p.closest('a, button, [role=button], nav')) continue;
+      // The sentence's own words, without any link it holds (the action as its link is the fix).
+      const c = p.cloneNode(true);
+      c.querySelectorAll('a, button, [role=button]').forEach((x) => x.remove());
+      const words = c.textContent.replace(/\s+/g, ' ').trim();
+      for (const w of offered) {
+        if (words !== w && words.includes(w)) say('action-once', `"${words.slice(0, 50)}" names "${w}", which is offered again under it`);
+      }
+    }
+  }
 
   // The Breathe tools (NEXT-BREATHE-TOOLS.md "Checks"): a screen with the orb, or Breathe's own page.
   const orbs = [...document.querySelectorAll('[data-breathe-orb]')].filter(seen);

@@ -106,9 +106,9 @@ test('a coaching client, a seat and a coach are told their plan is included, nev
 
 test('the 7 days: a calm line while a card hasn’t gone through, and none once it has', () => {
   const due = lv.levelFrom({ level: 'executive', source: 'self', own: { level: 'executive', status: 'past_due', gives: true, paymentFailedAt: '2026-12-02T10:00:00Z', graceUntil: '2026-12-09T10:00:00Z' } });
-  assert.deepEqual(lv.graceLines(due, '2026-12-09'), ['Your card didn’t go through for your Executive plan.', 'Your plan stays on until Wed 9 Dec, so check your card in Manage my plan.']);
+  assert.deepEqual(lv.graceLines(due, '2026-12-09'), ['Your card didn’t go through for your Executive plan.', 'Your plan stays on until Wed 9 Dec, so check your card.']);
   assert.deepEqual(lv.graceLines(lv.levelFrom({ level: 'free', source: 'free', own: { level: 'executive', status: 'past_due', gives: false, paymentFailedAt: 'x' } }), '2026-12-09'),
-    ['Your card didn’t go through for your Executive plan, so you’re on Basic for now.', 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'], 'after the 7 days, Free, said once');
+    ['Your card didn’t go through for your Executive plan, so you’re on Basic for now.', 'Check your card, and your plan comes back as soon as it goes through.'], 'after the 7 days, Free, said once');
   assert.equal(lv.graceLines(lv.levelFrom({ level: 'individual', source: 'self', own: { level: 'individual', status: 'active', gives: true } }), '2026-12-09'), null);
 });
 

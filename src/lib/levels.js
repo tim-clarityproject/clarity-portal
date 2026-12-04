@@ -72,6 +72,8 @@ export const PLAN_WORDS = Object.freeze({
   keep: 'Keep my plan',
   keepsLine: 'You keep everything you’ve made, and the free tools carry on.',
   switching: 'To switch plans or cancel, use Manage my plan.',
+  // The same sentence with Manage my plan as its link (follow-up 12): the lead, then the link, then the full stop.
+  switchingLead: 'To switch plans or cancel, use ',
   notHere: 'Plans can’t be chosen on this copy of the portal, so nothing was taken.',
   // Not the person's mistake, so a calm line, never coral (follow-up 7d, part 2): what happened, then what to do.
   notReady: 'Stripe’s page didn’t open, so nothing was taken. Try again in a few minutes.',
@@ -153,10 +155,10 @@ export function graceLines(lv, graceDay) {
   const own = lv?.own;
   // After the 7 days: Basic for now, said once, until a retry goes through (the functionality tester).
   if (own && !own.gives && own.status === 'past_due' && own.paymentFailedAt && lv.level === 'free') {
-    return [`Your card didn’t go through for your ${nameOf(own.level)} plan, so you’re on ${nameOf('free')} for now.`, 'Check your card in Manage my plan, and your plan comes back as soon as it goes through.'];
+    return [`Your card didn’t go through for your ${nameOf(own.level)} plan, so you’re on ${nameOf('free')} for now.`, 'Check your card, and your plan comes back as soon as it goes through.'];
   }
   if (!own?.gives || !own.paymentFailedAt || !/^\d{4}-\d{2}-\d{2}$/.test(graceDay || '')) return null;
-  return [`Your card didn’t go through for your ${nameOf(own.level)} plan.`, `Your plan stays on until ${dayKeyWords(graceDay)}, so check your card in Manage my plan.`];
+  return [`Your card didn’t go through for your ${nameOf(own.level)} plan.`, `Your plan stays on until ${dayKeyWords(graceDay)}, so check your card.`];
 }
 
 /** The lowest plan that has a tool ('individual' or 'executive'), or null when Basic has it too. */

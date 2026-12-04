@@ -849,3 +849,12 @@ test('one-h1: two level-1 headings fail; a hidden, inert or aria-hidden one, an 
   r = await check('<main><h2>Only an h2</h2></main>');
   assert.ok(!has(r, 'one-h1'), all(r));
 });
+
+test('action-once (follow-up 12): a sentence naming an action offered again under it fails; the action as the sentence’s link passes', async () => {
+  let r = await check('<p class="cl-say">To switch plans or cancel, use Manage my plan.</p><button class="ds-btn ds-btn--text">Manage my plan</button>');
+  assert.match(all(r), /action-once: "To switch plans or cancel, use Manage my plan\." names "Manage my plan"/);
+  r = await check('<p class="cl-say">To switch plans or cancel, use <button type="button" class="ds-inline-link">Manage my plan</button>.</p>');
+  assert.ok(!has(r, 'action-once'), all(r));
+  r = await check('<p class="cl-say">Your plan stays on until Fri 18 Dec, so check your card.</p><button class="ds-btn ds-btn--primary">Manage my plan</button>');
+  assert.ok(!has(r, 'action-once'), all(r));
+});

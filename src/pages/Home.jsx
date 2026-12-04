@@ -648,7 +648,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       {/* One quiet link, shown once, under the opening: the question the coach suggested (run 7). */}
       {person !== 'recovery' && <HomeOwnSuggestion userId={userId} />}
       <QuietLines
-        items={[...(planGrace ? [{ key: 'plan-card', lines: planGrace, action: { label: 'Check my card', onClick: () => go('/my-account/plan') } }] : []), ...quiet.filter((q) => q.key !== 'coaching' && !(onFree && q.key === 'mission')).map((q) => ({
+        items={[...(planGrace ? [{ key: 'plan-card', lines: planGrace, action: { label: 'See my plan', onClick: () => go('/my-account/plan') } }] : []), ...quiet.filter((q) => q.key !== 'coaching' && !(onFree && q.key === 'mission')).map((q) => ({
           key: q.key,
           lines: q.lines,
           action: { label: q.action.label, onClick: () => go(q.action.to) },

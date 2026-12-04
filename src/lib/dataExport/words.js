@@ -16,7 +16,8 @@ export const EXPORT_WORDS = Object.freeze({
 
 /** The emailed link's page (/download/<link>). */
 export const DOWNLOAD_WORDS = Object.freeze({
-  title: 'Download my data',
+  // The page's title isn't the button's words (follow-up 12: an action's name appears once on a screen).
+  title: 'Your data',
   line: 'Your data is ready as one ZIP file.',
   button: 'Download my data',
   saved: 'Your data has downloaded.',

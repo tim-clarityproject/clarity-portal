@@ -97,7 +97,7 @@ export function planConfirmationBlocks({ level, interval, paidDayWords, lastDayW
   if (!plain.test(String(manageLink || '')) || !plain.test(String(termsLink || ''))) throw new Error('An email link must be a plain https address.');
   return [
     { type: 'text', text: `Your ${p.name} plan is ${priceLine(level, every)}${paid ? `, and your first payment was on ${paid}` : ''}. It renews automatically every ${every} until you cancel.` },
-    { type: 'text', text: `${last ? `If you cancel by ${last}, within 14 days of this plan’s first payment,` : 'If you cancel within 14 days of this plan’s first payment,'} we refund everything you paid, automatically. You don’t need to give a reason: use Manage my plan below, or reply to this email.` },
+    { type: 'text', text: `${last ? `If you cancel by ${last}, within 14 days of this plan’s first payment,` : 'If you cancel within 14 days of this plan’s first payment,'} we refund everything you paid, automatically. You don’t need to give a reason: use the button below, or reply to this email.` },
     { type: 'text', text: 'Switching plans later doesn’t start a new 14 days, and a plan you start after this one ends has its own 14 days.' },
     { type: 'text', text: `After that, you can cancel at any time. Your plan then stays until the end of the ${every} you’ve paid for, and moves to Basic. Moving to Basic never deletes your data.` },
     { type: 'button', label: 'Manage my plan', href: safeHref(manageLink) },

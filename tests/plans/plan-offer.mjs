@@ -10,6 +10,7 @@
 //   5  a senior leader: a Pro tool's pop-up leads with Executive, with "Or start Pro, £19/month"; Your plan's black
 //      button is Executive's (Pro's for the individual)
 //   6  a coaching client sees no tags
+//   9  follow-up 12: a paying member's Your plan says Manage my plan once, inside its sentence, as the link
 //   8  Home's help list and the search carry the tag and open the pop-up where they are
 //   7  after paying (11e): "Your payment is going through", then "You're on Pro. Everything in it is open now." with
 //      "Open the meeting planner"; and the slow case's line
@@ -245,6 +246,37 @@ try {
     await dialog(page).waitFor().catch(() => {});
     check('8 from search, the pop-up where they are', (await dialog(page).count()) === 1 && new URL(page.url()).pathname === '/welcome');
     await ctx.close();
+  }
+
+  // 9  Follow-up 12: a paying member's Your plan says Manage my plan once, inside its sentence, as the link.
+  await exec(`insert into public.portal_subscriptions (user_id, level, source, status, current_period_end) values (${uid(ROBIN)}, 'individual', 'self', 'active', now() + interval '30 days')`);
+  try {
+    for (const [width, height, phone] of [[1440, 900, false], [1093, 900, false], [768, 1000, true], [375, 812, true]]) {
+      for (const scheme of ['light', 'dark']) {
+        const { ctx, page } = await pageAs(ROBIN, { width, height, phone });
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(`${APP}/my-account/plan`);
+        await page.waitForSelector('.cl-plan-switch', { timeout: 15000 }).catch(() => {});
+        const m = await page.evaluate(() => {
+          const text = document.querySelector('.ui-root')?.innerText || '';
+          const said = (text.match(/Manage my plan/g) || []).length;
+          const link = document.querySelector('.cl-plan-switch .ds-inline-link');
+          if (!link) return { said, link: false };
+          link.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const r = link.getBoundingClientRect();
+          const ys = [];
+          for (let y = r.top - 20; y <= r.bottom + 20; y += 0.5) { const t = document.elementFromPoint(r.left + r.width / 2, y); if (t === link) ys.push(y); }
+          const cs = getComputedStyle(link);
+          const p = link.closest('p');
+          return { said, link: true, sentence: p.textContent.trim(), underline: /underline/.test(cs.textDecorationLine), tap: ys.length ? ys[ys.length - 1] - ys[0] + 0.5 : 0, clipped: p.scrollWidth > p.clientWidth + 1 || document.documentElement.scrollWidth > window.innerWidth + 1, buttons: [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Manage my plan' && !b.classList.contains('ds-inline-link')).length };
+        });
+        check(`9 ${width}px ${scheme}: "Manage my plan" said once, as the sentence's link`, m.link && m.said === 1 && m.buttons === 0 && m.sentence === 'To switch plans or cancel, use Manage my plan.', JSON.stringify(m));
+        check(`9 ${width}px ${scheme}: underlined, a 44px tap area, nothing clipped`, m.underline && m.tap >= 44 && !m.clipped, JSON.stringify(m));
+        await ctx.close();
+      }
+    }
+  } finally {
+    await exec(`delete from public.portal_subscriptions where user_id = ${uid(ROBIN)} and source = 'self' and stripe_subscription_id is null`);
   }
 } finally {
   await browser.close();

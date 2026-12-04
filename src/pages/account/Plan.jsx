@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
-import { Button, LoadError, PageHeader, SegmentedControl } from '../../components/design';
+import { Button, InlineLink, LoadError, PageHeader, SegmentedControl } from '../../components/design';
 import { useCoach } from '../../components/design/coachContext';
 import { FROM_TOOL_KEY, PlanNotice, usePlanOffer } from '../../components/plans/PlanGate';
 import { GO_HOME, PAID_SLOW, PAID_WAITING, openToolWords, paidLine } from '../../lib/plans/planWords';
@@ -119,7 +119,7 @@ export default function Plan() {
               break-it tester). */}
           {stillOn && (
             <>
-              <p className="cl-say">{`You also have your own ${planName(own.level === 'executive' ? 'executive' : 'individual')} plan, so you can cancel it in Manage my plan.`}</p>
+              <p className="cl-say">{`You also have your own ${planName(own.level === 'executive' ? 'executive' : 'individual')} plan, which you can still cancel.`}</p>
               <div className="cl-plan-manage">
                 <Button variant="primary" onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
                 {mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
@@ -195,14 +195,17 @@ export default function Plan() {
           </>
         )}
         <p className="cl-say">{PLAN_WORDS.refund}</p>
-        {stillOn && <p className="cl-say">{PLAN_WORDS.switching}</p>}
-        {stillOn && (
+        {/* Manage my plan is said once (follow-up 12; Tim, 4 Dec): inside the sentence as its link. After a card didn't go
+            through it's the page's one main button instead, and the lines above it don't name it (the UI tester). */}
+        {stillOn && own?.status !== 'past_due' && (
+          <p className="cl-say cl-plan-switch">{PLAN_WORDS.switchingLead}<InlineLink onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</InlineLink>.</p>
+        )}
+        {stillOn && own?.status === 'past_due' && (
           <div className="cl-plan-manage">
-            {/* After a card didn't go through, Manage my plan is the page's one main button (the UI tester). */}
-            <Button variant={own?.status === 'past_due' ? 'primary' : 'text'} onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
-            {mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
+            <Button variant="primary" onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
           </div>
         )}
+        {stillOn && mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
       </div>
     </div>
   );

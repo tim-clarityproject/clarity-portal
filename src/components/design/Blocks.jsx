@@ -121,6 +121,18 @@ export function Label({ children, as: Tag = 'h2', className = '' }) {
  * "→"). `small`: 13px grey, as "View all" beside a card's label. `bare`:
  * words only, for a link centred under a full-width button (rule 11).
  */
+/**
+ * A link inside a sentence (follow-up 12; Tim, 4 Dec): "To switch plans or cancel, use [Manage my plan]." Only its own
+ * words are the link, underlined as every text link is, the full stop outside it; an invisible 44px tap area, so the
+ * line looks the same. An action's name appears once on a screen: the sentence holds the link, nothing repeats it.
+ */
+export function InlineLink({ children, href, onClick, className = '', ...rest }) {
+  const Tag = href ? 'a' : 'button';
+  return (
+    <Tag {...(href ? { href } : { type: 'button' })} className={`ds-inline-link ${className}`.trim()} onClick={onClick} {...rest}>{children}</Tag>
+  );
+}
+
 export function MoreLink({ children, href, onClick, small = false, bare = false, back = false, className = '', ...rest }) {
   const Tag = href ? 'a' : 'button';
   const inner = (
