@@ -135,7 +135,8 @@ async function codesOnPage(page) {
 // the header's crosshair (Menu) opens the phone menu first.
 async function signOut(page) {
   const out = page.getByRole('button', { name: 'Sign out', exact: true });
-  if (!(await out.first().isVisible().catch(() => false))) await page.getByRole('button', { name: /^(Open the menu|Menu)$/ }).locator('visible=true').first().click();
+  // Under 600px the coach side opens its menu from the bottom bar's More (follow-up 17).
+  if (!(await out.first().isVisible().catch(() => false))) await page.locator('button[data-tab="more"], button:is([aria-label="Open the menu"], [aria-label="Menu"])').locator('visible=true').first().click();
   await out.locator('visible=true').first().click();
 }
 
