@@ -14,7 +14,8 @@
 //     authenticator turned on (053/054), aal1 for everyone else;
 //   - one router on --port: /rest/v1 to PostgREST, /auth/v1 to the stand-in,
 //     /functions/v1 and /storage/v1 answered here, never forwarded anywhere,
-//     and /standin/v1 for two server steps the app's stand-ins can't write.
+//     and /standin/v1 for two server steps the app's stand-ins can't write;
+//   - POST /__sql (one statement, its rows) and /__exec (several, { ok: true }) for a suite's own set-up and checks.
 //
 // Every request through the router is counted (GET /__stats?since=<n>):
 // path, status, milliseconds, bytes and rows returned. GET /__plan replays a
@@ -368,6 +369,18 @@ const router = createServer(async (req, res) => {
       const p = await personOf(url.searchParams.get('email'));
       if (!p) { send(res, 404, { msg: 'no such person' }); return; }
       send(res, 200, sessionFor(p, url.searchParams.get('aal') || undefined)); return;
+    }
+    if ((url.pathname === '/__sql' || url.pathname === '/__exec') && req.method === 'POST') {
+      // A suite's own set-up and checks, straight on the database as its owner (this stand-in only; it listens on
+      // 127.0.0.1): /__sql runs one statement and answers its rows, /__exec runs several and answers { ok: true }.
+      // Either answers { error } when the database refuses (tests/plans/plan-offer.mjs, tests/bugs7dec/lane1.mjs and
+      // the partner, search and guest suites ask for both).
+      const q = String(await readBody(req));
+      try {
+        if (url.pathname === '/__sql') send(res, 200, (await db.query(q)).rows);
+        else { await db.exec(q); send(res, 200, { ok: true }); }
+      } catch (e) { send(res, 200, { error: String(e.message || e) }); }
+      return;
     }
     if (url.pathname === '/__plan') {
       // Replays one GET as the person in the Authorization header, with EXPLAIN ANALYZE.

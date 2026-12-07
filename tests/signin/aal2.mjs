@@ -138,6 +138,10 @@ export async function asAal2(target, { host, factor = true, raise = true, totpKe
       }
     } catch (error) {
       if (/disposed|closed/i.test(error?.message || '')) return undefined;
+      // The context went offline (setOffline) or the stand-in didn't answer while this request was on its way: it fails
+      // in the page as it would on a real network. Thrown, it was an unhandled rejection that ended the whole suite
+      // (cycle 1's coach-auth-breakit stop at tests/signin/aal2.mjs:126, build list B7).
+      if (/net::ERR_|ECONNREFUSED|ECONNRESET|socket hang up|fetch failed/i.test(error?.message || '')) return route.abort('internetdisconnected').catch(() => undefined);
       throw error;
     }
     return route.fallback(headers ? { headers } : undefined);

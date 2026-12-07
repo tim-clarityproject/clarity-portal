@@ -23,7 +23,8 @@
     "test:performance": "node --import ./tests/scores/register.mjs --test tests/performance/*.test.mjs",
     "test:scenarios": "node --test tests/scenarios/coverage.test.mjs",
     "test:scenarios:fast": "node --import ./tests/scores/register.mjs tests/scenarios/stand-in.mjs --set fast",
-    "test:scenarios:full": "node --import ./tests/scores/register.mjs tests/scenarios/stand-in.mjs --set full"
+    "test:scenarios:full": "node --import ./tests/scores/register.mjs tests/scenarios/stand-in.mjs --set full",
+    "test:suites": "node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
