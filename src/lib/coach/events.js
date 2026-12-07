@@ -55,3 +55,17 @@ export function eventTarget(n, { sessions = [] } = {}) {
     default: return null;
   }
 }
+
+/**
+ * The coach's own Mark as settled, told as theirs (cycle 3, B20): the database's paid trigger (099) writes "Sam Carter
+ * settled invoice CLARITY-0123" for any way an invoice becomes paid, so once the coach has settled it by hand the
+ * server rewrites that one note as "You marked invoice CLARITY-0123 as settled", with who it was for as its detail,
+ * and read (Gmail's pattern: your own action isn't news).
+ * @param {{ number?: string, who?: string }} a
+ * @returns {{ title: string, detail: string|null }}
+ */
+export function ownSettleNote({ number = '', who = '' } = {}) {
+  const no = String(number || '').trim();
+  const name = String(who || '').trim();
+  return { title: no ? `You marked invoice ${no} as settled` : 'You marked an invoice as settled', detail: name || null };
+}

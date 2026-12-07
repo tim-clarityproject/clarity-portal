@@ -168,7 +168,7 @@ export function sectorRows({ lines, months, toCome = [], sectors = DEFAULT_SECTO
  * made straight to the bank with no client or organisation is its payer's, by the name typed (one row per name).
  * Payments in another currency keep their own amounts (`originals`, e.g. { USD: 216000 }) to show under the pounds.
  * @returns {{ key: string, profile_id, organisation_id, payer_name: string|null, pounds: number, addedByCoach: boolean,
- *   originals: Record<string, number>, whatFor: string|null }[]}
+ *   originals: Record<string, number>, whatFor: string|null, latestKind: 'payment'|'refund'|null, latestInvoiceId: string|null }[]}
  */
 export function clientRows(lines, months) {
   const keep = inMonths(months);
@@ -178,14 +178,16 @@ export function clientRows(lines, months) {
     const payer = String(l.payer_name || '').trim();
     const key = l.organisation_id ? `org:${l.organisation_id}` : l.profile_id ? `person:${l.profile_id}` : payer ? `payer:${payer.toLowerCase()}` : 'unknown';
     const r = rows.get(key) || { key, profile_id: l.organisation_id ? null : l.profile_id, organisation_id: l.organisation_id || null, payer_name: payer || null,
-      pounds: 0, addedByCoach: false, originals: {}, whatFor: null, fromStripe: false, latest: '' };
+      pounds: 0, addedByCoach: false, originals: {}, whatFor: null, fromStripe: false, latest: '', latestLine: '', latestKind: null, latestInvoiceId: null };
     r.pounds += l.pounds;
     r.addedByCoach = r.addedByCoach || l.added_by_coach;
     if (l.currency && l.currency !== 'GBP') r.originals[l.currency] = (r.originals[l.currency] || 0) + Number(l.amount_minor);
     if (l.kind === 'payment' && l.day >= r.latest) { r.latest = l.day; if (l.what_for) r.whatFor = l.what_for; r.fromStripe = Boolean(l.from_stripe); }
+    // Cycle 3, B15: the newest line of any kind and its own invoice, so a refund is labelled with the invoice it refunded.
+    if (l.day >= r.latestLine) { r.latestLine = l.day; r.latestKind = l.kind; r.latestInvoiceId = l.invoice_id ?? null; }
     rows.set(key, r);
   }
-  return [...rows.values()].map(({ latest, ...r }) => r).sort((a, b) => b.pounds - a.pounds);
+  return [...rows.values()].map(({ latest, latestLine, ...r }) => r).sort((a, b) => b.pounds - a.pounds);
 }
 
 /** Payments still waiting for the pounds that landed, by currency: { count, words } ("1 payment in dollars is waiting…"). */

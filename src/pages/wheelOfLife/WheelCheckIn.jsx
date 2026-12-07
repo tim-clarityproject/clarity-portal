@@ -13,7 +13,7 @@ import { activeAreas, areaName, lastScoreFor, newestCheckin, reconcileInProgress
 import { clearInProgress, createCheckin, readInProgress, writeInProgress } from '../../lib/wheelOfLifeApi';
 import {
   LB_QUESTIONS, LB_RATINGS, LB_TEXT_MAX, areasLowestFirst, lastTimeLine, liftQuestion, lifeBalanceAnswers,
-  notLowerQuestion, rateQuestion, ratingValue, ratingWord,
+  lifeBalanceStep, notLowerQuestion, rateQuestion, ratingValue, ratingWord,
 } from '../../lib/lifeBalance/words';
 import { moveLifeBalanceAnswers, saveLifeBalanceAnswers } from '../../lib/lifeBalance/answers';
 import { TODO_WHERE } from '../../lib/performance/sprintPage';
@@ -306,8 +306,9 @@ function CheckIn({ userId, areas, checkins }) {
   return (
     <div className="ui-root plan-builder-wait sf-page">
       <ToolFrame
-        step={i + 1}
-        steps={screens.length - 1}
+        // Counted from the start (cycle 3, B18): the total never changes once the area to lift is chosen.
+        step={lifeBalanceStep(screen, areas).step}
+        steps={lifeBalanceStep(screen, areas).steps}
         name={LIFE_BALANCE_TOOL.name}
         toolName={LIFE_BALANCE_TOOL.name}
         question={question}

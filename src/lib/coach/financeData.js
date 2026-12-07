@@ -187,6 +187,20 @@ export function renewalsSoon({ engagements = [], admin = [], versions = [], toda
 export { shownInvoiceLine };
 // A one-off invoice is titled by what it's for (follow-up 14: its lines each have their own description).
 export const invoiceTitle = (inv) => invoiceWhatFor(inv) || 'Invoice';
+/**
+ * Finances › Money › By client: a client row's facts (cycle 3, B15). Its newest line's own invoice, never the client's
+ * newest paid one: a refund reads "Refund" and the invoice it refunded ("Coaching session, 13 May"); a payment brought in
+ * by the Stripe history import adds From Stripe; one added by the coach says what it was for and Added by you.
+ */
+export function clientRowFacts(c, invoices = []) {
+  const own = c.latestInvoiceId ? (invoices || []).find((i) => i.id === c.latestInvoiceId) || null : null;
+  if (c.latestKind === 'refund') return ['Refund', own ? invoiceTitle(own) : null].filter(Boolean);
+  if (c.addedByCoach) return [c.whatFor || 'Settled into your bank', 'Added by you'];
+  const inv = own || (invoices || []).filter((i) => (c.organisation_id ? i.organisation_id === c.organisation_id : i.profile_id === c.profile_id) && i.status === 'paid')
+    .sort((a, b) => String(b.paid_at || '').localeCompare(String(a.paid_at || '')))[0];
+  if (c.fromStripe) return [inv ? invoiceTitle(inv) : c.whatFor, 'From Stripe'];
+  return [inv ? invoiceTitle(inv) : null];
+}
 /** "CLARITY-1214", or '' before the database has given it a number. */
 // Stripe's own number (074), else an older CLARITY- one; '' for a draft (src/lib/billing/money.js).
 export const invoiceNo = (inv) => shownInvoiceNumber(inv);
@@ -352,7 +366,9 @@ export const OVERDUE_LINES = 3;
  * the next 2 weeks, and the year's targets to check after a new year copied them.
  * @returns {{ key: string, title: string, small?: string, link: string, to: string|null, invoiceId?: string }[]}
  */
-export function needsYouRows({ cash = null, invoices = [], deadlines = [], today, names = {}, targetsToCheck = false, associatesToPay = [], reminders = [], nowMs = Date.now(), coachId = null, now = null }) {
+// `draftedInNeedsYou` (cycle 3, B20): the invoices Needs you holds drafted (draftedInvoiceCount), so Overview's "waiting
+// to send" counts what Needs you lists as well as the drafts kept in Finances; with any there, Check and send opens Needs you.
+export function needsYouRows({ cash = null, invoices = [], deadlines = [], today, names = {}, targetsToCheck = false, associatesToPay = [], reminders = [], nowMs = Date.now(), coachId = null, now = null, draftedInNeedsYou = 0 }) {
   const rows = [];
   if (cash?.needsYou) rows.push({ key: 'cash', title: cash.needsYou, link: 'View the forecast', to: '/coach/finances/cash-flow' });
   // A reminder that may have gone: never sent again by itself; the coach checks, then presses Send again.
@@ -371,8 +387,9 @@ export function needsYouRows({ cash = null, invoices = [], deadlines = [], today
     const d = Math.max(1, daysBetween(inv.due_on, payerToday(inv, today, now)));
     rows.push({ key: `od:${inv.id}`, title: `An invoice for ${moneyWords(left(inv), inv.currency || 'GBP')} is ${d === 1 ? '1 day' : `${d} days`} overdue.`, small: invoiceWho(inv, names), link: 'View the invoice', to: null, invoiceId: inv.id });
   }
-  const drafts = (invoices || []).filter((i) => i.status === 'draft' && !i.waived_at).length;
-  if (drafts) rows.push({ key: 'drafts', title: drafts === 1 ? '1 invoice is waiting to send.' : `${drafts} invoices are waiting to send.`, link: 'Check and send', to: '/coach/finances/invoices' });
+  const inNeeds = Math.max(0, Number(draftedInNeedsYou) || 0);
+  const drafts = (invoices || []).filter((i) => i.status === 'draft' && !i.waived_at).length + inNeeds;
+  if (drafts) rows.push({ key: 'drafts', title: drafts === 1 ? '1 invoice is waiting to send.' : `${drafts} invoices are waiting to send.`, link: 'Check and send', to: inNeeds ? '/coach/needs-you' : '/coach/finances/invoices' });
   for (const d of nextDeadlines(deadlines, today)) {
     if (daysBetween(today, d.day) > 14) continue;
     rows.push({ key: `dl:${d.id}`, title: `${d.name} is due on ${dayWordsFrom(d.day, today)}.`, link: 'View the deadline', to: '/coach/finances/other' });

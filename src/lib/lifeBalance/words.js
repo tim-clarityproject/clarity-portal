@@ -95,3 +95,23 @@ export function lifeBalanceAnswers(state = {}, checkinId = null) {
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
+
+/**
+ * The Life balance review's "Step n of m" (cycle 3, B18; as the debrief counts "Why not a …?" from the start): every
+ * screen is counted from the first, the two about the area chosen ("What makes … not …?" and "What would lift …?")
+ * included before that area is chosen, so the total never changes mid-way. A screen that doesn't apply is passed over
+ * in the numbering. `screen` is the check-in's ({ kind, area? }); the summary is the last step.
+ * @returns {{ step: number, steps: number }}
+ */
+export const LB_FIXED_AFTER_RATINGS = ['best', 'matters', 'notLower', 'lift', 'energy', 'first', 'summary'];
+export function lifeBalanceStep(screen, areas = []) {
+  const n = (areas || []).length;
+  const steps = n + LB_FIXED_AFTER_RATINGS.length - 1;
+  if (!screen) return { step: 1, steps };
+  if (screen.kind === 'rate') {
+    const at = (areas || []).findIndex((a) => a.key === screen.area?.key);
+    return { step: Math.max(0, at) + 1, steps };
+  }
+  const at = LB_FIXED_AFTER_RATINGS.indexOf(screen.kind);
+  return { step: n + (at < 0 ? 0 : at) + 1, steps };
+}

@@ -3,7 +3,7 @@ import { Button, InlineChoice, SlidePanel, useToast } from '../../components/des
 import { Row, Rows } from '../../components/design/Blocks';
 import { ask } from '../../lib/agreements/askClient';
 import { moneyText } from '../../lib/agreements/currency';
-import { draftWords, engagementDrafts, INVOICING, oneOffAsk } from '../../lib/coach/engagementInvoice';
+import { draftPayerName, draftWords, engagementDrafts, INVOICING, oneOffAsk } from '../../lib/coach/engagementInvoice';
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf } from '../../lib/coach/store';
@@ -30,10 +30,13 @@ export function useEngagementDrafts(profileId = null) {
       if (e.coach_id !== p.coach.id || !e.invoicing || (profileId && e.profile_id !== profileId)) continue;
       const client = (p.clients || []).find((c) => c.id === e.profile_id);
       if (!client) continue;
-      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, today: p.todayKey, zone })) out.push({ ...d, name: client.name });
+      // Cycle 3, B13: `name` is the payer (the organisation when it pays), `clientName` who was coached.
+      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, today: p.todayKey, zone, clientName: client.name })) {
+        out.push({ ...d, name: draftPayerName(d, { clientName: client.name, organisations: p.organisations }), clientName: client.name });
+      }
     }
     return out;
-  }, [engagements, sources, p.coach.id, p.clients, p.sessions, p.invoices, p.agreements, p.todayKey, zone, profileId]);
+  }, [engagements, sources, p.coach.id, p.clients, p.sessions, p.invoices, p.agreements, p.organisations, p.todayKey, zone, profileId]);
 }
 
 /** Where it goes, in words: the client's own email, or the organisation's billing contact. */
@@ -62,7 +65,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
   const to = payerWords(draft, p);
   const go = async (send) => {
     if (busy.current) return;
-    if (send && !to.email) { setProblem(draft.payer === 'organisation' ? 'Add the organisation’s billing email on its page first, then send.' : `Add ${possessive(draft.name.split(' ')[0])} email first, then send.`); return; }
+    if (send && !to.email) { setProblem(draft.payer === 'organisation' ? 'Add the organisation’s billing email on its page first, then send.' : `Add ${possessive((draft.clientName || draft.name).split(' ')[0])} email first, then send.`); return; }
     busy.current = true;
     try {
       const answer = await ask('billing', 'one_off', oneOffAsk(draft, { due, send }));
@@ -97,7 +100,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
         </Rows>
         <div className="cc-field" data-field="due"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={due} onChange={setDue} semantics="radio" /></div>
         <p className="ny-hint">It goes from you by email, with Stripe’s page to settle it and the PDF attached.</p>
-        {draft.payer === 'organisation' && <p className="ny-hint">{`${draft.name.split(' ')[0]} never sees the money.`}</p>}
+        {draft.payer === 'organisation' && <p className="ny-hint">{`${(draft.clientName || draft.name).split(' ')[0]} never sees the money.`}</p>}
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
       </div>
     ),

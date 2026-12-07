@@ -214,9 +214,10 @@ export function overdueRows({ invoices = [], coachId, isOwner = false, clients =
       const client = clients.find((c) => c.id === inv.profile_id) || null;
       const name = (inv.settles_to === 'organisation' && org?.name) || client?.name || org?.name || text(inv.payer_name);
       if (!name) continue;
-      const to = client ? `/coach/clients/${client.id}` : isOwner && org ? `/coach/organisations/${org.id}` : null;
+      // Cycle 3, B10: View the invoice opens that invoice's own page (/coach/invoices/:id), never the client's history search.
+      const to = `/coach/invoices/${inv.id}`;
       own.push({ key: `o:${inv.id}`, profileId: client?.id || null, name, line: `An invoice for ${moneyWords(left, invoiceCurrency(inv))} is ${dayText}.`,
-        action: 'View the invoice', to, state: client ? { search: 'invoice' } : null, days });
+        action: 'View the invoice', to, state: null, days });
     } else {
       const row = admin.find((a) => a.profile_id === inv.profile_id) || null;
       const name = row?.name || org?.name || row?.organisation_name || text(inv.payer_name);

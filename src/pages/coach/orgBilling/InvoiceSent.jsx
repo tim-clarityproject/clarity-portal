@@ -10,7 +10,7 @@ import { ask } from '../../../lib/agreements/askClient';
 import { oneOffActions, penceFrom, sentRows } from '../../../lib/agreements/duringAgreement';
 import { moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf, saveChange } from '../../../lib/coach/store';
-import { REFUND_REASONS, creditNoteRows, invoiceTitle, refundState, tellName } from '../../../lib/billing/refundTell';
+import { REFUND_REASONS, creditNoteRows, invoiceTitle, refundRouteWords, refundState, sentInvoiceNote, tellName } from '../../../lib/billing/refundTell';
 import { dayKeyWords, dayIn } from '../../../lib/time/index.js';
 import { parseDbTimestamp } from '../../../lib/dateFormatter';
 import { shownZone } from '../../../lib/time/shownZone';
@@ -143,7 +143,7 @@ export default function InvoiceSent() {
   const check = checking === 'refund' ? (
     <div className="cc-money-check">
       <div role="group" aria-label={`Refund ${number || 'this invoice'}`}>
-        <InlineChoice ariaLabel="How much should go back?" fit
+        <InlineChoice label="How much should go back?" fit
           options={[{ value: 'all', label: `All of it, ${moneyText(acts.refundLeft, currency)}` }, { value: 'part', label: 'Part of it' }]}
           value={howMuch} onChange={(v) => { setHowMuch(v); setProblem(null); }} />
         {howMuch === 'part' && (
@@ -151,9 +151,7 @@ export default function InvoiceSent() {
             onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
         )}
         <InlineChoice label="Why is it going back?" options={REFUND_REASONS} value={why} onChange={(v) => setWhy(v === why ? null : v)} className="cc-money-why" />
-        <p className="cc-quiet">{acts.byBank
-          ? 'It was settled to your bank, so make the refund from there. This keeps a credit note with the invoice.'
-          : 'Stripe returns it to their card and keeps a credit note with the invoice.'}</p>
+        <p className="cc-quiet">{refundRouteWords({ byBank: acts.byBank, method: acts.method })}</p>
         <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Email ${tellWho} the credit note`}</Checkbox></div>
         {problem && <ErrorMessage>{problem}</ErrorMessage>}
         <div className="cc-money-check-acts">
@@ -196,7 +194,7 @@ export default function InvoiceSent() {
                 ))}
               </Rows>
             </Card>
-            <p className="cc-money-note cc-money-note--after">{imported ? 'From Stripe: this invoice came in with your Stripe history.' : 'Their bank transfer is matched to this invoice by Stripe.'}</p>
+            {sentInvoiceNote(inv, { imported }) && <p className="cc-money-note cc-money-note--after">{sentInvoiceNote(inv, { imported })}</p>}
           </div>
           <div>
             <Card label="What you can do">

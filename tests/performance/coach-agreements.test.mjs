@@ -149,7 +149,7 @@ const mayas = { id: 'i-owen', coach_id: MAYA, profile_id: 'p-owen', organisation
 
 test('the coach’s own overdue invoice: the organisation that settles it, the amount and the days, on the payer’s clock', () => {
   const rows = overdueRows({ invoices: [owed()], coachId: TIM, isOwner: true, clients: [sam, leo], organisations: [northfield, kestrel], now: NOW, coachZone: 'Europe/London' });
-  assert.deepEqual(rows.map(({ days, ...r }) => r), [{ key: 'o:i-north', profileId: leo.id, name: 'Northfield Logistics', line: 'An invoice for £4,800 is 7 days overdue.', action: 'View the invoice', to: `/coach/clients/${leo.id}`, state: { search: 'invoice' } }]);
+  assert.deepEqual(rows.map(({ days, ...r }) => r), [{ key: 'o:i-north', profileId: leo.id, name: 'Northfield Logistics', line: 'An invoice for £4,800 is 7 days overdue.', action: 'View the invoice', to: '/coach/invoices/i-north', state: null }]);
   // A client who settles their own: the client's name. What is left of it, once part is in.
   const own = overdueRows({ invoices: [owed({ settles_to: 'client', paid_minor: 80000 })], coachId: TIM, clients: [leo], organisations: [northfield], now: NOW, coachZone: 'Europe/London' });
   assert.equal(own[0].name, 'Leo Grant');
@@ -175,14 +175,14 @@ test('never overdue: due today or later, settled, void, a draft, or nothing left
 test('the owner also sees an associate’s overdue invoice, by the client’s name, with no amount, opening the admin view (follow-up 5)', () => {
   const rows = overdueRows({ invoices: [mayas, owed()], coachId: TIM, isOwner: true, clients: [leo], admin: [mayaClient], organisations: [northfield, kestrel], now: NOW, coachZone: 'Europe/London' });
   assert.deepEqual(rows.map((r) => [r.name, r.line, r.to]), [
-    ['Northfield Logistics', 'An invoice for £4,800 is 7 days overdue.', `/coach/clients/${leo.id}`],
+    ['Northfield Logistics', 'An invoice for £4,800 is 7 days overdue.', '/coach/invoices/i-north'],
     ['Owen Price', 'An invoice for Maya’s client is 3 days overdue.', `/coach/clients/${mayaClient.profile_id}`],
   ]);
 });
 
 test('an associate sees only their own overdue invoices', () => {
   const rows = overdueRows({ invoices: [mayas, owed()], coachId: MAYA, isOwner: false, clients: [{ id: 'p-owen', name: 'Owen Price', coach_id: MAYA, status: 'active' }], organisations: [], now: NOW, coachZone: 'Europe/London' });
-  assert.deepEqual(rows.map((r) => [r.name, r.line, r.to]), [['Owen Price', 'An invoice for £900 is 3 days overdue.', '/coach/clients/p-owen']]);
+  assert.deepEqual(rows.map((r) => [r.name, r.line, r.to]), [['Owen Price', 'An invoice for £900 is 3 days overdue.', '/coach/invoices/i-owen']]);
 });
 
 test('Who needs attention lists the overdue invoices first, before the recaps, then its own rows in their order (follow-up 5, item 9)', () => {
