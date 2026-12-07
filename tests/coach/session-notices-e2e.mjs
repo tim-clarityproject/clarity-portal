@@ -99,6 +99,10 @@ const day = (n, time, zone = 'Europe/London') => { const d = new Date(Date.now()
 // A quiet day far enough ahead for every notice rule, each path its own hour.
 const when = (n, hh) => { const { k } = day(n); return new Date(new Date(`${k}T00:00:00Z`).getTime() + hh * 3600000); };
 
+// A snapshot seeded after 095 holds the seed's own calls waiting to be told (follow-up 17 found 31): they go first, so
+// each path below is counted on its own.
+await run();
+reset();
 const paths = {};
 try {
   // 1a  the coach books (Add a session): the rows bookCallPlan saves, through the coach's own sign-in
