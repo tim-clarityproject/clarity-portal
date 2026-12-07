@@ -138,6 +138,16 @@ test('the plan pop-up\'s words (follow-up 11c: value lines, the plan it leads wi
   assert.equal(meet.start, 'Start Executive');
   assert.equal(meet.also, null);
   // A Pro tool leads with Pro, except for someone we put Executive forward for.
+  // A paying Pro member (follow-up 14, item 1): Switch to Executive, with no "Or start Pro".
+  const up = planOffer({ toolKey: 'meet', switchUp: true });
+  assert.equal(up.start, 'Switch to Executive');
+  assert.equal(up.switching, true);
+  assert.equal(up.also, null);
+  const { canSwitchUp } = await import('../../src/lib/levels.js');
+  assert.equal(canSwitchUp({ known: true, level: 'individual', source: 'self', own: { gives: true, level: 'individual', status: 'active' } }), true);
+  assert.equal(canSwitchUp({ known: true, level: 'individual', source: 'self', own: { gives: true, level: 'individual', status: 'cancelling' } }), false);
+  assert.equal(canSwitchUp({ known: true, level: 'executive', source: 'existing', own: null }), false);
+  assert.equal(canSwitchUp({ known: true, level: 'free', source: 'free', own: null }), false);
   const dash = planOffer({ toolKey: 'dash' });
   assert.equal(dash.heading.endsWith(' is on Pro'), true);
   assert.equal(dash.value, PLAN_VALUE.individual);

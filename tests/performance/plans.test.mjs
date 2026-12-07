@@ -429,6 +429,33 @@ test('break-it: Choose this plan never for a client of a coach, an organisation 
   // Manage my plan opens Stripe's own portal for their own customer only.
   const manage = await call({ level: 'individual', source: 'self' }, { kind: 'manage' }, { w });
   assert.match(manage.r.body.url, new RegExp(`^https://billing\\.stripe\\.example/${w.db.tables.portal_customers[0].stripe_customer_id}`));
+  // Pro to Executive (follow-up 14, item 1): Stripe's portal opened straight at the update confirmation for Executive at
+  // the plan's own interval, coming back to Your plan with ?switched=1. Never a second Checkout.
+  assert.deepEqual((await call({ level: 'executive', source: 'self' }, { kind: 'switch', level: 'executive' }, { w })).r.body, { ok: false, reason: 'not_switchable' }, 'already Executive');
+  const pw = world();
+  await call({ level: 'free', source: 'free' }, { kind: 'checkout', level: 'individual', interval: 'month' }, { w: pw });
+  await pw.stripe.completeCheckout([...pw.stripe.state.sessions.values()].find((x) => x.status === 'open').id);
+  for (const e of pw.stripe.state.events.splice(0)) await handleEvent(pw.db, e, pw.stripe);
+  {
+  const w = pw;
+  const sessionsBefore = w.stripe.state.sessions.size;
+  const up = await call({ level: 'individual', source: 'self' }, { kind: 'switch', level: 'executive' }, { w });
+  assert.equal(up.r.body.ok, true, JSON.stringify(up.r.body));
+  assert.match(up.r.body.url, /flow=subscription_update_confirm/);
+  const flow = w.stripe.state.portalFlows.at(-1);
+  const sub = [...w.stripe.state.subs.values()][0];
+  assert.equal(flow.type, 'subscription_update_confirm');
+  assert.equal(flow.subscription_update_confirm.subscription, sub.id);
+  assert.deepEqual(flow.subscription_update_confirm.items, [{ id: sub.items.data[0].id, price: [...w.stripe.state.prices.values()].find((p) => p.lookup_key === 'clarity_executive_month').id, quantity: 1 }]);
+  assert.equal(flow.after_completion.redirect.return_url, 'https://portal.theclarityproject.co.uk/my-account/plan?switched=1');
+  assert.equal(w.stripe.state.sessions.size, sessionsBefore, 'no Checkout');
+  // Only Executive, only for a running Pro plan of their own.
+  assert.equal((await call({ level: 'individual', source: 'self' }, { kind: 'switch', level: 'individual' }, { w })).r.code, 400);
+  assert.deepEqual((await call({ level: 'free', source: 'free' }, { kind: 'switch', level: 'executive' })).r.body, { ok: false, reason: 'no_plan' });
+  sub.cancel_at_period_end = true;
+  assert.deepEqual((await call({ level: 'individual', source: 'self' }, { kind: 'switch', level: 'executive' }, { w })).r.body, { ok: false, reason: 'not_switchable' });
+  sub.cancel_at_period_end = false;
+  }
   // Wrong shapes, and nobody signed in.
   assert.equal((await call({ level: 'free' }, { kind: 'checkout', level: 'gold', interval: 'month' })).r.code, 400);
   assert.equal((await call({ level: 'free' }, { kind: 'checkout', level: 'executive', interval: 'week' })).r.code, 400);

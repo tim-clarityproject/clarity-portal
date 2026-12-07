@@ -5,7 +5,7 @@
 //   someone we put Executive forward for (recommend.js): the heading still says the tool is on Pro, while the value
 //   line, the price and the black button are Executive's, with a quiet "Or start Pro, £19/month" under it.
 import { TOOLS } from '../navigation';
-import { bothPrices, lowestLevel, planName, priceWords, startWords } from '../levels';
+import { PLAN_WORDS, bothPrices, lowestLevel, planName, priceWords, startWords } from '../levels';
 import { levelsFor } from './toolLevels';
 import { valueLine } from './planWords';
 
@@ -13,10 +13,13 @@ import { valueLine } from './planWords';
 export const toolPlan = (toolKey) => lowestLevel(levelsFor(toolKey));
 
 /**
- * @param {{ toolKey: string, recommended?: 'individual'|'executive' }} o
- * @returns {{ toolPlan, lead, label, heading, value, price, start, also: null|{ level, words } }|null}
+ * A paying Pro member (`switchUp`, levels.js canSwitchUp) is offered Executive as Switch to Executive (follow-up 14,
+ * item 1): Stripe's own confirmation at their plan's interval, with no "Or start Pro" under it.
+ *
+ * @param {{ toolKey: string, recommended?: 'individual'|'executive', switchUp?: boolean }} o
+ * @returns {{ toolPlan, lead, label, heading, value, price, start, switching, also: null|{ level, words } }|null}
  */
-export function planOffer({ toolKey, recommended = 'individual' }) {
+export function planOffer({ toolKey, recommended = 'individual', switchUp = false }) {
   const t = TOOLS[toolKey];
   const on = toolPlan(toolKey);
   if (!t || !on) return null;
@@ -28,8 +31,9 @@ export function planOffer({ toolKey, recommended = 'individual' }) {
     heading: `${t.name} is on ${planName(on)}`,
     value: valueLine(lead),
     price: bothPrices(lead),
-    start: startWords(lead),
-    also: lead !== on ? { level: on, words: `Or start ${planName(on)}, ${priceWords(on, 'month')}` } : null,
+    start: switchUp && lead === 'executive' ? PLAN_WORDS.switchUp : startWords(lead),
+    switching: Boolean(switchUp && lead === 'executive'),
+    also: lead !== on && !switchUp ? { level: on, words: `Or start ${planName(on)}, ${priceWords(on, 'month')}` } : null,
   };
 }
 

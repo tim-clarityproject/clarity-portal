@@ -66,6 +66,8 @@ export const PLAN_WORDS = Object.freeze({
   howOften: 'How often',
   twoMonthsFree: 'Two months free',
   choose: 'Choose this plan',
+  // A paying Pro member moving up (follow-up 14, item 1): Stripe's own confirmation, at the same interval.
+  switchUp: 'Switch to Executive',
   manage: 'Manage my plan',
   refund: 'You can cancel any time, and you get a full refund within 14 days of starting a plan.',
   cancel: 'Cancel my plan',
@@ -187,6 +189,7 @@ export function planAnswerWords(status, answer, lv = null, kind = 'checkout') {
   if (answer?.reason === 'included') return includedLine(lv) || PLAN_WORDS.notReady;
   if (answer?.reason === 'has_plan') return PLAN_WORDS.switching;
   if (answer?.reason === 'no_plan') return 'There’s no plan to manage yet. Choose one first.';
+  if (answer?.reason === 'not_switchable') return 'Your plan can’t be switched here right now. Try again in a few minutes.';
   if (answer?.reason === 'another_tab') return 'Your plan is being chosen in another window, so finish it there.';
   if (answer?.reason === 'not_ready') return [PLAN_WORDS.notReady, PREVIEW_SETUP[answer?.setup]].filter(Boolean).join(' ');
   return PLAN_WORDS.notReached;
@@ -199,6 +202,13 @@ export const PREVIEW_SETUP = Object.freeze({
   migration_085: 'This preview’s database hasn’t had migration 085 yet.',
   prices: 'Stripe test mode has no plan prices yet (scripts/stripe-plan-products.mjs, in test mode).',
 });
+
+/**
+ * Whether someone pays for Pro themselves, with the plan running (not cancelling, not past due): they move up to Executive
+ * with Switch to Executive on Stripe's confirmation page, never a second Checkout (follow-up 14, item 1).
+ */
+export const canSwitchUp = (lv) => Boolean(lv?.known && lv.level === 'individual' && lv.source === 'self'
+  && lv.own?.gives && lv.own.level === 'individual' && lv.own.status === 'active');
 
 /** The plan pop-up's main button: "Start Executive", "Start Pro". */
 export const startWords = (level) => `Start ${nameOf(level)}`;

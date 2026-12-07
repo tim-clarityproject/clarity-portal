@@ -58,7 +58,9 @@ import { refreshPins, updatePreference, usePreferences } from '../lib/menuPins';
 import { carryOnItems, carryOnWhen } from '../lib/carryOn';
 import { parseDbTimestamp } from '../lib/dateFormatter';
 import { loadCheckins, loadHomeDay } from '../lib/performance/api';
-import { useRecoveryPage, useSprintPage } from '../lib/performance/hooks';
+import { usePlanVersions, useRecoveryPage, useSprintPage } from '../lib/performance/hooks';
+import { earlierRows } from '../lib/performance/earlierPlan';
+import { MissionContext } from '../context/MissionContext';
 import {
   addDayKey,
   checkinPrompt,
@@ -212,6 +214,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const location = useLocation();
   const toast = useToast();
   const startChat = useStartChat();
+  // The older plan's Mission and the earlier versions (follow-up 14, item 4), each its own cached read.
+  const { mission: oldMission } = useContext(MissionContext) || {};
+  const earlierLoad = usePlanVersions(userId);
   const hour = now.getHours();
   const minute = now.getMinutes();
   const d = sprint.data || {};
@@ -282,8 +287,12 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const recovery = openRecovery(d.recoveries || []);
   const coach = day.coach?.firstName || null;
   const checkin = checkins.data ? checkinPrompt({ hasCoach: Boolean(coach), coachName: coach, checkins: checkins.data, today }) : null;
+  // Someone with a Mission from before (the older plan's, or the newest earlier version's after 084) has one: Home never
+  // asks for it again or shows My Mission as Next (follow-up 14, item 4).
+  const earlierMission = earlierRows(earlierLoad.data?.earlier)[0]?.mission || '';
+  const missionNow = day.plan?.mission || oldMission || earlierMission || '';
   const steps = planSteps({
-    mission: day.plan?.mission,
+    mission: missionNow,
     objectives: day.objectives || 0,
     strategies: (day.strategies || []).length,
     sprint: (day.lastSprintNumber || 0) > 0,
@@ -334,6 +343,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     checkin: person !== 'new' ? checkin : null,
     tomorrow: tomorrowList,
     reviewTo: reviewed ? '/daily-review' : `/daily-review/${addDayKey(today, -1)}`,
+    // Earlier versions and no current plan: "Start from my last plan" in place of Build my plan (follow-up 14, item 4).
+    fromLast: !day.plan && earlierRows(earlierLoad.data?.earlier).length > 0,
   };
   const suggested = homeSuggestion(suggestionInput);
   // Someone on Free with a sprint or plan from before (a lapsed plan, a coaching client whose agreement leaves the portal
@@ -343,7 +354,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     ? homeSuggestion({ ...suggestionInput, person: 'new', hasCoach: false })
     : suggested;
   const joined = user?.created_at ? Math.floor((now - parseDbTimestamp(user.created_at)) / 86400000) : 0;
-  const quiet = quietLines({ person, hasCoach: Boolean(coach), mission: day.plan?.mission, joinedDaysAgo: joined, dismissed: notNow, coaching: coachingNew });
+  const quiet = quietLines({ person, hasCoach: Boolean(coach), mission: missionNow, joinedDaysAgo: joined, dismissed: notNow, coaching: coachingNew });
 
   // Coming back: the first day back from a Recovery (M15), or the first
   // visit after a gap of 7 days with nothing logged, planned or reviewed.

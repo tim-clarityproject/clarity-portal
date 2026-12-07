@@ -212,7 +212,8 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       subscription_data: { metadata: { user_id: userId, level } },
     }, idem),
     /** Stripe's own customer portal for one customer: change card, switch plan or cancel. */
-    portalSession: ({ customer, returnUrl }) => call('POST', '/billing_portal/sessions', { customer, return_url: returnUrl }),
+    // With `flow`, the portal opens straight at one step (follow-up 14: Pro to Executive's subscription_update_confirm).
+    portalSession: ({ customer, returnUrl, flow = null }) => call('POST', '/billing_portal/sessions', { customer, return_url: returnUrl, ...(flow ? { flow_data: flow } : {}) }),
     /** A customer's subscriptions, whatever their status (never two plans at once). */
     customerPlans: async (customer) => ((await call('GET', `/subscriptions?status=all&limit=20&customer=${encodeURIComponent(customer)}`))?.data || []),
     /** Closes every Checkout still open for a customer (another tab's), so only the newest can be finished. */
@@ -475,7 +476,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       for (const cs of open) if (cs !== newest) cs.status = 'expired';
       return newest?.id || null;
     },
-    portalSession: async ({ customer, returnUrl }) => ({ id: id('bps'), url: `https://billing.stripe.example/${customer}?return=${encodeURIComponent(returnUrl || '')}` }),
+    portalSession: async ({ customer, returnUrl, flow = null }) => {
+      s.portalFlows = [...(s.portalFlows || []), flow];
+      const done = flow?.after_completion?.redirect?.return_url;
+      return { id: id('bps'), url: `https://billing.stripe.example/${customer}?return=${encodeURIComponent(returnUrl || '')}${flow ? `&flow=${flow.type}&done=${encodeURIComponent(done || '')}` : ''}` };
+    },
     /** In the customer portal: another plan. An upgrade is charged at once for what's left (one invoice); a downgrade isn't. */
     portalSwitch: async (subId, lookup) => {
       const sub = s.subs.get(subId);

@@ -258,7 +258,10 @@ function suggestionInTurn(input) {
       key: 'build',
       question: 'Ready to build your plan?',
       lines: ['It goes one step at a time.', 'You can stop and carry on later.'],
-      action: { label: 'Build my plan', to: '/performance-plan/build' },
+      // Earlier versions and no current plan (follow-up 14, item 4): start from the newest, to check and confirm.
+      action: input.fromLast
+        ? { label: 'Start from my last plan', to: '/performance-plan/build?from=last' }
+        : { label: 'Build my plan', to: '/performance-plan/build' },
     };
   }
 

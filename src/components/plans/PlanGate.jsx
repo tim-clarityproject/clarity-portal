@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button, MoreLink, Popup } from '../design';
 import { AuthContext } from '../../context/AuthContext';
 import { HUBS, TOOLS } from '../../lib/navigation';
-import { GATING_ON, PLAN_WORDS, included, isLocked, planName } from '../../lib/levels';
+import { GATING_ON, PLAN_WORDS, canSwitchUp, included, isLocked, planName } from '../../lib/levels';
 import { levelsFor, lockedAt, toolForPath } from '../../lib/plans/toolLevels';
 import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
 import { planOffer, tagWords } from '../../lib/plans/offer';
@@ -128,7 +128,7 @@ export function PlanOfferProvider({ userId, children }) {
 /** The plan pop-up for one tool (follow-up 11c, part 5). */
 export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
   const navigate = useNavigate();
-  const offer = toolKey ? planOffer({ toolKey, recommended }) : null;
+  const offer = toolKey ? planOffer({ toolKey, recommended, switchUp: canSwitchUp(lv) }) : null;
   const has = useHasEntries(userId, toolKey);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -142,7 +142,10 @@ export function PlanOffer({ toolKey, lv, recommended, userId, onClose }) {
     setBusy(level);
     setNotice(null);
     try { window.sessionStorage.setItem(FROM_TOOL_KEY, toolKey); } catch { /* private mode: the confirmation offers Home */ }
-    const answer = await askPlan('checkout', { level, interval: 'month' }, lv);
+    // A paying Pro member switches on Stripe's own confirmation page (follow-up 14, item 1), never a second Checkout.
+    const answer = offer?.switching && level === 'executive'
+      ? await askPlan('switch', { level: 'executive' }, lv)
+      : await askPlan('checkout', { level, interval: 'month' }, lv);
     if (answer.ok) { window.location.assign(answer.url); return; }
     setBusy(null);
     setNotice({ at: 'start', text: answer.message });

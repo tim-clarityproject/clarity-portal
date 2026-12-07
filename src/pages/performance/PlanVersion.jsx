@@ -9,7 +9,7 @@ import { useCachedLoad } from '../../lib/pageCache';
 import { loadEarlierVersion } from '../../lib/performance/api';
 import { VERSION_KIND_LABEL, parseVersion, versionLabel, versionView } from '../../lib/performance';
 import { dayAndTime } from './planDates';
-import { earlierView } from '../../lib/performance/earlierPlan';
+import { earlierRows, earlierView } from '../../lib/performance/earlierPlan';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { dayKeyWords } from '../../lib/time/index.js';
 import './performance.css';
@@ -23,7 +23,7 @@ export default function PlanVersion({ earlier = false }) {
   const navigate = useNavigate();
   const { version: param, id } = useParams();
   const { user } = useContext(AuthContext);
-  const plan = usePlanVersions(earlier ? null : user?.id);
+  const plan = usePlanVersions(user?.id);
   // An earlier plan's version (fix list 5, ii; 084) is read on its own, whole, by its id (the person's own only).
   const one = useCachedLoad({ userId: earlier ? user?.id : null, name: `earlier-version:${id || ''}`, load: () => loadEarlierVersion(user?.id, id), deps: [id] });
   const { data, loading, error } = earlier ? { data: null, loading: one.loading, error: one.error } : plan;
@@ -41,7 +41,7 @@ export default function PlanVersion({ earlier = false }) {
         <div className="plan-page cp-page ipp-page">
           <div className="plan-back-row cp-back"><BackLink onClick={back} label="Version history" /></div>
           <PageOpening
-            label={row ? versionLabel(row) : undefined}
+            label={row ? (earlierRows(plan.data?.earlier).find((v) => v.id === row.id)?.label || versionLabel(row)) : undefined}
             title="Earlier version"
             line={row ? `This earlier version was saved ${dayAndTime(row.created_at)}.` : B1_LINES.planVersion}
           />

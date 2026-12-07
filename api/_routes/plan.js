@@ -4,6 +4,9 @@
 //
 //   POST /api/plan  { kind: 'checkout', level: 'individual'|'executive', interval: 'month'|'year' }
 //   POST /api/plan  { kind: 'manage' }
+//   POST /api/plan  { kind: 'switch', level: 'executive' }   Pro to Executive (follow-up 14, item 1): Stripe's customer
+//                    portal opened straight at the subscription-update confirmation for clarity_executive at the plan's
+//                    own interval, returning to Your plan with ?switched=1
 //   with the person's own sign-in (Authorization: Bearer <their session>)
 //
 //   200 { ok: true, url }                 Stripe's own page to open (Checkout, or the customer portal)
@@ -32,7 +35,7 @@ const bearer = (req) => {
   const h = String(req.headers?.authorization || '');
   return /^Bearer [A-Za-z0-9._-]{20,4096}$/.test(h) ? h.slice(7) : null;
 };
-const KINDS = new Set(['checkout', 'manage']);
+const KINDS = new Set(['checkout', 'manage', 'switch']);
 // Stripe's own pages only (and the stand-in's, which never leaves this machine).
 const STRIPE_PAGE = /^https:\/\/(checkout\.stripe\.com|billing\.stripe\.com|checkout\.stripe\.example|billing\.stripe\.example)\//;
 const RUNNING = ['active', 'cancelling', 'past_due', 'incomplete'];
@@ -60,6 +63,7 @@ export default async function handler(req, res, env = process.env, opts = {}) {
   const level = String(body.level || '');
   const interval = String(body.interval || '');
   if (kind === 'checkout' && (!['individual', 'executive'].includes(level) || !['month', 'year'].includes(interval))) return reply(res, 400, { ok: false });
+  if (kind === 'switch' && level !== 'executive') return reply(res, 400, { ok: false });
   // A test key anywhere, a live key on the live site only (rule 31); without one nothing goes to Stripe.
   const key = String(env.STRIPE_SECRET_KEY || '').trim();
   if (!opts.stripe && !keyAllowed(key, env)) return reply(res, 200, notReady(env, 'stripe_key'));
@@ -82,6 +86,36 @@ export default async function handler(req, res, env = process.env, opts = {}) {
     if (kind === 'manage') {
       if (!mine?.stripe_customer_id) return reply(res, 200, { ok: false, reason: 'no_plan' });
       const session = await stripe.portalSession({ customer: mine.stripe_customer_id, returnUrl: back });
+      if (!STRIPE_PAGE.test(String(session?.url || ''))) return reply(res, 502, { ok: false });
+      return reply(res, 200, { ok: true, url: session.url });
+    }
+
+    // Pro to Executive (follow-up 14, item 1; Tim, 7 Dec): their own running Pro plan, moved to Executive at the same
+    // interval on Stripe's own confirmation page. Stripe's portal does the switch (and its charge); only Stripe's signed
+    // message then changes the level here, as for every plan.
+    if (kind === 'switch') {
+      if (!mine?.stripe_customer_id) return reply(res, 200, { ok: false, reason: 'no_plan' });
+      const { data: subs, error: subError } = await server.from('portal_subscriptions')
+        .select('stripe_subscription_id, level, status, billing_interval')
+        .eq('user_id', user.id).eq('source', 'self').in('status', ['active']).order('created_at', { ascending: false }).limit(1);
+      if (subError) return reply(res, 502, { ok: false });
+      const sub = subs?.[0];
+      if (!sub || sub.level !== 'individual' || !/^sub_[A-Za-z0-9]{1,200}$/.test(String(sub.stripe_subscription_id || ''))) return reply(res, 200, { ok: false, reason: 'not_switchable' });
+      const live = await stripe.retrieve('subscription', sub.stripe_subscription_id);
+      const item = live?.items?.data?.[0];
+      if (!item?.id || live.customer !== mine.stripe_customer_id || live.status !== 'active' || live.cancel_at_period_end) return reply(res, 200, { ok: false, reason: 'not_switchable' });
+      const often = item.price?.recurring?.interval === 'year' ? 'year' : 'month';
+      const price = await stripe.findPrice(lookupKey('executive', often));
+      if (!priceMatches(price, 'executive', often)) return reply(res, 200, notReady(env, 'prices'));
+      const session = await stripe.portalSession({
+        customer: mine.stripe_customer_id,
+        returnUrl: back,
+        flow: {
+          type: 'subscription_update_confirm',
+          subscription_update_confirm: { subscription: live.id, items: [{ id: item.id, price: price.id, quantity: 1 }] },
+          after_completion: { type: 'redirect', redirect: { return_url: `${back}?switched=1` } },
+        },
+      });
       if (!STRIPE_PAGE.test(String(session?.url || ''))) return reply(res, 502, { ok: false });
       return reply(res, 200, { ok: true, url: session.url });
     }
