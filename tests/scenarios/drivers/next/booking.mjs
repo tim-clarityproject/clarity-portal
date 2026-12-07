@@ -290,7 +290,12 @@ export async function move({ page, s, rec, app, rest: r, state, api }) {
   if (late) rec.note('lateMove', 'moved inside the notice period');
   state.session = session || state.session;
   // The calendar item follows the session (the item is what the server tells the client about).
-  await until(async () => { const [it] = await r.get(`coach_cal_items?id=eq.${state.itemId}&select=starts_at`); return it && Math.abs(new Date(it.starts_at) - to) <= 60000; }, 6000);
+  let it = null;
+  await until(async () => { [it] = await r.get(`coach_cal_items?id=eq.${state.itemId}&select=starts_at`); return it && Math.abs(new Date(it.starts_at) - to) <= 60000; }, 6000);
+  // Read again a moment later: the call has to stay where it was moved (two writes a moment apart once put it back).
+  await new Promise((ok) => { setTimeout(ok, 1500); });
+  [it] = await r.get(`coach_cal_items?id=eq.${state.itemId}&select=starts_at,updated_at`);
+  if (session && it && Math.abs(new Date(it.starts_at) - to) > 60000) rec.wrong('call-moved-back-on-the-calendar', `the session is at ${session.starts_at}, but its calendar item (what the client is told about) is at ${it.starts_at} (written ${it.updated_at})`);
   await sentToClient({ s, rec, state, session: state.session, what: 'moved' });
 }
 

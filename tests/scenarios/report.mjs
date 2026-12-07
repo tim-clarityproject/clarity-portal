@@ -40,6 +40,7 @@ const BUILD = [
   [/no-discovery-kind|no-group-kind/, 'SC6 (to mark)'],
   [/client-holiday-not-said/, 'SC7 (to mark)'],
   [/clash-not-caught/, 'SC8: new (Book a call checks clashes only 120 days ahead)'],
+  [/call-moved-back-on-the-calendar|move:client-not-told-moved/, 'New: a move put back on the calendar a moment after Save, so the client isn’t told'],
   [/add:more-steps-than-best-tool/, 'Doc 15 (built in follow-up 17): new, its steps against Pipedrive'],
   [/agreement-not-linked-to-the-engagement/, 'New (the agreement names no engagement; doc 14 links the organisation only)'],
   [/no-pro-bono-agreement|pro-bono-replaces-the-kind/, 'New (pro bono has no agreement and no kind beside it)'],
