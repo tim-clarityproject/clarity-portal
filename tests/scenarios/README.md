@@ -28,7 +28,7 @@ listed with its reason in the set's `rules`.
 ## When they run (Tim, 7 Dec)
 
 - **The fast subset runs in every run that changes code, before its preview commit**: `npm run test:scenarios:fast`.
-  About 10 minutes for all five sets.
+  About 7 minutes for all five sets on this Mac (274 scenarios; the full 1,920 take about an hour).
 - **The full set runs at the start of each session while a branch is waiting, and always before any merge to main**:
   `npm run test:scenarios:full`, or `tests/scenarios/full.sh`, which also writes a dated results file and a one-line
   summary. Nothing is scheduled: there is no GitHub Action, no cron job and no overnight run.
@@ -74,6 +74,25 @@ to-dos):
    it, so a scenario that still needs it shows up as failing.
 3. Run the fast subset with `--drivers <branch>`, then the full set, and give the pass rate before (main's drivers on
    main) and after (the branch's drivers on the branch) in the follow-up's report.
+
+### What main's drivers don't drive yet (7 Dec)
+
+Each of these values is in the sets and counted in the coverage, but the drivers don't yet act on it, so no failure
+can come from it (say so in any report until it's driven):
+
+- Add client's **organisation shape** (one client, 2 to 5, a whole team, several coaches, an agreement covering clients
+  added later) and most of the **life cycle** (paused, extended, ending early, changing kind, returning, moved to
+  another coach). Starting mid-month (the 15th) and renewed (the agreement's "What happens after") are driven.
+- Add client's **dates across the clocks changing**: the session is the first suggested time. The booking and time
+  zone sets drive the clock-change days.
+- Booking's **who books**: every booking is the coach's own Book a call; the client's or an assistant's booking link
+  isn't driven.
+- To-dos **added from the calendar**: recorded as unverified.
+- Invoices an agreement makes when the client signs (the server, on the live site only): the invoice part uses New
+  invoice. Corrections check that the invoice offers a refund, void or credit note; they don't make one.
+
+Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
+time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.
 
 A driver records with `rec.workaround(cause, detail)`, `rec.wrong(cause, detail)` and `rec.blocked(cause, detail)`
 (couldn't be driven here: never a pass, reported as unverified). Causes are short fixed keys, so `report.mjs` groups

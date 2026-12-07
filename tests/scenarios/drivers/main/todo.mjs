@@ -44,10 +44,16 @@ export default async function todo({ page, s, rec, app, rest, state, coachId, ap
     const add = page.locator('main').getByRole('button', { name: /^Add a to-do|^Add$/ }).last();
     await add.click(); rec.step('Add a to-do');
   } else {
-    await page.goto(`${app}/coach/todos`);
-    const add = page.getByRole('button', { name: /^Add a to-do/ }).first();
-    await add.waitFor({ timeout: 15000 });
-    await add.click(); rec.step('Add a to-do');
+    // This set's client went in through REST, behind the page's back: the page is loaded until its client list has them
+    // (as it would after the coach added them in the portal), never counted as steps.
+    for (let i = 0; i < 4; i += 1) {
+      await page.goto(`${app}/coach/todos`);
+      await page.getByRole('button', { name: /^Add a to-do/ }).first().waitFor({ timeout: 15000 });
+      if (about !== 'client') break;
+      const known = await until(async () => (await page.evaluate((n) => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('coach')).map(([, x]) => x)).includes(n), f.person.name)), 3000);
+      if (known) break;
+    }
+    await page.getByRole('button', { name: /^Add a to-do/ }).first().click(); rec.step('Add a to-do');
   }
   const box = page.getByLabel('What needs doing?').last();
   await box.waitFor();
