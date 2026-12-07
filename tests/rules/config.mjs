@@ -201,6 +201,20 @@ export const LOCKED_TABLES = [
     make: ({ n }) => `insert into public.fx_reference_rates (day, currency, units_per_gbp, source) values (date '2000-01-01' + ${n}, 'EUR', 1.19, 'ECB')`,
     change: 'units_per_gbp = t.units_per_gbp',
   },
+  // 100: errors recorded for the owner, written only by app_error_report and read only by app_errors_summary.
+  {
+    table: 'app_errors',
+    ifExists: true,
+    make: ({ n }) => `insert into public.app_errors (kind, page, role, message, browser, fingerprint) values ('error', '/rules-test', 'client', 'Rules test ' || ${n}, 'Unknown', md5('rules-test-' || ${n}))`,
+    change: 'count = t.count',
+  },
+  {
+    table: 'app_error_limits',
+    ifExists: true,
+    key: 'session',
+    make: ({ n }) => `insert into public.app_error_limits (session) values ('rules-test-' || ${n})`,
+    change: 'n = t.n',
+  },
   // 092: the Health Check partner agreement, reached only through its checked functions (the partner's own, the owner's
   // with the 6-digit code, and the server's): its versions, a partner's details and the signatures.
   {
@@ -229,6 +243,14 @@ export const LOCKED_TABLES = [
 // Functions the app (or anyone with the public key) could call directly.
 // `call` is a harmless call; inside the test everything is undone anyway.
 export const FUNCTIONS = [
+  // 100: errors recorded for the owner. Anyone may report one (the database works out the role and scrubs the words);
+  // only the owner with the 6-digit code reads them, which no test account has here; the clean-up is the nightly job's.
+  { sig: 'app_error_report(text,boolean,jsonb)', ifExists: true, call: "select public.app_error_report('rules-test-tab-1', false, '[{\"kind\":\"error\",\"page\":\"/rules-test\",\"message\":\"Rules test\"}]'::jsonb)", access: ANYONE,
+    note: 'Keeps a scrubbed error report with the caller\'s role, never who; limited per tab and in all (100).' },
+  { sig: 'app_errors_summary(integer)', ifExists: true, call: 'select public.app_errors_summary(7)', access: NOBODY,
+    note: 'Errors by page and the newest: the owner only, with the 6-digit code (100).' },
+  { sig: 'app_errors_purge()', ifExists: true, call: 'select public.app_errors_purge()', access: NOBODY,
+    note: 'Deletes errors over 90 days old: the nightly job only (100).' },
   // 092: the partner agreement. No test account is a partner or the owner with the 6-digit code, so every call is refused.
   { sig: 'partner_agreement_mine()', ifExists: true, call: 'select public.partner_agreement_mine()', access: NOBODY,
     note: 'A Health Check partner\'s own agreement to read and sign: a partner signed in with the code only (092).' },
