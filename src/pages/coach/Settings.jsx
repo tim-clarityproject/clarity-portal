@@ -8,7 +8,7 @@ import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
-import { addCoach, decideProfile, saveCapacity, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
+import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, coverState, dayWords, hoursWords, isEmail, NOTIFICATION_KINDS, notificationOn, parseHours, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { HOURS_NAMES, hoursProblem, isDayOff } from '../../lib/coach/calendar';
@@ -120,7 +120,18 @@ function YourDetails() {
           onSave={(v) => details({ full_name: clean(v) || null }, { full_name: coach.full_name || null })}
         />
       )}
-      <SettingRow label="Email" value={user?.email || ''} still />
+      {/* The email they sign in with, which only Sign-in security changes; then the one clients see (follow-up 14, item 6). */}
+      <SettingRow label="Sign-in email" value={user?.email || ''} words={<span className="ds-address">{user?.email || ''}</span>} still />
+      <SettingRow
+        label="Email clients see"
+        value={coach.email || ''}
+        words={coach.email ? <span className="ds-address">{coach.email}</span> : 'Not added yet'}
+        editor={textEditor({ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 })}
+        check={contactEmailProblem}
+        onSave={(v) => saved(async () => { await saveCoachContactEmail(coach, v); reloadRole(); reloadCoaches(); }, {
+          onUndo: coach.email ? () => saveCoachContactEmail(coach, coach.email).then(() => { reloadRole(); reloadCoaches(); }).catch(() => {}) : undefined,
+        })}
+      />
       <SettingRow
         label="Mobile"
         value={coach.mobile || ''}

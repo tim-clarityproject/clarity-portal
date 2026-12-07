@@ -33,7 +33,8 @@ const cleanUp = () => exec(`delete from public.guest_link_attempts where link_id
   delete from public.guest_copy_sends where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
   delete from public.guest_items where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
   delete from public.guest_visits where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
-  delete from public.guest_links where for_email like '%@${DOMAIN}';`);
+  delete from public.guest_links where for_email like '%@${DOMAIN}';
+  delete from public.alignment_sessions where respondent_email like '%@${DOMAIN}';`);
 
 const rpc = async (session, fn, body) => {
   const r = await fetch(`${API}/rest/v1/rpc/${fn}`, {
@@ -142,6 +143,52 @@ try {
   check('Guests: a link from a client’s page opens their page', await page.locator('.cc-guests').getByRole('button', { name: /^Open the page for / }).count() >= 2);
   const newestFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
   check('Guests: newest first', newestFirst.trim() === 'Gwen', newestFirst);
+
+  // The Strategic Alignment Health Check (follow-up 14, item 5; 094): only Guests offers it; it asks the organisation,
+  // makes the outside link with its access code, and the link is the owner's own, so its answers go to the owner.
+  const hcReady = (await sql(`select count(*)::int as n from pg_proc where proname = 'coach_hc_create'`))[0]?.n === 1;
+  if (hcReady) {
+    await page.getByRole('button', { name: 'Send a tool', exact: true }).first().click();
+    await panel().getByRole('button', { name: 'Make the link' }).waitFor();
+    await panel().getByRole('radio', { name: /Strategic Alignment Health Check/ }).click();
+    await panel().getByLabel('What’s their first name?').fill('Hana');
+    await panel().getByLabel('What’s their email?').fill(`hc@${DOMAIN}`);
+    await panel().getByRole('button', { name: 'Make the link' }).click();
+    check('Guests, Health Check: with no organisation it says what’s missing', (await panel().innerText()).includes('Type the organisation’s name to carry on.'));
+    await panel().getByLabel('Which organisation is it for?').fill('Harbour Rowing');
+    await panel().getByRole('button', { name: 'Make the link' }).click();
+    await panel().locator('.ds-address').first().waitFor({ timeout: 15000 });
+    const hcShown = (await panel().locator('.ds-address').first().innerText()).trim();
+    check('Guests, Health Check: the outside link is shown, with no email in it', /\/health-check\/[A-Za-z0-9_-]{40,}$/.test(hcShown));
+    const hcWords = await panel().innerText();
+    check('Guests, Health Check: its access code is shown once, said so', /Access code\s+[A-Z2-9]{6}/.test(hcWords) && hcWords.includes('The access code shows only now'));
+    check('Guests, Health Check: nothing is emailed from here, said so', hcWords.includes('Nothing was emailed from here'));
+    await panel().getByRole('button', { name: 'Copy link' }).click();
+    const hcCopy = await clipboard();
+    check('Guests, Health Check: Copy link copies the link and the code', hcCopy.includes(hcShown) && /^Hi Hana, here’s your link to the Strategic Alignment Health Check: /.test(hcCopy) && /Your access code is [A-Z2-9]{6}\./.test(hcCopy));
+    await panel().getByRole('button', { name: 'Done' }).click();
+    const hcRow = (await sql(`select s.client_label, s.partner_owned, s.created_by, c.role from public.alignment_sessions s join public.coaches c on c.user_id = s.coach_user_id where s.respondent_email = 'hc@${DOMAIN}'`))[0];
+    check('Guests, Health Check: the link is the owner’s own, never a partner’s (its answers go to whoever sent it)', hcRow?.role === 'owner' && hcRow.partner_owned === false && hcRow.created_by === 'coach' && hcRow.client_label === 'Harbour Rowing', JSON.stringify(hcRow || {}));
+    await page.locator('.cc-guests').getByText(`hc@${DOMAIN}`).first().waitFor({ timeout: 10000 }).catch(() => {});
+    const hcList = await page.locator('.cc-guests').innerText();
+    check('Guests, Health Check: listed with the organisation and where it stands', hcList.includes('Strategic Alignment Health Check for Harbour Rowing. Sent') && hcList.includes('Not opened yet.'));
+    const hcFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
+    check('Guests, Health Check: newest first', hcFirst.trim() === `hc@${DOMAIN}`, hcFirst);
+    // A client's page offers only the guest tools.
+    await page.goto(`${APP}/coach/clients/${CLIENT}`, { waitUntil: 'networkidle' });
+    await page.locator('.cc-tools-sent').waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Add a tool to send', exact: true }).first().click();
+    await panel().getByRole('button', { name: 'Make the link' }).waitFor();
+    check('a client’s page: Send a tool doesn’t offer the Health Check', (await panel().getByRole('radio', { name: /Health Check/ }).count()) === 0);
+    await page.keyboard.press('Escape');
+    // The associate's API: their own only; a partner can't.
+    const aHc = await rpc(associate, 'coach_hc_list', {});
+    check('the API: an associate’s Health Check list doesn’t hold the owner’s', Array.isArray(aHc.body) && !aHc.body.some((l) => l.email === `hc@${DOMAIN}`), String(aHc.status));
+    await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
+    await page.locator('.cc-guests').waitFor({ timeout: 20000 });
+  } else {
+    console.log('  (094 isn’t on this stand-in: the Health Check part is left out)');
+  }
 
   // At a phone's width, nothing runs off the side.
   await page.setViewportSize({ width: 390, height: 844 });

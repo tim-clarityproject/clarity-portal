@@ -119,3 +119,27 @@ test('fix list 3 (q) and follow-up 10: each waiting summary is one Needs you row
   assert.ok(items.every((i) => i.kind === 'summary' && i.line === 'It hasn’t been sent yet.'));
   assert.deepEqual(summaryItems({ sessions: [sessions[3]], clients, groups, now, todayKey: '2026-12-02' }), [], 'a sent summary is never listed');
 });
+
+// Follow-up 14, item 5 (Tim, 7 Dec): the owner and the associates send the Health Check from Guests' Send a tool.
+test('a coach\'s Health Check link is made as the coach, through 094\'s coach_hc_create; the answer is the same', async () => {
+  const client = fakeClient({ data: { ...made, coach_name: 'Tim' }, error: null });
+  const out = await sendPartnerLink({ env: {}, origin: 'https://portal.example', token: tokenWith('aal2'), body: { ...ok, as: 'coach' }, client });
+  assert.deepEqual(client.asked, [['coach_hc_create', { p_label: 'Harbour Rowing', p_email: 'sam@example.invalid' }]]);
+  assert.deepEqual(out, { status: 200, body: { ok: true, link: `https://portal.example${made.link_path}`, code: 'ABCDEF', emailed: false } });
+  assert.equal((await sendPartnerLink({ env: {}, origin: 'o', token: tokenWith('aal1'), body: { ...ok, as: 'coach' }, client })).status, 403, 'the code is still needed');
+});
+
+test('on the live site a coach\'s Health Check email replies to the email their clients see; a partner\'s has no Reply-To', async () => {
+  const env = { VERCEL_ENV: 'production', RESEND_API_KEY: 'test-only', COACH_EMAIL_FROM: 'coach@example.invalid' };
+  const sent = [];
+  const send = async (_env, m) => { sent.push(m); return 'sent'; };
+  await sendPartnerLink({ env, origin: 'https://portal.example', token: tokenWith('aal2'), body: { ...ok, as: 'coach' }, client: fakeClient({ data: { ...made, reply_to: 'tim@example.invalid' }, error: null }), send });
+  await sendPartnerLink({ env, origin: 'https://portal.example', token: tokenWith('aal2'), body: ok, client: fakeClient({ data: { ...made, reply_to: 'tim@example.invalid' }, error: null }), send });
+  assert.deepEqual(sent.map((m) => m.replyTo || null), ['tim@example.invalid', null]);
+});
+
+test('a coach\'s refusals: not a coach, and the database before 094', () => {
+  assert.deepEqual(partnerRefusal({ code: '42501' }, { asCoach: true }), { status: 403, message: 'Only a coach can send these.' });
+  assert.equal(partnerRefusal({ code: 'PGRST202' }, { asCoach: true }).status, 503);
+  assert.equal(partnerRefusal({ code: 'PGRST202' }).status, 502, 'a partner\'s answer is unchanged');
+});

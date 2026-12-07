@@ -3,7 +3,7 @@ import { Button, Sheet, useToast } from '../../components/design';
 import { dayKeyWords, dayOfInstant, todayIn } from '../../lib/time/index.js';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { copyText } from '../../lib/oneClick/copy';
-import { copyGuestLink, endGuestLink, GUEST_WORDS, guestShareText, loadGuestLinks } from '../../lib/coach/guestLinks';
+import { copyGuestLink, endGuestLink, GUEST_WORDS, guestShareText, loadGuestLinks, loadHealthCheckLinks } from '../../lib/coach/guestLinks';
 import { TextLink, useCoachPortal } from './parts';
 
 // Guest links' reads and row actions (the Friday pack, part 3; 078), shared by Tools sent (SendTool.jsx) and Guests.
@@ -59,3 +59,15 @@ export function useGuestLinks({ profileId = null, leadId = null } = {}) {
   return { ...state, reload: useCallback(() => setTurn((n) => n + 1), []) };
 }
 
+
+/** The coach's Health Check links for Guests (follow-up 14, item 5; 094), with a reload; none before 094. */
+export function useHealthCheckLinks() {
+  const [links, setLinks] = useState([]);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    let live = true;
+    loadHealthCheckLinks().then((got) => { if (live) setLinks(got.links); });
+    return () => { live = false; };
+  }, [turn]);
+  return { links, reload: useCallback(() => setTurn((n) => n + 1), []) };
+}

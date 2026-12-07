@@ -9,6 +9,10 @@
 //      first name (healthCheckLinkEmail; the one shared template). Nothing is sent from a preview or a developer's
 //      machine (maySend); the answer then says emailed: false, and the page offers the link and code to send by hand.
 // The answer carries the link and the code once, for the partner to copy. Nothing is logged.
+//
+// Follow-up 14, item 5 (Tim, 7 Dec): the owner and the associate coaches send it too, from Guests' Send a tool, with
+// { ..., as: 'coach' }: the link is made by 094's coach_hc_create instead (a coach signed in with the code), recorded
+// with that coach as its coach, so the answers go to whoever sent it; the email and the answer are the same.
 import { asCallerClient, emailFrom, sendOutcome, canSend, supabaseOf } from '../_coachEmails.js';
 import { codeRefusal } from '../_coachCode.js';
 import { maySend, oneAddress } from '../_guestEmails.js';
@@ -19,9 +23,11 @@ const reply = (res, status, body) => { res.status(status).setHeader('Cache-Contr
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001F\u007F​-‏‪-‮⁠-⁤﻿]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** The refusal words for 075's errors, never the database's own. */
-export function partnerRefusal(error) {
+export function partnerRefusal(error, { asCoach = false } = {}) {
   const code = error?.code || '';
-  if (code === '42501') return { status: 403, message: 'Only a Health Check partner can send these.' };
+  if (code === '42501') return { status: 403, message: asCoach ? 'Only a coach can send these.' : 'Only a Health Check partner can send these.' };
+  // A coach before 094 is on the database: the function isn't there yet.
+  if (asCoach && (code === 'PGRST202' || code === '42883')) return { status: 503, message: 'Sending a Health Check needs an update to the database first.' };
   if (code === 'CC429') return { status: 429, message: 'That’s 50 links today, so try again tomorrow.' };
   if (code === '22023') return { status: 400, message: /email/i.test(error?.message || '') ? 'Type their email to carry on.' : 'Type the organisation’s name to carry on.' };
   return { status: 502, message: 'That didn’t work. Try again in a moment.' };
@@ -36,16 +42,18 @@ export async function sendPartnerLink({ env, origin, token, body, client = null,
   const noCode = codeRefusal(token, {});
   if (noCode) return noCode;
   const asCaller = client || asCallerClient(env, token);
-  const { data, error } = await asCaller.rpc('partner_hc_create', { p_label: label, p_email: email });
+  const asCoach = body?.as === 'coach';
+  const { data, error } = await asCaller.rpc(asCoach ? 'coach_hc_create' : 'partner_hc_create', { p_label: label, p_email: email });
   if (error || !data?.token) {
-    const r = partnerRefusal(error);
+    const r = partnerRefusal(error, { asCoach });
     return { status: r.status, body: { message: r.message } };
   }
   const link = `${origin}${data.link_path}`;
   let emailed = false;
   if (maySend(env) && canSend(env)) {
     const doc = healthCheckLinkEmail({ firstName, coachFirst: data.coach_name || '', link, code: data.access_code });
-    emailed = (await send(env, { to: email, ...emailFrom(doc) })) === 'sent';
+    // A coach's link replies to the email their clients see (094's reply_to; Settings, Your details).
+    emailed = (await send(env, { to: email, ...emailFrom(doc), ...(asCoach && data.reply_to ? { replyTo: data.reply_to } : {}) })) === 'sent';
   }
   return { status: 200, body: { ok: true, link, code: data.access_code, emailed } };
 }
