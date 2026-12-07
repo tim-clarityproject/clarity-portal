@@ -10,6 +10,7 @@
 import { signatureFor } from './stripeWebhook.js';
 import { DIRECT_DEBIT_ON } from './directDebit.js';
 import { PLAN_PRICES } from './plans.js';
+import { lineAmount, stripeItem } from './invoiceLines.js';
 
 const API = 'https://api.stripe.com/v1';
 
@@ -120,7 +121,8 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
         },
       }, idem && `${idem}:invoice`);
       for (const [i, l] of lines.entries()) {
-        await call('POST', '/invoiceitems', { customer, invoice: inv.id, currency: currency.toLowerCase(), amount: l.amount, description: l.description }, idem && `${idem}:line:${i}`);
+        // One invoice item per line, with its quantity and unit price where it has them (follow-up 14: several lines).
+        await call('POST', '/invoiceitems', { customer, invoice: inv.id, currency: currency.toLowerCase(), ...stripeItem(l) }, idem && `${idem}:line:${i}`);
       }
       return call('GET', `/invoices/${inv.id}`);
     },
@@ -138,6 +140,11 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     // ---- Phase 6b run 3 (065): the first payment at signing, Bacs for the rest, organisations' bank transfer details.
     /** A purchase order added to a draft before it is sent. */
     purchaseOrder: (id, po) => call('POST', `/invoices/${id}`, { custom_fields: [{ name: 'Purchase order', value: String(po).slice(0, 30) }] }),
+    /**
+     * The draft's due day, set just before it is finalised (follow-up 14: one due date everywhere, src/lib/billing/dueDate.js):
+     * Stripe's due_date replaces the days_until_due it was drafted with, so Stripe shows the portal's own day.
+     */
+    dueDate: (id, unix) => call('POST', `/invoices/${id}`, { due_date: unix }),
     /** Finalised without Stripe's own email (the first payment is settled on the portal's page; an organisation's goes from the coach). */
     finalize: (id) => call('POST', `/invoices/${id}/finalize?expand%5B%5D=payment_intent`, { auto_advance: false }),
     /** The payment intent's secret for Stripe's Payment Element, and its state. */
@@ -295,10 +302,14 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       const transfer = BANK_TRANSFER[String(currency || '').toUpperCase()] || null;
       const types = asked.filter((m) => m !== 'customer_balance' || transfer);
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
+      // As Stripe does: days_until_due gives a due_date counted from the draft's own moment (until dueDate replaces it),
+      // and each line is an invoice item with its quantity and unit price, or its amount.
       const inv = { id: id('in'), object: 'invoice', customer, currency: currency.toLowerCase(), status: 'draft', days_until_due: automatic ? null : daysUntilDue,
+        due_date: automatic ? null : Math.floor(now() / 1000) + Number(daysUntilDue || 0) * 86400,
         collection_method: automatic ? 'charge_automatically' : 'send_invoice', default_payment_method: automatic ? defaultPaymentMethod : null,
         payment_settings: { payment_method_types: types },
-        amount_due: lines.reduce((a, l) => a + l.amount, 0), amount_paid: 0, lines: { data: lines.map((l) => ({ ...l })) }, metadata: metadata || {},
+        amount_due: lines.reduce((a, l) => a + lineAmount(l), 0), amount_paid: 0,
+        lines: { data: lines.map((l) => { const item = stripeItem(l); return { ...item, amount: lineAmount(l), quantity: item.quantity || 1 }; }) }, metadata: metadata || {},
         custom_fields: fields.length ? fields : null, hosted_invoice_url: null, payment_intent: null };
       s.invoices.set(inv.id, inv);
       emit('invoice.created', inv);
@@ -330,6 +341,16 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       const inv = s.invoices.get(invId);
       if (!inv || inv.status !== 'draft') throw Object.assign(new Error('That invoice isn’t a draft.'), { code: 'invoice_not_draft' });
       inv.custom_fields = [{ name: 'Purchase order', value: String(po).slice(0, 30) }];
+      return structuredClone(inv);
+    },
+    dueDate: async (invId, unix) => {
+      const inv = s.invoices.get(invId);
+      if (!inv || inv.status !== 'draft') throw Object.assign(new Error('That invoice isn’t a draft.'), { code: 'invoice_not_draft' });
+      if (inv.collection_method !== 'send_invoice') throw Object.assign(new Error('Only an invoice sent for settling has a due date.'), { code: 'parameter_invalid' });
+      if (!(Number.isInteger(unix) && unix > Math.floor(now() / 1000))) throw Object.assign(new Error('The due date must be in the future.'), { code: 'parameter_invalid' });
+      inv.due_date = unix;
+      inv.days_until_due = null;
+      emit('invoice.updated', inv);
       return structuredClone(inv);
     },
     finalize: async (invId) => {

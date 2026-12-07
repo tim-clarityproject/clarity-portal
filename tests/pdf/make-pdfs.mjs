@@ -778,6 +778,11 @@ const DEBRIEF = { name: 'Sam Carter', coachName: 'Dr. Tim Dutton', week: 8, week
   nextWeek: ['Book the restructure conversation with the leadership team', 'Walk at lunch on Tuesday and Thursday'] };
 const TEN_CLAUSES = clauses065.forStorage(T065).slice(0, 10);
 const P1 = {
+  // Follow-up 14: a one-off invoice's several lines (each a quantity and unit price) and no bank details in Settings,
+  // Business, so no Payment details at all.
+  'One-off invoice, several lines, no bank details (follow-up 14)': invoicePdf({ number: 'CLARITY-0120', issuedOn: '2026-12-07', dueOn: '2026-12-21', termsDays: 14, orgName: 'Sam Carter',
+    email: 'sam@example.invalid', about: 'Team day, March', business: { ...BUSINESS, bank_name: '', bank_account_name: '', bank_sort_code: '', bank_account_number: '' }, coachName: 'Dr Tim Dutton',
+    lines: [{ description: 'Facilitation', quantity: 2, unitMinor: 150000, amount: 300000 }, { description: 'Workbooks', quantity: 12, unitMinor: 1500, amount: 18000 }] }),
   'Invoice to a person (25 Nov)': invoicePdf({ number: 151, issuedOn: '2026-11-25', dueOn: '2026-12-01', termsWords: 'Due on receipt', orgName: 'Sam Carter', email: 'sam@example.invalid',
     about: 'Coaching services, December 2026', business: BUSINESS, coachName: 'Dr. Tim Dutton', inPortal: true,
     lines: [{ description: 'Executive coaching, December 2026', detail: 'Six-month one-to-one programme, month 1 of 6', quantity: 1, amount: 75000 }] }),

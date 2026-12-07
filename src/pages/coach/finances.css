@@ -293,3 +293,14 @@
   align-items: flex-end;
   margin: calc(var(--fs-meta) * 1.3 - var(--tap-min)) 0 0;
 }
+
+/* New invoice's lines (follow-up 14): the head's square add, each line's description over its quantity and unit price,
+   a hairline between lines, the running total under them. */
+.ui-root .fin-lines > .ds-card-head { margin-bottom: var(--space-px12); }
+.ui-root .fin-line + .fin-line { border-top: 1px solid var(--line); margin-top: var(--space-4); padding-top: var(--space-px12); }
+.ui-root .fin-line-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-min); }
+.ui-root .fin-line-head > .ds-icon-btn { margin-right: calc(var(--space-px12) * -1); }
+.ui-root .fin-line-field + .fin-line-field { margin-top: var(--space-px14); }
+.ui-root .fin-lines-total { margin-top: var(--space-4); border-top: 1px solid var(--line); }
+/* Quantity and unit price side by side at every width: both are short. */
+.ui-root .fin-line-nums { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-px12); align-items: start; }

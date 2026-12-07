@@ -6,7 +6,9 @@ import {
   addMonths, cashFlow, dayOnTimsClock, DEFAULT_YEAR_START_MONTH, financialYear, incomeLines, monthKey, overdueCount, perHourWords, poundsWords, todayFinanceLine,
 } from '../finance/index.js';
 import { leadValue } from './crm.js';
-import { shownInvoiceLine } from '../billing/invoiceLine.js';
+import { invoiceWhatFor, shownInvoiceLine } from '../billing/invoiceLine.js';
+import { termsDaysOf } from '../billing/dueDate.js';
+import { linesTotal, MAX_QUANTITY } from '../billing/invoiceLines.js';
 import { countFigure, countWords } from './numbers.js';
 
 // Finances' screens, put together from the coach store's rows (Phase 6b run 2; M11 C1 to C9). Every sum is
@@ -48,6 +50,40 @@ export function amountProblem(text, example, { max = AMOUNT_MAX_MINOR, allowZero
   if (poundsFromTyped(text, { max, allowZero }) != null) return null;
   const unlimited = poundsFromTyped(text, { max: Number.MAX_SAFE_INTEGER, allowZero });
   return unlimited != null && unlimited > max ? TOO_MUCH : `Type an amount, such as ${example}.`;
+}
+
+/** A quantity typed on an invoice line: a whole number from 1 to 999, else null. */
+export function quantityFromTyped(text) {
+  const t = String(text ?? '').replace(/[\s,]/g, '');
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= MAX_QUANTITY ? n : null;
+}
+
+/**
+ * New invoice's lines as typed (follow-up 14): each { key, description, quantity, price } in the panel's words, read
+ * into what the server asks for ({ description, quantity, unitMinor }), with the running total (linesTotal, as the
+ * server works it out) and the first problem, named by the line's key and the box it's about. A lone line may leave
+ * its description empty (it then reads what the invoice is for); with several lines each says what it is.
+ * @returns {{ lines: { description: string, quantity: number, unitMinor: number }[], total: number,
+ *   problem: { at: string, words: string } | null }}
+ */
+export function typedInvoiceLines(rows = []) {
+  const lines = [];
+  let problem = null;
+  const say = (at, words) => { if (!problem) problem = { at, words }; };
+  for (const r of rows) {
+    const quantity = quantityFromTyped(r.quantity);
+    const unitMinor = poundsFromTyped(r.price);
+    const description = String(r.description || '').replace(/\s+/g, ' ').trim();
+    if (rows.length > 1 && !description) say(`${r.key}:description`, 'Type what this line is for to carry on.');
+    if (quantity == null) say(`${r.key}:quantity`, 'Type a whole number from 1 to 999.');
+    if (unitMinor == null) say(`${r.key}:price`, amountProblem(r.price, '1,200'));
+    if (quantity != null && unitMinor != null) lines.push({ description, quantity, unitMinor });
+  }
+  const total = linesTotal(lines.map((l) => ({ quantity: l.quantity, unit_amount: l.unitMinor })));
+  if (!problem && total > AMOUNT_MAX_MINOR) say('total', TOO_MUCH);
+  return { lines, total, problem };
 }
 
 /**
@@ -140,14 +176,16 @@ export function renewalsSoon({ engagements = [], admin = [], versions = [], toda
 /** What an invoice is for: its first line ("Team Workshop, November"), else "Invoice". */
 /** An invoice's title on the coach's screens: its first line, read through shownInvoiceLine (billing/invoiceLine.js). */
 export { shownInvoiceLine };
-export const invoiceTitle = (inv) => shownInvoiceLine(String(inv?.lines?.[0]?.description || '').trim()) || 'Invoice';
+// A one-off invoice is titled by what it's for (follow-up 14: its lines each have their own description).
+export const invoiceTitle = (inv) => invoiceWhatFor(inv) || 'Invoice';
 /** "CLARITY-1214", or '' before the database has given it a number. */
 // Stripe's own number (074), else an older CLARITY- one; '' for a draft (src/lib/billing/money.js).
 export const invoiceNo = (inv) => shownInvoiceNumber(inv);
 /** Who an invoice is for, in words: the organisation, the client, or the payer's name. */
 export const invoiceWho = (inv, names = {}) => (inv?.organisation_id && names.org?.[inv.organisation_id]) || (inv?.profile_id && names.person?.[inv.profile_id]) || inv?.payer_name || '';
 const left = (inv) => Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0));
-const dueOf = (inv, today) => inv.due_on || addDays(today, Number(inv.terms_days) || 14);
+// On receipt's 0 days stays 0 (termsDaysOf; the old `|| 14` showed it 14 days out: follow-up 14).
+const dueOf = (inv, today) => inv.due_on || addDays(today, termsDaysOf(inv));
 
 /**
  * A draft's due day, said the same way on its row and in its panel (M11 C7): a draft made from a signed agreement has
@@ -160,7 +198,8 @@ export function draftDue(inv, today) {
     const day = dayWordsFrom(inv.due_on, today);
     return { row: `Due ${day}`, value: day, fact: inv.agreement_id ? 'From the signed agreement' : null };
   }
-  const n = Number(inv?.terms_days) || 14;
+  const n = termsDaysOf(inv);
+  if (n === 0) return { row: 'Due on receipt', value: 'On receipt', fact: null };
   const words = n === 1 ? '1 day after it’s sent' : `${n} days after it’s sent`;
   return { row: `Due ${words}`, value: words, fact: null };
 }

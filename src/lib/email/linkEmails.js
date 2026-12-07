@@ -11,6 +11,7 @@ import { greeting } from './emails.js';
 import { organisationLine } from './billingEmails.js';
 import { INVOICE_NUMBER } from '../billing/money.js';
 import { possessive } from '../possessive.js';
+import { invoiceWhatFor } from '../billing/invoiceLine.js';
 
 const firstOf = (name) => oneLine(name).split(' ')[0];
 const coachLine = (coachFirst) => {
@@ -60,6 +61,18 @@ export function coachingMonth(dayKey) {
   if (!m) return 'your coaching';
   const name = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[2]) - 1];
   return name ? `${name}’s coaching` : 'your coaching';
+}
+
+/**
+ * What the invoice email and Copy link say an invoice is for: a one-off invoice's own "What is it for?" ("Team day,
+ * March"; follow-up 14, Tim, 7 Dec), never "December's coaching"; an agreement's invoices keep the month's coaching.
+ */
+export function invoiceForWords(inv) {
+  if (inv?.kind === 'one_off') {
+    const words = invoiceWhatFor(inv);
+    if (words) return words;
+  }
+  return coachingMonth(String(inv?.issued_on || inv?.due_on || '').slice(0, 10));
 }
 
 /**

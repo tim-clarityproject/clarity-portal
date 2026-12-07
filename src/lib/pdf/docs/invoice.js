@@ -37,7 +37,7 @@ import { shownInvoiceLine } from '../../billing/invoiceLine.js';
  * @param {string|null} [o.supplierNumber]
  * @param {string|null} [o.theirReference]
  * @param {string} [o.about]             the line under the title ("Coaching services, December 2026")
- * @param {{ description: string, detail?: string, quantity?: number, minutes?: number|null, rateMinor?: number|null, amount: number }[]} o.lines
+ * @param {{ description: string, detail?: string, quantity?: number, unitMinor?: number|null, minutes?: number|null, rateMinor?: number|null, amount: number }[]} o.lines
  * @param {string} [o.currency]
  * @param {{ accountName: string, sortCode: string, accountNumber: string, bankName?: string }|null} [o.bank]  the organisation's own
  * @param {{ day: string, what: string, who?: string, minutes: number }[]|null} [o.timesheet]
@@ -74,20 +74,24 @@ export function invoicePdf({
       return [desc, Number(l.minutes) > 0 ? hours(l.minutes) : '', Number(l.rateMinor) > 0 ? money(l.rateMinor, currency) : '', money(l.amount, currency)];
     }
     const qty = Number(l.quantity) > 0 ? Number(l.quantity) : 1;
-    return [desc, String(qty), money(Math.round((Number(l.amount) || 0) / qty), currency), money(l.amount, currency)];
+    // A one-off invoice's own unit price (follow-up 14: several lines, each a quantity and unit price).
+    const unit = Number(l.unitMinor) > 0 ? Number(l.unitMinor) : Math.round((Number(l.amount) || 0) / qty);
+    return [desc, String(qty), money(unit, currency), money(l.amount, currency)];
   });
 
   // The bank: the organisation's own transfer account, else the business's (Settings, Business).
   const own = bank && bank.accountNumber ? bank : null;
   const account = own || biz.bank;
   const payRef = [ref || 'The invoice number', po].filter(Boolean).join(' / ');
-  const payRows = [
-    account ? ['Account name', one(account.accountName) || biz.name] : null,
-    account && one(account.bankName || account.name) ? ['Bank', one(account.bankName || account.name)] : null,
-    account ? ['Sort code', one(account.sortCode)] : null,
-    account ? ['Account number', one(account.accountNumber)] : null,
+  // No bank details (Settings, Business left empty: clients settle through Stripe, follow-up 14): no Payment details
+  // at all, not even a payment reference for a transfer nobody is asked to make.
+  const payRows = account ? [
+    ['Account name', one(account.accountName) || biz.name],
+    one(account.bankName || account.name) ? ['Bank', one(account.bankName || account.name)] : null,
+    ['Sort code', one(account.sortCode)],
+    ['Account number', one(account.accountNumber)],
     ['Payment reference', payRef],
-  ].filter(Boolean);
+  ].filter(Boolean) : [];
 
   const questions = biz.email ? biz.email : '';
   const notes = po
@@ -137,10 +141,10 @@ export function invoicePdf({
         { type: 'table', title: 'Line items', ruled: true, columns, rows },
         { type: 'totals', rows: [['Subtotal', money(total, currency)], vatRow(business)], grand: [`Total due (${currency})`, money(total, currency)] },
       ] },
-      { title: 'Payment details', look: 'none', gapMm: 7.4, blocks: [
-        { type: 'pairs', label: 'Payment details', rows: payRows },
-        ...notes.map((text, i) => ({ type: 'text', tone: 'note', text, gapMm: i === 0 ? 6 : 1.5 })),
-      ] },
+      ...(payRows.length || notes.length ? [{ title: 'Payment details', look: 'none', gapMm: 7.4, blocks: [
+        ...(payRows.length ? [{ type: 'pairs', label: 'Payment details', rows: payRows }] : []),
+        ...notes.map((text, i) => ({ type: 'text', tone: 'note', text, gapMm: i === 0 && payRows.length ? 6 : 1.5 })),
+      ] }] : []),
       ...(sheet.length ? [{
         title: 'Timesheet',
         newPage: true,
