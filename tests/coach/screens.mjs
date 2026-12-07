@@ -138,7 +138,15 @@ const openFold = async (page, name) => { const b = page.locator('.cc-fold-btn', 
 // Polish 1 (Stage B, Tim's walk item 26): Working hours, open times and the rest sit behind "Calendar settings" under the calendar.
 const calSettings = async (page) => { const b = page.locator('.cc-cal-settings-link[aria-expanded="false"]'); if (await b.count()) { await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await settle(page, 300); } };
 const pick = async (page, label, option) => {
-  await page.getByRole('combobox', { name: new RegExp(`^${label}`) }).first().click(); await settle(page, 300);
+  const scope = page;
+  const box = scope.getByRole('combobox', { name: new RegExp(`^${label}`) }).first();
+  // Follow-up 16: a time zone is chosen from the one search box (ZoneSearch): typed, then its first matching place.
+  if (await box.evaluate((e) => e.tagName === 'INPUT')) {
+    await box.click(); await box.fill(option);
+    await page.locator('[role=listbox]:visible [role=option]').filter({ hasText: new RegExp(`^${option}`) }).first().click(); await settle(page, 400);
+    return;
+  }
+  await box.click(); await settle(page, 300);
   await page.getByRole('option', { name: option, exact: true }).click(); await settle(page, 400);
 };
 const next = async (page, times = 1) => { for (let i = 0; i < times; i += 1) await press(page, 'Next'); };

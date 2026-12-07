@@ -46,7 +46,7 @@ export function OrgBillingLink({ organisationId, name }) {
   return (
     <Card className="ap-orgbill" label="Billing" link={{ children: 'Edit', onClick: open, 'aria-label': `Edit billing for ${name || 'this organisation'}` }}>
       {rows.length ? rows.map((r) => <Row key={r.name} name={r.name} value={r.value} />)
-        : <Row name={AGREEMENT_LINES.billingEmpty} />}
+        : <Row name={org?.billing_email ? AGREEMENT_LINES.billingEmptyTo(org.billing_email) : AGREEMENT_LINES.billingEmpty} />}
     </Card>
   );
 }

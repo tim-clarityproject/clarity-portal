@@ -1,0 +1,154 @@
+// Add engagement and Edit engagement, one form (follow-up 16, item 2; Tim, 7 Dec 2026: "it's just not functional?").
+// Each kind says what it means and asks only its own questions:
+//   A set number of sessions: how many, how often, how long, when it starts;
+//   A fixed period: when it starts and ends;
+//   Ongoing: how often, when it starts;
+//   Per session (books when they like): how long, the price of a session, when it starts;
+//   Pro bono: how often, when it starts.
+// Nothing is filled in that doesn't apply: a new engagement saves nothing for a question its kind doesn't ask, and an
+// edit keeps whatever the engagement already held for those (its data is never lost by changing how it's shown).
+// Funding (item 3): the client funds it, or an organisation picked from a search (or made in place), with that
+// organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
+// Plain rules with no window: tests/performance/engagement-form.test.mjs.
+import { isCurrency } from '../agreements/currency.js';
+
+/** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
+export const KIND_ASKS = Object.freeze([
+  { value: 'sessions', label: 'A set number of sessions' },
+  { value: 'fixed_period', label: 'A fixed period' },
+  { value: 'ongoing', label: 'Ongoing' },
+  { value: 'pay_as_you_go', label: 'Per session: books when they like' },
+  { value: 'pro_bono', label: 'Pro bono' },
+]);
+
+/** The questions each kind asks, in the form's order. */
+const FIELDS = {
+  sessions: ['sessions', 'every', 'minutes', 'starts'],
+  fixed_period: ['starts', 'ends'],
+  ongoing: ['every', 'starts'],
+  pay_as_you_go: ['minutes', 'price', 'starts'],
+  pro_bono: ['every', 'starts'],
+};
+export const fieldsFor = (kind) => FIELDS[kind] || FIELDS.sessions;
+export const asks = (kind, field) => fieldsFor(kind).includes(field);
+/** Whether a kind can be funded by an organisation (pro bono is nobody's to fund). */
+export const fundable = (kind) => kind !== 'pro_bono';
+
+/** Usual length: four buttons, then Other. */
+export const LENGTHS = Object.freeze([30, 45, 60, 90]);
+/** Other lengths, picked, never typed: 15 minutes to 4 hours in steps of 15, and a length already saved. */
+export function otherLengths(saved = null) {
+  const out = [];
+  for (let m = 15; m <= 240; m += 15) if (!LENGTHS.includes(m)) out.push(m);
+  if (Number.isInteger(saved) && saved >= 5 && saved <= 600 && !LENGTHS.includes(saved) && !out.includes(saved)) out.push(saved);
+  return out.sort((a, b) => a - b);
+}
+/** "45 minutes", "1 hour", "1 hour 30 minutes". */
+export function lengthWords(m) {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  const hours = h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '';
+  const mins = r ? `${r} minutes` : '';
+  return [hours, mins].filter(Boolean).join(' ');
+}
+
+/** How often: Weekly, Fortnightly, Monthly, When they book (every_weeks 1, 2, 4 or none); an older saved rhythm stays a choice. */
+export const BOOK = 'book';
+export function howOften(savedEvery = null) {
+  const out = [
+    { value: '1', label: 'Weekly' }, { value: '2', label: 'Fortnightly' }, { value: '4', label: 'Monthly' }, { value: BOOK, label: 'When they book' },
+  ];
+  if (Number.isInteger(savedEvery) && ![1, 2, 4].includes(savedEvery)) out.splice(3, 0, { value: String(savedEvery), label: `Every ${savedEvery} weeks` });
+  return out;
+}
+
+/** How many sessions: 1 to 50, picked. */
+export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) => i + 1));
+
+/**
+ * The form's draft from an engagement (or a new one): nothing that doesn't apply is filled in. A new engagement
+ * starts today (`today`, the coach's day key), self-funded, with no count, rhythm, length or price chosen.
+ */
+export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
+  if (!e) {
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null };
+  }
+  return {
+    id: e.id, kind: e.kind || 'sessions', name: e.name || '',
+    sessions: e.sessions_total == null ? null : Number(e.sessions_total),
+    every: e.every_weeks == null ? (asks(e.kind, 'every') ? BOOK : null) : String(e.every_weeks),
+    minutes: e.default_minutes == null ? null : Number(e.default_minutes),
+    price: e.price_minor == null ? null : Number(e.price_minor), currency: e.currency || currency,
+    starts: e.starts_on || '', ends: e.ends_on || '',
+    funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
+    fundedText: e.organisation_id ? null : e.funded_by || null,
+  };
+}
+
+/** The first thing missing or wrong, as { at, line }, or null. Pressed too early, the form says what's missing. */
+export function draftProblem(d, { orgName = '' } = {}) {
+  const need = (f) => asks(d.kind, f);
+  if (need('sessions') && !(Number.isInteger(d.sessions) && d.sessions >= 1 && d.sessions <= 1000)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
+  if (need('every') && !d.every) return { at: 'every', line: 'Choose how often to carry on.' };
+  if (need('minutes') && !(Number.isInteger(d.minutes) && d.minutes >= 5 && d.minutes <= 600)) return { at: 'minutes', line: 'Choose the usual length to carry on.' };
+  if (need('price') && d.price != null && !(Number.isInteger(d.price) && d.price >= 0 && d.price <= 100000000)) return { at: 'price', line: 'Type the price of a session.' };
+  if (need('price') && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
+  if (need('starts') && !d.starts) return { at: 'starts', line: 'Choose the day it starts to carry on.' };
+  if (need('ends') && !d.ends) return { at: 'ends', line: 'Choose the day it ends to carry on.' };
+  if (need('ends') && d.starts && d.ends && d.ends < d.starts) return { at: 'ends', line: 'The end comes after the start.' };
+  if (fundable(d.kind) && d.funder === 'org' && !d.orgId && !String(orgName || '').trim() && !d.fundedText) return { at: 'org', line: 'Choose the organisation to carry on.' };
+  return null;
+}
+
+/**
+ * The engagement row to save. A question this kind asks takes the form's answer; one it doesn't ask keeps what the
+ * engagement held before (an edit), or nothing (a new one; the usual length then stays the database's 60). `org` is
+ * the funding organisation ({ id, name }) or null.
+ */
+export function engagementRow(d, before, { coachId, profileId = null, groupId = null, org = null } = {}) {
+  const keep = (field, column, fromForm) => (asks(d.kind, field) ? fromForm : (before ? before[column] ?? null : null));
+  const minutes = keep('minutes', 'default_minutes', d.minutes);
+  const funded = fundable(d.kind) && d.funder === 'org';
+  const row = {
+    ...(before || {}),
+    id: d.id, coach_id: coachId, profile_id: profileId, group_id: groupId, kind: d.kind,
+    name: String(d.name || '').trim().slice(0, 120) || null,
+    sessions_total: keep('sessions', 'sessions_total', d.sessions),
+    sessions_held: before?.sessions_held || 0,
+    default_minutes: minutes == null ? (before?.default_minutes ?? 60) : minutes,
+    every_weeks: keep('every', 'every_weeks', d.every && d.every !== BOOK ? Number(d.every) : null),
+    starts_on: keep('starts', 'starts_on', d.starts || null),
+    ends_on: keep('ends', 'ends_on', d.ends || null),
+    time_credit_minutes: before ? before.time_credit_minutes ?? null : null,
+    price_minor: keep('price', 'price_minor', d.price ?? null),
+    currency: asks(d.kind, 'price') ? (d.price != null ? d.currency : null) : (before ? before.currency ?? null : null),
+    organisation_id: funded && org ? org.id : null,
+    funding_agreement_id: funded && org && d.agreementId ? d.agreementId : null,
+    funded_by: funded ? (org ? String(org.name).slice(0, 120) : (d.fundedText || null)) : null,
+    status: before?.status || 'active',
+  };
+  // A period's end before its start can't be saved (049's check); an end kept from before a kind change is dropped then.
+  if (row.ends_on && row.starts_on && row.ends_on < row.starts_on) row.ends_on = null;
+  return row;
+}
+
+/** The organisations that match what's typed, best first (a name starting with it, then containing it). */
+export function findOrganisations(organisations, query, limit = 8) {
+  const q = String(query || '').trim().toLowerCase();
+  const list = (organisations || []).filter((o) => o && o.name);
+  if (!q) return [...list].sort((a, b) => a.name.localeCompare(b.name)).slice(0, limit);
+  return list.filter((o) => o.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+/** An organisation's own agreements an engagement can sit under: its sponsor agreements, the newest first, ended ones last. */
+export function fundingAgreements(agreements, orgId) {
+  if (!orgId) return [];
+  const rank = (a) => (a.status === 'signed' ? 0 : a.status === 'sent' ? 1 : a.status === 'draft' ? 2 : 3);
+  return (agreements || []).filter((a) => a.kind === 'sponsor' && a.organisation_id === orgId)
+    .sort((a, b) => rank(a) - rank(b) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+const STATUS_WORDS = { draft: 'Draft', sent: 'Sent, waiting to be signed', signed: 'Signed', ended: 'Ended', ended_not_renewed: 'Ended' };
+/** "CLARITY-AG-0012 · Signed". */
+export const agreementChoiceWords = (a) => `${a.reference || 'Agreement'} · ${STATUS_WORDS[a.status] || 'Draft'}`;

@@ -2,8 +2,10 @@ import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SearchField, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
-import { clockOfInstant, dayOfInstant, zonePlace, isZone, shownZone } from '../../lib/time';
+import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { clockOfInstant, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone } from '../../lib/time';
+import { shownPlace } from '../../lib/time/placeSearch';
+import ZoneSearch from '../../components/design/ZoneSearch';
 import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
@@ -103,7 +105,7 @@ function YourDetails() {
     />
   );
   const zone = settings.time_zone || null;
-  const zoneOptions = [...new Set([...(settings.time_zones || START_ZONES), 'Europe/London', ...(zone ? [zone] : [])])].map((z) => ({ value: z, label: zonePlace(z) })).sort((a, b) => a.label.localeCompare(b.label));
+  const place = settings.time_zone_place || null;
   return (
     <>
       <SettingRow
@@ -144,11 +146,11 @@ function YourDetails() {
       />
       <SettingRow
         label="Time zone"
-        value={zone}
-        words={zone ? zonePlace(zone) : 'Not chosen yet'}
-        editor={({ value, setValue }) => <Dropdown label="Time zone" options={zoneOptions} value={value} onChange={setValue} />}
-        check={(v) => (v && isZone(v) ? null : 'Choose a time zone to carry on.')}
-        onSave={(v) => saved(() => saveSettings({ time_zone: v }), { onUndo: () => saveSettings({ time_zone: zone }) })}
+        value={{ zone, place }}
+        words={zone ? shownPlace(place, zone) : 'Not chosen yet'}
+        editor={({ value, setValue }) => <ZoneSearch label="Time zone" zone={value?.zone || null} place={value?.place || null} readerZone={zone || deviceZone()} onChange={setValue} />}
+        check={(v) => (v?.zone && isZone(v.zone) ? null : 'Choose a time zone to carry on.')}
+        onSave={(v) => saved(() => saveSettings({ time_zone: v.zone, time_zone_place: v.place || null }), { onUndo: () => saveSettings({ time_zone: zone, time_zone_place: place }) })}
       />
       <p className="cc-small-label">How clients can reach you</p>
       {way('email', 'Email')}
@@ -346,11 +348,16 @@ function TimeZones() {
   const toast = useToast();
   const saveSettings = useSettingsSave();
   const [editing, setEditing] = useState(false);
-  const [q, setQ] = useState('');
   const list = Array.isArray(settings.time_zones) && settings.time_zones.length ? settings.time_zones : START_ZONES;
   const second = settings.second_time_zone || null;
   const all = [...new Set([...START_ZONES, ...list])];
-  const shown = all.filter((z) => !clean(q) || zonePlace(z).toLowerCase().includes(clean(q).toLowerCase()));
+  const shown = all;
+  // Any place in the world (follow-up 16): a zone picked from the search joins the list, switched on.
+  const addZone = ({ zone: z }) => {
+    if (list.some((x) => sameZone(x, z))) { toast.show(`${zonePlace(z)} is on your list already.`); return; }
+    const next = [...list, z];
+    saved(() => saveSettings({ time_zones: next }), { onUndo: () => saveSettings({ time_zones: list, second_time_zone: second }) }).catch(() => {});
+  };
   const toggle = (zone, on) => {
     if (!on && list.length === 1) { toast.show('Keep at least one time zone.'); return; }
     const next = on ? all.filter((z) => list.includes(z) || z === zone) : list.filter((z) => z !== zone);
@@ -372,7 +379,7 @@ function TimeZones() {
         <TextLink onClick={() => setEditing(true)}>Edit this list</TextLink>
       </div>
       <SlidePanel open={editing} onClose={() => setEditing(false)} title="Your time zones">
-        <SearchField label="Search cities" placeholder="Search cities" value={q} onChange={setQ} />
+        <ZoneSearch label="Add a city" readerZone={settings.time_zone || deviceZone()} onChange={addZone} />
         <div className="cc-setlist">
           {shown.length === 0 && <p className="cc-quiet">No city matches.</p>}
           {shown.map((z) => <SwitchRow key={z} label={zonePlace(z)} checked={list.includes(z)} onChange={(on) => toggle(z, on)} />)}

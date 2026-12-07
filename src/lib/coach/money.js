@@ -72,8 +72,9 @@ export function agreementState({ agreement, latest, inForce, quote = null, opene
  * its Sent page, the rest the agreement's own page. A version made before 065 (no terms.kind) opens as run 1's did
  * (`run1`: the page opens its PDF or its text).
  */
-export function agreementRows({ agreements = [], versions = [], quotes = [], opens = [], profileId, today }) {
-  const mine = agreements.filter((a) => a && a.profile_id === profileId)
+export function agreementRows({ agreements = [], versions = [], quotes = [], opens = [], profileId, organisationId = null, today }) {
+  // An organisation's page (follow-up 16, item 3) lists the organisation's own (sponsor) agreements the same way.
+  const mine = agreements.filter((a) => a && (organisationId ? a.kind === 'sponsor' && a.organisation_id === organisationId : a.profile_id === profileId))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   return mine.map((a) => {
     const vs = versions.filter((v) => v.agreement_id === a.id).sort((x, y) => (y.version || 0) - (x.version || 0));

@@ -1,4 +1,5 @@
 import { clockWords, isZone, offsetMinutes, zonePlace } from '../time/index.js';
+import { offsetWords } from '../time/placeSearch.js';
 import { CURRENCY, CURRENCY_LIST } from './currency.js';
 
 // Where the client is based and the currency they settle in, typed as words (Polish 1, Stage C; M28 version 6's "Where
@@ -64,15 +65,8 @@ export function findPlaces(query, limit = 6) {
   return out.slice(0, limit);
 }
 
-/** "GMT+5:30" for an offset in minutes; "GMT" for none (the time zone's offset as M28 writes it). */
-export function offsetWords(minutes) {
-  const m = Math.round(Number(minutes) || 0);
-  if (!m) return 'GMT';
-  const sign = m > 0 ? '+' : '−';
-  const h = Math.floor(Math.abs(m) / 60);
-  const r = Math.abs(m) % 60;
-  return `GMT${sign}${h}${r ? `:${String(r).padStart(2, '0')}` : ''}`;
-}
+/** "GMT+5:30" (the time zone's offset as M28 writes it): src/lib/time's own, since follow-up 16's time zone search. */
+export { offsetWords };
 
 /** "GMT−5, 09:32 there now" (M28's tzInfo), through src/lib/time. '' for a zone that isn't one. */
 export function placeLine(zone, now = new Date()) {

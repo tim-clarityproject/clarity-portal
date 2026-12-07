@@ -27,6 +27,9 @@ const WORDS = /\b(she|he|her|hers|herself|his|him|himself)\b/i;
 // Real quotes only, each with its reason. Keep it short.
 const ALLOW = [
   // { file: 'src/…', text: /…/, why: 'the published title of …' },
+  // Place names, not words about a person: GeoNames' cities for the time zone search (follow-up 16) include towns
+  // such as "He" in China and "Hisar"'s neighbours; the bundle is data, made by scripts/make-place-data.mjs.
+  { file: 'src/lib/time/placeData.js', text: /^~/, why: 'GeoNames place names for the time zone search' },
 ];
 
 const walkDir = (dir, keep, out = []) => {

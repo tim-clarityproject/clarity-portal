@@ -18,3 +18,12 @@ The booking helpers flag a call that falls on a public holiday in the client's c
 with "date-holidays" linked to its source and the licence's name linked to the licence.
 
 **Share-alike, in plain words (not legal advice):** if the holiday data itself is ever changed and passed on, the changed data must carry the same licence. The portal doesn't change or pass on the data, so the credit above is what the licence asks for. Decided as fine for this use on 11 Nov 2026.
+
+## Places for the time zone search
+
+The time zone search (follow-up 16) finds any city or town of 15,000 people or more, every US state, Canadian province and Australian state, and every country. The places come from **GeoNames** (https://www.geonames.org), its `cities15000`, `admin1CodesASCII` and `countryInfo` files, under the Creative Commons Attribution 4.0 licence (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/.
+
+- Trimmed by `scripts/make-place-data.mjs` to each place's name, its region, its country and its time zone (no populations, co-ordinates or other names kept), into `src/lib/time/placeData.js`, loaded only when a time zone search opens.
+- Made from the files downloaded on 7 Dec 2026. To bring it up to date, download the three files again and run the script.
+
+**The line for the help page's footer:** Places for the time zone search come from GeoNames, used under the Creative Commons Attribution 4.0 licence.

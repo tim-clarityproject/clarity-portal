@@ -6,20 +6,24 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { idFromAddress } from '../../lib/coach/address';
 import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
+import ZoneSearch from '../../components/design/ZoneSearch';
+import { DatePicker, InlineChoice } from '../../components/design';
+import OrganisationPick from './OrganisationPick';
+import { agreementChoiceWords, asks, draftOf, draftProblem, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, SESSION_COUNTS } from '../../lib/coach/engagementForm';
+import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { Button, Crosshair, ErrorMessage, Dropdown, Loading, PageHeader, SearchField, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../components/design/Blocks';
 import { clientLine } from '../../content/pageLines/coach';
 import './people.css';
 import { supabase } from '../../lib/supabase';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
-import { zonePlace } from '../../lib/time';
 import { inviteRow } from '../../lib/coach/inviteLink';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
 import {
   birthdaysOn, birthdayWords, clean, clockWords, dayWords, ENGAGEMENT_KINDS, shownEngagementName, fieldFromTyped, fieldValue, fieldWords, firstName,
-  gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft, START_ZONES,
+  gettingStarted, isEmail, minutesClocked, minutesWords, possessive, quickContacts, runningEntry, sessionsLeft,
   timeCredit, viewAskState,
 } from '../../lib/coach/model';
 import { EmailPanel } from './LeadPanels';
@@ -88,60 +92,153 @@ function useDone() {
 }
 
 // ---------------------------------------------------------------- the engagement panel
+// Add engagement and Edit engagement, one form (follow-up 16, item 2): each kind asks only its own questions, nothing
+// that doesn't apply is filled in, lengths, rhythms, counts and dates are picked, and "Funded by" is an organisation
+// picked from a search or made in place, with its own agreement (item 3). The rules: src/lib/coach/engagementForm.js.
+const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
+function PriceField({ value, currency, onChange, onCurrency }) {
+  const [typing, setTyping] = useState(null);
+  const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
+  return (
+    <div className="cc-two cc-price">
+      <TextField
+        label="Price of a session"
+        inputMode="decimal"
+        value={shown}
+        placeholder="Optional"
+        onFocus={() => setTyping(value != null && Number.isFinite(value) ? String(toMajor(Number(value), currency)) : '')}
+        onBlur={() => setTyping(null)}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setTyping(raw);
+          const n = parseFloat(raw.replace(/[^\d.]/g, ''));
+          onChange(raw.trim() === '' ? null : Number.isFinite(n) ? toMinor(n, currency) : NaN);
+        }}
+      />
+      <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} />
+    </div>
+  );
+}
+
+const NO_ORG = { name: '', contact: '', email: '' };
 export function EngagementPanel({ draft, setDraft, profile = null, group = null }) {
-  const { userId, coach, state, sessions: allSessions, sessionPeople, sessionsOlder } = useCoachPortal();
+  const { userId, coach, state, sessions: allSessions, sessionPeople, sessionsOlder, organisations, isOwner } = useCoachPortal();
   const done = useDone();
   const [problem, setProblem] = useState(null);
+  const [newOrg, setNewOrg] = useState(NO_ORG);
+  useEffect(() => { setNewOrg(NO_ORG); setProblem(null); }, [draft?.id]);
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Engagement" />;
   const before = rowsOf(state, 'engagements').find((e) => e.id === draft.id) || null;
   const set = (change) => { setDraft({ ...draft, ...change }); setProblem(null); };
-  const whole = (v, max) => (clean(v) === '' ? null : Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= max ? Number(v) : undefined);
+  const need = (f) => asks(draft.kind, f);
+  const orgs = organisations || [];
+  const agreements = fundingAgreements(rowsOf(state, 'agreements'), draft.orgId);
+  const lengthChoice = draft.minutes == null ? null : LENGTHS.includes(draft.minutes) ? String(draft.minutes) : 'other';
+  const at = (key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
+  const who = profile ? firstName(profile.name) : 'the client';
   const save = async () => {
-    const sessions = whole(draft.sessions, 1000);
-    const every = whole(draft.every, 52);
-    const minutes = whole(draft.minutes, 600);
-    const creditHours = clean(draft.credit) === '' ? null : Number(draft.credit);
-    if (sessions === undefined) { setProblem('Type the number of sessions as a whole number.'); return; }
-    if (every === undefined || every === 0) { setProblem('Type how many weeks apart, from 1 to 52.'); return; }
-    if (!minutes || minutes < 5) { setProblem('Type the usual length in minutes, 5 or more.'); return; }
-    if (creditHours != null && !(creditHours >= 0 && creditHours <= 10000)) { setProblem('Type the time credit in hours.'); return; }
-    if (draft.starts && draft.ends && draft.ends < draft.starts) { setProblem('The end comes after the start.'); return; }
-    if (draft.kind === 'sessions' && sessions == null && creditHours == null) { setProblem('Type how many sessions, or a time credit, to carry on.'); return; }
+    const wrong = draftProblem(draft, { orgName: newOrg.name });
+    if (wrong) { setProblem(wrong); return; }
+    if (Number.isNaN(draft.price)) { setProblem({ at: 'price', line: 'Type the price of a session.' }); return; }
+    const email = clean(newOrg.email).toLowerCase();
+    if (draft.funder === 'org' && !draft.orgId && newOrg.name && email && !isEmail(email)) { setProblem({ at: 'org', line: 'That email doesn’t look right. Check it and try again.' }); return; }
+    // An organisation made in place (the owner's): the record first, then the engagement that names it.
+    let org = draft.orgId ? orgs.find((o) => o.id === draft.orgId) || null : null;
+    let made = null;
+    if (fundable(draft.kind) && draft.funder === 'org' && !org && clean(newOrg.name)) {
+      const name = clean(newOrg.name).slice(0, 120);
+      org = orgs.find((o) => o.name.toLowerCase() === name.toLowerCase()) || null;
+      if (!org) {
+        made = { id: newId(), name, created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email || null };
+        org = made;
+      }
+    }
     // The count is never edited here: it goes with its base, as it stands now (day.js's engagementToSave).
-    const row = engagementToSave({
-      id: draft.id, coach_id: coach.id, profile_id: profile ? profile.id : null, group_id: group ? group.id : null, kind: draft.kind, name: clean(draft.name).slice(0, 120) || null,
-      sessions_total: sessions, sessions_held: before?.sessions_held || 0, ...(before?.sessions_held_base != null ? { sessions_held_base: before.sessions_held_base } : {}),
-      default_minutes: minutes, every_weeks: every, starts_on: draft.starts || null, ends_on: draft.ends || null,
-      time_credit_minutes: creditHours == null ? null : Math.round(creditHours * 60), funded_by: clean(draft.funded).slice(0, 120) || null, status: 'active',
-    }, allSessions, sessionPeople, sessionsOlder);
-    if (await done(() => saveRow(userId, 'engagements', row), before ? 'Saved' : 'Engagement added', () => (before ? saveRow(userId, 'engagements', engagementToSave(before, allSessions, sessionPeople, sessionsOlder)) : removeRow(userId, 'engagements', row.id)))) setDraft(null);
+    const row = engagementToSave(engagementRow(draft, before, { coachId: coach.id, profileId: profile ? profile.id : null, groupId: group ? group.id : null, org }), allSessions, sessionPeople, sessionsOlder);
+    // A client funded by an organisation is one of its people (its page lists them): their profile names it, unless it names one already.
+    const joins = profile && org && !profile.organisation_id ? { ...profile, organisation_id: org.id } : null;
+    const rows = [...(made ? [['organisations', made]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
+    const undo = async () => {
+      if (before) await saveRow(userId, 'engagements', engagementToSave(before, allSessions, sessionPeople, sessionsOlder));
+      else await removeRow(userId, 'engagements', row.id);
+      if (joins) await saveRow(userId, 'client_profiles', profile);
+      if (made) await removeRow(userId, 'organisations', made.id).catch(() => {});
+    };
+    if (await done(() => saveRows(userId, rows), before ? 'Saved' : 'Engagement added', undo)) setDraft(null);
+  };
+  const pickOrg = (p) => {
+    if (p.id) { set({ orgId: p.id, agreementId: null }); setNewOrg(NO_ORG); return; }
+    set({ orgId: null, agreementId: null });
+    setNewOrg({ ...newOrg, name: p.newName });
   };
   return (
     <SlidePanel draftKey={`engagement:${before?.id || `new:${profile?.id || group?.id || 'none'}`}`} open onClose={() => setDraft(null)} title={before ? 'Edit engagement' : 'Add engagement'} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>{before ? 'Save my edit' : 'Add engagement'}</Button></div>}>
-      <div className="cc-field"><Dropdown label="Kind" options={ENGAGEMENT_KINDS} value={draft.kind} onChange={(v) => set({ kind: v })} /></div>
-      <div className="cc-field"><TextField label="Name" value={draft.name} maxLength={120} placeholder="e.g. 6-month coaching" onChange={(e) => set({ name: e.target.value })} /></div>
-      <div className="cc-field cc-two">
-        <TextField label="Sessions in total" inputMode="numeric" value={draft.sessions} onChange={(e) => set({ sessions: e.target.value })} />
-        <TextField label="Usual length, minutes" inputMode="numeric" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })} />
-      </div>
-      <div className="cc-field cc-two">
-        <TextField label="Every how many weeks" inputMode="numeric" value={draft.every} onChange={(e) => set({ every: e.target.value })} />
-        <TextField label="Time credit, hours" inputMode="decimal" value={draft.credit} onChange={(e) => set({ credit: e.target.value })} />
-      </div>
-      <div className="cc-field cc-two">
-        <TextField label="Starts" type="date" value={draft.starts} onChange={(e) => set({ starts: e.target.value })} />
-        <TextField label="Ends" type="date" value={draft.ends} min={draft.starts || undefined} onChange={(e) => set({ ends: e.target.value })} />
-      </div>
-      <div className="cc-field"><TextField label="Funded by" value={draft.funded} maxLength={120} placeholder="e.g. Their organisation" onChange={(e) => set({ funded: e.target.value })} /></div>
-      {problem && <p className="cc-problem" role="alert">{problem}</p>}
+      <div className="cc-field"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set({ kind: v })} /></div>
+      {need('sessions') && (
+        <div className="cc-field">
+          <Dropdown
+            label="How many sessions?"
+            placeholder="Choose how many"
+            options={SESSION_COUNTS.concat(draft.sessions > 50 ? [draft.sessions] : []).map((n) => ({ value: String(n), label: countWords(n, 'session') }))}
+            value={draft.sessions == null ? null : String(draft.sessions)}
+            onChange={(v) => set({ sessions: Number(v) })}
+          />
+          {at('sessions')}
+        </div>
+      )}
+      {need('every') && <div className="cc-field"><InlineChoice label="How often?" options={howOften(before?.every_weeks ?? null)} value={draft.every} onChange={(v) => set({ every: v })} />{at('every')}</div>}
+      {need('minutes') && (
+        <div className="cc-field">
+          <InlineChoice
+            label="Usual length"
+            options={[...LENGTHS.map((m) => ({ value: String(m), label: `${m} min` })), { value: 'other', label: 'Other' }]}
+            value={lengthChoice}
+            onChange={(v) => set({ minutes: v === 'other' ? (lengthChoice === 'other' ? draft.minutes : 120) : Number(v) })}
+          />
+          {lengthChoice === 'other' && (
+            <div className="cc-field"><Dropdown label="How long?" options={otherLengths(draft.minutes).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(draft.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
+          )}
+          {at('minutes')}
+        </div>
+      )}
+      {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c })} />{at('price')}</div>}
+      {(need('starts') || need('ends')) && (
+        <div className="cc-field cc-two">
+          {need('starts') && <div><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
+          {need('ends') && <div><DatePicker label="Ends" value={draft.ends || null} min={draft.starts || '2000-01-01'} onChange={(k) => set({ ends: k })} />{at('ends')}</div>}
+        </div>
+      )}
+      {fundable(draft.kind) && (
+        <div className="cc-field">
+          <InlineChoice label="Who funds it?" options={[{ value: 'self', label: profile ? `${firstName(profile.name)} does` : 'They do' }, { value: 'org', label: 'An organisation' }]} value={draft.funder} onChange={(v) => set({ funder: v })} />
+          {draft.funder === 'org' && (
+            <>
+              <div className="cc-field">
+                <OrganisationPick label="Funded by" organisations={orgs} value={draft.orgId} newName={draft.orgId ? '' : newOrg.name} canAdd={isOwner} onPick={pickOrg} />
+                {!draft.orgId && !newOrg.name && draft.fundedText && <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>}
+              </div>
+              {!draft.orgId && newOrg.name && (
+                <div className="cc-field cc-two">
+                  <TextField label="Billing contact" value={newOrg.contact} maxLength={120} autoComplete="off" placeholder="Optional" onChange={(e) => setNewOrg({ ...newOrg, contact: e.target.value })} />
+                  <TextField label="Billing email" type="email" value={newOrg.email} autoComplete="off" placeholder="Optional" onChange={(e) => setNewOrg({ ...newOrg, email: e.target.value })} />
+                </div>
+              )}
+              {draft.orgId && (agreements.length
+                ? <div className="cc-field"><InlineChoice label="Under which agreement?" options={[...agreements.map((a) => ({ value: a.id, label: agreementChoiceWords(a) })), { value: '', label: 'None yet' }]} value={draft.agreementId || ''} onChange={(v) => set({ agreementId: v || null })} /></div>
+                : <p className="cc-note">{`${orgs.find((o) => o.id === draft.orgId)?.name || 'This organisation'} has no agreement in the portal yet. Make one from its page, then link it here.`}</p>)}
+              {at('org')}
+              <p className="cc-note">{`Invoices for this coaching go to the organisation, and ${who} never sees the money.`}</p>
+            </>
+          )}
+        </div>
+      )}
+      <div className="cc-field"><TextField label="Name" value={draft.name} maxLength={120} placeholder="Optional, e.g. 6-month coaching" onChange={(e) => set({ name: e.target.value })} /></div>
       <p className="cc-note">This is the record the portal counts sessions and time against. The signed agreement is in the Agreement fold.</p>
     </SlidePanel>
   );
 }
 
-export const draftFrom = (e) => (e
-  ? { id: e.id, kind: e.kind, name: e.name || '', sessions: e.sessions_total == null ? '' : String(e.sessions_total), minutes: String(e.default_minutes || 60), every: e.every_weeks == null ? '' : String(e.every_weeks), credit: e.time_credit_minutes == null ? '' : String(e.time_credit_minutes / 60), starts: e.starts_on || '', ends: e.ends_on || '', funded: e.funded_by || '' }
-  : { id: newId(), kind: 'sessions', name: '', sessions: '', minutes: '60', every: '2', credit: '', starts: '', ends: '', funded: '' });
+export const draftFrom = (e) => draftOf(e, { id: e ? e.id : newId(), today: dayOfInstant(new Date()) });
 
 // ---------------------------------------------------------------- About them
 function AboutPanel({ open, onClose, profile, about }) {
@@ -330,7 +427,6 @@ export default function ClientPage() {
   const save = (change, message) => done(() => saveRow(userId, 'client_profiles', { ...profile, ...change }), message, () => saveRow(userId, 'client_profiles', profile));
   const birthday = birthdaysOn(about ? [about] : [], [profile], todayKey).length > 0;
   const tagNames = links.map((l) => tags.find((t) => t.id === l.tag_id)?.name).filter(Boolean);
-  const zones = [...new Set(['Europe/London', ...(settings.time_zones || START_ZONES), ...(profile.time_zone ? [profile.time_zone] : [])])].map((z) => ({ value: z, label: zonePlace(z) })).sort((a, b) => a.label.localeCompare(b.label));
 
   // ---- notes
   const addNote = async (e) => {
@@ -495,7 +591,7 @@ export default function ClientPage() {
         <PageOpening
           label={[profile.status === 'past' ? 'Past client' : since ? `Client since ${since}` : null, !isOwner && org ? org.name : null, profile.status === 'paused' ? 'Paused' : null].filter(Boolean).join(', ') || null}
           title={profile.name}
-          line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city })}
+          line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city || profile.time_zone_place })}
           action={newAgreement ? <Button variant="primary" onClick={() => navigate(`/coach/agreements/new?for=client:${profile.id}`)}>New agreement</Button>
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
         />
@@ -699,7 +795,14 @@ export default function ClientPage() {
                       {engagement.name && <Detail label="Name">{shownEngagementName(engagement.name)}</Detail>}
                       {sessions && <Detail label="Coaching sessions">{`${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`}</Detail>}
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
-                      {engagement.funded_by && <Detail label="Funded by">{engagement.funded_by}</Detail>}
+                      {engagement.price_minor != null && engagement.currency && <Detail label="Price of a session">{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
+                      {engagement.funded_by && (
+                        <Detail label="Funded by">
+                          {isOwner && engagement.organisation_id && organisations.some((o) => o.id === engagement.organisation_id)
+                            ? <InlineLink onClick={() => navigate(`/coach/organisations/${engagement.organisation_id}`)}>{engagement.funded_by}</InlineLink>
+                            : engagement.funded_by}
+                        </Detail>
+                      )}
                       {engagement.starts_on && <Detail label="Starts">{dayWords(engagement.starts_on, todayKey)}</Detail>}
                       {engagement.ends_on && <Detail label="Ends">{dayWords(engagement.ends_on, todayKey)}</Detail>}
                       <div className="cc-acts">
@@ -735,7 +838,7 @@ export default function ClientPage() {
                   })}
                   <Detail label="Tags" edit><button type="button" className={`cc-cell${tagNames.length ? '' : ' cc-cell--empty'}`} aria-label={`Tags, ${tagNames.join(', ') || 'none'}. Edit`} onClick={() => setPanel('tags')}>{tagNames.join(', ') || 'Add'}</button></Detail>
                   <div className="cc-fold-add"><AddLink square={false} label="Add a field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })} /></div>
-                  <div className="cc-field"><Dropdown label="Time zone" placeholder="Choose a time zone" options={zones} value={profile.time_zone || null} onChange={(v) => save({ time_zone: v })} /></div>
+                  <div className="cc-field"><ZoneSearch label="Time zone" zone={profile.time_zone || null} place={profile.time_zone_place || null} readerZone={coachZoneOf(settings, deviceZone())} onChange={({ zone, place }) => save({ time_zone: zone, time_zone_place: place })} /></div>
                   <div className="cc-field"><SwitchRow label="Frequent traveller" note={`Session emails say the calendar invite moves with ${first}.`} checked={profile.frequent_traveller === true} onChange={(on) => save({ frequent_traveller: on })} /></div>
                   {profile.status !== 'past' && <div className="cc-field"><SwitchRow label="Paused" note="A paused client stays in your list, in the board’s Paused column." checked={profile.status === 'paused'} onChange={(on) => save({ status: on ? 'paused' : 'active' })} /></div>}
                 </Fold>

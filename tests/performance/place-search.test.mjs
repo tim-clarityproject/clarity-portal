@@ -1,0 +1,107 @@
+// The time zone search (follow-up 16, item 1; Tim, 7 Dec 2026: "he's in dubuque in iowa"). Every way of naming a
+// place finds its zone, each result reads as Google Calendar's does, nothing is ever saved but a place-name zone, and
+// the bundle of places stays small and is loaded only when a search opens (never in a page's first load).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
+import { isZone } from '../../src/lib/time/index.js';
+import { clockFor, loadPlaces, offsetWords, placeLineWords, placesLoaded, searchPlaces, shownPlace, zoneName, zoneNowWords } from '../../src/lib/time/placeSearch.js';
+
+const NOW = new Date('2026-12-07T13:23:00Z'); // 07:23 in Dubuque
+const first = (q) => searchPlaces(q, { now: NOW })[0];
+
+test('before the bundle is here, zones, their names and their letters are found', () => {
+  assert.equal(placesLoaded(), false);
+  assert.equal(first('CST').zone, 'America/Chicago');
+  assert.equal(first('America/Chicago').zone, 'America/Chicago');
+  assert.equal(first('Central').zone, 'America/Chicago');
+});
+
+test('Dubuque, Iowa, Central, CST and America/Chicago all find Central Time', async () => {
+  await loadPlaces();
+  for (const q of ['Dubuque', 'Iowa', 'Central', 'CST', 'America/Chicago', 'america chicago', 'dubuque iowa', 'Dubuque, IA'.replace(', IA', ' Iowa')]) {
+    assert.equal(first(q)?.zone, 'America/Chicago', q);
+  }
+  assert.equal(first('Dubuque').place, 'Dubuque, Iowa, US');
+  assert.equal(first('Iowa').place, 'Iowa, US');
+});
+
+test('each result reads "Dubuque, Iowa, US · Central Time · 07:23 (GMT−6)"', async () => {
+  await loadPlaces();
+  const r = first('Dubuque');
+  assert.equal(placeLineWords(r.place, r.zone, NOW, 'Europe/London'), 'Dubuque, Iowa, US · Central Time · 07:23 (GMT−6)');
+  // A reader in the US or Canada reads 12-hour times (time-zones.md rule 5).
+  assert.equal(zoneNowWords('America/Chicago', NOW, 'America/New_York'), 'Central Time · 7:23 am (GMT−6)');
+  assert.equal(offsetWords(330), 'GMT+5:30');
+  assert.equal(offsetWords(-360), 'GMT−6');
+  assert.equal(offsetWords(0), 'GMT');
+  assert.equal(clockFor(NOW, 'Asia/Kathmandu', 'Europe/London'), '19:08');
+});
+
+test('cities, states, provinces, countries and letters', async () => {
+  await loadPlaces();
+  assert.equal(first('Paris').place, 'Paris, Île-de-France, FR');
+  assert.equal(searchPlaces('Paris', { now: NOW }).some((r) => r.place === 'Paris, Texas, US'), true);
+  assert.equal(first('London').zone, 'Europe/London');
+  assert.equal(first('Manchester').place, 'Manchester, England, UK');
+  assert.equal(first('Ontario').place, 'Ontario, CA');
+  assert.equal(first('Queensland').zone, 'Australia/Brisbane');
+  assert.equal(first('sao paulo').zone, 'America/Sao_Paulo');
+  assert.equal(first('Kathmandu').zone, 'Asia/Kathmandu');
+  assert.deepEqual(searchPlaces('Indiana', { now: NOW }).filter((r) => r.kind === 'state').map((r) => r.zone), ['America/New_York', 'America/Chicago']);
+  assert.deepEqual(searchPlaces('IST', { now: NOW }).slice(0, 3).map((r) => r.zone), ['Asia/Kolkata', 'Europe/Dublin', 'Asia/Jerusalem']);
+  assert.equal(first('BST').zone, 'Europe/London');
+  assert.equal(first('United Kingdom').zone, 'Europe/London');
+  assert.equal(first('USA').kind, 'country');
+  assert.equal(zoneName('America/Chicago'), 'Central Time');
+});
+
+test('only place-name zones come back, never offsets or letters, and nothing for nothing typed', async () => {
+  await loadPlaces();
+  for (const q of ['a', 'san', 'new', 'GMT', 'Etc', 'UTC', 'x', 'pacific']) for (const r of searchPlaces(q, { now: NOW })) assert.ok(isZone(r.zone), `${q}: ${r.zone}`);
+  assert.deepEqual(searchPlaces('', { now: NOW }), []);
+  assert.deepEqual(searchPlaces('   ', { now: NOW }), []);
+  assert.deepEqual(searchPlaces('zzzzqqq', { now: NOW }), []);
+  assert.ok(searchPlaces('new', { now: NOW }).length <= 8);
+});
+
+test('the place picked is shown back, else the zone’s own place', () => {
+  assert.equal(shownPlace('Dubuque, Iowa, US', 'America/Chicago'), 'Dubuque, Iowa, US');
+  assert.equal(shownPlace(null, 'America/Chicago'), 'Chicago');
+  assert.equal(shownPlace('', 'Europe/London'), 'UK');
+  assert.equal(shownPlace(null, '-05:00'), '');
+});
+
+test('a search is quick enough to run on every key', async () => {
+  await loadPlaces();
+  const t = Date.now();
+  for (const q of ['d', 'du', 'dub', 'dubu', 'dubuq', 'dubuqu', 'dubuque', 'dubuque i', 'dubuque io']) searchPlaces(q, { now: NOW });
+  assert.ok(Date.now() - t < 1000, `${Date.now() - t}ms`);
+});
+
+test('the bundle stays small and is never in a page’s first load', () => {
+  const data = readFileSync(new URL('../../src/lib/time/placeData.js', import.meta.url));
+  assert.ok(gzipSync(data).length < 300 * 1024, `${gzipSync(data).length} bytes gzipped`);
+  // Only placeSearch.js reads it, and only through import() (its own chunk).
+  const src = new URL('../../src/', import.meta.url).pathname;
+  const files = [];
+  const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|jsx)$/.test(n)) files.push(p); } };
+  walk(src);
+  const readers = files.filter((f) => !f.endsWith('placeData.js') && readFileSync(f, 'utf8').includes('placeData'));
+  assert.deepEqual(readers.map((f) => f.slice(src.length)), ['lib/time/placeSearch.js']);
+  assert.match(readFileSync(join(src, 'lib/time/placeSearch.js'), 'utf8'), /import\('\.\/placeData\.js'\)/);
+  assert.doesNotMatch(readFileSync(join(src, 'lib/time/placeSearch.js'), 'utf8'), /^import .*placeData/m);
+  // The build keeps it out of client-core (vite.config.js groups src/lib/time there), so it stays its own chunk.
+  assert.match(readFileSync(new URL('../../vite.config.js', import.meta.url), 'utf8'), /placeData\\\.js\$\/\.test\(id\)\) return null/);
+});
+
+test('no page offers the old short list of zones where a zone is chosen', () => {
+  const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
+  for (const p of ['pages/coach/ClientPage.jsx', 'pages/coach/ClientPanels.jsx', 'pages/coach/Settings.jsx', 'pages/coach/PollPage.jsx', 'pages/coach/BookingPublic.jsx', 'pages/coach/agreements/Builder.jsx', 'pages/coach/OrganisationsTab.jsx']) {
+    const s = read(p);
+    assert.match(s, /<ZoneSearch\b/, p);
+    assert.doesNotMatch(s, /Dropdown label="(Time zone|Your time zone|Their time zone)"/, p);
+  }
+});
