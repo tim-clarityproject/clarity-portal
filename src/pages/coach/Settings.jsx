@@ -3,7 +3,7 @@ import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
-import { clockOfInstant, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone } from '../../lib/time';
+import { clockOfInstant, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
@@ -14,7 +14,6 @@ import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachCo
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
-import { deviceZone, zoneLabel } from '../../lib/time';
 import WeekHours from './WeekHours';
 import { SETTINGS_SECTIONS } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
