@@ -12,7 +12,7 @@
 // password, token or email address is printed.
 //
 //   APP_URL=http://localhost:4317 node --import ./tests/scores/register.mjs tests/signin/coach-auth-flows.mjs
-//   PARTS=first,second,lost,others,newcodes,reset,hosted,low,client   (all by default)
+//   PARTS=first,second,switch,lost,others,newcodes,reset,hosted,low,client   (all by default)
 //   SIZES=1440,400   the core stories (first, second, lost) at each; the rest at the first size.
 //
 //   first     a new associate's first sign-in: the password, set-up (the key typed
@@ -20,6 +20,8 @@
 //             in words, its text holding the 10 codes), the tick, the coach portal
 //   second    a second computer: asked once there, then never again on that device
 //             after a reload or a new tab, until sign out
+//   switch    switching sides (follow-up 14): My own portal from the coach menu, Coach portal back from the client
+//             menu, then the two addresses typed; the code is never asked again; a client's menu has no Coach portal
 //   lost      the lost phone: Lost your authenticator app?, a recovery code, You're
 //             in with the real count and "Your other sign-ins have ended.", a new
 //             phone; the lost phone's own sign-in is ended and told why; the used
@@ -48,7 +50,7 @@ import { totp } from './totp.mjs';
 import { codesLeftSummary, COACH_AUTH_WORDS, lowCodesLine, RECOVERY_DIDNT_WORK, SIGNED_OUT_BY_RECOVERY, SIGNED_OUT_BY_RESET, usedCodeLine, CODE_DIDNT_WORK } from '../../src/lib/signIn/coachAuth.js';
 import { RESET_WORDS } from '../../api/_routes/coach-auth-reset.js';
 
-const PARTS = (process.env.PARTS || 'first,second,lost,others,newcodes,reset,hosted,low,client').split(',');
+const PARTS = (process.env.PARTS || 'first,second,switch,lost,others,newcodes,reset,hosted,low,client').split(',');
 const SIZES = (process.env.SIZES || '1440,400').split(',').map(Number);
 const { pass, done } = makeChecks();
 const browser = await chromium.launch();
@@ -239,6 +241,55 @@ if (PARTS.includes('second')) {
     await ctx.close();
     await first.ctx.close();
   }
+}
+
+// ---------------------------------------------------------------- 2b. switching sides (follow-up 14, item 3)
+// The coach menu's "My own portal" and the client menu's "Coach portal" move between the two in the same browser, and
+// the sign-in's code (aal2) carries over: nothing is asked again, by the menu or by the address.
+async function menuItem(page, name) {
+  const item = page.locator('.ds-menu a.ds-mi').filter({ hasText: new RegExp(`^${name}$`) }).locator('visible=true');
+  if (!(await item.count())) await page.getByRole('button', { name: /^(Open the menu|Menu)$/ }).locator('visible=true').first().click();
+  return page.locator('.ds-menu a.ds-mi').filter({ hasText: new RegExp(`^${name}$`) }).locator('visible=true').first();
+}
+if (PARTS.includes('switch')) {
+  for (const [width, mode] of SIZES.map((w) => [w, w < 700 ? 'light' : 'dark'])) {
+    const tag = `Switching sides, ${width} ${mode}`;
+    const world = makeWorld({ factor: 'verified', live: true });
+    const { ctx, page, errors } = await device(world, { width, mode });
+    await signIn(page, world);
+    await giveCode(page, M26_KEY);
+    pass(`${tag}: in the coach portal after the code`, (await waitPath(page, /^\/coach$/)) === '/coach' && verifies(world) === 1, path(page));
+    await sleep(1500);
+    const own = await menuItem(page, 'My own portal');
+    const foot = await page.locator('.ds-menu .ds-mfoot').locator('visible=true').first().innerText().then((t) => t.split('\n').map((x) => x.trim()).filter(Boolean)).catch(() => []);
+    pass(`${tag}: the coach menu's foot has My own portal above Settings`, foot.indexOf('My own portal') >= 0 && foot.indexOf('My own portal') + 1 === foot.indexOf('Settings'), foot.join(', '));
+    await own.click();
+    pass(`${tag}: My own portal opens Home`, (await waitPath(page, /^\/welcome$/)) === '/welcome', path(page));
+    await sleep(2000);
+    const back = await menuItem(page, 'Coach portal');
+    const clientFoot = await page.locator('.ds-menu .ds-mfoot').locator('visible=true').first().innerText().then((t) => t.split('\n').map((x) => x.trim()).filter(Boolean)).catch(() => []);
+    pass(`${tag}: the client menu has Coach portal just above My Account`, clientFoot.indexOf('Coach portal') >= 0 && clientFoot.indexOf('Coach portal') + 1 === clientFoot.indexOf('My Account'), clientFoot.join(', '));
+    await back.click();
+    await sleep(2500);
+    pass(`${tag}: Coach portal goes straight back, with no code asked again`, path(page) === '/coach' && verifies(world) === 1, `${path(page)}, ${verifies(world)} codes given`);
+    await page.goto(`${APP}/welcome`);
+    await sleep(2000);
+    await page.goto(`${APP}/coach`);
+    await sleep(2500);
+    pass(`${tag}: nor by typing the addresses, after a full load of each`, path(page) === '/coach' && verifies(world) === 1, `${path(page)}, ${verifies(world)} codes given`);
+    pass(`${tag}: nothing reached anywhere but the stand-ins`, bad(world).length === 0, bad(world).join(', '));
+    pass(`${tag}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
+    await ctx.close();
+  }
+  // A client with no coach row never sees Coach portal.
+  const world = makeWorld({ role: 'client', factor: 'none', codesMade: false, live: true, user: SAM });
+  const { ctx, page } = await device(world, { width: SIZES[0] });
+  await signIn(page, world, '/auth/login');
+  await waitPath(page, /^\/welcome$/);
+  await sleep(4000);
+  const words = await page.locator('.ds-menu').first().innerText().catch(() => '');
+  pass('Switching sides: a client\'s menu has no Coach portal', Boolean(words) && !/Coach portal/.test(words), words.replace(/\s+/g, ' ').slice(0, 120));
+  await ctx.close();
 }
 
 // ---------------------------------------------------------------- 3. the lost phone

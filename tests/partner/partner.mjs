@@ -84,7 +84,7 @@ try {
   check('the browser: Health Checks opens', /health checks/i.test(await page.locator('h1').first().innerText()));
   const menu = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
   // Settings holds My partner agreement since 092.
-  check('the browser: the menu holds Health Checks and Settings', JSON.stringify(menu) === JSON.stringify(['Health Checks', 'Settings', 'Sign out', 'Privacy']), JSON.stringify(menu));
+  check('the browser: the menu holds Health Checks, My own portal and Settings', JSON.stringify(menu) === JSON.stringify(['Health Checks', 'My own portal', 'Settings', 'Sign out', 'Privacy']), JSON.stringify(menu));
   for (const p of ['/coach/clients', '/coach/finances', '/coach/calendar', '/coach/leads', '/coach/business']) {
     await page.goto(`${APP}${p}`, { waitUntil: 'networkidle' });
     check(`the browser: ${p} goes back to Health Checks`, new URL(page.url()).pathname === '/coach');
