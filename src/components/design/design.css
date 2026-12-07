@@ -494,6 +494,18 @@
   border-radius: var(--space-1);
 }
 
+/* Follow-up 14, item 6 (Tim, 7 Dec): the ring hugs the words, with 4px corners, never the 44px tap box round them
+   (Button's text variant puts plain words in .ds-link-words); and after a mouse or a tap put focus back on a link
+   (quietFocus, src/lib/quietFocus.js), no ring shows until a key is pressed. */
+.ui-root .ds-link-words { border-radius: var(--space-1); }
+.ui-root .ds-link:has(> .ds-link-words):focus-visible { outline: none; }
+.ui-root .ds-link:focus-visible > .ds-link-words {
+  outline: var(--focus-w) solid var(--text);
+  outline-offset: var(--space-1); /* clear of the underline (text-underline-offset is --space-1 too) */
+}
+.ui-root .ds-link[data-quiet-focus]:focus-visible,
+.ui-root .ds-link[data-quiet-focus]:focus-visible > .ds-link-words { outline: none; }
+
 /* Icon button: a 44px round target around a crosshair. */
 .ui-root .ds-icon-btn {
   all: unset;

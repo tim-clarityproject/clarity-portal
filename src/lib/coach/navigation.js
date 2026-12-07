@@ -128,6 +128,13 @@ export const menuFor = ({ isOwner, hasShared = false } = {}) => COACH_MENU.filte
  * in the foot.
  * `pathname` marks the page the coach is on.
  */
+/**
+ * Switching sides (follow-up 14, item 3; Tim, 7 Dec): the coach's own client portal, a quiet item at the menu's foot
+ * above Settings. The same sign-in carries over, so nothing is asked again (the code given once stays with the
+ * session: its aal2). The client side's twin is COACH_PORTAL_ITEM in src/lib/navigation.js.
+ */
+export const OWN_PORTAL_ITEM = { key: 'own-portal', name: 'My own portal', to: '/welcome' };
+
 export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'network', 'guests', 'boards'], ['finances', 'leading-ideas', 'library']];
 
 export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathname = '', favourites = [] }) {
@@ -148,5 +155,5 @@ export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathn
   });
   const fav = favourites.map((v) => ({ key: `view-${v.id}`, name: v.name, to: `/coach/${v.list === 'leads' ? 'leads' : 'clients'}?view=${v.id}` }));
   const settings = items.find((i) => i.key === 'settings') || { key: 'settings', label: 'Settings', to: '/coach/settings' };
-  return { groups: fav.length ? [...groups, fav] : groups, foot: [row(settings)] };
+  return { groups: fav.length ? [...groups, fav] : groups, foot: [OWN_PORTAL_ITEM, row(settings)] };
 }

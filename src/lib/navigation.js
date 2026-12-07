@@ -402,6 +402,17 @@ export const FRAME_MENU = {
   groups: [DESKTOP_MENU.top, ...DESKTOP_MENU.groups.map((g) => g.items)],
   foot: [BREATHE_MENU_ITEM, ...DESKTOP_MENU.foot],
 };
+/**
+ * Switching sides (follow-up 14, item 3; Tim, 7 Dec): "Coach portal" above My Account, only for someone with a coach
+ * row (`withCoachPortal`); the coach portal's foot has "My own portal" back (OWN_PORTAL_ITEM in src/lib/coach/navigation.js).
+ */
+export const COACH_PORTAL_ITEM = { key: 'coach-portal', name: 'Coach portal', to: '/coach' };
+/** The foot with Coach portal put just above My Account, for a coach; the foot as it is for everyone else. */
+export function withCoachPortal(foot, isCoach) {
+  if (!isCoach) return foot;
+  const at = foot.findIndex((i) => i.key === 'account');
+  return at < 0 ? [...foot, COACH_PORTAL_ITEM] : [...foot.slice(0, at), COACH_PORTAL_ITEM, ...foot.slice(at)];
+}
 export const PREPARING_MENU = {
   groups: [DESKTOP_MENU.top],
   foot: DESKTOP_MENU.foot,

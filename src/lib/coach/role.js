@@ -46,9 +46,37 @@ export function roleKnown(userId) {
   return Boolean(kept && 'coach' in kept);
 }
 
+// Listeners told when this tab writes a fresh answer (another tab's write arrives as a storage event).
+const heardHere = new Set();
+function keep(userId, coach) {
+  writeJson(keyFor(userId), { coach });
+  heardHere.forEach((fn) => { try { fn(userId); } catch { /* one listener never stops the others */ } });
+}
+
 export function refreshCoachRole(userId) {
   if (!userId) return;
-  loadCoachRole(userId).then((coach) => writeJson(keyFor(userId), { coach })).catch(() => {});
+  loadCoachRole(userId).then((coach) => keep(userId, coach)).catch(() => {});
+}
+
+/**
+ * Whether the person has an active coach row, from the device's last answer (follow-up 14, item 3: the client menu's
+ * "Coach portal" shows only for them). Nothing is asked here: the client frame already asks once per device when it
+ * has no answer (refreshCoachRole), and the coach portal writes each fresh answer; both reach this at once.
+ */
+export function useKeptCoachRow(userId) {
+  const read = () => Boolean(userId && readJson(keyFor(userId))?.coach);
+  const [has, setHas] = useState(read);
+  useEffect(() => {
+    if (!userId) { setHas(false); return undefined; }
+    setHas(read());
+    const mine = (id) => { if (id === userId) setHas(read()); };
+    const other = (e) => { if (e.key === keyFor(userId)) setHas(read()); };
+    heardHere.add(mine);
+    window.addEventListener('storage', other);
+    return () => { heardHere.delete(mine); window.removeEventListener('storage', other); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+  return has;
 }
 
 /**
@@ -81,7 +109,7 @@ export function useCoachRole() {
     const giveUp = setTimeout(() => { if (live) setState((s) => (s.loading ? { loading: false, coach: null, failed: true } : s)); }, ROLE_GIVE_UP_MS);
     loadCoachRole(userId).catch(again).then((coach) => {
       if (!live) return;
-      writeJson(keyFor(userId), { coach });
+      keep(userId, coach);
       setState({ loading: false, coach });
     }).catch(() => {
       // Still no answer (offline, or the database didn't answer): the device's last answer stands. With none, the coach

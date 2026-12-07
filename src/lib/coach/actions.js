@@ -53,6 +53,28 @@ export async function saveCoachDetails(coach, change) {
   if (error) throw refuse(error);
 }
 
+/**
+ * "Email clients see" (follow-up 14, item 6; Tim, 7 Dec; migration 094): the coach's contact email, coaches.email, which
+ * every email from the coach sends as its Reply-To and the one-click pages offer. It starts as the email they were
+ * invited with; the sign-in email itself never changes here. Before 094 is on the database the owner's own row can still
+ * be written directly (026's rule lets the owner change a coach's row); anyone else is told it needs the update.
+ */
+export const NEEDS_094 = 'Changing this needs an update to the database first.';
+export const contactEmailProblem = (v) => {
+  const e = String(v || '').trim();
+  if (!e) return 'Type the email clients see to carry on.';
+  return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e) && e.length <= 254 ? null : 'That email doesn’t look right. Check it and try again.';
+};
+export async function saveCoachContactEmail(coach, email) {
+  const value = String(email || '').trim().toLowerCase();
+  const { error } = await supabase.rpc('coach_save_contact_email', { p_email: value });
+  if (!error) return;
+  if (!['PGRST202', '42883'].includes(String(error.code || ''))) throw refuse(error);
+  if (coach?.role !== 'owner') throw new Error(NEEDS_094);
+  const { error: direct } = await supabase.from('coaches').update({ email: value }).eq('id', coach.id);
+  if (direct) throw new Error(NEEDS_094);
+}
+
 /** The owner's facts about a coach: what they are paid an hour and the hours a week they aim for. */
 export async function saveCoachFacts(coachId, change) {
   if ((await coachReady()) !== true) throw new Error(NEEDS_049);

@@ -1,7 +1,7 @@
 // Strategic Alignment Health Check: what its three emails say. Each is a
 // document for the one shared email template (src/lib/email: light, the
 // bold crosshair and "The Clarity Portal" at the top, one coral button, the
-// sign-in box, "The Clarity Project LTD, founded by Dr. Tim Dutton" at the
+// sign-in box, "The Clarity Project LTD, founded by Dr Tim Dutton" at the
 // foot), which also makes the plain-text version from the same words. The
 // template's image travels inside the email as an inline attachment
 // (content ID), so it shows in every inbox whichever deployment sent the

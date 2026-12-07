@@ -108,7 +108,7 @@ try {
 
   // ---------------------------------------------------------------- 5. after signing
   const menuAfter = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  check('after: the menu holds Health Checks and Settings', JSON.stringify(menuAfter) === JSON.stringify(['Health Checks', 'Settings', 'Sign out', 'Privacy']), JSON.stringify(menuAfter));
+  check('after: the menu holds Health Checks, My own portal and Settings', JSON.stringify(menuAfter) === JSON.stringify(['Health Checks', 'My own portal', 'Settings', 'Sign out', 'Privacy']), JSON.stringify(menuAfter));
   await page.getByRole('button', { name: 'Send a Health Check' }).click();
   await page.getByLabel('Which organisation is it for?').fill('Harbour Rowing');
   await page.getByLabel('What’s their first name?').fill('Sam');

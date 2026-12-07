@@ -17,6 +17,7 @@ import { agreementBlocks } from '../../content/partnerAgreement';
 import { AGREEMENT_WORDS as AW, partnerSignNeeds, signRefusal, signedWhen } from '../../lib/partners/agreement';
 import { shownZone } from '../../lib/time/shownZone';
 import { openPartnerPdf } from '../../lib/partners/pdf';
+import { OWN_PORTAL_ITEM } from '../../lib/coach/navigation';
 import './partnerAgreement.css';
 import '../../health-check/outside.css';
 import '../healthCheckInside/inside.css';
@@ -324,7 +325,7 @@ export default function PartnerApp() {
   const signed = agreement.data?.signed === true;
   const menu = useMemo(() => (signed ? {
     groups: [[{ key: 'health-checks', name: PARTNER.title, to: '/coach', current: pathname === '/coach' || pathname.startsWith('/coach/health-checks') || pathname === '/coach/send' }]],
-    foot: [{ key: 'settings', name: AW.settingsTitle, to: '/coach/settings', current: pathname === '/coach/settings' }],
+    foot: [OWN_PORTAL_ITEM, { key: 'settings', name: AW.settingsTitle, to: '/coach/settings', current: pathname === '/coach/settings' }],
   } : {
     // Until it is signed, the agreement is the one page.
     groups: [[{ key: 'agreement', name: AW.title, to: '/coach', current: true }]],

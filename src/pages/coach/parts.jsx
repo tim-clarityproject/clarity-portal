@@ -1,6 +1,7 @@
 import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button, DisclosureArrow, EyeIcon, InfoPop, Popover, useInfoToggle, useIsPhone } from '../../components/design';
 import { BackLink } from '../../components/ui/DiscardLink';
+import { quietFocus } from '../../lib/quietFocus';
 
 // The coach portal's own small parts (Phase 6a run 1; M11, version 3.6),
 // each built from the shared set (src/components/design) and used on every
@@ -304,8 +305,11 @@ export function SettingRow({ label, value, words, editLabel = 'Edit', editor, on
   const [busy, setBusy] = useState(false);
   const editRef = useRef(null);
   const wasEditing = useRef(false);
+  // Whether Save or Cancel was pressed with a mouse or a finger (follow-up 14, item 6; Tim, 7 Dec): focus still goes back
+  // to Edit, so the keyboard carries on from there, but the ring shows only for the keyboard (quietFocus).
+  const byPointer = useRef(false);
   useEffect(() => {
-    if (wasEditing.current && !editing) editRef.current?.focus({ preventScroll: true });
+    if (wasEditing.current && !editing) quietFocus(editRef.current, { pointer: byPointer.current });
     wasEditing.current = editing;
   }, [editing]);
 
@@ -322,7 +326,7 @@ export function SettingRow({ label, value, words, editLabel = 'Edit', editor, on
       <div className="cc-setrow">
         <span className="cc-setrow-label">{label}</span>
         <span className="cc-setrow-value">{words ?? value}</span>
-        <Button variant="text" ref={editRef} aria-label={`${editLabel} ${label}`} onClick={() => { setDraft(value); setProblem(null); setEditing(true); }}>{editLabel}</Button>
+        <Button variant="text" ref={editRef} aria-label={`${editLabel} ${label}`} onClick={() => { byPointer.current = false; setDraft(value); setProblem(null); setEditing(true); }}>{editLabel}</Button>
       </div>
     );
   }
@@ -341,7 +345,7 @@ export function SettingRow({ label, value, words, editLabel = 'Edit', editor, on
     }
   };
   return (
-    <form noValidate className="cc-setrow cc-setrow--edit" onSubmit={(e) => { e.preventDefault(); save(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}>
+    <form noValidate className="cc-setrow cc-setrow--edit" onSubmit={(e) => { e.preventDefault(); save(); }} onPointerDown={() => { byPointer.current = true; }} onKeyDown={(e) => { byPointer.current = false; if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}>
       <span className="cc-setrow-label">{label}</span>
       <div className="cc-setrow-edit">
         {editor({ value: draft, setValue: (v) => { setDraft(v); setProblem(null); }, label })}

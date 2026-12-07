@@ -583,7 +583,7 @@ export function workshopFollowUpEmail({ title, words = '', surveyLink = null }) 
 
 // ---------------------------------------------------------------- Leading Ideas (templates only)
 const LEADING_IDEAS_HEADLINE = 'Your weekly fuel for leading under pressure.';
-const LEADING_IDEAS_BY = 'Leading Ideas by Dr. Tim Dutton, every Thursday.';
+const LEADING_IDEAS_BY = 'Leading Ideas by Dr Tim Dutton, every Thursday.';
 const leadingIdeasBody = ({ quote, by, question }) => [
   { type: 'heading', text: LEADING_IDEAS_HEADLINE },
   { type: 'label', text: 'One quote' },

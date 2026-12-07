@@ -174,3 +174,21 @@ test('the life balance areas: sentence case with “and” for the slash, keys u
   assert.equal(rows.find((r) => r.id === 'wheel:g').title, 'Focus on personal growth');
   assert.equal(rows.find((r) => r.id === 'wheel:m').title, 'Focus on meaning');
 });
+
+// Follow-up 14, item 6 (Tim, 7 Dec): a version dated Sun 1 Nov, saved today, read "1 version, Today" on Strategic.
+test('Strategic\'s teams show each version\'s own date, never the day its row was made', () => {
+  const today = '2026-12-07';
+  const made = at(today, '09:00:00');
+  const team = (id, name) => ({ shape: 2, team: { id, name } });
+  const rows = planRows({ decisions: [
+    { id: 'h1', tool_type: 'strategic-alignment', title: 'Board', created_at: made, form_data: { ...team('t1', 'Board'), date: '2026-11-01' } },
+    { id: 'h2', tool_type: 'strategic-alignment', title: 'Ops', created_at: made, form_data: { ...team('t2', 'Ops'), date: '2026-10-05' } },
+    { id: 'h3', tool_type: 'strategic-alignment', title: 'Ops', created_at: at('2026-10-20'), form_data: { ...team('t2', 'Ops'), date: '2026-10-20' } },
+    { id: 'h4', tool_type: 'strategic-alignment', title: 'Old', created_at: at('2026-09-02') },
+  ] }, today);
+  assert.deepEqual(healthCheckTeams(rows, today).map((t) => [t.team, t.line, t.to]), [
+    ['Board', '1 version, Sun 1 Nov', '/strategic-alignment/version/h1'],
+    ['Ops', '2 versions, latest Tue 20 Oct', '/strategic-alignment/version/h3'],
+    ['Old', '1 version, Wed 2 Sep', '/strategic-alignment/version/h4'],
+  ]);
+});

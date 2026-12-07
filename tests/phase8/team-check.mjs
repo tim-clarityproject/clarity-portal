@@ -517,7 +517,9 @@ async function run(browser, width) {
   await onQuestion(other, 'Who reports to you?');
   await addPerson(other, 'Tab Two Person', 'Head of nothing');
   await sleep(1800); // its draft is kept on the device
-  await page.locator('.acct-foot button').filter({ hasText: /^Sign out$/ }).first().click(); // Polish 1: My Account's Profile tab (was .account-signout)
+  // The menu's Sign out, the only one since follow-up 14 (item 6): under 1024px the header's crosshair opens the menu first.
+  if (!(await page.locator('button.ds-mi--out').locator('visible=true').count())) await page.getByRole('button', { name: 'Menu', exact: true }).locator('visible=true').first().click();
+  await page.locator('button.ds-mi--out').locator('visible=true').first().click();
   const signedOut = await until(async () => /\/auth\/|\/sign-in|\/login/.test(new URL(page.url()).pathname), 30000);
   pass(`${tag}: Sign out signs out`, Boolean(signedOut), page.url());
   await until(async () => /\/auth\/|\/sign-in|\/login/.test(new URL(other.url()).pathname), 15000);

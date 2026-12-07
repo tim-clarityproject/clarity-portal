@@ -21,7 +21,15 @@ export const SENDABLE_TOOLS = [
   { tool: 'performance-plan', label: TOOLS.ipp.name, inSentence: 'build your Individual Performance Plan', time: TOOLS.ipp.time },
 ];
 
-export const toolOf = (key) => SENDABLE_TOOLS.find((t) => t.tool === key) || null;
+/**
+ * The Strategic Alignment Health Check, offered by Guests' Send a tool (follow-up 14, item 5; Tim, 7 Dec; migration 094).
+ * It is the outside Health Check's own link with its access code, as a Health Check partner's Send a Health Check makes
+ * (075), not a guest tool link: it asks for the organisation too, the server emails it from the live site, and the
+ * answers go to the coach who sent it.
+ */
+export const HEALTH_CHECK_TOOL = { tool: 'health-check', label: TOOLS.hc.name, inSentence: 'the Strategic Alignment Health Check', time: TOOLS.hc.time };
+
+export const toolOf = (key) => [...SENDABLE_TOOLS, HEALTH_CHECK_TOOL].find((t) => t.tool === key) || null;
 
 /** The words on the coach's screens for guest links. */
 export const GUEST_WORDS = {
@@ -39,6 +47,10 @@ export const GUEST_WORDS = {
   theirName: 'What’s their first name?',
   made: 'Here’s their link',
   codeOnce: 'Copy link copies the link and the access code together, ready to paste.',
+  whichOrganisation: 'Which organisation is it for?',
+  hcSent: (first) => `Sent. ${first || 'They'} will find the link and the access code in their email.`,
+  hcNotEmailed: 'Nothing was emailed from here, so copy the link and code to send them.',
+  hcCodeOnce: 'The access code shows only now, so copy it before you close this.',
   endTitle: 'End this link?',
   endLine: (first) => `${first || 'They'} will need a new one to open it.`,
 };
@@ -87,6 +99,19 @@ export function guestShareText({ tool, url, code, firstName = '', coachFirst = '
   const coach = oneLine(coachFirst).split(' ')[0].slice(0, 60);
   const what = t ? t.inSentence : 'your tool';
   return `${first ? `Hi ${first}, h` : 'H'}ere’s your link to ${what}: ${String(url || '').trim()} Your access code is ${String(code || '').trim()}.${coach ? ` Thanks, ${coach}` : ''}`;
+}
+
+/**
+ * Where a coach's Health Check link stands, as one sentence (094's coach_hc_list), in the guest links' words:
+ * "Sent Mon 7 Dec. Not opened yet.", "Started, not finished yet.", "Finished Tue 8 Dec.", "Finished, kept to themselves.",
+ * "This link is switched off.".
+ */
+export function healthCheckState(link, { zone = null, today = null } = {}) {
+  if (!link) return '';
+  if (link.disabled) return 'This link is switched off.';
+  if (link.status === 'complete') return link.shared === false ? 'Finished, kept to themselves.' : `Finished ${when(link.completed_at, zone, today)}.`;
+  if (link.status === 'in_progress') return 'Started, not finished yet.';
+  return `Sent ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 
 /** A typed email that can be one. */

@@ -35,6 +35,9 @@ export function isMissingTable(error) {
   return code === 'PGRST205' || code === '42P01' || /could not find the table|relation .* does not exist/i.test(`${error?.message || ''}`);
 }
 
+/** One clean address for a Reply-To, or ''. */
+const replyAddress = (v) => (/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(String(v || '').trim()) ? String(v).trim().toLowerCase() : '');
+
 /** An email document as Resend is given it: the subject, both versions and the inline image. */
 export function emailFrom(doc) {
   const { subject, html, text, images } = renderEmail(doc);
@@ -49,12 +52,13 @@ export function emailFrom(doc) {
  * 429 left as it was lost that guest's reminder for good). Any other refusal,
  * or no answer, is never tried again: it may have gone.
  */
-export async function sendWithResend(env, { to, subject, html, text, attachments }, { tries = 3, wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), timeoutMs = 0, fetcher = globalThis.fetch } = {}) {
+export async function sendWithResend(env, { to, subject, html, text, attachments, replyTo = null }, { tries = 3, wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), timeoutMs = 0, fetcher = globalThis.fetch } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const r = await fetcher('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.RESEND_API_KEY}` },
-      body: JSON.stringify({ from: fromAddress(env), to: [to], subject, html, text, attachments }),
+      // A Reply-To only when one clean address is given (follow-up 14: a coach's Health Check link, to the coach).
+      body: JSON.stringify({ from: fromAddress(env), to: [to], subject, html, text, attachments, ...(replyAddress(replyTo) ? { reply_to: replyAddress(replyTo) } : {}) }),
       // Given up on after timeoutMs: an email that may have gone (sendOutcome's 'unsure').
       ...(timeoutMs > 0 ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });

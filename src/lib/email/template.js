@@ -44,7 +44,7 @@ export const EMAIL_COLOURS = Object.freeze({
 });
 
 /** The line every email signs off with, whoever the coach is (Tim, 10 Nov, 13:29). */
-export const EMAIL_SIGN_OFF = 'The Clarity Project LTD, founded by Dr. Tim Dutton';
+export const EMAIL_SIGN_OFF = 'The Clarity Project LTD, founded by Dr Tim Dutton';
 
 // The portal's own address hosts Nekst and DM Sans for the apps that load them (Apple
 // Mail); Gmail and Outlook ignore them and use the fallbacks. Nothing in an email loads
