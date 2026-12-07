@@ -1,4 +1,5 @@
 import { anyWords, asRows, clock, dateKey, filled, quote, text, titleFrom } from './shared.js';
+import { cleanTodo } from './commitTodo.js';
 
 // The Pressure plan to Draft 6 (Tim, 27 Nov 2026, 12:54; question rules of
 // the same day), word for word: eleven screens, a Reset tool, so shorter
@@ -17,6 +18,7 @@ import { anyWords, asRows, clock, dateKey, filled, quote, text, titleFrom } from
 //   items      the if-then plans: [{ id, ifCondition, thenAction }], as before
 //   routine    { breathe, cue, first }: the minutes before
 //   rehearse   { date, time }: when you'll rehearse it
+//   commitTodo   the to-do rehearsing made (commitTodo.js: { add, id, text, strategyId, date, week })
 // A plan saved by the older page (situation and items) opens as it was.
 
 export const TOOL_TYPE = 'if_then_planning';
@@ -66,7 +68,7 @@ export const NEEDS = Object.freeze({
 export function emptyAnswers() {
   return {
     moment: '', date: '', noDate: false, well: '', mind: [], acts: {}, todos: {}, chance: '',
-    items: [], routine: { breathe: '', cue: '', first: '' }, rehearse: { date: '', time: '' },
+    items: [], routine: { breathe: '', cue: '', first: '' }, rehearse: { date: '', time: '' }, todo: null,
   };
 }
 
@@ -118,6 +120,7 @@ export function toForm(a, before = {}) {
     items: ifThens(a).map((i) => ({ id: i.id, ifCondition: text(i.ifCondition), thenAction: text(i.thenAction) })),
     routine: { breathe: text(a.routine?.breathe), cue: text(a.routine?.cue), first: text(a.routine?.first) },
     rehearse: { date: dateKey(a.rehearse?.date), time: clock(a.rehearse?.time) },
+    commitTodo: cleanTodo(a.todo),
   };
 }
 
@@ -140,5 +143,6 @@ export function fromForm(form, makeId) {
     items,
     routine: { breathe: text(f.routine?.breathe), cue: text(f.routine?.cue), first: text(f.routine?.first) },
     rehearse: { date: dateKey(f.rehearse?.date), time: clock(f.rehearse?.time) },
+    todo: cleanTodo(f.commitTodo),
   };
 }

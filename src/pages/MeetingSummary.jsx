@@ -241,7 +241,7 @@ export default function MeetingSummary() {
           </Button>
           <PdfDownload getDocument={getMeetingPdf} />
         </div>
-        <SavedItemActions />
+        <SavedItemActions todoId={meeting?.form_data?.commitTodo?.id || null} />
       </div>
     </div>
   );

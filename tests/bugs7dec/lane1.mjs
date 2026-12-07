@@ -10,7 +10,8 @@
 //   56  Samir's paid one-off is part refunded (Refund, Part of it, £150, one check), then another, sent, is voided
 //   57  a step picked for Thu 17 Dec goes into that week (week 3), not this week, in the Emotional wash, the
 //       After-action review and Prepare for a difficult conversation; the Meeting planner, Pre-mortem and Pressure plan
-//       keep their picked day when saved
+//       keep their picked day when saved, and their last step makes one to-do in that week ("Add to my to-dos", ticked),
+//       moved by a new day unless the person moved it, deleted or kept as the person says when the plan is deleted
 //   58  a double and a triple click on Add to-do save one to-do each
 //   59  Settings has no Email section, and its address goes back to Settings
 // (60, a partner's pages asking nothing refused, is in tests/partner/partner.mjs.)
@@ -231,12 +232,13 @@ try {
     const dayKey = pick.toISOString().slice(0, 10);
     const dayNum = String(pick.getUTCDate());
     const todoIn = async (source) => until(async () => one(`select planned_week, sprint_id is not null as planned from public.todos where user_id = ${uid(SAMIR)} and source = '${source}' and deleted_at is null order by created_at desc limit 1`), 8000);
-    const pickDate = async (page) => {
+    const pickDate = async (page, on = pick) => {
       await page.getByRole('button', { name: /Pick a date|^(When|By when\?|Which day\?)/ }).first().click();
       await page.waitForTimeout(300);
+      const num = String(on.getUTCDate());
       // Move the calendar on to the day's month when it isn't showing.
       for (let i = 0; i < 2; i += 1) {
-        const day = page.getByRole('button', { name: new RegExp(`\\b${dayNum}\\b.*${pick.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}|^${dayNum}$`) }).first();
+        const day = page.getByRole('button', { name: new RegExp(`\\b${num}\\b.*${on.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}|^${num}$`) }).first();
         if (await day.count()) { await day.click(); return; }
         await page.getByRole('button', { name: /Next month/ }).first().click().catch(() => {});
       }
@@ -319,16 +321,87 @@ try {
       await shot(page, `57-${name}-in-week-3-1280`, true);
       await ctx.close();
     }
-    // The Meeting planner, Pre-mortem and Pressure plan: the picked day is kept with the saved plan.
-    for (const [path, type, name] of [['/plan-meeting', 'plan_meeting', 'meeting'], ['/pre-mortem', 'inversion', 'premortem'], ['/pressure-plan', 'if_then_planning', 'pressure']]) {
+    // The Meeting planner, Pre-mortem and Pressure plan: the picked day is kept with the saved plan, and their last
+    // step makes one to-do in that day's week, linked to the plan (NEXT.md 19:25 item 2). A new day moves the same
+    // to-do; once the person has moved it themselves their move wins; deleting the plan asks whether to keep it.
+    const week4 = new Date(monday); week4.setUTCDate(week4.getUTCDate() + 24); // week 4's Thursday
+    const week4Key = week4.toISOString().slice(0, 10);
+    const commitTodos = async (decision) => sql(`select id, planned_week, source, deleted_at is not null as gone from public.todos where user_id = ${uid(SAMIR)} and source_id = '${decision}'`);
+    const tools = [
+      ['/plan-meeting', 'plan_meeting', 'meeting', 'meeting_plan', '/meeting-summary', 'Before the meeting'],
+      ['/pre-mortem', 'inversion', 'premortem', 'pre_mortem', '/pre-mortem/summary', 'Your first step'],
+      ['/pressure-plan', 'if_then_planning', 'pressure', 'other_tool', '/pressure-plan/summary', 'When you’ll rehearse'],
+    ];
+    for (const [path, type, name, source, , rowLabel] of tools) {
       const { ctx, page } = await pageAs(SAMIR);
       await page.goto(`${APP}${path}`);
       await settle(page, 1500);
-      const saved = async () => one(`select form_data::text as f from public.decisions where user_id = ${uid(SAMIR)} and tool_type = '${type}' and form_data::text like '%${dayKey}%' order by updated_at desc limit 1`);
-      await walk(page, { until: async () => Boolean(await saved()) || /summary/.test(page.url()) });
+      const saved = async () => one(`select id, form_data::text as f from public.decisions where user_id = ${uid(SAMIR)} and tool_type = '${type}' and form_data::text like '%${dayKey}%' order by updated_at desc limit 1`);
+      let ticked = null;
+      await walk(page, {
+        until: async () => Boolean(await saved()) || /summary/.test(page.url()),
+        onStep: async (p) => {
+          // The commit step, once its day is picked: the tick, ticked by default.
+          const tick = p.getByRole('checkbox', { name: 'Add to my to-dos' });
+          if (ticked == null && await tick.count()) {
+            const box = p.locator('textarea:visible').first();
+            if (await box.count() && !(await box.inputValue())) await box.fill('Send Ines the board pack');
+            if (await p.getByRole('button', { name: /Pick a date/ }).count()) { await pickDate(p).catch(() => {}); await p.waitForTimeout(300); }
+            ticked = await tick.getAttribute('aria-checked');
+            await shot(p, `57-${name}-last-step-tick-1280`);
+          }
+          return false;
+        },
+      });
       const row = await until(saved, 6000);
       check(`57 ${name}: the day picked (${dayKey}) is kept with the saved plan`, Boolean(row), page.url());
+      check(`57 ${name}: "Add to my to-dos" is ticked once the day is picked`, ticked === 'true', String(ticked));
+      const made = row ? await until(async () => { const r = await commitTodos(row.id); return r.length ? r : null; }, 8000) : null;
+      check(`57 ${name}: its last step is one to-do in week 3, linked to the plan`, made?.length === 1 && made[0].planned_week === 3 && made[0].source === source && !made[0].gone, JSON.stringify(made));
       await shot(page, `57-${name}-saved-1280`, true);
+      if (!row || made?.length !== 1) { await ctx.close(); continue; }
+      // A new day, week 4's Thursday: the same to-do moves to week 4, never a second one.
+      const reopenAndMoveDay = async (on) => {
+        await page.goto(`${APP}${path}?id=${row.id}`);
+        await settle(page, 1500);
+        await page.getByRole('button', { name: new RegExp(`^Edit ${rowLabel}`, 'i') }).first().click();
+        await settle(page, 400);
+        await pickDate(page, on);
+        await page.waitForTimeout(300);
+        await page.getByRole('button', { name: /^(Save my edit|Next)$/ }).last().click();
+        await settle(page, 800);
+        await page.getByRole('button', { name: /^Save my (plan|pre-mortem)$/ }).last().click();
+        await settle(page, 1200);
+      };
+      await reopenAndMoveDay(week4);
+      const moved = await until(async () => { const r = await commitTodos(row.id); return r.length === 1 && r[0].planned_week === 4 ? r : null; }, 8000) || await commitTodos(row.id);
+      check(`57 ${name}: a new day (${week4Key}) moves the same to-do to week 4`, moved.length === 1 && moved[0].id === made[0].id && moved[0].planned_week === 4, JSON.stringify(moved));
+      if (name === 'meeting') {
+        // Samir moves it to his Backlog himself; a later new day leaves it there (his move wins).
+        await exec(`update public.todos set sprint_id = null, planned_week = null where id = '${made[0].id}'`);
+        await reopenAndMoveDay(pick);
+        await page.waitForTimeout(1500);
+        const kept = await commitTodos(row.id);
+        check('57 meeting: once Samir moved it to his Backlog, a new day leaves it there', kept.length === 1 && kept[0].planned_week === null, JSON.stringify(kept));
+      }
+      // Deleting the plan from My plans asks about the to-do.
+      await page.goto(`${APP}/my-plans`);
+      await settle(page, 1500);
+      const title = await one(`select title from public.decisions where id = '${row.id}'`);
+      await page.getByText(title.title, { exact: false }).first().click();
+      await settle(page, 1500);
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      const ask = page.getByRole('dialog', { name: 'Keep the to-do it made?' });
+      const asked = await ask.waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
+      check(`57 ${name}: deleting the plan asks whether to keep the to-do`, asked && /Keep the to-do/.test(await ask.innerText()) && /Delete it too/.test(await ask.innerText()));
+      if (asked) {
+        await shot(page, `57-${name}-delete-asks-1280`);
+        const alsoTodo = name !== 'premortem';
+        await ask.getByRole('button', { name: alsoTodo ? 'Delete it too' : 'Keep the to-do' }).click();
+        const after = await until(async () => (await one(`select count(*)::int as n from public.decisions where id = '${row.id}'`)).n === 0, 6000);
+        const left = await commitTodos(row.id);
+        check(`57 ${name}: the plan is deleted and its to-do ${alsoTodo ? 'with it' : 'kept'}`, after && left.length === 1 && left[0].gone === alsoTodo, JSON.stringify(left));
+      }
       await ctx.close();
     }
   }

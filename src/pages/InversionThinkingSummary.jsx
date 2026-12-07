@@ -151,7 +151,7 @@ export default function InversionThinkingSummary() {
             Edit
           </Button>
         </div>
-        <SavedItemActions />
+        <SavedItemActions todoId={thinking?.form_data?.commitTodo?.id || null} />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { anyWords, asRows, dateKey, filled, quote, text, titleFrom } from './shared.js';
+import { cleanTodo } from './commitTodo.js';
 
 // The Pre-mortem to Draft 6 (Tim, 27 Nov 2026, 12:54; question rules of the
 // same day), word for word: ten screens, saved as before in `decisions`
@@ -14,6 +15,7 @@ import { anyWords, asRows, dateKey, filled, quote, text, titleFrom } from './sha
 //   prevent   { id: what will stop it }
 //   warn      { id: the early warning sign }
 //   first     { text, date }: what you'll do first, and when
+//   commitTodo   the to-do the first step made (commitTodo.js: { add, id, text, strategyId, date, week })
 //   risks, riskAnswers   the ranked causes and what will stop each, as the
 //             older pages saved them, so the plan's review (ReviewPlan) and
 //             anything else reading the old shape still shows them.
@@ -48,7 +50,7 @@ export const NEEDS = Object.freeze({
 });
 
 export function emptyAnswers() {
-  return { plan: '', going: [], gone: [], wreck: [], likely: [], hurt: [], prevent: {}, warn: {}, first: { text: '', date: '' } };
+  return { plan: '', going: [], gone: [], wreck: [], likely: [], hurt: [], prevent: {}, warn: {}, first: { text: '', date: '' }, todo: null };
 }
 
 /** Every cause, from what happened and how you'd wreck it, in that order. */
@@ -105,6 +107,7 @@ export function toForm(a, before = {}) {
     prevent: only(a.prevent),
     warn: only(a.warn),
     first: { text: text(a.first?.text), date: dateKey(a.first?.date) },
+    commitTodo: cleanTodo(a.todo),
     risks: top.map((c) => c.text.trim()),
     riskAnswers: top.map((c) => text(a.prevent?.[c.id])),
   };
@@ -125,6 +128,7 @@ export function fromForm(form, makeId) {
       prevent: map(f.prevent),
       warn: map(f.warn),
       first: { text: text(f.first?.text), date: dateKey(f.first?.date) },
+      todo: cleanTodo(f.commitTodo),
     };
   }
   // The older pages: a goal, its risks and what you'd do about each.

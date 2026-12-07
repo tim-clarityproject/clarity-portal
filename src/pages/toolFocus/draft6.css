@@ -15,6 +15,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.ui-root .d6-commit-todo {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .ui-root .d6-pairs {
   display: grid;
   gap: var(--space-3);

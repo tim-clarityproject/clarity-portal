@@ -163,7 +163,7 @@ export default function IfThenPlanningSummary() {
             Edit
           </Button>
         </div>
-        <SavedItemActions />
+        <SavedItemActions todoId={planning?.form_data?.commitTodo?.id || null} />
       </div>
     </div>
   );
