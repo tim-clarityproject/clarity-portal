@@ -280,7 +280,7 @@ export async function move({ page, s, rec, app, rest: r, state, api }) {
     if (!(await pickDay(page, page, coachTo.date, rec))) rec.blocked('day-not-pickable', coachTo.date);
   }
   await panel.getByLabel('Starts').fill(coachTo.time); rec.step('typed the new time');
-  // Ends doesn't follow Starts (doc item 4, to build): the end is typed too, or the session would shrink.
+  // Ends follows Starts since SC3 (7 Dec, cycle 1); a screen where it doesn't would make this a workaround again.
   const ends = wallIn(new Date(to.getTime() + (Number(state.session.minutes) || 60) * 60000), 'Europe/London').time;
   if ((await panel.getByLabel('Ends').inputValue()) !== ends) { await panel.getByLabel('Ends').fill(ends); rec.step('typed the new end'); rec.workaround('end-time-does-not-follow-the-start', `moved to ${coachTo.time}: Ends stayed where it was`); }
   await panel.getByRole('button', { name: 'Save' }).click(); rec.step('Save');

@@ -8,7 +8,7 @@ import { newId, rowsOf } from '../../lib/coach/store';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
-  allDayItem, ASSOCIATES_CALENDAR, associateLines, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
+  allDayItem, ASSOCIATES_CALENDAR, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
   gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveEntry, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
@@ -300,7 +300,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
       {!d.allDay && (
         <>
           <div className="cc-field cc-two">
-            <TextField label="Starts" type="time" step={300} value={d.from} onChange={(ev) => set({ from: ev.target.value })} />
+            <TextField label="Starts" type="time" step={300} value={d.from} onChange={(ev) => set({ from: ev.target.value, to: endFollowsStart(d.from, d.to, ev.target.value) ?? d.to })} />
             <TextField label="Ends" type="time" step={300} value={d.to} onChange={(ev) => set({ to: ev.target.value })} />
           </div>
           {length && !length.problem && <p className="cc-note">{lengthLine(length.minutes)}</p>}

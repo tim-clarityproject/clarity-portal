@@ -989,6 +989,20 @@ export function typedTimes({ day, from, to, coachZone }) {
   return { ...timesAt({ day, startMin: a, minutes, coachZone }), minutes, line: lengthLine(minutes), problem: null };
 }
 
+/**
+ * The end once the start moves (SC3, a bug: NEXT.md 7 Dec 18:20; Google Calendar's way): the item keeps its length, so
+ * moving a 60-minute call from 10:00 to 11:00 ends it at 12:00, past midnight included ("23:30" to "00:30"). Null
+ * while either time is incomplete (the end then stays as typed).
+ */
+export function endFollowsStart(oldFrom, oldTo, newFrom) {
+  const a = minutesOfTime(oldFrom);
+  const b = minutesOfTime(oldTo);
+  const c = minutesOfTime(newFrom);
+  if (a == null || b == null || c == null) return null;
+  const minutes = b > a ? b - a : b + DAY_MINUTES - a;
+  return hhmm((c + minutes) % DAY_MINUTES);
+}
+
 /** "2 hours 15 minutes, in 5-minute steps.": the line under Starts and Ends. */
 export const lengthLine = (minutes) => `${minutesWords(minutes)}, in 5-minute steps.`;
 
