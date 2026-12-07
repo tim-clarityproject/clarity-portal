@@ -25,6 +25,7 @@ import { keyOf, loadCoach, newId, removeRow, rowsOf, saveChange, saveRow } from 
 import { doneRow } from '../../../lib/agreements/needsYou';
 import { TextLink, useCoachPortal } from '../parts';
 import { MoneyField } from '../agreements/builderParts';
+import { useEngagementDrafts, useEngagementInvoiceReview } from '../engagementInvoices';
 import './needsyou.css';
 
 // Group D's Needs you panels (Phase 6b run 3; M28 s-n-delivered, s-n-signrem, s-n-hours, s-n-assoc, s-n-po, s-n-renew,
@@ -179,6 +180,22 @@ function DeliveredBody({ item, close }) {
         <p className="ny-hint">{invoiceLine(chosen.length, per, c)}</p>
         <Problem>{problem}</Problem>
       </>
+    ),
+  };
+}
+
+/** An invoice drafted from an engagement (follow-up 17, item 3): reviewed here, then sent or kept as a draft. */
+function EngagementInvoiceBody({ item, close }) {
+  const { mark } = useNeedsYouActs();
+  const p = useCoachPortal();
+  const draft = useEngagementDrafts(item.data.profileId).find((d) => d.key === item.data.draftKey) || null;
+  const made = useEngagementInvoiceReview({ draft, onDone: close, mark: ({ message }) => mark(item, { message, undo: false }) });
+  return {
+    ...made,
+    footer: made.footer && (
+      <Foot left={<TextLink onClick={() => mark(item, { state: 'not_now', until: notNow(item, p.todayKey), message: 'Moved to tomorrow' }).then((ok) => ok && close())}>Not now</TextLink>}>
+        {made.footer.props.children}
+      </Foot>
     ),
   };
 }
@@ -513,7 +530,7 @@ function FxBody({ item, close }) {
 }
 
 const BODIES = {
-  delivered: DeliveredBody, sign_reminder: SignReminderBody, first_payment: FirstPaymentBody, overdue: OverdueBody, hours: HoursBody,
+  delivered: DeliveredBody, engagement_invoice: EngagementInvoiceBody, sign_reminder: SignReminderBody, first_payment: FirstPaymentBody, overdue: OverdueBody, hours: HoursBody,
   approval: ApprovalBody, po: PoBody, renew: RenewBody, price: PriceBody, change: ChangeBody, fx: FxBody,
 };
 

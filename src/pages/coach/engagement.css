@@ -1,0 +1,8 @@
+/* Add a client's guided set-up and invoicing from the engagement (follow-up 17, items 2 and 3). Tokens only. */
+.ui-root .cc-setup-acts { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.ui-root .cc-setup-step { display: flex; flex-direction: column; }
+.ui-root .cc-eng-invoicing { margin-top: var(--space-3); }
+@media (max-width: 1023px) {
+  .ui-root .cc-setup-foot { flex-direction: row; align-items: center; }
+  .ui-root .cc-setup-acts .ds-btn { min-width: 0; }
+}

@@ -58,6 +58,9 @@ async function addClient(page, { name, email, tag, referred }) {
   if (referred) await p.getByLabel('Referred by').fill(referred);
   await p.getByRole('button', { name: 'Add client', exact: true }).click();
   await settle(page, 900);
+  // Follow-up 17, item 2: Add client saves them and the set-up carries on (where, who pays, engagement, invoicing);
+  // closing it there opens their page, every other step left for later.
+  if (await panel(page).locator('[data-step="where"]').isVisible().catch(() => false)) { await page.keyboard.press('Escape'); await settle(page, 900); }
 }
 
 // ================================================================ the owner, with 049's tables answered

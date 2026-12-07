@@ -23,6 +23,8 @@ const LOCAL_WRITES = {
   'agreements.cancel_early_end': (b) => (b.agreementId ? ['cancel-early-end', { agreementId: b.agreementId }] : null),
   'agreements.cancel_pause': (b) => (b.agreementId ? ['cancel-pause', { agreementId: b.agreementId }] : null),
   'agreements.end_pause': (b) => (b.agreementId ? ['end-pause', { agreementId: b.agreementId }] : null),
+  // An invoice drafted from an engagement (follow-up 17, item 3): the server's own code on the stand-in (stack.mjs).
+  'billing.one_off': (b) => (b.engagementId ? ['billing', { ...b, kind: 'one_off' }] : null),
   'billing.refund':(b) => ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'refund' }],
   'billing.credit': (b) => ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'credit' }],
 };

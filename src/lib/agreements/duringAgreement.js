@@ -7,7 +7,9 @@ import { fridayOnOrAfter, pauseMove } from './endDate.js';
 import { movedDown, fallSince, perUnit } from './fx.js';
 import {
   approvalItem, changeItem, deliveredItem, firstPaymentItem, fxItem, hoursItem, overdueItem, poItem, portalItem, priceItem, renewItem, signReminderItem,
+  engagementInvoiceItem,
 } from './needsYou.js';
+import { draftWords, engagementDrafts } from '../coach/engagementInvoice.js';
 import { sessions as sessionTotal } from './pricing.js';
 import { fileName as orgFileName } from './orgInvoice.js';
 import { priceReviewDue, priceReviewShows, renewalShows, termEnds, TERM_MONTHS } from './renewals.js';
@@ -400,6 +402,21 @@ export function needsYouItems(f) {
       const who = coachName ? [coachName.first_name || coachName.display_first_name, coachName.last_name].filter(Boolean).join(' ') : 'An associate';
       const client = (f.admin || []).find((x) => x.profile_id === a.profile_id)?.name || nameOf(a) || 'A client';
       out.push(approvalItem({ agreementId: a.id, coachName: who, clientName: client, coaching: text(v?.terms?.coaching) || 'Coaching', day: dayOfStamp(a.updated_at || a.created_at) || today, today }));
+    }
+  }
+  // Invoices drafted from an engagement (follow-up 17, item 3; the owner's, who sends invoices): a package up front, each
+  // held session for a client invoiced per session, and a month that's over for one invoiced monthly or billed to the
+  // organisation (the month still running is on the client's page, growing as sessions are held).
+  if (f.isOwner) {
+    for (const e of f.engagements || []) {
+      if (e.coach_id !== coachId || !e.invoicing) continue;
+      const client = clients.find((c) => c.id === e.profile_id);
+      if (!client || client.status === 'past') continue;
+      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, today, zone })) {
+        if (d.month && !d.over) continue;
+        const w = draftWords(d, client.name);
+        out.push(engagementInvoiceItem({ key: d.key, title: w.title, line: w.line, day: d.day, today, data: { draftKey: d.key, engagementId: e.id, profileId: e.profile_id } }));
+      }
     }
   }
   return out;
