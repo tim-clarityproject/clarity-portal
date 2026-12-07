@@ -750,7 +750,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
           done = await billing.refundOrCredit(inv.id, 'refund', amt, 'Cancelled within 14 days');
         } catch (e) {
           // Settled straight to the bank: kept as a credit note, and the coach refunds it from the bank.
-          if (e?.status === 409) done = await billing.refundOrCredit(inv.id, 'credit', amt, 'Cancelled within 14 days, refunded from the bank');
+          if (e?.status === 409) done = await billing.refundOrCredit(inv.id, 'credit', amt, 'Cancelled within 14 days, refunded from the bank', { fromBank: true });
           else throw e;
         }
         left -= amt;

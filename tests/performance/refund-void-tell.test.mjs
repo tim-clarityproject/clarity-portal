@@ -249,3 +249,13 @@ test('off the live site nothing is sent, and the coach is told', async () => {
   assert.deepEqual([v.emailed, v.notLive], [false, true]);
   assert.equal(sent.length, 0);
 });
+
+// Cycle 2: Cancel within 14 days' bank fallback is a refund made from the bank, never a balance kept for the client as
+// well (Stripe's out_of_band_amount), so the client is never given the money back twice.
+test('cancel within 14 days refunds from the bank out of band', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../api/_routes/coach-agreements.js', import.meta.url), 'utf8');
+  const fallback = src.split('\n').filter((l) => l.includes("refundOrCredit(inv.id, 'credit'"));
+  assert.ok(fallback.length > 0);
+  for (const l of fallback) assert.match(l, /fromBank: true/);
+});
