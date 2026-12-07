@@ -39,13 +39,13 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | F17.4 | Today: today's sessions first (Join on Zoom), then Needs you, then To-dos | Sunsama | lasting browser test | — | built (on `next`; its browser test passes there) |
 | F17.5 | The coach side on a phone: bottom bar, big taps, sheets, no sideways scroll | Google Calendar and Todoist apps | lasting browser test at 390 | all | built (on `next`; its browser test passes there) |
 | F17.6 | Alerts in the portal only: no event emails to Tim; events in Needs you or Today | Gmail and Todoist notifications | lasting browser test | — | built (on `next`; its browser test passes there) |
-| F18.1 | To-do row: tick box centred on the first line, no stray circle, no false links (coach and client); lasting alignment check | Todoist | design check (box within 1px of the first line) | TD | to do |
-| F18.2 | Quick add from what exists: date, priority (four flags), list, client, reminder chips; plain words fill them; rows show date, flag, client; Overdue in words; Today sorts by priority then time | Todoist | lasting browser test | TD | to do |
-| F18.3 | Put it in my schedule: a to-do with a time on the Calendar, linked both ways, busy if Tim chooses (much exists: verify, then fill gaps) | Todoist with Google Calendar | lasting browser test | TD | to do |
-| F18.4 | Repeating to-dos (exist: bring into quick add and the row) | Todoist | lasting browser test | TD | to do |
-| F18.5 | A to-do with no estimate counts as 15 minutes | Sunsama | unit test | TD | to do |
-| F18.6 | A visible "New list" button | Todoist | lasting browser test | TD | to do |
-| F18.7 | Setting a list's client | Todoist | lasting browser test | TD | to do |
+| F18.1 | To-do row: tick box centred on the first line, no stray circle, no false links (coach and client); lasting alignment check | Todoist | design check (box within 1px of the first line) | TD | building |
+| F18.2 | Quick add from what exists: date, priority (four flags), list, client, reminder chips; plain words fill them; rows show date, flag, client; Overdue in words; Today sorts by priority then time | Todoist | lasting browser test | TD | building |
+| F18.3 | Put it in my schedule: a to-do with a time on the Calendar, linked both ways, busy if Tim chooses (much exists: verify, then fill gaps) | Todoist with Google Calendar | lasting browser test | TD | building |
+| F18.4 | Repeating to-dos (exist: bring into quick add and the row) | Todoist | lasting browser test | TD | building |
+| F18.5 | A to-do with no estimate counts as 15 minutes | Sunsama | unit test | TD | building |
+| F18.6 | A visible "New list" button | Todoist | lasting browser test | TD | building |
+| F18.7 | Setting a list's client | Todoist | lasting browser test | TD | building |
 
 ## Lane 2: testing now
 
