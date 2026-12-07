@@ -128,11 +128,12 @@
 .ui-root .cc-cal-time { flex: none; color: var(--tile-sub, var(--tile-text)); font-variant-numeric: tabular-nums; }
 @container (max-width: 118px) { .ui-root .cc-cal-time { display: none; } }
 
-/* A placed to-do: its tick box, the same soft coral edge when it is important. */
+/* A placed to-do: its tick box. */
 .ui-root .cc-cal-tick { all: unset; cursor: pointer; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: var(--cal-tick); height: var(--cal-tick); margin-right: var(--space-px6); -webkit-tap-highlight-color: transparent; }
 .ui-root .cc-cal-tick > span { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border: var(--line-w-strong) solid currentColor; border-radius: var(--space-px3); transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
 .ui-root .cc-cal-tick svg { width: 100%; height: 100%; fill: none; stroke: var(--on-good); stroke-width: var(--cal-tick-stroke); stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.ui-root .cc-cal-tile--important .cc-cal-tick > span { border-width: var(--important-line); border-color: var(--coral-soft-text); }
+/* Priority 1 (follow-up 18; Claude confirming Tim, 7 Dec 19:25): a heavier edge in the tile's own words' colour, never coral. */
+.ui-root .cc-cal-tile--p1 .cc-cal-tick > span { border-width: var(--important-line); }
 .ui-root .cc-cal-tick[aria-checked='true'] > span { background: var(--good); border-color: var(--good); }
 .ui-root .cc-cal-tick[aria-checked='true'] svg { opacity: 1; }
 .ui-root .cc-cal-tick:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); border-radius: var(--space-px3); }
