@@ -57,7 +57,7 @@ Every run takes the next items from here and updates their status. Follow-up fil
 
 | Id | What | Status |
 |---|---|---|
-| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md) | building |
+| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | built; the first fast and full runs on `next` are still to do (the loop's first cycle) |
 | SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
 ## Waiting for Tim (not started until NEXT.md says he has marked them)
@@ -193,11 +193,17 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 
 | Id | Finding (baseline on main) | Already on | Kind |
 |---|---|---|---|
-| SC1 | New invoice offers only GBP, USD and EUR, so CAD, AUD and AED clients are invoiced in pounds (578 scenarios) | follow-up 17 says any of 065's currencies since then: confirm on `next` | bug |
+| SC1 | New invoice offers only GBP, USD and EUR, so CAD, AUD and AED clients are invoiced in pounds (578 scenarios) | follow-up 17 says any of 065's currencies since then: confirm on `next` | bug: to do (Claude, 18:20) |
 | SC2 | Sessions of 45 or 120 minutes, and phone sessions, can't be booked (335 / 305) | doc item 61 | Need |
-| SC3 | When a session is moved, its end time doesn't move with it (79) | — | bug |
+| SC3 | When a session is moved, its end time doesn't move with it (79) | — | bug: to do (Claude, 18:20) |
 | SC4 | An invoice can't be refunded, voided or credited (176) | doc items 55 and 56 (lane 1, building) | bug |
 | SC5 | A travelling client can't be given their other zone (113) | — | to mark |
 | SC6 | Discovery and group sessions can't be booked from Book a call | — | to mark |
 | SC7 | A public holiday where the client lives isn't mentioned when booking on it | — | to mark |
 | SC8 | 3 bookings went through over a Google busy time; 1 cancel left the session booked | — | lane 2 checking whether real |
+
+## Handover, 7 Dec evening (the interactive session closed; the loop takes over)
+
+- **Lane 1's last batch was stopped before it changed any file, so all four are still to do, in order:** APP2 (two home screen apps), SC1 and SC3 (bugs), and Today's "This week" (NEXT.md 18:25).
+- **Lane 2:** the scenario drivers for `next` are merged. The fast subset and the full set on `next` haven't run yet, so the first cycle runs them and reports pass rates main → next per job. A driver edit was in progress and isn't saved: redo it if a driver fails.
+- **Also on the list:** SC5 and SC6 (Need), SC8 (a bug if lane 2 confirms it), and the doc's Need items still to build (4, 8, 9, 16–19, 23, 35–37, 39–42, 45, 61–70, 74).
