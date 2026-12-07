@@ -160,7 +160,7 @@ export default function BookingSettings() {
       </div>
       {HOURS_NAMES.bookingNote.map((line) => <p key={line} className="cc-note">{line}</p>)}
       {/* No Open for calls block ahead: the pages have nothing to offer, so it says so here (P11). */}
-      {!hasOpenWeek(settings) && !(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date()) && <p className="cc-note">{HOURS_NAMES.noOpenTimes} <InlineLink onClick={() => navigate('/coach/calendar/open')}>Open for calls</InlineLink></p>}
+      {!hasOpenWeek(settings) && !(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date()) && <p className="cc-note">{HOURS_NAMES.noOpenTimes} <InlineLink onClick={() => navigate('/coach/calendar/open')}>Add one-off times on the week</InlineLink></p>}
 
       <CallTypePanel cal={cal} type={type} onClose={() => setEditing(null)} />
       <LinkPanel cal={cal} open={linkOpen} start={null} onClose={() => setLinkOpen(false)} />
