@@ -1,0 +1,8 @@
+{
+  "_how": "Copy this file to scripts/stripe-history-map.json (git-ignored) to pair a Stripe customer the import couldn't match with one of your clients. Under pairs, each Stripe customer id (cus_...) takes the client's email as it is in the portal, or their client id. Under skip, list a Stripe customer to leave out for good. The dry run (node scripts/import-stripe-history.mjs --live) lists the customers it couldn't match, with their ids.",
+  "pairs": {
+    "cus_ExampleNina03": "nina.price@example.com",
+    "cus_ExampleSam004": "5eed0600-0002-4000-8000-000000000001"
+  },
+  "skip": ["cus_ExampleTheo04"]
+}

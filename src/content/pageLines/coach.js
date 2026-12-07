@@ -270,6 +270,8 @@ export const MONEY_LINES = Object.freeze({
   // Who sees the balance is the eye's to say, never the line's (5e rule 10; FX7): the line says what the page is for.
   hours: () => 'Each entry here comes off the block, and the balance shows what’s left.',
   invoiceSent: 'Here’s where it went, when it’s due and whether it’s settled.',
+  // An invoice from before the portal, brought in by the Stripe history import (097).
+  invoiceFromStripe: 'Here’s what it was for, when it was issued and whether it’s settled.',
 });
 
 // ---------------------------------------------------------------------------------------------------------------

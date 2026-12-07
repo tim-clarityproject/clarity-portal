@@ -62,6 +62,8 @@ export function incomeLines({ payments = [], creditNotes = [], invoices = [], zo
       organisation_id: p.organisation_id ?? i.organisation_id ?? null, payment_id: null,
       added_by_coach: Boolean(p.added_by_coach), method: p.method ?? null, at: p.paid_at,
       payer_name: p.payer_name ?? null, what_for: p.what_for ?? null,
+      // Brought in by the Stripe history import (097).
+      from_stripe: p.source === 'stripe_history',
     });
   }
   const paymentsOn = (invoiceId) => lines.filter((l) => l.kind === 'payment' && l.invoice_id === invoiceId);
@@ -176,11 +178,11 @@ export function clientRows(lines, months) {
     const payer = String(l.payer_name || '').trim();
     const key = l.organisation_id ? `org:${l.organisation_id}` : l.profile_id ? `person:${l.profile_id}` : payer ? `payer:${payer.toLowerCase()}` : 'unknown';
     const r = rows.get(key) || { key, profile_id: l.organisation_id ? null : l.profile_id, organisation_id: l.organisation_id || null, payer_name: payer || null,
-      pounds: 0, addedByCoach: false, originals: {}, whatFor: null, latest: '' };
+      pounds: 0, addedByCoach: false, originals: {}, whatFor: null, fromStripe: false, latest: '' };
     r.pounds += l.pounds;
     r.addedByCoach = r.addedByCoach || l.added_by_coach;
     if (l.currency && l.currency !== 'GBP') r.originals[l.currency] = (r.originals[l.currency] || 0) + Number(l.amount_minor);
-    if (l.kind === 'payment' && l.day >= r.latest) { r.latest = l.day; if (l.what_for) r.whatFor = l.what_for; }
+    if (l.kind === 'payment' && l.day >= r.latest) { r.latest = l.day; if (l.what_for) r.whatFor = l.what_for; r.fromStripe = Boolean(l.from_stripe); }
     rows.set(key, r);
   }
   return [...rows.values()].map(({ latest, ...r }) => r).sort((a, b) => b.pounds - a.pounds);

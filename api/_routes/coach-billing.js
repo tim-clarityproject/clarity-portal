@@ -40,6 +40,7 @@ import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
 import { currentReminders, daysOverdue, reminderDue, settleBy } from '../../src/lib/billing/money.js';
 import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
+import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
@@ -258,7 +259,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const days = asked.due === 'in_14' ? 14 : asked.due === 'in_30' ? 30 : 0;
       // A fresh key for each press: a draft has no number until it is sent (follow-up 5, item 6), so a retry is a new request.
       const idem = `one_off:${coach.id}:${randomUUID()}`;
-      const customer = await stripe.customer({ name: who.name, email: who.email, metadata: { profile_id: who.profile?.id || '', organisation_id: who.organisationId || '' } }, `${idem}:customer`);
+      // A client's own Stripe customer (097, kept by the Stripe history import) when the client settles it themselves.
+      const own = !who.organisation ? await clientCustomerOf(server, who.profile?.id) : null;
+      const customer = own ? { id: own } : await stripe.customer({ name: who.name, email: who.email, metadata: { profile_id: who.profile?.id || '', organisation_id: who.organisationId || '' } }, `${idem}:customer`);
       const lines = [{ description: asked.whatFor, amount: asked.amount }];
       const inv = await stripe.draftInvoice({ customer: customer.id, currency: asked.currency, daysUntilDue: Math.max(days, 1), lines,
         metadata: { kind: 'one_off' } }, idem);
@@ -350,7 +353,8 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         if (funded && who.profile?.stripe_customer_id) { known = { id: who.profile.stripe_customer_id }; return known; }
         const { data: before } = await server.from('invoices').select('stripe_customer_id, payer_email').eq('agreement_id', ag.id);
         const same = (before || []).find((i) => i.stripe_customer_id && String(i.payer_email || '').toLowerCase() === String(who.email || '').toLowerCase());
-        known = same ? { id: same.stripe_customer_id }
+        const own = !funded && !same ? await clientCustomerOf(server, ag.profile_id) : null;
+        known = same ? { id: same.stripe_customer_id } : own ? { id: own }
           : await stripe.customer({ name: who.name, email: who.email || undefined, metadata: funded ? { organisation_id: who.organisationId || '' } : { profile_id: ag.profile_id || '' } }, `${idem}:customer`);
         return known;
       };
@@ -582,7 +586,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       try {
         const idem = `${kind}:${row.id}`;
         const { data: before } = await server.from('invoices').select('stripe_customer_id').eq('agreement_id', a.id);
-        const known = (before || []).find((i) => i.stripe_customer_id)?.stripe_customer_id;
+        const known = (before || []).find((i) => i.stripe_customer_id)?.stripe_customer_id || (!v.funded_by ? await clientCustomerOf(server, a.profile_id) : null);
         const customer = known ? { id: known } : await stripe.customer({ name: payer.name, email: payer.email, metadata: { profile_id: a.profile_id || '' } }, `${idem}:customer`);
         const inv = await stripe.draftInvoice({ customer: customer.id, currency, daysUntilDue: Math.max(1, termsDays || 14), lines, metadata: { agreement_id: a.id, kind } }, idem);
         const kept = await server.from('invoices').update({ stripe_invoice_id: inv.id, stripe_customer_id: customer.id }).eq('id', row.id);

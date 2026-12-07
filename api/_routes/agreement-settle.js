@@ -27,6 +27,7 @@ import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { INVOICE_NUMBER, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { publishableKeyFor, stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { invoiceChange } from '../../src/lib/billing/stripeWebhook.js';
+import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { firstPayment, firstSigning, hasRest, isAmendment, schedule, scheduleLine } from '../../src/lib/agreements/settling.js';
 import { selfFunded } from '../../src/lib/agreements/terms.js';
 import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
@@ -199,7 +200,8 @@ export function settleApi({ server, stripe, now = () => new Date(), env = {} }) 
         if (!claim.error && !claim.data?.length) throw calm(409, 'Your invoice is being prepared. Try again in a moment.');
         try {
           const { data: before } = await server.from('invoices').select('stripe_customer_id').eq('agreement_id', ctx.a.id);
-          const known = (before || []).find((i) => i.stripe_customer_id)?.stripe_customer_id;
+          // The agreement's own earlier customer, else the client's own (097, kept by the Stripe history import).
+          const known = (before || []).find((i) => i.stripe_customer_id)?.stripe_customer_id || await clientCustomerOf(server, ctx.a.profile_id);
           const customer = known ? { id: known } : await stripe.customer({ name: ctx.p?.name || '', email: ctx.p?.email || undefined, metadata: { profile_id: ctx.a.profile_id } }, `first:${row.id}:customer`);
           const draft = await stripe.draftInvoice({ customer: customer.id, currency: ctx.currency, daysUntilDue: 1, lines: row.lines, methods: ['card', 'customer_balance'],
             metadata: { agreement_id: ctx.a.id, version_id: ctx.v.id, instalment: '1', kind: row.kind } }, `first:${row.id}`);

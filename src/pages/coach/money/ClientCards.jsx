@@ -17,21 +17,26 @@ import './money.css';
 //     a draft opens its builder, one waiting for the client its Sent page, the rest their own page (run 1's open their
 //     PDF or text through `onRun1`). View all shows the older ones in place.
 //   Coaching sessions: the next one (its brief) and the last one, each with its count; Calendar opens the calendar.
-//   Money: what they've settled in all, then each invoice owed (or "Nothing owed"), and who is invoiced for them.
+//   Money: what they've settled in all, then each invoice owed (or "Nothing owed"), who is invoiced for them, and what
+//     they settled, newest first (the history the Stripe import brought in with a quiet "from Stripe"; 097). View all
+//     shows the older ones in place.
 //   Contact: their email and mobile, each opening the app for it.
 
 const FIRST_AGREEMENTS = 3;
+const FIRST_SETTLED = 3;
 
 export default function ClientCards({ profile, first, next, last, sessions, engaged = false, loading, onBrief, onBook, onRun1, onDetails, whatsapp = null, imessage = null, pdfProblem = null }) {
   const navigate = useNavigate();
   const p = useCoachPortal();
-  const { state, agreements = [], agreementVersions = [], invoices = [], todayKey, settings } = p;
+  const { state, agreements = [], agreementVersions = [], invoices = [], payments = [], creditNotes = [], todayKey, settings } = p;
   const [allAgreements, setAllAgreements] = useState(false);
+  const [allSettled, setAllSettled] = useState(false);
   const zone = settings?.time_zone || 'Europe/London';
   const rows = useMemo(() => agreementRows({
     agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), opens: rowsOf(state, 'agreement_link_opens'), profileId: profile.id, today: todayKey,
   }), [agreements, agreementVersions, state, profile.id, todayKey]);
-  const money = useMemo(() => moneySummary({ invoices, agreements, versions: agreementVersions, profileId: profile.id, today: todayKey }), [invoices, agreements, agreementVersions, profile.id, todayKey]);
+  const money = useMemo(() => moneySummary({ invoices, payments, creditNotes, agreements, versions: agreementVersions, profileId: profile.id, today: todayKey }), [invoices, payments, creditNotes, agreements, agreementVersions, profile.id, todayKey]);
+  const settledShown = allSettled ? money.history : money.history.slice(0, FIRST_SETTLED);
   const shownAgreements = allAgreements ? rows : rows.slice(0, FIRST_AGREEMENTS);
   const past = profile.status === 'past';
   const held = sessions ? sessions.total - sessions.left : null;
@@ -72,7 +77,12 @@ export default function ClientCards({ profile, first, next, last, sessions, enga
         </Card>
       </div>
       <div>
-        <Card label="Money" className="cc-money-money">
+        <Card
+          label="Money"
+          id="cc-money-money"
+          className="cc-money-money"
+          link={!loading && money.history.length > FIRST_SETTLED ? { children: allSettled ? 'Show fewer' : 'View all', onClick: () => setAllSettled((v) => !v), 'aria-expanded': allSettled, 'aria-controls': 'cc-money-money' } : undefined}
+        >
           {loading ? <Loading label="Loading the money" /> : (
             <>
               <Figure value={amountsText(money.settled)} unit={money.settled.length ? 'settled in all' : undefined} empty={money.funder ? `${money.funder} is invoiced for the coaching.` : 'Nothing settled yet.'} />
@@ -81,6 +91,9 @@ export default function ClientCards({ profile, first, next, last, sessions, enga
                 {money.settledGbp && <Row name="In pounds" value={money.settledGbp} />}
                 {money.owed.length === 0 && <Row name="Nothing owed" value="Up to date" />}
                 {money.funder && money.settled.length > 0 && <Row name="Invoiced to" value={money.funder} />}
+                {settledShown.map((h) => (h.invoice
+                  ? <Row key={h.id} name={h.name} sub={h.sub} value={h.value} onClick={() => navigate(`/coach/invoices/${h.id}`)} label={`${h.name}, ${h.sub}, ${h.value}. Open it`} />
+                  : <Row key={h.id} name={h.name} sub={h.sub} value={h.value} />))}
               </Rows>
             </>
           )}

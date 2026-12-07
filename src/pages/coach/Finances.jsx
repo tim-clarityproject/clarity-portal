@@ -389,6 +389,8 @@ function Money() {
     if (c.addedByCoach) return [c.whatFor || 'Settled into your bank', 'Added by you'];
     const inv = (fin.invoices || []).filter((i) => (c.organisation_id ? i.organisation_id === c.organisation_id : i.profile_id === c.profile_id) && i.status === 'paid')
       .sort((a, b) => String(b.paid_at || '').localeCompare(String(a.paid_at || '')))[0];
+    // The newest payment brought in by the Stripe history import (097): what it was for, then a quiet From Stripe.
+    if (c.fromStripe) return [inv ? invoiceTitle(inv) : c.whatFor, 'From Stripe'];
     return [inv ? invoiceTitle(inv) : null];
   };
   // Pro bono this year: held sessions of pro bono engagements, worth the hours at your rates (the personal price per hour,
