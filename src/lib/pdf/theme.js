@@ -29,7 +29,7 @@ export const PDF_THEMES = {
   },
 };
 
-export const PDF_AUTHOR = 'Dr. Tim Dutton, The Clarity Project LTD';
+export const PDF_AUTHOR = 'Dr Tim Dutton, The Clarity Project LTD';
 export const PORTAL_ADDRESS = 'portal.theclarityproject.co.uk';
 export const PORTAL_URL = `https://${PORTAL_ADDRESS}`;
 

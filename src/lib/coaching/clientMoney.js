@@ -71,7 +71,7 @@ export function signPress({ tooSoon = false, ...answers } = {}) {
   return { need, sign: !need && !tooSoon };
 }
 
-/** "Prepared for Sam Reid by Dr. Tim Dutton · Version 1" or "… · Quote Q-0042" (M28's cover). */
+/** "Prepared for Sam Reid by Dr Tim Dutton · Version 1" or "… · Quote Q-0042" (M28's cover). */
 export function preparedLine({ clientName, coachName, version = null, quoteNo = null }) {
   const who = [text(clientName) && `Prepared for ${text(clientName)}`, text(coachName) && `by ${text(coachName)}`].filter(Boolean).join(' ');
   const tail = quoteNo ? `Quote ${quoteNumber(Number(quoteNo))}` : version ? `Version ${version}` : '';
@@ -384,7 +384,7 @@ export const FLOW = Object.freeze({
 /** "16 clauses". */
 export const clauseCount = (n) => `${n} ${n === 1 ? 'clause' : 'clauses'}`;
 
-/** The Read step's eyebrow (M28: "Prepared for Sam by Dr. Tim Dutton"), first name where there is one. */
+/** The Read step's eyebrow (M28: "Prepared for Sam by Dr Tim Dutton"), first name where there is one. */
 export function preparedFor({ clientFirst, clientName, coachName }) {
   const who = text(clientFirst) || text(clientName).split(/\s+/)[0] || '';
   return [who && `Prepared for ${who}`, text(coachName) && `by ${text(coachName)}`].filter(Boolean).join(' ') || FLOW.agreementLabel;
