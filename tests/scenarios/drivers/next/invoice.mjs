@@ -8,7 +8,13 @@
 //   - typed in New invoice (Finances), for the ways the engagement can't say (instalments, monthly in advance, a deposit
 //     then the rest, a split) and a one-off piece of work: now with several lines (follow-up 14); answered by run.mjs's
 //     stand-in Stripe, and the row kept as the server would keep it.
-// Putting one right is unchanged from main: the invoice's own panel offers Copy link and Stripe's page (doc items 55, 56).
+// Putting one right (cycle 3, B22): Refund (all or part, with "Email … the credit note" ticked), Void ("Tell … they
+// don't need to settle this" ticked) and a credit note (a part refund with its reason picked: the portal's credit note is the
+// one kept with a refund; a plain refund picks no reason, as Stripe's refund counts none in benchmarks.md) are driven through the invoice's own page (InvoicePage.jsx, InvoiceSent.jsx), reached from the
+// client's Money card or the organisation's Invoices card, as tests/coach/refund-void-tell.mjs does. The server's own code
+// makes each (the stand-in's /standin/v1/billing, Stripe stood in), and the credit note row, the invoice's status and the
+// email it would send (SCEN_SENT_DIR) are read back. Finances › Invoices is tried first: what its panel offers is noted
+// (Copy link and Stripe's page only, B23) and isn't counted as steps.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -112,7 +118,7 @@ async function drafted({ page, s, rec: r, app, rest, state, api }) {
 }
 
 /** New invoice, typed by hand: who, what, the lines, the currency, when it's due, Send in Stripe. */
-async function byHand({ page, s, rec: r, app, state, sent, api }) {
+async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   const v = s.values;
   const f = s.facts;
   const { pattern, amount, what } = owed(s);
@@ -178,42 +184,159 @@ async function byHand({ page, s, rec: r, app, state, sent, api }) {
   // Kept as the server would keep it, so it can be put right next.
   const minor = Math.round(amount * 100);
   const paid = v.paid === 'paid_in_full' ? minor : v.paid === 'part_paid' ? Math.round(minor / 2) : 0;
+  // Whom the server would send it to: the organisation's billing email when it settles, else the client's.
+  let payerEmail = f.person.email;
+  if (b.organisationId) {
+    const [o] = await rest.get(`organisations?id=eq.${b.organisationId}&select=billing_email`).catch(() => []);
+    payerEmail = o?.billing_email || state.funderEmail || `accounts.s${f.n}@example.com`;
+  }
   const row = {
     id: randomUUID(), coach_id: state.coach?.id, profile_id: b.profileId || null, organisation_id: b.organisationId || null, kind: 'one_off',
     status: paid >= minor ? 'paid' : 'sent', currency: b.currency, lines: (b.lines || []).map((l) => ({ amount: Number(l.quantity || 1) * Number(l.unitMinor ?? 0), description: l.description || what })), total_minor: minor, paid_minor: paid,
     terms_days: 14, issued_on: new Date().toISOString().slice(0, 10), due_on: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
-    settles_to: b.organisationId ? 'organisation' : 'client', payer_name: whoName, payer_email: f.person.email, payer_zone: f.place.zone,
+    settles_to: b.organisationId ? 'organisation' : 'client', payer_name: whoName, payer_email: payerEmail, payer_zone: f.place.zone,
+    stripe_invoice_id: `in_scen_${randomUUID().slice(0, 12)}`, stripe_number: `CLARITY-${String(70000 + (f.n % 10000)).padStart(5, '0')}`,
     hosted_url: 'https://invoice.stripe.com/i/standin', sent_at: new Date().toISOString(), paid_at: paid >= minor ? new Date().toISOString() : null,
   };
   if (state.coach?.id) {
     const res = await fetch(`${api}/rest/v1/invoices`, { method: 'POST', headers: { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) });
-    if (res.ok) state.invoice = row;
+    if (res.ok) { state.invoice = row; if (paid > 0) await paidByCard(api, row, paid); }
     else r.note('keptByStandIn', `${res.status} ${(await res.text()).slice(0, 160)}`);
   }
 }
 
-export async function correction({ page, s, rec: r, app, state, api }) {
+/** A payment by card, as Stripe's invoice.paid (or a part payment) would record it: the payment's own Stripe id. */
+async function paidByCard(api, inv, minor) {
+  const headers = { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' };
+  await fetch(`${api}/rest/v1/payments`, { method: 'POST', headers, body: JSON.stringify({ invoice_id: inv.id, coach_id: inv.coach_id, stripe_id: `pi_scen_${inv.id.slice(0, 12)}`,
+    amount_minor: minor, currency: inv.currency, added_by_coach: false, paid_at: new Date().toISOString(), profile_id: inv.profile_id || null, payer_name: inv.payer_name || null }) }).catch(() => {});
+}
+
+const money = (minor, currency) => `${(Number(minor) / 100).toFixed(2)} ${currency}`;
+const escape = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Put the invoice right as a coach would: Refund (all or part), Void, or a credit note, on the invoice's own page. */
+export async function correction({ page, s, rec: r, app, state, api, rest }) {
   const c = s.values.correction;
   if (!c || c === 'none') return;
   if (!state.invoice) { r.blocked('no-invoice-to-correct', 'the stand-in kept no invoice'); return; }
+  const inv0 = state.invoice;
   // A payment against a drafted invoice, as Stripe's webhook would record it (the scene: the client paid).
-  if (state.invoice.engagement_id && s.values.paid && s.values.paid !== 'unpaid') {
-    const minor = Number(state.invoice.total_minor);
+  if (inv0.engagement_id && s.values.paid && s.values.paid !== 'unpaid') {
+    const minor = Number(inv0.total_minor);
     const paid = s.values.paid === 'paid_in_full' ? minor : Math.round(minor / 2);
-    await fetch(`${api}/rest/v1/invoices?id=eq.${state.invoice.id}`, { method: 'PATCH', headers: { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ paid_minor: paid, status: paid >= minor ? 'paid' : state.invoice.status, paid_at: paid >= minor ? new Date().toISOString() : null }) }).catch(() => {});
+    await fetch(`${api}/rest/v1/invoices?id=eq.${inv0.id}`, { method: 'PATCH', headers: { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ paid_minor: paid, status: paid >= minor ? 'paid' : inv0.status, paid_at: paid >= minor ? new Date().toISOString() : null }) }).catch(() => {});
+    await paidByCard(api, { ...inv0, coach_id: inv0.coach_id || state.coach?.id }, paid);
   }
+  const [inv] = await rest.get(`invoices?id=eq.${inv0.id}&select=*`).catch(() => []);
+  if (!inv) { r.blocked('invoice-not-kept', inv0.id); return; }
+  const number = inv.stripe_number || (inv.number ? String(inv.number) : '');
+
+  // Finances › Invoices first, where Stripe's own list would open the invoice: what its panel offers (noted, not counted).
   await page.goto(`${app}/coach/finances/invoices`);
-  const row = page.locator('main').getByText(state.invoice.payer_name, { exact: false }).first();
-  if (!(await until(async () => (await row.count()) > 0, 8000))) { r.blocked('invoice-not-listed', state.invoice.payer_name); return; }
-  await row.click(); r.step('opened the invoice');
-  await page.waitForTimeout(600);
-  const panel = page.getByRole('dialog').last();
-  const words = { refund_full: /^Refund/, refund_part: /^Refund/, void: /^Void/, credit_note: /Credit note|^Credit/ }[c];
-  const control = panel.getByRole('button', { name: words }).first();
-  if (!(await control.count())) {
-    const offered = (await panel.getByRole('button').allInnerTexts().catch(() => [])).filter((t) => t.trim()).join(', ');
-    r.workaround(`no-${c.replace(/_/g, '-')}-on-an-invoice`, `${c}: the invoice offers ${offered || 'nothing'}`);
+  const listRow = page.locator('main').getByText(inv.payer_name || '', { exact: false }).first();
+  if (inv.payer_name && await until(async () => (await listRow.count()) > 0, 6000)) {
+    await listRow.click().catch(() => {});
+    await page.waitForTimeout(500);
+    const panel = page.getByRole('dialog').last();
+    const offered = (await panel.getByRole('button').allInnerTexts().catch(() => [])).map((t) => t.trim()).filter(Boolean);
+    r.note('invoicesListOffers', offered.join(', '));
+    await page.keyboard.press('Escape').catch(() => {});
+  }
+
+  // The invoice's own page, from where the coach keeps it: the organisation's Invoices card, or the client's Money card.
+  const toOrg = inv.settles_to === 'organisation' || (Boolean(inv.organisation_id) && !inv.profile_id);
+  let opened = false;
+  if (toOrg && inv.organisation_id) {
+    await page.goto(`${app}/coach/organisations/${inv.organisation_id}`);
+    const link = page.locator(`[href="/coach/invoices/${inv.id}"]`).first();
+    if (await until(async () => (await link.count()) > 0, 10000)) { await link.click(); opened = true; }
+  } else if (inv.profile_id) {
+    await page.goto(`${app}/coach/clients/${inv.profile_id}`);
+    const link = page.locator('.cc-money-money').getByRole('button', { name: new RegExp(number ? escape(number) : 'Invoice') }).first();
+    if (await until(async () => (await link.count()) > 0, 10000)) { await link.click(); opened = true; }
+  }
+  if (!opened) {
+    r.workaround('invoice-page-not-reachable', `${toOrg ? 'the organisation' : 'the client'}'s page lists no row for ${number || inv.id}`);
+    await page.goto(`${app}/coach/invoices/${inv.id}`);
+  }
+  r.step('opened the invoice');
+  await page.waitForSelector('.cc-money-page h1', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const pageEl = page.locator('.cc-money-page');
+  const title = async () => String(await page.locator('.cc-money-page h1').first().textContent().catch(() => '')).trim();
+  r.note('opened', await title());
+  const refunding = ['refund_full', 'refund_part', 'credit_note'].includes(c);
+  const offer = pageEl.getByRole('button', { name: refunding ? /^Refund/ : /^Void this invoice/ }).first();
+  // The page shows the device's copy first and refreshes quietly (pageCache), so a payment Stripe recorded a moment ago
+  // may take a moment to show: it is waited for, as a coach would see it arrive.
+  await until(async () => (await offer.count()) > 0, 10000);
+  if (!(await offer.count())) {
+    const offered = (await pageEl.getByRole('button').allInnerTexts().catch(() => [])).map((t) => t.split('\n')[0].trim()).filter(Boolean).join(', ');
+    const how = s.values.paid === 'part_paid' ? 'part-paid' : s.values.paid === 'unpaid' ? 'unpaid' : inv.status;
+    r.workaround(`no-${c.replace(/_/g, '-')}-on-an-invoice`, `${c} of a ${how} invoice: the page offers ${offered || 'nothing'}`);
+    return;
+  }
+  const before = (sentFrom(api) || []).length;
+  const tellTo = String(inv.payer_email || '').toLowerCase();
+  if (refunding) {
+    await offer.click(); r.step('Refund');
+    const settled = Number(inv.paid_minor) || Number(inv.total_minor);
+    // A part refund is half; a credit note is a part with its reason picked (Stripe's credit note asks the amount and why).
+    const part = c === 'refund_part' || c === 'credit_note';
+    const amount = part ? Math.round(settled / 2) : settled;
+    if (part) {
+      await page.getByRole('radio', { name: 'Part of it' }).click(); r.step('Part of it');
+      await page.getByLabel('How much?').fill((amount / 100).toFixed(2)); r.step('typed how much');
+    }
+    // Stripe's refund counts no reason (benchmarks.md), so a refund picks none; Stripe's credit note counts its reason.
+    const reason = c === 'credit_note' ? 'Requested by the client' : null;
+    if (reason) { await page.getByRole('radiogroup', { name: /Why is it going back/ }).getByRole('radio', { name: reason }).click(); r.step('why it’s going back'); }
+    const tick = page.getByRole('checkbox', { name: /^Email .+ the credit note$/ });
+    if ((await tick.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('credit-note-email-not-ticked', 'Email … the credit note isn’t ticked by default');
+    await page.locator('.cc-money-check').getByRole('button', { name: /^Refund/ }).click(); r.step('Refund');
+    const want = part ? 'Invoice part refunded' : 'Invoice refunded';
+    await until(async () => (await title()) === want, 12000);
+    const now = await title();
+    const problem = await pageEl.locator('.cc-money-check').innerText().catch(() => '');
+    if (now !== want) r.wrong('refund-not-made', `"${now}" after Refund${problem ? `: ${problem.replace(/\s+/g, ' ').slice(0, 160)}` : ''}`);
+    const notes = await rest.get(`credit_notes?invoice_id=eq.${inv.id}&select=*`).catch(() => []);
+    const note = (notes || [])[0];
+    if (!note) r.wrong('no-credit-note-kept', `no credit note for ${number}`);
+    else {
+      r.note('creditNote', { number: note.number, amount_minor: note.amount_minor, currency: note.currency, kind: note.kind, reason: note.reason });
+      if (Number(note.amount_minor) !== amount) r.wrong('refund-amount-wrong', `${money(amount, inv.currency)} wanted, ${money(note.amount_minor, note.currency)} kept`);
+      if (note.currency !== inv.currency) r.wrong('refund-in-another-currency', `${inv.currency} invoice, credit note in ${note.currency}`);
+      if (reason && !String(note.reason || '').startsWith(reason)) r.wrong('refund-reason-not-kept', `${reason} picked, "${note.reason}" kept`);
+      const row = pageEl.getByText(`Credit note ${note.number}`, { exact: false }).first();
+      if (!(await until(async () => row.isVisible().catch(() => false), 5000))) r.wrong('credit-note-not-shown', `Credit note ${note.number} isn't on the invoice`);
+    }
+    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /refund|credit/i.test(m.subject || ''));
+    await until(() => mailOf(), 8000);
+    const mail = mailOf();
+    if (!mail) r.wrong('credit-note-email-not-sent', `nothing to ${tellTo}`);
+    else {
+      r.note('email', { to: mail.to, subject: mail.subject, files: mail.files });
+      if (String(mail.to).toLowerCase() !== tellTo) r.wrong('credit-note-email-to-the-wrong-address', `${tellTo} wanted, ${mail.to}`);
+      if (!(mail.files || []).some((f) => /\.pdf$/i.test(f))) r.wrong('credit-note-email-without-its-pdf', JSON.stringify(mail.files));
+    }
   } else {
-    r.note('found', await control.innerText());
+    await offer.click(); r.step('Void this invoice');
+    const tick = page.getByRole('checkbox', { name: /^Tell .+ they don’t need to settle this$/ });
+    if ((await tick.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('void-email-not-ticked', 'Tell … isn’t ticked by default');
+    await page.locator('.cc-money-check').getByRole('button', { name: 'Void this invoice' }).click(); r.step('Void this invoice');
+    await until(async () => (await title()) === 'Invoice voided', 12000);
+    if ((await title()) !== 'Invoice voided') r.wrong('void-not-made', `"${await title()}" after Void`);
+    const [after] = await rest.get(`invoices?id=eq.${inv.id}&select=status,voided_at`).catch(() => []);
+    if (after?.status !== 'void') r.wrong('void-not-kept', `status ${after?.status}`);
+    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /cancelled|void/i.test(m.subject || ''));
+    await until(() => mailOf(), 8000);
+    const mail = mailOf();
+    if (!mail) r.wrong('void-email-not-sent', `nothing to ${tellTo}`);
+    else {
+      r.note('email', { to: mail.to, subject: mail.subject });
+      if (String(mail.to).toLowerCase() !== tellTo) r.wrong('void-email-to-the-wrong-address', `${tellTo} wanted, ${mail.to}`);
+      if (!/nothing to settle/.test((mail.words || []).join(' '))) r.wrong('void-email-words', (mail.words || []).join(' ').slice(0, 200));
+    }
   }
 }
