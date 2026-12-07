@@ -3,6 +3,7 @@
 //
 //   "recap" / "recaps": the coach writes and sends a session's **summary** (Phase 6c, 1 Dec). Every screen, email and
 //   PDF says "summary" ("Send the summary", "Harriet's summary from Fri 27 Nov hasn't been sent yet.").
+//   "Dr." / "Mr." / "Mrs." / "Ms.": British titles have no full stop ("Dr Tim Dutton"; refine loop, 7 Dec).
 //
 // What it reads: the same strings as the capitals check (scripts/check-capitals.mjs `stringsIn`: every string and
 // piece of JSX text in src/ and api/, never comments, imports, object keys or names in code). Code's own words never
@@ -20,6 +21,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Each retired word, the word that replaced it, and why. */
 export const RETIRED = [
   { re: /(?<![\p{L}\p{N}_-])recaps?(?![\p{L}\p{N}_-])/iu, word: 'recap', use: 'summary', why: 'Phase 6c, 1 Dec: a session’s summary' },
+  // British style, no full stop after a title (refine loop, 7 Dec, NEXT.md 18:55 item 3): "Dr Tim Dutton", as the
+  // email footer and the privacy officer (`PRIVACY_OFFICER` in src/content/legalContact.js) read.
+  { re: /(?<![\p{L}\p{N}_-])(Dr|Mr|Mrs|Ms)\.(?=\s|$)/u, word: 'Dr.', use: 'Dr (no full stop)', why: 'British titles take no full stop' },
 ];
 
 /** Real exceptions, each with its reason (`file` from the repo's root; `text` matches the string). */

@@ -22,6 +22,15 @@ test('item p: code’s own words never fail', () => {
   assert.equal(isCodeText('Sessions and recaps'), false);
 });
 
+test('titles take no full stop: "Dr." fails, "Dr" and words that merely end in dr. never do (refine loop, 7 Dec)', () => {
+  for (const text of ['Dr. Tim Dutton', 'From Dr. Dutton', 'Ask Mrs. Reid', 'Signed by Mr. Evans today']) {
+    assert.equal(found(text).length, 1, text);
+  }
+  for (const text of ['Dr Tim Dutton', 'From Dr Dutton', 'Ask Mrs Reid', 'Visit 12 Bedr. Lane', 'Dr.Who']) {
+    assert.deepEqual(found(text), [], text);
+  }
+});
+
 test('every retired word names the word that replaced it and why', () => {
   for (const r of RETIRED) assert.ok(r.word && r.use && r.why);
 });
