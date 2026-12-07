@@ -66,6 +66,10 @@
       "destination": "/api/guest?__route=booking-email"
     },
     {
+      "source": "/api/session-notice",
+      "destination": "/api/guest?__route=session-notice"
+    },
+    {
       "source": "/api/guest-copy",
       "destination": "/api/guest?__route=guest-copy"
     },

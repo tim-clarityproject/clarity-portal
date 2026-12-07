@@ -58,6 +58,7 @@ import { maySend, oneAddress } from '../_guestEmails.js';
 import { UUID, canSend, emailFrom, isMissingFunction, sendWithResend, supabaseOf } from '../_coachEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
+import { sessionNotices } from '../_sessionNotices.js';
 import { callInOneHourEmail, callTomorrowEmail, groupSessionInOneHourEmail, groupSessionTomorrowEmail, sessionInOneHourEmail, sessionTomorrowEmail } from '../../src/lib/email/emails.js';
 import { remindersToSend } from '../../src/lib/coach/calendar.js';
 
@@ -185,6 +186,9 @@ export default async function handler(req, res) {
   if (!url || !env.SUPABASE_SERVICE_ROLE_KEY || !canSend(env)) return reply(res, 200, { sent: 0, reason: 'setup' });
 
   const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Follow-up 15 (095): any booking, move or cancel still waiting to be told goes first (the pages and 095's wake ask
+  // straight away; this run is the net under them). Never stops the reminders.
+  await sessionNotices({ server: admin, env, origin: portalOrigin(req.headers, env) }).run({ limit: 20 }).catch(() => null);
   const now = new Date();
   const { data: coming, error } = await admin.rpc('cal_reminders_coming', { p_now: now.toISOString() });
   if (error) return isMissingFunction(error) ? reply(res, 200, { sent: 0, reason: 'not_ready' }) : reply(res, 502, { sent: 0 });

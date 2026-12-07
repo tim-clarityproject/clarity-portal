@@ -364,7 +364,7 @@ export function BookingMine() {
     try {
       const answer = await cancelBooking(key);
       const status = answer.there ? answer.data?.status : 'not_ready';
-      if (status === 'cancelled') { setMode(null); setSaid(BOOKING_WORDS.cancelled); await load(); } else setProblem(bookingWords(status));
+      if (status === 'cancelled') { setMode(null); setSaid(BOOKING_WORDS.cancelled); await load(); askBookingEmail(key, 'cancelled'); } else setProblem(bookingWords(status));
     } catch { setProblem(failed()); } finally { busy.current = false; }
   };
   const late = guestLateLine(b.starts_at, new Date());

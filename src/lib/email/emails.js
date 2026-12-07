@@ -337,6 +337,71 @@ export function sessionCancelledEmail({ coach, at, zone, late = false, bookLink 
   };
 }
 
+// ---------------------------------------------------------------- a session booked, moved or cancelled (follow-up 15)
+// The one email of the portal's own a client gets when a call is booked, moved or cancelled, however it was booked
+// (the coach's Add a session, the client's booking page, a one-click link, the public Discovery call page): sent by
+// api/_sessionNotices.js from the live site, from the portal's no-reply address named as the coach (their full name).
+// Draft-2's words for each (bookedDoc, movedDoc, the cancelled heading), with what Tim added on 7 Dec: the time in the
+// reader's own zone, the length, how to join (Join on Zoom, or the place), "Add to calendar" links, the Frequent
+// traveller line when the coach has ticked it, and a line saying where the calendar invite is: Google Calendar's own
+// invitation when the coach's Google Calendar is connected, or the .ics attached when it isn't.
+const TRAVELLER = 'Travelling? Your calendar invite moves with you.';
+const inviteLine = (invite, kind) => {
+  if (invite === 'google') return kind === 'cancelled' ? 'Google Calendar is taking it out of your calendar too.' : kind === 'moved' ? 'Google Calendar is sending you the new time too.' : 'Google Calendar is sending you an invitation too, so it’s in your calendar.';
+  if (invite === 'attached') return kind === 'cancelled' ? 'The cancellation is attached, so it comes out of your calendar.' : 'The calendar invite is attached.';
+  return null;
+};
+const addLinks = (links) => (links ? [
+  links.google ? { type: 'link', label: 'Add to Google Calendar', href: links.google } : null,
+  links.outlook ? { type: 'link', label: 'Add to Outlook', href: links.outlook } : null,
+] : []);
+
+/**
+ * @param {object} o
+ * @param {'booked'|'moved'|'cancelled'} o.kind
+ * @param {'portal'|'project'} [o.brand]   'portal' for a client, 'project' for someone who booked a page
+ * @param {string} [o.what]                "coaching session", or the call's own name ("Discovery call")
+ * @param {string} o.coach                 the coach's first name
+ * @param {Date|string} o.at               the call's time (the new time for a move)
+ * @param {Date|string} [o.was]            a move's old time
+ * @param {string} o.zone                  the READER's zone, by place name
+ * @param {{ google?: string, outlook?: string }} [o.calendarLinks]
+ * @param {'google'|'attached'|null} [o.invite]
+ */
+export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching session', coach, at, was = null, zone, minutes = null, placeKind = 'zoom', place = '', zoomLink = null, manageLink = null,
+  calendarLinks = null, invite = null, frequentTraveller = false, late = false, prep = false, preferencesLink = null }) {
+  const name = oneLine(coach) || 'your coach';
+  const call = callWords(what);
+  const footer = brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
+  const travel = frequentTraveller && kind !== 'cancelled' ? { type: 'text', text: TRAVELLER, quiet: true } : null;
+  const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` } : null;
+  const told = inviteLine(invite, kind);
+  const inviteText = told ? { type: 'text', text: told } : null;
+  if (kind === 'cancelled') {
+    const day = dayWords(at, zone);
+    return {
+      brand,
+      subject: `Your ${call} on ${day} is cancelled`,
+      blocks: [
+        { type: 'heading', text: `Your ${call} with ${name} on ${day} at ${timeWords(at, zone)} is cancelled.` },
+        late ? { type: 'text', text: 'It was cancelled with less than 24 hours’ notice, so it counts as used.' } : null,
+        inviteText,
+        manageLink ? { type: 'text', text: 'When you’re ready, you can book another time here.' } : null,
+        manageLink ? { type: 'button', label: call === 'coaching session' ? 'Book a coaching session' : 'Book another time', href: manageLink } : null,
+      ],
+      footer: { lines: footer },
+    };
+  }
+  const doc = kind === 'moved'
+    ? movedDoc({ brand, what: call, coach: name, at, zone, zoomLink, rearrangeLink: manageLink, footer })
+    : bookedDoc({ brand, what: call, coach: name, at, zone, minutes, placeKind, zoomLink, rearrangeLink: manageLink, cancelLink: manageLink, prep, footer });
+  const [heading, ...rest] = doc.blocks;
+  const wasLine = kind === 'moved' && was ? { type: 'text', text: `It was ${dayWords(was, zone)} at ${timeWords(was, zone)}.` } : null;
+  const button = rest.find((b) => b && b.type === 'button') || null;
+  const others = rest.filter((b) => b && b.type !== 'button');
+  return { ...doc, blocks: [heading, wasLine, where, travel, inviteText, button, ...addLinks(calendarLinks), ...others] };
+}
+
 /**
  * The day before a coaching session (draft-2's "24 hours before"), sent by api/_routes/coach-reminders.js from 18:00 the day
  * before in the reader's own time.

@@ -1,0 +1,28 @@
+/* The weekly hours editor (follow-up 15, item 9): one row a day, its name once, the switch at the right, then Starts and
+   Ends side by side; on a phone the phone's own picker in the portal's box. */
+.ui-root .cc-wh { margin: 0; }
+.ui-root .cc-wh-zone { margin-top: 0; }
+.ui-root .cc-wh-day { padding: var(--space-px12) 0; border-bottom: var(--line-w) solid var(--line-soft); }
+.ui-root .cc-wh-head { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-min); cursor: pointer; }
+.ui-root .cc-wh-name { flex: 1 1 auto; min-width: 0; font-size: var(--fs-text); color: var(--text); }
+.ui-root .cc-wh-state { font-size: var(--fs-note); color: var(--text-2); white-space: nowrap; }
+.ui-root .cc-wh-span { margin-top: var(--space-2); }
+.ui-root .cc-wh-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: end; }
+.ui-root .cc-wh-times > :only-child, .ui-root .cc-wh-times:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ui-root .cc-wh-acts { margin-top: var(--space-1); }
+.ui-root .cc-wh-save { margin-top: var(--space-3); }
+.ui-root .cc-wh-native { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.ui-root .cc-wh-native-label { font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .cc-wh-select {
+  appearance: none;
+  height: var(--field-h);
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ui-root .cc-wh-select:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }

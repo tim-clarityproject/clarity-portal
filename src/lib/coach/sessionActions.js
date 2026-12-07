@@ -34,6 +34,7 @@ import { coachDayReady, coachState, keyOf, loadCoach, newId, noteRows, removeRow
 import { actionsOf, ALREADY_SENT, lockedAction, lockedSession, moveSession, NEEDS_RECAP, newSession, SENT_LINE, sessionPeopleRows, sessionSent } from './day';
 import { clean } from './model';
 import { sessionCallItem } from './calendar';
+import { askNoticesSoon } from './noticeAsk';
 
 const SESSIONS = 'coach_sessions';
 const PEOPLE = 'coach_session_people';
@@ -160,6 +161,7 @@ export async function addSession(userId, { members = [], engagements = [], title
   const item = sessionCallItem(session, { id: newId(), title, zone });
   const pairs = [[SESSIONS, session], ...(session.group_id ? sessionPeopleRows(session.id, members, engagements).map((p) => [PEOPLE, p]) : []), ...(item ? [[ITEMS, item]] : [])];
   await saveRows(userId, pairs);
+  askNoticesSoon(); // the client is told by the server (follow-up 15, 095)
   return { session, pairs };
 }
 
@@ -186,6 +188,7 @@ export async function removeSession(userId, session) {
     await removeRow(userId, ITEMS, row.id).catch(() => null);
   }
   await removeRow(userId, SESSIONS, session.id);
+  askNoticesSoon();
   return gone;
 }
 
@@ -227,6 +230,7 @@ export async function moveSessionTo(userId, session, newStartsAt) {
     await removeRow(userId, SESSIONS, made.id).catch(() => null);
     throw changed();
   }
+  askNoticesSoon();
   return {
     made,
     undo: async () => {

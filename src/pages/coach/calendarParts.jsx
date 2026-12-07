@@ -100,11 +100,13 @@ export function useCalendar() {
       for (const [table, id] of plan.undo.remove) await removeRow(userId, table, id).catch(() => {});
       if (plan.undo.save.length) await saveRows(userId, syncNow.current.sync.restored(plan.undo.save)).catch(() => {});
       syncNow.current.sync.after();
+      syncNow.current.sync.askNotices();
     };
     last.current = undo;
     setTell(plan.tell || null);
     if (!quiet) toast.saved({ message: status === 'queued' ? 'Will sync' : plan.words || 'Saved', long: true, onUndo: undo });
     syncNow.current.sync.after(); // once the Undo has passed, the change goes to Google Calendar and Zoom
+    syncNow.current.sync.askNotices(); // and a call booked, moved or cancelled is told to its client (095)
     return true;
   }, [userId, toast]);
 
@@ -121,7 +123,7 @@ export function useCalendar() {
     return () => document.removeEventListener('keydown', onKey);
   }, [toast]);
 
-  const ctx = useMemo(() => ({ coachZone, data, newId, coachId: p.coach.id, coachFirstName: p.coach.display_first_name || '', invites: sync.invites, now: p.now }), [coachZone, data, p.coach, p.now, sync.invites]);
+  const ctx = useMemo(() => ({ coachZone, data, newId, coachId: p.coach.id, coachFirstName: p.coach.display_first_name || '', invites: sync.invites, notices: sync.notices, now: p.now }), [coachZone, data, p.coach, p.now, sync.invites, sync.notices]);
   const entriesFor = useCallback((fromDay, toDay, { showTodos = true } = {}) => calendarEntries(data, { fromDay, toDay, coachZone, settings: p.settings, showTodos }), [data, coachZone, p.settings]);
   /** One change to the coach's settings, with Undo. */
   const saveSettings = useCallback(async (patch, message = 'Saved') => {

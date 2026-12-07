@@ -19,9 +19,11 @@ const minutesOf = (item) => Math.max(15, Math.round((new Date(item.ends_at) - ne
  * @param {string|null} [a.editingId] the item open in the edit panel: nothing changes under it, and it isn't pushed
  * @param {Date|string} a.now   @param {string} a.coachZone   @param {string} [a.coachId]   @param {() => string} a.newId
  * @param {(event: object) => string} [a.calendarOf] which of My calendars an event read from Google belongs to
+ * @param {(item: object) => boolean} [a.owns] calls the server tells about (follow-up 15, 095: their Google event and
+ *   Zoom meeting are the server's, made with the client as a guest), so this round never makes, moves or deletes them
  * @returns {Promise<{ save: [string, object][], remove: [string, string][], syncToken: string|null, conflicts: object[], moved: object[], pushed: number, problem: string|null }>}
  */
-export async function syncOnce({ adapters, items = [], guests = [], sessions = [], syncToken = null, removed = [], editingId = null, now, coachZone, coachId = null, newId, calendarOf }) {
+export async function syncOnce({ adapters, items = [], guests = [], sessions = [], syncToken = null, removed = [], editingId = null, now, coachZone, coachId = null, newId, calendarOf, owns = () => false }) {
   const { google, zoom = null } = adapters;
   const out = { save: [], remove: [], syncToken, conflicts: [], moved: [], pushed: 0, problem: null };
   // Rows are gathered by key, so a later change to the same row replaces the earlier one.
@@ -44,17 +46,18 @@ export async function syncOnce({ adapters, items = [], guests = [], sessions = [
     current = [...items.filter((i) => !gone.has(i.id)).map((i) => changed.get(i.id) || i), ...[...changed.values()].filter((r) => !items.some((i) => i.id === r.id))];
     const waiting = new Set(merged.conflicts.map((c) => c.id));
     // A call deleted in Google has no use for its Zoom meeting.
-    for (const i of items) if (gone.has(i.id) && i.meeting_id && zoom) await zoom.deleteMeeting(i.meeting_id);
+    for (const i of items) if (gone.has(i.id) && i.meeting_id && zoom && !owns(i)) await zoom.deleteMeeting(i.meeting_id);
 
     // 2. What was deleted here goes from Google and from Zoom.
     for (const r of removed) {
+      if (owns(r)) continue; // the server cancels it (095's notice), with or without telling the client
       if (r.google_event_id) await google.deleteEvent(r.google_event_id);
       if (r.meeting_id && zoom) await zoom.deleteMeeting(r.meeting_id);
     }
 
     // 3. Push what changed here: each call's Zoom meeting first, so the invite carries its link.
     for (const push of toPush({ items: current, guests, editingId })) {
-      if (waiting.has(push.item.id)) continue;
+      if (waiting.has(push.item.id) || owns(push.item)) continue;
       let item = push.item;
       const wantsZoom = zoom && CALL_KINDS.includes(item.kind) && (item.place_kind || 'zoom') === 'zoom' && !item.all_day && !item.removed;
       if (wantsZoom && !item.meeting_link) {
@@ -87,11 +90,11 @@ export async function syncOnce({ adapters, items = [], guests = [], sessions = [
  * @param {object} [a.sent] what each meeting was last told ({ meeting id: mark }), from the last round
  * @returns {Promise<{ save: [string, object][], remove: [], sent: object, pushed: number, problem: string|null }>}
  */
-export async function zoomOnce({ zoom, items = [], removed = [], sent = {} }) {
+export async function zoomOnce({ zoom, items = [], removed = [], sent = {}, owns = () => false }) {
   const out = { save: [], remove: [], sent: { ...sent }, pushed: 0, problem: null };
   try {
-    for (const r of removed) if (r.meeting_id) { await zoom.deleteMeeting(r.meeting_id); delete out.sent[r.meeting_id]; }
-    const work = zoomWork(items, sent);
+    for (const r of removed) if (r.meeting_id && !owns(r)) { await zoom.deleteMeeting(r.meeting_id); delete out.sent[r.meeting_id]; }
+    const work = zoomWork(items.filter((i) => !owns(i)), sent);
     for (const item of work.make) {
       const meeting = await zoom.createMeeting({ topic: item.title, startsAt: item.starts_at, minutes: minutesOf(item), timeZone: item.time_zone });
       if (!meeting?.joinUrl) continue;

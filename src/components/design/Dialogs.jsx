@@ -40,7 +40,12 @@ const DOUBLE_CLICK_MS = 400;
 //   button closing it (a save) lets the draft go (tidy pass item 3;
 //   src/lib/panelDraft.js). Name the thing being added or edited, e.g.
 //   `todo:new` or `todo:<id>`.
-function Modal({ kind, open, onClose, title, titleAside = null, children, footer, initialFocusRef, closeLabel = 'Close', wide = false, className = '', draftKey = null }) {
+//
+// A panel about one person or one thing named by a person (follow-up 15, item 8: "what font is that name in") takes
+// `eyebrow`: the small spaced-capitals label says what the panel is ("Coaching session", "Client"), and the title is
+// the name itself in DM Sans at 20px, sentence case, as a page's own headings are ("December 2026"), with `sub` (its
+// time line) under it. A name is never drawn in the label's style (tests/performance/panel-names.test.mjs).
+function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, sub = null, children, footer, initialFocusRef, closeLabel = 'Close', wide = false, className = '', draftKey = null }) {
   const ms = kind === 'panel' ? PANEL_MS : POPUP_MS;
   const titleId = useId();
   const scope = useThemeScope();
@@ -229,7 +234,13 @@ function Modal({ kind, open, onClose, title, titleAside = null, children, footer
         {(kind === 'sheet' || kind === 'drop') && phoneForm && <span className="ds-sheet-grab" aria-hidden="true" />}
         <div className="ds-dialog-head">
           {/* titleAside: the panel's eye, beside its title (rule 29d). */}
-          <h2 id={titleId} className="ds-dialog-title">{title}{titleAside && <span className="ds-page-aside">{titleAside}</span>}</h2>
+          {eyebrow ? (
+            <div className="ds-dialog-titles">
+              <p className="ds-dialog-eyebrow">{eyebrow}</p>
+              <h2 id={titleId} className="ds-dialog-title ds-dialog-title--named">{title}{titleAside && <span className="ds-page-aside">{titleAside}</span>}</h2>
+              {sub && <p className="ds-dialog-sub">{sub}</p>}
+            </div>
+          ) : <h2 id={titleId} className="ds-dialog-title">{title}{titleAside && <span className="ds-page-aside">{titleAside}</span>}</h2>}
           <IconButton label={closeLabel} onClick={() => dismissRef.current()} />
         </div>
         <DismissContext.Provider value={dismissPanel}>

@@ -7,6 +7,8 @@ import {
   calendarOfEvent, coachZoneOf, conflictWords, CONNECT_WORDS, MOVED_IN_GOOGLE, removedForSync, restoredForSync, seenMoved, SYNC_AFTER_SAVE_MS, SYNC_EVERY_MS, syncRowOver, syncWait, T,
 } from '../../lib/coach/calendar';
 import { busyOnce, TG } from '../../lib/coach/googleBusy';
+import { noticeOwned } from '../../lib/coach/sessionNotice';
+import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 
 // Google Calendar's and Zoom's own code (connect/index.js and server.js, with the stand-ins and the email adapters they
 // bring) is asked for only when a round or a status check needs it, never with the frame (tidy follow-up 4, part 1,
@@ -48,7 +50,7 @@ const LIVE = typeof __CLARITY_LIVE__ !== 'undefined' && __CLARITY_LIVE__;
 const NOTHING = Object.freeze({
   on: false, invites: false, zoom: false, status: {}, standIns: {}, conflicts: [], problem: null, lastAt: null, reconnect: false,
   after: () => {}, setEditing: () => {}, removed: () => {}, restored: (rows) => rows, setStandIn: () => {}, connect: async () => null, disconnect: async () => false, refresh: () => {},
-  google: false, soon: () => {},
+  google: false, soon: () => {}, notices: false, askNotices: () => {},
 });
 const CalSyncContext = createContext(NOTHING);
 
@@ -89,6 +91,19 @@ export function CalSync({ children }) {
   const [reconnect, setReconnect] = useState(false);
   const [lastAt, setLastAt] = useState(null);
   const editing = useRef(null);
+  // Follow-up 15 (095): whether the server tells clients about their calls now. It then owns each call's Google event
+  // and Zoom meeting (made with the client as a guest), so a round never makes, moves or deletes them, and nothing is
+  // drafted for the coach to send. Asked once.
+  const [notices, setNotices] = useState(false);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('session_notices_ready').then(({ data, error }) => { if (live && !error && data === true) setNotices(true); }, () => {});
+    return () => { live = false; };
+  }, [userId]);
+  const noticesRef = useRef(false);
+  noticesRef.current = notices;
+  /** A call was booked, moved or cancelled here: the server is asked to tell the client once the Undo has passed (095's 15 seconds). */
+  const askNotices = useCallback(() => { if (noticesRef.current) askNoticesSoon(); }, []);
   const running = useRef(false);
   const again = useRef(false);
   const failures = useRef(0);
@@ -145,9 +160,11 @@ export function CalSync({ children }) {
       const zoom = w.realZoom ? chosen.zoom : (w.useZoom ? stand.zoom : null);
       // The real Google Calendar reads the coach's main calendar, which is Work; the stand-in's events name their own.
       const calendars = w.realGoogle ? {} : { personal: 'personal', family: 'family' };
+      // The real Google Calendar and Zoom leave the calls the server tells clients about to the server (095).
+      const owns = noticesRef.current ? (item) => noticeOwned(item) : () => false;
       const res = google
-        ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars) })
-        : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent });
+        ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars), owns: w.realGoogle || w.realZoom ? owns : () => false })
+        : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent, owns: w.realZoom ? owns : () => false });
 
       // The coach may have changed a row while the round was away: their newer change is kept (calendar.js's syncRowOver).
       const now = coachState(userId);
@@ -263,6 +280,9 @@ export function CalSync({ children }) {
     google: useGoogle,
     /** A round soon (a calendar was just switched on, so its busy times are read straight away). */
     soon: () => { if (onRef.current) schedule(400); },
+    /** The server tells clients about their calls (095). */
+    notices,
+    askNotices,
     /** Settings, My calendars, on a build that isn't live: a stand-in on or off. */
     setStandIn: (name, value) => {
       if (LIVE) return;
@@ -285,7 +305,7 @@ export function CalSync({ children }) {
       return true;
     },
     refresh,
-  }), [on, realGoogle, useGoogle, useZoom, schedule, status, standIns, conflicts, problem, lastAt, after, setEditing, removed, restored, userId, coach.id, refresh, reconnect]);
+  }), [on, realGoogle, useGoogle, useZoom, schedule, status, standIns, conflicts, problem, lastAt, after, setEditing, removed, restored, userId, coach.id, refresh, reconnect, notices, askNotices]);
 
   // For the browser suites and a tester's console, never on the live site: the stand-ins and a round on demand.
   useEffect(() => {

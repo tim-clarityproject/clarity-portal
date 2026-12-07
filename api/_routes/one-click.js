@@ -30,6 +30,7 @@ import { agreementSignedEmail } from '../../src/lib/email/billingEmails.js';
 import { newLinkEmail } from '../../src/lib/email/linkEmails.js';
 import { selfFunded } from '../../src/lib/agreements/terms.js';
 import { sendAs } from './coach-agreements.js';
+import { sessionNotices } from '../_sessionNotices.js';
 
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
@@ -72,7 +73,15 @@ function refusalOf(error) {
 }
 
 /** The asks, with the server's own client (after the database has checked the link). */
-export function oneClickApi({ server, env = {}, origin = 'https://portal.theclarityproject.co.uk', send = sendAs, mail = sendWithResend, stripeFor = null }) {
+export function oneClickApi({ server, env = {}, origin = 'https://portal.theclarityproject.co.uk', send = sendAs, mail = sendWithResend, stripeFor = null,
+  notices = () => sessionNotices({ server, env, origin }).run() }) {
+  // Follow-up 15 (095): a session booked, moved or cancelled by link is told by its call's notice (the calendar invite,
+  // the Zoom meeting and one email), like every other way of booking. Null before 095, when the older emails below go.
+  const byNotices = async () => {
+    if (!maySend(env) || !canSend(env)) return null;
+    const ran = await notices().catch(() => ({ reason: 'db' }));
+    return ran.reason === 'not_ready' ? null : ran;
+  };
   const view = async (token, kind) => {
     const r = await server.rpc('link_server_view', { p_token: token });
     if (r.error) throw refusalOf(r.error);
@@ -152,6 +161,10 @@ export function oneClickApi({ server, env = {}, origin = 'https://portal.theclar
       const l = await view(asked.token);
       if (l.state !== 'open' || !['book', 'session'].includes(l.kind)) throw calm(404, NOT_WORKING);
       if (!maySend(env) || !canSend(env)) return { emailed: false };
+      if (await byNotices()) {
+        const { data: told } = await server.from('coach_cal_items').select('notice_sent_at').eq('session_id', asked.sessionId).maybeSingle();
+        return { emailed: Boolean(told?.notice_sent_at) };
+      }
       const { data: b } = await server.from('coach_bookings').select('id, item_id, session_id, profile_id, email, time_zone, starts_at, ends_at, status, source, created_at, moved_at')
         .eq('session_id', asked.sessionId).eq('status', 'booked').maybeSingle();
       if (!b || b.profile_id !== l.profile_id || !b.item_id || new Date(b.starts_at) <= new Date()) return { emailed: false };
@@ -195,6 +208,7 @@ export function oneClickApi({ server, env = {}, origin = 'https://portal.theclar
       if (!c.invite_sent) return { emailed: false, inviteSent: false };
       if (c.emailed_at) return { emailed: true, inviteSent: true };
       if (!maySend(env) || !canSend(env)) return { emailed: false, inviteSent: true };
+      if (await byNotices()) return { emailed: true, inviteSent: true };
       // Claimed first, so two presses send one cancellation.
       const at = new Date().toISOString();
       const claim = await server.from('one_click_links').update({ cancelled: { ...c, emailed_at: at } }).eq('id', l.id).is('cancelled->>emailed_at', null).select('id');

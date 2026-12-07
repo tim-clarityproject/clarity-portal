@@ -19,6 +19,7 @@ import { CALENDAR_GROUPS } from '../../lib/coach/googleBusy';
 import { CAL_HOOKS, CalGrid, gridPoint, TodosToPlace, useBeside, useCalendar } from './calendarParts';
 import { TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
+import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
 
 // The calendar's panels (Phase 6a run 3; M11): the quick add beside a new
 // item, one item in its side panel with More options, My calendars, the
@@ -36,6 +37,7 @@ const REMINDERS = [{ value: NONE, label: 'No reminder' }, { value: '10', label: 
 const ENDS = [{ value: 'never', label: 'It carries on' }, { value: 'until', label: 'On a day' }, { value: 'count', label: 'After a number of times' }];
 const EVERY = [{ value: 'day', label: 'Days' }, { value: 'week', label: 'Weeks' }, { value: 'month', label: 'Months' }, { value: 'year', label: 'Years' }];
 const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+const CALL_LABEL = { client_call: ITEM_KINDS.client_call.label, chemistry: ITEM_KINDS.chemistry.label, connection: ITEM_KINDS.connection.label };
 const asPlan = (data, { save = [], remove = [], words = 'Saved', tell = null }) => ({ save, remove, undo: undoOf({ save, remove }, data), problem: null, words, tell });
 
 // ---------------------------------------------------------------- the quick add
@@ -207,6 +209,15 @@ function planFromDraft(d, { entry, cal }) {
 }
 
 /**
+ * Cancelling a session's call (follow-up 15, item 7): the calendar's own delete, told to the client by the server
+ * when Tell is ticked (095), or quietly when it isn't; before 095 the older drafted note, only when Tell is ticked.
+ */
+function cancelPlan(cal, entry, tell) {
+  const plan = deleteEntry(entry, { ...cal.ctx, scope: 'one', tellClient: tell });
+  return tell ? plan : { ...plan, tell: null };
+}
+
+/**
  * One calendar item in the side panel: Title, Day, Starts and Ends (typed,
  * in 5-minute steps), then More options: repeats, the place, who's
  * invited, notes, a reminder, busy or free, private and what it is. A
@@ -231,6 +242,8 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
   const setEditing = sync.setEditing;
   useEffect(() => { setEditing(editingId); return () => setEditing(null); }, [editingId, setEditing]);
   const conflict = useConflictLine(editingId);
+  // Follow-up 15, item 7: a call with its coaching session is cancelled with the session panel's own step and words.
+  const step = useCancelStep(key);
   useEffect(() => { if (open) { setD(draftOf(e, f, cal.coachZone)); setMore(Boolean(f)); setProblem(null); setQ(''); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [key, open]);
   if (!d || (!e && !f)) return <SlidePanel open={false} onClose={onClose} title="Calendar item" />;
   const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
@@ -253,20 +266,26 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
     if (ok) onClose();
   };
   const act = async (plan) => { if (busy.current) return; busy.current = true; const ok = await cal.run(plan); busy.current = false; if (ok) onClose(); };
+  const isSession = Boolean(e?.session) && e?.type === 'item' && !repeats;
+  const confirming = isSession && step.open;
   const kinds = Object.entries(ITEM_KINDS).filter(([k]) => (k !== 'hold' && k !== 'client_call') || k === d.kind).map(([value, k]) => ({ value, label: k.label }));
   return (
     <SlidePanel draftKey={`cal-item:${e?.id || 'new'}`}
       open={open}
       onClose={onClose}
+      // A call's panel is named by the person (follow-up 15, item 8): the label says what it is, the name is the title.
+      eyebrow={e && CALL_LABEL[e.kind] ? (e.session ? 'Coaching session' : CALL_LABEL[e.kind]) : null}
       title={e ? e.title : 'Add to calendar'}
-      footer={(
+      footer={confirming ? <CancelSessionFoot step={step} onCancel={(tell) => act(cancelPlan(cal, e, tell))} /> : (
         <div className="cc-panel-foot">
-          {e ? <TextLink onClick={() => act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' }))}>{removeLabel(e)}</TextLink> : <span />}
+          {e ? <TextLink onClick={() => (isSession ? step.start() : act(deleteEntry(e, { ...cal.ctx, scope: d.scope || 'one' })))}>{isSession ? CANCEL_SESSION : removeLabel(e)}</TextLink> : <span />}
           {e && !todo && <TextLink onClick={() => act(duplicateEntry(e, { ...cal.ctx, days }))}>Duplicate</TextLink>}
           <Button variant="primary" className="ds-panel-go" onClick={save}>Save</Button>
         </div>
       )}
     >
+      {confirming && <CancelSessionStep step={step} startsAt={e.startsAt} zone={cal.coachZone} name={e.title} />}
+      {!confirming && <>
       {conflict && <p className="cc-note" role="status">{conflict}</p>}
       {i && <MovedInGoogle item={cal.calItems.find((x) => x.id === i.id) || null} />}
       {e?.clientWords && <p className="cc-quiet">{firstName(e.title)}’s time: {e.clientWords}.</p>}
@@ -368,6 +387,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
           <div className="cc-field"><Dropdown label="Calendar" options={CALENDARS} value={d.calendar} onChange={(v) => set({ calendar: v })} /></div>
         </>
       )}
+      </>}
     </SlidePanel>
   );
 }
@@ -412,6 +432,7 @@ function TellPanel({ cal, open, onClose }) {
     <SlidePanel draftKey={`cal-tell:${tell.name}:${tell.subject || ''}`}
       open={open}
       onClose={onClose}
+      eyebrow="A note to send"
       title={tell.name}
       footer={<div className="cc-panel-foot cc-panel-foot--end">{href && <a className="ds-btn ds-btn--primary" href={href} onClick={() => { onClose(); cal.clearTell(); }}>Open in my email</a>}</div>}
     >
@@ -452,6 +473,8 @@ export function useCalPanels(cal, { days }) {
     const [from, to] = [addDays(item.day, -1), addDays(item.day, 1)];
     return cal.entriesFor(from, to).find((e) => e.key === item.key) || null;
   }, [item, cal]);
+  /** An entry by its key and day, as it stands now. */
+  const entryAt = (ref) => cal.entriesFor(addDays(ref.day, -1), addDays(ref.day, 1)).find((x) => x.key === ref.key) || null;
   // Gone while its panel is open (deleted, or moved off that day): the panel closes.
   useEffect(() => { if (item && !entry) setItem(null); }, [item, entry]);
 
@@ -508,9 +531,11 @@ export function useCalPanels(cal, { days }) {
       <WhatHappenedPanel cal={cal} entry={happened} onClose={() => setHappened(null)} />
       <CalendarDeepLink cal={cal} open={open} />
       <TodoPanel id={todoId} onClose={() => setTodoId(null)} />
-      {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={briefId} joinHref={briefJoin} onClose={() => setBriefId(null)} aside={briefItem ? <TextLink onClick={() => { setBriefId(null); setItem(briefItem); }}>Edit the call</TextLink> : null} /></Suspense>}
+      {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={briefId} joinHref={briefJoin} onClose={() => setBriefId(null)}
+        aside={briefItem ? <TextLink onClick={() => { setBriefId(null); setItem(briefItem); }}>Edit the call</TextLink> : null}
+        cancel={briefItem ? { onConfirm: (tell) => { const e = entryAt(briefItem); return e ? cal.run(cancelPlan(cal, e, tell)) : false; } } : null} /></Suspense>}
       <TellPanel cal={cal} open={telling && Boolean(cal.tell)} onClose={() => setTelling(false)} />
-      <SlidePanel open={Boolean(theirs)} onClose={() => setTheirs(null)} title={theirs?.title || 'A session'}>
+      <SlidePanel open={Boolean(theirs)} onClose={() => setTheirs(null)} eyebrow={theirs?.type === 'assoc' ? 'Coaching session' : null} title={theirs?.title || 'A session'}>
         {theirs && (theirs.type === 'busy' ? busyLines(theirs, cal.coachZone) : associateLines(theirs, cal.coachZone)).map((line) => <p key={line} className="cc-quiet">{line}</p>)}
       </SlidePanel>
     </>

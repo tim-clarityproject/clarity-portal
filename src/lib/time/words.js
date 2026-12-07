@@ -13,6 +13,7 @@ import { usesTwelveHour, zoneLabel } from './zones.js';
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LONG_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
 
 /** "7:30 am" for a US or Canadian zone, "07:30" for any other. */
@@ -27,15 +28,16 @@ export function clockWords(instant, zone) {
 export const timeWords = (instant, zone) => `${clockWords(instant, zone)} ${zoneLabel(zone)}`;
 
 /**
- * "Mon 16 Nov"; with { long: true }, "Monday 16 Nov". The year shows only when the day isn't in this year where the
- * reader is ("Thu 7 Jan 2027" read in 2026; writing rule 28, Stage D, P2): `now` is the moment read as this year
- * (the clock's, unless given). { year: true } always shows it, { year: false } never does.
+ * "Mon 16 Nov"; with { long: true }, "Monday 16 Nov"; with { long: true, month: 'long' }, "Monday 16 November" (a
+ * question that names one day, follow-up 15's "Cancel Tuesday 8 December, 10:00 with Sam?"). The year shows only when
+ * the day isn't in this year where the reader is ("Thu 7 Jan 2027" read in 2026; writing rule 28, Stage D, P2): `now`
+ * is the moment read as this year (the clock's, unless given). { year: true } always shows it, { year: false } never does.
  */
-export function dayWords(instant, zone, { year = 'auto', long = false, now = null } = {}) {
+export function dayWords(instant, zone, { year = 'auto', long = false, month = 'short', now = null } = {}) {
   const w = wallClock(instant, zone);
   const name = (long ? LONG_DAY_NAMES : DAY_NAMES)[w.weekday - 1];
   const shown = year === 'auto' ? w.year !== wallClock(now == null ? new Date() : new Date(now), zone).year : Boolean(year);
-  return `${name} ${w.day} ${MONTHS[w.month - 1]}${shown ? ` ${w.year}` : ''}`;
+  return `${name} ${w.day} ${(month === 'long' ? LONG_MONTHS : MONTHS)[w.month - 1]}${shown ? ` ${w.year}` : ''}`;
 }
 
 /**
