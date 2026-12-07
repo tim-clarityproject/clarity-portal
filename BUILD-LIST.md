@@ -61,7 +61,7 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | Id | What | Status |
 |---|---|---|
 | ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | fast set run on `next` in cycle 1 (before and after); the full set on `next` still to run (cycle 5, or before any merge) |
-| SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in). Built: `npm run test:suites` (tests/suites/run-suites.mjs; the stand-in's `/__sql` and `/__exec`, which those suites ask for and stack.mjs never served); pass test `tests/performance/suite-runner.test.mjs`; on next (59e5eb76) all 12 suites, 20 runs, 1,029 checks pass | built (cycle 2) |
+| SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in). Built: `npm run test:suites` (tests/suites/run-suites.mjs; the stand-in's `/__sql` and `/__exec`, which those suites ask for and stack.mjs never served); pass test `tests/performance/suite-runner.test.mjs`; on next (59e5eb76) all 12 suites, 20 runs, 1,029 checks pass; with cycle 2's three browser tests added, on next after cycle 2's merges: 24 runs, 1,151 checks pass | built (cycle 2) |
 | SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
 ## Waiting for Tim (not started until NEXT.md says he has marked them)
@@ -204,7 +204,7 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | SC5 | A travelling client can't be given their other zone (113) | — | to mark |
 | SC6 | Discovery and group sessions can't be booked from Book a call | — | to mark |
 | SC7 | A public holiday where the client lives isn't mentioned when booking on it | — | to mark |
-| SC8 | 3 bookings went through over a Google busy time; 1 cancel left the session booked | — | lane 2 checking whether real |
+| SC8 | 3 bookings went through over a Google busy time; 1 cancel left the session booked | — | cycle 2: the moved-session part (B8) was the shared stand-in's leftovers; the busy-time part still to confirm in the full set (cycle 5) |
 
 ## Handover, 7 Dec evening (the interactive session closed; the loop takes over)
 
@@ -216,15 +216,81 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 
 | Id | Bug | Where | Status |
 |---|---|---|---|
-| B1 | A part-refunded agreement invoice says "Refunded in full" (shown whenever any credit note exists) | `src/pages/coach/orgBilling/InvoiceSent.jsx` ~162 | to do |
-| B2 | A due date next year loses its year in Finances ("Due Wed 6 Jan"; the invoice page says 2027) | Finances list and panel | to do |
-| B3 | The Close page shows the stored engagement name "Pay as you go", not "Per session" (`shownEngagementName`) | `/coach/clients/<id>/close` | to do |
-| B4 | Two possessive forms in one flow: "Open Ellis’ page" and "Ellis’s time" (one helper, `possessive.js`) | session panel, Edit the call | to do |
-| B5 | A draft invoice's own page says "Invoice sent" and offers Send it again and Mark as settled | `/coach/invoices/<id>` for a draft | to do |
-| B6 | Small: time audit summary "0h/week" (a bare zero and a unit letter); journal toast "It is in My reviews too." (contraction); Join on Zoom still at the top of a session page after the session | client tools, coach session page | to do |
+| B1 | A part-refunded agreement invoice says "Refunded in full" (shown whenever any credit note exists) | `src/pages/coach/orgBilling/InvoiceSent.jsx` ~162 | built (cycle 2: `invoiceTitle`, `refundState`; refund-void-tell 11 + 28 of 28) |
+| B2 | A due date next year loses its year in Finances ("Due Wed 6 Jan"; the invoice page says 2027) | Finances list and panel | built (cycle 2: `dayWordsFrom`; cycle2-bugs 11 + 23 of 23) |
+| B3 | The Close page shows the stored engagement name "Pay as you go", not "Per session" (`shownEngagementName`) | `/coach/clients/<id>/close` | built (cycle 2) |
+| B4 | Two possessive forms in one flow: "Open Ellis’ page" and "Ellis’s time" (one helper, `possessive.js`) | session panel, Edit the call | built (cycle 2: 37 hand-made possessives in the coach portal moved to `possessive()`) |
+| B5 | A draft invoice's own page says "Invoice sent" and offers Send it again and Mark as settled | `/coach/invoices/<id>` for a draft | built (cycle 2: `InvoicePage.jsx`, Draft invoice with Send, Edit, Delete draft) |
+| B6 | Small: time audit summary "0h/week" (a bare zero and a unit letter); journal toast "It is in My reviews too." (contraction); Join on Zoom still at the top of a session page after the session | client tools, coach session page | built (cycle 2) |
 | B7 | coach-auth-breakit: "Back online on a codes page opened offline" stops at "/" with 0 codes (tests/signin/aal2.mjs:126); check whether APP2 or older. Not APP2 and not the portal: the INFO line's "/" is the browser's own offline page (the app never loaded, which the check allows), and the stop was the test's route handler rethrowing `route.fetch`'s ECONNREFUSED when the shared stand-in didn't answer; it now fails that request in the page instead (aal2.mjs). All 210 checks pass on a fresh stand-in | sign-in | fixed (test) |
 | B8 | fu17-booking part 5 on a fresh shared-snapshot stand-in: a moved session made a second Google event and Zoom meeting (POST, not a change); check under SR's own seed before calling it a bug. Not a bug: on a fresh stand-in (SR) and on a first run on cycle 1's scenario snapshot part 5 passes (the same event and meeting are PATCHed, one moved email); it was the shared stand-in's leftovers | session notices | closed (not a bug) |
 | B9 | M45: two tabs moving the same session, the second silently wins (the client gets one email); no item covers it | calendar | for Claude |
 
 
+## Built in cycle 2 (NEXT.md 19:25, 18:50, 18:55)
+
+| Id | What | Best tool | Pass test | Scenario set | Status |
+|---|---|---|---|---|---|
+| RV | Refund and Void tell the client: "Email [client] the credit note" ticked (the credit note PDF attached, to the billing contact when an organisation funds), "Tell [client] they don't need to settle this" ticked, the reason picked (Session not held, Duplicate, Requested by the client, Other) and kept on the credit note and Stripe's reason; the invoice page's "Refunded £150, Mon 7 Dec" row with its credit note and Download, titled part refunded or refunded; My Account › Invoices shows each credit note under its invoice. Also: a refund "from the bank" is out of band, never a balance kept for the client as well (one-offs and Cancel within 14 days) | Stripe Invoicing | `tests/performance/refund-void-tell.test.mjs` 12 of 12; `tests/coach/refund-void-tell.mjs` 28 of 28 | IN | built (cycle 2; real Stripe and real email not observed: NEXT.md 19:05) |
+| TT | The Meeting planner, Pre-mortem and Pressure plan make a to-do from their last step ("Add to my to-dos", ticked when a day is picked), filed in that day's sprint week, linked, made once; a new day moves the same to-do (the person's own move wins); deleting the plan asks "Keep the to-do it made?" | Todoist | `tests/performance/draft6-commit-todo.test.mjs` 8; item 57's test for all six tools; `tests/bugs7dec/lane1.mjs` 57–59 30 of 30 | TD | built (cycle 2) |
+| AP | Airports in the one place search (FK13, NEXT.md 18:50 and 18:58): 4,591 airports by IATA, ICAO, name and city in any case, accents ignored, other names (Bombay, NYC), a typo fallback, nearest airports with distances, at most 8 rows; the travel plan's From and To and a peak moment's Where use it | Google Flights' airport box | `tests/performance/place-airports.test.mjs` 200 of 200; `tests/travel/place-picker.mjs` 24 of 24; fu16 34 of 34 | TZ | built (cycle 2; browse by country and recent places still to do: AP2) |
+| AP2 | The place picker with nothing typed offers recent and saved places and Browse by country; sound-alike matches; busiest airports first (NEXT.md 18:58) | Google Flights | to write | TZ | to do |
+| FL | FIELDS.md: 961 fields read from the code, the fixed lists, and `scripts/check-fields.mjs` in the build (no new raw date or time box, or typed place, zone, currency or person) | — | `tests/performance/fields-guard.test.mjs` | — | built (cycle 2); its 31 bugs are F1–F31 below |
+| RT | The 19:25 rules: coach to-dos' grey "Overdue since …" and four grey and black flags are confirmed (coach-portal.md rules 16 and 60, CLAUDE.md); the calendar tile's coral mark for a timed p1 to-do is gone | Todoist | `tests/design/coach-todo-flags.test.mjs` | — | built (cycle 2) |
+
+## From FIELDS.md (cycle 2), to do (severity: 1 stops a job, 15 slow it, 15 polish)
+
+| Id | Field | Page | Rule broken | Fix | Severity |
+|---|---|---|---|---|---|
+| F1 | Starts, Ends | Coach calendar event panel (calendarPanels.jsx) | time typed | TimePick (doc item 4) | slows it |
+| F2 | The new time; What time? | Coach session Move (SessionPage.jsx, sessionParts.jsx) | time typed | TimePick, the client's zone beside it | slows it |
+| F3 | Starts (another time) | Coach Book a call (BookCall.jsx) | time typed | TimePick | slows it |
+| F4 | Day, Starts, Ends | Coach Add workshop (ClientPanels.jsx) | date and times typed | DatePicker and TimePick | slows it |
+| F5 | Time, if it has one | Coach to-do panel (todoParts.jsx) | time typed | TimePick | slows it |
+| F6 | Commit time | Client Draft 6 tools (Draft6Parts.jsx) | time typed | TimePick | slows it |
+| F7 | Workshop date | Coach workshop page (WorkshopPage.jsx) | date typed | CalendarPopover | slows it |
+| F8 | First day, Last day | Coach Settings › Away and Add cover | dates typed | DatePicker range | slows it |
+| F9 | Renews on; Expires | Coach organisation page | dates typed | DatePicker | polish |
+| F10 | Its day; The day | Coach Leads next step / to-do (LeadPanels.jsx) | dates typed | DatePicker or day chips | slows it |
+| F11 | Leaves, Lands | Client travel plan (TravelPlan.jsx) | date and time typed together, in the device's zone | DatePicker and TimePick in the airport's zone | slows it |
+| F12 | Date in a table cell; board card date | Coach Clients, Leads, Network tables; Boards | date typed | CalendarPopover | polish |
+| F13 | Where is it?; Location; Place | Coach Book a call, calendar event, workshop | venue typed with nothing to pick | Recent places, the client's city, the office, then free text | polish |
+| F14 | Who is it for? | Coach single-use link (BookCall.jsx) | person typed | Search and pick from clients and leads, plus "Someone new" | slows it |
+| F15 | Which organisation? | Coach Add lead / Edit details | organisation typed | OrganisationPick | slows it |
+| F16 | Who referred them? | Coach Leads | referrer typed, matched by exact name | Search and pick from the Network and clients | slows it |
+| F17 | Which organisation? | Coach Send a tool › Health Check | organisation typed | OrganisationPick | polish |
+| F18 | Invited | Coach Book a call, calendar event | guests pasted as text | Google-style Add guests | slows it |
+| F19 | Birthday, day | Coach client page | day typed beside a month list | one day-and-month pick | polish |
+| F20 | Amounts and rates (10 fields) | Coach Finances, invoices, org billing, engagements | money typed in 5 different components, some with no currency | one money field with its currency | slows it |
+| F21 | One-line TextField with a limit | all sides | cuts typing silently | the same count as TextBox | polish |
+| F22 | 74 boxes with no length limit | all sides | a general error past the database's limit | limits said | polish |
+| F23 | City or airport | Client travel plan and Peak moments | its own short list | the one place picker | built (cycle 2, AP) |
+| F24 | When and where | Give difficult feedback's commit step (client and guest) | "when" typed in a sentence | DatePicker and TimePick | slows it |
+| F25 | Engagement kind labels | Coach client page, organisation page, admin client | two label lists disagree | one label list | polish |
+| F26 | Choices, one on each line | Coach Settings › Tags and fields | options typed in a textarea | rows with add, rename, remove (NEXT.md 19:22) | polish |
+| F27 | Unit | PersonalOperatingPlanEdit/Review.jsx (not routed) | dead pages | delete both files | polish |
+| F28 | Organisations tab | Coach Clients › Organisations | no search or paging | sort, search, Show more | polish |
+| F29 | Past clients | Coach Clients › Past | no search or paging | sort, search, Show more | polish |
+| F30 | Guests | Coach Guests | no search or paging | search, Show more | polish |
+| F31 | Billing address | Coach org billing and record | one box, country not picked | Stripe's address shape | polish |
+
+## Bugs found in cycle 2 (sweep slice 2 and lane 2), to fix first in cycle 3
+
+| Id | Bug | Where | Status |
+|---|---|---|---|
+| B10 | Today's "View the invoice" opens the client's history search for "invoice", not the overdue invoice | `overdueRows`, `src/lib/coach/agreements.js` | to do |
+| B11 | The overdue line shows any currency but US dollars as pounds (CA$1,200 read "£1,200") | `agreements.js` | built (cycle 2: `invoiceCurrency`; `cycle2-sweep-bugs.test.mjs`) |
+| B12 | Switching on per-session or organisation invoicing drafts every held session since the engagement began; invoices with no session link (all Stripe-imported ones) never count as billed. Samir got 9 drafts back to February; Harbour Rowing 3 months though it paid £9,000. Must be settled before the Stripe import runs on live | `sessionsToBill`, `src/lib/coach/engagementInvoice.js` | for Claude (how far back), then bug |
+| B13 | An invoice billed to an organisation is drafted under the client's name ("Invoice ready for Elena Vasquez", to Harbour Rowing Ltd) | engagement invoicing, Needs you | to do |
+| B14 | After a £200 part refund a reload of the one-off invoice showed no refund; the step said "returns it to their card" for a bank-transfer invoice; a voided invoice still says its bank transfer is matched (walked before RV merged: recheck) | `InvoiceSent.jsx` | to check |
+| B15 | Finances › Money › By client labels a refund with the client's newest paid invoice | `forWhat`, `Finances.jsx` | to do |
+| B16 | The coach's client history search didn't ignore accents ("siobhan" found nothing) | `fold`, `clientSearch.js` | built (cycle 2; `cycle2-sweep-bugs.test.mjs`) |
+| B17 | Book a call ignores the day it was opened from (from Fri 25 Dec it suggests 8 Dec) | `BookCall.jsx` | to do |
+| B18 | The life balance review's step total jumps ("Step 12 of 14" to "Step 13 of 16") | life balance review | to do |
+| B19 | Recovery said "coaching session reminders carry on" (there are none) | `Recovery.jsx` | built (cycle 2) |
+| B20 | Polish: the bell shows the coach's own Mark as settled as the client settling; the refund amount box has no label; the Mission panel's "Save" (should be "Save my Mission"); Finances' "1 invoice is waiting to send" while Needs you lists 14; the workshop's public page shows times with no zone | several | to do |
+| B21 | The fast set's "moved back on the calendar" with the client not told came back in 4 scenarios (booking-0005 and others; SC3's race, 0 in cycle 1's after-run) | move, session notices | to do |
+| B22 | The scenario drivers for `next` still drive invoice corrections as before refunds existed ("the invoice offers Copy link, Open Stripe's page"), so 45 invoicing failures don't see Refund and Void: update `drivers/next/invoice.mjs` | tests/scenarios/drivers/next | to do (lane 2 first) |
+
 - **Cycle 1 (7 Dec evening):** APP2, SC1, SC3 and This week built; fast set run before and after; report in ~/Downloads/clarity-phase-6a/REPORT-cycle-1.md.
+- **Cycle 2 (7 Dec evening):** B1 to B8, RV, TT, AP, FL, RT, SR built or closed; B11, B16, B19 fixed; sweep slice 2; report in ~/Downloads/clarity-phase-6a/REPORT-cycle-2.md.
