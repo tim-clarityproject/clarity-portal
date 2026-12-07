@@ -138,7 +138,8 @@ try {
     const head = (await card.locator('.ds-label').first().textContent()).replace(/\s+/g, ' ');
     check('6 the card counts what’s new in its label ("What’s happened · 5", heard "What’s happened, 5")', /^What’s happened · , \d+$/.test(head), head);
     await shot(page, '6-whats-happened-390-light');
-    const paidRow = page.locator('[data-event-row="payment"]').first();
+    // Its own paid event (other suites on the same stand-in may have left more paid rows above it).
+    const paidRow = paidNote ? page.locator(`[data-event-id="${paidNote.id}"]`).first() : page.locator('[data-event-row="payment"]').first();
     if (paidNote) {
       await paidRow.click();
       await until(async () => new URL(page.url()).pathname.startsWith('/coach/invoices/'));
