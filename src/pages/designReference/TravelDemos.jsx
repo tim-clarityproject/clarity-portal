@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BodyClockChart, OfferRow, PlaceField, TravelDayPanel, TravelDayRow, TravelSteps, TravelTodayCard } from '../../components/design';
+import { BodyClockChart, OfferRow, TravelDayPanel, TravelDayRow, TravelSteps, TravelTodayCard, ZoneSearch } from '../../components/design';
 import { chartSentence, dayLine, planFor, stepsShown, tickKey, tidyPlan } from '../../lib/travel/model';
-import { searchPlaces } from '../../lib/travel/airports';
 
 // The Travel plan's shared parts in the gallery (M21, version 7.2; Phase 8b
 // part B), with M21's own invented trip: London to New York, out Sun 8 Nov
@@ -37,7 +36,7 @@ export function TravelPartsDemo() {
       <TravelSteps steps={board.steps} label="Tue 10 Nov" />
       <TravelTodayCard line="You fly to New York today." steps={steps} ticks={ticks} keyOf={tickKey} onTick={(s, on) => setTicks((t) => ({ ...t, [tickKey(s)]: on }))} onOpen={() => {}} />
       <TravelDayPanel steps={steps} onOpen={() => {}} />
-      <PlaceField label="From" value={from} search={searchPlaces} onChange={setFrom} />
+      <ZoneSearch label="From" placeholder="City or airport" zone={from.zone} place={from.name} onChange={({ zone, place, city, code }) => setFrom({ key: code || zone, code, name: place, city, zone })} />
       <OfferRow action="Plan my New York trip" detail="~3 minutes" onTake={() => {}} onNotNow={() => {}} />
     </div>
   );

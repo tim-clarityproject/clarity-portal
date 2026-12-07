@@ -105,3 +105,36 @@ test('no page offers the old short list of zones where a zone is chosen', () => 
     assert.doesNotMatch(s, /Dropdown label="(Time zone|Your time zone|Their time zone)"/, p);
   }
 });
+
+test('airports come in their own chunk, loaded with the places, never in a page’s first load (7 Dec, 18:50)', () => {
+  const data = readFileSync(new URL('../../src/lib/time/airportData.js', import.meta.url));
+  assert.ok(gzipSync(data).length < 260 * 1024, `${gzipSync(data).length} bytes gzipped`);
+  const src = new URL('../../src/', import.meta.url).pathname;
+  const files = [];
+  const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|jsx)$/.test(n)) files.push(p); } };
+  walk(src);
+  const readers = files.filter((f) => !f.endsWith('airportData.js') && readFileSync(f, 'utf8').includes('airportData'));
+  assert.deepEqual(readers.map((f) => f.slice(src.length)), ['lib/time/placeSearch.js']);
+  const search = readFileSync(join(src, 'lib/time/placeSearch.js'), 'utf8');
+  assert.match(search, /import\('\.\/airportData\.js'\)/);
+  assert.doesNotMatch(search, /^import .*airportData/m);
+  assert.match(readFileSync(new URL('../../vite.config.js', import.meta.url), 'utf8'), /airportData\\\.js\$\/\.test\(id\)\) return null/);
+});
+
+test('results start from the 2nd letter, and the box shows nothing for one', async () => {
+  await loadPlaces();
+  assert.deepEqual(searchPlaces('d', { now: NOW }), []);
+  assert.ok(searchPlaces('du', { now: NOW }).length > 0);
+  assert.match(readFileSync(new URL('../../src/components/design/ZoneSearch.jsx', import.meta.url), 'utf8'), /query\.trim\(\)\.length >= 2/);
+});
+
+test('the travel plan’s From and To and a peak moment’s “Where is it?” use the one place search', () => {
+  const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
+  const travel = read('pages/travelPlan/TravelPlan.jsx');
+  assert.match(travel, /<ZoneSearch label="From"/);
+  assert.match(travel, /<ZoneSearch label="To"/);
+  assert.doesNotMatch(travel, /PlaceField|travel\/airports/);
+  const peak = read('pages/peakMoments/PeakMoments.jsx');
+  assert.match(peak, /searchPlaces\(query/);
+  assert.doesNotMatch(peak, /searchCities/);
+});

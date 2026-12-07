@@ -30,6 +30,9 @@ const ALLOW = [
   // Place names, not words about a person: GeoNames' cities for the time zone search (follow-up 16) include towns
   // such as "He" in China and "Hisar"'s neighbours; the bundle is data, made by scripts/make-place-data.mjs.
   { file: 'src/lib/time/placeData.js', text: /^~/, why: 'GeoNames place names for the time zone search' },
+  // OurAirports' airport names and codes ("HE" in a code, "Shanghai Hongqiao") and the nearest-airport letters: data,
+  // made by the same script (7 Dec, 18:50).
+  { file: 'src/lib/time/airportData.js', text: /^(L[A-Z]{0,3} |[0-9a-zA-Z_.!*()$-]{3})/, why: 'airport names, codes and nearest-airport letters for the place search' },
 ];
 
 const walkDir = (dir, keep, out = []) => {

@@ -26,4 +26,12 @@ The time zone search (follow-up 16) finds any city or town of 15,000 people or m
 - Trimmed by `scripts/make-place-data.mjs` to each place's name, its region, its country and its time zone (no populations, co-ordinates or other names kept), into `src/lib/time/placeData.js`, loaded only when a time zone search opens.
 - Made from the files downloaded on 7 Dec 2026. To bring it up to date, download the three files again and run the script.
 
-**The line for the help page's footer:** Places for the time zone search come from GeoNames, used under the Creative Commons Attribution 4.0 licence.
+**The line for the help page's footer:** Places for the time zone search come from GeoNames, used under the Creative Commons Attribution 4.0 licence. Airports come from OurAirports, in the public domain.
+
+## Airports for the place search
+
+The place search (the travel plan's From and To, a peak moment's "Where is it?", every time zone box) also finds every commercial airport by name, city and code (7 Dec 2026, 18:50). The airports come from **OurAirports** (https://ourairports.com/data/), its `airports.csv`, which is in the public domain: no credit is required, and this one is given anyway.
+
+- Every large or medium airport with a scheduled service or an IATA code (4,591 on 7 Dec 2026), trimmed by `scripts/make-place-data.mjs` to its IATA and ICAO codes, its name, the city it serves, its region and its time zone, into `src/lib/time/airportData.js`, a chunk of its own loaded with the places.
+- Each airport's time zone and region come from the nearest GeoNames place of 500 people or more in its country (`cities500`, CC BY 4.0 as above), with the few remote airports whose nearest town keeps another clock put right by hand in the script (`ZONE_BY_CODE`). Each place's nearest one or two airports with a scheduled service, and their distance, are worked out by the script from both files; no co-ordinates are kept.
+- Made from the files downloaded on 7 Dec 2026. To bring it up to date, download `airports.csv` and `cities500.zip` again with the GeoNames files above, and run the script on the folder.

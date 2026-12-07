@@ -8,7 +8,7 @@ import {
   awayOf, chartDayLabels, dayLine, extrasProblem, planKey, stepTime, flightLine, flightProblem, homeProblem, inputFor, keyMomentsFor, momentsInTrip, pastAfterEdit, planFor,
   readoutLines, seenOf, shortSpan, spanWords, stepsShown, tickKey, tidyPlan, travelOffer, travelToday, whyFor, whyShort, zoneNote,
 } from '../../src/lib/travel/model.js';
-import { searchPlaces } from '../../src/lib/travel/airports.js';
+import { loadPlaces, searchPlaces } from '../../src/lib/time/placeSearch.js';
 import { tidyState } from '../../src/lib/travel/model.js';
 
 const L = 'Europe/London';
@@ -207,11 +207,13 @@ test('the away flag a coach may read: where, when and the hours apart, never the
   assert.deepEqual(a, { city: 'New York', zone: NY, startsOn: '2026-11-08', endsOn: '2026-11-12', hoursApart: -5 });
 });
 
-test('the airport search: by code, name, city or country; then the cities the time library knows', () => {
-  assert.equal(searchPlaces('jfk')[0].name, 'New York JFK');
-  assert.deepEqual(searchPlaces('new').slice(0, 3).map((p) => p.code), ['JFK', 'EWR', 'LGA']);
-  assert.equal(searchPlaces('lhr')[0].name, 'London Heathrow, LHR');
-  assert.ok(searchPlaces('zzz').length === 0);
+test('From and To are the one place search (7 Dec, 18:50): every airport by code, name or city, and every town', async () => {
+  await loadPlaces();
+  assert.equal(searchPlaces('jfk')[0].place, 'John F. Kennedy International Airport (JFK)');
+  assert.equal(searchPlaces('jfk')[0].city, 'New York');
+  assert.equal(searchPlaces('lhr')[0].code, 'LHR');
+  assert.equal(searchPlaces('DBQ')[0].zone, 'America/Chicago');
+  assert.deepEqual(searchPlaces('zzzq'), []);
   assert.ok(searchPlaces('Lisbon').some((p) => p.zone === 'Europe/Lisbon'));
 });
 

@@ -113,7 +113,7 @@ async function pickPlace(page, label, typed, name) {
   const box = page.getByRole('combobox', { name: label });
   await box.click();
   await box.fill(typed);
-  await until(async () => (await page.getByRole('option', { name: new RegExp(name) }).count()) > 0, 5000);
+  await until(async () => (await page.getByRole('option', { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).count()) > 0, 5000);
   await page.keyboard.press('Enter');
   await until(async () => (await box.inputValue()) === name, 3000);
 }
@@ -229,17 +229,17 @@ async function run(browser, width, mode) {
   pass(`${tag}: nothing in To says “Choose where you’re flying to to carry on.”, never a greyed-out button`, await until(async () => (await problem(page)).includes('Choose where you’re flying to to carry on.'), 4000) && !(await page.locator('.ds-guide-next').isDisabled()));
   const to = page.getByRole('combobox', { name: 'To' });
   await to.click();
-  await to.fill('zzz');
-  pass(`${tag}: no match says so`, await until(async () => (await page.locator('.ds-place-none').innerText().catch(() => '')) === 'No airport matches “zzz”. Try the city or the 3-letter code.', 3000));
+  await to.fill('zzqx');
+  pass(`${tag}: no match says so`, await until(async () => (await page.locator('.ds-zs-none').innerText().catch(() => '')) === 'Nothing matches “zzqx”. Try a city, an airport’s code or a country.', 8000));
   await shot('setup-search');
   await page.keyboard.press('Escape');
-  await pickPlace(page, 'To', 'jfk', 'New York JFK');
-  pass(`${tag}: To finds an airport by its code`, (await to.inputValue()) === 'New York JFK');
+  await pickPlace(page, 'To', 'jfk', 'John F. Kennedy International Airport (JFK)');
+  pass(`${tag}: To finds an airport by its code`, (await to.inputValue()) === 'John F. Kennedy International Airport (JFK)');
   const when = page.locator('.travel-when input');
   await when.nth(0).fill(`${dayKey(5)}T12:00`);
   await when.nth(1).fill(`${dayKey(5)}T15:00`);
   await pressNext(page);
-  pass(`${tag}: the flight home is next, the way back already filled in`, await onQ(page, 'When do you fly home?') && (await page.getByRole('combobox', { name: 'From' }).inputValue()) === 'New York JFK' && (await page.getByRole('combobox', { name: 'To' }).inputValue()) === 'London Heathrow, LHR');
+  pass(`${tag}: the flight home is next, the way back already filled in`, await onQ(page, 'When do you fly home?') && (await page.getByRole('combobox', { name: 'From' }).inputValue()) === 'John F. Kennedy International Airport (JFK)' && (await page.getByRole('combobox', { name: 'To' }).inputValue()) === 'London Heathrow, LHR');
   await when.nth(0).fill(`${dayKey(9)}T19:00`);
   await when.nth(1).fill(`${dayKey(10)}T07:00`);
   await pressNext(page);
