@@ -167,7 +167,7 @@ export function moneySummary({ invoices = [], payments = [], creditNotes = [], a
       const late = i.due_on && today && i.due_on < today ? daysBetween(i.due_on, today) : 0;
       const g = (i.currency || 'GBP') !== 'GBP' ? gbpValue(remaining(i), i.currency, rateOf(i)) : null;
       const amount = `${moneyText(remaining(i), i.currency || 'GBP')}${g != null ? ` (about ${moneyText(Math.round(g / 100) * 100, 'GBP')})` : ''}`;
-      const when = late ? `${late} ${late === 1 ? 'day' : 'days'} overdue` : i.due_on ? (i.due_on === today ? 'Due today' : `Due ${dayKeyWords(i.due_on)}`) : 'Sent';
+      const when = late ? `${late} ${late === 1 ? 'day' : 'days'} overdue` : i.due_on ? (i.due_on === today ? 'Due today' : `Due ${dayKeyWords(i.due_on, { year: yearIf(i.due_on) })}`) : 'Sent';
       const sub = [shownInvoiceNumber(i) ? `Invoice ${shownInvoiceNumber(i)}` : 'Invoice', fromStripe(i) ? 'from Stripe' : null].filter(Boolean).join(', ');
       return { id: i.id, name: `${amount} owed`, sub, value: when, late: late > 0 };
     });

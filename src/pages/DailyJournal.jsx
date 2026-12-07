@@ -366,7 +366,7 @@ export default function DailyJournal() {
     try {
       const saved = await persist(false);
       // Kept on the device for now: stay here, showing "Will sync".
-      if (saved && !saved.queued) navigate('/daily-journals', { state: { toast: 'Journal saved. It is in My reviews too.' } });
+      if (saved && !saved.queued) navigate('/daily-journals', { state: { toast: 'Journal saved. It’s in My reviews too.' } });
     } catch (error) {
       console.error('[DailyJournal] save failed:', error);
       toast.error('That didn’t save. Check your connection and try again.');

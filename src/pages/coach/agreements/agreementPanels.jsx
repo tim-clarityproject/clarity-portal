@@ -21,6 +21,7 @@ import { Problem } from '../needsYou/panels';
 import './agreementPage.css';
 // The builder's check rows (.ab-check, .ab-change), so a change's "Does this read right?" reads as the builder's.
 import './builder.css';
+import { possessive } from '../../../lib/possessive';
 
 // The changes to a running agreement (Phase 6b run 3, Group D: M28 version 4's s-extend, s-pause, s-endearly,
 // s-refund, and Cancel within 14 days from the brief, items 13 and 18; Polish 1, Stage C, C4: M28 v6 draws none of
@@ -249,7 +250,7 @@ function useRefund({ a, name, done }) {
     {
       key: 'type', question: 'How should it go back?',
       body: (next) => <Pick question="How should it go back?" options={[{ value: 'refund', label: 'Refund' }, { value: 'credit', label: 'Credit for future work' }]} value={type} onChange={(x) => { setType(x); setProblem(null); }} onNext={next} />,
-      check: type === 'refund' ? `As a refund to ${first}’s card.` : `As credit against ${first}’s next invoice.`,
+      check: type === 'refund' ? `As a refund to ${possessive(first)} card.` : `As credit against ${possessive(first)} next invoice.`,
     },
     {
       key: 'amount', question: 'How much?', hint: inv ? `Up to ${moneyText(inv.left_minor, c)} is left to give back on this invoice.` : null,
@@ -268,7 +269,7 @@ function useRefund({ a, name, done }) {
     problem,
     empty: !inv ? 'Nothing has been settled on this agreement yet, so there’s nothing to give back.' : null,
     steps,
-    say: type === 'refund' ? `Stripe returns it to ${first}’s card and keeps a credit note with the invoice.` : `It stays as credit against ${first}’s next invoice, with a credit note.`,
+    say: type === 'refund' ? `Stripe returns it to ${possessive(first)} card and keeps a credit note with the invoice.` : `It stays as credit against ${possessive(first)} next invoice, with a credit note.`,
     finish: type === 'refund' ? `Refund ${money}`.trim() : `Keep ${money || 'it'} as credit`,
     go: async () => {
       if (!inv) return;
@@ -333,7 +334,7 @@ function useCancel14({ a, v, t, name, signed, sessions, firstV, today, zone = 'E
       check: delivered.trim() ? `${moneyText(Number.isFinite(typed) ? typed : 0, c)} of the work was delivered.` : 'Nothing was delivered.',
     }] : [],
     facts,
-    say: `${back > 0 ? `Stripe returns it to ${first}’s card, with a credit note, and ${first} gets an email.` : `${first} gets an email.`}${ahead.count ? ` ${ahead.count} coaching ${ahead.count === 1 ? 'session' : 'sessions'} still to come will come off your calendar, with no email about ${ahead.count === 1 ? 'it' : 'them'}, so let ${first} know.` : ''}`,
+    say: `${back > 0 ? `Stripe returns it to ${possessive(first)} card, with a credit note, and ${first} gets an email.` : `${first} gets an email.`}${ahead.count ? ` ${ahead.count} coaching ${ahead.count === 1 ? 'session' : 'sessions'} still to come will come off your calendar, with no email about ${ahead.count === 1 ? 'it' : 'them'}, so let ${first} know.` : ''}`,
     finish: back > 0 ? `Cancel and refund ${moneyText(back, c)}` : 'Cancel the agreement',
     go: () => {
       if (asksDelivered && Number.isNaN(typed)) { setProblem('Type what was delivered in pounds, like 500.'); return; }

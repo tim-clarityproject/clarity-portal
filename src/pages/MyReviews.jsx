@@ -25,7 +25,7 @@ import { Loading, useToast } from '../components/design';
 // Old reviews keep their own delete and edit (POP reviews read only, as
 // Phase 3 left them). Day reviews, debriefs and end-of-sprint reviews open
 // their own pages, where they are changed; they have no bin here. Journal
-// entries are listed too ("Journal saved. It is in My reviews too."), as
+// entries are listed too ("Journal saved. It’s in My reviews too."), as
 // "Journal entry", never their first words.
 
 export default function MyReviews() {

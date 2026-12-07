@@ -15,6 +15,7 @@ import { Back, MenuItem, PopMenu, useCoachPortal } from '../parts';
 import { Meter, Problem } from '../needsYou/panels';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
+import { possessive } from '../../../lib/possessive';
 
 // The hours log of a block of hours (Phase 6b run 3, Group D; M28 s-h-log: /coach/agreements/:id/hours; brief item 24).
 // Time is logged against the agreement's engagement (049's time_entries), each entry with its day, how long and what
@@ -135,14 +136,14 @@ export default function HoursLog() {
   const first = firstOf(name);
   // The block's own name as the title (M28 v6 "hours": "Assessment build", the label "Block of hours, £2,000 at
   // £150/hr"; the UI tester's P4): the agreement's name, else the work it is for, else the kind's name.
-  const title = agreementName(t, a) !== 'Block of hours' ? agreementName(t, a) : (workTitle(t.hours?.work) || (first ? `${first}’s hours` : 'Block of hours'));
+  const title = agreementName(t, a) !== 'Block of hours' ? agreementName(t, a) : (workTitle(t.hours?.work) || (first ? `${possessive(first)} hours` : 'Block of hours'));
 
   // Polish 1, Stage C (C2; M28 v6 "hours"): the page opening (the block and its rate as the label, the work as the
   // title), then Time logged with + Add (Quick Add: what it was for, then when and how long) and the balance beside it.
   return (
     <div className="cc-page">
       <div className="cc-col cc-money-page">
-        <Back to={client ? name : `${first}’s agreement`} onClick={() => navigate(client ? `/coach/clients/${client.id}` : `/coach/agreements/${a.id}`)} />
+        <Back to={client ? name : `${possessive(first)} agreement`} onClick={() => navigate(client ? `/coach/clients/${client.id}` : `/coach/agreements/${a.id}`)} />
         <PageOpening label={title === 'Block of hours' ? blockShort(t.hours, c) : `Block of hours, ${blockShort(t.hours, c)}`} title={title} line={MONEY_LINES.hours(first)} />
         <div className="ds-cols ds-cols--needs-first">
           <div>
@@ -174,9 +175,9 @@ export default function HoursLog() {
               <Figure value={entryLength(h.used)} unit={`of ${entryLength(h.block)} used`} />
               <Meter used={h.used} block={h.block} label={balanceLine(h.used, h.block)} />
               <p className="cc-money-quiet">{balanceNote(h.used, h.block, first)}</p>
-              <MoreLink className="cc-money-view" onClick={() => setView(true)}>{`See ${first ? `${first}’s` : 'their'} view`}</MoreLink>
+              <MoreLink className="cc-money-view" onClick={() => setView(true)}>{`See ${first ? `${possessive(first)}` : 'their'} view`}</MoreLink>
               {/* M29: the balance's own link, hours only (073). */}
-              {client && <div className="cc-acts"><CopyLink profileId={client.id} kind="hours" target={a.id} label={`Copy the link to ${first ? `${first}’s` : 'their'} hours`} /></div>}
+              {client && <div className="cc-acts"><CopyLink profileId={client.id} kind="hours" target={a.id} label={`Copy the link to ${first ? `${possessive(first)}` : 'their'} hours`} /></div>}
             </Card>
           </div>
         </div>

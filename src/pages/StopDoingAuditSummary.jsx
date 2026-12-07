@@ -8,6 +8,7 @@ import DesignHeader from '../components/DesignHeader';
 import { BackLink } from '../components/ui/DiscardLink';
 import { deleteSavedItemWithUndo } from '../lib/savedItemDelete';
 import { savedItemsChanged } from '../lib/savedItemsChanged';
+import { activityHoursWords, timeAuditLabel } from '../lib/timeAuditWords';
 import { Loading, PageOpening, Button, useToast } from '../components/design';
 
 export default function StopDoingAuditSummary() {
@@ -103,7 +104,6 @@ export default function StopDoingAuditSummary() {
 
   const data = audit.form_data || {};
   const items = data.items || [];
-  const totalHours = items.reduce((sum, item) => sum + (parseFloat(item.timePerWeek) || 0), 0);
   // Back-compat: old rows stored firstAction as the activity text.
   const firstActionItem = items.find((item) => item.id === data.firstAction) || items.find((item) => item.activity === data.firstAction);
 
@@ -115,7 +115,7 @@ export default function StopDoingAuditSummary() {
         <div className="plan-back-row"><BackLink onClick={() => navigate('/my-plans')} label="Back to My plans" /></div>
 
         <div className="plan-summary-head">
-          <PageOpening label={`Time audit, ${totalHours} ${totalHours === 1 ? 'hour' : 'hours'} a week to reclaim`} title={audit.title} line={B3_LINES.timeAuditSummary} />
+          <PageOpening label={timeAuditLabel(items)}title={audit.title} line={B3_LINES.timeAuditSummary} />
         </div>
 
         <div className="plan-sum">
@@ -123,7 +123,7 @@ export default function StopDoingAuditSummary() {
             <p className="plan-sum-label">Time-sink activities</p>
             <div className="plan-sum-value">
               {items.map((item, index) => (
-                <p key={item.id || index}>{item.activity} · {item.action || 'No action chosen'} · {parseFloat(item.timePerWeek) || 0}h/week</p>
+                <p key={item.id || index}>{item.activity} · {item.action || 'No action chosen'} · {activityHoursWords(item.timePerWeek)}</p>
               ))}
             </div>
           </div>

@@ -5,7 +5,7 @@ import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
-import { draftDue, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
+import { draftDue, draftForm, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, Row } from '../../components/design/Blocks';
 import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
@@ -462,7 +462,13 @@ export function InvoicePanels({ panel, onClose }) {
   useEffect(() => {
     // One line by default (follow-up 14): a description, a quantity and a unit price; "Add a line" adds another.
     if (panel?.kind === 'new') setForm({ who: null, what: '', currency: 'GBP', due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
+    // Edit on a draft (cycle 2, B5): the same form, filled from the draft; who it's for stays as it is.
+    if (panel?.kind === 'edit') {
+      const was = (invoices || []).find((i) => i.id === panel.id);
+      if (was) { const f = draftForm(was); lineKey.current = f.lines.length; setForm({ ...f, currencyPicked: true }); }
+    }
     setProblem(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
   const inv = panel?.id ? (invoices || []).find((i) => i.id === panel.id) : null;
   const ask = async (body, message) => {
@@ -493,6 +499,11 @@ export function InvoicePanels({ panel, onClose }) {
     if (typed.problem) { setProblem(typed.problem); return; }
     ask({ kind: 'one_off', lines: typed.lines, [form.who.kind === 'org' ? 'organisationId' : 'profileId']: form.who.id, whatFor: form.what.trim(), currency: form.currency, due: form.due, sector: form.who.sector || undefined, send },
       send ? 'Sent in Stripe. It shows under Sent and due.' : 'Saved.');
+  };
+  const saveEdit = () => {
+    if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
+    if (typed.problem) { setProblem(typed.problem); return; }
+    ask({ kind: 'edit_draft', invoiceId: panel.id, lines: typed.lines, whatFor: form.what.trim(), currency: form.currency, due: form.due }, 'Saved.');
   };
   const setLine = (key, change) => { setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...change } : l)) })); setProblem(null); };
   const addLine = () => {
@@ -528,6 +539,23 @@ export function InvoicePanels({ panel, onClose }) {
   }
   if (!inv) return null;
   const who = invoiceWho(inv, names);
+  if (panel.kind === 'edit') {
+    return (
+      <SlidePanel open onClose={onClose} title="Edit the draft" draftKey={`fin-invoice:edit:${inv.id}`}
+        footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Not now</TextLink><Button variant="primary" onClick={() => form && saveEdit()}>Save</Button></div>}>
+        {form && (
+          <>
+            <p className="cc-quiet fin-meta">{who}</p>
+            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
+            <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
+            <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
+            <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
+            {general}
+          </>
+        )}
+      </SlidePanel>
+    );
+  }
   if (panel.kind === 'draft') {
     return (
       <SlidePanel open onClose={onClose} title={invoiceTitle(inv)}

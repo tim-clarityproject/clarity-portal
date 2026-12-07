@@ -68,7 +68,8 @@ const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
 const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
-  'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void'];
+  'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
+  'delete_draft', 'edit_draft'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
@@ -127,6 +128,16 @@ export function askedFor(body, now = new Date()) {
     if (sessionIds == null || (sessionIds.length && !engagementId)) return null;
     return { kind: b.kind, amount, lines: oneOffLines, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true,
       ...(engagementId ? { engagementId, sessionIds } : {}) };
+  }
+  // A draft edited before it is sent (cycle 2, B5; Stripe Invoicing's Edit on a draft): its lines, what it's for, its
+  // currency and when it's due, exactly as New invoice asks for them.
+  if (b.kind === 'edit_draft') {
+    if (!UUID.test(String(b.invoiceId || ''))) return null;
+    const whatFor = typeof b.whatFor === 'string' ? b.whatFor.trim().slice(0, 200) : '';
+    const lines = cleanLines(b.lines, whatFor);
+    const currency = isCurrency(b.currency) ? b.currency : null;
+    if (!whatFor || !lines || !currency || daysForChoice(b.due) == null) return null;
+    return { kind: b.kind, id: String(b.invoiceId).toLowerCase(), whatFor, lines, currency, due: b.due };
   }
   if (b.kind === 'delivered_invoice' || b.kind === 'top_up') {
     if (!UUID.test(String(b.agreementId || ''))) return null;
@@ -658,6 +669,52 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       await server.from('invoices').update({ status: 'void', voided_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'sent');
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
       return { status: 'void' };
+    },
+
+    /**
+     * A draft the coach checks before anything else (cycle 2, B5; Stripe Invoicing's draft page: Send, Edit, Delete
+     * draft). Only a draft, and never one made from a signed agreement (the agreement sets its invoices).
+     */
+    async _ownDraft(invoiceId) {
+      const inv = await mine('invoices', invoiceId);
+      if (inv.status !== 'draft') throw calm(409, 'This invoice has been sent, so it can’t be changed as a draft.');
+      if (inv.agreement_id) throw calm(409, 'This invoice is drafted from a signed agreement, so it follows the agreement.');
+      return inv;
+    },
+
+    /**
+     * Delete draft: gone from Stripe (a draft can be deleted there) and from the portal, with its sessions free to be
+     * invoiced again. Deleting one already gone answers as deleted.
+     */
+    async deleteDraft(invoiceId) {
+      const { data: there } = await server.from('invoices').select('id, coach_id').eq('id', invoiceId).maybeSingle();
+      if (!there) return { status: 'deleted' };
+      const inv = await this._ownDraft(invoiceId);
+      if (inv.stripe_invoice_id && stripe?.deleteDraft) await stripe.deleteDraft(inv.stripe_invoice_id);
+      await server.from('invoice_sources').delete().eq('invoice_id', inv.id);
+      await server.from('invoice_reminders').delete().eq('invoice_id', inv.id);
+      await server.from('invoices').delete().eq('id', inv.id).eq('status', 'draft');
+      return { status: 'deleted' };
+    },
+
+    /**
+     * Edit a one-off draft: a fresh Stripe draft with the new lines (Stripe's own items replaced as a whole), the old one
+     * deleted, and the portal's row updated to match, so Stripe, the list and the PDF never differ.
+     */
+    async editDraft(asked) {
+      ownerOnly();
+      const inv = await this._ownDraft(asked.id);
+      if (inv.kind !== 'one_off') throw calm(409, 'Only a one-off invoice can be edited before it is sent.');
+      const days = daysForChoice(asked.due) ?? 30;
+      const idem = `edit_draft:${inv.id}:${randomUUID()}`;
+      const fresh = await stripe.draftInvoice({ customer: inv.stripe_customer_id, currency: asked.currency, daysUntilDue: Math.max(days, 1), lines: asked.lines,
+        description: asked.whatFor, metadata: { kind: 'one_off' } }, idem);
+      const at = now().toISOString();
+      const { error } = await server.from('invoices').update({ stripe_invoice_id: fresh.id, currency: asked.currency, lines: asked.lines, total_minor: linesTotal(asked.lines),
+        terms_days: days, updated_at: at }).eq('id', inv.id).eq('status', 'draft');
+      if (error) { await stripe.deleteDraft?.(fresh.id).catch(() => {}); throw error; }
+      if (inv.stripe_invoice_id && stripe.deleteDraft) await stripe.deleteDraft(inv.stripe_invoice_id).catch(() => {});
+      return { id: inv.id, status: 'draft' };
     },
 
     // ---------------------------------------------------------------- Phase 6b run 3 (065)
@@ -1209,6 +1266,8 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)) });
+    if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });
+    if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return reply(res, 200, { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }); }
     if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id)), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });

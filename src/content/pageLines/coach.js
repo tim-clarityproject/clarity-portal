@@ -282,6 +282,8 @@ export const MONEY_LINES = Object.freeze({
   invoiceSent: 'Here’s where it went, when it’s due and whether it’s settled.',
   // An invoice from before the portal, brought in by the Stripe history import (097).
   invoiceFromStripe: 'Here’s what it was for, when it was issued and whether it’s settled.',
+  // A draft's own page (cycle 2, B5): nothing has gone yet, as Stripe Invoicing's draft says.
+  invoiceDraft: 'It hasn’t gone to anyone yet, so check it before you send it.',
 });
 
 // ---------------------------------------------------------------------------------------------------------------

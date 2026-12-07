@@ -14,6 +14,7 @@ import { useCalendar } from './calendarParts';
 import { copyWords } from './BookCall';
 import './booking.css';
 import ZoneSearch from '../../components/design/ZoneSearch';
+import { possessive } from '../../lib/possessive';
 
 // A poll (Phase 6a run 3; M11's "poll"): the times offered, as the coach
 // sees them or as each person asked does (their own zone), who can make
@@ -49,7 +50,7 @@ export default function PollPage() {
   const confirm = (option) => once(async () => { if (settled()) { toast.show('This poll has already been settled.'); return; } await cal.run(confirmPollPlan({ poll, option, people }, cal.ctx)); });
   const cancel = () => once(async () => { if (settled()) { toast.show('This poll has already been settled.'); return; } const ok = await cal.run(cancelPollPlan({ poll }, cal.ctx)); if (ok) navigate('/coach/calendar'); });
   const linkOf = (p) => publicLink(window.location.origin, BOOK_PATHS.poll(p.vote_key));
-  const copy = async (p) => { const ok = await copyWords(linkOf(p)); toast.show(ok ? `Link copied. It’s ${firstName(p.name)}’s own.` : 'That didn’t copy. Open it in your email instead.'); };
+  const copy = async (p) => { const ok = await copyWords(linkOf(p)); toast.show(ok ? `Link copied. It’s ${possessive(firstName(p.name))} own.` : 'That didn’t copy. Open it in your email instead.'); };
   const mail = (p) => { const n = pollNote({ person: p, poll, options, link: linkOf(p), coachFirstName: cal.coach.display_first_name || '' }); return `mailto:${encodeURIComponent(p.email || '')}?subject=${encodeURIComponent(n.subject)}&body=${encodeURIComponent(n.body)}`; };
   const person = zoneFor ? people.find((p) => p.id === zoneFor) : null;
   const saveZone = async (zone) => {
@@ -87,9 +88,9 @@ export default function PollPage() {
               <div key={p.id} className="cc-poll-row cc-poll-row--person" role="listitem">
                 <span className="cc-poll-when"><b>{p.name}</b><small>{[p.voted_at ? 'Answered' : 'No answer yet', zoneLabel(tabs.find((t) => t.value === p.id)?.zone || cal.coachZone)].join(', ')}</small></span>
                 <span className="cc-poll-acts">
-                  {isOpen && <TextLink aria-label={`Copy ${firstName(p.name)}’s link`} onClick={() => copy(p)}>Copy link</TextLink>}
+                  {isOpen && <TextLink aria-label={`Copy ${possessive(firstName(p.name))} link`} onClick={() => copy(p)}>Copy link</TextLink>}
                   {isOpen && p.email && <a className="ds-link" href={mail(p)} aria-label={`Open the note to ${firstName(p.name)} in my email`}>Open in my email</a>}
-                  {isOpen && <TextLink aria-label={`Edit ${firstName(p.name)}’s time zone`} onClick={() => setZoneFor(p.id)}>Edit time zone</TextLink>}
+                  {isOpen && <TextLink aria-label={`Edit ${possessive(firstName(p.name))} time zone`} onClick={() => setZoneFor(p.id)}>Edit time zone</TextLink>}
                 </span>
               </div>
             ))}
@@ -98,7 +99,7 @@ export default function PollPage() {
         </Part>
         {isOpen && <div className="cc-acts"><TextLink onClick={cancel}>Cancel the poll</TextLink></div>}
       </div>
-      <SlidePanel open={Boolean(person)} onClose={() => setZoneFor(null)} title={person ? `${firstName(person.name)}’s time zone` : 'Time zone'}>
+      <SlidePanel open={Boolean(person)} onClose={() => setZoneFor(null)} title={person ? `${possessive(firstName(person.name))} time zone` : 'Time zone'}>
         {person && (
           <div className="cc-field">
             <ZoneSearch label="Their time zone" zone={tabs.find((t) => t.value === person.id)?.zone || null} readerZone={cal.coachZone} onChange={({ zone }) => saveZone(zone)} />

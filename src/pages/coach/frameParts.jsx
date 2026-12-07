@@ -18,6 +18,7 @@ import { networkPageOf } from '../../lib/coach/networkData';
 import { NETWORK_SEARCH_ACTIONS, networkSearchItems, searchQuery } from '../../lib/coach/network';
 import { deviceZone } from '../../lib/time/index.js';
 import { useCoachPortal } from './parts';
+import { possessive } from '../../lib/possessive';
 
 // The coach portal's search (the overlay menu was removed in Polish 1, Stage A: the frame's menu column replaced it; moved here from CoachApp.jsx in tidy follow-up 4, part 1, item 1): their own
 // part of the app, loaded once the frame has drawn (or the moment either is opened), so a first visit never waits for
@@ -103,7 +104,7 @@ export function Search({ open, onClose }) {
     return [
       ...clients.map((p) => ({ key: `c:${p.id}`, title: p.name, kind: p.status === 'past' ? 'Past client' : 'Client', also: `${orgName(p.organisation_id)} ${p.email || ''}`, to: `/coach/clients/${p.id}` })),
       // The owner finds associates' clients by name only, for admin.
-      ...(isOwner ? admin.filter((a) => !mine.has(a.profile_id) && a.coach_id !== coach.id).map((a) => ({ key: `a:${a.profile_id}`, title: a.name, kind: `${a.coach_first_name}’s client`, admin: a.coach_first_name })) : []),
+      ...(isOwner ? admin.filter((a) => !mine.has(a.profile_id) && a.coach_id !== coach.id).map((a) => ({ key: `a:${a.profile_id}`, title: a.name, kind: `${possessive(a.coach_first_name)} client`, admin: a.coach_first_name })) : []),
       ...groups.map((g) => ({ key: `g:${g.id}`, title: g.name, kind: 'Group', also: orgName(g.organisation_id), to: `/coach/groups/${g.id}` })),
       ...workshops.map((w) => ({ key: `w:${w.id}`, title: w.title, kind: 'Workshop', also: orgName(w.organisation_id), to: `/coach/workshops/${w.id}` })),
       ...(isOwner ? organisations.map((o) => ({ key: `o:${o.id}`, title: o.name, kind: 'Organisation', to: `/coach/organisations/${o.id}` })) : []),
@@ -199,7 +200,7 @@ export function Search({ open, onClose }) {
     onClose();
     const admin = item.source?.admin;
     if (admin) {
-      toast.show(`${item.title} is ${admin}’s client, so only ${admin} opens their page.`);
+      toast.show(`${item.title} is ${possessive(admin)} client, so only ${admin} opens their page.`);
       return;
     }
     const to = item.to || {};

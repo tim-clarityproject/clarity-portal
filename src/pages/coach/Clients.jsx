@@ -21,6 +21,7 @@ import RenewalsTab from './Renewals';
 import OrganisationsTab from './OrganisationsTab';
 import './leftovers.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
+import { possessive } from '../../lib/possessive';
 
 // Clients (M11, version 3.6): people as a list, a board or a table (a
 // phone offers the list and the board), with groups and workshops beside
@@ -277,7 +278,7 @@ export default function Clients() {
   const focusCard = useRef(null);
   const moveTo = (r, to, { keepFocus = false } = {}) => {
     if (!to || r.stage === to) return;
-    if (r.admin) { toast.show(`${r.profile.name} is ${r.coachName}’s client, so only ${r.coachName} moves them.`); return; }
+    if (r.admin) { toast.show(`${r.profile.name} is ${possessive(r.coachName)} client, so only ${r.coachName} moves them.`); return; }
     const before = r.profile;
     const change = stageMove(before, to);
     if (!change) return;
@@ -336,7 +337,7 @@ export default function Clients() {
   const cardWords = (r) => (
     <>
       <b>{r.profile.name}</b>
-      <small>{orgName(r.profile.organisation_id) || (r.admin ? `${r.coachName}’s client` : 'Self-funded')}</small>
+      <small>{orgName(r.profile.organisation_id) || (r.admin ? `${possessive(r.coachName)} client` : 'Self-funded')}</small>
       <span>{when(r)}</span>
       <span>{engagementLine(r.engagement, packs, entries, ctx.now, { toGo: true }) || 'No engagement yet'}</span>
     </>
@@ -346,7 +347,7 @@ export default function Clients() {
   // Each client's next coaching session (Polish 1: clientData.js now works it out); an associate's client before the
   // device has their sessions says nothing rather than something that may be wrong (coach rule 49).
   const when = (r) => (r.nextAt ? whenWords(r.nextAt, todayKey) : r.admin && !r.nextKnown ? '' : PEOPLE.notBooked);
-  const facts = (r) => [orgName(r.profile.organisation_id) || (r.admin ? null : 'Self-funded'), r.profile.city, r.admin ? `${r.coachName}’s client` : null, !r.admin && !r.profile.user_id && !r.profile.invited_at ? 'No account yet' : null];
+  const facts = (r) => [orgName(r.profile.organisation_id) || (r.admin ? null : 'Self-funded'), r.profile.city, r.admin ? `${possessive(r.coachName)} client` : null, !r.admin && !r.profile.user_id && !r.profile.invited_at ? 'No account yet' : null];
 
   const who = viewName || (isOwner && coaches.length > 1 ? PEOPLE.everyone : PEOPLE.yourClients);
   const filterWords = filtersOn ? `Filter, ${filtersOn} on` : 'Filter';
@@ -492,7 +493,7 @@ export default function Clients() {
                   <td>
                     <PickTick on={Boolean(picked[r.profile.id])} name={r.profile.name} onChange={(on) => pick(r.profile.id, on)} />
                     <a href={`/coach/clients/${r.profile.id}`} className="cc-table-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(r); }}>{r.profile.name}</a>
-                    <small>{orgName(r.profile.organisation_id) || (r.admin ? `${r.coachName}’s client` : 'Self-funded')}</small>
+                    <small>{orgName(r.profile.organisation_id) || (r.admin ? `${possessive(r.coachName)} client` : 'Self-funded')}</small>
                   </td>
                   {visible.map((c) => {
                     if (c.key === 'next') return <td key={c.key}>{when(r)}</td>;

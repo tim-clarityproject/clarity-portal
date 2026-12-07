@@ -3,6 +3,7 @@ import { apiFetch } from '../readShare';
 import { coachDayReady, coachReady, forgetRows, keyOf, loadCoach, newId, noteRows, removeRow, rowsOf, saveRow, saveRows } from './store';
 import { clean, mergedProfile } from './model';
 import { countWords } from './numbers.js';
+import { possessive } from '../possessive.js';
 
 // What the coach portal does that is more than saving one row (Phase 6a
 // run 1). Each goes through the database's own checked function once 049
@@ -301,7 +302,7 @@ export async function deleteClient(userId, state, profile, typedName) {
   await removeRow(userId, 'client_profiles', profile.id);
   await saveRows(userId, [
     ['data_requests', { id: newId(), coach_id: profile.coach_id, profile_id: null, person_name: profile.name, kind: 'delete', requested_on: new Date().toISOString().slice(0, 10), done_at: new Date().toISOString() }],
-    ['activity_log', { id: newId(), actor_id: userId, actor_name: '', kind: 'delete', summary: `deleted ${profile.name}’s data.`, item: {} }],
+    ['activity_log', { id: newId(), actor_id: userId, actor_name: '', kind: 'delete', summary: `deleted ${possessive(profile.name)} data.`, item: {} }],
   ]);
 }
 

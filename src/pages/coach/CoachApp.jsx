@@ -103,7 +103,7 @@ const HoursLog = part(() => import('./agreements/HoursLog'));
 const WhatToSay = part(() => import('./agreements/WhatToSay'));
 const OrgBilling = part(() => import('./orgBilling/OrgBilling'));
 const NewInvoice = part(() => import('./orgBilling/NewInvoice'));
-const InvoiceSent = part(() => import('./orgBilling/InvoiceSent'));
+const InvoicePage = part(() => import('./orgBilling/InvoicePage'));
 // Polish 1, Stage C (M28 v6 "needs" and "sent"): Needs you as its own page, and Sent after an agreement goes.
 const NeedsYouPage = part(() => import('./money/NeedsYouPage'));
 const SentPage = part(() => import('./money/SentPage'));
@@ -729,7 +729,7 @@ function CoachPortal() {
         <Route path="settings/agreements/wording/:kind/:key" element={<AgreementClauses standard />} />
         <Route path="organisations/:id/billing" element={isOwner ? <OrgBilling /> : <Navigate to="/coach/clients" replace />} />
         <Route path="organisations/:id/invoices/new" element={isOwner ? <NewInvoice /> : <Navigate to="/coach/clients" replace />} />
-        <Route path="invoices/:id" element={<InvoiceSent />} />
+        <Route path="invoices/:id" element={<InvoicePage />} />
         <Route path="calendar" element={<Calendar />} />
         {/* Booking (run 3, step 4): Book a call is a side panel over the calendar; Offer times by email and a poll's times
             are picked on the calendar itself; Open for calls and a poll are their own pages. */}

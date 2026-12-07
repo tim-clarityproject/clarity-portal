@@ -25,6 +25,7 @@ import { countFigure, countWords } from './numbers.js';
 import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
 import { bookedTold, cancelledWords, noticeOwned } from './sessionNotice.js';
+import { possessive } from '../possessive.js';
 
 const MIN = 60000;
 const HOUR = 3600000;
@@ -354,7 +355,7 @@ export function associateEntries(rows, { fromDay, toDay, coachZone, settings = n
 
 /** What an associate's session says when it is opened, one fact a line: when, the client or group, the kind, and whose session it is. */
 export function associateLines(e, coachZone) {
-  return [`${zoneDayWords(e.startsAt, coachZone)}, ${spanWords(e.startsAt, e.endsAt, coachZone)}`, e.assoc.client, e.assoc.kind, `${e.assoc.coach}’s session`];
+  return [`${zoneDayWords(e.startsAt, coachZone)}, ${spanWords(e.startsAt, e.endsAt, coachZone)}`, e.assoc.client, e.assoc.kind, `${possessive(e.assoc.coach)} session`];
 }
 
 /**
@@ -1811,7 +1812,7 @@ export const HOW_OFTEN = [{ value: 0, label: 'Just this once' }, { value: 1, lab
 export const SERIES_MAX = 26;
 export const bookCallLabel = (n) => (n === 1 ? 'Book the call' : `Book ${countFigure(n)} calls`);
 /** "60 minutes is suggested, from Jordan’s agreement." */
-export const suggestedLengthLine = (minutes, name) => `${minutes} minutes is suggested, from ${firstName(name)}’s agreement.`;
+export const suggestedLengthLine = (minutes, name) => `${minutes} minutes is suggested, from ${possessive(firstName(name))} agreement.`;
 
 /**
  * The zone a call is anchored to: a client's own for a client call; for a

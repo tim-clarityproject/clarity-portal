@@ -715,7 +715,7 @@ export function orgFold({ agreements = [], versions = [], organisationId, name }
   const a = theirs[0] || null;
   if (!a) return { agreement: null, line: '' };
   const v = newestVersion(a.id, versions);
-  const line = v?.sponsor_signed_at ? `Version ${v.version}, signed by ${name}.` : v?.status === 'sent' ? `Version ${v.version} is waiting for ${name}’s sponsor to sign.` : `Version ${v?.version || 1} is a draft.`;
+  const line = v?.sponsor_signed_at ? `Version ${v.version}, signed by ${name}.` : v?.status === 'sent' ? `Version ${v.version} is waiting for ${ownWord(name)} sponsor to sign.` : `Version ${v?.version || 1} is a draft.`;
   return { agreement: a, version: v, line };
 }
 

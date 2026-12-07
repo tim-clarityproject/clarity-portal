@@ -13,7 +13,7 @@ import { loadCoach, coachDayReadyNow, ensureCalRange, newId, useCoachLoadState }
 import { addDays, clean, cut, dayWords } from '../../lib/coach/model';
 import {
   ACTIONS_MAX, actionsOf, goesWords, instantFrom, NEEDS_NEW_TIME, NEEDS_RECAP, outcomeChoices, OUTCOMES, recapSentWords, sentWords,
-  SESSION_KINDS, sessionOutcomeLine, sessionSent, sessionStarted, whenWords,
+  SESSION_KINDS, joinStillOpen, sessionOutcomeLine, sessionSent, sessionStarted, whenWords,
 } from '../../lib/coach/day';
 import {
   CHANGED_ELSEWHERE, holdSession, keptActions, moveSessionTo, notesOf, removeAction, removeSession, saveAction, saveNotes, saveSession, sendRecap,
@@ -360,7 +360,7 @@ function SessionBody({ session, who }) {
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
         {dontRecord && <p className="cc-ses-flag">{DONT_RECORD}</p>}
         <MovedInGoogle item={calItem} />
-        {joinHref && !session.outcome && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
+        {joinHref && joinStillOpen(session, now) && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
 
         {sent ? (
           <>

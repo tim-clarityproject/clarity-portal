@@ -20,6 +20,7 @@ import { CAL_HOOKS, CalGrid, gridPoint, TodosToPlace, useBeside, useCalendar } f
 import { TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
 import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
+import { possessive } from '../../lib/possessive';
 
 // The calendar's panels (Phase 6a run 3; M11): the quick add beside a new
 // item, one item in its side panel with More options, My calendars, the
@@ -288,7 +289,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
       {!confirming && <>
       {conflict && <p className="cc-note" role="status">{conflict}</p>}
       {i && <MovedInGoogle item={cal.calItems.find((x) => x.id === i.id) || null} />}
-      {e?.clientWords && <p className="cc-quiet">{firstName(e.title)}’s time: {e.clientWords}.</p>}
+      {e?.clientWords && <p className="cc-quiet">{possessive(firstName(e.title))} time: {e.clientWords}.</p>}
       {/* Phase 6b run 3: Group D's "What happened?" for an item with a coaching session (M28 s-cal-session). */}
       {e?.session && <WhatHappened cal={cal} entry={e} />}
       {link && <div className="cc-acts"><a className="ds-link" href={link} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
@@ -438,7 +439,7 @@ function TellPanel({ cal, open, onClose }) {
     >
       <p className="cc-quiet">{tell.subject}</p>
       <div className="cc-field"><TextBox label={`A note to ${firstName(tell.name)}`} value={body} onChange={setBody} /></div>
-      <p className="cc-note">{href ? 'Nothing is sent until you send it from your own email.' : `Add an email to ${firstName(tell.name)}’s page to send this.`}</p>
+      <p className="cc-note">{href ? 'Nothing is sent until you send it from your own email.' : `Add an email to ${possessive(firstName(tell.name))} page to send this.`}</p>
     </SlidePanel>
   );
 }
