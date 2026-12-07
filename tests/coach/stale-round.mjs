@@ -55,6 +55,9 @@ const coachDb = createClient(API, ANON_KEY, { ...opts, global: { headers: { Auth
 
 // Anything the seed left waiting to be told goes first, so this call is counted on its own.
 await tellNow({ api: API, coachId: ALEX.id, itemId: '00000000-0000-0000-0000-000000000000', email: 'nobody@example.invalid' });
+// The seed's own calls with Grace made Google events of hers in that run: only events made after it are this call's.
+const seeded = new Set((await tellNow({ api: API, coachId: ALEX.id, itemId: '00000000-0000-0000-0000-000000000000', email: GRACE.email })).invites.map((e) => e.id));
+const ours = (r) => ({ ...r, invites: r.invites.filter((e) => !seeded.has(e.id)) });
 
 // 1  the call, 13 days ahead at 10:00 London, a quiet hour (each run its own minute, so a rerun never meets its last).
 const dayKey = wallClock(new Date(Date.now() + 13 * 86400000), 'Europe/London').date;
@@ -96,7 +99,7 @@ const write = await Promise.race([heldWrite, wait(20000).then(() => null)]);
 await check('2 the tab\'s Zoom round writes the call back from its own copy (held at the network)', () => { assert.ok(write, 'no write of the call from the tab within 20 seconds'); });
 
 // 3  meanwhile: the server tells the client about the booking, and the coach moves the call from another device.
-const booked = await tellNow({ api: API, coachId: ALEX.id, itemId: ITEM.id, email: GRACE.email, since: startedAt });
+const booked = ours(await tellNow({ api: API, coachId: ALEX.id, itemId: ITEM.id, email: GRACE.email, since: startedAt }));
 await check('3 the booking is told: one email, one Google event with the client as a guest', () => {
   assert.equal(booked.emails.length, 1, `${booked.emails.length} emails`);
   assert.equal(booked.invites.length, 1, `${booked.invites.length} Google events`);
@@ -116,7 +119,7 @@ await check('4 the call stays where it was moved: its calendar item at the new t
 await check('4 ... and its session too', () => { assert.equal(new Date(session.starts_at).getTime(), moved.getTime(), `session at ${session.starts_at}`); });
 await check('4 ... and the server\'s Zoom link was kept', () => { assert.match(String(item.meeting_link), /^https:\/\/zoom\.us\/j\//); });
 
-const told = await tellNow({ api: API, coachId: ALEX.id, itemId: ITEM.id, email: GRACE.email, since: movedAt });
+const told = ours(await tellNow({ api: API, coachId: ALEX.id, itemId: ITEM.id, email: GRACE.email, since: movedAt }));
 const movedNotice = [...told.notices].reverse().find((n) => n.what === 'moved');
 await check('5 the move is told: the server\'s run says moved, never same_time', () => {
   assert.ok(movedNotice, 'no moved notice');
