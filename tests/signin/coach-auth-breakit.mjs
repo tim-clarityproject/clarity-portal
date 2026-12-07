@@ -613,7 +613,10 @@ if (PARTS.includes('offline')) {
     await press(d2.page, 'Open the coach portal').catch(() => null);
     await sleep(2000);
     const shown = await d2.page.locator('.si-rc li').count();
-    console.log(`INFO  Back online on a codes page opened offline: ${shown} codes show after pressing; at ${path(d2.page)}`);
+    // A page opened with no connection before the service worker has the app is the browser's own offline page
+    // (chrome-error://, whose path reads "/"): nothing of the portal is there to press, which the check above allows.
+    const where = d2.page.url().startsWith('chrome-error:') ? 'the browser\'s offline page (the app never loaded)' : path(d2.page);
+    console.log(`INFO  Back online on a codes page opened offline: ${shown} codes show after pressing; at ${where}`);
     await d2.ctx.close();
   }
   // My Account, Sign-in security.

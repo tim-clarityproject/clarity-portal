@@ -61,7 +61,7 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | Id | What | Status |
 |---|---|---|
 | ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | fast set run on `next` in cycle 1 (before and after); the full set on `next` still to run (cycle 5, or before any merge) |
-| SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in) | to do (cycle 2, lane 2 first) |
+| SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in). Built: `npm run test:suites` (tests/suites/run-suites.mjs; the stand-in's `/__sql` and `/__exec`, which those suites ask for and stack.mjs never served); pass test `tests/performance/suite-runner.test.mjs`; on next (59e5eb76) all 12 suites, 20 runs, 1,029 checks pass | built (cycle 2) |
 | SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
 ## Waiting for Tim (not started until NEXT.md says he has marked them)
@@ -222,8 +222,8 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | B4 | Two possessive forms in one flow: "Open Ellis’ page" and "Ellis’s time" (one helper, `possessive.js`) | session panel, Edit the call | to do |
 | B5 | A draft invoice's own page says "Invoice sent" and offers Send it again and Mark as settled | `/coach/invoices/<id>` for a draft | to do |
 | B6 | Small: time audit summary "0h/week" (a bare zero and a unit letter); journal toast "It is in My reviews too." (contraction); Join on Zoom still at the top of a session page after the session | client tools, coach session page | to do |
-| B7 | coach-auth-breakit: "Back online on a codes page opened offline" stops at "/" with 0 codes (tests/signin/aal2.mjs:126); check whether APP2 or older | sign-in | to check |
-| B8 | fu17-booking part 5 on a fresh shared-snapshot stand-in: a moved session made a second Google event and Zoom meeting (POST, not a change); check under SR's own seed before calling it a bug | session notices | to check |
+| B7 | coach-auth-breakit: "Back online on a codes page opened offline" stops at "/" with 0 codes (tests/signin/aal2.mjs:126); check whether APP2 or older. Not APP2 and not the portal: the INFO line's "/" is the browser's own offline page (the app never loaded, which the check allows), and the stop was the test's route handler rethrowing `route.fetch`'s ECONNREFUSED when the shared stand-in didn't answer; it now fails that request in the page instead (aal2.mjs). All 210 checks pass on a fresh stand-in | sign-in | fixed (test) |
+| B8 | fu17-booking part 5 on a fresh shared-snapshot stand-in: a moved session made a second Google event and Zoom meeting (POST, not a change); check under SR's own seed before calling it a bug. Not a bug: on a fresh stand-in (SR) and on a first run on cycle 1's scenario snapshot part 5 passes (the same event and meeting are PATCHed, one moved email); it was the shared stand-in's leftovers | session notices | closed (not a bug) |
 | B9 | M45: two tabs moving the same session, the second silently wins (the client gets one email); no item covers it | calendar | for Claude |
 
 

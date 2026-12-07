@@ -1,0 +1,249 @@
+// One runner for the browser suites (build list SR, cycle 2): each suite on a FRESH local stand-in with the seed it
+// needs, never a snapshot another suite has written to. For every run in the table below it starts tests/scale/stack.mjs
+// from the suite's snapshot, runs the suite (one part at a time, each under 10 minutes), stops the stand-in and keeps
+// the suite's output in a log of its own (never printed: a suite's log may hold a token). Then it writes a pass or fail
+// summary, JSON and markdown.
+//
+//   POSTGREST_BIN=<path>/postgrest node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs \
+//     [--only fu16,plan-offer] [--runs fu18-todos:390] [--keep-build] [--list]
+//   npm run test:suites
+//
+// Ports (Tim's lane 2 brief, 8 Dec): the stand-in on 54440 (it takes 54440 to 54442: tests/scale/stack.mjs), the app on
+// 4357, nothing else. Local only: nothing hosted, nothing live, no real email (the build has VERCEL_ENV unset, so the
+// portal's Google, Zoom and email stand-ins are on; tests/scale/README.md). Everything it writes goes under
+// SUITES_DIR (default <tmp>/clarity-suites): snapshots, the build, logs, screenshots, and summary-<stamp>.json and .md.
+//
+// The snapshot is the migrations (024 on), then tests/scale/seed parts 5 (the standing accounts) and 6 (Alex Morgan's
+// practice, dated to the day it is made), then any SQL a suite adds of its own (`sql` below). Each is cached by a key of
+// the migrations, the seed files and the suite's own SQL, and the day, as tests/scenarios/stand-in.mjs keys its own.
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ANON_KEY } from '../scale/local-keys.mjs';
+
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const args = process.argv.slice(2);
+const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
+const flag = (name) => args.includes(`--${name}`);
+
+const API_PORT = 54440;
+const APP_PORT = 4357;
+const API = `http://127.0.0.1:${API_PORT}`;
+const APP = `http://127.0.0.1:${APP_PORT}`;
+const RUN_LIMIT_MS = 10 * 60 * 1000;
+
+// The suites. `app`: 'build' (a production build served as Vercel serves it) or 'dev' (Vite's dev server, for a suite
+// that plants a dev-server module). `runs`: each one command on its own fresh stand-in, with its own env (PARTS, SIZES,
+// ONLY), named after the colon in --runs. `sent`: the stand-in and the suite share a STANDIN_SENT file (what the
+// server's own code would have emailed). `sql`: files run on the snapshot after the seed, for this suite only.
+const SUITES = [
+  { name: 'fu18-todos', file: 'tests/coach/fu18-todos.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  { name: 'fu16', file: 'tests/coach/fu16.mjs' },
+  { name: 'fu17-today-phone', file: 'tests/coach/fu17-today-phone.mjs' },
+  { name: 'fu17-booking', file: 'tests/coach/fu17-booking.mjs', sent: true },
+  { name: 'fu17-setup-invoicing', file: 'tests/coach/fu17-setup-invoicing.mjs', sent: true },
+  { name: 'bugs7dec-lane1', file: 'tests/bugs7dec/lane1.mjs', runs: [{ tag: '54-56', env: { ONLY: '54,55,56' } }, { tag: '57-59', env: { ONLY: '57,58,59' } }] },
+  { name: 'plan-offer', file: 'tests/plans/plan-offer.mjs' },
+  { name: 'session-notices-e2e', file: 'tests/coach/session-notices-e2e.mjs', sent: true },
+  // The coach authenticator's suites stand in Supabase's sign-in themselves (tests/signin/coachWorld.mjs), for any
+  // request to the database's host; the stand-in is still started, so the app's own reads reach a real database.
+  // coach-auth-flows' `reset` is left out: it signs in as the owner on the hosted test project.
+  { name: 'coach-auth-flows', file: 'tests/signin/coach-auth-flows.mjs', runs: [
+    { tag: 'first+second', env: { PARTS: 'first,second' } },
+    { tag: 'switch+apps', env: { PARTS: 'switch,apps' } },
+    { tag: 'lost+others', env: { PARTS: 'lost,others' } },
+    { tag: 'newcodes+hosted+low+client', env: { PARTS: 'newcodes,hosted,low,client' } },
+  ] },
+  { name: 'code-required', file: 'tests/signin/code-required.mjs' },
+  { name: 'coach-auth-breakit', file: 'tests/signin/coach-auth-breakit.mjs', runs: [
+    { tag: 'reuse..recwait', env: { PARTS: 'reuse,twotabs,sixtabs,wait,recwait' } },
+    { tag: 'skip..server', env: { PARTS: 'skip,back,backnew,server' } },
+    { tag: 'offline..stale', env: { PARTS: 'offline,resetoffline,stale' } },
+    { tag: 'typed..text', env: { PARTS: 'typed,sixletters,file,newcodes,secrets,sw,text' } },
+  ] },
+  { name: 'app-errors', file: 'tests/app-errors/browser.mjs', app: 'dev' },
+];
+
+if (flag('list')) {
+  for (const s of SUITES) console.log(`${s.name}  ${s.file}  ${(s.runs || [{ tag: 'all' }]).map((r) => r.tag).join(' | ')}${s.app === 'dev' ? '  (dev server)' : ''}`);
+  process.exit(0);
+}
+
+const BIN = process.env.POSTGREST_BIN || process.env.SCEN_POSTGREST_BIN;
+if (!BIN || !existsSync(BIN)) { console.log('Give POSTGREST_BIN: the PostgREST binary (tests/scale/README.md).'); process.exit(2); }
+const WORK = process.env.SUITES_DIR || join(process.env.TMPDIR || tmpdir(), 'clarity-suites');
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+const LOGS = join(WORK, `logs-${stamp}`);
+mkdirSync(LOGS, { recursive: true });
+
+const only = opt('only') ? new Set(opt('only').split(',')) : null;
+// --runs fu18-todos:390,coach-auth-breakit:offline..stale picks single runs.
+const pickRuns = opt('runs') ? opt('runs').split(',').map((x) => x.split(':')) : null;
+const chosen = SUITES.filter((s) => (!only || only.has(s.name)) && (!pickRuns || pickRuns.some(([n]) => n === s.name)));
+if (!chosen.length) { console.log('No suite matches. --list names them.'); process.exit(2); }
+
+const children = new Set();
+const stopAll = () => { for (const c of children) { try { c.kill('SIGTERM'); } catch { /* gone */ } } };
+process.on('SIGINT', () => { stopAll(); process.exit(130); });
+process.on('exit', stopAll);
+const run = (cmd, a, o = {}) => {
+  const r = spawnSync(cmd, a, { stdio: ['ignore', 'pipe', 'pipe'], ...o });
+  if (r.status !== 0) { stopAll(); throw new Error(`${cmd} ${a.join(' ')} stopped (${r.status}): ${String(r.stdout).slice(-600)} ${String(r.stderr).slice(-600)}`); }
+  return r;
+};
+
+// 1. The snapshots: one base per set of migrations, one seeded per day, one more per suite that adds SQL of its own.
+const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+const migDir = join(ROOT, 'supabase/migrations');
+const migs = readdirSync(migDir).filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 24).sort();
+const hashOf = (files) => { const h = createHash('sha1'); for (const f of files) h.update(f).update(readFileSync(join(ROOT, f))); return h.digest('hex').slice(0, 10); };
+const migKey = hashOf(migs.map((f) => `supabase/migrations/${f}`));
+const seedFiles = readdirSync(join(ROOT, 'tests/scale/seed')).filter((f) => /\.(sql|mjs)$/.test(f)).sort().map((f) => `tests/scale/seed/${f}`);
+const seedKey = hashOf(['tests/scale/seed.mjs', ...seedFiles]);
+const scale = { cwd: join(ROOT, 'tests/scale') };
+const base = join(WORK, `base-${migKey}.tar`);
+const seeded = join(WORK, `seeded-${localDay}-${migKey}-${seedKey}.tar`);
+console.log(`suites: migrations ${migs[0]} to ${migs[migs.length - 1]} (${migs.length}); work in ${WORK}`);
+if (!existsSync(base)) { console.log('  making the base (migrations)…'); run('node', ['db.mjs', '--base', base], scale); }
+if (!existsSync(seeded)) {
+  console.log('  seeding parts 5 and 6…');
+  const counts = join(ROOT, 'tests/scale/seed-counts.json');
+  const keep = readFileSync(counts, 'utf8'); // seed.mjs rewrites it; the scale run's copy is put back
+  try { run('node', ['seed.mjs', '--from', base, '--to', seeded, '--only', '5,6'], scale); } finally { writeFileSync(counts, keep); }
+}
+function snapshotFor(suite) {
+  if (!suite.sql?.length) return seeded;
+  const snap = join(WORK, `suite-${suite.name}-${localDay}-${migKey}-${seedKey}-${hashOf(suite.sql)}.tar`);
+  if (!existsSync(snap)) run('node', ['db.mjs', '--from', seeded, '--dump', snap, ...suite.sql.map((f) => join(ROOT, f))], scale);
+  return snap;
+}
+
+// 2. The app: one production build against the stand-in's address (reused with --keep-build), or Vite's dev server.
+const dist = join(WORK, `dist-${API_PORT}`);
+const appEnv = () => { const e = { ...process.env, VITE_SUPABASE_URL: API, VITE_SUPABASE_ANON_KEY: ANON_KEY }; delete e.VERCEL_ENV; return e; };
+if (chosen.some((s) => s.app !== 'dev') && (!flag('keep-build') || !existsSync(join(dist, 'index.html')))) {
+  console.log('  building the app…');
+  run('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: appEnv() });
+}
+
+function start(cmd, a, ready, o = {}, log = null) {
+  return new Promise((ok, fail) => {
+    const c = spawn(cmd, a, { stdio: ['ignore', 'pipe', 'pipe'], detached: true, ...o });
+    children.add(c);
+    c.on('exit', () => children.delete(c));
+    let seen = '';
+    const t = setTimeout(() => fail(new Error(`${cmd} ${a.join(' ')} didn't start`)), 120000);
+    const read = (d) => { if (log) log.write(d); if (seen.length < 20000) seen += d; if (ready.test(seen)) { clearTimeout(t); ok(c); } };
+    c.stdout.on('data', read); c.stderr.on('data', read);
+    c.on('exit', (code) => { clearTimeout(t); if (!ready.test(seen)) fail(new Error(`${cmd} ${a.join(' ')} exited ${code}`)); });
+  });
+}
+// Stops a process and everything it started (Vite's dev server, PostgREST under stack.mjs), and waits for it.
+async function stop(c) {
+  if (!c || c.exitCode !== null) return;
+  const gone = new Promise((r) => c.once('exit', r));
+  try { process.kill(-c.pid, 'SIGTERM'); } catch { try { c.kill('SIGTERM'); } catch { /* gone */ } }
+  await Promise.race([gone, new Promise((r) => setTimeout(r, 8000))]);
+  if (c.exitCode === null) { try { process.kill(-c.pid, 'SIGKILL'); } catch { /* gone */ } }
+}
+
+let app = null; let appKind = null;
+async function appFor(kind) {
+  if (appKind === kind && app) return;
+  await stop(app); app = null;
+  if (kind === 'dev') app = await start('npx', ['vite', '--port', String(APP_PORT), '--strictPort', '--host', '127.0.0.1'], /ready in|Local:/, { cwd: ROOT, env: appEnv() });
+  else app = await start('node', [join(ROOT, 'tests/phase4/serve-build.mjs'), dist, String(APP_PORT)], /./, { cwd: ROOT });
+  appKind = kind;
+}
+
+// What a suite says at its end ("12 passed, 0 failed", "ok"/"PASS" lines, "SESSION NOTICES …: 40 checks passed").
+const scrub = (s) => String(s)
+  .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, '<token>')
+  .replace(/\b[A-Za-z0-9_-]{40,}\b/g, '<long>')
+  .slice(0, 400);
+function readOutcome(text, code, timedOut) {
+  const counts = [...text.matchAll(/(\d+) (?:checks )?passed(?:, (\d+) failed)?/g)].pop();
+  let passed = counts ? Number(counts[1]) : null;
+  let failed = counts && counts[2] != null ? Number(counts[2]) : null;
+  const failLines = text.split('\n').filter((l) => /^\s*(FAIL|NOT\b|FAILED:)/.test(l)).map(scrub);
+  if (passed == null) passed = (text.match(/^\s*(ok|PASS)\b/gm) || []).length;
+  if (failed == null) failed = failLines.length;
+  const ok = !timedOut && code === 0 && failed === 0;
+  return { ok, passed, failed, code, timedOut, failLines: failLines.slice(0, 30) };
+}
+
+// 3. Each run: a fresh stand-in, the suite, the stand-in stopped.
+const results = [];
+const ordered = [...chosen.filter((s) => s.app !== 'dev'), ...chosen.filter((s) => s.app === 'dev')];
+for (const suite of ordered) {
+  const runs = (suite.runs || [{ tag: 'all', env: {} }]).filter((r) => !pickRuns || pickRuns.some(([n, t]) => n === suite.name && (!t || t === r.tag)));
+  for (const r of runs) {
+    const label = `${suite.name}${r.tag === 'all' ? '' : ` [${r.tag}]`}`;
+    const safe = `${suite.name}-${r.tag}`.replace(/[^\w.-]+/g, '_');
+    const log = createWriteStream(join(LOGS, `${safe}.log`));
+    const stackLog = createWriteStream(join(LOGS, `${safe}.stand-in.log`));
+    const sentFile = join(WORK, `sent-${safe}.json`);
+    writeFileSync(sentFile, '[]');
+    const shots = join(WORK, `shots-${stamp}`, safe);
+    mkdirSync(shots, { recursive: true });
+    const t0 = Date.now();
+    let outcome;
+    let stack = null;
+    try {
+      await appFor(suite.app || 'build');
+      const stackEnv = { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile };
+      stack = await start('node', ['stack.mjs', '--snapshot', snapshotFor(suite), '--port', String(API_PORT)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: stackEnv }, stackLog);
+      const env = { ...process.env, ...r.env, LOCAL_SUPABASE_URL: API, APP_URL: APP, SHOTS: shots, STANDIN_SENT: sentFile };
+      delete env.HOSTED;
+      const child = spawn('node', ['--import', './tests/scores/register.mjs', suite.file], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+      children.add(child);
+      let text = '';
+      const take = (d) => { log.write(d); if (text.length < 2_000_000) text += d; };
+      child.stdout.on('data', take); child.stderr.on('data', take);
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }, RUN_LIMIT_MS);
+      const code = await new Promise((ok) => child.on('exit', (c) => ok(c)));
+      clearTimeout(timer);
+      children.delete(child);
+      outcome = readOutcome(text, code, timedOut);
+    } catch (e) {
+      outcome = { ok: false, passed: 0, failed: 1, code: null, timedOut: false, failLines: [scrub(`the runner: ${e.message}`)] };
+    } finally {
+      await stop(stack);
+      log.end(); stackLog.end();
+    }
+    const minutes = Math.round((Date.now() - t0) / 600) / 100;
+    results.push({ suite: suite.name, run: r.tag, file: suite.file, minutes, ...outcome, log: join(LOGS, `${safe}.log`), shots });
+    console.log(`${outcome.ok ? 'PASS' : 'FAIL'}  ${label}: ${outcome.passed} passed, ${outcome.failed} failed${outcome.timedOut ? ' (stopped at 10 minutes)' : ''} (${minutes} min)`);
+    for (const l of outcome.failLines.slice(0, 8)) console.log(`        ${l.trim()}`);
+  }
+}
+await stop(app);
+stopAll();
+
+// 4. The summary.
+const head = (() => { try { return spawnSync('git', ['log', '-1', '--format=%h %s'], { cwd: ROOT }).stdout.toString().trim().slice(0, 100); } catch { return ''; } })();
+const total = { runs: results.length, clean: results.filter((x) => x.ok).length, passed: results.reduce((n, x) => n + x.passed, 0), failed: results.reduce((n, x) => n + x.failed, 0) };
+const summary = { at: new Date().toISOString(), commit: head, api: API, app: APP, total, results };
+const jsonFile = join(WORK, `summary-${stamp}.json`);
+writeFileSync(jsonFile, JSON.stringify(summary, null, 2));
+const md = [
+  `# Browser suites, ${summary.at.slice(0, 16).replace('T', ' ')} UTC`,
+  '',
+  `Commit ${head}. Each run on a fresh local stand-in (${API}), the app on ${APP}.`,
+  '',
+  `${total.clean} of ${total.runs} runs clean; ${total.passed} checks passed, ${total.failed} failed.`,
+  '',
+  '| Suite | Run | Passed | Failed | Minutes | Result |',
+  '|---|---|---|---|---|---|',
+  ...results.map((x) => `| ${x.suite} | ${x.run} | ${x.passed} | ${x.failed} | ${x.minutes} | ${x.ok ? 'pass' : x.timedOut ? 'stopped at 10 minutes' : 'fail'} |`),
+  '',
+  ...results.filter((x) => !x.ok).flatMap((x) => [`## ${x.suite} [${x.run}]`, '', ...x.failLines.map((l) => `- ${l.trim().replace(/\|/g, '\\|')}`), '']),
+].join('\n');
+const mdFile = join(WORK, `summary-${stamp}.md`);
+writeFileSync(mdFile, md);
+console.log(`\n${total.clean} of ${total.runs} runs clean; ${total.passed} passed, ${total.failed} failed. Summary: ${mdFile}`);
+process.exit(total.clean === total.runs ? 0 : 1);
