@@ -3,7 +3,7 @@
   "name": "The Clarity Portal",
   "short_name": "Clarity",
   "description": "The Clarity Portal by The Clarity Project",
-  "start_url": "/",
+  "start_url": "/welcome",
   "scope": "/",
   "display": "standalone",
   "lang": "en-GB",

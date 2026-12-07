@@ -43,6 +43,7 @@ const NOT_PERSONAL = {
   'clarity-columns-': 'only that the database has 069’s, 070’s or 071’s columns (performance/columnReady.js)',
   'clarity-coach-crm-seen': 'only that 052’s tables have answered',
   'clarity-left-at': 'a time: when the portal was last left',
+  'clarity-sign-in-started-in': 'which app (client or coach) a sign-in started in, counting 20 minutes (signIn/startedIn.js, APP2)',
   'clarity-coach-low-codes-told': 'that this sign-in was told its recovery codes are low',
   'clarity-coach-offer-off': 'Today’s offer hidden for the day (sessionStorage)',
   'clarity-coach-test-calls': 'the coach portal’s test stand-in, never on the live site',

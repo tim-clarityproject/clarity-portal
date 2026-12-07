@@ -154,11 +154,14 @@ export function peekNext() {
   }
 }
 
-/** Where to go now they're in: where their link pointed, otherwise Home. Clears it. */
-export function takeNext() {
+/**
+ * Where to go now they're in: where their link pointed, otherwise `fallback` (Home, or the coach portal for a sign-in
+ * started in the coach app: src/lib/signIn/startedIn.js). Clears it.
+ */
+export function takeNext(fallback = SIGN_IN_PATHS.home) {
   const next = peekNext();
   try {
     store()?.removeItem(NEXT_KEY);
   } catch { /* nothing to clear */ }
-  return next || SIGN_IN_PATHS.home;
+  return next || safeNext(fallback) || SIGN_IN_PATHS.home;
 }

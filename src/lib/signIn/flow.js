@@ -38,7 +38,10 @@ export async function signInStop(supabase, user, { coach = false } = {}) {
       return needsBeforeYouStart(user) ? 'before' : null;
     }
   }
-  if (hasAuthenticator(user)) {
+  // The client side never asks for the authenticator code (APP2; Tim, 7 Dec 17:46): only coaches have an
+  // authenticator, and it guards the coach side, whose every rule and function asks for aal2 (054, 055). A coach
+  // signing in to the client app lands on Home at aal1; Coach portal from there asks the code then.
+  if (coach && hasAuthenticator(user)) {
     try {
       const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2') return 'code';

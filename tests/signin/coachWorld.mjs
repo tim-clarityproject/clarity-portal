@@ -385,6 +385,16 @@ export function makeWorld(o = {}) {
     if (app) return json(route, { ok: true, sent: false });
     if (url.hostname !== TARGET_HOSTNAME) { world.calls.push(`blocked ${url.hostname}`); return route.abort(); }
 
+    // ---- Continue with Google: Google's own page is never opened; its return is answered here. `world.googleHold`
+    // keeps the return address instead of going there, so a test can open it in another tab (an iOS Home Screen app
+    // coming back from Google without its tab's storage).
+    if (path.endsWith('/auth/v1/authorize') && method === 'GET') {
+      const to = new URL(url.searchParams.get('redirect_to') || `${APP}/auth/google`);
+      to.searchParams.set('code', 'a-stand-in-code');
+      world.googleReturns = [...(world.googleReturns || []), to.href];
+      if (world.googleHold) return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google</p>' });
+      return route.fulfill({ status: 302, headers: { location: to.href } });
+    }
     // ---- Supabase's own sign-in.
     if (path.endsWith('/auth/v1/token') && method === 'POST') {
       const grant = url.searchParams.get('grant_type');
@@ -394,6 +404,8 @@ export function makeWorld(o = {}) {
         }
         return json(route, world.sessionOut(world.newSession()));
       }
+      // Google's return (APP2's apps part): the code from world.answer's authorize stand-in, swapped for a session.
+      if (grant === 'pkce') return json(route, world.sessionOut(world.newSession()));
       if (grant === 'refresh_token') {
         const s = [...world.sessions.values()].find((x) => x.refresh === body?.refresh_token);
         if (!s) return json(route, { code: 'refresh_token_not_found', error: 'invalid_grant', error_description: 'Invalid Refresh Token: Refresh Token Not Found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }, 400);

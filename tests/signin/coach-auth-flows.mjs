@@ -41,6 +41,11 @@
 //             sign-in from before it is still signed out after its token refreshes
 //   low       the 2-or-fewer line once after an ordinary sign-in, never twice in one
 //   client    a client signs in exactly as before and never sees any of this
+//   apps      two Home Screen apps, one sign-in (APP2; NEXT.md, 7 Dec 17:50): a coach with an authenticator signs in
+//             from the client app's start (/welcome) with the password and with Google and lands on Home, never asked
+//             the code; from the coach app's start (/coach) both ways land in the coach portal after the code; Google's
+//             return opened in a tab with no storage of its own still lands by the app it started in; each address
+//             links its own app's manifest and Apple title
 import { DB_ORIGIN as TARGET_ORIGIN } from '../target.mjs';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -50,7 +55,7 @@ import { totp } from './totp.mjs';
 import { codesLeftSummary, COACH_AUTH_WORDS, lowCodesLine, RECOVERY_DIDNT_WORK, SIGNED_OUT_BY_RECOVERY, SIGNED_OUT_BY_RESET, usedCodeLine, CODE_DIDNT_WORK } from '../../src/lib/signIn/coachAuth.js';
 import { RESET_WORDS } from '../../api/_routes/coach-auth-reset.js';
 
-const PARTS = (process.env.PARTS || 'first,second,switch,lost,others,newcodes,reset,hosted,low,client').split(',');
+const PARTS = (process.env.PARTS || 'first,second,switch,lost,others,newcodes,reset,hosted,low,client,apps').split(',');
 const SIZES = (process.env.SIZES || '1440,400').split(',').map(Number);
 const { pass, done } = makeChecks();
 const browser = await chromium.launch();
@@ -248,7 +253,8 @@ if (PARTS.includes('second')) {
 // the sign-in's code (aal2) carries over: nothing is asked again, by the menu or by the address.
 async function menuItem(page, name) {
   const item = page.locator('.ds-menu a.ds-mi').filter({ hasText: new RegExp(`^${name}$`) }).locator('visible=true');
-  if (!(await item.count())) await page.getByRole('button', { name: /^(Open the menu|Menu)$/ }).locator('visible=true').first().click();
+  // Under 600px the coach side has its bottom bar (follow-up 17): More opens the rest of the menu.
+  if (!(await item.count())) await page.locator('button[data-tab="more"], button:is([aria-label="Open the menu"], [aria-label="Menu"])').locator('visible=true').first().click();
   return page.locator('.ds-menu a.ds-mi').filter({ hasText: new RegExp(`^${name}$`) }).locator('visible=true').first();
 }
 if (PARTS.includes('switch')) {
@@ -290,6 +296,92 @@ if (PARTS.includes('switch')) {
   const words = await page.locator('.ds-menu').first().innerText().catch(() => '');
   pass('Switching sides: a client\'s menu has no Coach portal', Boolean(words) && !/Coach portal/.test(words), words.replace(/\s+/g, ' ').slice(0, 120));
   await ctx.close();
+}
+
+// ---------------------------------------------------------------- 2c. two Home Screen apps, one sign-in (APP2)
+async function headOf(page) {
+  return page.evaluate(() => ({
+    manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
+    title: document.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute('content'),
+    touch: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'),
+  }));
+}
+if (PARTS.includes('apps')) {
+  for (const [width, mode] of SIZES.map((w) => [w, w < 700 ? 'light' : 'dark'])) {
+    const tag = `Two apps, ${width} ${mode}`;
+    // The client app: its start address, signed out, goes to Sign in; a coach with an authenticator lands on Home.
+    {
+      const world = makeWorld({ factor: 'verified', live: true });
+      const { ctx, page, errors } = await device(world, { width, mode });
+      await page.goto(`${APP}/welcome`);
+      pass(`${tag}: the client app's start, signed out, opens Sign in`, (await waitPath(page, /^\/auth\/login$/)) === '/auth/login', path(page));
+      const head = await headOf(page);
+      pass(`${tag}: Sign in links The Clarity Portal's manifest and Apple title`, head.manifest === '/manifest.webmanifest' && head.title === 'Clarity', JSON.stringify(head));
+      await signIn(page, world, '/auth/login');
+      pass(`${tag}: a coach signing in to the client app with the password lands on Home`, (await waitPath(page, /^\/welcome$/)) === '/welcome', path(page));
+      await sleep(2500);
+      pass(`${tag}: and is never asked the authenticator code there`, path(page) === '/welcome' && verifies(world) === 0, `${path(page)}, ${verifies(world)} codes given`);
+      await page.reload();
+      await sleep(2500);
+      pass(`${tag}: a reload stays on Home, asked nothing`, path(page) === '/welcome' && verifies(world) === 0, path(page));
+      const coachLink = await menuItem(page, 'Coach portal');
+      await coachLink.click();
+      pass(`${tag}: Coach portal from there asks the code first (the coach side is guarded)`, (await waitPath(page, /\/code$/)) === '/coach/sign-in/code', path(page));
+      await giveCode(page, M26_KEY);
+      pass(`${tag}: and the code opens the coach portal`, (await waitPath(page, /^\/coach$/)) === '/coach' && verifies(world) === 1, path(page));
+      const coachHead = await headOf(page);
+      pass(`${tag}: the coach portal links Clarity Coach's manifest, icon and Apple title`, coachHead.manifest === '/coach-app/manifest.webmanifest' && coachHead.title === 'Clarity Coach' && coachHead.touch === '/coach-app/apple-touch-icon.png', JSON.stringify(coachHead));
+      pass(`${tag}: no page errors (client app, password)`, errors.length === 0, errors.slice(0, 2).join(' | '));
+      await ctx.close();
+    }
+    // The client app with Google.
+    {
+      const world = makeWorld({ factor: 'verified', live: true });
+      const { ctx, page, errors } = await device(world, { width, mode });
+      await page.goto(`${APP}/auth/login`);
+      await page.waitForSelector('.si-col .si-btn', { timeout: 20000 });
+      await page.getByRole('button', { name: /Continue with Google/ }).first().click();
+      pass(`${tag}: a coach continuing with Google in the client app lands on Home`, (await waitPath(page, /^\/welcome$/)) === '/welcome', path(page));
+      await sleep(2500);
+      pass(`${tag}: and is never asked the code (Google)`, path(page) === '/welcome' && verifies(world) === 0, `${path(page)}, ${verifies(world)} codes given`);
+      pass(`${tag}: no page errors (client app, Google)`, errors.length === 0, errors.slice(0, 2).join(' | '));
+      await ctx.close();
+    }
+    // The coach app: password, then Google, the code asked each time, landing in the coach portal.
+    {
+      const world = makeWorld({ factor: 'verified', live: true });
+      const { ctx, page, errors } = await device(world, { width, mode });
+      await page.goto(`${APP}/coach`);
+      pass(`${tag}: the coach app's start, signed out, opens Coach sign in`, (await waitPath(page, /^\/coach\/sign-in$/)) === '/coach/sign-in', path(page));
+      const head = await headOf(page);
+      pass(`${tag}: Coach sign in links Clarity Coach's manifest`, head.manifest === '/coach-app/manifest.webmanifest' && head.title === 'Clarity Coach', JSON.stringify(head));
+      await signIn(page, world, '/coach/sign-in');
+      await giveCode(page, M26_KEY);
+      pass(`${tag}: the coach app with the password: the code, then the coach portal`, (await waitPath(page, /^\/coach$/)) === '/coach' && verifies(world) === 1, path(page));
+      pass(`${tag}: no page errors (coach app, password)`, errors.length === 0, errors.slice(0, 2).join(' | '));
+      await ctx.close();
+    }
+    {
+      const world = makeWorld({ factor: 'verified', live: true });
+      world.googleHold = true;
+      const { ctx, page, errors } = await device(world, { width, mode });
+      await page.goto(`${APP}/coach/sign-in`);
+      await page.waitForSelector('.si-col .si-btn', { timeout: 20000 });
+      await page.getByRole('button', { name: /Continue with Google/ }).first().click();
+      await page.waitForFunction(() => document.body.innerText.includes('Google'), null, { timeout: 10000 }).catch(() => null);
+      const back = (world.googleReturns || []).at(-1);
+      // Google's return opened in a tab of its own: none of the first tab's storage, only the device's.
+      const tab = await ctx.newPage();
+      tab.on('pageerror', (e) => errors.push(String(e.message).slice(0, 140)));
+      await tab.goto(back);
+      pass(`${tag}: the coach app with Google, back in a tab with no storage of its own, asks the code`, (await waitPath(tab, /\/code$/)) === '/coach/sign-in/code', path(tab));
+      await giveCode(tab, M26_KEY);
+      pass(`${tag}: and lands in the coach portal`, (await waitPath(tab, /^\/coach$/)) === '/coach' && verifies(world) === 1, path(tab));
+      pass(`${tag}: nothing reached anywhere but the stand-ins`, bad(world).length === 0, bad(world).join(', '));
+      pass(`${tag}: no page errors (coach app, Google)`, errors.length === 0, errors.slice(0, 2).join(' | '));
+      await ctx.close();
+    }
+  }
 }
 
 // ---------------------------------------------------------------- 3. the lost phone

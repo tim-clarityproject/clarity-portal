@@ -12,6 +12,7 @@ import {
 import { loadCoachAuth } from '../../lib/signIn/coachAuthData';
 import { Alt, CodeField, CodeMessage, keepSixDigit, Line, SignInPage, TextLink } from '../../components/signin/SignInParts';
 import useEnter from '../../components/signin/useEnter';
+import { startedIn } from '../../lib/signIn/startedIn';
 
 const WORDS = COACH_AUTH_WORDS.code;
 
@@ -40,6 +41,8 @@ const WORDS = COACH_AUTH_WORDS.code;
 // lands in the coach portal, everyone else at Home (run 6, item 14).
 async function headForCoachPortal(account) {
   if (peekNext()) return;
+  // A sign-in started in the client app stays there (APP2), whatever the role.
+  if (startedIn() === 'client') return;
   try {
     const auth = await loadCoachAuth(supabase, account);
     if (auth.isCoach === true) rememberNext('/coach');

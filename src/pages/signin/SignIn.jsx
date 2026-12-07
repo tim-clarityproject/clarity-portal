@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { friendlyError, needsConnection, isOffline } from '../../lib/friendlyError';
-import { peekNext, rememberNext, SIGN_IN_PATHS } from '../../lib/signIn/addresses';
+import { peekNext, rememberNext, SIGN_IN_PATHS, takeNext } from '../../lib/signIn/addresses';
 import { deviceClockLooksWrong } from '../../lib/signIn/clock';
 import { continueWithGoogle } from '../../lib/signIn/flow';
+import { isCoachPlace } from '../../lib/signIn/coachAuth';
+import { appOfSignInPage, noteStartedIn } from '../../lib/signIn/startedIn';
 import { emailChangeLink } from '../../lib/signIn/linkSession';
 import { rememberEmail } from '../../lib/signIn/remembered';
 import { CLOCK_LOOKS_WRONG, DIDNT_SIGN_IN, EMAIL_LINK_OVER_SIGNED_OUT, GOOGLE_DIDNT_WORK, NO_MATCH, ONE_LINK_OPENED, TOO_MANY } from '../../lib/signIn/words';
@@ -32,10 +34,15 @@ export default function SignIn({ coach = false }) {
   const busy = useRef(false);
 
   // Where they were heading when they were asked to sign in.
+  // The app this sign-in started in decides where it lands (APP2): Sign in is
+  // the client app's, Coach sign in the coach app's, whatever the person's role.
+  noteStartedIn(appOfSignInPage(coach));
   useEffect(() => {
     if (location.state?.returnTo) rememberNext(location.state.returnTo);
     // A coach with nowhere else to go lands in the coach portal (Phase 6a).
     else if (coach && !peekNext()) rememberNext('/coach');
+    // A coach portal address left over in this tab never takes the client app's sign-in there.
+    else if (!coach && isCoachPlace(peekNext())) takeNext();
   }, []);
 
   // A sign-in from before the owner reset this coach's authenticator

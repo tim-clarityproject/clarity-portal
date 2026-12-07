@@ -24,6 +24,7 @@ import { knownNotCoach, loadCoachRole, refreshCoachRole, roleKnown } from './lib
 import { claimOutsideWork } from './lib/guest/claim';
 import { HEALTH_CHECKS_MOVED } from './lib/guest/claimRules';
 import { GET_UNSTUCK_STEPS, MOVED, MOVED_UNDER, tabTitle } from './lib/navigation';
+import { setAppHead } from './lib/appHead';
 import { loadWithReload } from './lib/loadWithReload';
 
 // Every page is its own part of the app (the scale check, step 3: the app
@@ -336,6 +337,8 @@ function MyJournalRoute() {
 function TabTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
+    // Each side links its own Home Screen app (APP2), also after moving between them inside the app.
+    setAppHead(pathname);
     // The coach portal, the workshop pages and a guest's link (the tool it opens, fix list 4, x) name their own tabs.
     if (/^\/(health-check|coach(?!\/sign-in)|workshop|book|poll|guest)(\/|$)/.test(pathname)) return;
     document.title = tabTitle(pathname);

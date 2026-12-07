@@ -3,10 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { sessionManager } from '../../lib/sessionManager';
-import { peekNext, takeNext } from '../../lib/signIn/addresses';
+import { peekNext, rememberNext, takeNext } from '../../lib/signIn/addresses';
 import { isCoachPlace } from '../../lib/signIn/coachAuth';
 import { goToStop, signInStop } from '../../lib/signIn/flow';
+import { landingForApp, startedIn } from '../../lib/signIn/startedIn';
 import { playSignInMoment } from './signInMoment';
+
+/** Where this sign-in is heading: where their link pointed, otherwise the landing of the app it started in. */
+export function heading() {
+  return peekNext() || landingForApp(startedIn());
+}
 
 /**
  * Lets someone in once they have proved who they are: first any stop
@@ -24,11 +30,18 @@ export default function useEnter() {
     } catch { /* the session's own record is enough */ }
     // A coach heading into the coach portal owes its stops too (Phase 6a
     // run 5): the authenticator set up, its codes saved. Clients never.
-    const stop = await signInStop(supabase, user, { coach: isCoachPlace(peekNext()) });
-    if (stop) await goToStop(supabase, navigate, stop);
-    else {
+    // With nowhere kept, they land by the app the sign-in started in, never
+    // by their role (APP2): Sign in lands on Home, Coach sign in in the
+    // coach portal, Google's round trip included.
+    const next = heading();
+    const stop = await signInStop(supabase, user, { coach: isCoachPlace(next) });
+    if (stop) {
+      // The stop's page carries on to the same place.
+      if (stop !== 'signedOut') rememberNext(next);
+      await goToStop(supabase, navigate, stop);
+    } else {
       if (moment) playSignInMoment();
-      navigate(takeNext(), { replace: true, state });
+      navigate(takeNext(next), { replace: true, state });
     }
   }, [navigate]);
 }
@@ -56,7 +69,7 @@ export function useAlreadyIn(leaving) {
     if (!user || leaving.current) return;
     leaving.current = true;
     (async () => {
-      const halfIn = opened.current === user.id ? await signInStop(supabase, user, { coach: isCoachPlace(peekNext()) }) : null;
+      const halfIn = opened.current === user.id ? await signInStop(supabase, user, { coach: isCoachPlace(heading()) }) : null;
       if (!halfIn) return enter(user, { moment: false });
       try {
         await supabase.auth.signOut({ scope: 'local' });
