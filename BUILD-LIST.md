@@ -51,13 +51,17 @@ Every run takes the next items from here and updates their status. Follow-up fil
 
 | Id | What | Best tool | Pass test | Scenario set | Status |
 |---|---|---|---|---|---|
-| APP2 | Two home screen apps, one sign-in: "The Clarity Portal" (start and scope /welcome) and "Clarity Coach" (/coach), each its own manifest, name, icon (the coach's with a small mark) and Apple title; sign-in lands by the app it started in (Google's redirect too), never by role; the client app never asks for the authenticator code; My own portal and Coach portal open the other app's address | Google's and Apple's separate apps on one account | a coach-and-client account signs in from each app's start page (password and Google, on the stand-in) and lands right; the manifests and scopes checked; iOS Safari and Android Chrome behaviour reported | — | to do |
+| APP2 | Two home screen apps, one sign-in: "The Clarity Portal" (start and scope /welcome) and "Clarity Coach" (/coach), each its own manifest, name, icon (the coach's with a small mark) and Apple title; sign-in lands by the app it started in (Google's redirect too), never by role; the client app never asks for the authenticator code; My own portal and Coach portal open the other app's address | Google's and Apple's separate apps on one account | a coach-and-client account signs in from each app's start page (password and Google, on the stand-in) and lands right; the manifests and scopes checked; iOS Safari and Android Chrome behaviour reported | — | built (cycle 1: `tests/signin/coach-auth-flows.mjs` PARTS=apps 69 of 69 with switch and client; `tests/performance/two-apps.test.mjs` 7 of 7; iOS and Android on a real phone not checked: Tim's walk) |
+| SC1 | New invoice offers all 15 currencies and opens in the payer's own (engagement, agreement, funding organisation's billing profile, else pounds) | Stripe Invoicing | `tests/performance/invoice-currency.test.mjs` 9 of 9; `tests/coach/fu17-setup-invoicing.mjs` part G | IN | built (cycle 1; fast set: currency causes 15 → 0) |
+| SC3 | A moved call keeps its length: Ends follows Starts in Edit the call | Google Calendar | `tests/performance/end-follows-start.test.mjs` 3 of 3; booking scenarios' move part | BK | built (cycle 1; fast set: end-time cause 15 → 0, and the "moved back on the calendar" race 7 → 0, to confirm in the full set) |
+| TW | Today's This week: "Coaching hours booked this week" and "Calls booked this week", "1.5 held, 3.5 to come", tapping lists the sessions (NEXT.md 18:25) | Sunsama | `tests/performance/this-week-booked.test.mjs` 7 of 7; `tests/coach/fu17-today-phone.mjs` 59 of 59 | — | built (cycle 1) |
 
 ## Lane 2: testing now
 
 | Id | What | Status |
 |---|---|---|
-| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | built; the first fast and full runs on `next` are still to do (the loop's first cycle) |
+| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | fast set run on `next` in cycle 1 (before and after); the full set on `next` still to run (cycle 5, or before any merge) |
+| SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in) | to do (cycle 2, lane 2 first) |
 | SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
 ## Waiting for Tim (not started until NEXT.md says he has marked them)
@@ -193,9 +197,9 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 
 | Id | Finding (baseline on main) | Already on | Kind |
 |---|---|---|---|
-| SC1 | New invoice offers only GBP, USD and EUR, so CAD, AUD and AED clients are invoiced in pounds (578 scenarios) | follow-up 17 says any of 065's currencies since then: confirm on `next` | bug: to do (Claude, 18:20) |
+| SC1 | New invoice offers only GBP, USD and EUR, so CAD, AUD and AED clients are invoiced in pounds (578 scenarios) | was still true on `next` | bug: built (cycle 1) |
 | SC2 | Sessions of 45 or 120 minutes, and phone sessions, can't be booked (335 / 305) | doc item 61 | Need |
-| SC3 | When a session is moved, its end time doesn't move with it (79) | — | bug: to do (Claude, 18:20) |
+| SC3 | When a session is moved, its end time doesn't move with it (79) | — | bug: built (cycle 1) |
 | SC4 | An invoice can't be refunded, voided or credited (176) | doc items 55 and 56 (lane 1, building) | bug |
 | SC5 | A travelling client can't be given their other zone (113) | — | to mark |
 | SC6 | Discovery and group sessions can't be booked from Book a call | — | to mark |
@@ -207,3 +211,18 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 - **Lane 1's last batch was stopped before it changed any file, so all four are still to do, in order:** APP2 (two home screen apps), SC1 and SC3 (bugs), and Today's "This week" (NEXT.md 18:25).
 - **Lane 2:** the scenario drivers for `next` are merged. The fast subset and the full set on `next` haven't run yet, so the first cycle runs them and reports pass rates main → next per job. A driver edit was in progress and isn't saved: redo it if a driver fails.
 - **Also on the list:** SC5 and SC6 (Need), SC8 (a bug if lane 2 confirms it), and the doc's Need items still to build (4, 8, 9, 16–19, 23, 35–37, 39–42, 45, 61–70, 74).
+
+## Bugs found in cycle 1 (sweep slice 1 and lane 2), to fix first in cycle 2
+
+| Id | Bug | Where | Status |
+|---|---|---|---|
+| B1 | A part-refunded agreement invoice says "Refunded in full" (shown whenever any credit note exists) | `src/pages/coach/orgBilling/InvoiceSent.jsx` ~162 | to do |
+| B2 | A due date next year loses its year in Finances ("Due Wed 6 Jan"; the invoice page says 2027) | Finances list and panel | to do |
+| B3 | The Close page shows the stored engagement name "Pay as you go", not "Per session" (`shownEngagementName`) | `/coach/clients/<id>/close` | to do |
+| B4 | Two possessive forms in one flow: "Open Ellis’ page" and "Ellis’s time" (one helper, `possessive.js`) | session panel, Edit the call | to do |
+| B5 | A draft invoice's own page says "Invoice sent" and offers Send it again and Mark as settled | `/coach/invoices/<id>` for a draft | to do |
+| B6 | Small: time audit summary "0h/week" (a bare zero and a unit letter); journal toast "It is in My reviews too." (contraction); Join on Zoom still at the top of a session page after the session | client tools, coach session page | to do |
+| B7 | coach-auth-breakit: "Back online on a codes page opened offline" stops at "/" with 0 codes (tests/signin/aal2.mjs:126); check whether APP2 or older | sign-in | to check |
+| B8 | fu17-booking part 5 on a fresh shared-snapshot stand-in: a moved session made a second Google event and Zoom meeting (POST, not a change); check under SR's own seed before calling it a bug | session notices | to check |
+| B9 | M45: two tabs moving the same session, the second silently wins (the client gets one email); no item covers it | calendar | for Claude |
+
