@@ -8,7 +8,6 @@ import { clearAppStorage } from '../lib/clearAppStorage';
 import DeleteDialog from '../components/ui/DeleteDialog';
 import DesignHeader from '../components/DesignHeader';
 import PersonalGoalModal from '../components/PersonalGoalModal';
-import { useSignOut } from '../components/SignOut';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import OwnQuestionsSection from '../components/ownQuestions/OwnQuestionsSection';
 import { useCoachName, Button, Chevron, ColourModeChoice, MoreLink, PageOpening, Row, Rows, SectionTabs, SwitchRow, useToast, SleepTargetEditor, useSleepTarget, keepWords, useHiddenHelp, useBreatheButton } from '../components/design';
@@ -103,7 +102,6 @@ export default function MyAccount() {
     }
   }, [location.state?.openEditMission]);
 
-  const signOutFlow = useSignOut();
 
   // Two stages in one shared DeleteDialog (the same two confirmations the
   // old window.confirm chain asked): "Are you sure?" then "This cannot be
@@ -253,14 +251,12 @@ export default function MyAccount() {
           ? <p className="acct-line">{YOU_SIGN_IN_WITH_GOOGLE}</p>
           : <div className="acct-link"><MoreLink onClick={() => navigate('/my-account/password')}>Change my password</MoreLink></div>}
         {/* A coach's Sign-in security is in the coach portal's Settings now (Stage D, item 13), so not here too. */}
-        {/* Sign out, a real button sending anything waiting first (Tim, 5 Nov), then Delete my account. */}
+        {/* Sign out is the menu's alone (follow-up 14, item 6; Tim, 7 Dec: one Sign out per screen), then Delete my account. */}
         <div className="acct-foot">
-          <Button variant="outline" onClick={signOutFlow.start} disabled={signOutFlow.busy} aria-busy={signOutFlow.busy || undefined}>Sign out</Button>
           <Button variant="text" className="acct-delete" onClick={handleDeleteAccount} disabled={isDeleting}>
             {isDeleting ? 'Deleting my account' : 'Delete my account'}
           </Button>
         </div>
-        {signOutFlow.choice}
         {deleteError && <p className="plan-save-error" role="alert">{deleteError}</p>}
       </div>
     ),

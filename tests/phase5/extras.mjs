@@ -81,7 +81,10 @@ async function signIn(page, email, password) {
 // Signing out from My Account; on a miss, a screenshot and the page's words.
 async function signOut(page) {
   await page.goto(`${APP}/my-account`);
-  const button = page.getByRole('button', { name: 'Sign out', exact: true }).first();
+  // The menu's Sign out, the only one since follow-up 14 (item 6): under 1024px the header's crosshair opens the menu first.
+  await page.locator('.ds-frame-root, .ds-menu').first().waitFor({ timeout: 20000 }).catch(() => {});
+  if (!(await page.locator('button.ds-mi--out').locator('visible=true').count())) await page.getByRole('button', { name: 'Menu', exact: true }).locator('visible=true').first().click().catch(() => {});
+  const button = page.locator('button.ds-mi--out').locator('visible=true').first();
   try {
     await button.waitFor({ state: 'visible', timeout: 20000 });
     await button.click({ timeout: 10000 });

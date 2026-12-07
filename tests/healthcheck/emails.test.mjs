@@ -167,8 +167,8 @@ test('every Health Check email is the shared template: light, signed off, with a
     finishedEmail({ clientLabel: 'Quillmark', dateText: 'Tue 10 Nov 2026' }),
   ];
   for (const e of emails) {
-    assert.ok(e.html.includes('The Clarity Project LTD, founded by Dr. Tim Dutton'));
-    assert.ok(e.text.includes('The Clarity Project LTD, founded by Dr. Tim Dutton'));
+    assert.ok(e.html.includes('The Clarity Project LTD, founded by Dr Tim Dutton'));
+    assert.ok(e.text.includes('The Clarity Project LTD, founded by Dr Tim Dutton'));
     assert.ok(e.html.includes('background:#F9F8F5'), 'light');
     assert.ok(!/#000000;[^"]*color:#FFFFFF/i.test(e.html), 'never the old dark email');
     assert.ok(e.html.includes('cid:clarity-crosshair'));
@@ -194,5 +194,5 @@ test('the guest’s new code email (045): the new code, to them, and never a wor
     assert.ok(e.text.includes(words), `the text is missing "${words}"`);
   }
   assert.ok(e.html.includes('K7MPQ2'));
-  assert.ok(!/Tim|coach/i.test(e.text.replace('The Clarity Project LTD, founded by Dr. Tim Dutton', '')), 'it says nothing to or about the coach');
+  assert.ok(!/Tim|coach/i.test(e.text.replace('The Clarity Project LTD, founded by Dr Tim Dutton', '')), 'it says nothing to or about the coach');
 });

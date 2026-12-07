@@ -71,7 +71,7 @@ for (const example of EMAIL_EXAMPLES) {
   pass(`${tag}: no postal address`, !/\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/.test(email.text) && !/\b\d+ [A-Z][a-z]+ (Road|Street|Lane|Avenue|Close|Drive|Way)\b/.test(email.text));
   const isPublicList = tag === 'leading-ideas-public';
   const isLeadingIdeas = tag.startsWith('leading-ideas');
-  pass(`${tag}: the sign-off line, as the mock-up has it`, isLeadingIdeas ? !email.text.includes(EMAIL_SIGN_OFF) && email.text.includes('Leading Ideas by Dr. Tim Dutton, every Thursday.') : email.text.includes(EMAIL_SIGN_OFF));
+  pass(`${tag}: the sign-off line, as the mock-up has it`, isLeadingIdeas ? !email.text.includes(EMAIL_SIGN_OFF) && email.text.includes('Leading Ideas by Dr Tim Dutton, every Thursday.') : email.text.includes(EMAIL_SIGN_OFF));
   if (isPublicList) pass(`${tag}: the address is only ever the one saved in Kit`, email.text.includes('The Clarity Project LTD · {{ address }}') && email.text.includes('Unsubscribe: {{ unsubscribe_url }}'));
 
   // ---- the plain-text version

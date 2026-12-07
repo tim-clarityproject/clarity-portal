@@ -37,7 +37,7 @@ test('an email with no such part is refused, not sent half built', () => {
 });
 
 test('the sign-off, and no postal address, on every portal email', () => {
-  assert.equal(EMAIL_SIGN_OFF, 'The Clarity Project LTD, founded by Dr. Tim Dutton');
+  assert.equal(EMAIL_SIGN_OFF, 'The Clarity Project LTD, founded by Dr Tim Dutton');
   for (const e of EMAIL_EXAMPLES.filter((x) => !x.key.startsWith('leading-ideas'))) assert.ok(renderEmail(e.doc()).text.includes(EMAIL_SIGN_OFF), e.key);
   assert.ok(!renderEmail(healthCheckFinishedNoteEmail({ organisation: 'X', dateText: 'Tue 10 Nov 2026' })).text.includes('Access code'));
 });

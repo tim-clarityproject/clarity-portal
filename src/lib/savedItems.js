@@ -630,17 +630,31 @@ export function recentRows(rows, area, n = 3) {
     .slice(0, n);
 }
 
+/**
+ * A Health Check version's own day (its form's `date`, the day it is named and dated by, as the Health Check's own
+ * pages show it), else the day its row was made. Follow-up 14, item 6 (Tim, 7 Dec): a version dated Sun 1 Nov read
+ * "Today" on Strategic's list, from its row's time.
+ */
+function healthCheckDay(r) {
+  const own = r.raw?.form_data?.date;
+  return isDayKey(own) ? own : r.date;
+}
+
 /** Strategic's saved teams (M3): "Leadership team", "3 versions, latest Mon 12 Oct". */
 export function healthCheckTeams(rows, today = getLocalDateKey()) {
   const teams = new Map();
   // Finished versions only: one being made isn't a version yet.
   rows.filter((r) => r.tool === 'strategic-alignment' && !r.isDraft).forEach((r) => {
     const key = r.teamKey || r.team.toLowerCase();
-    const t = teams.get(key) || { team: r.team, count: 0, latest: 0, latestDate: null, latestId: null };
+    const t = teams.get(key) || { team: r.team, count: 0, latest: 0, latestAt: 0, latestDate: null, latestId: null };
     t.count += 1;
-    if (r.sortAt >= t.latest) {
-      t.latest = r.sortAt;
-      t.latestDate = r.date;
+    const day = healthCheckDay(r);
+    const at = sortTime(day);
+    // The newest by its own day, then by when it was made (two versions of one day).
+    if (at > t.latest || (at === t.latest && r.sortAt >= t.latestAt)) {
+      t.latest = at;
+      t.latestAt = r.sortAt;
+      t.latestDate = day;
       t.latestId = r.dbId;
     }
     teams.set(key, t);

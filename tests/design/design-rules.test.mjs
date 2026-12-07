@@ -586,6 +586,16 @@ test('focus (walk B, item 1): a tool’s address with the menu’s crosshair, My
   assert.ok(!has(r, 'focus'), all(r));
 });
 
+test('one-sign-out (follow-up 14, item 6): the menu’s Sign out alone passes; one on the page as well fails', async () => {
+  const menu = '<nav class="ds-menu"><div class="ds-mfoot"><a class="ds-mi" href="/my-account">My Account</a><button class="ds-mi ds-mi--out">Sign out</button></div></nav>';
+  let r = await check(`${menu}<main><h1>My Account</h1><button class="ds-link acct-delete">Delete my account</button></main>`);
+  assert.ok(!has(r, 'one-sign-out'), all(r));
+  r = await check(`${menu}<main><h1>My Account</h1><button class="ds-btn ds-btn--outline">Sign out</button></main>`);
+  assert.match(all(r), /one-sign-out: Sign out is offered 2 times/);
+  r = await check('<main><p>Clarity Coach didn’t load.</p><button class="ds-link">Sign out</button></main>');
+  assert.ok(!has(r, 'one-sign-out'), all(r));
+});
+
 test('duplicate (walk B, item 10): one action offered twice fails; each row’s own action passes', async () => {
   let r = await check('<p>No leads yet.</p><button class="ds-more ds-more--bare">Import from a spreadsheet</button><div class="cc-pfoot"><button class="ds-more ds-more--bare">Import from a spreadsheet</button></div>');
   assert.match(all(r), /duplicate: "Import from a spreadsheet" is offered 2 times/);

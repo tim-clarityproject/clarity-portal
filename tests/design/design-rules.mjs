@@ -50,6 +50,7 @@
 //   focus         a tool's address (TOOL_ROUTES) showing the menu, the phone header, My Mission or Breathe: a tool runs
 //                 in focus mode (item 1; rule 21). Give `route` (the runner passes the address it landed on).
 //   duplicate     the same action (three words or more) offered twice on one screen, outside list rows (item 10);
+//   one-sign-out  Sign out offered anywhere but the menu as well as in it (follow-up 14, item 6: one per screen)
 //   action-once   a sentence naming an action that is offered again as its own button or link (follow-up 12);
 //                 answers (radios, toggles, options) are not actions, and an objective's editor is its own card
 //   card          also a card with no label whose first row doesn't start at its padding (item 11)
@@ -990,6 +991,17 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     actions.set(key, (actions.get(key) || 0) + 1);
   }
   for (const [key, n] of actions) if (n > 1) say('duplicate', `"${key.slice(key.indexOf('|') + 1).slice(0, 40)}" is offered ${n} times`);
+
+  // one-sign-out (follow-up 14, item 6; Tim, 7 Dec): Sign out is the menu's alone. The frame's menu counts once, shown or
+  // folded away (a phone's menu is closed); any other Sign out on the page is a second one.
+  {
+    const isSignOut = (el) => /^sign out$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim());
+    const outs = [...document.querySelectorAll('.ui-root button, .ui-root a[href], .ui-root [role=button]')].filter(isSignOut);
+    const inMenu = outs.some((el) => el.closest('.ds-menu, .ds-dmenu'));
+    const others = outs.filter((el) => !el.closest('.ds-menu, .ds-dmenu') && !el.closest('[role=dialog], .ds-modal') && vis(el));
+    const n = others.length + (inMenu ? 1 : 0);
+    if (n > 1) say('one-sign-out', `Sign out is offered ${n} times (the menu's, and ${others.map(name).join(', ')})`);
+  }
 
   // action-once (follow-up 12; Tim, 4 Dec: "manage my plan should only be there once and be the link"): a sentence that
   // names an action (three words or more) while the action is offered again as its own button or link on the screen.

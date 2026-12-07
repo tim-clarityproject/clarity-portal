@@ -22,9 +22,13 @@ export const Button = forwardRef(function Button(
   ref,
 ) {
   const base = variant === 'text' ? 'ds-link' : `ds-btn ds-btn--${variant}`;
+  // A text link's words sit in their own span, so its keyboard focus ring hugs the words with 4px corners, never the
+  // 44px tap box round them (follow-up 14, item 6; Tim, 7 Dec). Only when the words are plain text: a link with a
+  // chevron or another part keeps the ring on the whole link.
+  const plain = variant === 'text' && (typeof children === 'string' || typeof children === 'number');
   return (
     <button ref={ref} type={type} className={`${base} ${className}`.trim()} {...rest}>
-      {keepWords(children)}
+      {plain ? <span className="ds-link-words">{keepWords(children)}</span> : keepWords(children)}
     </button>
   );
 });
