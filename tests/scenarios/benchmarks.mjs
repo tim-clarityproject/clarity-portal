@@ -1,0 +1,69 @@
+// The best tool's step count for each part of each job (working rules 2 and 11), as a function of the scenario, so a
+// scenario fails when the portal takes more. Every count, its tool and its source is written out in benchmarks.md; keep
+// the two in step (tests/scenarios/benchmarks.test.mjs checks the numbers match the table).
+//
+// A step: one click or tap, one box typed into (any length), one press of Enter. A pick from a list is two (open, choose);
+// a search box is two (type, choose). Getting to the page where the job starts isn't counted, for either side.
+
+export const BEST = {
+  // Pipedrive's Add person (fewer steps than HubSpot's Create contact, whose name is two boxes): open, Name, Save;
+  // Email; Organisation by search; Phone; a second email by "+ Add one more". The zone: Google Calendar's search.
+  add: { tool: 'Pipedrive, Add person (and Google Calendar\'s time zone search)', base: 3, email: 1, org: 2, phone: 1, secondEmail: 2, zone: 2, traveller: 1 },
+  // Stripe Billing from the customer (Create subscription, product by search, email invoice, Create) and DocuSign's
+  // Use a template (Start, Use a template, the template, name, email, Send).
+  setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4 },
+  // Google Calendar: click the slot, More options, title, guest by search, add Zoom, Save, Send. Length other than the
+  // default hour: drag or pick the end (1). In person: Location (1). Phone: the number in Location (1).
+  book: { tool: 'Google Calendar, create an event with a guest', base: 8, length: 1, location: 1 },
+  // Open the event, the time by its picker (open, pick), Save, Send the update.
+  move: { tool: 'Google Calendar, change an event\'s time', base: 5 },
+  // Open the event, Delete, Send the cancellation.
+  cancel: { tool: 'Google Calendar, delete an event with guests', base: 3 },
+  // Stripe Invoicing: Create invoice, customer by search, the price by search (amount and currency come with it), Send.
+  // A due date other than the default 30 days: its picker (2). Each extra line: the price by search (2).
+  invoice: { tool: 'Stripe Invoicing, Create invoice', base: 6, due: 2, line: 2, split: 6 },
+  // Stripe: open the payment, Refund, (the amount for a part refund), Refund. Void: open, More, Void, confirm. Credit
+  // note: open, Create credit note, amount, reason (pick), Issue.
+  correction: { tool: 'Stripe Dashboard (refund, void, credit note)', refund_full: 3, refund_part: 4, void: 4, credit_note: 6, none: 0 },
+  // Todoist's Quick Add: open it (q), type the words (date, time, repeat, p1 and #client all typed inline), Enter.
+  todo: { tool: 'Todoist, Quick Add with natural language', base: 3 },
+  // Google Calendar's time zone search: type the place, choose it.
+  zone: { tool: 'Google Calendar, time zone search', base: 2 },
+};
+
+const v = (s, k) => s.values[k];
+
+/** The best tool's steps for a part of a scenario. */
+export function bestSteps(part, s) {
+  const f = s.facts;
+  switch (part) {
+    case 'add': {
+      const b = BEST.add;
+      return b.base + b.email + (f.organisation ? b.org : 0) + (f.person.mobile ? b.phone : 0) + (f.person.assistantEmail ? b.secondEmail : 0) + b.zone + (f.place.away ? b.traveller : 0);
+    }
+    case 'setup': {
+      const b = BEST.setup;
+      if (v(s, 'payer') === 'pro_bono') return b.docusign;
+      return b.docusign + b.stripe + (v(s, 'lifecycle') === 'mid_month_start' ? b.startDate : 0) + (v(s, 'invoicing') === 'split_invoices' ? b.split : 0) + (v(s, 'invoicing') === 'deposit_then_rest' ? b.deposit : 0);
+    }
+    case 'book': {
+      const b = BEST.book;
+      const length = v(s, 'length') || '60';
+      const mode = v(s, 'mode') || 'zoom';
+      return b.base + (length !== '60' ? b.length : 0) + (mode !== 'zoom' ? b.location : 0);
+    }
+    case 'move': return BEST.move.base;
+    case 'cancel': return BEST.cancel.base;
+    case 'invoice': {
+      const b = BEST.invoice;
+      const due = v(s, 'due') || 'in_30';
+      const pattern = v(s, 'pattern') || v(s, 'invoicing');
+      if (pattern === 'not_invoiced') return 0;
+      return b.base + (due !== 'in_30' ? b.due : 0) + (v(s, 'lines') === 'several' ? b.line : 0) + (pattern === 'split_invoices' ? b.split : 0);
+    }
+    case 'correction': return BEST.correction[v(s, 'correction') || 'none'];
+    case 'todo': return BEST.todo.base;
+    case 'zone': return BEST.zone.base;
+    default: return null;
+  }
+}
