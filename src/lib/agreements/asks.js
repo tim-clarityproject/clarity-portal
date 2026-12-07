@@ -52,10 +52,10 @@ export const ASKS = Object.freeze({
     funding_details: { who: 'coach', body: 'organisationId', answer: 'bankDetails { accountName, sortCode, accountNumber }' },
     updated_price: { who: 'coach', body: 'agreementId, newFeeMinor, fromDay, note', answer: 'versionId, sentAt, emailed' },
     // 061's own refund and credit, asked through here too so a build that isn't the live site has their stand-in (P14).
-    refund: { who: 'coach', body: 'invoiceId, amount, reason?', answer: 'kind, number' },
-    credit: { who: 'coach', body: 'invoiceId, amount, reason?', answer: 'kind, number' },
+    refund: { who: 'coach', body: 'invoiceId, amount, reason?, reasonCode? (not_held|duplicate|requested|other), tell?', answer: 'kind, number, emailed?, noEmail?, notLive?' },
+    credit: { who: 'coach', body: 'invoiceId, amount, reason?, reasonCode?, tell?, fromBank?', answer: 'kind, number, emailed?, noEmail?, notLive?' },
     // FM10 (7 Dec): Void a sent one-off invoice nobody has settled any of (Stripe's void).
-    void: { who: 'coach', body: 'invoiceId', answer: 'status, invoice' },
+    void: { who: 'coach', body: 'invoiceId, tell?', answer: 'status, invoice, emailed?, noEmail?, notLive?' },
   },
   settle: {
     start: { who: 'client', body: 'versionId', answer: 'clientSecret, invoiceId, amountMinor, currency, publishableKey?, settled?, standIn?' },

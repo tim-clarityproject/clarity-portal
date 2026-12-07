@@ -172,8 +172,21 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     email: (id) => call('POST', `/invoices/${id}/send`),
     markPaidByHand: (id) => call('POST', `/invoices/${id}/pay`, { paid_out_of_band: true }),
     void: (id) => call('POST', `/invoices/${id}/void`),
-    refund: ({ paymentIntent, amount }, idem) => call('POST', '/refunds', { payment_intent: paymentIntent, amount }, idem),
-    creditNote: ({ invoice, amount, memo }, idem) => call('POST', '/credit_notes', { invoice, lines: [{ type: 'custom_line_item', unit_amount: amount, quantity: 1, description: memo || 'Credit' }] }, idem),
+    // Refund and Void, told (7 Dec): a refund takes Stripe's own reason (duplicate, requested_by_customer) when one fits and
+    // the portal's credit note in its metadata; a credit note takes Stripe's credit note reason, the portal's words as its
+    // memo, and `outOfBand` for a refund the coach makes from the bank (out_of_band_amount: never a balance kept as well).
+    refund: ({ paymentIntent, amount, reason = null, metadata = null }, idem) => call('POST', '/refunds', { payment_intent: paymentIntent, amount, reason, metadata }, idem),
+    creditNote: ({ invoice, amount, memo, reason = null, outOfBand = false }, idem) => call('POST', '/credit_notes', {
+      invoice, lines: [{ type: 'custom_line_item', unit_amount: amount, quantity: 1, description: memo || 'Credit' }], memo: memo || null, reason,
+      ...(outOfBand ? { out_of_band_amount: amount } : {}),
+    }, idem),
+    /** The last four digits of the card a payment was settled with, or null (a bank transfer, or Stripe doesn't say). */
+    cardLast4: async (paymentIntent) => {
+      if (!/^pi_[A-Za-z0-9]{1,200}$/.test(String(paymentIntent || ''))) return null;
+      const pi = await call('GET', `/payment_intents/${paymentIntent}?expand%5B%5D=latest_charge`);
+      const last4 = pi?.latest_charge?.payment_method_details?.card?.last4;
+      return /^\d{4}$/.test(String(last4 || '')) ? String(last4) : null;
+    },
     // Every page of them, not only the first 100 (break-it tester, 6b run 1); at most 50 pages a night.
     events: async ({ since }) => {
       const all = [];
@@ -429,11 +442,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     },
     markPaidByHand: async (invId) => { const inv = s.invoices.get(invId); inv.status = 'paid'; inv.amount_paid = inv.amount_due; inv.paid_out_of_band = true; return structuredClone(emit('invoice.paid', inv).data.object); },
     void: async (invId) => { const inv = s.invoices.get(invId); inv.status = 'void'; emit('invoice.voided', inv); return structuredClone(inv); },
-    refund: async ({ paymentIntent, amount }, idem = null) => {
+    refund: async ({ paymentIntent, amount, reason = null, metadata = null }, idem = null) => {
       // As Stripe: the same idempotency key gives the same refund back, never a second one.
       if (idem && s.idem?.has(idem)) return structuredClone(s.idem.get(idem));
       const inv = [...s.invoices.values()].find((i) => i.payment_intent === paymentIntent);
-      const re = { id: id('re'), amount, currency: inv?.currency || 'gbp', payment_intent: paymentIntent };
+      const re = { id: id('re'), amount, currency: inv?.currency || 'gbp', payment_intent: paymentIntent, reason, metadata };
       if (inv) inv.amount_refunded = (inv.amount_refunded || 0) + amount;
       s.refunds.push(re);
       if (idem) (s.idem ||= new Map()).set(idem, re);
@@ -442,7 +455,8 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       emit('charge.refunded', ch);
       return re;
     },
-    creditNote: async ({ invoice, amount, memo }) => { const cn = { id: id('cn'), invoice, amount, memo }; s.creditNotes.push(cn); return cn; },
+    creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false }) => { const cn = { id: id('cn'), invoice, amount, memo, reason, out_of_band_amount: outOfBand ? amount : null }; s.creditNotes.push(cn); return cn; },
+    cardLast4: async (paymentIntent) => ([...s.invoices.values()].some((i) => i.payment_intent === paymentIntent) ? '4242' : null),
     /**
      * A settled payment's balance transaction, as Stripe's would read: pounds at a fixed invented rate (STAND_IN_RATES,
      * dollars or euros to the pound) and a fee of 1.5% + 20p. `state.balanceDown = true` makes Stripe unreachable.

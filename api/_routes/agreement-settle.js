@@ -87,11 +87,11 @@ export function clientMoneyApi({ server }) {
     },
     async creditNotes(ids) {
       if (!ids.size) return { creditNotes: [] };
-      const { data } = await server.from('credit_notes').select('id, number, invoice_id, amount_minor, currency, kind, created_at').in('invoice_id', [...ids]);
+      const { data } = await server.from('credit_notes').select('id, number, invoice_id, amount_minor, currency, kind, reason, created_at').in('invoice_id', [...ids]);
       const { data: invs } = await server.from('invoices').select('*').in('id', [...ids]); // '*': reads Stripe's number once 074 is run, and works before it
       const num = new Map((invs || []).map((i) => [i.id, shownInvoiceNumber(i)]));
       return { creditNotes: (data || []).filter((c) => c.number).map((c) => ({ id: c.id, number: c.number, invoiceId: c.invoice_id,
-        invoiceNumber: num.get(c.invoice_id) || null, amountMinor: Number(c.amount_minor), currency: c.currency, kind: c.kind, createdAt: c.created_at })) };
+        invoiceNumber: num.get(c.invoice_id) || null, amountMinor: Number(c.amount_minor), currency: c.currency, kind: c.kind, reason: c.reason || null, createdAt: c.created_at })) };
     },
     async creditNotePdf(ids, creditNoteId) {
       const { data: c } = await server.from('credit_notes').select('*').eq('id', creditNoteId).maybeSingle();

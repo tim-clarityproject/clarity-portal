@@ -213,6 +213,23 @@ async function standIn(req, res, path) {
     const answer = await billingOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, sub: c.sub, body });
     return send(res, 200, answer);
   }
+  // Refund, told (7 Dec): the client's credit notes and their PDFs (My Account › Invoices) through the server's own code
+  // (agreement-settle.js's clientMoneyApi), their invoices read as the client (my_invoices), the rest with the server's key.
+  if (path === '/settle') {
+    const { createClient } = await import('@supabase/supabase-js');
+    const { clientMoneyApi, myInvoiceIds } = await import('../../api/_routes/agreement-settle.js');
+    const base = `http://127.0.0.1:${PORT}`;
+    const asCaller = createClient(base, tok, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${tok}` } } });
+    const server = createClient(base, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+    try {
+      const ids = await myInvoiceIds(asCaller);
+      const m = clientMoneyApi({ server });
+      const out = body.kind === 'credit_notes' ? await m.creditNotes(ids) : body.kind === 'credit_note_pdf' ? await m.creditNotePdf(ids, String(body.creditNoteId || '')) : null;
+      return send(res, out ? 200 : 404, out ? { ok: true, ...out } : { ok: false, message: 'not in the local stand-in' });
+    } catch (e) {
+      return send(res, 200, { ok: false, message: e?.calm ? e.message : 'That didn’t work. Try again in a moment.' });
+    }
+  }
   const id = String(body.quoteId || body.invoiceId || body.agreementId || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return send(res, 400, { ok: false, message: 'That isn’t here.' });
   if (path === '/pause' || path === '/extend' || path === '/end-early' || path === '/cancel-early-end' || path === '/cancel-pause' || path === '/end-pause') {
@@ -291,8 +308,9 @@ async function standIn(req, res, path) {
     const inv = mine.json?.[0];
     if (!inv) return send(res, 403, { ok: false, message: 'That invoice isn’t yours.' });
     const kind = body.kind === 'credit' ? 'credit' : 'refund';
+    const { reasonWords } = await import('../../src/lib/billing/refundTell.js');
     const made = await rest('POST', '/credit_notes', { invoice_id: inv.id, coach_id: inv.coach_id, kind, amount_minor: Math.round(Number(body.amount) || 0),
-      currency: inv.currency || 'GBP', reason: typeof body.reason === 'string' ? body.reason.slice(0, 500) : null }, SERVICE);
+      currency: inv.currency || 'GBP', reason: reasonWords(body.reasonCode) || (typeof body.reason === 'string' ? body.reason.slice(0, 500) : null) }, SERVICE);
     if (made.status >= 300) return send(res, 409, { ok: false, message: 'That’s more than was settled on this invoice.' });
     return send(res, 200, { ok: true, kind, number: made.json?.[0]?.number || null });
   }

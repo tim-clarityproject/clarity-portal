@@ -221,3 +221,65 @@ export function sponsorAgreementEmail({ sponsorFirst, coachee, coachFirst }) {
     footer: footer(`You get this because you’re the sponsor for ${possessive(full)} coaching.`),
   };
 }
+
+// ---------------------------------------------------------------- a refund's credit note, and a void (NEXT.md 19:25 item 1)
+// Claude's words (7 Dec, Tim's decision to tell by default; Stripe Invoicing's own emails, said in the portal's voice):
+// from the coach, to whoever the invoice went to, only when the coach leaves the tick on. Stripe's own emails stay off.
+
+/**
+ * The credit note email, its PDF attached by the sender.
+ * @param {object} o
+ * @param {string} o.firstName         the reader's: the client's, or the organisation's billing contact's
+ * @param {string} o.coachFirst        who signs it
+ * @param {string} o.number            the credit note's number, "CLARITY-CN-0007"
+ * @param {string} o.invoiceNumber     the invoice it's against, "CLARITY-0123"
+ * @param {string} o.amountWords       "AED 550" (money.js's moneyWords)
+ * @param {'card'|'bank'} [o.how]      a refund to their card through Stripe, or one the coach makes by bank transfer
+ * @param {string|null} [o.cardLast4]  the card's last four, when Stripe gives them
+ * @param {string|null} [o.reasonLine] reasonForClient's sentence, when a reason was picked
+ * @param {string|null} [o.coachee]    for an organisation: whose coaching it was
+ */
+export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, amountWords, how = 'card', cardLast4 = null, reasonLine = null, coachee = null }) {
+  const inv = oneLine(invoiceNumber);
+  const cn = oneLine(number);
+  const amount = oneLine(amountWords);
+  if (!INVOICE_NUMBER.test(inv) || !cn || !amount) throw new Error('A credit note email needs the invoice’s number, the credit note’s and the amount.');
+  const coach = coachLine(coachFirst);
+  const last4 = /^\d{4}$/.test(String(cardLast4 || '')) ? String(cardLast4) : null;
+  const where = how === 'bank' ? 'by bank transfer' : last4 ? `to your card ending ${last4}` : 'to the card it was settled with';
+  const forWhom = organisationLine(coachee);
+  return {
+    brand: 'portal',
+    subject: `Your refund from ${coach}`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `I’ve refunded ${amount} of invoice ${inv} ${where}.` },
+      how === 'bank' ? null : { type: 'text', text: 'It usually shows on your statement in 5 to 10 working days.' },
+      oneLine(reasonLine) ? { type: 'text', text: oneLine(reasonLine) } : null,
+      forWhom ? { type: 'text', text: forWhom } : null,
+      { type: 'text', text: `Credit note ${cn} is attached for your records.` },
+      { type: 'text', text: coach },
+    ].filter(Boolean),
+    footer: footer(`You get this because invoice ${inv} was sent to you.`),
+  };
+}
+
+/** The void email: one line, nothing to settle. */
+export function invoiceVoidedEmail({ firstName, coachFirst, invoiceNumber, amountWords, coachee = null }) {
+  const inv = oneLine(invoiceNumber);
+  const amount = oneLine(amountWords);
+  if (!INVOICE_NUMBER.test(inv) || !amount) throw new Error('A void email needs the invoice’s number and amount.');
+  const coach = coachLine(coachFirst);
+  const forWhom = organisationLine(coachee);
+  return {
+    brand: 'portal',
+    subject: `Invoice ${inv} is cancelled`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `I’ve cancelled invoice ${inv} for ${amount}, so there’s nothing to settle.` },
+      forWhom ? { type: 'text', text: forWhom } : null,
+      { type: 'text', text: coach },
+    ].filter(Boolean),
+    footer: footer(`You get this because invoice ${inv} was sent to you.`),
+  };
+}

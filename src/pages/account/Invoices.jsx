@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
@@ -13,6 +13,7 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { currentAgreement, seesMoneyFor } from '../../lib/coaching/agreements';
 import { INVOICES, invoiceList } from '../../lib/coaching/clientMoney';
+import { creditNoteRows } from '../../lib/billing/refundTell';
 import { useAgreements } from '../coaching/agreementData';
 import '../coaching/coaching.css';
 import '../coaching/clientAgreement.css';
@@ -24,7 +25,10 @@ import '../coaching/clientAgreement.css';
 // coral button per screen) and Download PDF; then the settled ones, each opening its own page from Stripe, where its
 // PDF is. A client whose coaching an organisation funds sees only who funds it, never an amount (my_invoices gives them
 // none). Download PDF is the server's own PDF of the invoice (invoice_pdf), and credit notes follow under their own
-// heading, each with its PDF (credit_notes, credit_note_pdf; functionality tester, run 3, finding 10).
+// heading, each with its PDF (credit_notes, credit_note_pdf; functionality tester, run 3, finding 10). Refund, told
+// (7 Dec; Stripe's own invoice page shows a credit note with its invoice): each credit note sits straight under the
+// invoice it's against ("Credit note CLARITY-CN-0007", "Refunded AED 550, Mon 7 Dec", Download PDF); only one whose
+// invoice isn't listed stays under Credit notes.
 
 /** Opens an invoice's own page from Stripe in a new tab: https only (061 keeps nothing else). */
 function openPage(url) {
@@ -65,6 +69,16 @@ export default function Invoices() {
     } catch { setPdfProblem('Your PDF wasn’t made. Check your connection and try again.'); }
   };
   const invoicePdf = (r) => download('invoice_pdf', { invoiceId: r.id }, `Invoice ${r.number}.pdf`);
+  // Each invoice's credit notes, in the shape refundTell reads (the server's rows, renamed), oldest first.
+  const asRows = useMemo(() => notes.map((n) => ({ id: n.id, number: n.number, invoice_id: n.invoiceId, amount_minor: n.amountMinor, currency: n.currency,
+    kind: n.kind, reason: n.reason || null, created_at: n.createdAt })), [notes]);
+  const listed = new Set(rows.map((r) => r.id));
+  const dayOf = (at) => dayKeyWords(getLocalDateKey(parseDbTimestamp(at)));
+  const notesUnder = (r) => creditNoteRows({ id: r.id }, asRows, dayOf).map((n) => (
+    <ListRow key={n.id} title={`Credit note ${n.number}`} type={n.words} date={INVOICES.download}
+      onClick={() => download('credit_note_pdf', { creditNoteId: n.id }, `Credit note ${n.number}.pdf`)} />
+  ));
+  const otherNotes = notes.filter((n) => !listed.has(n.invoiceId));
 
   const open = (url) => {
     if (!isOnline()) { setOffline(true); return; }
@@ -82,7 +96,10 @@ export default function Invoices() {
     body = (
       <List label={INVOICES.title} className="cl-rows">
         {rows.map((r) => (r.settled ? (
-          <ListRow key={r.id} title={r.number} type={r.meta} date={INVOICES.download} onClick={() => invoicePdf(r)} />
+          <Fragment key={r.id}>
+            <ListRow title={r.number} type={r.meta} date={INVOICES.download} onClick={() => invoicePdf(r)} />
+            {notesUnder(r)}
+          </Fragment>
         ) : (
           <li key={r.id} className="cl-inv">
             <div className="ds-row ds-row--still">
@@ -111,10 +128,10 @@ export default function Invoices() {
         <div className="plan-back-row"><BackLink onClick={() => navigate('/my-account')} label="My Account" /></div>
         <PageHeader title={INVOICES.title} aside={<WhoSees audience="me" />} />
         {body}
-        {notes.length > 0 && (
+        {otherNotes.length > 0 && (
           <Section title="Credit notes" className="cl-sec">
           <List label="Credit notes" className="cl-rows">
-            {notes.map((n) => (
+            {otherNotes.map((n) => (
               <ListRow key={n.id} title={n.number} date={INVOICES.download}
                 type={`${n.invoiceNumber ? `For ${n.invoiceNumber}, ` : ''}${moneyText(Number(n.amountMinor) || 0, n.currency || 'GBP')}${n.createdAt ? `, ${dayKeyWords(getLocalDateKey(parseDbTimestamp(n.createdAt)))}` : ''}`}
                 onClick={() => download('credit_note_pdf', { creditNoteId: n.id }, `Credit note ${n.number}.pdf`)} />
