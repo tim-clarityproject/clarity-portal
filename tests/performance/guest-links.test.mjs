@@ -5,7 +5,7 @@ process.env.TZ = 'Asia/Tokyo'; // the device, somewhere else
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setShownZone } from '../../src/lib/time/index.js';
-import { GUEST_WORDS, SENDABLE_TOOLS, emailLooksRight, guestLinkState, guestLinkUrl, guestPerson, guestShareText, toolOf } from '../../src/lib/coach/guestLinkWords.js';
+import { GUEST_WORDS, SENDABLE_TOOLS, emailItHref, emailLooksRight, linkAndCodeText, guestLinkState, guestLinkUrl, guestPerson, guestShareText, toolOf } from '../../src/lib/coach/guestLinkWords.js';
 import { coachFrameMenu, coachTitle } from '../../src/lib/coach/navigation.js';
 
 afterEach(() => setShownZone(null));
@@ -47,13 +47,20 @@ test('the link’s address never carries their email (fix list 4, w)', () => {
   assert.equal(guestLinkUrl('/guest/abc', 'https://portal.test'), 'https://portal.test/guest/abc');
 });
 
-test('the copied words: the link and the access code in the one-click links’ style', () => {
-  const words = guestShareText({ tool: 'give-feedback', url: 'https://portal.test/guest/abc', code: 'ABC234', firstName: 'Sam Reid', coachFirst: 'Tim Dutton' });
-  assert.equal(words, 'Hi Sam, here’s your link to give difficult feedback: https://portal.test/guest/abc Your access code is ABC234. Thanks, Tim');
-  assert.equal(guestShareText({ tool: 'grow', url: 'u', code: 'C', coachFirst: '' }), 'Here’s your link to get unstuck: u Your access code is C.');
-  assert.match(guestShareText({ tool: 'performance-plan', url: 'u', code: 'C' }), /your Individual Performance Plan:/);
+test('one Copy copies everything: the tool, who it is from, the link and the code (Tim, 7 Dec, 20:18)', () => {
+  const words = guestShareText({ tool: 'grow', url: 'https://portal.test/guest/abc', code: 'TGW7W4', coachName: 'Dr Tim Dutton', coachFirst: 'Tim' });
+  assert.equal(words, 'Get unstuck, from Dr Tim Dutton: https://portal.test/guest/abc Your access code: TGW7W4');
+  assert.equal(guestShareText({ tool: 'give-feedback', url: 'u', code: 'C', coachFirst: 'Tim' }), 'Give difficult feedback, from Tim: u Your access code: C');
+  assert.equal(guestShareText({ tool: 'grow', url: 'u', code: 'C' }), 'Get unstuck: u Your access code: C');
+  assert.equal(linkAndCodeText({ toolLabel: 'Strategic Alignment Health Check', url: 'u', code: 'C' }), 'Strategic Alignment Health Check: u Your access code: C');
   // A line break in a name never breaks the message.
-  assert.ok(!/\n/.test(guestShareText({ tool: 'grow', url: 'u', code: 'C', firstName: 'Sam\nReid' })));
+  assert.ok(!/\n/.test(guestShareText({ tool: 'grow', url: 'u', code: 'C', coachName: 'Tim\nDutton' })));
+  assert.equal(GUEST_WORDS.copyBoth, 'Copy link and code');
+  assert.equal(GUEST_WORDS.copiedBoth, 'Copied the link and access code.');
+  assert.equal(GUEST_WORDS.emailIt('Sam'), 'Email it to Sam');
+  assert.equal(GUEST_WORDS.codeOnce, undefined, 'no explaining line beside the one Copy');
+  const href = emailItHref({ email: 'sam@example.com', subject: 'Get unstuck', body: words });
+  assert.ok(href.startsWith('mailto:sam%40example.com?subject=Get%20unstuck&body=') && decodeURIComponent(href.split('body=')[1]) === words);
 });
 
 test('the person a link is for, and emails that can be one', () => {

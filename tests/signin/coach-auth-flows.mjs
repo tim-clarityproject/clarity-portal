@@ -45,13 +45,16 @@
 //             from the client app's start (/welcome) with the password and with Google and lands on Home, never asked
 //             the code; from the coach app's start (/coach) both ways land in the coach portal after the code; Google's
 //             return opened in a tab with no storage of its own still lands by the app it started in; each address
-//             links its own app's manifest and Apple title
+//             links its own app's manifest and Apple title; the client app never goes to or draws a /coach page from its
+//             start or from sign-in; a coach signed in there at aal1 reads no coach table (the world's and the real
+//             stand-in's 054), and Coach portal from the client menu asks the code before any coach page is drawn
 import { DB_ORIGIN as TARGET_ORIGIN } from '../target.mjs';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { APP, makeChecks, sleep, TEST_REF } from './shared.mjs';
 import { claimsOf, makeWorld, M26_CODES, M26_KEY, MAYA, MAYA_PASSWORD } from './coachWorld.mjs';
 import { totp } from './totp.mjs';
+import { ANON_KEY } from '../scale/local-keys.mjs';
 import { codesLeftSummary, COACH_AUTH_WORDS, lowCodesLine, RECOVERY_DIDNT_WORK, SIGNED_OUT_BY_RECOVERY, SIGNED_OUT_BY_RESET, usedCodeLine, CODE_DIDNT_WORK } from '../../src/lib/signIn/coachAuth.js';
 import { RESET_WORDS } from '../../api/_routes/coach-auth-reset.js';
 
@@ -314,6 +317,15 @@ if (PARTS.includes('apps')) {
     {
       const world = makeWorld({ factor: 'verified', live: true });
       const { ctx, page, errors } = await device(world, { width, mode });
+      // NEXT.md 7 Dec, 20:35, item 1: the client app (start /welcome, scope "/") never opens on a /coach page from its
+      // start or from sign-in. Every address the tab goes to is kept, and whether any coach page (.cc-app) was ever drawn.
+      const visited = [];
+      page.on('framenavigated', (f) => { if (f === page.mainFrame()) visited.push(new URL(f.url()).pathname); });
+      await page.addInitScript(() => {
+        window.__coachDrawn = [];
+        new MutationObserver(() => { if (document.querySelector('.cc-app') && !window.__coachDrawn.includes(location.pathname)) window.__coachDrawn.push(location.pathname); })
+          .observe(document, { childList: true, subtree: true });
+      });
       await page.goto(`${APP}/welcome`);
       pass(`${tag}: the client app's start, signed out, opens Sign in`, (await waitPath(page, /^\/auth\/login$/)) === '/auth/login', path(page));
       const head = await headOf(page);
@@ -325,9 +337,17 @@ if (PARTS.includes('apps')) {
       await page.reload();
       await sleep(2500);
       pass(`${tag}: a reload stays on Home, asked nothing`, path(page) === '/welcome' && verifies(world) === 0, path(page));
+      pass(`${tag}: the client app never went to a /coach address from its start or from sign-in`, visited.length > 0 && !visited.some((p) => p.startsWith('/coach')), visited.join(' '));
+      pass(`${tag}: and never drew a coach page`, (await page.evaluate(() => window.__coachDrawn.length)) === 0, String(await page.evaluate(() => window.__coachDrawn.join(' '))));
+      // 054 holds at aal1: a coach signed in from the client app reads no coach table with their own token.
+      const aal1Token = await tokenOf(page);
+      const aal1Claims = aal1Token ? claimsOf(aal1Token) : null;
+      const aal1Reads = await readCoachData(page, aal1Token);
+      pass(`${tag}: signed in from the client app at aal1, the coach reads no coach table (054)`, aal1Claims?.aal === 'aal1' && (!Array.isArray(aal1Reads) || aal1Reads.length === 0), `${aal1Claims?.aal}, ${JSON.stringify(aal1Reads).slice(0, 80)}`);
       const coachLink = await menuItem(page, 'Coach portal');
       await coachLink.click();
       pass(`${tag}: Coach portal from there asks the code first (the coach side is guarded)`, (await waitPath(page, /\/code$/)) === '/coach/sign-in/code', path(page));
+      pass(`${tag}: no coach page is drawn before the code is given`, (await page.evaluate(() => window.__coachDrawn.length)) === 0, String(await page.evaluate(() => window.__coachDrawn.join(' '))));
       await giveCode(page, M26_KEY);
       pass(`${tag}: and the code opens the coach portal`, (await waitPath(page, /^\/coach$/)) === '/coach' && verifies(world) === 1, path(page));
       const coachHead = await headOf(page);
@@ -381,6 +401,29 @@ if (PARTS.includes('apps')) {
       pass(`${tag}: nothing reached anywhere but the stand-ins`, bad(world).length === 0, bad(world).join(', '));
       pass(`${tag}: no page errors (coach app, Google)`, errors.length === 0, errors.slice(0, 2).join(' | '));
       await ctx.close();
+    }
+  }
+  // 054 on the real database (the local stand-in's own policies, not the world's): the standing owner coach's aal1
+  // token, as a sign-in from the client app holds it, reads no coach table; the same coach at aal2 does.
+  if (/^http:\/\/(127\.0\.0\.1|localhost)/.test(TARGET_ORIGIN)) {
+    const sessionAt = async (aal) => (await fetch(`${TARGET_ORIGIN}/__session?email=local-coach-owner@example.com&aal=${aal}`)).json().catch(() => ({}));
+    const read = async (token, table) => {
+      const r = await fetch(`${TARGET_ORIGIN}/rest/v1/${table}?select=id&limit=5`, { headers: { Authorization: `Bearer ${token}`, apikey: ANON_KEY } });
+      const body = await r.json().catch(() => null);
+      return r.ok && Array.isArray(body) ? body.length : 0;
+    };
+    const TABLES = ['coaches', 'coach_todos', 'coach_sessions', 'coach_leads', 'coach_bookings', 'engagements', 'invoices', 'coach_settings'];
+    const low = await sessionAt('aal1');
+    const high = await sessionAt('aal2');
+    if (low.access_token && high.access_token) {
+      const lowRows = {};
+      for (const t of TABLES) lowRows[t] = await read(low.access_token, t);
+      const highRows = {};
+      for (const t of TABLES) highRows[t] = await read(high.access_token, t);
+      pass('Two apps, the real database: a coach at aal1 (the client app\'s sign-in) reads no row of any coach table (054)', Object.values(lowRows).every((n) => n === 0), JSON.stringify(lowRows));
+      pass('Two apps, the real database: the same coach at aal2 reads their coach rows', Object.values(highRows).some((n) => n > 0), JSON.stringify(highRows));
+    } else {
+      pass('Two apps, the real database: the stand-in gave the owner coach a session', false, 'no session');
     }
   }
 }

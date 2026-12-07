@@ -147,3 +147,30 @@ test('the tab icons are transparent and the touch icons sit on #f9f8f5', () => {
     assert.deepEqual([...img.pixels.subarray(0, 4)], [0xf9, 0xf8, 0xf5, 255], `${f}: the #f9f8f5 tile`);
   }
 });
+
+/** The box round a tile's mark: every pixel far from the tile's corner colour. */
+function markBox({ width, height, pixels }) {
+  const bg = pixels.subarray(0, 3);
+  let x0 = width, y0 = height, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const o = (y * width + x) * 4;
+    if (Math.abs(pixels[o] - bg[0]) + Math.abs(pixels[o + 1] - bg[1]) + Math.abs(pixels[o + 2] - bg[2]) > 300) { n++; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  }
+  return { x0, y0, x1, y1, n };
+}
+
+// NEXT.md 7 Dec, 20:35, item 3: the coach's Home Screen icon has no word; it is the client's tile with the colours
+// flipped, the white crosshair on black, the same size and in the same place (scripts/make-coach-icons.mjs).
+test('the coach Home Screen icons are the client’s flipped: white crosshair on black, same size and place, no word', () => {
+  for (const [client, coach] of [['public/icons/apple-touch-icon.png', 'public/coach-app/apple-touch-icon.png'], ['public/icons/icon-192.png', 'public/coach-app/icon-192.png'], ['public/icons/icon-512.png', 'public/coach-app/icon-512.png'], ['public/icons/icon-maskable-512.png', 'public/coach-app/icon-maskable-512.png']]) {
+    const a = decodePng(readFileSync(client));
+    const b = decodePng(readFileSync(coach));
+    assert.equal(b.width, a.width, coach);
+    assert.deepEqual([...b.pixels.subarray(0, 4)], [0, 0, 0, 255], `${coach}: a black tile`);
+    const ba = markBox(a);
+    const bb = markBox(b);
+    for (const k of ['x0', 'y0', 'x1', 'y1']) assert.ok(Math.abs(ba[k] - bb[k]) <= 1, `${coach}: the crosshair's ${k} ${bb[k]} against the client's ${ba[k]}`);
+    // No word: the mark's ink is the crosshair's alone, within 3% of the client's.
+    assert.ok(Math.abs(ba.n - bb.n) <= ba.n * 0.03, `${coach}: ${bb.n} marked pixels against the client's ${ba.n}`);
+  }
+});

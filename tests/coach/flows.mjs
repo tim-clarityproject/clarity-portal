@@ -598,7 +598,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
   if (has('settings')) {
     await open(page, '/coach/settings');
     const sections = await page.locator('.cc-setnav-item').allInnerTexts();
-    pass('settings: two panes, with the owner’s sections', sections.join(', ') === 'Your details, Sign-in security, Away and cover, Notifications, Booking, Working hours, Time zones, My calendars, Agreements, Business, Email, Tags and fields, Note layouts, Coaches, Activity log, Appearance', sections.join(', ')); // Stage D, items 12 (Look is Appearance) and 13 (Sign-in security after Your details)
+    pass('settings: two panes, with the owner’s sections', sections.join(', ') === 'Your details, Sign-in security, Away and cover, Notifications, Booking, Working hours, Time zones, My calendars, Agreements, Business, Tags and fields, Coaches, Activity log, Appearance', sections.join(', ')); // Stage D, items 12 (Look is Appearance) and 13 (Sign-in security after Your details)
     const panes = await page.evaluate(() => { const n = document.querySelector('.cc-setnav').getBoundingClientRect(); const p = document.querySelector('.cc-setpane').getBoundingClientRect(); return n.right <= p.left && Math.abs(n.top - p.top) < 80; });
     pass('settings: the list is on the left and the chosen section on the right', panes);
     pass('settings: no box shows until Edit is pressed', (await page.locator('.cc-setpane input').count()) === 0);

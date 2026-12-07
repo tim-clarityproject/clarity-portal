@@ -7,6 +7,7 @@
 // the database's free times read them). A day off is saved as null, so a week with every day off is still a week the
 // coach set (an empty object means "not set": the working day's 09:00 to 17:00, or for clients' hours the working day).
 import { daySpans } from './day.js';
+import { clockWords, instantAt, zoneLabel } from '../time/index.js';
 
 export const WEEK = Object.freeze([['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']]);
 const WEEKDAYS = ['tue', 'wed', 'thu', 'fri'];
@@ -69,6 +70,36 @@ export function weekToSave(draft) {
     const [first, ...more] = day.spans;
     return [key, { from: first.from, to: first.to, ...(more.length ? { more: more.map((s) => ({ from: s.from, to: s.to })) } : {}) }];
   }));
+}
+
+const SHORT_DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+
+/**
+ * A saved week in one line, as Calendly shows availability on the event itself (NEXT.md 7 Dec, 20:35, item 7): days
+ * with the same times run together, "Mon to Thu, 09:00 to 17:00, UK time"; different times are joined by "; ", a split
+ * day's spans by "and" ("Mon, 09:00 to 12:00 and 13:00 to 17:00; Fri, 09:00 to 13:00, UK time"). Every time is written
+ * by src/lib/time (clockWords on the zone's own clock: "9:00 am" for a US or Canadian zone), the zone named once.
+ * null when no day is on.
+ * @param {object} hours the saved week ({ mon: { from, to, more? } | null, … })
+ * @param {string} zone the coach's zone
+ * @param {string} dayKey a day to read the clock times on (today)
+ */
+export function weekHoursLine(hours, zone, dayKey) {
+  const clock = (t) => clockWords(instantAt(dayKey, t, zone), zone);
+  const spansOf = (key) => daySpans(hours?.[key]);
+  const groups = [];
+  for (const [key] of WEEK) {
+    const spans = spansOf(key);
+    const sig = JSON.stringify(spans);
+    const last = groups[groups.length - 1];
+    const prevKey = WEEK[WEEK.findIndex(([k]) => k === key) - 1]?.[0];
+    if (spans.length && last && last.sig === sig && last.to === prevKey) last.to = key;
+    else if (spans.length) groups.push({ from: key, to: key, sig, spans });
+  }
+  if (!groups.length) return null;
+  const days = (g) => (g.from === g.to ? SHORT_DAYS[g.from] : `${SHORT_DAYS[g.from]} to ${SHORT_DAYS[g.to]}`);
+  const times = (g) => g.spans.map((s) => `${clock(s.from)} to ${clock(s.to)}`).join(' and ');
+  return `${groups.map((g) => `${days(g)}, ${times(g)}`).join('; ')}, ${zoneLabel(zone)}`;
 }
 
 /** Whether the draft differs from what is saved. */

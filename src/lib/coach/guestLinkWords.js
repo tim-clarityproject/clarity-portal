@@ -46,11 +46,13 @@ export const GUEST_WORDS = {
   theirEmail: 'What’s their email?',
   theirName: 'What’s their first name?',
   made: 'Here’s their link',
-  codeOnce: 'Copy link copies the link and the access code together, ready to paste.',
+  // One Copy that copies everything the person needs (Tim, 7 Dec, 20:18): the link and its code together.
+  copyBoth: 'Copy link and code',
+  copiedBoth: 'Copied the link and access code.',
+  emailIt: (first) => `Email it to ${first || 'them'}`,
   whichOrganisation: 'Which organisation is it for?',
   hcSent: (first) => `Sent. ${first || 'They'} will find the link and the access code in their email.`,
   hcNotEmailed: 'Nothing was emailed from here, so copy the link and code to send them.',
-  hcCodeOnce: 'The access code shows only now, so copy it before you close this.',
   endTitle: 'End this link?',
   endLine: (first) => `${first || 'They'} will need a new one to open it.`,
 };
@@ -90,15 +92,25 @@ export function guestLinkUrl(linkPath, origin = globalThis.location?.origin || '
 }
 
 /**
- * The words Copy link gives, for WhatsApp or an email, in the one-click links' style (invoiceWhatsApp):
- * "Hi Sam, here's your link to give difficult feedback: <link> Your access code is ABC123. Thanks, Tim"
+ * What "Copy link and code" puts on the clipboard (Tim, 7 Dec, 20:18: one Copy that copies everything the other person
+ * needs), ready to paste into WhatsApp or an email: "Get unstuck, from Dr Tim Dutton: <link> Your access code: TGW7W4".
+ * The tool's name and the sender's name come from the data; with no sender's name, "Get unstuck: <link> …".
  */
-export function guestShareText({ tool, url, code, firstName = '', coachFirst = '' }) {
+export function linkAndCodeText({ toolLabel = '', fromName = '', url, code }) {
+  const tool = oneLine(toolLabel) || 'Your tool';
+  const from = oneLine(fromName).slice(0, 120);
+  return `${tool}${from ? `, from ${from}` : ''}: ${String(url || '').trim()} Your access code: ${String(code || '').trim()}`;
+}
+
+/** A guest link's copy: the tool's name from TOOLS, the coach's full name (else their first name). */
+export function guestShareText({ tool, url, code, coachName = '', coachFirst = '' }) {
   const t = toolOf(tool);
-  const first = oneLine(firstName).split(' ')[0];
-  const coach = oneLine(coachFirst).split(' ')[0].slice(0, 60);
-  const what = t ? t.inSentence : 'your tool';
-  return `${first ? `Hi ${first}, h` : 'H'}ere’s your link to ${what}: ${String(url || '').trim()} Your access code is ${String(code || '').trim()}.${coach ? ` Thanks, ${coach}` : ''}`;
+  return linkAndCodeText({ toolLabel: t ? t.label : '', fromName: coachName || coachFirst, url, code });
+}
+
+/** "Email it to Sam": the coach's own mail app with the same words (mailto; nothing is sent from the Portal here). */
+export function emailItHref({ email, subject, body }) {
+  return `mailto:${encodeURIComponent(String(email || '').trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /**

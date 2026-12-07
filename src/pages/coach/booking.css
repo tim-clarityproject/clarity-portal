@@ -28,6 +28,9 @@
 
 /* ---- Open for calls */
 .ui-root .cc-open-bar { justify-content: space-between; }
+/* The weekly hours at the top of Open for calls, with Change (NEXT.md 7 Dec, 20:35, item 7). */
+.ui-root .cc-open-week { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); row-gap: var(--space-1); margin: 0 0 var(--space-3); }
+.ui-root .cc-open-week-line { color: var(--text); overflow-wrap: anywhere; }
 .ui-root .cc-open-range { cursor: default; }
 .ui-root .cc-open-days { margin-top: var(--space-px12); }
 .ui-root .cc-open-page .cc-cal { margin-top: var(--space-px18); }

@@ -1796,6 +1796,15 @@ export function newLink({ id, key, coachId, purpose, forName = null, forEmail = 
     minutes, place_kind: placeKind, notice_hours: noticeHours, ahead_weeks: aheadWeeks, expires_on: expiresOn, used_at: null, booking_id: null, revoked_at: null,
   };
 }
+/**
+ * What a single-use booking link's Copy puts on the clipboard: the link with its note, ready to paste (Tim, 7 Dec, 20:18:
+ * any Copy copies the whole thing the other person needs). "Book your Discovery call with Dr Tim Dutton: <link> It works once."
+ */
+export function bookingLinkText(link, url, coachName = '') {
+  const call = clean(link?.call_name) || clean(link?.purpose) || 'call';
+  const coach = clean(coachName);
+  return `Book your ${call}${coach ? ` with ${coach}` : ''}: ${String(url || '').trim()} It works once.`;
+}
 /** "Link copied. It works once, for Dana." */
 export const linkCopiedWords = (forName) => (firstName(forName) ? `Link copied. It works once, for ${firstName(forName)}.` : 'Link copied. It works once.');
 /** "2 open, for Dana Whitfield and Paul Garner": Settings' Single-use links row. */
