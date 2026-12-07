@@ -32,7 +32,7 @@ export default function About() {
         </Card>
 
         <Card label="Created by The Clarity Project" className="about-card">
-          <p>{keepWords('The Clarity Project is a high-performance consultancy and coaching practice led by Dr. Tim Dutton, BSc, MSc, DProf, CSCS.')}</p>
+          <p>{keepWords('The Clarity Project is a high-performance consultancy and coaching practice led by Dr Tim Dutton, BSc, MSc, DProf, CSCS.')}</p>
           <p>{keepWords('Tim is a trusted advisor to CEOs and head coaches in professional sport, supporting them to navigate the high-pressure demands of their roles.')}</p>
           <MoreLink href="https://theclarityproject.co.uk/" target="_blank" rel="noopener noreferrer">
             Visit the website<span className="ds-sr"> of The Clarity Project (opens in a new tab)</span>

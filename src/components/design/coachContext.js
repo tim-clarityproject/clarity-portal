@@ -12,7 +12,7 @@ export function useCoach() {
   const coach = useContext(CoachContext);
   if (!coach) return null;
   if (typeof coach === 'string') return plainFirstName(coach) ? { firstName: plainFirstName(coach) } : null;
-  // Never "Dr." before the name (src/lib/coachName.js).
+  // Never "Dr" before the name (src/lib/coachName.js).
   const firstName = plainFirstName(coach.firstName);
   return firstName === coach.firstName ? coach : { ...coach, firstName };
 }

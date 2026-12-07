@@ -12,7 +12,7 @@ const VERSION = {
   id: '00000000-0000-4000-8000-000000000001', version: 3, fundedBy: null, currency: 'GBP', totalMinor: 200000, clauses: [],
   terms: {
     coaching: '4-month coaching', sessions: 10, minutes: 60, place: 'Zoom', rhythm: 'every 2 weeks', startsOn: '2026-09-24', endsOn: '2027-01-15',
-    instalments: 5, clientName: 'Ben Carter', clientEmail: 'ben@example.invalid', coachName: 'Dr. Tim Dutton', coachFirst: 'Tim',
+    instalments: 5, clientName: 'Ben Carter', clientEmail: 'ben@example.invalid', coachName: 'Dr Tim Dutton', coachFirst: 'Tim',
   },
 };
 

@@ -649,7 +649,7 @@ function signaturePng(w = 240, h = 70) {
 const AG_TERMS = {
   coaching: '6-month coaching, with a momentum phase', sessions: 16, minutes: 60, place: 'Zoom', rhythm: 'weekly for 6 weeks, then every 2 weeks',
   startsOn: '2027-01-04', endsOn: '2027-07-02', currency: 'GBP', total_minor: 1800000, instalments: 6, goals: 'lead the merger well and keep the team steady',
-  clientName: 'Sam Carter', clientEmail: 'sam@example.invalid', coachName: 'Dr. Tim Dutton', coachFirst: 'Tim',
+  clientName: 'Sam Carter', clientEmail: 'sam@example.invalid', coachName: 'Dr Tim Dutton', coachFirst: 'Tim',
 };
 const agreementVersion = (over = {}, terms = AG_TERMS) => agreementRows([{
   id: '00000000-0000-4000-8000-000000000001', agreement_id: '00000000-0000-4000-8000-000000000002', reference: 'CLARITY-AG-0001', version: 1,
@@ -664,7 +664,7 @@ const AG = {
   'Coaching agreement, funded, typed': agreementPdf({
     version: agreementVersion({ funded_by: 'Northfield Logistics', total_minor: null, currency: null }, { ...AG_TERMS, total_minor: undefined, instalments: undefined, clientName: 'Priya Shah', clientEmail: 'priya@example.invalid' }),
     signature: { kind: 'typed', typed_name: 'Priya Shah' },
-    coachSignature: { kind: 'typed', typed_name: 'Dr. Tim Dutton' },
+    coachSignature: { kind: 'typed', typed_name: 'Dr Tim Dutton' },
     timeZone: 'America/Chicago',
   }),
   'Coaching agreement, long names and emoji': agreementPdf({
@@ -705,7 +705,7 @@ const [{ invoicePdf }, { quotePdf }, { creditNotePdf }, terms065, clauses065] = 
   load('/src/lib/agreements/terms.js'), load('/src/lib/agreements/clauses.js'),
 ]);
 const T065 = {
-  ...terms065.blankTerms('sessions'), coaching: 'Leadership Accelerator, 6 months', clientName: 'Sam Reid', clientFirst: 'Sam', coachName: 'Dr. Tim Dutton', coachFirst: 'Tim',
+  ...terms065.blankTerms('sessions'), coaching: 'Leadership Accelerator, 6 months', clientName: 'Sam Reid', clientFirst: 'Sam', coachName: 'Dr Tim Dutton', coachFirst: 'Tim',
   totalMinor: 1800000, discounts: [{ type: 'returning', percent: 15 }], settle: 'deposit', startsOn: '2027-01-04', endsOn: '2027-07-02',
   extrasOffered: [{ key: 'session', title: 'Extra coaching session', priceMinor: 75000 }, { key: 'visit', title: 'Visit day', priceMinor: 250000 }],
 };
@@ -725,10 +725,10 @@ const R3 = {
   'Invoice, draft, no bank details, no timesheet': invoicePdf({ ...INVOICE_BASE, number: null, bank: null, timesheet: null, poNumber: null, supplierNumber: null, theirReference: null }),
   'Quote, set sessions with extras': quotePdf({ number: 42, terms: T065, clauses: clauses065.forStorage(T065), sentDay: '2026-11-25', validUntil: '2026-12-25',
     note: 'Sam, it was great to talk on Thursday.\n\nHere is the coaching we discussed, with the visit day as an option.', coachSignature: { kind: 'drawn', image: signaturePng(220, 64) } }),
-  'Quote, retainer, long note': quotePdf({ number: 9999, terms: { ...terms065.blankTerms('retainer'), coaching: 'Monthly coaching retainer', clientName: LONG_NAME, coachName: 'Dr. Tim Dutton',
+  'Quote, retainer, long note': quotePdf({ number: 9999, terms: { ...terms065.blankTerms('retainer'), coaching: 'Monthly coaching retainer', clientName: LONG_NAME, coachName: 'Dr Tim Dutton',
     retainer: { sessions: 'Up to 2 a month, 60 minutes each', feeMinor: 300000, invoice: 'monthly' }, startsOn: '2027-01-04' },
   clauses: clauses065.forStorage({ ...terms065.blankTerms('retainer'), retainer: { sessions: 'Up to 2 a month', feeMinor: 300000, invoice: 'monthly' } }),
-  sentDay: '2026-11-25', validUntil: '2027-01-24', note: `${para(4)} 🚀`, coachSignature: { kind: 'typed', typed_name: 'Dr. Tim Dutton' } }),
+  sentDay: '2026-11-25', validUntil: '2027-01-24', note: `${para(4)} 🚀`, coachSignature: { kind: 'typed', typed_name: 'Dr Tim Dutton' } }),
   'Credit note, refund': creditNotePdf({ number: 'CLARITY-CN-0007', issuedOn: '2026-11-25', payerName: 'Sam Reid', invoiceNumber: 'CLARITY-1252', amountMinor: 364375, kind: 'refund', reason: 'Cancelled within 14 days' }),
   'Credit note, credit kept, long name': creditNotePdf({ number: 'CLARITY-CN-0123', issuedOn: '2026-11-25', payerName: LONG_NAME, invoiceNumber: 'CLARITY-1300', amountMinor: 150000, kind: 'credit', reason: para(2) }),
   'Coaching agreement, builder version, start now and up front': agreementPdf({
@@ -747,13 +747,13 @@ const R3 = {
 // coached ("Each person has …"), never to the sponsor as if they were coached; checked word for word below.
 const TEAM065 = {
   ...terms065.blankTerms('team'), coaching: 'Harbour Rowing leadership programme', orgName: 'Harbour Rowing', fundedBy: 'Harbour Rowing', clientName: 'Harbour Rowing',
-  coachName: 'Dr. Tim Dutton', coachFirst: 'Tim', noticeHours: 48, startsOn: '2027-01-04', endsOn: '2027-07-02',
+  coachName: 'Dr Tim Dutton', coachFirst: 'Tim', noticeHours: 48, startsOn: '2027-01-04', endsOn: '2027-07-02',
   team: { ...terms065.blankTerms('team').team, people: [{ name: 'Rhys Evans' }, { name: 'Jo Lake' }, { name: 'Priya Shah' }], totalMinor: 2400000,
     invoicesEmail: 'accounts@example.invalid', sponsor: { name: 'Ana Ruiz', role: 'Head of rowing', email: 'ana@example.invalid' } },
 };
 R3['Coaching agreement, team programme (sponsor)'] = agreementPdf({
   version: agreementVersion({ clauses: clauses065.forStorage(TEAM065), funded_by: 'Harbour Rowing', currency: 'GBP', total_minor: 2400000 }, { ...TEAM065, total_minor: 2400000 }),
-  seesMoney: true, signature: { kind: 'typed', typed_name: 'Ana Ruiz' }, coachSignature: { kind: 'typed', typed_name: 'Dr. Tim Dutton' },
+  seesMoney: true, signature: { kind: 'typed', typed_name: 'Ana Ruiz' }, coachSignature: { kind: 'typed', typed_name: 'Dr Tim Dutton' },
 });
 const TEAM_COACHING_WORDS = [
   'Each person has 12 coaching sessions of 60 minutes, every 2 weeks, on Zoom.',
@@ -769,7 +769,7 @@ const BUSINESS = { company_name: 'The Clarity Project LTD', company_number: '128
   bank_name: 'Example Bank plc', bank_account_name: 'The Clarity Project LTD', bank_sort_code: '00-00-00', bank_account_number: '00000000' };
 for (const spec of Object.values(R3)) spec.business = BUSINESS;
 const { weeklyDebriefPdf } = await load('/src/lib/pdf/docs/weeklyDebrief.js');
-const DEBRIEF = { name: 'Sam Carter', coachName: 'Dr. Tim Dutton', week: 8, weeks: 26, period: '16 to 22 Nov 2026', lastDay: '2026-11-22', score: 72,
+const DEBRIEF = { name: 'Sam Carter', coachName: 'Dr Tim Dutton', week: 8, weeks: 26, period: '16 to 22 Nov 2026', lastDay: '2026-11-22', score: 72,
   usualLine: 'Your usual range is 61 to 78%.', streak: 6, sleep: { hours: '7½', word: 'Good' },
   strategies: [{ name: 'Delegate the weekly report', value: 100, onTrack: true }, { name: 'Protect Friday mornings', value: 80, onTrack: true },
     { name: 'Walk at lunch', value: 60, onTrack: true }, { name: 'Quarterly board rhythm', value: 0, onTrack: false }],
@@ -784,16 +784,16 @@ const P1 = {
     email: 'sam@example.invalid', about: 'Team day, March', business: { ...BUSINESS, bank_name: '', bank_account_name: '', bank_sort_code: '', bank_account_number: '' }, coachName: 'Dr Tim Dutton',
     lines: [{ description: 'Facilitation', quantity: 2, unitMinor: 150000, amount: 300000 }, { description: 'Workbooks', quantity: 12, unitMinor: 1500, amount: 18000 }] }),
   'Invoice to a person (25 Nov)': invoicePdf({ number: 151, issuedOn: '2026-11-25', dueOn: '2026-12-01', termsWords: 'Due on receipt', orgName: 'Sam Carter', email: 'sam@example.invalid',
-    about: 'Coaching services, December 2026', business: BUSINESS, coachName: 'Dr. Tim Dutton', inPortal: true,
+    about: 'Coaching services, December 2026', business: BUSINESS, coachName: 'Dr Tim Dutton', inPortal: true,
     lines: [{ description: 'Executive coaching, December 2026', detail: 'Six-month one-to-one programme, month 1 of 6', quantity: 1, amount: 75000 }] }),
   'Invoice to an organisation with its timesheet (25 Nov)': invoicePdf({ ...INVOICE_BASE, contact: 'Accounts Payable', email: 'invoices@example.invalid', about: 'Leadership programme 2026, November',
-    business: BUSINESS, coachName: 'Dr. Tim Dutton', bank: null,
+    business: BUSINESS, coachName: 'Dr Tim Dutton', bank: null,
     lines: [{ description: 'Executive coaching, senior leadership team', detail: '8 one-to-one sessions, November 2026 (timesheet attached, page 2)', minutes: 480, rateMinor: 30000, amount: 240000 },
       { description: 'Leadership team workshop', detail: '19 November 2026, in person, Cardiff', minutes: 120, rateMinor: 30000, amount: 60000 }],
     timesheet: [['2026-11-02', 'Rhian Morgan', 60], ['2026-11-02', 'Owen Price', 60], ['2026-11-05', 'Ffion Davies', 60], ['2026-11-09', 'Gareth Lloyd', 60],
       ['2026-11-16', 'Rhian Morgan', 60], ['2026-11-16', 'Owen Price', 60], ['2026-11-19', 'Leadership team', 120], ['2026-11-23', 'Ffion Davies', 60], ['2026-11-23', 'Gareth Lloyd', 60]]
       .map(([day, who, minutes]) => ({ day, who, what: minutes > 60 ? 'Workshop, in person, Cardiff' : 'One-to-one coaching, Zoom', minutes })) }),
-  'Invoice, long timesheet with names (stress)': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, business: BUSINESS, coachName: 'Dr. Tim Dutton', poNumber: 'PO-4500918823-AMENDED-2',
+  'Invoice, long timesheet with names (stress)': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, business: BUSINESS, coachName: 'Dr Tim Dutton', poNumber: 'PO-4500918823-AMENDED-2',
     timesheet: TIMESHEET_80.map((r, i) => ({ ...r, who: i % 7 ? ['Dan Hughes', 'Jo Bell', 'Ali Khan'][i % 3] : LONG_NAME })), extraPages: 3,
     lines: Array.from({ length: 12 }, (_, i) => ({ description: `Coaching for ${LONG_NAME} Group, month ${i + 1}`, detail: i % 4 ? '' : para(1), minutes: 600, rateMinor: 30000, amount: 300000 })) }),
   'Quotation (25 Nov)': quotePdf({ number: 42, terms: { ...T065, clientName: 'Alex Morgan', clientEmail: 'alex@example.invalid', discounts: [] }, sentDay: '2026-11-25', validUntil: '2026-12-25', business: BUSINESS }),
@@ -802,7 +802,7 @@ const P1 = {
   'Coaching agreement, 10 clauses (stress)': agreementPdf({
     version: agreementVersion({ clauses: TEN_CLAUSES, currency: 'GBP', total_minor: 1453500 }, { ...T065, total_minor: 1453500 }),
     raw: { start_now: true, start_now_at: '2026-12-02T18:40:00Z', settle_choice: 'upfront' }, business: BUSINESS,
-    signature: { kind: 'drawn', image: signaturePng() }, coachSignature: { kind: 'typed', typed_name: 'Dr. Tim Dutton' },
+    signature: { kind: 'drawn', image: signaturePng() }, coachSignature: { kind: 'typed', typed_name: 'Dr Tim Dutton' },
   }),
   'Weekly debrief (25 Nov)': { ...weeklyDebriefPdf(DEBRIEF), business: BUSINESS },
   'Weekly debrief, long answers and names (stress)': { ...weeklyDebriefPdf({ ...DEBRIEF, name: `${LONG_NAME} 🚀`,
