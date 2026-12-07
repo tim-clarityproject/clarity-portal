@@ -157,3 +157,16 @@ export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathn
   const settings = items.find((i) => i.key === 'settings') || { key: 'settings', label: 'Settings', to: '/coach/settings' };
   return { groups: fav.length ? [...groups, fav] : groups, foot: [OWN_PORTAL_ITEM, row(settings)] };
 }
+
+// The phone's bottom bar (follow-up 17, item 5; src/pages/coach/PhoneBar.jsx): Today, Calendar, Clients, To-dos, More.
+/** Which item is the page you're on (More for every page the bar doesn't name). */
+export function phoneBarCurrent(pathname, menuOpen = false) {
+  if (menuOpen) return 'more';
+  const p = String(pathname || '').replace(/\/+$/, '') || '/coach';
+  if (p === '/coach') return 'today';
+  if (p.startsWith('/coach/calendar')) return 'calendar';
+  if (/^\/coach\/(clients|groups|workshops|organisations)(\/|$)/.test(p)) return 'clients';
+  if (p.startsWith('/coach/todos')) return 'todos';
+  return 'more';
+}
+

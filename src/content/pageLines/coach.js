@@ -29,6 +29,9 @@ export const COACH_TODAY = Object.freeze({
   needsNone: 'Nothing needs you right now.',
   sessionsLabel: 'Coaching sessions',
   sessionsNone: 'No coaching sessions today.',
+  // What's happened (follow-up 17, item 6): what clients did without the coach, in the portal only, never emailed.
+  eventsLabel: 'What’s happened',
+  eventsAll: 'Show all',
   todosLabel: 'To-dos',
   todosAll: 'View all',
   todosNone: 'Nothing is planned for today.',
