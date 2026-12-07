@@ -47,6 +47,12 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | F18.6 | A visible "New list" button | Todoist | lasting browser test | TD | built (follow-up 18 branch; passes: tests/coach/fu18-todos.mjs) |
 | F18.7 | Setting a list's client | Todoist | lasting browser test | TD | built (follow-up 18 branch; passes: tests/coach/fu18-todos.mjs) |
 
+## Lane 1: next after the bugs (NEXT.md, 17:50)
+
+| Id | What | Best tool | Pass test | Scenario set | Status |
+|---|---|---|---|---|---|
+| APP2 | Two home screen apps, one sign-in: "The Clarity Portal" (start and scope /welcome) and "Clarity Coach" (/coach), each its own manifest, name, icon (the coach's with a small mark) and Apple title; sign-in lands by the app it started in (Google's redirect too), never by role; the client app never asks for the authenticator code; My own portal and Coach portal open the other app's address | Google's and Apple's separate apps on one account | a coach-and-client account signs in from each app's start page (password and Google, on the stand-in) and lands right; the manifests and scopes checked; iOS Safari and Android Chrome behaviour reported | — | to do |
+
 ## Lane 2: testing now
 
 | Id | What | Status |
