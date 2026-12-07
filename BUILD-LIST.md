@@ -102,3 +102,83 @@ Claude Code checked FM9 in the code (rule 9): `settledInvoices` in `src/lib/agre
 | S18 | FP3, FK18: false errors for the errors log (every partner page's 403; Download my data's six failed requests) | polish | — |
 
 The rest of the sweep's findings (156 jobs scored: 83 Right, 58 Clunky, 15 Broken) are in AUDIT-full-sweep.md with their follow-up coverage table.
+
+## Claude's marks (the Build list doc, items 1 to 74; approved to build by NEXT.md, 7 Dec 16:40)
+
+Tim handed today's decisions to Claude (16:26). Every **Need** item below is approved; **Later** and **Skip** aren't started. Order: follow-up 18 (built), then the bugs 54 to 60, then the other Need items, those that stop a job first. Each ships with a lasting browser test and passes on `next` before it's called built.
+
+| Doc # | Claude's mark | Status in the doc | Item |
+|---|---|---|---|
+| 1 | Need | Built (FU15) | Every booking path sends the Google invite with the Zoom link, plus the portal's email, made by the server, not your open tab |
+| 2 | Need | Built (FU15) | Cancel the session from its panel, with "Tell [client]" ticked |
+| 3 | Need | Built (FU15) | Working hours picked, not typed |
+| 4 | Need | To build | One time picker everywhere a time is chosen (Edit the call, own time in Book a call, Add open time), with the end following the start |
+| 5 | Need | Building (FU17) | Open for calls set once as a weekly pattern, with one-off changes |
+| 6 | Need | Building (FU17) | Clients move or cancel up to a cut-off you set (24 hours unless changed) |
+| 7 | Need | Building (FU17) | No reminder emails before sessions |
+| 8 | Need | To build | A booked Discovery call puts the lead in "Call booked", with the call as its next step |
+| 9 | Need | To build | The public booking confirmation says it once, with no "Bookmark this page" |
+| 10 | Later | To build | Copied free times carry a link to book each one |
+| 11 | Later | Off on live | "Show my calendar" for visitors on booking pages (needs Google's approval first) |
+| 12 | Need | Built (FU16) | Time zone search for any place (Dubuque finds Central Time) |
+| 13 | Need | Built (FU16) | The engagement form shows only each kind's fields, all picked |
+| 14 | Need | Built (FU16) | Organisations that fund clients, with their agreement, and invoices to their billing contact |
+| 15 | Need | Building (FU17) | A guided Add client: name and email, time zone, who pays, engagement, invoicing |
+| 16 | Need | To build | Clients set their own time zone and email choices in My Account |
+| 17 | Need | To build | The agreement builder opens straight on its review when made from a package, with currency picked and the place taken from the client's details |
+| 18 | Need | To build | Your signature kept and reused when signing agreements |
+| 19 | Need | To build | Signing reminders send by themselves (as DocuSign does), not wait as drafts |
+| 20 | Later | To build | Add a lead asks for value, stage and expected close, as Pipedrive does |
+| 21 | Need | Built (FU14) | One-off invoices with several lines, and due dates that agree everywhere |
+| 22 | Need | To build | Mark as paid (paid outside Stripe) and Void, with Undo |
+| 23 | Need | To build | A due date "On a date", picked from a calendar |
+| 24 | Need | Building (FU17) | Invoices made from the engagement for a package, monthly, per session, or billed to the organisation |
+| 25 | Need | Built (branch) | Import your past Stripe invoices and payments, run once your clients are in |
+| 26 | Need | Next (FU18) | Quick add with date, priority, list and client chips; "3pm" understood; the tick box in line |
+| 27 | Need | Next (FU18) | A visible "New list" button, and setting a list's client |
+| 28 | Need | To build | A to-do with no estimate counts as 15 minutes, not 0 |
+| 29 | Need | Next (FU18) | Reminders inside the portal, never by email |
+| 30 | Later | To build | Files attached to a to-do |
+| 31 | Need | Building (FU17) | Today shows today's sessions first |
+| 32 | Need | Building (FU17) | The coach side made for your phone first, with a bottom bar |
+| 33 | Need | Building (FU17) | Alerts in the portal only, with no emails to you |
+| 34 | Need | Built (FU14) | "My own portal" and "Coach portal" links between your two sides |
+| 35 | Need | To build | Settings grouped (You, Your diary, Client work, Your business) with a search box |
+| 36 | Need | To build | Quiet hours picked, not typed |
+| 37 | Need | To build | Every coach sees neutral example text in Business settings, not your company number and website |
+| 38 | Later | Not built | Keyboard keys (C, E, D, L, X, J, Cmd+K, ?) and Cmd+Z everywhere. Claude's view: you'll mostly use your phone, where keys do nothing, so these can wait |
+| 39 | Need | To build | The First check-in: 27 steps labelled "~6 minutes". Claude's call: the goals first, then the Hardware and Software review as its own next step, each with its real time |
+| 40 | Need | To build | Delete my account offers "Download my data first" |
+| 41 | Need | To draft | "How the system fits together" made far simpler. Claude drafts it for you to see first |
+| 42 | Need | To build | Plan tags lined up with the tile's padding |
+| 43 | Later | Waiting on you | The plan pop-up refined (you said after go-live; tell Claude what to change) |
+| 44 | Need | Building (sweep) | Errors on live recorded and shown in your Needs you |
+| 45 | Need | To build | Each release clears old saved files on phones that installed the portal |
+| 46 | Need | Built (FU14) | Owner can send a Health Check from Send a tool |
+| 48 | Later | Not built | Leading Ideas, the newsletter |
+| 49 | Later | Not built | The Library: share resources, see when they're opened, drag in files |
+| 50 | Later | Part built | Gmail emails logged on timelines, and forwarding an email to make a to-do (needs Google's review and an email service) |
+| 51 | Later | Built, off | Your own boards (switched off by your call, 27 Nov) |
+| 52 | Skip | Stored, unused | The four note layouts after a call. Claude's view: Fathom's summaries do this job now |
+| 53 | Later | Not built | Your own plan on your coach side, for you only |
+| 54 | Need | Fixing now | A per-session client (like Eddy) is refused when he books his second session |
+| 55 | Need | Fixing now | Invoices made since 1 Dec can't be refunded, and an overdue one never reaches Today or Needs you (an old numbering check). Must be fixed before the Stripe import |
+| 56 | Need | Fixing now | Refund (full or part) and Void a one-off invoice. "Mark as settled" already exists, so row 22 is really this |
+| 57 | Need | Fixing now | A date picked in six client tools (Emotional wash, Pre-mortem and others) is dropped, and the to-do lands in the wrong week |
+| 58 | Need | Fixing now | A double click on a client's Add to-do saves it twice |
+| 59 | Need | Fixing now | Settings › Email offers Gmail logging and forwarding that can't work on live: hide it until it's built |
+| 60 | Need | Fixing now | Partner pages log a false error on every visit, which would fill the new error log |
+| 61 | Need | To build | Clients book the length and place of their own engagement (45, 60, 90 or 120 minutes, Zoom, phone or in person), not only 30, 60 or 90 on Zoom |
+| 62 | Need | To build | Past the cut-off, My coaching shows "Email Tim" (your "Email clients see" address), plus WhatsApp or iMessage if you've set them |
+| 63 | Need | To build | Engagements cover every way you sell: split between client and organisation, instalments, a deposit then the rest, a retainer, pause, extend and renew, and an assistant copied on emails |
+| 64 | Need | To build | A client's own to-do takes a day and a time, shown on Home and in the Daily plan |
+| 65 | Need | To build | Browser Back steps back inside a guided tool, and a reopened tool returns to where they left off |
+| 66 | Need | To build | Workshops show the time in the place's own time zone, and registering sends a confirmation with a calendar invite and a cancel link |
+| 67 | Need | To build | Winning a lead keeps its organisation, value and time zone on the new client |
+| 68 | Need | To build | Partners can copy the link again, resend, remind and end a link, see who each Health Check went to, and download the PDF |
+| 69 | Need | To build | New recovery codes don't silently stop the old ones working until you confirm |
+| 70 | Need | To build | Coach search lists each session once, with what kind of thing each row is |
+| 71 | Later | To build | Polls email the voters, and confirming a time sends the invite in each person's own time zone |
+| 72 | Later | To build | Filter Clients by tags and your own fields, and bulk actions (tag, assign coach, export, archive) |
+| 73 | Later | To build | A group's members added from a search, several at once |
+| 74 | Need | To build | A batch of small fixes found by the sweep: wording, the "0 calls held" mismatch, a sent invoice's PDF that won't open, Back in New invoice, "Add a bank payment" tied to its invoice, and similar |
