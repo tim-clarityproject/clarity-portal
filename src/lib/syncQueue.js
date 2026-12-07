@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from './supabase';
 import { isNetworkError, isOnline, subscribeOnline } from './connection';
 import { deviceKey, readJson, removeKey, writeJson } from './deviceStore';
+import { reportAppError } from './appErrors/report.js';
 
 // Saves and ticks made offline (Tim, 26 Oct): they are kept on the device
 // and sent, in the order they were made, as soon as the connection is
@@ -629,6 +630,7 @@ async function sendOrKeep(userId, op) {
       if (!backoffTimer) retryLater(userId, error);
       return { status: 'queued', qid: item.qid };
     }
+    if (!explainsItsOwnRefusal(item, error)) reportRefusedSave(item, error);
     throw error;
   } finally {
     doneSending(userId, item);
@@ -710,6 +712,7 @@ export function flush(userId = currentUser, { now = false } = {}) {
           break;
         }
         const quiet = explainsItsOwnRefusal(item, error);
+        if (!quiet) reportRefusedSave(item, error);
         write(userId, read(userId).map((x) => (x.qid === item.qid ? { ...x, failed: true, ...(quiet ? { quiet: true } : {}) } : x)));
       }
     }
@@ -748,6 +751,14 @@ function sessionLater(userId) {
 const EXPLAINED_REFUSALS = { own_questions: new Set(['23505']) };
 export function explainsItsOwnRefusal(item, error) {
   return !!EXPLAINED_REFUSALS[item?.table]?.has(`${error?.code || ''}`);
+}
+
+// A save the server refused, that won't be tried again, is an error worth knowing about (full sweep item 3; 100's
+// app_errors): the table, the kind of save and the database's code and words, never the values saved.
+function reportRefusedSave(item, error) {
+  const code = typeof error?.code === 'string' && error.code ? ` (${error.code})` : '';
+  const words = typeof error?.message === 'string' ? `: ${error.message}` : '';
+  reportAppError({ kind: 'save', message: `A save was refused, ${item?.kind || 'save'} ${item?.table || 'unknown'}${code}${words}` });
 }
 
 /** Who is signed in: their waiting saves are sent on every reconnect. */

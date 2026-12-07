@@ -20,7 +20,8 @@ import {
 } from '../../../lib/agreements/duringAgreement';
 import { firstPaymentReminderEmail, signReminderEmail } from '../../../lib/email/agreementEmails';
 import { invoiceReminderEmail } from '../../../lib/email/billingEmails';
-import { dayIn, daysBetween, dayKeyWords } from '../../../lib/time/index.js';
+import { dayIn, daysBetween, dayKeyWords, dayOfInstant, clockOfInstant } from '../../../lib/time/index.js';
+import { errorMeta, timesWords } from '../../../lib/appErrors/needsYou';
 import { keyOf, loadCoach, newId, removeRow, rowsOf, saveChange, saveRow } from '../../../lib/coach/store';
 import { doneRow } from '../../../lib/agreements/needsYou';
 import { TextLink, useCoachPortal } from '../parts';
@@ -512,7 +513,49 @@ function FxBody({ item, close }) {
   };
 }
 
+// The owner's Errors row (full sweep item 3; migration 100): counts by page for the last 7 days, then the newest
+// messages, each with what it was, for which role and in which browser. Calm: no coral (it isn't a mistake in a form).
+// Done hides the row until a newer error comes (its key carries the newest error's time).
+function ErrorsBody({ item, close }) {
+  const p = useCoachPortal();
+  const { mark } = useNeedsYouActs();
+  const sum = item.data?.summary || {};
+  const pages = Array.isArray(sum.pages) ? sum.pages : [];
+  const newest = Array.isArray(sum.newest) ? sum.newest : [];
+  // On the coach's own clock (the shown zone, time-zones.md rule 12): "Mon 7 Dec, 09:30", the year only outside this one.
+  const when = (at) => `${dayKeyWords(dayOfInstant(at), { year: true, today: p.todayKey })}, ${clockOfInstant(at)}`;
+  return {
+    title: `Errors in the last ${sum.days || 7} days`,
+    footer: <Foot><Button variant="primary" onClick={() => { mark(item, { message: 'Done' }); close(); }}>Done</Button></Foot>,
+    body: (
+      <>
+        <p className="ny-say">{item.line}.</p>
+        <p className="ny-hint">Nothing anyone typed is kept, only the page, the role and the error.</p>
+        <h3 className="ny-sec">By page</h3>
+        <ul className="ny-list ny-errors-pages">
+          {pages.map((x) => (
+            <li key={x.page} className="ny-li"><span className="ny-li-t ny-li-t--file">{x.page}</span><span className="ny-li-d">{x.count}</span></li>
+          ))}
+        </ul>
+        <h3 className="ny-sec">Newest</h3>
+        <ul className="ny-list ny-errors-newest">
+          {newest.map((e) => (
+            <li key={`${e.at}:${e.page}:${e.message}`} className="ny-li">
+              <span>
+                <span className="ny-li-t ny-li-t--file">{e.message}</span>
+                <span className="ny-li-m">{`${errorMeta(e)}, on ${e.page}`}</span>
+              </span>
+              <span className="ny-li-d">{[when(e.at), timesWords(e.count)].filter(Boolean).join(', ')}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+  };
+}
+
 const BODIES = {
+  errors: ErrorsBody,
   delivered: DeliveredBody, sign_reminder: SignReminderBody, first_payment: FirstPaymentBody, overdue: OverdueBody, hours: HoursBody,
   approval: ApprovalBody, po: PoBody, renew: RenewBody, price: PriceBody, change: ChangeBody, fx: FxBody,
 };

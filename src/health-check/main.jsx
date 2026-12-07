@@ -43,6 +43,9 @@ function LeaveForPortal() {
   return blank;
 }
 
+// Errors here are recorded for the owner's Needs you too (full sweep item 3; migration 100), started once the page is up.
+import('../lib/appErrors/capture').then((m) => m.startErrorCapture()).catch(() => {});
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

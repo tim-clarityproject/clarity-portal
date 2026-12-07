@@ -35,6 +35,7 @@ const NOT_PERSONAL = {
   'clarity-diag': 'whether the diagnostics log is on',
   'clarity-test-export-wait': 'a test’s shorter wait for Download my data, read only off the live site (sessionStorage)',
   'clarity-tab-id': 'this tab’s id (sessionStorage)',
+  'clarity-error-session': 'a random id for this tab, for the error reports’ limit per tab (sessionStorage; appErrors/capture.js, 100)',
   'clarity-queue-tab': 'this tab’s id for the queue (sessionStorage)',
   'clarity-hidden-help': 'hidden help with nobody signed in (a signed-in person’s is in the account)',
   'clarity-offers': 'offers with nobody signed in (a signed-in person’s are in the account)',

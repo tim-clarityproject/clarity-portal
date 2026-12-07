@@ -3,7 +3,12 @@
 // exactly as it was. The handlers live in api/_routes/ (a folder starting with _ is never a function of its own).
 // tests/performance/api-functions.test.mjs fails if api/ ever holds more than 10 functions.
 
-/** One function for several addresses: the handler named by ?__route, or 404 for anything else. */
+import { watchRoute } from './_appErrors.js';
+
+/**
+ * One function for several addresses: the handler named by ?__route, or 404 for anything else. A handler that throws
+ * or answers 500 or more is recorded in app_errors (full sweep item 3; migration 100; api/_appErrors.js).
+ */
 export function route(table) {
   return async function handler(req, res, env) {
     const name = typeof req.query?.__route === 'string' ? req.query.__route : '';
@@ -15,6 +20,6 @@ export function route(table) {
     }
     // The handler sees the query exactly as the caller sent it.
     if (req.query) delete req.query.__route;
-    return env === undefined ? fn(req, res) : fn(req, res, env);
+    return watchRoute(name, fn)(req, res, env);
   };
 }

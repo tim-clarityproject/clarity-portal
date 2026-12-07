@@ -2,6 +2,7 @@ import { Component } from 'react';
 import { Button } from './design/Button';
 import { CoachContext } from './design/coachContext';
 import { keepsHappeningLine } from './design/Status';
+import { reportCrash } from '../lib/appErrors/capture';
 
 // Catches a crash in any page and shows a calm, dark screen instead of a
 // blank one. The error itself is logged to the console for us (see
@@ -26,6 +27,8 @@ export class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('Error caught by boundary:', error, errorInfo);
+    // Recorded for the owner's Needs you (full sweep item 3; 100's app_errors): the error and where, never the page's words.
+    reportCrash(error, errorInfo?.componentStack);
   }
 
   render() {

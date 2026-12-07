@@ -5,6 +5,11 @@ import App from './App.jsx'
 import { keepPlaceOnReveal } from './lib/keepPlace'
 import { startOpeningReads } from './lib/performance/pageReads'
 import { startCoachOpening } from './lib/coach/earlyScreen'
+import { startErrorCapture } from './lib/appErrors/capture'
+
+// Errors in the browser are recorded for the owner's Needs you (full sweep item 3; migration 100), from the first
+// moment, before any page's code runs.
+startErrorCapture()
 
 // A client page's reads go out now, before its own code has arrived (the
 // scale check, fixer C): its loaders make the same reads and get these
