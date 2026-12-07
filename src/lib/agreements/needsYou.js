@@ -9,7 +9,7 @@ import { possessive } from '../possessive.js';
 // An item: { key, kind, title, line, when, go, data }. Checked by tests/performance/agreements-needs-you.test.mjs.
 
 export const EMPTY_LINE = 'Nothing needs you right now.';
-export const ORDER = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'po', 'portal', 'price', 'renew', 'change', 'fx']);
+export const ORDER = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'po', 'portal', 'price', 'renew', 'change', 'fx', 'errors']);
 
 /**
  * The kinds whose next step is already drafted and waiting to send (Stage E, item 13): an invoice, a reminder, a

@@ -23,6 +23,7 @@ import { freshEvent, invoiceChange, landedFrom, refundRow, verifySignature } fro
 import { planInvoice, planInvoiceSubscription, planSubscription } from '../src/lib/billing/plans.js';
 import { planTeller } from './_planEmails.js';
 import { keyAllowed, stripeApi } from '../src/lib/billing/stripe.js';
+import { recordServerError, serverWords } from './_appErrors.js';
 
 // Stripe signs the exact bytes, so the body is read as it came, never parsed first.
 export const config = { maxDuration: 30, api: { bodyParser: false } };
@@ -159,8 +160,9 @@ export default async function handler(req, res, env = process.env) {
     const server = serverClient(env);
     const done = await handleEvent(server, event, stripe, planTeller(env, server));
     return reply(res, 200, { ok: true, done });
-  } catch {
-    // Stripe tries again later; the claim keeps it from being acted on twice.
+  } catch (error) {
+    // Stripe tries again later; the claim keeps it from being acted on twice. Recorded for the owner (100's app_errors).
+    await recordServerError(env, { route: 'stripe-webhook', message: serverWords(error) });
     return reply(res, 500, { ok: false });
   }
 }

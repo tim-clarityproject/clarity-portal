@@ -9,6 +9,7 @@ import { rowsOf } from '../../../lib/coach/store';
 import { deviceZone } from '../../../lib/time/index.js';
 import { EMPTY_LINE, visible } from '../../../lib/agreements/needsYou';
 import { needsYouItems } from '../../../lib/agreements/duringAgreement';
+import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
 import './needsyou.css';
@@ -52,6 +53,15 @@ export function useNeedsYouItems(todayKey, partial) {
     supabase.rpc('agreements_waiting_approval').then(({ data, error }) => { if (live && !error && Array.isArray(data)) setWaiting(data); }).catch(() => {});
     return () => { live = false; };
   }, [p.isOwner, partial, p.now]);
+  // The owner's Errors row (full sweep item 3; migration 100): errors recorded in the last 7 days. Quietly nothing
+  // before 100 has run, or for anyone else (the database refuses them).
+  const [errors, setErrors] = useState(null);
+  useEffect(() => {
+    if (!p.isOwner || partial) return undefined;
+    let live = true;
+    supabase.rpc('app_errors_summary', { p_days: ERRORS_DAYS }).then(({ data, error }) => { if (live && !error && data) setErrors(data); }).catch(() => {});
+    return () => { live = false; };
+  }, [p.isOwner, partial, p.now]);
   // Today's reference rates, only when an agreement in another currency is running.
   useEffect(() => {
     if (!foreign || partial) return undefined;
@@ -81,8 +91,9 @@ export function useNeedsYouItems(todayKey, partial) {
     // The waiting session summaries are Needs you rows too, after the drafted items (follow-up 10, item 1): one place
     // for them, each opening its session to send. They go when sent, so Done and Not now don't apply.
     const summaries = summaryItems({ sessions: p.sessions, clients: p.clients, groups: p.groups, now: p.now, todayKey });
-    return [...visible(named, rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
-  }, [p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
+    const errorsRow = p.isOwner ? errorsItem(errors, todayKey) : null;
+    return [...visible([...named, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+  }, [errors, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
 

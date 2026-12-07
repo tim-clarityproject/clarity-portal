@@ -15,6 +15,11 @@ export default class PageError extends Component {
     return { failed: true };
   }
 
+  // Recorded for the owner's Needs you (full sweep item 3; 100's app_errors), loaded only when needed.
+  componentDidCatch(error, info) {
+    import('../lib/appErrors/capture').then((m) => m.reportCrash(error, info?.componentStack)).catch(() => {});
+  }
+
   render() {
     if (!this.state.failed) return this.props.children;
     return (

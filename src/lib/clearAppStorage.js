@@ -1,6 +1,7 @@
 import { DEVICE_PREFIXES } from './deviceStore';
 import { clearDeviceCopies } from './coach/deviceCopy';
 import { forgetAuthCopy } from './authStorage';
+import { forgetPendingErrors } from './appErrors/report.js';
 
 // Removes everything this app itself keeps in the browser for a
 // signed-in person: legacy tool autosaves and saved progress, cached
@@ -133,6 +134,8 @@ export function keepWaitingToolAnswers(storage) {
  *   washes are in the account and none is set aside on the device.
  */
 export function clearAppStorage({ deletedAccount = null, toolAnswersThere = false } = {}) {
+  // Error reports still waiting to go were made while this person was signed in: dropped, never sent as someone else.
+  forgetPendingErrors();
   try {
     // Once 043 is there (Phase 8a follow-up, step 5) Sign out has sent
     // what waited first, and nothing of these tools stays on the device.
