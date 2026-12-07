@@ -9,6 +9,7 @@ import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minut
 import { DEFAULT_STANDARD, m7IsValidStandard, m7WeekColour } from '../scores/m7.js';
 import { overdueRows } from './agreements.js';
 import { countFigure, countWords } from './numbers.js';
+import { shownCallName } from '../callNames.js';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -821,6 +822,51 @@ export function capacity(sessions, target, todayKey, { zone = null, nowMs = null
     overWords: overMinutes > 0 ? `${hoursWords(overMinutes)} over` : '',
     percent: Math.min(100, Math.round((minutes / (goal * 60)) * 100)),
     spoken: `${hoursWords(minutes)} of ${hoursWords(goal * 60)} coaching hours booked this week${held.length ? `, ${hoursWords(heldMinutes)} held` : ''}${overMinutes > 0 ? `, ${hoursWords(overMinutes)} over` : ''}`,
+  };
+}
+
+/** The call types that are calls with leads: 051's two starting types, the Discovery call and the Connection call. */
+export const LEAD_CALL_KEYS = ['chemistry', 'connection'];
+const LEAD_CALL_NAMES = { chemistry: 'Discovery call', connection: 'Connection call' };
+
+/**
+ * "Calls with leads this week" (NEXT.md 7 Dec, 20:35, item 5; replaces "Calls booked this week", which counted the same
+ * sessions as the hours row): the Discovery and Connection calls booked in coach_bookings (051) from Monday to Sunday of
+ * todayKey's week on the coach's own clock, held or to come; cancelled never. A booking is a lead call when its call
+ * type's key is 'chemistry' or 'connection', or, with no call type, when it is for a lead and not a client. Held: its end
+ * already past `nowMs`. Each call carries its lead (the booking's lead_id, else the lead whose booking it is), so the
+ * row opens the lead.
+ * @param {object[]} bookings coach_bookings rows
+ * @param {{ callTypes?: object[], leads?: object[], zone?: string, nowMs?: number }} [opts]
+ */
+export function leadCalls(bookings, todayKey, { callTypes = [], leads = [], zone = null, nowMs = null } = {}) {
+  const from = weekStart(todayKey);
+  const to = addDays(from, 6);
+  const typeOf = new Map((callTypes || []).map((t) => [t.id, t]));
+  const calls = (bookings || []).filter((b) => {
+    if (!b?.starts_at || b.status === 'cancelled') return false;
+    const type = b.call_type_id ? typeOf.get(b.call_type_id) : null;
+    const lead = type ? LEAD_CALL_KEYS.includes(type.key) : Boolean(b.lead_id) && !b.profile_id;
+    if (!lead) return false;
+    const k = dayOfInstant(b.starts_at, zone || null);
+    return k >= from && k <= to;
+  }).sort(byStart).map((b) => {
+    const type = b.call_type_id ? typeOf.get(b.call_type_id) : null;
+    const lead = (leads || []).find((l) => (b.lead_id && l.id === b.lead_id) || (l.booking_id && l.booking_id === b.id)) || null;
+    const end = new Date(b.ends_at || b.starts_at).getTime();
+    return {
+      booking: b,
+      leadId: lead?.id || b.lead_id || null,
+      who: clean(lead?.name) || clean(b.name) || 'A lead',
+      kind: shownCallName(clean(type?.name)) || LEAD_CALL_NAMES[type?.key] || LEAD_CALL_NAMES.chemistry,
+      held: Number.isFinite(nowMs) && end <= nowMs,
+    };
+  });
+  const held = calls.filter((c) => c.held).length;
+  const split = held ? `${countFigure(held)} held, ${countFigure(calls.length - held)} to come` : '';
+  return {
+    calls, count: calls.length, held, toCome: calls.length - held, split,
+    total: `${countWords(calls.length, 'call')} with leads${held ? `: ${split}` : ', none held yet'}.`,
   };
 }
 

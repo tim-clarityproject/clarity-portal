@@ -23,9 +23,8 @@ export function useGuestLinkActions({ onChanged }) {
   const copy = async (link) => {
     const got = await copyGuestLink(link.link_id);
     if (!got.ok) { toast.error(got.message); onChanged?.(); return; }
-    const words = guestShareText({ tool: got.tool, url: got.url, code: got.code, firstName: link.for_name || '', coachFirst: coach?.display_first_name || '' });
-    const until = runsOut(link.expires_at);
-    if (await copyText(words)) toast.show(until ? `Link and code copied. It works until ${until}.` : 'Link and code copied.');
+    const words = guestShareText({ tool: got.tool, url: got.url, code: got.code, coachName: coach?.full_name || '', coachFirst: coach?.display_first_name || '' });
+    if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth);
     else toast.error('That didn’t copy. Try again.');
   };
   const endNow = async () => {

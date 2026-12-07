@@ -18,6 +18,7 @@ import { AGREEMENT_WORDS as AW, partnerSignNeeds, signRefusal, signedWhen } from
 import { shownZone } from '../../lib/time/shownZone';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { OWN_PORTAL_ITEM } from '../../lib/coach/navigation';
+import { GUEST_WORDS, HEALTH_CHECK_TOOL, linkAndCodeText } from '../../lib/coach/guestLinkWords';
 import './partnerAgreement.css';
 import '../../health-check/outside.css';
 import '../healthCheckInside/inside.css';
@@ -105,21 +106,24 @@ function Send() {
       setProblem({ at: 'send', text: 'That didn’t send. Check your connection and try again.' });
     } finally { setBusy(false); }
   };
-  const copy = async (words) => {
-    if (await copyText(words)) toast.saved({ message: 'Copied' }); else toast.error('Couldn’t copy. Select it and copy it yourself.');
+  // One Copy that copies everything the person needs (Tim, 7 Dec, 20:18): the link and its code together, in the
+  // guest links' words ("Strategic Alignment Health Check: <link> Your access code: …").
+  const copy = async () => {
+    const words = linkAndCodeText({ toolLabel: HEALTH_CHECK_TOOL.label, url: made.link, code: made.code });
+    if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('Couldn’t copy. Select it and copy it yourself.');
   };
   if (made) {
     return (
       <div className="cc-page">
         <div className="cc-col">
-          <PageOpening title={made.emailed ? PARTNER.sentTitle : PARTNER.linkTitle} line={made.emailed ? PARTNER.sentLine(f.firstName) : PARTNER.notEmailedLine} action={<Button variant="primary" onClick={() => navigate('/coach')}>{PARTNER.backToList}</Button>} />
+          <PageOpening title={made.emailed ? PARTNER.sentTitle : PARTNER.linkTitle} line={made.emailed ? PARTNER.sentLine(f.firstName) : PARTNER.notEmailedLine} action={<Button variant="primary" onClick={copy}>{GUEST_WORDS.copyBoth}</Button>} />
           <Card label={PARTNER.linkLabel}>
             <Rows>
-              <Row name="Link" sub={<span className="ds-address">{made.link}</span>} value={<MoreLink bare onClick={() => copy(made.link)}>Copy</MoreLink>} />
-              <Row name="Access code" sub={made.code} value={<MoreLink bare onClick={() => copy(made.code)}>Copy</MoreLink>} />
+              <Row name="Link" sub={<span className="ds-address">{made.link}</span>} />
+              <Row name="Access code" sub={made.code} />
             </Rows>
-            <p className="cc-quiet">{PARTNER.codeOnce}</p>
           </Card>
+          <p><MoreLink back onClick={() => navigate('/coach')}>{PARTNER.backToList}</MoreLink></p>
         </div>
       </div>
     );

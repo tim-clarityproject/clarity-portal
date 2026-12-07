@@ -49,18 +49,12 @@ import { possessive } from '../../lib/possessive';
 // Notifications, Coaches (owner), Appearance, Tags and fields, the Activity log
 // (owner), and since run 3 Booking (BookingSettings.jsx), Working hours and
 // Time zones, which the calendar and booking read. Rows and storage now,
-// put to work in later runs: Email, Note layouts. (My calendars' connections: run 3, calSync.jsx.)
+// put to work in later runs: Email. Note layouts is gone (7 Dec, 20:35, item 8; its note_layouts kept). (My calendars' connections: run 3, calSync.jsx.)
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const MORE_DOTS = <svg className="cc-auth-dots" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="18.5" cy="12" r="1.5" /></svg>;
 const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 const LOOKS = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'device', label: 'Match my device' }];
-const LAYOUTS = [
-  ['first', 'First session', ['What brought them to coaching', 'What good looks like in 6 months', 'What to watch for']],
-  ['regular', 'Regular session', ['Focus', 'Insight', 'Next time']],
-  ['review', 'Review', ['Progress against the goals', 'What has shifted', 'What to keep doing']],
-  ['close', 'Close', ['The biggest change', 'What they carry on with', 'A line for the testimonial']],
-];
 
 const textEditor = (props = {}) => ({ value, setValue, label }) => (
   <TextField label={label} value={value ?? ''} onChange={(e) => setValue(e.target.value)} autoFocus {...props} />
@@ -493,31 +487,6 @@ function Email() {
           <SwitchRow label={GMAIL_WORDS.standIn} note={CONNECT_WORDS.standInNote} checked={addresses.standIns.gmail === true} onChange={(on) => standIn('gmail', on)} />
         </>
       )}
-    </>
-  );
-}
-
-function NoteLayouts() {
-  const { settings } = useCoachPortal();
-  const saved = useSaved();
-  const saveSettings = useSettingsSave();
-  const layouts = settings.note_layouts || {};
-  return (
-    <>
-      {LAYOUTS.map(([key, label, start]) => {
-        const prompts = Array.isArray(layouts[key]) && layouts[key].length ? layouts[key] : start;
-        return (
-          <SettingRow
-            key={key}
-            label={label}
-            value={prompts.join(', ')}
-            editor={textEditor({ maxLength: 400 })}
-            check={(v) => (clean(v) ? null : 'Type at least one prompt to carry on.')}
-            onSave={(v) => saved(() => saveSettings({ note_layouts: { ...layouts, [key]: v.split(',').map(clean).filter(Boolean).slice(0, 8) } }), { onUndo: () => saveSettings({ note_layouts: layouts }) })}
-          />
-        );
-      })}
-      <p className="cc-note">Prompts are split by commas. After a call uses them when summaries arrive.</p>
     </>
   );
 }
@@ -980,7 +949,7 @@ function Appearance() {
 // Sections drawn as their own cards already (Agreements: the terms, packages and What to say), never a card in a card.
 const OWN_CARDS = new Set(['agreements']);
 
-const PANES = { business: BusinessSettings, you: YourDetails, 'sign-in-security': CoachSignInSecurity, away: AwayAndCover, notifications: Notifications, booking: BookingSettings, hours: WorkingHours, zones: TimeZones, calendars: Calendars, agreements: AgreementSettings, email: Email, tags: TagsAndFields, layouts: NoteLayouts, coaches: Coaches, log: ActivityLog, appearance: Appearance };
+const PANES = { business: BusinessSettings, you: YourDetails, 'sign-in-security': CoachSignInSecurity, away: AwayAndCover, notifications: Notifications, booking: BookingSettings, hours: WorkingHours, zones: TimeZones, calendars: Calendars, agreements: AgreementSettings, email: Email, tags: TagsAndFields, coaches: Coaches, log: ActivityLog, appearance: Appearance };
 // Older section addresses that land on their section's new name (Stage D, item 12).
 const SECTION_ALIASES = { look: 'appearance' };
 

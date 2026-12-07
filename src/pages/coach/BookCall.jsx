@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, BOOK_PATHS, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, BOOK_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -234,7 +234,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
   const purpose = LINK_PURPOSES.find((p) => p.value === d.purpose) || LINK_PURPOSES[0];
   const address = (link) => publicLink(window.location.origin, BOOK_PATHS.link(link.key));
   const copy = async (link) => {
-    const ok = await copyWords(address(link));
+    const ok = await copyWords(bookingLinkText(link, address(link), cal.coach?.full_name || cal.coach?.display_first_name || ''));
     if (ok) toast.show(linkCopiedWords(link.for_name)); else toast.error('That didn’t copy. Select the link and copy it yourself.');
   };
   const create = async () => {
@@ -258,7 +258,8 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
       toast.saved({ message: 'The link is closed.', long: true, onUndo: () => saveRow(cal.userId, 'coach_booking_links', { ...link, revoked_at: null }).catch(() => {}) });
     } catch { toast.error('That didn’t save. Check your connection and try again.'); }
   };
-  const openLinks = cal.bookingLinks.filter((l) => linkState(l, cal.todayKey) === 'open').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  // The link just made is copied from above, never a second Copy for it in the list (20:18: one Copy for one job).
+  const openLinks = cal.bookingLinks.filter((l) => linkState(l, cal.todayKey) === 'open' && l.id !== made?.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   return (
     <SlidePanel draftKey="booking-link:new"
       open={open}
@@ -270,7 +271,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
         <>
           <p className="cc-quiet" role="status">{firstName(made.for_name) ? `The link for ${firstName(made.for_name)} is ready. It works once.` : 'The link is ready. It works once.'}</p>
           <div className="cc-field"><TextField label="The link" value={address(made)} readOnly onFocus={(e) => e.target.select()} onChange={() => {}} /></div>
-          <div className="cc-acts"><TextLink onClick={() => copy(made)}>Copy</TextLink></div>
+          <div className="cc-acts"><TextLink onClick={() => copy(made)}>Copy link</TextLink></div>
         </>
       ) : (
         <>

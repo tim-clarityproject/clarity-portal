@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Button, ErrorMessage, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, Row, Rows } from '../../components/design/Blocks';
 import { copyText } from '../../lib/oneClick/copy';
-import { emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, makeGuestLink, makeHealthCheckLink, SENDABLE_TOOLS } from '../../lib/coach/guestLinks';
+import { emailItHref, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, makeGuestLink, makeHealthCheckLink, SENDABLE_TOOLS, toolOf } from '../../lib/coach/guestLinks';
 import { Line, TextLink, useCoachPortal } from './parts';
-import { runsOut, useGuestLinkActions, useGuestLinks } from './useGuestLinks';
+import { useGuestLinkActions, useGuestLinks } from './useGuestLinks';
 
 // Send a tool (the Friday pack, part 3; migration 078): a coach sends one guest tool to one person, from a client's
 // page, a lead's page or Guests. Nothing is emailed here: Make the link makes it, and the link and its access code are
@@ -24,7 +24,7 @@ export function GuestLinkActions({ link, actions, children = null }) {
   return (
     <span className="cc-line-actions">
       {children}
-      {link.can_copy && <TextLink aria-label={`Copy the link to ${tool}`} onClick={() => actions.copy(link)}>Copy link</TextLink>}
+      {link.can_copy && <TextLink aria-label={`Copy the link and code to ${tool}`} onClick={() => actions.copy(link)}>{GUEST_WORDS.copyBoth}</TextLink>}
       {link.open && <TextLink aria-label={`End the link to ${tool}`} onClick={() => actions.end(link)}>End this link</TextLink>}
     </span>
   );
@@ -66,22 +66,27 @@ export function SendToolPanel({ open, onClose, onMade, profileId = null, leadId 
       onMade?.();
     } finally { setBusy(false); }
   };
-  const words = made ? guestShareText({ tool: made.tool, url: made.url, code: made.code, firstName: f.name, coachFirst: coach?.display_first_name || '' }) : '';
-  const copy = async (text, said) => {
-    if (await copyText(text)) toast.show(said); else toast.error('That didn’t copy. Select it and copy it yourself.');
+  const words = made ? guestShareText({ tool: made.tool, url: made.url, code: made.code, coachName: coach?.full_name || '', coachFirst: coach?.display_first_name || '' }) : '';
+  const copy = async () => {
+    if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('That didn’t copy. Select it and copy it yourself.');
   };
   if (made) {
-    const until = made.expires_at ? runsOut(made.expires_at) : null;
     const hcMade = made.tool === HEALTH_CHECK_TOOL.tool;
+    const first = f.name.trim().split(/\s+/)[0] || '';
+    const sentTo = f.email.trim();
+    // "Email it to Sam" (20:18, item 3): the coach's own mail app with the same words, while the Portal hasn't emailed it.
+    const emailIt = sentTo && !(hcMade && made.emailed)
+      ? <TextLink className="cc-email-it" data-href={emailItHref({ email: sentTo, subject: made.tool_label || toolOf(made.tool)?.label || 'Your link', body: words })}
+          onClick={(e) => { globalThis.location.href = e.currentTarget.dataset.href; }}>{GUEST_WORDS.emailIt(first || sentTo)}</TextLink>
+      : null;
     return (
       <SlidePanel open={open} onClose={onClose} title={GUEST_WORDS.made}
-        footer={<div className="cc-panel-foot cc-panel-foot--end"><TextLink onClick={onClose}>Done</TextLink><Button variant="primary" onClick={() => copy(words, until ? `Link and code copied. It works until ${until}.` : 'Link and code copied.')}>Copy link</Button></div>}>
+        footer={<div className="cc-panel-foot cc-panel-foot--end"><TextLink onClick={onClose}>Done</TextLink>{emailIt}<Button variant="primary" onClick={copy}>{GUEST_WORDS.copyBoth}</Button></div>}>
         <Rows>
           <Row name={made.tool_label || 'Tool'} sub={<span className="ds-address">{made.url}</span>} />
-          <Row name="Access code" sub={made.code} value={<TextLink className="cc-tap44" aria-label="Copy the access code" onClick={() => copy(made.code, 'Code copied.')}>Copy</TextLink>} />
+          <Row name="Access code" sub={made.code} />
         </Rows>
-        {hcMade && <p className="cc-note">{made.emailed ? GUEST_WORDS.hcSent(f.name.trim().split(/\s+/)[0]) : GUEST_WORDS.hcNotEmailed}</p>}
-        <p className="cc-note">{hcMade ? GUEST_WORDS.hcCodeOnce : GUEST_WORDS.codeOnce}</p>
+        {hcMade && <p className="cc-note">{made.emailed ? GUEST_WORDS.hcSent(first) : GUEST_WORDS.hcNotEmailed}</p>}
       </SlidePanel>
     );
   }

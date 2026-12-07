@@ -89,9 +89,10 @@ try {
     await panel().locator('.ds-address').first().waitFor({ timeout: 15000 });
     const shown = (await panel().locator('.ds-address').first().innerText()).trim();
     check(`Send a tool (${tool}): the link is shown once, with no email in it (fix list 4, w)`, /\/guest\/[0-9a-f]{64}$/.test(shown));
-    await panel().getByRole('button', { name: 'Copy link' }).click();
+    check(`Send a tool (${tool}): one Copy, no row Copy and no explaining line (20:18)`, await panel().getByRole('button', { name: /^Copy/ }).count() === 1 && !(await panel().innerText()).includes('Copy link copies'));
+    await panel().getByRole('button', { name: 'Copy link and code' }).click();
     const words = await clipboard();
-    check(`Send a tool (${tool}): Copy link copies the link and the code`, words.includes(shown) && /Your access code is [A-Z2-9]{6}\./.test(words) && /^(Hi \S+, h|H)ere’s your link to /.test(words));
+    check(`Send a tool (${tool}): Copy link and code copies the tool, the link and the code`, words.startsWith(`${tool}, from `) && words.includes(shown) && /Your access code: [A-Z2-9]{6}$/.test(words));
     await panel().getByRole('button', { name: 'Done' }).click();
   };
 
@@ -105,16 +106,16 @@ try {
   const cardWords = await card.innerText();
   check('a client’s page: the row names the tool and where it stands', /Give difficult feedback/.test(cardWords) && /Sent \w{3} \d{1,2} \w{3}\. Not opened yet\./.test(cardWords));
   await page.evaluate(() => navigator.clipboard.writeText(''));
-  await card.getByRole('button', { name: 'Copy the link to Give difficult feedback' }).first().click();
+  await card.getByRole('button', { name: 'Copy the link and code to Give difficult feedback' }).first().click();
   await page.waitForTimeout(500);
-  check('a client’s page: Copy link on the row copies it again, with no email in it', /\/guest\/[0-9a-f]{64} Your access code is [A-Z2-9]{6}\./.test(await clipboard()));
+  check('a client’s page: Copy link and code on the row copies it again, with no email in it', /\/guest\/[0-9a-f]{64} Your access code: [A-Z2-9]{6}$/.test(await clipboard()));
   await card.getByRole('button', { name: 'End the link to Give difficult feedback' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'End this link?' });
   await sheet.waitFor();
   check('End this link asks once, naming who', (await sheet.innerText()).includes('will need a new one to open it.'));
   await sheet.getByRole('button', { name: 'End this link' }).click();
   await card.getByText('Ended.').first().waitFor({ timeout: 10000 }).catch(() => {});
-  check('End this link: the row says Ended. and can’t be copied', (await card.innerText()).includes('Ended.') && await card.getByRole('button', { name: 'Copy the link to Give difficult feedback' }).count() === 0);
+  check('End this link: the row says Ended. and can’t be copied', (await card.innerText()).includes('Ended.') && await card.getByRole('button', { name: 'Copy the link and code to Give difficult feedback' }).count() === 0);
   const ended = (await sql(`select count(*)::int as n from public.guest_links where for_email = 'client@${DOMAIN}' and switched_off_at is not null and link_token is null`))[0]?.n;
   check('End this link: the database ended it and forgot its copy', ended === 1, String(ended));
 
@@ -161,11 +162,11 @@ try {
     const hcShown = (await panel().locator('.ds-address').first().innerText()).trim();
     check('Guests, Health Check: the outside link is shown, with no email in it', /\/health-check\/[A-Za-z0-9_-]{40,}$/.test(hcShown));
     const hcWords = await panel().innerText();
-    check('Guests, Health Check: its access code is shown once, said so', /Access code\s+[A-Z2-9]{6}/.test(hcWords) && hcWords.includes('The access code shows only now'));
+    check('Guests, Health Check: its access code is shown with the link', /Access code\s+[A-Z2-9]{6}/.test(hcWords));
     check('Guests, Health Check: nothing is emailed from here, said so', hcWords.includes('Nothing was emailed from here'));
-    await panel().getByRole('button', { name: 'Copy link' }).click();
+    await panel().getByRole('button', { name: 'Copy link and code' }).click();
     const hcCopy = await clipboard();
-    check('Guests, Health Check: Copy link copies the link and the code', hcCopy.includes(hcShown) && /^Hi Hana, here’s your link to the Strategic Alignment Health Check: /.test(hcCopy) && /Your access code is [A-Z2-9]{6}\./.test(hcCopy));
+    check('Guests, Health Check: Copy link and code copies the link and the code', hcCopy.includes(hcShown) && /^Strategic Alignment Health Check, from /.test(hcCopy) && /Your access code: [A-Z2-9]{6}$/.test(hcCopy));
     await panel().getByRole('button', { name: 'Done' }).click();
     const hcRow = (await sql(`select s.client_label, s.partner_owned, s.created_by, c.role from public.alignment_sessions s join public.coaches c on c.user_id = s.coach_user_id where s.respondent_email = 'hc@${DOMAIN}'`))[0];
     check('Guests, Health Check: the link is the owner’s own, never a partner’s (its answers go to whoever sent it)', hcRow?.role === 'owner' && hcRow.partner_owned === false && hcRow.created_by === 'coach' && hcRow.client_label === 'Harbour Rowing', JSON.stringify(hcRow || {}));

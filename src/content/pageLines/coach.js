@@ -42,8 +42,9 @@ export const COACH_TODAY = Object.freeze({
   // What the week's rows count, in their names (Tim, 7 Dec 2026: "how's it calculated my one coaching hour?"): every
   // session booked Monday to Sunday on the coach's clock, held or still to come; cancelled ones never (`capacity`).
   weekHours: 'Coaching hours booked this week',
-  weekCalls: 'Calls booked this week',
-  weekCallsNone: 'No calls this week.',
+  // Calls with leads (NEXT.md 7 Dec, 20:35, item 5): the Discovery and Connection calls booked, held or to come.
+  weekCalls: 'Calls with leads this week',
+  weekCallsNone: 'None booked',
   weekHeld: 'Held',
   weekToCome: 'To come',
   weekCancelled: 'Cancelled sessions don’t count.',
@@ -318,7 +319,6 @@ export const PARTNER = Object.freeze({
   notEmailedLine: 'Here’s their link and access code, so you can send them yourself.',
   backToList: 'Back to Health Checks',
   linkLabel: 'To send',
-  codeOnce: 'The access code shows only once, so copy it now if you need it.',
   notYours: 'This Health Check isn’t one of yours.',
   notFinished: 'They haven’t finished it yet, so there’s nothing to show.',
   keptPrivate: 'They finished it and chose to keep their answers to themselves.',

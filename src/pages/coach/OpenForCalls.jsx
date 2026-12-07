@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, useIsPhone } from '../../components/design';
+import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, useIsPhone, useToast } from '../../components/design';
 import { OPEN_FOR_CALLS_LINE } from '../../content/pageLines/coach';
-import { addDays, dayKeyWords, wallClock } from '../../lib/time/index.js';
+import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import {
   COPY_LAST_WEEK, copyLastWeek, daysTitle, dragOpen, hoursWindow, OPEN_TITLE, openLine, openPageEntries, openTyped, openWeeks, placeOpen, removeOpenPlan, timesAt, viewRange,
 } from '../../lib/coach/calendar';
@@ -13,8 +13,9 @@ import { useStartCallTypes } from './BookCall';
 import { shownCallName } from '../../lib/callNames.js';
 import './booking.css';
 
-import { TimePick } from './WeekHours';
-import { WEEK_WORDS } from '../../lib/coach/weekHours';
+import WeekHours, { TimePick } from './WeekHours';
+import { WEEK_WORDS, weekHoursLine } from '../../lib/coach/weekHours';
+import { saveRow } from '../../lib/coach/store';
 // Open for calls (Phase 6a run 3; M11's "open"): the times people outside
 // can book, made by dragging blocks on the week. Blocks that touch join up,
 // a block never sits over something busy, and they reach 4 weeks ahead.
@@ -77,12 +78,29 @@ export default function OpenForCalls() {
   };
   const remove = async () => { if (busy.current) return; busy.current = true; const ok = await cal.run(removeOpenPlan(edit.block, { data: cal.data })); busy.current = false; if (ok) setEdit(null); };
   const types = [{ value: EVERY, label: 'Every kind of call' }, ...cal.callTypes.map((t) => ({ value: t.id, label: shownCallName(t.name) }))];
+  // The weekly hours at the top, with Change opening the same weekly editor here (NEXT.md 7 Dec, 20:35, item 7: as
+  // Calendly shows availability on the event itself, never a jump to Settings). Saved as Settings › Booking saves it.
+  const toast = useToast();
+  const booking = cal.settings.booking || {};
+  const weekLine = weekHoursLine(booking.open_hours || {}, coachZone, todayKey);
+  const [weekOpen, setWeekOpen] = useState(false);
+  const saveWeek = async (next) => {
+    try {
+      const status = await saveRow(cal.userId, 'coach_settings', { ...cal.settings, booking: { ...booking, open_hours: next } });
+      toast.saved({ message: status === 'queued' ? 'Will sync' : 'Saved', long: true, onUndo: () => saveRow(cal.userId, 'coach_settings', { ...cal.settings, booking }).catch(() => {}) });
+      setWeekOpen(false);
+    } catch { toast.error('That didn’t save. Check your connection and try again.'); }
+  };
 
   return (
     <div className="cc-page">
       <div className="cc-col cc-cal-page cc-cal-page--wide cc-open-page">
         <Back to="Calendar" onClick={() => navigate('/coach/calendar')} />
         <PageOpening title={OPEN_TITLE} line={OPEN_FOR_CALLS_LINE} />
+        <p className="cc-open-week" data-open-week="">
+          <span className="cc-open-week-line">{weekLine || 'No weekly hours yet.'}</span>
+          <TextLink aria-label="Change your weekly hours for calls" aria-haspopup="dialog" onClick={() => setWeekOpen(true)}>Change</TextLink>
+        </p>
         <div className="cc-cal-bar cc-open-bar">
           <div className="cc-cal-nav">
             <span className="cc-cal-stepper">
@@ -131,6 +149,19 @@ export default function OpenForCalls() {
             <p className="cc-note">Open times that touch join into one.</p>
             {problem && <p className="cc-problem" role="alert">{problem}</p>}
           </>
+        )}
+      </SlidePanel>
+
+      <SlidePanel open={weekOpen} onClose={() => setWeekOpen(false)} title="Weekly hours for calls">
+        {weekOpen && (
+          <WeekHours
+            title="Open for calls every week"
+            hours={booking.open_hours || {}}
+            off="Not open"
+            zoneLabel={zoneLabel(coachZone)}
+            note="Your booking pages offer these times every week, less anything busy, as well as any times you add on the week."
+            onSave={saveWeek}
+          />
         )}
       </SlidePanel>
     </div>

@@ -3,7 +3,8 @@
 // say how many are held once one is; cancelled, moved and missed sessions never count. `capacity` in day.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { capacity, weekRangeWords } from '../../src/lib/coach/day.js';
+import { capacity, leadCalls, weekRangeWords } from '../../src/lib/coach/day.js';
+import { COACH_TODAY } from '../../src/content/pageLines/coach.js';
 import { setShownZone } from '../../src/lib/time/index.js';
 
 const utc = (s) => new Date(`${s}Z`).toISOString();
@@ -97,4 +98,39 @@ test('a week over still reads its own way, and the week in words', () => {
   assert.equal(capacity([], 15, TODAY).words, '0 of 15');
   assert.equal(weekRangeWords(TODAY), 'Monday 7 to Sunday 13 December');
   assert.equal(weekRangeWords('2026-12-30'), 'Monday 28 December to Sunday 3 January');
+});
+
+// "Calls with leads this week" (NEXT.md 7 Dec, 20:35, item 5): the Discovery and Connection calls in coach_bookings,
+// held or to come, never the client sessions the hours row counts. `leadCalls` in day.js.
+const TYPES = [{ id: 't-disc', key: 'chemistry', name: 'Discovery call' }, { id: 't-conn', key: 'connection', name: 'Connection Call' }, { id: 't-own', key: 'client_session', name: 'Coaching session' }];
+const LEADS = [{ id: 'lead-ana', name: 'Ana Price', booking_id: 'b-held' }, { id: 'lead-ben', name: 'Ben Ortiz' }];
+const book = (id, at, extra = {}) => ({ id, name: 'Booker', starts_at: utc(at), ends_at: new Date(Date.parse(utc(at)) + 30 * 60000).toISOString(), status: 'booked', ...extra });
+const BOOKINGS = [
+  book('b-held', '2026-12-08T10:00:00', { call_type_id: 't-disc' }), // held (Tuesday), its lead found by the lead's booking_id
+  book('b-coming', '2026-12-10T15:00:00', { call_type_id: 't-conn', lead_id: 'lead-ben' }),
+  book('b-client', '2026-12-10T09:00:00', { call_type_id: 't-own', profile_id: 'p1' }), // a client's session: not a lead call
+  book('b-client-free', '2026-12-11T09:00:00', { profile_id: 'p1' }), // a client booking with no call type: not a lead call
+  book('b-lead-free', '2026-12-11T11:00:00', { lead_id: 'lead-ben' }), // a lead's single-use link with no call type: counts
+  book('b-cancelled', '2026-12-09T16:00:00', { call_type_id: 't-disc', status: 'cancelled' }),
+  book('b-last-week', '2026-12-06T10:00:00', { call_type_id: 't-disc' }),
+];
+
+test('calls with leads: Discovery and Connection calls this week, held or to come; client sessions and cancelled never', () => {
+  const c = leadCalls(BOOKINGS, TODAY, { callTypes: TYPES, leads: LEADS, zone: 'Europe/London', nowMs: NOW });
+  assert.deepEqual(c.calls.map((x) => [x.booking.id, x.held, x.leadId, x.who, x.kind]), [
+    ['b-held', true, 'lead-ana', 'Ana Price', 'Discovery call'],
+    ['b-coming', false, 'lead-ben', 'Ben Ortiz', 'Connection call'], // the old default name reads in sentence case
+    ['b-lead-free', false, 'lead-ben', 'Ben Ortiz', 'Discovery call'],
+  ]);
+  assert.equal(c.count, 3);
+  assert.equal(c.split, '1 held, 2 to come');
+  assert.equal(c.total, '3 calls with leads: 1 held, 2 to come.');
+});
+
+test('calls with leads: none booked reads as words, never a bare 0', () => {
+  const c = leadCalls([], TODAY, { zone: 'Europe/London', nowMs: NOW });
+  assert.equal(c.count, 0);
+  assert.equal(c.split, '');
+  assert.equal(COACH_TODAY.weekCalls, 'Calls with leads this week');
+  assert.equal(COACH_TODAY.weekCallsNone, 'None booked');
 });

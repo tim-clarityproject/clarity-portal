@@ -5,8 +5,8 @@
 // Two Home Screen apps (APP2; NEXT.md, 7 Dec 17:50): the coach's Home Screen
 // icons (apple-touch-icon, icon-192, icon-512 and the maskable one) are told
 // apart from The Clarity Portal's at a glance: the white crosshair on a black
-// tile (design rule 11's negative mark for dark backgrounds) with a small
-// "COACH" in DM Sans spaced capitals under it. The tab icons (favicon.svg,
+// tile (design rule 11's negative mark for dark backgrounds), the client's crosshair flipped, with no word
+// (7 Dec, 20:35, item 3). The tab icons (favicon.svg,
 // favicon.ico) stay the black crosshair on white.
 //
 //   node scripts/make-coach-icons.mjs
@@ -33,18 +33,21 @@ function tile(size, share, radius = 0) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="#FFFFFF"/><svg x="${at}" y="${at}" width="${mark}" height="${mark}" viewBox="${vx} ${vy} ${vw} ${vh}"><g fill="none" stroke="#000000" stroke-width="${BOLD_CROSS_STROKE}" stroke-linejoin="round">${paths}</g></svg></svg>`;
 }
 
-const FONT = readFileSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2').toString('base64');
-const APP_SHARE = 0.5; // the crosshair's share on a Home Screen tile, room left for the label
-const APP_MASKABLE_SHARE = 0.4;
+// The Home Screen tiles have no word (NEXT.md 7 Dec, 20:35, item 3: the Home Screen already names the app "Clarity
+// Coach" under it, and small text blurs at that size). The mark is the colour flip: the client's own tile
+// (scripts/make-client-icons.mjs: public/favicon.svg's crosshair, black on #f9f8f5, 0.69 of the square, 0.52 in the
+// maskable one, centred) drawn white on black, the crosshair the same size and in the same place.
+const CLIENT_SVG = readFileSync('public/favicon.svg', 'utf8');
+const CLIENT_VIEWBOX = CLIENT_SVG.match(/viewBox="([^"]+)"/)[1];
+const CLIENT_MARK = CLIENT_SVG.match(/<g [^>]*>[\s\S]*<\/g>/)[0].replace(/<g /, '<g stroke="#FFFFFF" ');
+const APP_SHARE = 0.69; // as the client's tile
+const APP_MASKABLE_SHARE = 0.52;
 
-/** A Home Screen tile: the white crosshair a little above the middle, "COACH" under it, on black. */
+/** A Home Screen tile: the client's crosshair, white, centred on black. */
 function appTile(size, share) {
   const mark = size * share;
   const at = (size - mark) / 2;
-  const lift = size * 0.07;
-  const label = size * (share < 0.45 ? 0.07 : 0.085);
-  const labelY = at + mark - lift + size * 0.06 + label;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><style>@font-face{font-family:DMSansIcon;src:url(data:font/woff2;base64,${FONT}) format('woff2');font-weight:100 1000;}</style><rect width="${size}" height="${size}" fill="#000000"/><svg x="${at}" y="${at - lift}" width="${mark}" height="${mark}" viewBox="${vx} ${vy} ${vw} ${vh}"><g fill="none" stroke="#FFFFFF" stroke-width="${BOLD_CROSS_STROKE}" stroke-linejoin="round">${paths}</g></svg><text x="${size / 2}" y="${labelY}" text-anchor="middle" fill="#FFFFFF" font-family="DMSansIcon" font-weight="500" font-size="${label}" letter-spacing="${label * 0.18}">COACH</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="#000000"/><svg x="${at}" y="${at}" width="${mark}" height="${mark}" viewBox="${CLIENT_VIEWBOX}">${CLIENT_MARK}</svg></svg>`;
 }
 
 mkdirSync(OUT, { recursive: true });

@@ -88,3 +88,16 @@ test('moving between the sides inside the app keeps each side\'s own manifest (a
   assert.deepEqual(attrs, { manifest: '/manifest.webmanifest', touch: '/apple-touch-icon.png?v=3', title: 'Clarity' });
 });
 const coachManifestHref = '/coach-app/manifest.webmanifest';
+
+// NEXT.md 7 Dec, 20:35, items 1 and 2: the client app's scope stays "/" (a /welcome scope would push its other pages
+// into Safari's sheet), so it must never open on a /coach page: not from its start, and not from a sign-in that began
+// there, whatever the person's role. The browser half is coach-auth-flows' `apps` part.
+test('the client app never opens on a /coach page from its start or from sign-in', async () => {
+  assert.ok(!client.start_url.startsWith('/coach'), client.start_url);
+  assert.ok(!landingForApp('client').startsWith('/coach'));
+  assert.ok(!landingForApp(appOfSignInPage(false)).startsWith('/coach'), 'a sign-in from the client side lands on the client side');
+  // A coach at aal1 is never sent anywhere by the client side's stop, let alone the coach portal.
+  assert.equal(await signInStop(askedAal, coachUser, { coach: false }), null);
+  // The coach app keeps its own start and scope.
+  assert.ok(coach.start_url.startsWith('/coach') && coach.scope === '/coach');
+});

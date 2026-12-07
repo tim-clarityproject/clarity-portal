@@ -32,7 +32,7 @@ export const COACH_MENU = [
 export const COACH_PAGES = COACH_MENU;
 
 // Settings' sections, in M11's order. Associates never see Email, Tags and
-// fields, Note layouts, Coaches or the Activity log. `wired: false`: its rows
+// fields, Coaches or the Activity log (Note layouts left the list on 7 Dec, 20:35, item 8; `note_layouts` is kept). `wired: false`: its rows
 // and storage are here now, and a later run puts them to work.
 export const SETTINGS_SECTIONS = [
   { key: 'you', label: 'Your details' },
@@ -52,7 +52,6 @@ export const SETTINGS_SECTIONS = [
   // (FC16, 7 Dec): the section is kept, hidden from the list, the search and its address until INBOUND_EMAIL_ON.
   { key: 'email', label: 'Email', owner: true, wired: false, needsInbound: true },
   { key: 'tags', label: 'Tags and fields' },
-  { key: 'layouts', label: 'Note layouts', owner: true, wired: false },
   { key: 'coaches', label: 'Coaches', owner: true },
   { key: 'log', label: 'Activity log', owner: true },
   // Stage D, item 12: "Look" is Appearance (its old address, /coach/settings/look, lands here).

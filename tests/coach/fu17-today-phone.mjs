@@ -7,9 +7,10 @@
 //   6  what happened without Tim shows on Today, never by email: Sam Rivers (an invented client) books, moves and
 //      cancels on My coaching through the real database functions, an invoice is settled (099's paid note), an
 //      agreement is signed; each is a row in "What's happened", and opening one opens what it's about and marks it read.
-//   W  This week (Tim, 7 Dec 2026): "Coaching hours booked this week" and "Calls booked this week" with "1 held, 2 to
-//      come", the figures checked against the database; tapping either lists the sessions behind it (Held or To come,
-//      a late cancellation never), each opening its own session; at 390 and 1280.
+//   W  This week (Tim, 7 Dec 2026): "Coaching hours booked this week" with "1 held, 2 to come", the figures checked
+//      against the database; tapping it lists the sessions behind it (Held or To come, a late cancellation never), each
+//      opening its own session; "Calls with leads this week" (NEXT.md 7 Dec, 20:35, item 5) counts the Discovery and
+//      Connection calls in coach_bookings, and tapping it lists them, each opening its lead; at 390 and 1280.
 //
 //   POSTGREST_BIN=… node tests/scale/stack.mjs --snapshot <seed parts 5 and 6, with 099> --port 55030 &
 //   VITE_SUPABASE_URL=http://127.0.0.1:55030 VITE_SUPABASE_ANON_KEY=… npx vite --port 5031 --strictPort &
@@ -99,6 +100,30 @@ if (weekReady) {
     { id: WEEK_IDS.gone, coach_id: ALEX.id, profile_id: GRACE.id, kind: 'coaching', starts_at: goneAt.toISOString(), minutes: 60, outcome: 'late_cancel' },
   ]), 'this week’s sessions');
 }
+// Calls with leads this week (NEXT.md 7 Dec, 20:35, item 5): a Discovery call with an invented lead, still to come, in
+// coach_bookings, as a booking page makes it. The row counts these, never the client sessions above.
+const leadCallAt = quarter(nowAt + 5 * 3600000 + 7 * 60000);
+const LEAD = ok(await server.from('coach_leads').select('id, name').eq('coach_id', ALEX.id).limit(1), 'a lead')[0] || null;
+let discovery = ok(await server.from('coach_call_types').select('id').eq('coach_id', ALEX.id).eq('key', 'chemistry').limit(1), 'the Discovery call type')[0] || null;
+if (!discovery) {
+  discovery = { id: crypto.randomUUID() };
+  ok(await server.from('coach_call_types').insert({ id: discovery.id, coach_id: ALEX.id, key: 'chemistry', name: 'Discovery call' }), 'a Discovery call type');
+}
+const LEAD_BOOKING = crypto.randomUUID();
+const leadCallReady = Boolean(LEAD) && inWeek(leadCallAt) && inWeek(new Date(leadCallAt.getTime() + 30 * 60000));
+if (leadCallReady) {
+  ok(await server.from('coach_bookings').insert({ id: LEAD_BOOKING, coach_id: ALEX.id, call_type_id: discovery.id, lead_id: LEAD.id, name: LEAD.name, time_zone: 'Europe/London',
+    starts_at: leadCallAt.toISOString(), ends_at: new Date(leadCallAt.getTime() + 30 * 60000).toISOString() }), 'a Discovery call with a lead');
+}
+// What the calls row should say, from the database: bookings this week whose call type is the Discovery or Connection call.
+async function leadCallsExpected() {
+  const types = ok(await server.from('coach_call_types').select('id, key').eq('coach_id', ALEX.id), 'call types');
+  const leadTypes = new Set(types.filter((t) => ['chemistry', 'connection'].includes(t.key)).map((t) => t.id));
+  const rows = ok(await server.from('coach_bookings').select('id, call_type_id, lead_id, profile_id, starts_at, ends_at, status').eq('coach_id', ALEX.id).eq('status', 'booked'), 'bookings');
+  const mine = rows.filter((b) => inWeek(new Date(b.starts_at)) && (b.call_type_id ? leadTypes.has(b.call_type_id) : Boolean(b.lead_id) && !b.profile_id));
+  const held = mine.filter((b) => new Date(b.ends_at).getTime() <= Date.now()).length;
+  return { count: mine.length, split: held ? `${held} held, ${mine.length - held} to come` : '' };
+}
 // What the card should say, worked out from the database itself: every session of Alex's starting Monday to Sunday
 // (UK time, his zone), outcome empty or held; held once written up as held or its end has passed.
 async function weekExpected() {
@@ -129,7 +154,8 @@ async function checkThisWeek(page, tag) {
   const cText = (await calls.innerText()).replace(/\s+/g, ' ');
   check(`W ${tag} the hours row says what it counts: “Coaching hours booked this week”, ${want.words}`, hText.startsWith('Coaching hours booked this week') && hText.includes(want.words), hText);
   check(`W ${tag} ... and how many hours are held and still to come (${want.hoursSplit || 'none held'})`, want.hoursSplit ? hText.includes(want.hoursSplit) : !/held/.test(hText), hText);
-  check(`W ${tag} the calls row: “Calls booked this week”, ${want.count}, ${want.callsSplit || 'none held'}`, cText.startsWith('Calls booked this week') && cText.includes(String(want.count)) && (!want.callsSplit || cText.includes(want.callsSplit)), cText);
+  const wantCalls = await leadCallsExpected();
+  check(`W ${tag} the calls row: “Calls with leads this week”, ${wantCalls.count || 'None booked'}, ${wantCalls.split || 'none held'}`, cText.startsWith('Calls with leads this week') && (wantCalls.count ? cText.includes(String(wantCalls.count)) : cText.includes('None booked')) && (!wantCalls.split || cText.includes(wantCalls.split)), cText);
   const hb = await hours.boundingBox();
   check(`W ${tag} the hours row is a 44px tap`, hb && hb.height >= 44, JSON.stringify(hb));
   if (want.count === 0) return;
@@ -161,11 +187,23 @@ async function checkThisWeek(page, tag) {
   }
   await page.keyboard.press('Escape');
   await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 4000);
+  if (!wantCalls.count) return;
   await calls.click();
   await panel.waitFor();
   await page.waitForTimeout(400);
-  check(`W ${tag} tapping the calls lists the same sessions`, /Calls booked this week/i.test(await panel.innerText()) && (await panel.locator('[data-week-session]').count()) === want.count);
+  check(`W ${tag} tapping the calls lists the calls with leads, never the client sessions`, /Calls with leads this week/i.test(await panel.innerText()) && (await panel.locator('[data-week-call]').count()) === wantCalls.count && (await panel.locator('[data-week-session]').count()) === 0, String(await panel.locator('[data-week-call]').count()));
   await shot(page, `W-this-week-calls-panel-${tag}`);
+  if (leadCallReady) {
+    const row = panel.locator(`[data-week-call="${LEAD_BOOKING}"]`);
+    const rowText = (await row.innerText()).replace(/\s+/g, ' ');
+    check(`W ${tag} ... the lead's call reads who, when, Discovery call and To come`, rowText.includes(LEAD.name) && /\d{2}:\d{2}/.test(rowText) && rowText.includes('Discovery call') && rowText.includes('To come'), rowText);
+    await row.click();
+    await until(async () => page.url().includes(`/coach/leads/${LEAD.id}`), 6000);
+    check(`W ${tag} ... tapping it opens the lead`, page.url().includes(`/coach/leads/${LEAD.id}`), page.url());
+    await page.goBack();
+    await page.locator('.cc-today-week').waitFor({ timeout: 10000 });
+    return;
+  }
   await page.keyboard.press('Escape');
   await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 4000);
 }
