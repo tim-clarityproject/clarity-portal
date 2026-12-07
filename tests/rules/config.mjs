@@ -243,6 +243,12 @@ export const LOCKED_TABLES = [
 // Functions the app (or anyone with the public key) could call directly.
 // `call` is a harmless call; inside the test everything is undone anyway.
 export const FUNCTIONS = [
+  // 102: a coach's own to-do reminders, told once in the portal. Anyone signed in may ask; it tells only a coach with the
+  // 6-digit code their own (an empty answer for everyone else); the five-minute run is pg_cron's alone.
+  { sig: 'coach_todo_reminders()', ifExists: true, call: 'select * from public.coach_todo_reminders()', access: SIGNED_IN,
+    note: 'The caller\'s own to-do reminders that are due, each told once as a notification: a coach with the code only gets any (102).' },
+  { sig: 'coach_todo_reminders_run()', ifExists: true, call: 'select public.coach_todo_reminders_run()', access: NOBODY,
+    note: 'Tells every coach\'s due reminders: pg_cron only (102).' },
   // 100: errors recorded for the owner. Anyone may report one (the database works out the role and scrubs the words);
   // only the owner with the 6-digit code reads them, which no test account has here; the clean-up is the nightly job's.
   { sig: 'app_error_report(text,boolean,jsonb)', ifExists: true, call: "select public.app_error_report('rules-test-tab-1', false, '[{\"kind\":\"error\",\"page\":\"/rules-test\",\"message\":\"Rules test\"}]'::jsonb)", access: ANYONE,

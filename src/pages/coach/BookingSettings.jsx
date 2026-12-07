@@ -120,6 +120,16 @@ export default function BookingSettings() {
       </div>
       <p className="cc-note">After that, their Move and Cancel say to contact you. No reminder emails go before sessions: the calendar invite reminds them.</p>
 
+      {/* Follow-up 18 (Tim, 7 Dec: "counts as busy for booking if Tim chooses"): off unless chosen; read by 102's free times. */}
+      <div className="cc-field cc-todo-switch" data-field="todos-busy">
+        <SwitchRow
+          label="To-dos with a time count as busy"
+          note="Booking pages and links won’t offer a time you’ve given a to-do."
+          checked={Boolean(booking.todos_busy)}
+          onChange={(on) => set({ ...booking, todos_busy: on }).catch(() => {})}
+        />
+      </div>
+
       <WeekHours
         title="Open for calls every week"
         hours={booking.open_hours || {}}

@@ -7,7 +7,7 @@
 // A coach's own to-dos are never mixed with a client's: these are
 // coach_todos rows, never todos, day_plans or the Backlog.
 import { keyOf, newId, removeRow, saveRows } from './store';
-import { completeTodo, repeatId, sortTodos } from './day';
+import { completeTodo, NO_PRIORITY, priorityPatch, repeatId, sortTodos } from './day';
 import { clean, cut } from './model';
 
 const TODOS = 'coach_todos';
@@ -18,9 +18,9 @@ export const todoLinks = (links, todoId) => (links || []).filter((l) => l.item_k
 
 /** A to-do with nothing set yet. */
 export const blankTodo = (coachId) => ({
-  id: newId(), coach_id: coachId, title: '', notes: null, important: false, planned_on: null, planned_time: null, first_planned_on: null,
+  id: newId(), coach_id: coachId, title: '', notes: null, important: false, priority: NO_PRIORITY, planned_on: null, planned_time: null, first_planned_on: null,
   due_on: null, minutes: null, list_id: null, heading_id: null, profile_id: null, lead_id: null, repeat_rule: null, repeat_of: null,
-  remind: false, someday: true, after_work: false, checklist: [], position: 0, done_at: null,
+  remind: false, remind_before: null, someday: true, after_work: false, checklist: [], position: 0, done_at: null,
   from_email_sender: null, from_email_subject: null, from_email_at: null,
 });
 
@@ -42,7 +42,7 @@ export function rowsForNew(parsed, { coachId, todos = [], lists = [], tags = [],
     pairs.push(['coach_todo_lists', list]);
     listId = list.id;
   }
-  const typedPlace = Boolean(listId || parsed.profile_id);
+  const typedPlace = Boolean(listId || parsed.profile_id || parsed.lead_id);
   const tagIds = [...parsed.tag_ids];
   parsed.new_tags.forEach((name, i) => {
     const tag = { id: newId(), coach_id: coachId, name, position: Math.max(0, ...tags.map((t) => Number(t.position) || 0)) + 1 + i };
@@ -51,11 +51,14 @@ export function rowsForNew(parsed, { coachId, todos = [], lists = [], tags = [],
   });
   const todo = {
     ...blankTodo(coachId),
-    title: parsed.title, important: parsed.important, planned_on: parsed.planned_on, planned_time: parsed.planned_on ? parsed.planned_time : null,
+    title: parsed.title, ...priorityPatch(parsed.priority || (parsed.important ? 1 : NO_PRIORITY)),
+    planned_on: parsed.planned_on, planned_time: parsed.planned_on ? parsed.planned_time : null, due_on: parsed.due_on || null,
+    remind: Boolean(parsed.remind && parsed.planned_on && parsed.planned_time), remind_before: parsed.remind && parsed.planned_time ? Number(parsed.remind_before) || 0 : null,
     minutes: parsed.minutes, repeat_rule: parsed.repeat_rule, someday: !parsed.planned_on, after_work: Boolean(parsed.planned_on && parsed.after_work),
     list_id: listId || (typedPlace ? null : defaults.list_id || null),
     heading_id: !typedPlace && defaults.list_id ? defaults.heading_id || null : null,
     profile_id: parsed.profile_id || (typedPlace ? null : defaults.profile_id || null),
+    lead_id: parsed.profile_id ? null : parsed.lead_id || (typedPlace ? null : defaults.lead_id || null),
     position: lastPosition(todos),
   };
   pairs.push([TODOS, todo]);

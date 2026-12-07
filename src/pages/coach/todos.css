@@ -53,10 +53,6 @@
 .ui-root .cc-todo-group + .cc-todos { margin-top: var(--space-1); }
 .ui-root .cc-todo.ds-todo { grid-template-columns: var(--tap-min) minmax(0, 1fr) auto; min-width: 0; }
 .ui-root .cc-todo-open .ds-todo-text { transition: color var(--dur) var(--ease); }
-@media (hover: hover) {
-  .ui-root .cc-todo-open:hover .ds-todo-text { color: var(--coral-text); }
-}
-.ui-root .cc-todo-open:focus-visible .ds-todo-text { color: var(--coral-text); }
 .ui-root .cc-todo--done .cc-todo-open:hover .ds-todo-text { color: var(--text-2); }
 .ui-root .cc-todo-dots { fill: currentColor; stroke: none; }
 .ui-root .cc-todo-more { opacity: 0; transition: opacity var(--dur-fast) var(--ease), color var(--dur) var(--ease); }
@@ -165,3 +161,85 @@
 /* A to-do list's first row (its own 44px tap area reaching above it) and an open Quick Add keep clear of the label row's
    View all and + Add: 16px under the label here, not 8. */
 .ui-root :is(.cc-today-todos, .cc-todo-card) > .ds-card-head { margin-bottom: var(--space-3); }
+
+/* ---------------------------------------------------------------- follow-up 18 (Tim, 7 Dec): the row lines up, one control */
+/* The title starts at the row's top, so the tick box (design.css: centred on one line of 16px words) sits on its first
+   line at every height: the open button no longer centres a one-line title in its 44px (it sat 9.6px below the box). */
+.ui-root .cc-todo-open.ds-todo-open { align-content: start; }
+/* The words open the to-do but aren't a link: no underline and no colour on hover (coral is for mistakes only). */
+@media (hover: hover) {
+  .ui-root .cc-todo-open.ds-todo-open:hover { text-decoration: none; }
+  .ui-root .cc-todo-row:hover { background: var(--raised); border-radius: var(--radius-menu-row); }
+}
+/* Choosing several: the round tick takes the tick box's own place, inside the card, never a circle outside it. */
+.ui-root .cc-todo > .cc-pick {
+  position: static;
+  opacity: 1;
+  margin-top: calc((var(--fs-text) * var(--lh-text) - var(--tap-min)) / 2);
+  margin-left: calc((var(--checkbox-box) - var(--tap-min)) / 2);
+}
+/* The priority flag on the quiet line: "P1" beside it, so the four never rest on shade alone. */
+.ui-root .cc-todo-flag { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-2); }
+.ui-root .cc-todo-row[data-priority='1'] .cc-todo-flag { color: var(--text); }
+.ui-root .cc-flag { flex: none; width: var(--space-px14); height: var(--space-px14); stroke-width: var(--line-w-strong); stroke-linecap: round; stroke-linejoin: round; }
+.ui-root .cc-flag--p1 { stroke: var(--text); fill: var(--text); }
+.ui-root .cc-flag--p2 { stroke: var(--text-2); fill: var(--text-2); }
+.ui-root .cc-flag--p3 { stroke: var(--text-2); fill: none; }
+.ui-root .cc-flag--p4 { stroke: var(--field-line); fill: none; }
+@media (forced-colors: active) {
+  .ui-root .cc-flag { forced-color-adjust: none; stroke: CanvasText; }
+  .ui-root .cc-flag--p1, .ui-root .cc-flag--p2 { fill: CanvasText; }
+}
+
+/* The quick add's words, with what was read highlighted under them, then its chips. */
+.ui-root .cc-qa-body { min-width: 0; }
+.ui-root .cc-qa-field { position: relative; }
+.ui-root .cc-qa-mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  border-style: solid;
+  border-color: transparent;
+  color: transparent;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+.ui-root .cc-qa-input.ds-qa-box { position: relative; background: transparent; }
+.ui-root .cc-qa-field { background: var(--card); border-radius: var(--radius-control); }
+.ui-root .cc-qa-mark { color: transparent; background: var(--raised); border-radius: var(--space-1); box-shadow: 0 0 0 var(--space-px2) var(--raised); }
+.ui-root .cc-qa-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-px10); }
+.ui-root .ds-chip.cc-qa-chip { gap: var(--space-px6); border-radius: var(--radius-control); color: var(--text-2); }
+.ui-root .ds-chip.cc-qa-chip--set { color: var(--text); border-color: var(--text-2); }
+.ui-root .ds-chip.cc-qa-chip[aria-expanded='true'] { border-color: var(--text); color: var(--text); }
+.ui-root .cc-qa-pick { margin-top: var(--space-px12); padding-top: var(--space-px12); border-top: var(--line-w) solid var(--line-soft); display: grid; gap: var(--space-px12); }
+.ui-root .cc-qa-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ui-root .cc-qa-choices--rows { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ui-root .ds-answer.cc-qa-choice { width: auto; gap: var(--space-2); }
+.ui-root .cc-qa-choices--rows .ds-answer.cc-qa-choice { width: 100%; }
+.ui-root .cc-qa-another { justify-self: start; min-height: var(--tap-min); }
+.ui-root .cc-qa-note { margin: 0; font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .cc-qa-help { margin: var(--space-px10) 0 0; font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .cc-qa-help .ds-explain-link { font-size: var(--fs-note) !important; }
+.ui-root .cc-todo-prio .cc-qa-choices { margin-top: var(--space-2); }
+.ui-root .cc-todo-remind { margin-top: var(--space-3); }
+.ui-root .cc-todo-remind .cc-qa-note { margin-top: var(--space-2); }
+@media (max-width: 600px) {
+  .ui-root .cc-qa-choices { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ui-root .ds-answer.cc-qa-choice { width: 100%; }
+}
+
+/* New list (follow-up 18, F18.6) and a list's client (F18.7). */
+.ui-root .cc-list-new { margin-top: var(--space-px12); }
+.ui-root .cc-list-client { margin-top: var(--space-2); max-width: var(--cc-pop-min, 100%); }
+/* Each chip is tapped over 44px, its look kept (fix list 2's tap44). */
+.ui-root .ds-chip.cc-qa-chip::after { inset: auto 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
+/* Controls in a row are 44px on a phone (Polish 1, "Controls"). */
+@media (max-width: 600px) {
+  .ui-root .ds-chip.cc-qa-chip { min-height: var(--btn-h-phone) !important; }
+}
+.ui-root .cc-qa-extra { align-self: center; font-size: var(--fs-note); color: var(--text-2); }
+/* A chosen priority's flag takes the chosen answer's own colours. */
+.ui-root [aria-pressed='true'] > .cc-flag { stroke: currentColor; }
+.ui-root [aria-pressed='true'] > .cc-flag--p1, .ui-root [aria-pressed='true'] > .cc-flag--p2 { fill: currentColor; }

@@ -53,7 +53,8 @@ if (AS !== 'none') {
   session = await r.json();
 }
 
-const browser = await chromium.launch({ args: ['--mute-audio'] });
+// A port Chromium calls unsafe (5061 is SIP's) is allowed for the local server given.
+const browser = await chromium.launch({ args: ['--mute-audio', `--explicitly-allowed-ports=${new URL(APP).port || 80}`] });
 const rows = [];
 let failed = 0;
 for (const route of routes) {
@@ -73,7 +74,9 @@ for (const route of routes) {
         const r = await page.evaluate(designProblems, { phone: width < 600, scale: 1, route: landed, toolNames: toolNamesAt(landed) });
         // The chevrons' measured offsets (chevron-centre): the worst kept, for a run's report.
         const worst = (r.chevrons || []).reduce((w, c) => (!w || Math.abs(c.off) > Math.abs(w.off) ? c : w), null);
-        cell = { landed, problems: r.problems, chevrons: (r.chevrons || []).length, worstChevron: worst };
+        // tick-line (follow-up 18): how many leading tick boxes were measured, and the worst.
+        const worstTick = (r.ticks || []).reduce((w, c) => (!w || Math.abs(c.off) > Math.abs(w.off) ? c : w), null);
+        cell = { landed, problems: r.problems, chevrons: (r.chevrons || []).length, worstChevron: worst, ticks: (r.ticks || []).length, worstTick };
       } catch (e) {
         cell = { error: String(e.message || e).slice(0, 120), problems: [] };
       }
@@ -83,7 +86,7 @@ for (const route of routes) {
     }
   }
   rows.push(row);
-  const summary = Object.entries(row.cells).map(([k, c]) => `${k}: ${c.error ? 'error' : c.problems.length ? `${c.problems.length} fault${c.problems.length > 1 ? 's' : ''}` : 'pass'}`).join(', ');
+  const summary = Object.entries(row.cells).map(([k, c]) => `${k}: ${c.error ? 'error' : c.problems.length ? `${c.problems.length} fault${c.problems.length > 1 ? 's' : ''}` : 'pass'}${c.ticks ? ` (${c.ticks} tick boxes, worst ${Math.abs(c.worstTick.off)}px)` : ''}`).join(', ');
   console.log(`${route}  ${summary}`);
 }
 await browser.close();

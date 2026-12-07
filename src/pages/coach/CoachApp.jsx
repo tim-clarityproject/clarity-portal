@@ -7,7 +7,8 @@ import { Button, ErrorMessage, Loading, PageOpening, setPanelsRise, SlidePanel, 
 import { useOnline } from '../../lib/connection';
 import { useSignOut } from '../../components/SignOut';
 import { useCoachRole } from '../../lib/coach/role';
-import { fromTable, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
+import { supabase } from '../../lib/supabase';
+import { fromTable, noteRows, rowsOf, saveRows, screenKindOf, sessionsOlder, useCoachCopyShown, useCoachLoad, useCoachPartial, useCoachSomethingToShow, useCoachStore } from '../../lib/coach/store';
 import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
@@ -251,6 +252,38 @@ function whenWords(at, todayKey) {
   return dayWords(key, todayKey);
 }
 
+/**
+ * To-do reminders, in the portal only (follow-up 18; follow-up 17: never an email). While the portal is open and
+ * shown, it asks the database every minute for the coach's reminders that are due (102's coach_todo_reminders: each
+ * told once, as a notification). Each new one joins the bell and Today's What's happened, and says so on screen.
+ * pg_cron tells them every five minutes too, so one waits in the bell while the portal is closed.
+ */
+function TodoReminders() {
+  const { userId, coach } = useCoachPortal();
+  const toast = useToast();
+  const on = Boolean(userId && coach?.id && coach.role !== 'partner');
+  useEffect(() => {
+    if (!on) return undefined;
+    let stop = false;
+    let asking = false;
+    const ask = async () => {
+      if (stop || asking || document.hidden || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+      asking = true;
+      try {
+        const { data, error } = await supabase.rpc('coach_todo_reminders');
+        if (stop || error || !Array.isArray(data) || data.length === 0) return;
+        noteRows(userId, data.map((n) => ['coach_notifications', n]));
+        toast.show(data.length === 1 ? data[0].title : `${data.length} reminders: ${data[0].title.replace(/^Reminder: /, '')} and more`);
+      } catch { /* asked again next minute */ } finally { asking = false; }
+    };
+    const first = setTimeout(ask, 2000);
+    const timer = setInterval(ask, 60 * 1000);
+    document.addEventListener('visibilitychange', ask);
+    return () => { stop = true; clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', ask); };
+  }, [on, userId, toast]);
+  return null;
+}
+
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
   const { userId, notifications, todayKey, partial, sessions = [] } = useCoachPortal();
@@ -403,6 +436,7 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       {/* Search, asked for once the frame has drawn with its page, or the moment it is opened before that. */}
       {((afterFrame && !firstLoad) || search) && frameMod && <frameMod.Search open={search} onClose={closeSearch} />}
       <Bell open={bell} onClose={closeBell} />
+      <TodoReminders />
       {/* A search result opens its page at the words (client-search.md, item 8). */}
       <FindOnArrival />
       {signOut.choice}

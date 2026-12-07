@@ -642,8 +642,8 @@ test('to-dos on the calendar: place, move, resize, and Remove from calendar puts
   const placed = cal.placeTodo(todo, { day: '2026-11-18', startMin: 10 * 60 + 8 }, { data: { todos: [todo] } });
   assert.deepEqual([placed.save[0][0], placed.save[0][1].planned_on, placed.save[0][1].planned_time, placed.save[0][1].minutes, placed.save[0][1].someday], ['coach_todos', '2026-11-18', '10:15', 15, false]);
   assert.deepEqual(placed.undo.save, [['coach_todos', todo]]);
-  // With no estimate it takes 30 minutes.
-  assert.equal(cal.placeTodo({ ...todo, minutes: null }, { day: '2026-11-18', startMin: 600 }).save[0][1].minutes, 30);
+  // With no estimate it takes 15 minutes (follow-up 18).
+  assert.equal(cal.placeTodo({ ...todo, minutes: null }, { day: '2026-11-18', startMin: 600 }).save[0][1].minutes, 15, 'with no estimate it takes 15 minutes (follow-up 18, F18.5; it was 30)');
   const data = { todos: [placed.save[0][1]] };
   const e = view(data, '2026-11-18', '2026-11-18')[0];
   assert.deepEqual([e.type, e.sub, e.oneLine, uk(e.startsAt)], ['todo', 'To-do', true, '10:15']);

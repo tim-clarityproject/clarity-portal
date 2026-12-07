@@ -100,7 +100,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (d.where === 'in_person' && !d.location.trim()) { setProblem('Type where it is to carry on.'); return; }
     if (clashes.length) { setProblem(clashes.length === 1 ? 'One call clashes. Choose another time for it to carry on.' : 'Some calls clash. Choose another time for each to carry on.'); return; }
     for (const s of starts) {
-      const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy });
+      const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy, todos: data.todos });
       if (line) { setProblem(starts.length > 1 ? `${dayKeyWords(wallClock(s, coachZone).date)}: ${line}` : line); return; }
     }
     busy.current = true;

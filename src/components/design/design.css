@@ -6647,14 +6647,19 @@
 .ui-root .ds-todo-open {
   all: unset;
   cursor: pointer;
-  display: block;
+  /* A grid, not a block: a button centres a block's words in its height whatever align-content says. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   width: 100%;
   min-height: var(--tap-min);
   /* The older phone rule pads every button (see the top of this file): it
      pushed a to-do that opens 16px to the right of one that doesn't. */
   padding: 0 !important;
-  align-content: center;
+  /* Its words start at the top, so the tick box (centred on one line of words: requests-b1 5) sits on the first line
+     however many lines follow; a button centring a one-line title in its 44px put it 9.6px under the box (follow-up 18,
+     item 1). */
+  align-content: start;
 }
 
 .ui-root .ds-todo-open:focus-visible {
@@ -11506,11 +11511,8 @@
   .ui-root .ds-check-box:not([aria-checked='true']):hover > span { border-color: var(--text); }
   .ui-root .ds-tool-x:hover { background: var(--raised); border-radius: var(--radius-control); }
   .ui-root .ds-chip:hover { border-color: var(--text-2); }
-  .ui-root .ds-todo-open:hover {
-    text-decoration: underline;
-    text-decoration-thickness: var(--line-w);
-    text-underline-offset: var(--space-1);
-  }
+  /* A to-do's words open it, but they aren't a link: no underline (follow-up 18, item 1); the pointer says
+     it opens. */
   .ui-root .ds-stepper-btn:not([aria-disabled='true']):not(#_):hover,
   .ui-root .ds-daycount-btn:not([aria-disabled='true']):not(#_):hover { color: var(--text); background: var(--raised); }
   /* The switch has no hover ring (switch-reference.html, 3 Dec); keyboard focus keeps its outline. */
