@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   calendarLinks, cancelQuestion, cancelledWords, eventDescription, noticeJobs, noticeOwned, sessionEvent, tellLabel, whatOf, zoomTopic,
 } from '../../src/lib/coach/sessionNotice.js';
-import { sessionNoticeEmail } from '../../src/lib/email/emails.js';
+import { sessionNoticeEmail, sessionsCancelledEmail } from '../../src/lib/email/emails.js';
 import { renderEmail } from '../../src/lib/email/template.js';
 import { sessionNotices } from '../../api/_sessionNotices.js';
 import * as cal from '../../src/lib/coach/calendar.js';
@@ -93,9 +93,14 @@ test('the email: the reader\'s own time, the length, Join on Zoom, Add to calend
   assert.match(text, /Travelling\? Your calendar invite moves with you\./);
   assert.match(text, /Google Calendar is sending you an invitation too/);
   assert.match(text, /Join on Zoom:\nhttps:\/\/zoom\.us\/j\/1/);
-  assert.match(text, /Add to Google Calendar:/);
-  assert.match(text, /Add to Outlook:/);
+  // Google sends the invitation itself, so the email doesn't offer to add it again (Claude's call, 7 Dec).
+  assert.doesNotMatch(text, /Add to Google Calendar|Add to Outlook/);
   assert.equal((text.match(/Join on Zoom/g) || []).length, 1);
+  // With no calendar connected (the .ics attached, or none), the Add to calendar links stay.
+  const own = renderEmail(sessionNoticeEmail({ kind: 'booked', coach: 'Tim', at: ITEM.starts_at, zone: NY, minutes: 60, zoomLink: 'https://zoom.us/j/1',
+    calendarLinks: { google: 'https://calendar.google.com/x', outlook: 'https://outlook.live.com/x' }, invite: 'attached' })).text;
+  assert.match(own, /Add to Google Calendar:/);
+  assert.match(own, /Add to Outlook:/);
   const moved = renderEmail(sessionNoticeEmail({ kind: 'moved', coach: 'Tim', at: at('2026-12-09', '10:00'), was: ITEM.starts_at, zone: LON, invite: 'attached' })).text;
   assert.match(moved, /now on Wed 9 Dec at 10:00 UK time\.\n\nIt was Tue 8 Dec at 10:00 UK time\./);
   assert.match(moved, /The calendar invite is attached\./);
@@ -285,4 +290,27 @@ test('the session panel and Edit the call share the one Cancel the session step'
   const panels = readFileSync(new URL('../../src/pages/coach/calendarPanels.jsx', import.meta.url), 'utf8');
   for (const src of [brief, panels]) assert.match(src, /CancelSessionStep/);
   assert.match(brief, /eyebrow=\{label\}/);
+});
+
+
+// ---------------------------------------------------------------- an agreement cancelled with sessions to come (Claude's call, 7 Dec)
+
+test('an agreement cancelled with sessions still to come: one job and ONE email listing them all, in the reader\'s zone', () => {
+  const when = '2026-12-07T10:00:00.000Z';
+  const row = (id, starts) => ({ id, item_id: `item-${id}`, coach_id: 'c1', what: 'cancelled', tell: true, created_at: when,
+    snapshot: { profile_id: 'p1', starts_at: starts, ends_at: starts, client: { name: 'Sam', email: 'sam@example.invalid' } } });
+  const jobs = noticeJobs([row('a', '2026-12-16T11:00:00.000Z'), row('b', '2026-12-09T11:00:00.000Z'), row('c', '2026-12-23T11:00:00.000Z')]);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].kind, 'cancelled_many');
+  assert.deepEqual(jobs[0].parts.map((p) => p.snapshot.starts_at.slice(0, 10)), ['2026-12-09', '2026-12-16', '2026-12-23']);
+  assert.equal(jobs[0].ids.length, 3);
+  // One cancelled alone, or another client's in the same moment, stays its own.
+  const other = { ...row('d', '2026-12-10T11:00:00.000Z'), snapshot: { ...row('d', '2026-12-10T11:00:00.000Z').snapshot, profile_id: 'p2' } };
+  assert.deepEqual(noticeJobs([row('a', '2026-12-16T11:00:00.000Z'), other]).map((j) => j.kind).sort(), ['cancelled', 'cancelled']);
+  const doc = sessionsCancelledEmail({ coach: 'Tim', ats: ['2026-12-16T11:00:00.000Z', '2026-12-09T11:00:00.000Z'], zone: NY, invite: 'google', manageLink: 'https://portal.theclarityproject.co.uk/coaching' });
+  const { subject, text } = renderEmail(doc);
+  assert.equal(subject, 'Your 2 coaching sessions with Tim are cancelled');
+  assert.match(text, /These 2 coaching sessions with Tim are cancelled\./);
+  assert.match(text, /Wed 9 Dec: 6:00 am New York time[\s\S]*Wed 16 Dec: 6:00 am New York time/);
+  assert.match(text, /Google Calendar is taking them out of your calendar too\./);
 });

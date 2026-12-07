@@ -28,7 +28,7 @@ import { canSend, isMissingFunction, supabaseOf } from './_coachEmails.js';
 import { sendAs } from './_routes/coach-agreements.js';
 import { syncMark } from '../src/lib/coach/calendar.js';
 import { calendarLinks, eventDescription, eventTitle, movedSince, noticeJobs, sessionEvent, whatOf, zoomTopic } from '../src/lib/coach/sessionNotice.js';
-import { sessionNoticeEmail } from '../src/lib/email/emails.js';
+import { sessionNoticeEmail, sessionsCancelledEmail } from '../src/lib/email/emails.js';
 import { sessionIcs } from '../src/lib/oneClick/ics.js';
 import { isZone } from '../src/lib/time/index.js';
 
@@ -201,6 +201,29 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
 
   // ---------------------------------------------------------------- one call
   async function tellCall(job) {
+    // Several sessions of one client cancelled together: each call's Zoom meeting and Google event go, then ONE email.
+    if (job.kind === 'cancelled_many') {
+      const s = job.snapshot || {};
+      const coach = await coachOf(s.coach_id || job.coachId);
+      const token = coach ? await googleToken(coach.id) : null;
+      let google = false;
+      for (const p of job.parts) {
+        if (p.snapshot?.meeting_id) await zoomGone(p.snapshot.meeting_id);
+        if (p.snapshot?.google_event_id && token) { await googleGone(token, p.snapshot.google_event_id, true); google = true; }
+      }
+      const ahead = job.parts.filter((p) => ms(p.snapshot?.starts_at) > now().getTime());
+      if (!coach || !ahead.length) return { step: 'cancelled_many', emailed: 0 };
+      const itemZone = isZone(s.time_zone) ? s.time_zone : 'Europe/London';
+      const people = peopleOf({ client: s.client, booking: null, guests: [], itemZone });
+      let emailed = 0;
+      for (const person of people) {
+        const doc = sessionsCancelledEmail({ brand: person.brand, what: whatOf(s.kind), coach: coach.display_first_name, ats: ahead.map((p) => p.snapshot.starts_at),
+          zone: person.zone, invite: google ? 'google' : null, manageLink: s.profile_id ? `${origin}/coaching` : null });
+        const outcome = await send(env, { to: person.email, doc, fromName: coach.full_name || coach.display_first_name, replyTo: coach.email || null, files: [] });
+        if (outcome === 'sent') emailed += 1;
+      }
+      return { step: 'cancelled_many', emailed, sessions: ahead.length };
+    }
     if (job.kind === 'cancelled') {
       const s = job.snapshot || {};
       const coach = await coachOf(s.coach_id || job.coachId);
@@ -267,13 +290,14 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
   return {
     /** Tells what is due: { done, reason? }. */
     async run({ limit = 10 } = {}) {
-      const claimed = await server.rpc('session_notices_claim', { p_limit: limit });
+      // At least 50 at a time, so an agreement's cancelled sessions are claimed together and told in one email.
+      const claimed = await server.rpc('session_notices_claim', { p_limit: Math.max(limit, 50) });
       if (claimed.error) return { done: 0, reason: isMissingFunction(claimed.error) ? 'not_ready' : 'db' };
       const rows = claimed.data || [];
       let done = 0;
       for (const job of noticeJobs(rows)) {
         job.coachId = rows.find((r) => job.ids.includes(r.id))?.coach_id;
-        if (job.snapshot && job.kind === 'cancelled') job.snapshot = { ...job.snapshot, coach_id: job.coachId };
+        if (job.snapshot && (job.kind === 'cancelled' || job.kind === 'cancelled_many')) job.snapshot = { ...job.snapshot, coach_id: job.coachId };
         let result;
         let again = false;
         try {

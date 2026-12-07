@@ -357,6 +357,34 @@ const addLinks = (links) => (links ? [
 ] : []);
 
 /**
+ * Several sessions of one client cancelled together (an agreement cancelled with sessions still to come; Claude's call,
+ * 7 Dec): ONE email listing them all, each day and time in the reader's own zone, never one email a session.
+ * @param {object} o
+ * @param {string} o.coach           the coach's first name
+ * @param {Array<Date|string>} o.ats  each cancelled session's time
+ * @param {string} o.zone            the READER's zone
+ */
+export function sessionsCancelledEmail({ brand = 'portal', what = 'coaching session', coach, ats = [], zone, invite = null, manageLink = null, preferencesLink = null }) {
+  const name = oneLine(coach) || 'your coach';
+  const call = callWords(what);
+  const footer = brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
+  const times = [...ats].sort((a, b) => new Date(a) - new Date(b));
+  const told = invite === 'google' ? 'Google Calendar is taking them out of your calendar too.' : invite === 'attached' ? 'The cancellations are attached, so they come out of your calendar.' : null;
+  return {
+    brand,
+    subject: `Your ${times.length} ${call}s with ${name} are cancelled`,
+    blocks: [
+      { type: 'heading', text: `These ${times.length} ${call}s with ${name} are cancelled.` },
+      { type: 'details', rows: times.map((at) => [dayWords(at, zone), timeWords(at, zone)]) },
+      told ? { type: 'text', text: told } : null,
+      manageLink ? { type: 'text', text: 'When you’re ready, you can book another time here.' } : null,
+      manageLink ? { type: 'button', label: call === 'coaching session' ? 'Book a coaching session' : 'Book another time', href: manageLink } : null,
+    ],
+    footer: { lines: footer },
+  };
+}
+
+/**
  * @param {object} o
  * @param {'booked'|'moved'|'cancelled'} o.kind
  * @param {'portal'|'project'} [o.brand]   'portal' for a client, 'project' for someone who booked a page
@@ -399,7 +427,9 @@ export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching se
   const wasLine = kind === 'moved' && was ? { type: 'text', text: `It was ${dayWords(was, zone)} at ${timeWords(was, zone)}.` } : null;
   const button = rest.find((b) => b && b.type === 'button') || null;
   const others = rest.filter((b) => b && b.type !== 'button');
-  return { ...doc, blocks: [heading, wasLine, where, travel, inviteText, button, ...addLinks(calendarLinks), ...others] };
+  // When Google Calendar sends the invitation itself, the email doesn't offer to add it again (Claude's call, 7 Dec): the
+  // Add to calendar links stay only when no calendar is connected.
+  return { ...doc, blocks: [heading, wasLine, where, travel, inviteText, button, ...addLinks(invite === 'google' ? null : calendarLinks), ...others] };
 }
 
 /**
