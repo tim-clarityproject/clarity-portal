@@ -262,7 +262,7 @@ export default function OrganisationPage() {
               return <PersonRow key={c.id} name={c.name} facts={[w.role, w.note]} when={contactLast(c, emails, emailLinks, todayKey)} label={`Edit ${c.name}`} onClick={() => { setProblem(null); setContact({ id: c.id, name: c.name, email: c.email || '', job_title: c.job_title || '', roles: c.roles || [], note: c.note || '' }); }} />;
             })}
             {mine.map((p) => <PersonRow key={p.id} name={p.name} facts={['Client', p.job_title]} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />)}
-            {theirs.map((a) => <PersonRow key={a.profile_id} name={a.name} facts={[`${a.coach_first_name}’s client`]} />)}
+            {theirs.map((a) => <PersonRow key={a.profile_id} name={a.name} facts={[`${possessive(a.coach_first_name)} client`]} />)}
             {here.map((g) => {
               const n = rowsOf(state, 'coach_group_members').filter((m) => m.group_id === g.id).length;
               return <PersonRow key={g.id} name={g.name} facts={[`Group of ${n}`]} href={`/coach/groups/${g.id}`} onClick={() => navigate(`/coach/groups/${g.id}`)} />;
@@ -285,7 +285,7 @@ export default function OrganisationPage() {
             return <PersonRow key={p.id} name={title} facts={['Active', s ? `${s.left} of ${s.total} sessions to go` : null]} when={e.ends_on ? `Ends ${dayWords(e.ends_on, todayKey)}` : ''} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />;
           })}
           {theirs.filter((a) => a.engagement_kind).map((a) => (
-            <PersonRow key={a.profile_id} name={`${ENGAGEMENT_KINDS.find((k) => k.value === a.engagement_kind)?.label} for ${firstName(a.name)}`} facts={[`${a.coach_first_name}’s client`, a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} sessions to go` : null]} when={a.ends_on ? `Ends ${dayWords(a.ends_on, todayKey)}` : ''} />
+            <PersonRow key={a.profile_id} name={`${ENGAGEMENT_KINDS.find((k) => k.value === a.engagement_kind)?.label} for ${firstName(a.name)}`} facts={[`${possessive(a.coach_first_name)} client`, a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} sessions to go` : null]} when={a.ends_on ? `Ends ${dayWords(a.ends_on, todayKey)}` : ''} />
           ))}
           </div>
           {map.deals.length === 0 && !mine.some((p) => currentEngagement(engagements, { profileId: p.id })) && !theirs.some((a) => a.engagement_kind) && <Empty>{ACCOUNT_WORDS.noDeals}</Empty>}

@@ -12,6 +12,7 @@ import {
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
 import './booking.css';
+import { possessive } from '../../lib/possessive';
 
 // Book a call and the single-use link (Phase 6a run 3; M11's "book" and
 // "slink"): two side panels over the calendar. A call is anchored to the
@@ -135,7 +136,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         <div className="cc-field">
           <TextBox label={INVITED_LABEL} placeholder={INVITED_EXAMPLE} value={d.paste} maxLength={4000} onChange={(v) => set({ paste: v })} />
           {d.paste.trim() && <p className="cc-book-read" aria-live="polite">{[`${read.countWords} to invite.`, ...read.lines].join(' ')}</p>}
-          <p className="cc-note">{group && organisation?.time_zone ? `It’s anchored to ${zoneLabel(zone)}, ${organisation.name}’s main office.` : `It’s anchored to ${zoneLabel(zone)}, where you’re booking it.`}</p>
+          <p className="cc-note">{group && organisation?.time_zone ? `It’s anchored to ${zoneLabel(zone)}, ${possessive(organisation.name)} main office.` : `It’s anchored to ${zoneLabel(zone)}, where you’re booking it.`}</p>
           {onPoll && <div className="cc-acts"><TextLink onClick={() => onPoll({ title: name || '', minutes, placeKind: d.where, paste: d.paste, clientId: client?.id || null })}>Find a time with a poll</TextLink></div>}
         </div>
       )}

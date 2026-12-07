@@ -24,6 +24,7 @@ import { AgreementChange, pauseZone } from './agreementPanels';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { signedPdfProblem } from '../../../lib/agreements/askClient';
 import './agreementPage.css';
+import { possessive } from '../../../lib/possessive';
 
 // An agreement's own page (Phase 6b run 3, Group D; Polish 1, Stage C, C4: M28 v6 draws no such page, so it follows
 // M28's "sent" page). The opening (its version, the agreement's name, where it stands in one sentence), then two
@@ -157,7 +158,7 @@ export default function AgreementPage() {
         {client && a.kind === 'coaching' && v && ['sent', 'signed'].includes(v.status) && (
           <div className="cc-acts ap-copy">
             <CopyLink profileId={client.id} kind={k === 'hours' && v.status === 'signed' ? 'hours' : 'agreement'} target={k === 'hours' && v.status === 'signed' ? a.id : v.id}
-              label={k === 'hours' && v.status === 'signed' ? `Copy the link to ${first ? `${first}’s` : 'their'} hours` : `Copy the link to ${first ? `${first}’s` : 'their'} agreement`} />
+              label={k === 'hours' && v.status === 'signed' ? `Copy the link to ${first ? `${possessive(first)}` : 'their'} hours` : `Copy the link to ${first ? `${possessive(first)}` : 'their'} agreement`} />
           </div>
         )}
         <div className="ds-cols ds-cols--needs-first">

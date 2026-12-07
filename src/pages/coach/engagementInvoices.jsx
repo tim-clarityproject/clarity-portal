@@ -9,6 +9,7 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf } from '../../lib/coach/store';
 import { deviceZone } from '../../lib/time';
 import { TextLink, useCoachPortal } from './parts';
+import { possessive } from '../../lib/possessive';
 
 // Invoicing from the engagement (follow-up 17, item 3; the Stripe Invoicing pattern: draft, review, send). The portal
 // drafts each invoice from what the engagement already says (engagementInvoice.js); here the coach reviews it (who it
@@ -61,7 +62,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
   const to = payerWords(draft, p);
   const go = async (send) => {
     if (busy.current) return;
-    if (send && !to.email) { setProblem(draft.payer === 'organisation' ? 'Add the organisation’s billing email on its page first, then send.' : `Add ${draft.name.split(' ')[0]}’s email first, then send.`); return; }
+    if (send && !to.email) { setProblem(draft.payer === 'organisation' ? 'Add the organisation’s billing email on its page first, then send.' : `Add ${possessive(draft.name.split(' ')[0])} email first, then send.`); return; }
     busy.current = true;
     try {
       const answer = await ask('billing', 'one_off', oneOffAsk(draft, { due, send }));
@@ -76,7 +77,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
   };
   const how = INVOICING.find((o) => o.value === draft.invoicing)?.label;
   return {
-    title: `${draft.name}’s invoice`,
+    title: `${possessive(draft.name)} invoice`,
     footer: (
       <div className="cc-panel-foot ny-foot">
         <TextLink data-action="keep-draft" onClick={() => go(false)}>Keep as a draft</TextLink>

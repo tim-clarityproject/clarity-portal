@@ -17,14 +17,15 @@ import { exponent, isCurrency, moneyText } from '../agreements/currency.js';
 // invoice's line, a deadline, a package's prices, Needs you and Coming in). No clock is read here: today comes in.
 // Checked by tests/performance/finance-screens.test.mjs.
 
-const ANY_YEAR_AWAY = 330;
-
-/** "Thu 14 Jan", or "Sat 3 Jul 2027" when it is most of a year from today (M11 drops the year inside that). */
+/**
+ * "Thu 14 Jan" in the reader's current year, "Wed 6 Jan 2027" in any other (cycle 2, B2: a date shows its year
+ * only outside the reader's current year, everywhere; the old "most of a year away" test dropped 2027 from a due
+ * day four weeks off). With no today it keeps the year off, as before.
+ */
 export function dayWordsFrom(key, today) {
   if (!key) return '';
   const day = String(key).slice(0, 10);
-  const far = Math.abs(daysBetween(today, day)) > ANY_YEAR_AWAY;
-  return dayKeyWords(day, { year: far });
+  return dayKeyWords(day, { year: !!today, today: today ? String(today).slice(0, 10) : null });
 }
 
 /**
@@ -210,6 +211,45 @@ export function draftDue(inv, today) {
   if (n === 0) return { row: 'Due on receipt', value: 'On receipt', fact: null };
   const words = n === 1 ? '1 day after it’s sent' : `${n} days after it’s sent`;
   return { row: `Due ${words}`, value: words, fact: null };
+}
+
+/**
+ * A one-off draft's New invoice form, filled from what it holds (cycle 2, B5: Edit on a draft, as Stripe Invoicing's):
+ * what it's for, its currency, when it's due and each line typed back in its own currency's units.
+ */
+export function draftForm(inv) {
+  const currency = isCurrency(inv?.currency) ? inv.currency : 'GBP';
+  const ex = exponent(currency);
+  const n = termsDaysOf(inv, 30);
+  const due = n === 0 ? 'on_receipt' : n <= 14 ? 'in_14' : 'in_30';
+  const stored = Array.isArray(inv?.lines) ? inv.lines : [];
+  const what = invoiceWhatFor(inv);
+  const lines = stored.map((l, i) => {
+    const q = Number(l?.quantity) > 0 ? Number(l.quantity) : 1;
+    const unit = Number(l?.unit_amount) > 0 ? Number(l.unit_amount) : Math.round((Number(l?.amount) || 0) / q);
+    // A lone line whose words are what it's for is left blank, as New invoice leaves it.
+    const description = stored.length === 1 && String(l?.description || '').trim() === what ? '' : String(l?.description || '');
+    return { key: `l${i + 1}`, description, quantity: String(q), price: (unit / 10 ** ex).toFixed(ex) };
+  });
+  return { what, currency, due, lines: lines.length ? lines : [{ key: 'l1', description: '', quantity: '1', price: '' }] };
+}
+
+/**
+ * What a draft's own page shows (cycle 2, B5): each line ("Team workshop", "2 × £300", "£600"), when it's due (the draft's
+ * own words, draftDue), and what can be done with it: Edit for a one-off, Delete draft for any draft not set by a signed
+ * agreement (Stripe Invoicing's draft page).
+ */
+export function draftPageFacts(inv, today) {
+  const currency = inv?.currency || 'GBP';
+  const stored = Array.isArray(inv?.lines) ? inv.lines : [];
+  const lines = stored.map((l, i) => {
+    const q = Number(l?.quantity) > 0 ? Number(l.quantity) : 1;
+    const unit = Number(l?.unit_amount) > 0 ? Number(l.unit_amount) : null;
+    return { key: `l${i}`, name: shownInvoiceLine(l?.description || '') || invoiceTitle(inv), sub: q > 1 && unit ? `${q} × ${moneyText(unit, currency)}` : undefined,
+      value: moneyText(unit ? q * unit : Number(l?.amount) || 0, currency) };
+  });
+  const due = draftDue(inv, today);
+  return { lines, due: due.value, dueFact: due.fact, canEdit: inv?.kind === 'one_off' && !inv?.agreement_id, canDelete: !inv?.agreement_id };
 }
 
 /** "7 days overdue", "1 day overdue". */

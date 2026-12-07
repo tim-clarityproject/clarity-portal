@@ -170,7 +170,7 @@ function TileWords({ e, coachZone, narrow }) {
 }
 
 /** The class a tile is drawn with: its colour, and what it is. */
-export const tileClass = (e, extra = '') => `cc-cal-tile ${e.colourClass}${e.oneLine ? ' cc-cal-tile--one' : ''}${e.type === 'todo' ? ' cc-cal-tile--todo' : ''}${e.done ? ' cc-cal-tile--done' : ''}${e.todo?.important ? ' cc-cal-tile--important' : ''}${extra}`;
+export const tileClass = (e, extra = '') => `cc-cal-tile ${e.colourClass}${e.oneLine ? ' cc-cal-tile--one' : ''}${e.type === 'todo' ? ' cc-cal-tile--todo' : ''}${e.done ? ' cc-cal-tile--done' : ''}${e.todo?.important || Number(e.todo?.priority) === 1 ? ' cc-cal-tile--p1' : ''}${extra}`;
 
 // ---------------------------------------------------------------- the week and the day
 

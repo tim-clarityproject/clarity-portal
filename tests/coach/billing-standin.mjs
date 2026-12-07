@@ -25,6 +25,8 @@ const stripeStandIn = () => ({
   finalize: async (id) => { numbered += 1; return { id, status: 'open', number: `CLARITY-${String(8000 + (Date.now() % 1000) * 10 + numbered)}`, hosted_invoice_url: `https://invoice.stripe.com/i/${id}`, due_date: null }; },
   retrieve: async () => null,
   void: async (id) => { stripeCalls.push({ call: 'void', id }); return { id, status: 'void' }; },
+  // Cycle 2, B5: a draft deleted (Delete draft, or the old one an Edit replaces).
+  deleteDraft: async (id) => { stripeCalls.push({ call: 'delete_draft', id }); return { id, deleted: true }; },
   // FM10 (7 Dec): a paid one-off refunded (part or whole) and a sent one voided go through the server's own code.
   markPaidByHand: async (id) => { stripeCalls.push({ call: 'pay', id }); return { id, status: 'paid' }; },
   refund: async ({ paymentIntent, amount, reason = null, metadata = null }, idem) => { stripeCalls.push({ call: 'refund', paymentIntent, amount, reason, metadata, idem }); return { id: `re_standin_${randomUUID().slice(0, 12)}`, amount }; },
@@ -60,6 +62,8 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) };
     if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'delete_draft') return { ok: true, ...(await b.deleteDraft(asked.id)) };
+    if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }; }
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {
     // A refusal the server words (e.status) is shown as it is, never taken for a stand-in "done" (askClient's localWrite).

@@ -137,6 +137,8 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     // Asked again for a draft that already has it, Stripe answers with the same invoice.
     number: (id, portalNumber) => call('POST', `/invoices/${id}`, { number: portalNumber, metadata: { portal_number: portalNumber } }),
     send: async (id) => { await call('POST', `/invoices/${id}/finalize`, { auto_advance: false }); return call('POST', `/invoices/${id}/send`); },
+    /** A draft deleted (cycle 2, B5: Delete draft; Stripe deletes drafts only). */
+    deleteDraft: (id) => call('DELETE', `/invoices/${id}`),
     // ---- Phase 6b run 3 (065): the first payment at signing, Bacs for the rest, organisations' bank transfer details.
     /** A purchase order added to a draft before it is sent. */
     purchaseOrder: (id, po) => call('POST', `/invoices/${id}`, { custom_fields: [{ name: 'Purchase order', value: String(po).slice(0, 30) }] }),
@@ -327,6 +329,13 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       s.invoices.set(inv.id, inv);
       emit('invoice.created', inv);
       return structuredClone(inv);
+    },
+    deleteDraft: async (invId) => {
+      const inv = s.invoices.get(invId);
+      if (!inv || inv.status !== 'draft') throw Object.assign(new Error('That invoice isn’t a draft.'), { code: 'invoice_not_draft' });
+      s.invoices.delete(invId);
+      emit('invoice.deleted', inv);
+      return { id: invId, object: 'invoice', deleted: true };
     },
     number: async (invId, portalNumber) => {
       const inv = s.invoices.get(invId);

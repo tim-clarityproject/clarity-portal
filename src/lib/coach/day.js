@@ -5,7 +5,7 @@
 // (tests/performance/coach-day.test.mjs).
 import { planName } from '../levels.js';
 import { clockOfInstant, dayOfInstant, instantOnDay, minutesOfInstant, shownZone } from '../time/index.js';
-import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minutesWords, possessive, rangeWords, sessionsLeft, timeCredit, toDayKey } from './model.js';
+import { addDays, clean, coverState, cut, dayWords, firstName, fromDayKey, minutesWords, possessive, rangeWords, sessionsLeft, shownEngagementName, timeCredit, toDayKey } from './model.js';
 import { DEFAULT_STANDARD, m7IsValidStandard, m7WeekColour } from '../scores/m7.js';
 import { overdueRows } from './agreements.js';
 import { countFigure, countWords } from './numbers.js';
@@ -1418,6 +1418,18 @@ export function sessionOutcomeLine(session, { name = '', group = false } = {}) {
 export const sessionStarted = (session, now) => new Date(session.starts_at).getTime() <= new Date(now).getTime();
 
 /**
+ * Whether Join on Zoom still belongs at the top of a session's page (cycle 2, B6): only until the session's end (its
+ * start plus its minutes, 60 when unknown) and while no outcome is written. Once it has ended, nobody joins it.
+ */
+export function joinStillOpen(session, now) {
+  if (!session || session.outcome) return false;
+  const start = new Date(session.starts_at).getTime();
+  if (!Number.isFinite(start)) return false;
+  const minutes = Number(session.minutes) > 0 ? Number(session.minutes) : 60;
+  return new Date(now).getTime() < start + minutes * 60000;
+}
+
+/**
  * What "What happened?" offers: everything once the session has started;
  * before it, only Moved, and a late cancellation in its last 24 hours.
  */
@@ -1559,7 +1571,8 @@ export function closeLine(engagement, todayKey) {
   if (!engagement) return '';
   const dates = engagement.starts_on && engagement.ends_on ? `${dayWords(engagement.starts_on, todayKey)} to ${dayWords(engagement.ends_on, todayKey)}`
     : engagement.starts_on ? `from ${dayWords(engagement.starts_on, todayKey)}` : '';
-  return [clean(engagement.name) || 'Coaching', dates].filter(Boolean).join(', ');
+  // Through shownEngagementName (cycle 2, B3): an older "Pay as you go" reads "Per session".
+  return [shownEngagementName(clean(engagement.name)) || 'Coaching', dates].filter(Boolean).join(', ');
 }
 
 /**

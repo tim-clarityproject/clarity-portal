@@ -37,6 +37,7 @@ import { setEmailStandIn, useEmailAddresses } from './crmParts';
 import './crm.css';
 import AgreementSettings from './agreements/AgreementSettings';
 import BusinessSettings from './BusinessSettings';
+import { possessive } from '../../lib/possessive';
 
 // Settings, two panes (M11, version 3.4): on a laptop the list of sections
 // on the left and the chosen one on the right; on a phone the list, and
@@ -841,7 +842,7 @@ function Coaches({ setAdd }) {
           {/* A partner's "Signed 4 Dec 2026, 10:12" is a signing record, so it keeps its year (Tim, 3 Dec; data-year). */}
           <span className="cc-setrow-value" data-year={c.role === 'partner' ? '' : undefined}>{facts(c)}</span>
           <span className="cc-setrow-acts">
-            <TextLink aria-label={`Edit ${c.full_name || c.first_name}`} onClick={() => setOpen(c.coach_id)}>{c.profile_waiting ? `Approve ${c.first_name}’s profile` : 'Edit'}</TextLink>
+            <TextLink aria-label={`Edit ${c.full_name || c.first_name}`} onClick={() => setOpen(c.coach_id)}>{c.profile_waiting ? `Approve ${possessive(c.first_name)} profile` : 'Edit'}</TextLink>
             {/* The More menu: Reset authenticator (Phase 6a run 5), for a switched-on associate only. */}
             {c.active && c.role !== 'owner' ? (
               <button type="button" className="cc-round cc-auth-more" aria-haspopup="menu" aria-expanded={more === c.coach_id} aria-label={`More for ${c.full_name || c.first_name}`} onClick={(e) => { setMoreAt(e.currentTarget); setMore(c.coach_id); }}>{MORE_DOTS}</button>
@@ -875,7 +876,7 @@ function Coaches({ setAdd }) {
               check={(v) => (!clean(v) || (Number(v) >= 0 && Number(v) <= 100000) ? null : 'Type an amount, such as 100.')}
               onSave={(v) => run(() => saveCoachFacts(chosen.coach_id, { hourly_rate: clean(v) ? Number(v) : null }))}
             />}
-            {chosen.role !== 'partner' && <p className="cc-small-label">{chosen.first_name}’s clients</p>}
+            {chosen.role !== 'partner' && <p className="cc-small-label">{possessive(chosen.first_name)} clients</p>}
             {chosen.role === 'partner' && <p className="cc-quiet">{chosen.first_name} sends Health Checks to their own contacts, and their guests’ answers go to them alone.</p>}
             {chosen.role === 'partner' && agreements && (
               <PartnerAgreementSection partner={chosen} state={agreements.partners?.[chosen.coach_id]} onSaved={() => setAgreementTurn((n) => n + 1)} />
@@ -890,7 +891,7 @@ function Coaches({ setAdd }) {
             {chosen.role !== 'partner' && <p className="cc-note">You see their names, engagements and sessions, never their coaching notes.</p>}
             <SwitchRow
               label="Switched on"
-              note={theirs.length ? `Move ${chosen.first_name}’s clients before switching them off.` : 'Switched off, they can’t open the coach portal.'}
+              note={theirs.length ? `Move ${possessive(chosen.first_name)} clients before switching them off.` : 'Switched off, they can’t open the coach portal.'}
               checked={chosen.active}
               onChange={(on) => run(() => switchCoach(chosen.coach_id, on), on ? 'Switched on' : 'Switched off')}
             />

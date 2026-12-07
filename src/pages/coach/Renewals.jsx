@@ -7,6 +7,7 @@ import { TextLink, useCoachPortal } from './parts';
 import { Card, Empty } from '../../components/design/Blocks';
 import { PersonRow } from './peopleParts';
 import './pay.css';
+import { possessive } from '../../lib/possessive';
 
 // Clients, Renewals (Phase 6b run 2, step 3; M11 C11), the owner's alone: the engagements and organisations' agreements
 // ending in the next 90 days with their price, then Repeating income. The renewal proposal isn't drawn, so a row opens
@@ -33,7 +34,7 @@ export default function RenewalsTab() {
   if (!adminReady) return <Loading label="Loading your renewals" />;
   const open = (r) => {
     if (r.kind === 'organisation') { navigate(`/coach/organisations/${r.id}`); return; }
-    if (!r.mine) { toast.show(`${r.title} is ${r.coachName}’s client, so only ${r.coachName} opens their page.`); return; }
+    if (!r.mine) { toast.show(`${r.title} is ${possessive(r.coachName)} client, so only ${r.coachName} opens their page.`); return; }
     navigate(`/coach/clients/${r.id}`);
   };
   return (
