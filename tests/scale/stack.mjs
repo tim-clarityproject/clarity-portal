@@ -206,6 +206,13 @@ async function standIn(req, res, path) {
   const c = claimsOf(req);
   if (!c?.sub || c.role !== 'authenticated') return send(res, 401, { ok: false, message: 'Sign in again to carry on.' });
   const body = JSON.parse(String(await readBody(req)) || '{}');
+  // Follow-up 17, item 3: an invoice drafted from an engagement goes through the real server code (coach-billing.js),
+  // with Stripe and the email stood in (tests/coach/billing-standin.mjs), so its rows are the server's own.
+  if (path === '/billing') {
+    const { billingOnStandIn } = await import('../coach/billing-standin.mjs');
+    const answer = await billingOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, sub: c.sub, body });
+    return send(res, 200, answer);
+  }
   const id = String(body.quoteId || body.invoiceId || body.agreementId || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return send(res, 400, { ok: false, message: 'That isn’t here.' });
   if (path === '/pause' || path === '/extend' || path === '/end-early' || path === '/cancel-early-end' || path === '/cancel-pause' || path === '/end-pause') {

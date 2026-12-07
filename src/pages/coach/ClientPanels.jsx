@@ -6,11 +6,15 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addClientFor, logActivity, mergeClients, unmergeClients } from '../../lib/coach/actions';
 import {
-  canFavourite, clean, exportRows, FAVOURITES_FULL, isEmail, mergePlan, mergeValues, parseTeam, STAGES,
+  canFavourite, clean, exportRows, FAVOURITES_FULL, firstName, isEmail, mergePlan, mergeValues, parseTeam, STAGES,
   TEAM_STATE_WORDS, teamPreview, toCsv, viewFromList,
 } from '../../lib/coach/model';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import { TextLink, useCoachPortal } from './parts';
+import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG } from './engagementParts';
+import { asks, fundable } from '../../lib/coach/engagementForm';
+import { possessive as possessiveOf } from '../../lib/possessive.js';
+import { clearPanelDraft } from '../../lib/panelDraft';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
 // The Clients page's panels (M11, version 3.6): Add client, Add team,
@@ -87,63 +91,201 @@ export function useQuickAddClient() {
   };
 }
 
+// Add a client as a short guided set-up (follow-up 17, item 2; Tim, 7 Dec 2026; the Stripe and HubSpot new-customer
+// pattern): one panel, one question at a time, "Step 2 of 5" above it:
+//   1 Who are they?            name and email (and a mobile, who coaches them, tags, who referred them): Add client
+//                              saves them straight away, so nothing is lost if the panel closes after it;
+//   2 Where are they?          the time zone search (follow-up 16) and Frequent traveller;
+//   3 Who pays?                themselves, or an organisation picked or made in place, with its billing contact;
+//   4 What kind of engagement? the engagement form's own fields for that kind (follow-up 16, the same parts);
+//   5 How are they invoiced?   a package up front, monthly, per session or billed to the organisation, with the
+//                              price of a session (engagementInvoice.js drafts every invoice from it); then Done.
+// Every step after the first can be skipped ("Skip for now"): each is on the client's page later (Details for the zone,
+// Engagement for the rest). Nothing is sent to the client: inviting them stays its own action on their page.
+// Inputs carry data-step and data-field, so a scenario runner can drive the set-up by name.
+export const SETUP_STEPS = Object.freeze([
+  { key: 'who', title: 'Who are they?' },
+  { key: 'where', title: 'Where are they?' },
+  { key: 'pays', title: 'Who pays?' },
+  { key: 'kind', title: 'What kind of engagement?' },
+  { key: 'invoicing', title: 'How are they invoiced?' },
+]);
+const stepOf = (key) => SETUP_STEPS.findIndex((x) => x.key === key);
+// Where a problem found at Done sends the coach back to.
+const PROBLEM_STEP = { sessions: 'kind', every: 'kind', minutes: 'kind', starts: 'kind', ends: 'kind', org: 'pays', invoicing: 'invoicing' };
+
 export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
-  const { userId, coach, isOwner, coaches, tags, organisations, clients } = useCoachPortal();
+  const p = useCoachPortal();
+  const { userId, coach, isOwner, coaches, tags, clients } = p;
   const done = useDone();
+  const toast = useToast();
   const reader = useReaderZone();
-  const start = { name: initialName, email: '', org: null, orgName: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
+  const start = { name: initialName, email: '', mobile: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
+  const [step, setStep] = useState(0);
+  const [saved, setSaved] = useState(null); // the client's row once step 1 has saved it
+  const [eng, setEng] = useState(null);
+  const [newOrg, setNewOrg] = useState(NO_ORG);
   const [problem, setProblem] = useState(null);
+  const [noEngagement, setNoEngagement] = useState(false);
   const busy = useRef(false);
-  useEffect(() => { if (open) { setF(start); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    setF(start); setStep(0); setSaved(null); setEng(draftFrom(null)); setNewOrg(NO_ORG); setProblem(null); setNoEngagement(false);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [open]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
+  const setE = (change) => { setEng((v) => ({ ...v, ...change })); setProblem(null); };
   const active = coaches.filter((c) => c.active);
-  const add = async () => {
+  const first = firstName(clean(f.name)) || 'them';
+  const finish = () => { onClose(); if (saved) onAdded?.(saved.id, saved.coach_id === coach.id); };
+  const toStep = (n) => { setProblem(null); setStep(n); };
+
+  // Step 1: the client is saved at once (Undo removes them).
+  const addClient = async () => {
     if (busy.current) return;
     const name = clean(f.name);
     const email = clean(f.email).toLowerCase();
+    const mobile = clean(f.mobile).replace(/[\s()-]/g, '');
     if (!name) { setProblem({ at: 'name', line: 'Type their name to carry on.' }); return; }
     if (email && !isEmail(email)) { setProblem({ at: 'email', line: 'That email doesn’t look right. Check it and try again.' }); return; }
-    if (f.org === NEW && !clean(f.orgName)) { setProblem({ at: 'org', line: 'Type the organisation’s name to carry on.' }); return; }
-    if (email && clients.some((p) => p.email === email)) { setProblem({ at: 'email', line: 'You already have a client with that email.' }); return; }
+    if (email && clients.some((x) => x.email === email)) { setProblem({ at: 'email', line: 'You already have a client with that email.' }); return; }
+    if (mobile && !/^\+[0-9]{6,15}$/.test(mobile)) { setProblem({ at: 'mobile', line: 'Type the number with its country code, such as +44 7700 900123.' }); return; }
     busy.current = true;
     const id = newId();
-    let made = null;
+    const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, mobile: mobile || null, organisation_id: null, time_zone: null, frequent_traveller: false, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
+    const mine = f.coachId === coach.id;
+    const links = mine ? f.tagIds.map((t) => ['coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id, coach_id: coach.id }]) : [];
     const ok = await done(async () => {
-      const org = await organisationFor(userId, f.org, f.orgName, organisations);
-      made = org.made;
-      const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, organisation_id: org.id, time_zone: f.zone, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: f.traveller, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
-      // Tags are the coach's own, so they go only on the coach's own client.
-      const links = f.coachId === coach.id ? f.tagIds.map((t) => ['coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id, coach_id: coach.id }]) : [];
-      if (f.coachId !== coach.id) { await addClientFor(f.coachId, profile); return 'saved'; }
+      if (!mine) { await addClientFor(f.coachId, profile); return 'saved'; }
       return saveRows(userId, [['client_profiles', profile], ...links]);
-    }, f.coachId === coach.id ? `${name} is in your clients` : `${name} is added`, f.coachId !== coach.id ? undefined : async () => {
+    }, mine ? `${name} is in your clients` : `${name} is added`, !mine ? undefined : async () => {
       for (const t of f.tagIds) await removeRow(userId, 'coach_tag_links', keyOf('coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id })).catch(() => {});
       await removeRow(userId, 'client_profiles', id).catch(() => {});
-      if (made) await removeRow(userId, 'organisations', made.id).catch(() => {});
     });
     busy.current = false;
-    if (ok) { onClose(); onAdded?.(id, f.coachId === coach.id); }
+    if (!ok) return;
+    setSaved(profile);
+    // Saved, so what was typed is let go: the next Add client starts empty (as a panel's own button lets its draft go).
+    setTimeout(() => clearPanelDraft(userId, 'client:new'), 0);
+    // Another coach's client: the rest of their set-up is that coach's to do.
+    if (!mine) { onClose(); onAdded?.(id, false); return; }
+    toStep(1);
   };
+
+  // Step 2: where they are, saved on their row.
+  const saveWhere = async (skipIt = false) => {
+    if (skipIt) { toStep(2); return; }
+    const next = { ...saved, time_zone: f.zone, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: f.traveller };
+    try { await saveRow(userId, 'client_profiles', next); setSaved(next); toStep(2); } catch { toast.error(SAVE_PROBLEM); }
+  };
+
+  // Steps 3 to 5 are one engagement, saved at Done with any organisation made in place (engagementParts.engagementSave).
+  const saveAll = async (draft, withEngagement) => {
+    if (busy.current) return;
+    const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder };
+    if (withEngagement) {
+      const made = engagementSave({ draft, newOrg, before: null, profile: saved, ctx });
+      if (made.problem) {
+        setProblem(made.problem);
+        const back = made.problem.at === 'price' ? (asks(draft.kind, 'price') ? 'kind' : 'invoicing') : PROBLEM_STEP[made.problem.at];
+        if (back) setStep(stepOf(back));
+        return;
+      }
+      busy.current = true;
+      const ok = await done(() => saveRows(userId, made.rows), `${first} is set up`, made.undo);
+      busy.current = false;
+      if (ok) finish();
+      return;
+    }
+    // No engagement: an organisation picked still says who they're with (their row names it).
+    const rows = [];
+    let orgId = draft.funder === 'org' ? draft.orgId : null;
+    if (draft.funder === 'org' && !orgId && clean(newOrg.name)) {
+      const same = (p.organisations || []).find((o) => o.name.toLowerCase() === clean(newOrg.name).toLowerCase());
+      if (same) orgId = same.id;
+      else {
+        const email = clean(newOrg.email).toLowerCase();
+        const made = { id: newId(), name: clean(newOrg.name).slice(0, 120), created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email && isEmail(email) ? email : null };
+        rows.push(['organisations', made]);
+        orgId = made.id;
+      }
+    }
+    if (orgId) rows.push(['client_profiles', { ...saved, organisation_id: orgId }]);
+    if (rows.length) {
+      busy.current = true;
+      const ok = await done(() => saveRows(userId, rows), `${first} is set up`);
+      busy.current = false;
+      if (!ok) return;
+    }
+    finish();
+  };
+
+  const k = SETUP_STEPS[step]?.key || 'who';
+  const next = () => {
+    if (k === 'where') { saveWhere(); return; }
+    if (k === 'pays' && eng.funder === 'org' && !eng.orgId && !clean(newOrg.name)) { setProblem({ at: 'org', line: 'Choose the organisation to carry on.' }); return; }
+    if (k === 'kind') { setNoEngagement(false); toStep(stepOf('invoicing')); return; }
+    if (k === 'invoicing') { saveAll(eng, !noEngagement); return; }
+    toStep(step + 1);
+  };
+  const skip = () => {
+    if (k === 'where') { saveWhere(true); return; }
+    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing })); setNewOrg(NO_ORG); toStep(step + 1); return; }
+    if (k === 'kind') { setNoEngagement(true); toStep(stepOf('invoicing')); return; }
+    if (k === 'invoicing') { saveAll({ ...eng, invoicing: null }, !noEngagement); }
+  };
+
   const at = (key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
+  const skipLink = step > 0 ? <TextLink data-action="skip" onClick={skip}>Skip for now</TextLink> : <span />;
+  const backLink = step > 1 ? <TextLink data-action="back" onClick={() => toStep(step - 1)}>Back</TextLink> : null;
+  const primary = step === 0
+    ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
+    : <Button variant="primary" data-action={k === 'invoicing' ? 'done' : 'next'} onClick={next}>{k === 'invoicing' ? 'Done' : 'Next'}</Button>;
   return (
-    <SlidePanel open={open} onClose={onClose} title="Add client" draftKey="client:new" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>Add client</Button></div>}>
-      <div className="cc-field"><TextField label="Name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
-      <div className="cc-field"><TextField label="Email" type="email" value={f.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
-      <div className="cc-field"><OrganisationChoice value={f.org} onChange={(v) => set({ org: v })} newName={f.orgName} onNewName={(v) => set({ orgName: v })} />{at('org')}</div>
-      {isOwner && active.length > 1 && (
-        <div className="cc-field"><Dropdown label="Coach" options={active.map((c) => ({ value: c.coach_id, label: c.coach_id === coach.id ? 'You' : c.full_name || c.first_name }))} value={f.coachId} onChange={(v) => set({ coachId: v })} /></div>
-      )}
-      {tags.length > 0 && f.coachId === coach.id && (
-        <div className="cc-field">
-          <span className="cc-field-label" id="cc-add-tags">Tags</span>
-          <ChipRow label="Tags">{tags.map((t) => <Chip key={t.id} pressed={f.tagIds.includes(t.id)} onClick={() => set({ tagIds: f.tagIds.includes(t.id) ? f.tagIds.filter((x) => x !== t.id) : [...f.tagIds, t.id] })}>{t.name}</Chip>)}</ChipRow>
-        </div>
-      )}
-      <div className="cc-field"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
-      <div className="cc-field"><SwitchRow label="Frequent traveller" note="Session emails say the calendar invite moves with them." checked={f.traveller} onChange={(on) => set({ traveller: on })} /></div>
-      <div className="cc-field"><TextField label="Referred by" value={f.referred} maxLength={120} autoComplete="off" onChange={(e) => set({ referred: e.target.value })} /></div>
-      <p className="cc-note">Nothing is sent until you invite them from their page.</p>
+    <SlidePanel
+      open={open}
+      onClose={finish}
+      eyebrow={`Step ${step + 1} of ${SETUP_STEPS.length}`}
+      title={step === 0 ? 'Add client' : `Setting up ${first}`}
+      draftKey={step === 0 ? 'client:new' : null}
+      className="cc-setup"
+      footer={<div className="cc-panel-foot cc-setup-foot">{skipLink}<span className="cc-setup-acts">{backLink}{primary}</span></div>}
+    >
+      <div data-step={k} className="cc-setup-step">
+        {step === 0 && (
+          <>
+            <div className="cc-field" data-field="name"><TextField label="Name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
+            <div className="cc-field" data-field="email"><TextField label="Email" type="email" value={f.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
+            <div className="cc-field" data-field="mobile"><TextField label="Mobile" type="tel" value={f.mobile} autoComplete="off" placeholder="Optional, with its country code" onChange={(e) => set({ mobile: e.target.value })} />{at('mobile')}</div>
+            {isOwner && active.length > 1 && (
+              <div className="cc-field" data-field="coach"><Dropdown label="Coach" options={active.map((c) => ({ value: c.coach_id, label: c.coach_id === coach.id ? 'You' : c.full_name || c.first_name }))} value={f.coachId} onChange={(v) => set({ coachId: v })} /></div>
+            )}
+            {tags.length > 0 && f.coachId === coach.id && (
+              <div className="cc-field" data-field="tags">
+                <span className="cc-field-label" id="cc-add-tags">Tags</span>
+                <ChipRow label="Tags">{tags.map((t) => <Chip key={t.id} pressed={f.tagIds.includes(t.id)} onClick={() => set({ tagIds: f.tagIds.includes(t.id) ? f.tagIds.filter((x) => x !== t.id) : [...f.tagIds, t.id] })}>{t.name}</Chip>)}</ChipRow>
+              </div>
+            )}
+            <div className="cc-field" data-field="referred"><TextField label="Referred by" value={f.referred} maxLength={120} autoComplete="off" placeholder="Optional" onChange={(e) => set({ referred: e.target.value })} /></div>
+            <p className="cc-note">Nothing is sent to them. You invite them from their page when you’re ready.</p>
+          </>
+        )}
+        {k === 'where' && (
+          <>
+            <div className="cc-field" data-field="zone"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
+            <div className="cc-field" data-field="traveller"><SwitchRow label="Frequent traveller" note="Session emails say the calendar invite moves with them." checked={f.traveller} onChange={(on) => set({ traveller: on })} /></div>
+          </>
+        )}
+        {k === 'pays' && eng && <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />}
+        {k === 'kind' && eng && <KindFields draft={eng} set={setE} problem={problem} />}
+        {k === 'invoicing' && eng && (
+          noEngagement
+            ? <p className="cc-note">How they’re invoiced follows their engagement, so add one from their page first. Press Done to finish.</p>
+            : <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={setE} problem={problem} />
+        )}
+        {step > 0 && <p className="cc-note">{`You can do this later from ${possessiveOf(first)} page. Nothing is sent to ${first}.`}</p>}
+      </div>
     </SlidePanel>
   );
 }

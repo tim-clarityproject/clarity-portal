@@ -67,7 +67,7 @@ export function useNeedsYouItems(todayKey, partial) {
       agreements: agreementsAll, versions: versionsAll, sessions: p.sessions, sources: rowsOf(p.state, 'invoice_sources'),
       agreementReminders: rowsOf(p.state, 'agreement_reminders'), invoices: p.invoices, invoiceReminders: p.invoiceReminders, pauses: p.reminderPauses,
       changeRequests: rowsOf(p.state, 'agreement_change_requests'), entries: rowsOf(p.state, 'time_entries'), clients: p.clients, organisations: p.organisations,
-      profiles: rowsOf(p.state, 'org_billing_profiles'), coaches: p.coaches, admin: p.admin,
+      profiles: rowsOf(p.state, 'org_billing_profiles'), coaches: p.coaches, admin: p.admin, engagements: rowsOf(p.state, 'engagements'),
       allAgreements: waiting.map((w) => ({ id: w.agreement_id, coach_id: w.coach_id, approval: 'waiting', profile_id: w.profile_id || null, updated_at: w.asked_at })),
       allVersions: waiting.map((w) => ({ id: `w:${w.agreement_id}`, agreement_id: w.agreement_id, version: w.version || 1, terms: { coaching: w.coaching } })),
       fxToday,

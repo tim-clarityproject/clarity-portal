@@ -46,7 +46,7 @@ import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
-import { moneyText } from '../../src/lib/agreements/currency.js';
+import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
 import { lines as deliveredLines } from '../../src/lib/agreements/delivered.js';
 import { topUp as topUpInvoice } from '../../src/lib/agreements/hours.js';
 import { descriptionLine, dueOn as orgDueOn, minutesOf, problems as orgProblems, rate as orgRate, total as orgTotal } from '../../src/lib/agreements/orgInvoice.js';
@@ -115,10 +115,17 @@ export function askedFor(body, now = new Date()) {
       return { kind: b.kind, amount, profileId, organisationId, payerName, whatFor: whatFor || null, arrivedOn: String(b.arrivedOn), sector: SECTOR(b.sector), receiptPath: receipt };
     }
     if (!whatFor) return null;
-    const currency = ['GBP', 'USD', 'EUR'].includes(b.currency) ? b.currency : null;
+    // Any of 065's currencies (follow-up 17: an engagement's price is in its own, picked when it was set up).
+    const currency = isCurrency(b.currency) ? b.currency : null;
     const due = daysForChoice(b.due) == null ? null : b.due;
     if (!currency || !due) return null;
-    return { kind: b.kind, amount, lines: oneOffLines, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true };
+    // Drafted from an engagement (follow-up 17, item 3): the engagement and the sessions it bills, so each session is on
+    // one live invoice only (065's invoice_sources) and a package up front is known to be invoiced (100's engagement_id).
+    const engagementId = UUID.test(String(b.engagementId || '')) ? String(b.engagementId).toLowerCase() : null;
+    const sessionIds = b.sessionIds == null ? [] : IDS(b.sessionIds, 60);
+    if (sessionIds == null || (sessionIds.length && !engagementId)) return null;
+    return { kind: b.kind, amount, lines: oneOffLines, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true,
+      ...(engagementId ? { engagementId, sessionIds } : {}) };
   }
   if (b.kind === 'delivered_invoice' || b.kind === 'top_up') {
     if (!UUID.test(String(b.agreementId || ''))) return null;
@@ -227,6 +234,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
 
   /** Who a one-off invoice or a bank payment is from: the coach's own client or an organisation, never anyone else's. */
   async function whoFor(asked) {
+    // An organisation billed for one of the coach's clients (follow-up 17, item 3): the organisation pays, the client
+    // stays on the invoice so its email says whose coaching it is.
+    if (asked.profileId && asked.organisationId) {
+      const { data: p } = await server.from('client_profiles').select('id, coach_id, merged_into, name, email, time_zone, organisation_id, sector').eq('id', asked.profileId).maybeSingle();
+      if (!p || p.coach_id !== coach.id || p.merged_into) throw notYours('client');
+      const org = await whoFor({ organisationId: asked.organisationId });
+      return { ...org, profile: p, zone: p.time_zone || org.zone };
+    }
     if (asked.profileId) {
       const { data: p } = await server.from('client_profiles').select('id, coach_id, merged_into, name, email, time_zone, organisation_id, sector').eq('id', asked.profileId).maybeSingle();
       if (!p || p.coach_id !== coach.id || p.merged_into) throw notYours('client');
@@ -235,11 +250,15 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     if (asked.organisationId) {
       // Checked before anything about it is read back.
       if (!(await orgIsMine(asked.organisationId))) throw notYours('organisation');
-      const { data: o } = await server.from('organisations').select('id, name, sector').eq('id', asked.organisationId).maybeSingle();
+      // select('*'): 098's billing contact and email when they're there, the record as before when not.
+      const { data: o } = await server.from('organisations').select('*').eq('id', asked.organisationId).maybeSingle();
       if (!o) throw notYours('organisation');
       const { data: contacts } = await server.from('organisation_contacts').select('*').eq('organisation_id', o.id);
-      const finance = (contacts || []).find((c) => /finance|invoice/i.test(`${c.role || ''} ${c.roles || ''}`)) || (contacts || [])[0] || null;
-      return { organisation: o, name: finance?.name || o.name, email: finance?.email || '', zone: null, sector: o.sector, organisationId: o.id };
+      const { data: profile } = await server.from('org_billing_profiles').select('*').eq('coach_id', coach.id).eq('organisation_id', o.id).maybeSingle();
+      // Where its invoices go: one rule with the agreements' (follow-up 16's orgBillTo): the billing profile's invoices
+      // email, else the record's billing email, else a contact for invoices, else its first contact (follow-up 17).
+      const to = orgBillTo({ organisation: o, profile, contacts: contacts || [] });
+      return { organisation: o, name: to.contact || to.name || o.name, email: to.email || '', zone: o.time_zone || null, sector: o.sector, organisationId: o.id };
     }
     return { name: asked.payerName, email: '', zone: null, sector: null, organisationId: null };
   }
@@ -275,10 +294,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async oneOff(asked) {
       ownerOnly();
       const who = await whoFor(asked);
+      // Checked before anything is made in Stripe.
+      const fromEngagement = asked.engagementId ? await this._engagementSources(asked, who) : null;
       const days = daysForChoice(asked.due) ?? 30;
       // A fresh key for each press: a draft has no number until it is sent (follow-up 5, item 6), so a retry is a new request.
       const idem = `one_off:${coach.id}:${randomUUID()}`;
-      const customer = await stripe.customer({ name: who.name, email: who.email, metadata: { profile_id: who.profile?.id || '', organisation_id: who.organisationId || '' } }, `${idem}:customer`);
+      const customer = await stripe.customer({ name: who.organisation?.name || who.name, email: who.email, metadata: { profile_id: who.profile?.id || '', organisation_id: who.organisationId || '' } }, `${idem}:customer`);
       const lines = asked.lines || cleanLines([{ description: '', quantity: 1, unitMinor: asked.amount }], asked.whatFor);
       const total = linesTotal(lines);
       const inv = await stripe.draftInvoice({ customer: customer.id, currency: asked.currency, daysUntilDue: Math.max(days, 1), lines,
@@ -287,12 +308,43 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         coach_id: coach.id, profile_id: who.profile?.id || null, organisation_id: who.organisationId || null, stripe_invoice_id: inv.id,
         stripe_customer_id: customer.id, kind: 'one_off', status: 'draft', currency: asked.currency, lines, total_minor: total, terms_days: days,
         settles_to: who.organisation ? 'organisation' : 'client', payer_name: who.name, payer_email: who.email || null, payer_zone: who.zone || null,
-        sector: asked.sector || who.sector || null,
+        sector: asked.sector || who.sector || null, ...(fromEngagement ? { engagement_id: asked.engagementId } : {}),
       }).select('id').maybeSingle();
       if (error) { await stripe.void(inv.id).catch(() => {}); throw error; }
+      // Each session on one live invoice only (065's unique index): one already on another is refused and nothing is kept.
+      if (fromEngagement?.sessions.length) {
+        const claimed = await server.from('invoice_sources').insert(fromEngagement.sessions.map((x) => ({ coach_id: coach.id, invoice_id: row.id, session_id: x.id, minutes: Number(x.minutes) || 60 })));
+        if (claimed.error) {
+          await server.from('invoices').delete().eq('id', row.id);
+          await stripe.void(inv.id).catch(() => {});
+          throw calm(409, 'One of these sessions is on another invoice already, so nothing was drafted. Open the client to see it.');
+        }
+      }
       if (!asked.send) return { id: row.id, number: null, status: 'draft' };
       const sent = await this.send(row.id);
       return { id: row.id, number: sent.number || null, status: 'sent' };
+    },
+
+    /**
+     * An invoice drafted from an engagement (follow-up 17, item 3): the engagement must be the caller's own and for the
+     * client (or organisation) the invoice is for, a package up front invoiced only once, and every session named must be
+     * the engagement's, count as used, and not be on a live invoice already. Answers { sessions }.
+     */
+    async _engagementSources(asked, who) {
+      const { data: e } = await server.from('engagements').select('*').eq('id', asked.engagementId).maybeSingle();
+      if (!e || e.coach_id !== coach.id) throw notYours('engagement');
+      if (who.profile && e.profile_id && e.profile_id !== who.profile.id) throw notYours('engagement');
+      if (!who.profile && who.organisationId && e.organisation_id !== who.organisationId) throw notYours('engagement');
+      if (!asked.sessionIds.length) {
+        const { data: before } = await server.from('invoices').select('id, status').eq('engagement_id', e.id).neq('status', 'void').limit(1);
+        if (before?.length) throw calm(409, 'This package has been invoiced already. Open the client to see it.');
+        return { engagement: e, sessions: [] };
+      }
+      const { data: rows } = await server.from('coach_sessions').select('id, coach_id, profile_id, engagement_id, outcome, waived, minutes').in('id', asked.sessionIds);
+      const ok = (x) => x.coach_id === coach.id && (x.engagement_id ? x.engagement_id === e.id : x.profile_id === e.profile_id)
+        && (x.outcome === 'held' || x.outcome === 'no_show' || (x.outcome === 'late_cancel' && !x.waived));
+      if ((rows || []).length !== asked.sessionIds.length || !(rows || []).every(ok)) throw notYours('session');
+      return { engagement: e, sessions: rows };
     },
 
     /**
