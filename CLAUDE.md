@@ -16,7 +16,8 @@ These come before every older rule about checking and signing off work. They app
 8. **Show, don't tell.** Every "it works" comes with evidence: a pass or fail list and screenshots of the job being done.
 9. **Claude checks Claude Code's own scores.** A report or audit is checked against the best tool's function list before it's accepted. (The 7 Dec audit scored coach to-dos "Right". It wasn't.)
 10. **Tim's test is the last gate.** Nothing is released to clients until Tim has done his 10 main jobs himself and says they feel as good as the tools he'd otherwise use.
-11. **Hundreds of scenarios for every job (Tim, 15:11).** Every job that's built or changed is tested against a generated scenario set kept in the repo and rerun on every build: 1,000 client profiles for Add client, and at least 200 for booking, invoicing, to-dos and time zones. A scenario fails if it needs a workaround, if anything sent is wrong, or if it takes more steps than the best tool. See claude/prompts/scenario-testing.md.
+11. **Hundreds of scenarios for every job (Tim, 15:11).** Every job that's built or changed is tested against a generated scenario set kept in the repo (a fast subset of about 100 on every build, the full set nightly and before any merge to main): 1,000 client profiles for Add client, and at least 200 for booking, invoicing, to-dos and time zones. A scenario fails if it needs a workaround, if anything sent is wrong, or if it takes more steps than the best tool. See claude/prompts/scenario-testing.md.
+12. **Challenge Tim when something doesn't make sense (Tim, 15:13).** Claude and Claude Code act as the experts: when an idea won't work as asked, or has a better form, say so plainly with the reason, then recommend. Tim decides.
 
 ## Pushing and previews (Tim, 23 Nov 2026)
 
