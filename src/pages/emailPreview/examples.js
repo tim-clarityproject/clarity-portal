@@ -17,7 +17,7 @@ import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
   teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
-import { invoiceEmail, newLinkEmail } from '../../lib/email/linkEmails.js';
+import { invoiceEmail, invoiceForWords, newLinkEmail } from '../../lib/email/linkEmails.js';
 import { planCardEmail, planEndingEmail, planRefundedEmail, planStartedEmail } from '../../lib/email/planEmails.js';
 import { instantAt } from '../../lib/time/index.js';
 import { complaintReceivedEmail, complaintToUsEmail } from '../../lib/email/complaintEmails.js';
@@ -270,6 +270,14 @@ export const EMAIL_EXAMPLES = [
     sends: 'When the coach presses Send on an invoice the organisation settles, with whose coaching it is and the purchase order.',
     doc: () => invoiceEmail({ firstName: 'Priya', forWords: 'December’s coaching', number: 'CLARITY-1244', amountWords: '£7,200', dueDayWords: 'Sat 26 Dec', coachFirst: 'Tim',
       settleLink: 'https://invoice.stripe.com/i/acct_example/test_example2', coachee: 'Ellis Grant', poNumber: 'PO-44817' }),
+  },
+  {
+    key: 'invoice-one-off',
+    name: 'A one-off invoice (follow-up 14)',
+    from: 'From Dr Tim Dutton (The Clarity Portal), to Sam',
+    sends: 'When the coach presses Send in Stripe on a one-off invoice from Finances: it says what the invoice is for, in the coach’s own words.',
+    doc: () => invoiceEmail({ firstName: 'Sam', forWords: invoiceForWords({ kind: 'one_off', lines: [{ description: 'Facilitation', quantity: 2, unit_amount: 150000, amount: 300000, what_for: 'Team day, March' }] }),
+      number: 'CLARITY-1245', amountWords: '£3,180', dueDayWords: 'Mon 21 Dec', coachFirst: 'Tim', settleLink: 'https://invoice.stripe.com/i/acct_example/test_example3' }),
   },
   {
     key: 'plan-started',

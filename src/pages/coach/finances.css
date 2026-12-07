@@ -302,3 +302,5 @@
 .ui-root .fin-line-head > .ds-icon-btn { margin-right: calc(var(--space-px12) * -1); }
 .ui-root .fin-line-field + .fin-line-field { margin-top: var(--space-px14); }
 .ui-root .fin-lines-total { margin-top: var(--space-4); border-top: 1px solid var(--line); }
+/* Quantity and unit price side by side at every width: both are short. */
+.ui-root .fin-line-nums { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-px12); align-items: start; }

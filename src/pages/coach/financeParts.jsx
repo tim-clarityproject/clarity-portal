@@ -422,7 +422,7 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
               placeholder={many ? 'What this line is for' : (form.what.trim() || 'The same as what it’s for')} onChange={(e) => onChange(l.key, { description: e.target.value })} />
             {at(`${l.key}:description`)}
           </div>
-          <div className="fin-line-field cc-two">
+          <div className="fin-line-field fin-line-nums">
             <div>
               <TextField label="Quantity" inputMode="numeric" value={l.quantity} maxLength={3} autoComplete="off" onChange={(e) => onChange(l.key, { quantity: e.target.value })} />
               {at(`${l.key}:quantity`)}
@@ -508,8 +508,9 @@ export function InvoicePanels({ panel, onClose }) {
             <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={(who) => { setForm((f) => ({ ...f, who })); setProblem(null); }} />{at('who')}</div>
             <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
             <div className="cc-field"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} /></div>
-            <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
+            {/* The lines last, their total just above Send (follow-up 14). */}
+            <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
             {general}
           </>
         )}
