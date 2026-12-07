@@ -32,6 +32,9 @@ export const EXCEPTIONS = [
   { file: 'src/lib/search/tools.js', text: /^recaps?$/, why: 'search words people may type' },
   { file: 'src/lib/coach/clientSearch.js', text: /^recaps?$/, why: 'search words people may type' },
   { file: 'src/pages/coach/frameParts.jsx', text: /^recaps?$/, why: 'search words people may type' },
+  // Place data: OurAirports' and GeoNames' own names (an airport or street named for a Dr.), shown as the place is called.
+  { file: 'src/lib/time/airportData.js', text: /./, why: 'airport names as OurAirports records them' },
+  { file: 'src/lib/time/placeData.js', text: /./, why: 'place names as GeoNames records them' },
 ];
 
 /** A string that is code's own, never read by a person: no space, or a lower-case column list. */
