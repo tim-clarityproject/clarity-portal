@@ -45,6 +45,7 @@ import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
+import { ownSettleNote } from '../../src/lib/coach/events.js';
 import { reasonCode, reasonForClient, reasonWords, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
@@ -633,6 +634,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         added_by_coach: true, paid_at: at });
       await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: inv.total_minor, updated_at: at }).eq('id', inv.id);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
+      // The paid trigger (099) told the coach "<client> settled invoice …"; it was their own Mark as settled, so the note
+      // says so and is already read (cycle 3, B20). Best effort: the invoice is settled either way.
+      try {
+        const { data: who } = inv.profile_id ? await server.from('client_profiles').select('name').eq('id', inv.profile_id).maybeSingle() : { data: null };
+        const note = ownSettleNote({ number: shownInvoiceNumber(inv), who: who?.name || inv.payer_name || '' });
+        await server.from('coach_notifications').update({ title: note.title, detail: note.detail, read_at: at })
+          .eq('item_kind', 'invoice').eq('item_id', inv.id).eq('kind', 'payment').is('read_at', null);
+      } catch { /* the note stays as the trigger wrote it */ }
       return { status: 'paid' };
     },
 

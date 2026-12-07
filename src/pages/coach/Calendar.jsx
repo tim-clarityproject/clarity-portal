@@ -212,7 +212,7 @@ export default function Calendar({ side = null }) {
       {panels.node}
       {pick?.node}
       <BookCallPanel
-        cal={cal} open={side === 'book'} start={side === 'book' ? location.state : null} onClose={(d) => home(d || null)}
+        cal={cal} open={side === 'book'} start={side === 'book' ? location.state : null} fromDay={side === 'book' ? day : null} onClose={(d) => home(d || null)}
         onLink={(start) => { setLink(start); home(); }} onPoll={(start) => navigate(CAL_HOOKS.poll('new'), { state: start })}
       />
       <LinkPanel cal={cal} open={Boolean(link)} start={link} onClose={() => setLink(null)} />

@@ -4,6 +4,7 @@ import { BoldCrosshair, Button, InlineChoice, PageOpening, TextBox, TextField } 
 import { answerWorkshopSurvey, loadWorkshopPage, loadWorkshopSurvey, registerForWorkshop } from '../../lib/coach/actions';
 import { clean, isEmail } from '../../lib/coach/model';
 import { workshopWhen } from './workshopWords';
+import { deviceZone } from '../../lib/time';
 import './coach.css';
 
 // A workshop's two public pages (M11: "A workshop registration page"), for
@@ -48,7 +49,7 @@ export function WorkshopRegister() {
 
   if (page === undefined) return <Frame message><div role="status" aria-label="Loading" /></Frame>;
   if (!page) return <Frame message><PageOpening title="Workshop" /><p className="cc-quiet">{NOT_OPEN}</p></Frame>;
-  const meta = [workshopWhen(page), [page.organisation, page.place].filter(Boolean).join(', ')];
+  const meta = [workshopWhen(page, { withZone: true, readerZone: deviceZone() }), [page.organisation, page.place].filter(Boolean).join(', ')];
   if (result) {
     const line = {
       registered: 'You have a place. See you there.',

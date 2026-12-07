@@ -106,3 +106,26 @@ export const tellName = (name, organisation = false) => {
   if (!n) return 'them';
   return organisation ? n : n.split(' ')[0];
 };
+
+/**
+ * The refund step's line on how the money goes back (cycle 3, B14): never "to their card" for an invoice that wasn't
+ * paid by card. Settled to the coach's bank (added by the coach): the coach refunds from the bank. Paid in Stripe by
+ * bank transfer (`customer_balance`): Stripe sends it back to their bank. Otherwise Stripe sends it back the way it was
+ * paid (a payment row's method is only Stripe's first offered method, so "card" is never trusted to name it).
+ * @param {{ byBank?: boolean, method?: string|null }} a
+ */
+export function refundRouteWords({ byBank = false, method = null } = {}) {
+  if (byBank) return 'It was settled to your bank, so make the refund from there. This keeps a credit note with the invoice.';
+  if (method === 'customer_balance' || method === 'bank_transfer') return 'It was paid by bank transfer, so Stripe sends it back to their bank and keeps a credit note with the invoice.';
+  return 'Stripe sends it back the way it was paid and keeps a credit note with the invoice.';
+}
+
+/**
+ * The quiet line under a sent invoice's card (cycle 3, B14): "Their bank transfer is matched..." only while something is
+ * still owed on it; nothing once it's settled or voided. An invoice from the Stripe history import says so instead.
+ */
+export function sentInvoiceNote(invoice, { imported = false } = {}) {
+  if (imported) return 'From Stripe: this invoice came in with your Stripe history.';
+  if (!invoice || invoice.status !== 'sent' || invoice.voided_at) return null;
+  return 'Their bank transfer is matched to this invoice by Stripe.';
+}

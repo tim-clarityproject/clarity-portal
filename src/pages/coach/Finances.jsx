@@ -17,11 +17,13 @@ import {
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import {
-  amountProblem, associateSessionsForForecast, cashSettingsChange, dayWordsFrom, invoiceTitle, needsYouRows, percentFromTyped, pipelineLine, poundsFromTyped, TOO_MUCH, typedPounds, undoOf,
+  amountProblem, associateSessionsForForecast, cashSettingsChange, clientRowFacts, dayWordsFrom, needsYouRows, percentFromTyped, pipelineLine, poundsFromTyped, TOO_MUCH, typedPounds, undoOf,
 } from '../../lib/coach/financeData';
 import { renewals, renewalsLine } from '../../lib/coach/associatePay';
 import { coachBilling, uploadReceipt } from '../../lib/coach/financeActions';
 import { UnderTabs } from './todoParts';
+import { useNeedsYouItems } from './needsYou/NeedsYou';
+import { draftedInvoiceCount } from '../../lib/agreements/needsYou';
 import { TextLink, useCoachPortal } from './parts';
 import {
   CashChart, download, FigRow, FinFigures, FinPart, IncomeChart, InvoicePanels, ReceiptField, settingsOf, useDone, useFinance, useSaveSettings, WhoPicker,
@@ -143,7 +145,9 @@ function Overview() {
   const { userId, invoiceReminders } = useCoachPortal();
   const toast = useToast();
   const sending = useRef(false);
-  const needs = needsYouRows({ cash: model.cashChosen || model.cash, invoices: fin.invoices || [], deadlines: fin.deadlines || [], today: todayKey, names, targetsToCheck: newYear.toCheck, associatesToPay, reminders: invoiceReminders || [], coachId: fin.coach?.id || null, now: Date.now() });
+  // The invoices Needs you holds drafted, so this card counts what Needs you lists (cycle 3, B20).
+  const needsItems = useNeedsYouItems(todayKey, Boolean(fin.partial));
+  const needs = needsYouRows({ cash: model.cashChosen || model.cash, invoices: fin.invoices || [], deadlines: fin.deadlines || [], today: todayKey, names, targetsToCheck: newYear.toCheck, associatesToPay, reminders: invoiceReminders || [], coachId: fin.coach?.id || null, now: Date.now(), draftedInNeedsYou: draftedInvoiceCount(needsItems) });
   // Send again, for a reminder whose sending couldn't be confirmed, once the coach has checked (follow-up 5, item 5).
   const sendAgain = async (reminderId) => {
     if (sending.current) return; // one request per press
@@ -383,16 +387,9 @@ function Money() {
   const sectorMax = Math.max(1, ...bySector.map((s) => s.paid + s.toCome));
   const sectorsShown = bySector.filter((s) => s.paid || s.toCome);
   const clients = clientRows(model.lines, figures.months);
-  // A client's line: what the newest payment in the period was for, or what it was for as typed (else Paid to your
-  // bank) and Added by you.
-  const forWhat = (c) => {
-    if (c.addedByCoach) return [c.whatFor || 'Settled into your bank', 'Added by you'];
-    const inv = (fin.invoices || []).filter((i) => (c.organisation_id ? i.organisation_id === c.organisation_id : i.profile_id === c.profile_id) && i.status === 'paid')
-      .sort((a, b) => String(b.paid_at || '').localeCompare(String(a.paid_at || '')))[0];
-    // The newest payment brought in by the Stripe history import (097): what it was for, then a quiet From Stripe.
-    if (c.fromStripe) return [inv ? invoiceTitle(inv) : c.whatFor, 'From Stripe'];
-    return [inv ? invoiceTitle(inv) : null];
-  };
+  // A client's line: its newest line's own invoice (a refund labelled with the invoice it refunded, cycle 3 B15), else
+  // what it was for as typed and Added by you (clientRowFacts in financeData.js).
+  const forWhat = (c) => clientRowFacts(c, fin.invoices || []);
   // Pro bono this year: held sessions of pro bono engagements, worth the hours at your rates (the personal price per hour,
   // the middle of your packages'). Never income, never counted towards targets.
   const fy = financialYear(todayKey, model.startMonth);

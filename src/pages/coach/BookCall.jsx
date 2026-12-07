@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, BOOK_PATHS, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, BOOK_KINDS, BOOK_PATHS, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -39,10 +39,13 @@ const blank = (start, data) => {
 
 /**
  * Book a call, in the side panel.
- * @param {{ cal: object, open: boolean, onClose: (day?: string) => void, start?: { title?, starts_at?, clientId?, groupId? }|null, onLink: (start) => void, onPoll?: (start) => void }} props
+ * `fromDay` is the day the calendar was on (?day=): suggestions start there and Choose my own time opens on it (B17).
+ * @param {{ cal: object, open: boolean, onClose: (day?: string) => void, start?: { title?, starts_at?, clientId?, groupId? }|null, onLink: (start) => void, onPoll?: (start) => void, fromDay?: string|null }} props
  */
-export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll }) {
-  const { coachZone, data, settings, now, state } = cal;
+export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll, fromDay = null }) {
+  const { coachZone, data, settings, state } = cal;
+  const opened = useMemo(() => bookFromDay({ day: fromDay, todayKey: cal.todayKey, coachZone, now: cal.now }), [fromDay, cal.todayKey, coachZone, cal.now]);
+  const now = opened.from;
   const [d, setD] = useState(() => blank(start, data));
   const [problem, setProblem] = useState(null);
   const [holidays, setHolidays] = useState([]);
@@ -89,7 +92,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startsKey, zone]);
 
-  const ownDay = first ? wallClock(first, coachZone).date : cal.todayKey;
+  const ownDay = first ? wallClock(first, coachZone).date : opened.day;
   const ownTime = first ? wallClock(first, coachZone).time : '';
   const typeOwn = (day, time) => { const t = typedStart({ day, time, coachZone }); set({ at: t.start ? t.start.toISOString() : null, moved: {}, fixing: null }); };
 

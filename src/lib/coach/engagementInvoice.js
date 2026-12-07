@@ -81,7 +81,7 @@ const sponsorBills = (agreements, e) => Boolean(e.funding_agreement_id) && (agre
  * `lines` are New invoice's shape ({ description, quantity, unitMinor }), ready for the server's one-off invoice.
  * `today` is the coach's day key and `zone` their zone (each session's day is read there).
  */
-export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], today, zone = 'Europe/London' }) {
+export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], today, zone = 'Europe/London', clientName = '' }) {
   const e = engagement;
   if (!e || !e.invoicing || e.status === 'ended' || e.kind === 'pro_bono') return [];
   const unit = Number(e.price_minor);
@@ -92,6 +92,9 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
   const base = { invoicing: e.invoicing, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id || null : null, payer: toOrg ? 'organisation' : 'client', currency, unitMinor: unit };
   if (toOrg && !e.organisation_id) return [];
   const dayOf = (x) => dayIn(zone, new Date(x.starts_at));
+  // Cycle 3, B13: billed to an organisation, each line still names who was coached ("Elena Vasquez: Coaching session,
+  // Mon 2 Nov 2026"), as a consultancy's invoice to a company names the person each line was for.
+  const who = toOrg && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
 
   if (e.invoicing === 'up_front') {
     const n = Number(e.sessions_total);
@@ -99,7 +102,7 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
     const already = (invoices || []).some((i) => i.engagement_id === e.id && i.status !== 'void');
     if (already) return [];
     const words = s(n, 'coaching session', 'coaching sessions');
-    return [{ ...base, key: `eng:${e.id}:package`, lines: [{ description: e.name ? `${e.name}: ${words}` : words, quantity: n, unitMinor: unit }],
+    return [{ ...base, key: `eng:${e.id}:package`, lines: [{ description: `${who}${e.name ? `${e.name}: ${words}` : words}`, quantity: n, unitMinor: unit }],
       whatFor: words, sessionIds: [], totalMinor: n * unit, day: e.starts_on || today, month: null, over: true }];
   }
 
@@ -109,7 +112,7 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
     return list.map((x) => {
       const day = dayOf(x);
       const when = dayKeyWords(day, { year: true, today });
-      return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${lineWord(x)}, ${when}`, quantity: 1, unitMinor: unit }],
+      return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${who}${lineWord(x)}, ${when}`, quantity: 1, unitMinor: unit }],
         whatFor: `your coaching session on ${when}`, sessionIds: [x.id], totalMinor: unit, day, month: null, over: true };
     });
   }
@@ -123,11 +126,23 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
   }
   return [...byMonth.entries()].map(([m, xs]) => {
     const lines = xs.length <= 20
-      ? xs.map((x) => ({ description: `${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}`, quantity: 1, unitMinor: unit }))
-      : [{ description: `${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: unit }];
+      ? xs.map((x) => ({ description: `${who}${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}`, quantity: 1, unitMinor: unit }))
+      : [{ description: `${who}${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: unit }];
     return { ...base, key: `eng:${e.id}:${m}`, lines, whatFor: `${monthOf(`${m}-01`)}’s coaching`, sessionIds: xs.map((x) => x.id),
       totalMinor: xs.length * unit, day: dayOf(xs.at(-1)), month: m, over: m < String(today || '').slice(0, 7) };
   });
+}
+
+/**
+ * Who a draft is drafted for (cycle 3, B13): the payer, as Stripe and Xero name the customer. Billed to an organisation,
+ * the organisation's name ("Invoice ready for Harbour Rowing"); otherwise the client's.
+ */
+export function draftPayerName(d, { clientName = '', organisations = [] } = {}) {
+  if (d?.payer === 'organisation') {
+    const org = (organisations || []).find((o) => o.id === d.organisationId);
+    if (org?.name) return org.name;
+  }
+  return clientName;
 }
 
 /** Needs you's title and line for a draft: "Invoice ready for Ellis", "2 coaching sessions in December, £300". */

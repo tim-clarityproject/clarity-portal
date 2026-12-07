@@ -2556,6 +2556,19 @@ export function bookWhoChoices({ clients = [], groups = [] }) {
  * between 07:00 and 20:00 where the client is, from an hour from now.
  * @returns {Date[]}
  */
+/**
+ * Book a call opened from a day (cycle 3, B17; Google Calendar creates on the day you clicked): suggestions start from
+ * that day's midnight on the coach's clock, never before now, and Choose my own time opens on it. A missing, invalid or
+ * past day gives now and today.
+ * @returns {{ from: Date, day: string }}
+ */
+export function bookFromDay({ day, todayKey, coachZone, now }) {
+  const ok = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && day > String(todayKey || '');
+  if (!ok) return { from: new Date(now), day: todayKey };
+  const start = instantAt(day, '00:00', coachZone);
+  return { from: new Date(Math.max(new Date(now).getTime(), start.getTime())), day };
+}
+
 export function bookSuggestions({ minutes, zone, coachZone, settings = null, data = {}, now, days = 14, earlyAndLate = false }) {
   return freeTimes({
     source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [],

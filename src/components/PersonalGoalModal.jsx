@@ -43,7 +43,7 @@ export default function PersonalGoalModal({ isOpen, onClose, currentGoal, onGoal
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleSave} disabled={!goal.trim() || isSaving}>
-            {isSaving ? 'Saving' : 'Save'}
+            {isSaving ? 'Saving' : 'Save my Mission'}
           </Button>
         </>
       )}

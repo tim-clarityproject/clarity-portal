@@ -20,6 +20,10 @@ export const ORDER = Object.freeze(['delivered', 'engagement_invoice', 'sign_rem
 export const DRAFTED = Object.freeze(['delivered', 'engagement_invoice', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'price']);
 /** How many of the items are drafted and waiting to send. */
 export const draftedCount = (items) => (items || []).filter((i) => DRAFTED.includes(i?.kind)).length;
+/** The drafted kinds that are invoices (an agreement's sessions, an engagement's, a block's top-up). */
+export const INVOICE_DRAFTED = Object.freeze(['delivered', 'engagement_invoice', 'hours']);
+/** How many invoices Needs you holds drafted, waiting to send (cycle 3, B20: Finances' Overview counts the same). */
+export const draftedInvoiceCount = (items) => (items || []).filter((i) => INVOICE_DRAFTED.includes(i?.kind)).length;
 
 /** "Today", "Yesterday", a weekday within the week ("Mon"), else "Tue 17 Nov". */
 export function whenWords(day, today) {

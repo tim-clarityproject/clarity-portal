@@ -69,6 +69,8 @@ const SUITES = [
   { name: 'refund-void-tell', file: 'tests/coach/refund-void-tell.mjs', sent: true },
   { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
+  // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
+  { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
 ];
 
 if (flag('list')) {

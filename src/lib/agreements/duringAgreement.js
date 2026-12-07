@@ -9,7 +9,7 @@ import {
   approvalItem, changeItem, deliveredItem, firstPaymentItem, fxItem, hoursItem, overdueItem, poItem, portalItem, priceItem, renewItem, signReminderItem,
   engagementInvoiceItem,
 } from './needsYou.js';
-import { draftWords, engagementDrafts } from '../coach/engagementInvoice.js';
+import { draftPayerName, draftWords, engagementDrafts } from '../coach/engagementInvoice.js';
 import { sessions as sessionTotal } from './pricing.js';
 import { fileName as orgFileName } from './orgInvoice.js';
 import { priceReviewDue, priceReviewShows, renewalShows, termEnds, TERM_MONTHS } from './renewals.js';
@@ -412,9 +412,9 @@ export function needsYouItems(f) {
       if (e.coach_id !== coachId || !e.invoicing) continue;
       const client = clients.find((c) => c.id === e.profile_id);
       if (!client || client.status === 'past') continue;
-      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, today, zone })) {
+      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, today, zone, clientName: client.name })) {
         if (d.month && !d.over) continue;
-        const w = draftWords(d, client.name);
+        const w = draftWords(d, draftPayerName(d, { clientName: client.name, organisations }));
         out.push(engagementInvoiceItem({ key: d.key, title: w.title, line: w.line, day: d.day, today, data: { draftKey: d.key, engagementId: e.id, profileId: e.profile_id } }));
       }
     }
@@ -614,7 +614,7 @@ export { selfFunded, dayOfStamp };
  *   canVoid     sent, nothing of it settled, not voided (Stripe voids only an open invoice nobody has paid into)
  */
 export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
-  const none = { refundLeft: 0, byBank: false, canRefund: false, canVoid: false };
+  const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false };
   if (!invoice || invoice.agreement_id || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
   const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id).reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
   const settled = invoice.status === 'paid' ? (Number(invoice.paid_minor) || Number(invoice.total_minor) || 0) : 0;
@@ -624,6 +624,7 @@ export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
   return {
     refundLeft,
     byBank,
+    method: first?.method ?? null, // how it was paid, as kept (refundRouteWords trusts only a bank transfer's)
     canRefund: invoice.status === 'paid' && refundLeft > 0,
     canVoid: invoice.status === 'sent' && !invoice.voided_at && !(Number(invoice.paid_minor) > 0),
   };

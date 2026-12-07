@@ -1,4 +1,4 @@
-import { zonePlace } from '../../lib/time';
+import { clockWords, zoneLabel, zonePlace } from '../../lib/time/index.js';
 
 // A workshop's day and times, in its own place ("Thu 26 Nov, 09:30 to
 // 12:30"), with the place named when the reader is somewhere else. Dates
@@ -22,7 +22,10 @@ export function dayKeyIn(instant, zone) {
   return `${p.year}-${two(p.month)}-${two(p.day)}`;
 }
 
-export function workshopWhen(workshop, { readerZone = null, thisYear = new Date().getFullYear() } = {}) {
+// `withZone` (the public page; cycle 3, B20): the times always carry their place ("09:30 to 12:30 UK time"), and a
+// reader somewhere else also reads them on their own clock ("4:30 am to 7:30 am New York time"), as Eventbrite and
+// Calendly do.
+export function workshopWhen(workshop, { readerZone = null, thisYear = new Date().getFullYear(), withZone = false } = {}) {
   const zone = workshop?.time_zone || 'Europe/London';
   const a = workshop?.starts_at ? partsIn(workshop.starts_at, zone) : null;
   if (!a) return '';
@@ -30,5 +33,10 @@ export function workshopWhen(workshop, { readerZone = null, thisYear = new Date(
   const day = `${DAYS.includes(a.weekday) ? a.weekday : a.weekday.slice(0, 3)} ${a.day} ${MONTHS[a.month - 1]}${a.year === thisYear ? '' : ` ${a.year}`}`;
   const times = b ? `${a.time} to ${b.time}` : a.time;
   const elsewhere = readerZone && readerZone !== zone;
+  if (withZone) {
+    const theirs = elsewhere && zoneLabel(readerZone) !== zoneLabel(zone)
+      ? ` · ${clockWords(workshop.starts_at, readerZone)}${workshop.ends_at ? ` to ${clockWords(workshop.ends_at, readerZone)}` : ''} ${zoneLabel(readerZone)}` : '';
+    return `${day}, ${times} ${zoneLabel(zone)}${theirs}`;
+  }
   return `${day}, ${times}${elsewhere ? ` ${zonePlace(zone)} time` : ''}`;
 }
