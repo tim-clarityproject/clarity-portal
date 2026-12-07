@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Chevron from './Chevron';
-import FieldLabel from './FieldLabel';
 import useIsPhone from './useIsPhone';
 import { chartDayLabels, stepTime } from '../../lib/travel/model';
 import './travel.css';
@@ -25,7 +24,6 @@ import './travel.css';
 //                   the day's steps in time order, each with a private tick
 //                   box. Nothing ever says what wasn't ticked.
 //   TravelDayPanel  the Daily plan's view of the same steps, with no tick boxes.
-//   PlaceField      From and To: a search over airports and cities.
 //   MomentNumber    the numbered disc of a key moment.
 //   PLANE           the solid plane (the offer row had it until 18 Nov; offers have no icon now).
 
@@ -292,77 +290,6 @@ export function TravelDayPanel({ steps, onOpen }) {
         ))}
       </ul>
       <button type="button" className="ds-link ds-tpanel-open" onClick={onOpen}>Open today’s travel plan</button>
-    </div>
-  );
-}
-
-/**
- * From or To (M21 version 7.2): a box that searches airports and cities as
- * it's typed into, its list floating under it. Up and Down move, Enter
- * picks, Escape puts back what was there. Focusing it empties the search.
- * value: a place ({ name, city, zone }) or null; search(query) => places.
- */
-export function PlaceField({ label, value, onChange, search, placeholder = 'City or airport' }) {
-  const id = useId();
-  const listId = `${id}-list`;
-  const [query, setQuery] = useState(null); // null: showing the chosen place
-  const [active, setActive] = useState(0);
-  const input = useRef(null);
-  const results = query != null && query.trim() ? search(query) : [];
-  const open = query != null && query.trim().length > 0;
-  const pick = (p) => {
-    onChange(p);
-    setQuery(null);
-    setActive(0);
-  };
-  return (
-    <div className="ds-place">
-      <FieldLabel label={label} htmlFor={id} />
-      <div className="ds-place-box">
-        <input
-          ref={input}
-          id={id}
-          type="text"
-          role="combobox"
-          className="ds-field"
-          autoComplete="off"
-          aria-autocomplete="list"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-activedescendant={open && results[active] ? `${id}-o${active}` : undefined}
-          placeholder={placeholder}
-          value={query ?? (value ? value.name : '')}
-          onFocus={() => { setQuery(''); setActive(0); }}
-          onBlur={() => setQuery(null)}
-          onChange={(e) => { setQuery(e.target.value); setActive(0); }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown' && results.length) { e.preventDefault(); setActive((a) => Math.min(results.length - 1, a + 1)); }
-            else if (e.key === 'ArrowUp' && results.length) { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-            else if (e.key === 'Enter' && open) { e.preventDefault(); if (results[active]) pick(results[active]); }
-            else if (e.key === 'Escape' && query != null) { e.preventDefault(); e.stopPropagation(); setQuery(null); input.current?.blur(); }
-          }}
-        />
-        {open && (
-          <div className="ds-place-list" id={listId} role="listbox" aria-label={label}>
-            {results.length ? results.map((p, i) => (
-              <div
-                key={p.key}
-                id={`${id}-o${i}`}
-                role="option"
-                aria-selected={i === active}
-                className={`ds-place-option${i === active ? ' ds-place-option--on' : ''}`}
-                // Picked before the box loses focus.
-                onMouseDown={(e) => { e.preventDefault(); pick(p); }}
-              >
-                <span className="ds-place-words"><b>{p.name}</b><small>{p.line}</small></span>
-                {p.code && <span className="ds-place-code">{p.code}</span>}
-              </div>
-            )) : (
-              <p className="ds-place-none">{`No airport matches “${query.trim()}”. Try the city or the 3-letter code.`}</p>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

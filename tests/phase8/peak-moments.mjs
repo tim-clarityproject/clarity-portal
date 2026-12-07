@@ -111,7 +111,7 @@ async function addMoment(page, tag, x, { checks = false } = {}) {
   if (checks) pass(`${tag}: “It’s at home” is already chosen`, (await page.locator('.ds-guide-body .ds-answer', { hasText: 'It’s at home' }).getAttribute('aria-checked').catch(() => null)) === 'true' || (await page.locator('.ds-guide-body [aria-checked=true]', { hasText: 'It’s at home' }).count()) === 1);
   await sleep(450);
   if (x.city) {
-    await page.getByRole('searchbox', { name: 'Search for its city' }).fill(x.city.slice(0, 5));
+    await page.getByRole('searchbox', { name: 'Search for its city or airport' }).fill(x.city.slice(0, 5));
     await until(async () => (await page.locator('.ds-guide-body .ds-answer', { hasText: x.city }).count()) > 0, 5000);
     const t0 = Date.now();
     await answer(page, x.city);

@@ -11,7 +11,9 @@
 import { currentZone, isZone, mainCityZone, usesTwelveHour, zonePlace } from './zones.js';
 import { offsetMinutes, wallClock } from './instants.js';
 
-const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, '').replace(/[_/,.()-]+/g, ' ').replace(/\s+/g, ' ').trim();
+// Letters NFD doesn't take apart, written as people type them without the accent ("Kobenhavn", "Lodz", "Strasse").
+const PLAIN = { ø: 'o', æ: 'ae', œ: 'oe', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i', ħ: 'h' };
+const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øæœßłđðþıħ]/g, (c) => PLAIN[c]).replace(/[’'‘`]/g, '').replace(/[_/,.()–—-]+/g, ' ').replace(/\s+/g, ' ').trim();
 // A zone as one clock: its current spelling and the main city whose clock it keeps.
 const clockOf = (z) => currentZone(mainCityZone(currentZone(z)));
 
@@ -93,7 +95,7 @@ export const shownPlace = (place, zone) => (place && String(place).trim()) || (i
 let loaded = null;
 let loading = null;
 
-function parse(data) {
+function parse(data, air) {
   const regions = data.REGIONS.map((k) => k.split('|'));
   const cities = [];
   let region = null;
@@ -106,8 +108,11 @@ function parse(data) {
       continue;
     }
     const name = part.slice(1);
-    cities.push({ name, key: fold(name), size: part.charCodeAt(0) - 97, country: region[0], admin: region[1], zone });
+    cities.push({ name, key: fold(name), size: part.charCodeAt(0) - 97, country: region[0], admin: region[1], zone, near: '' });
   }
+  // Each city's nearest airports, in the cities' own order (airportData.js's NEAR), before they're sorted.
+  const near = air ? air.NEAR.split('|') : [];
+  if (near.length === cities.length) cities.forEach((c, i) => { c.near = near[i]; });
   cities.sort((a, b) => b.size - a.size);
   const zonesOf = (list) => list.split(',').map((i) => data.ZONES[parseInt(i, 36)]);
   const states = data.STATES.split('\n').filter(Boolean).map((l) => { const [name, country, zs] = l.split('\t'); return { name, key: fold(name), country, zones: zonesOf(zs) }; });
@@ -118,16 +123,34 @@ function parse(data) {
   // How well known each clock is: its biggest city's size, so "Central" lists Chicago's clock before Winnipeg's.
   const zoneSize = new Map();
   for (const c of cities) { const k = clockOf(c.zone); if (!zoneSize.has(k)) zoneSize.set(k, c.size); }
-  return { cities, states, countries, zoneSize };
+  return { cities, states, countries, zoneSize, airports: air ? parseAirports(air) : [], nearLetters: air?.NEAR_LETTERS || '' };
 }
 
-/** Loads the bundle of places (once); resolves when searches can find cities, states and countries. */
+function parseAirports(air) {
+  const regions = air.REGIONS.map((k) => k.split('|'));
+  const lines = air.AIRPORTS.split('\n');
+  return lines.map((l, rank) => {
+    const [kind, icao, name, city, r, z] = l.split('\t');
+    const [country, admin] = regions[parseInt(r, 36)];
+    const iata = kind.slice(1);
+    return {
+      large: kind[0] === 'L', iata, icao, code: iata || icao, name, key: fold(name), words: fold(name).split(' '),
+      city, cityKey: fold(city), country, admin, zone: air.ZONES[parseInt(z, 36)], rank: 1 - rank / lines.length,
+    };
+  });
+}
+
+/** Loads the bundle of places and airports (once); resolves when searches can find cities, states, countries and airports. */
 export function loadPlaces() {
   if (loaded) return Promise.resolve(loaded);
-  if (!loading) loading = import('./placeData.js').then((data) => { loaded = parse(data); return loaded; }).catch((e) => { loading = null; throw e; });
+  if (!loading) {
+    loading = Promise.all([import('./placeData.js'), import('./airportData.js')])
+      .then(([data, air]) => { loaded = parse(data, air); return loaded; })
+      .catch((e) => { loading = null; throw e; });
+  }
   return loading;
 }
-/** Whether the bundle is here, so a search finds cities too. */
+/** Whether the bundle is here, so a search finds cities and airports too. */
 export const placesLoaded = () => Boolean(loaded);
 
 let deviceZones = null;
@@ -144,20 +167,85 @@ function allZones() {
   return deviceZones;
 }
 
+// ---------------------------------------------------------------- forgiving matches
+
+/**
+ * Other names people type for a city (Tim, 7 Dec, 18:58: "Bombay" finds Mumbai, "NYC" finds New York), each the name
+ * GeoNames keeps. Small on purpose: older names, short forms and the local names of a few big cities.
+ */
+const ALIASES = {
+  bombay: 'Mumbai', calcutta: 'Kolkata', madras: 'Chennai', bangalore: 'Bengaluru', poona: 'Pune', peking: 'Beijing', canton: 'Guangzhou',
+  saigon: 'Ho Chi Minh City', hcmc: 'Ho Chi Minh City', rangoon: 'Yangon', kiev: 'Kyiv', nyc: 'New York City', 'new york': 'New York City',
+  la: 'Los Angeles', sf: 'San Francisco', dc: 'Washington', vegas: 'Las Vegas', philly: 'Philadelphia', cdmx: 'Mexico City',
+  cologne: 'Köln', 'den haag': 'The Hague', moskva: 'Moscow', lisboa: 'Lisbon', roma: 'Rome', munchen: 'Munich', wien: 'Vienna',
+  praha: 'Prague', firenze: 'Florence', venezia: 'Venice', milano: 'Milan', napoli: 'Naples', torino: 'Turin', geneve: 'Geneva',
+  bruxelles: 'Brussels', brussel: 'Brussels', kobenhavn: 'Copenhagen', warszawa: 'Warsaw', athina: 'Athens', 'st petersburg': 'Saint Petersburg',
+};
+
+/** How many single-letter edits (a swap of two neighbours counting as one) turn a into b, or max + 1 once it's more than max. */
+export function editDistance(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      let v = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      row.push(v);
+      if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    prev2 = prev;
+    prev = row;
+  }
+  return Math.min(prev[b.length], max + 1);
+}
+
+// ---------------------------------------------------------------- what a result says
+
+const cityPlace = (c) => `${c.name}, ${c.admin && c.admin !== c.name ? `${c.admin}, ` : ''}${countryShown(c.country)}`;
+const airportServes = (a) => `${a.city}, ${a.admin && a.admin !== a.city ? `${a.admin}, ` : ''}${countryShown(a.country)}`;
+const airportPlace = (a) => `${a.name} (${a.code})`;
+
+/** A city's nearest airports: [{ airport, km }], the nearest first (at most two, within 150 km). */
+function nearOf(c) {
+  const L = loaded?.nearLetters;
+  if (!c.near || !L) return [];
+  const out = [];
+  for (let i = 0; i + 3 <= c.near.length; i += 3) {
+    const a = loaded.airports[L.indexOf(c.near[i]) * L.length + L.indexOf(c.near[i + 1])];
+    const step = L.indexOf(c.near[i + 2]);
+    if (a) out.push({ airport: a, km: step < 20 ? step : 20 + (step - 20) * 5 });
+  }
+  return out;
+}
+
+/** "DBQ 13 km · CID Cedar Rapids 110 km": a place's nearest airports, each with the city it serves where that isn't the place. */
+export const nearWords = (near, placeCity = '') => (near || [])
+  .map((n) => `${n.code}${n.city && fold(n.city) !== fold(placeCity) ? ` ${n.city}` : ''} ${n.km} km`).join(' · ');
+
+/** What a result adds after its name: an airport's city, a place's nearest airports; '' for neither. */
+export const resultDetail = (r) => (r?.kind === 'airport' ? r.serves || '' : nearWords(r?.near, r?.city));
+
 // ---------------------------------------------------------------- the search
 
 /**
- * The places and zones that match what's typed, best first, at most `limit`: [{ key, place, zone, kind }]. `kind` is
- * 'city', 'state', 'country' or 'zone'. Cities, states and countries only once loadPlaces has answered; zones, their
- * names and their letters straight away. Nothing when nothing is typed.
+ * The places, airports and zones that match what's typed, best first, at most `limit`:
+ * [{ key, place, zone, kind, city, code?, serves?, near? }]. `kind` is 'city', 'airport', 'state', 'country' or 'zone';
+ * `city` is the place's own name ("Dubuque"; an airport's, the city it serves). Results start from the 2nd letter
+ * (Tim, 7 Dec, 18:58): an exact match first, then bigger places and busier airports (large before medium), then the
+ * airports near the place typed, then near spellings ("Dubuqe", "Heathroe"). Cities, states, countries and airports
+ * only once loadPlaces has answered; zones, their names and their letters straight away.
  */
 export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
   const raw = String(query || '').trim();
   const q = fold(raw);
-  if (!q) return [];
+  if (q.length < 2) return [];
   const words = q.split(' ');
   const hits = [];
-  const add = (score, place, zone, kind) => { if (isZone(zone)) hits.push({ score, place, zone, kind }); };
+  const add = (score, place, zone, kind, more = {}) => { if (isZone(zone)) hits.push({ score, place, zone, kind, ...more }); };
   const startsWord = (text, w) => text === w || text.startsWith(w) || text.includes(` ${w}`);
   const size = (z) => loaded?.zoneSize.get(clockOf(z)) ?? 0;
 
@@ -178,18 +266,23 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
   }
 
   if (loaded) {
+    // A city's district ("Zürich (Kreis 11)") after the city itself and other places.
+    const cityHit = (score, c) => add(score + c.size * 4 - (c.name.includes('(') ? 300 : 0), cityPlace(c), c.zone, 'city', { city: c.name, near: nearOf(c).map((n) => ({ code: n.airport.code, city: n.airport.city, km: n.km })) });
+    const airportHit = (score, a) => add(score + (a.large ? 40 : 0) + Math.round(a.rank * 30), airportPlace(a), a.zone, 'airport', { city: a.city, code: a.code, serves: airportServes(a) });
+
     // US states, Canadian provinces, Australian states: "Iowa, US".
     for (const s of loaded.states) {
-      if (s.key === q || s.key.startsWith(q)) s.zones.forEach((z, i) => add((s.key === q ? 900 : 720) - i, `${s.name}, ${countryShown(s.country)}`, z, 'state'));
+      if (s.key === q || s.key.startsWith(q)) s.zones.forEach((z, i) => add((s.key === q ? 900 : 720) - i, `${s.name}, ${countryShown(s.country)}`, z, 'state', { city: s.name }));
     }
     // Countries: "France", "Canada" (each of its clocks, the most people first).
     for (const c of loaded.countries) {
       const exact = c.keys.includes(q);
-      if (exact || c.keys.some((k) => k.startsWith(q))) c.zones.forEach((z, i) => add((exact ? 880 : 700) - i, c.name, z, 'country'));
+      if (exact || c.keys.some((k) => k.startsWith(q))) c.zones.forEach((z, i) => add((exact ? 880 : 700) - i, c.name, z, 'country', { city: c.name }));
     }
     // Cities and towns, the best known first: "Dubuque", "Paris", "dubuque iowa", "Portland, Maine".
     const [first, ...rest] = words;
     let found = 0;
+    let best = null;
     for (const c of loaded.cities) {
       if (found >= 60) break;
       let score = 0;
@@ -201,8 +294,46 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
       }
       if (!score) continue;
       found += 1;
-      const admin = c.admin && c.admin !== c.name ? `${c.admin}, ` : '';
-      add(score + c.size * 4, `${c.name}, ${admin}${countryShown(c.country)}`, c.zone, 'city');
+      if (score >= 600 && !best) best = c;
+      cityHit(score, c);
+    }
+    // Other names: "Bombay", "NYC", "Kiev", "Cologne".
+    const alias = ALIASES[q];
+    if (alias) {
+      const key = fold(alias);
+      const c = loaded.cities.find((x) => x.key === key);
+      if (c) { cityHit(795, c); best = best || c; }
+    }
+    // Airports: by IATA or ICAO code in any case ("DBQ", "dbq", "EGLL"), by name ("Heathrow", "Dubuque Regional") and
+    // by the city they serve ("Cedar Rapids"), large before medium, the busier first.
+    for (const a of loaded.airports) {
+      if (a.iata && a.iata.toLowerCase() === q) airportHit(840, a);
+      // A four-letter code that is also a place's name ("Lima") leaves the place first.
+      else if (a.icao && a.icao.toLowerCase() === q) airportHit(730, a);
+      else if (a.key.startsWith(q)) airportHit(360, a);
+      else if (words.every((w) => a.words.some((x) => x.startsWith(w)))) airportHit(340, a);
+      else if (a.cityKey === q) airportHit(420, a);
+      else if (q.length >= 3 && a.cityKey.startsWith(q)) airportHit(300, a);
+    }
+    // Nearby: the airports near the place typed ("Dubuque" also lists Cedar Rapids' airport, 110 km away).
+    if (best) nearOf(best).forEach((n, i) => airportHit(200 - i * 10, n.airport));
+    // Near spellings, only when nothing else matched: "Dubuqe", "Dubque", "Heathroe".
+    if (q.length >= 4 && !hits.some((h) => h.kind === 'city' || h.kind === 'airport')) {
+      const max = q.length >= 7 ? 2 : 1;
+      let fuzzy = 0;
+      for (const c of loaded.cities) {
+        if (fuzzy >= 20) break;
+        // Its first words too ("Frankfrut" for Frankfurt am Main), a cut mid-word counting one more edit.
+        const head = c.key.slice(0, q.length);
+        const cut = c.key.length > q.length + max ? editDistance(q, head, max) + (c.key[q.length] === ' ' ? 0 : 1) : max + 1;
+        const d = Math.min(editDistance(q, c.key, max), cut);
+        if (d <= max) { fuzzy += 1; cityHit(150 - d * 50, c); }
+      }
+      for (const a of loaded.airports) {
+        let d = editDistance(q, a.cityKey, max);
+        for (const w of a.words) if (w.length >= 4 && d > 0) d = Math.min(d, editDistance(q, w, max));
+        if (d <= max) airportHit(110 - d * 50, a);
+      }
     }
   }
 
@@ -210,13 +341,17 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
   const out = [];
   const seen = new Set();
   for (const h of hits) {
-    // One row a place and clock; zones found by name or letters, one a clock.
+    // One row a place and clock, one an airport; zones found by name or letters, one a clock.
     // A zone found by its name or letters is one row a name and offset ("Central" lists Chicago's Central Time once,
     // not Winnipeg's, Matamoros's and Ojinaga's too: each of those is found by its own name).
-    const k = h.kind === 'zone' ? `zone|${zoneName(h.zone)}|${offsetMinutes(now, h.zone)}` : `${h.place}|${clockOf(h.zone)}`;
+    const k = h.kind === 'zone' ? `zone|${zoneName(h.zone)}|${offsetMinutes(now, h.zone)}` : h.kind === 'airport' ? `airport|${h.code}` : `${h.place}|${clockOf(h.zone)}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    out.push({ key: `${h.kind}|${h.place}|${h.zone}`, place: h.place, zone: h.zone, kind: h.kind });
+    const r = { key: `${h.kind}|${h.place}|${h.zone}`, place: h.place, zone: h.zone, kind: h.kind, city: h.city || String(h.place).split(',')[0] };
+    if (h.code) r.code = h.code;
+    if (h.serves) r.serves = h.serves;
+    if (h.near?.length) r.near = h.near;
+    out.push(r);
     if (out.length >= limit) break;
   }
   return out;

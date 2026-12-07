@@ -20,7 +20,6 @@ import { PageOpening,
   PageHeader,
   PeakMomentList,
   PeakMomentRow,
-  PlaceField,
   Section,
   SlidePanel,
   TextBox,
@@ -28,6 +27,7 @@ import { PageOpening,
   TravelDayRow,
   TravelSteps,
   WhoSees,
+  ZoneSearch,
   clearGuideDraft,
   useCoachName,
   useToast,
@@ -38,7 +38,6 @@ import { friendlyError } from '../../lib/friendlyError';
 import { localToday } from '../../lib/performance';
 import { addDays, daysBetween, deviceZone, instantAt, offsetMinutes } from '../../lib/time/index.js';
 import { updatePreference, usePreferences } from '../../lib/menuPins';
-import { searchPlaces } from '../../lib/travel/airports';
 import { makeTravelPlan, replanFrom } from '../../lib/travel/plan';
 import {
   BEDTIMES,
@@ -224,12 +223,20 @@ function tidyForm(f, sleep) {
   };
 }
 
+/**
+ * From and To are the one place picker (ZoneSearch; 7 Dec, 18:50: "any place and any airport, everywhere"): every
+ * town, city and commercial airport in the world, by name or code, each with its zone. A flight keeps the place as
+ * { key, code, name, city, zone } (tidyPlace): name is what was picked ("Dubuque Regional Airport (DBQ)"), city the
+ * place it's in ("Dubuque", for "Dubuque trip").
+ */
+const flightPlace = ({ zone, place, city, code }) => ({ key: code || zone, code: code || null, name: place, city: city || String(place || '').split(',')[0], zone });
+
 /** Leaves and Lands (M21): the device's own date and time picker. */
 function FlightFields({ flight, onChange, landsLabel = 'Lands, local time' }) {
   return (
     <div className="travel-fields">
-      <PlaceField label="From" value={flight.from} search={searchPlaces} onChange={(from) => onChange({ ...flight, from })} />
-      <PlaceField label="To" value={flight.to} search={searchPlaces} onChange={(to) => onChange({ ...flight, to })} />
+      <ZoneSearch label="From" placeholder="City or airport" zone={flight.from?.zone || null} place={flight.from?.name || null} onChange={(p) => onChange({ ...flight, from: flightPlace(p) })} />
+      <ZoneSearch label="To" placeholder="City or airport" zone={flight.to?.zone || null} place={flight.to?.name || null} onChange={(p) => onChange({ ...flight, to: flightPlace(p) })} />
       <TextField label="Leaves" type="datetime-local" className="travel-when" value={flight.leaves} onChange={(e) => onChange({ ...flight, leaves: e.target.value })} />
       <TextField label={landsLabel} type="datetime-local" className="travel-when" value={flight.lands} onChange={(e) => onChange({ ...flight, lands: e.target.value })} />
     </div>

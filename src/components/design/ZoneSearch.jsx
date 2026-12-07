@@ -1,21 +1,23 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
 import { deviceZone, isZone } from '../../lib/time/index.js';
-import { loadPlaces, placesLoaded, searchPlaces, shownPlace, zoneNowWords } from '../../lib/time/placeSearch.js';
+import { loadPlaces, placesLoaded, resultDetail, searchPlaces, shownPlace, zoneNowWords } from '../../lib/time/placeSearch.js';
 import './zoneSearch.css';
 
 // The one time zone box (follow-up 16, item 1; Tim, 7 Dec 2026), everywhere a zone is chosen: one search box, as
-// Google Calendar's time zone picker. Type a city, a state, a country or a zone's name, its letters or its tz name,
-// and pick from the list: "Dubuque, Iowa, US · Central Time · 07:23 (GMT−6)". Up and Down move, Enter picks, Escape
+// Google Calendar's time zone picker. Type a city, a state, a country, an airport (its name or code, "DBQ", "EGLL"),
+// or a zone's name, its letters or its tz name, and pick from the list from the 2nd letter (7 Dec, 18:58):
+// "Dubuque, Iowa, US · DBQ 12 km · CID Cedar Rapids 110 km · Central Time · 07:23 (GMT−6)". Up and Down move, Enter picks, Escape
 // puts back what was there; every row is at least 44px. The list sits in the page's flow under the box (never floating
 // over a panel's foot or off a phone's screen). Nothing asks the network: the bundle of places loads as a chunk of its
 // own the first time the box is used (src/lib/time/placeSearch.js).
 //
-// zone: the IANA zone saved; place: the place picked ("Dubuque, Iowa, US"), shown back; onChange({ zone, place }).
+// zone: the IANA zone saved; place: the place picked ("Dubuque, Iowa, US"), shown back; onChange({ zone, place, city,
+// code, kind }): city is the place's own name (an airport's, the city it serves), code an airport's.
 // readerZone: whose clock the times are written for (12-hour for the US and Canada; the device's by default).
 export default function ZoneSearch({
   label = 'Time zone', zone = null, place = null, onChange, readerZone, id, hint,
-  placeholder = 'Search a city, state, country or time zone', className = '',
+  placeholder = 'Search a city, airport, state, country or time zone', className = '',
 }) {
   const autoId = useId();
   const boxId = id || autoId;
@@ -26,7 +28,8 @@ export default function ZoneSearch({
   const input = useRef(null);
   const reader = readerZone || deviceZone();
   const now = useMemo(() => new Date(), [query]); // eslint-disable-line react-hooks/exhaustive-deps
-  const open = query != null && query.trim().length > 0;
+  // Results from the 2nd letter (Tim, 7 Dec, 18:58).
+  const open = query != null && query.trim().length >= 2;
   const results = useMemo(() => (open ? searchPlaces(query, { now }) : []), [open, query, now, placesLoaded()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function ZoneSearch({
   }, [query]);
 
   const pick = (r) => {
-    onChange?.({ zone: r.zone, place: r.place });
+    onChange?.({ zone: r.zone, place: r.place, city: r.city, code: r.code || null, kind: r.kind });
     setQuery(null);
     setActive(0);
   };
@@ -88,10 +91,11 @@ export default function ZoneSearch({
             onMouseMove={() => { if (i !== active) setActive(i); }}
           >
             <span className="ds-zs-place">{r.place}</span>
+            {resultDetail(r) && <span className="ds-zs-zone">{` · ${resultDetail(r)}`}</span>}
             <span className="ds-zs-zone">{` · ${zoneNowWords(r.zone, now, reader)}`}</span>
           </div>
         )) : (
-          <p className="ds-zs-none" role="status">{placesLoaded() ? `Nothing matches “${query.trim()}”. Try a city, a state or a country.` : 'Looking…'}</p>
+          <p className="ds-zs-none" role="status">{placesLoaded() ? `Nothing matches “${query.trim()}”. Try a city, an airport’s code or a country.` : 'Looking…'}</p>
         ))}
       </div>
     </div>

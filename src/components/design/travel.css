@@ -250,43 +250,6 @@
 .ui-root .ds-tpanel-time { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ui-root .ds-tpanel-open { margin-top: var(--space-px2); }
 
-/* ---------- From and To (M21 .acw .acl) ---------- */
-.ui-root .ds-place { min-width: 0; }
-.ui-root .ds-place-box { position: relative; }
-.ui-root .ds-place-list {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + var(--space-2));
-  z-index: 6;
-  max-height: var(--travel-place-list-max);
-  overflow-y: auto;
-  border: var(--line-w) solid var(--field-line);
-  border-radius: var(--radius-input);
-  background: var(--card);
-}
-.ui-root .ds-place-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-px12);
-  min-height: var(--option-min-h);
-  padding: var(--space-px13) var(--space-px20);
-  border-bottom: var(--line-w) solid var(--line-soft);
-  font-size: var(--fs-option);
-  line-height: var(--lh-row);
-  color: var(--text);
-  cursor: pointer;
-}
-.ui-root .ds-place-option:last-child { border-bottom: 0; }
-.ui-root .ds-place-option--on { background: var(--raised); }
-.ui-root .ds-place-option:hover { color: var(--coral-text); }
-.ui-root .ds-place-words { display: flex; flex-direction: column; min-width: 0; }
-.ui-root .ds-place-words b { font-weight: var(--fw-regular); }
-.ui-root .ds-place-words small, .ui-root .ds-place-code { font-size: var(--fs-note); color: var(--text-2); }
-.ui-root .ds-place-code { flex: none; letter-spacing: var(--ls-label); }
-.ui-root .ds-place-none { margin: 0; padding: var(--space-px14) var(--space-px18); font-size: var(--fs-secondary); color: var(--text-2); }
-
 /* ---------- The offer row's plane (OfferRow icon="plane"): the one solid icon, secondary grey ---------- */
 .ui-root .ds-offer-icon--plane {
   width: var(--space-px22);

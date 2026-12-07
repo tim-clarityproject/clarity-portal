@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { B3_LINES } from '../../content/pageLines/client';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -73,7 +73,7 @@ import {
   withStart,
   withUntil,
 } from '../../lib/peakMoments/model';
-import { searchCities } from '../../lib/peakMoments/places';
+import { loadPlaces, placesLoaded, resultDetail, searchPlaces, zoneNowWords } from '../../lib/time/placeSearch.js';
 import { sameZone } from '../../lib/time/index.js';
 import { deleteMoment, leadUpsOf, saveMoment, saveReview, setShareWork, usePeakMoments } from '../../lib/peakMoments/store';
 import '../performance/performance.css';
@@ -214,6 +214,7 @@ function PeakEdit() {
   const editing = Boolean(id);
   const [m, setM] = useState(() => (saved && !saved.gone ? tidyMoment(saved) : emptyMoment(newId(), today)));
   const [query, setQuery] = useState('');
+  const [, setPlacesAt] = useState(0);
   const busy = useRef(false);
   const backTo = location.state?.from || PATH;
 
@@ -309,19 +310,28 @@ function PeakEdit() {
     }
   };
 
-  const cities = searchCities(query);
-  // A city is its zone and its name: Delhi, Mumbai and Kolkata keep one clock.
-  const placeValue = m.placeZone ? `${(cities.find((c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone)) || { zone: m.placeZone }).zone}|${m.placeCity}` : HOME;
+  // "Where is it?" searches the one place search (7 Dec, 18:50): every town, city and airport in the world, from the
+  // 2nd letter, forgiving of accents and small typos; the bundle loads the first time something is typed.
+  useEffect(() => {
+    if (!query.trim() || placesLoaded()) return undefined;
+    let live = true;
+    loadPlaces().then(() => { if (live) setPlacesAt(Date.now()); }).catch(() => {});
+    return () => { live = false; };
+  }, [query]);
+  const cities = searchPlaces(query, { limit: 6 });
+  // A place is its zone and its name: Delhi, Mumbai and Kolkata keep one clock.
+  const savedHere = (c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone);
+  const placeValue = m.placeZone ? (cities.find(savedHere)?.key || `${m.placeZone}|${m.placeCity}`) : HOME;
   const placeOptions = [
     { value: HOME, label: AT_HOME },
-    ...(m.placeZone && !cities.some((c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone)) ? [{ value: `${m.placeZone}|${m.placeCity}`, label: m.placeCity }] : []),
-    // Its time's name only where it says something the city doesn't ("India time" under Kolkata; 29ap).
-    ...cities.map((c) => ({ value: `${c.zone}|${c.city}`, label: c.city, ...(c.hint ? { hint: c.hint } : {}) })),
+    ...(m.placeZone && !cities.some(savedHere) ? [{ value: `${m.placeZone}|${m.placeCity}`, label: m.placeCity }] : []),
+    // Under each, what it adds: an airport's city or a place's nearest airports, then its time zone.
+    ...cities.map((c) => ({ value: c.key, label: c.place, hint: [resultDetail(c), zoneNowWords(c.zone)].filter(Boolean).join(' · ') })),
   ];
   const choosePlace = (value) => {
     if (value === HOME) change({ placeCity: null, placeZone: null });
     else {
-      const c = cities.find((x) => `${x.zone}|${x.city}` === value);
+      const c = cities.find((x) => x.key === value);
       if (c) change({ placeCity: c.city, placeZone: c.zone });
     }
   };
@@ -426,8 +436,8 @@ function PeakEdit() {
       render: (tool) => (
         <div className="peak-where">
           <SearchField
-            label="Search for its city"
-            placeholder="Search for its city"
+            label="Search for its city or airport"
+            placeholder="Search for its city or airport"
             value={query}
             onChange={setQuery}
           />
@@ -441,8 +451,8 @@ function PeakEdit() {
               onChoose={() => tool.next()}
             />
           </div>
-          {query.trim().length >= 2 && !cities.length && (
-            <p className="ipp-muted peak-where-none">No city by that name yet. Try the nearest big city.</p>
+          {query.trim().length >= 2 && !cities.length && placesLoaded() && (
+            <p className="ipp-muted peak-where-none">Nothing matches that yet. Try a city, an airport’s code or a country.</p>
           )}
         </div>
       ),
