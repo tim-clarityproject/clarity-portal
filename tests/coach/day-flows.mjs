@@ -253,17 +253,22 @@ export async function runDay({ browser, report, parts }) {
       first = false;
       await scope.getByLabel('What needs doing?').fill(text);
       await settle(page, 300);
-      const read = await scope.locator('.cc-qadd-chips li').allInnerTexts();
+      // Follow-up 18: what was read is the chips that are set (Date, Priority, List, Repeat, How long) and the words read
+      // beside them (a tag), Todoist's quick add.
+      const read = (await scope.locator('.cc-qa-chip--set, .cc-qa-extra').allInnerTexts()).map((w) => w.replace(/\s+/g, ' ').trim());
       pass(`${tag}: “${text}” is read as ${chips.join(', ')}`, chips.every((c) => read.includes(c)) && read.length === chips.length, read.join(', '));
       await scope.getByRole('button', { name: 'Add to-do', exact: true }).click();
       await settle(page, 800);
       pass(`${tag}: “${text}” says “${said}”`, (await toast(page)) === said, await toast(page));
+      // It stays open for the next one (follow-up 18); Cancel closes it.
+      await scope.getByRole('button', { name: 'Cancel', exact: true }).click().catch(() => {});
+      await settle(page, 300);
     };
     const byTitle = async (title) => (await t.rowsNow('coach_todos')).find((r) => r.title === title) || null;
     const links = async (todoId) => (await t.rowsNow('coach_tag_links')).filter((l) => l.item_kind === 'todo' && l.item_id === todoId);
 
-    await add('Call the venue about parking 30 min !', ['Today', 'Important', '30 minutes'], 'Added to Today.');
-    await add('Prepare the board pack 45 minutes ! #Kestrel renewal', ['Today', 'Kestrel renewal', 'Important', '45 minutes'], 'Added to Today.');
+    await add('Call the venue about parking 30 min !', ['Today', 'P1', '30 minutes'], 'Added to Today.');
+    await add('Prepare the board pack 45 minutes ! #Kestrel renewal', ['Today', 'Kestrel renewal', 'P1', '45 minutes'], 'Added to Today.');
     await add('Outline chapter 4 #The book', ['Today', 'The book'], 'Added to Today.');
     await add('Email Dana the agenda @Email', ['Today', 'Email'], 'Added to Today.');
     {
@@ -281,7 +286,7 @@ export async function runDay({ browser, report, parts }) {
       pass(`${tag}: # puts a to-do in its list`, b?.list_id === DAY.listKestrel && c?.list_id === DAY.listBook, `${b?.list_id} ${c?.list_id}`);
       pass(`${tag}: “tomorrow” and “after work” land where their words say`, e?.planned_on === TOMORROW && e.minutes === 60 && !e.after_work && f?.planned_on === TODAY && f.after_work === true && d?.planned_on === TODAY && !d.after_work, JSON.stringify([e?.planned_on, f?.after_work]));
       pass(`${tag}: each is the coach’s own to-do, never a client’s`, [a, b, c, d, e, f].every((r) => r && r.coach_id === ME && !('user_id' in r) && !('sprint_id' in r)));
-      const lists = await page.evaluate(() => [...document.querySelectorAll('#cc-todo-tab [role=list]')].map((l) => ({ label: l.getAttribute('aria-label'), rows: [...l.querySelectorAll('.cc-todo-row')].map((r) => ({ title: r.querySelector('.ds-todo-text')?.childNodes[0]?.textContent || '', important: Boolean(r.querySelector('.ds-todo--important')) })) })));
+      const lists = await page.evaluate(() => [...document.querySelectorAll('#cc-todo-tab [role=list]')].map((l) => ({ label: l.getAttribute('aria-label'), rows: [...l.querySelectorAll('.cc-todo-row')].map((r) => ({ title: r.querySelector('.ds-todo-text')?.childNodes[0]?.textContent || '', important: r.getAttribute('data-priority') === '1' })) })));
       const work = lists.find((l) => l.label === 'Today')?.rows || [];
       const afterWork = lists.find((l) => l.label === 'After work')?.rows || [];
       const firstPlain = work.findIndex((r) => !r.important);
@@ -310,30 +315,32 @@ export async function runDay({ browser, report, parts }) {
       }
     }
 
-    // ---- 3. The day is 45 minutes over again
+    // ---- 3. The day is over again: 45 minutes from the estimates, and 30 more from the two new ones with none, which
+    // count as 15 minutes each since follow-up 18 (F18.5): 1 hour 15 minutes.
     await go(page, '/coach');
     const over = page.locator('.cc-today-over');
-    pass(`${tag}: with the new to-dos the line reads “Today is 45 minutes over.”`, flat(await over.innerText().catch(() => '')) === 'Today is 45 minutes over.', await over.innerText().catch(() => 'no line'));
-    pass(`${tag}: “45 minutes over” is a link inside the sentence, with no button`, (await over.locator('.cc-inline-link').innerText().catch(() => '')) === '45 minutes over' && (await over.locator('.ds-btn').count()) === 0);
+    pass(`${tag}: with the new to-dos the line reads “Today is 1 hour 15 minutes over.”`, flat(await over.innerText().catch(() => '')) === 'Today is 1 hour 15 minutes over.', await over.innerText().catch(() => 'no line'));
+    pass(`${tag}: “1 hour 15 minutes over” is a link inside the sentence, with no button`, (await over.locator('.cc-inline-link').innerText().catch(() => '')) === '1 hour 15 minutes over' && (await over.locator('.ds-btn').count()) === 0);
     await over.locator('.cc-inline-link').click(); await settle(page, 500);
     {
       const sums = await dialog(page).locator('.cc-today-sum .cc-line-state').allInnerTexts();
       const [calls, todos, day] = sums.map(minutesOf);
-      pass(`${tag}: the panel’s three rows add up to 45 minutes over`, sums.length === 3 && calls + todos - day === 45 && calls === 270 && day === 435, sums.join(' | '));
+      pass(`${tag}: the panel’s three rows add up to 1 hour 15 minutes over`, sums.length === 3 && calls + todos - day === 75 && calls === 270 && day === 435, sums.join(' | '));
     }
     const openMove = async () => { await dialog(page).getByRole('button', { name: 'Choose what to move' }).click(); await settle(page, 500); };
     await openMove();
     const ticked = async () => dialog(page).locator('[role=checkbox][aria-checked=true]').evaluateAll((boxes) => boxes.map((b) => ({ label: b.getAttribute('aria-label'), minutes: b.closest('.cc-today-pick').querySelector('.ds-todo-tag')?.textContent || '' })));
     const line = () => dialog(page).locator('.cc-today-nudge--first').innerText();
     const suggested = await ticked();
-    const freed = suggested.reduce((n, s) => n + minutesOf(s.minutes), 0);
-    pass(`${tag}: Choose what to move suggests enough to fit the day`, suggested.length > 0 && freed >= 45 && (await line()) === 'That fits your day.', `${suggested.length} ticked, ${freed} minutes; ${await line()}`);
-    pass(`${tag}: it never suggests an Important one, or one with no estimate`, suggested.every((s) => !/, important$/.test(s.label) && minutesOf(s.minutes) > 0), suggested.map((s) => s.label).join(' | '));
+    const freed = suggested.reduce((n, s) => n + (minutesOf(s.minutes) || 15), 0); // none counts as 15 (follow-up 18)
+    pass(`${tag}: Choose what to move suggests enough to fit the day`, suggested.length > 0 && freed >= 75 && (await line()) === 'That fits your day.', `${suggested.length} ticked, ${freed} minutes; ${await line()}`);
+    // Follow-up 18: priority 1 (Important) is never suggested; one with no estimate frees its 15 minutes.
+    pass(`${tag}: it never suggests a priority 1 one`, suggested.every((s) => !/, priority 1$/.test(s.label)), suggested.map((s) => s.label).join(' | '));
     pass(`${tag}: the button counts what is ticked`, (await dialog(page).locator('.ds-btn--primary').innerText()) === `Move ${suggested.length} to tomorrow`, await dialog(page).locator('.ds-btn--primary').innerText());
     {
       const one = suggested[0];
       await dialog(page).getByRole('checkbox', { name: one.label, exact: true }).click(); await settle(page, 250);
-      const still = 45 - (freed - minutesOf(one.minutes));
+      const still = 75 - (freed - (minutesOf(one.minutes) || 15));
       const said = await line();
       pass(`${tag}: unticking one reads “Still … over.”, by exactly what it frees`, /^Still .+ over\.$/.test(said) && minutesOf(said) === still && still > 0, `${said} (expected ${still} minutes)`);
       await dialog(page).getByRole('checkbox', { name: one.label, exact: true }).click(); await settle(page, 250);
@@ -346,7 +353,7 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: moving says how many, and the line goes`, (await toast(page)) === `${suggested.length} moved to tomorrow` && !/minutes over/.test(await words(page)), await toast(page));
     pass(`${tag}: what was moved is planned for tomorrow, and nothing Important moved`, (await movedRows()).length === titles.length && (await movedRows()).every((r) => r.planned_on === TOMORROW && !r.important), (await movedRows()).map((r) => r.planned_on).join(','));
     await undo(page);
-    pass(`${tag}: Undo brings the to-dos, and the line, back`, /Today is 45 minutes over\./.test(await words(page)) && (await movedRows()).every((r) => r.planned_on <= TODAY), (await movedRows()).map((r) => r.planned_on).join(','));
+    pass(`${tag}: Undo brings the to-dos, and the line, back`, /Today is 1 hour 15 minutes over\./.test(await words(page)) && (await movedRows()).every((r) => r.planned_on <= TODAY), (await movedRows()).map((r) => r.planned_on).join(','));
     await page.locator('.cc-today-over .cc-inline-link').click(); await settle(page, 500);
     await openMove();
     await moveNow();

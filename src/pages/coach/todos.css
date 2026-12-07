@@ -233,6 +233,13 @@
 /* New list (follow-up 18, F18.6) and a list's client (F18.7). */
 .ui-root .cc-list-new { margin-top: var(--space-px12); }
 .ui-root .cc-list-client { margin-top: var(--space-2); max-width: var(--cc-pop-min, 100%); }
+/* Each chip is tapped over 44px, its look kept (fix list 2's tap44). */
+.ui-root .ds-chip.cc-qa-chip::after { inset: auto 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
+/* Controls in a row are 44px on a phone (Polish 1, "Controls"). */
+@media (max-width: 600px) {
+  .ui-root .ds-chip.cc-qa-chip { min-height: var(--btn-h-phone) !important; }
+}
+.ui-root .cc-qa-extra { align-self: center; font-size: var(--fs-note); color: var(--text-2); }
 /* A chosen priority's flag takes the chosen answer's own colours. */
 .ui-root [aria-pressed='true'] > .cc-flag { stroke: currentColor; }
 .ui-root [aria-pressed='true'] > .cc-flag--p1, .ui-root [aria-pressed='true'] > .cc-flag--p2 { fill: currentColor; }

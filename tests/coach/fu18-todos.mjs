@@ -27,6 +27,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { ANON_KEY, signJwt } from '../scale/local-keys.mjs';
+import { designProblems } from '../design/design-rules.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:55060';
 const APP = (process.env.APP_URL || 'http://localhost:5061').replace(/\/$/, '');
@@ -84,7 +85,11 @@ const seedTodos = [
   { title: 'Tidy the shared drive', planned_on: TODAY, planned_time: '08:00', priority: 4 },
   { title: 'Chase the Harbour Rowing deposit', planned_on: plus(TODAY, -1), first_planned_on: plus(TODAY, -1), priority: 3 },
 ].map((t, i) => ({ coach_id: COACH.id, someday: false, position: 9000 + i, ...t }));
-ok(await server.from('coach_todos').insert(seedTodos), 'Today’s to-dos');
+// Each size starts from the same to-dos: the suite's own cleared, Today's written again.
+const freshTodos = async () => {
+  ok(await server.from('coach_todos').delete().eq('coach_id', COACH.id).in('title', TITLES), 'clear the suite’s to-dos');
+  ok(await server.from('coach_todos').insert(seedTodos), 'Today’s to-dos');
+};
 const todoBy = async (title) => ok(await server.from('coach_todos').select('*').eq('coach_id', COACH.id).eq('title', title).is('done_at', null).order('created_at', { ascending: false }).limit(1), title)[0] || null;
 
 // ---------------------------------------------------------------- the browser
@@ -121,6 +126,7 @@ const rowAlignment = (page) => page.evaluate(() => [...document.querySelectorAll
 
 try {
   for (const width of SIZES) {
+    await freshTodos();
     const phone = width < 600;
     const at = phone ? '390' : '1280';
     const { ctx, page } = await pageAs(OWNER, { width });
@@ -205,6 +211,12 @@ try {
       (await chipText('date')) === 'Tomorrow, 09:00' && (await chipText('priority')) === 'P2' && (await chipText('client')) === 'Ellie Dubuque' && (await chipText('reminder')) === 'Reminder 08:30',
       [await chipText('date'), await chipText('priority'), await chipText('client'), await chipText('reminder')].join(' | '));
     await shot(page, `F18.2-quick-add-chips-${at}`);
+    // The open quick add, with a chip's choices open, held to the lasting design check (light here; the runner does dark).
+    await page.locator('[data-chip=priority]').click();
+    await page.waitForTimeout(300);
+    const design = await page.evaluate(designProblems, { phone, scale: 1 });
+    check(`F18.2 ${at}: the open quick add and its choices pass the design check`, design.problems.length === 0, design.problems.join(' | '));
+    await page.locator('[data-chip=priority]').click();
     await page.getByRole('button', { name: 'Add to-do', exact: true }).click();
     const season = await until(() => todoBy('Send Ellie the season plan'));
     check(`F18.2 ${at}: Add to-do saves what was picked`, season && season.planned_on === plus(TODAY, 1) && String(season.planned_time).startsWith('09:00') && season.priority === 2 && season.profile_id === ELLIE.id && season.remind === true && season.remind_before === 30,
@@ -280,7 +292,6 @@ try {
     await page.locator('[data-todo-row]').first().waitFor();
     await settle(page, 800);
     check(`F18.3 ${at}: ... and it has left the list on To-dos`, (await row(page, "Call Ellie's club about invoices").count()) === 0);
-    ok(await server.from('coach_todos').update({ done_at: null, planned_on: FRI, planned_time: '15:00' }).eq('id', callId), 'put it back for the next size');
 
     // ---------------------------------------------------------------- F18.6 and F18.7 New list, for a client
     await page.goto(`${APP}/coach/todos`);

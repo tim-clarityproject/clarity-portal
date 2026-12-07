@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DatePicker, Dropdown, SearchField } from '../../components/design';
 import { dayWords } from '../../lib/coach/model';
 import {
-  dateChipWords, dateChoices, NO_PRIORITY, parseQuickAdd, PRIORITIES, priorityWords, quickAddMarks, reminderClock, REMINDERS,
+  dateChipWords, dateChoices, dueWords, estimateWords, NO_PRIORITY, parseQuickAdd, PRIORITIES, priorityWords, quickAddMarks, reminderClock, REMINDERS,
   REPEATS, repeatValue, repeatWords, withoutMarks, withPicked,
 } from '../../lib/coach/day';
 
@@ -41,6 +41,7 @@ function chipWords(todo, { todayKey, clients, leads, lists }) {
     list: list ? list.name : todo.new_list ? `New list: ${todo.new_list}` : 'List',
     reminder: todo.remind && todo.planned_time ? `Reminder ${reminderClock(todo)}` : 'Reminder',
     repeat: todo.repeat_rule ? repeatWords(todo.repeat_rule, todo.planned_on) : 'Repeat',
+    estimate: todo.minutes ? estimateWords(todo.minutes) : 'How long',
   };
 }
 
@@ -122,7 +123,6 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
       key={key}
       type="button"
       className={`ds-chip cc-qa-chip${on ? ' cc-qa-chip--set' : ''}`}
-      aria-pressed={open === key}
       aria-expanded={open === key}
       aria-controls={`cc-qa-${key}`}
       data-chip={key}
@@ -168,6 +168,10 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
         {chip('list', words.list, Boolean(todo.list_id || todo.new_list))}
         {chip('reminder', words.reminder, Boolean(todo.remind))}
         {chip('repeat', words.repeat, Boolean(todo.repeat_rule))}
+        {chip('estimate', words.estimate, Boolean(todo.minutes))}
+        {/* What else the words set, said as read (a tag, a deadline): changed in the to-do once it is added. */}
+        {[...todo.tag_ids.map((id) => ctx.tags.find((t) => t.id === id)?.name).filter(Boolean), ...todo.new_tags.map((n) => `New tag: ${n}`),
+          ...(todo.due_on ? [dueWords({ due_on: todo.due_on }, todayKey)] : [])].map((w) => <span key={w} className="cc-qa-extra" data-read>{w}</span>)}
       </div>
       {open === 'date' && (
         <div className="cc-qa-pick" id="cc-qa-date" role="group" aria-label="Date">
@@ -220,6 +224,15 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
             {REMINDERS.map((r) => choice(r.value, r.label, () => set('reminder', r.value), (todo.remind ? String(Number(todo.remind_before) || 0) : 'none') === r.value))}
           </div>
           <p className="cc-qa-note">{todo.planned_time ? 'It shows in your notifications here, never by email.' : 'It shows in your notifications here, never by email. With no time yet, it comes at 09:00.'}</p>
+        </div>
+      )}
+      {open === 'estimate' && (
+        <div className="cc-qa-pick" id="cc-qa-estimate" role="group" aria-label="How long">
+          <div className="cc-qa-choices">
+            {[15, 30, 45, 60, 90, 120, 180].map((m) => choice(String(m), estimateWords(m), () => set('minutes', m, ['estimate']), todo.minutes === m))}
+            {choice('none', 'No estimate', () => set('minutes', null, ['estimate']), !todo.minutes)}
+          </div>
+          <p className="cc-qa-note">With no estimate, it counts as 15 minutes in your day.</p>
         </div>
       )}
       {open === 'repeat' && (

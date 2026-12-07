@@ -1595,7 +1595,7 @@ export function needsCount({ needsItems = [], attention = [], agreements = [], s
  *   date      a day key, or null for No date (Someday)          time     "15:00", or null for no time
  *   priority  1 to 4                                            who      { profile_id } or { lead_id } or {} for none
  *   list_id   a list's id, or null for none                     reminder a REMINDERS value ('none', '0', '10', ...)
- *   repeat    a REPEATS value ('never', 'week', 'week2done', ...)
+ *   repeat    a REPEATS value ('never', 'week', 'week2done', ...)   minutes  an estimate, or null for none
  * @returns {object} parseQuickAdd's shape, ready for todoActions' rowsForNew
  */
 export function withPicked(parsed, picked = {}, todayKey) {
@@ -1611,6 +1611,7 @@ export function withPicked(parsed, picked = {}, todayKey) {
     if (picked.time && !out.planned_on) { out.planned_on = todayKey; out.someday = false; }
   }
   if ('priority' in picked) { out.priority = picked.priority; out.important = picked.priority === 1; }
+  if ('minutes' in picked) out.minutes = picked.minutes || null;
   if ('who' in picked) { out.profile_id = picked.who?.profile_id || null; out.lead_id = picked.who?.lead_id || null; }
   if ('list_id' in picked) { out.list_id = picked.list_id || null; if (picked.list_id) out.new_list = null; }
   if ('repeat' in picked) {
