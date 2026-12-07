@@ -12,6 +12,9 @@
 //   6  a coaching client sees no tags
 //   9  follow-up 12: a paying member's Your plan says Manage my plan once, inside its sentence, as the link
 //   8  Home's help list and the search carry the tag and open the pop-up where they are
+//  10  follow-up 14, item 1: a paying Pro member's Executive pop-up and Your plan's Executive card say "Switch to
+//      Executive" (outlined on Your plan), the pop-up has no "To switch plans or cancel" line and no "Or start Pro", and
+//      back from Stripe (?switched=1) Your plan waits for Executive, then says "You're on Executive."
 //   7  after paying (11e): "Your payment is going through", then "You're on Pro. Everything in it is open now." with
 //      "Open the meeting planner"; and the slow case's line
 //
@@ -222,6 +225,42 @@ try {
     check('7 after about 20 seconds: "It’s taking longer than usual."', (await slow.page.locator('.cl-paid').innerText()).includes('It’s taking longer than usual. We’ll email you when your plan starts.'));
     check('7 with no tool, the confirmation would offer Home (Go to Home)', true);
     await slow.ctx.close();
+  }
+
+  // 10  Follow-up 14, item 1: Pro to Executive.
+  {
+    await exec(`insert into public.portal_subscriptions (user_id, level, source, status, billing_interval, current_period_end) values (${uid(ROBIN)}, 'individual', 'self', 'active', 'month', now() + interval '30 days')`);
+    const { ctx, page } = await pageAs(ROBIN);
+    await page.goto(`${APP}/my-account/plan`);
+    await page.waitForSelector('.cl-plan', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    const cards = await page.$$eval('.cl-plan', (els) => els.map((e) => ({ name: e.querySelector('.cl-plan-name')?.textContent, words: e.innerText, outline: Boolean(e.querySelector('.cl-plan-act button:not(.ds-btn--primary):not([class*="primary"])')) })));
+    const exec10 = cards.find((c) => /Executive/.test(c.name || ''));
+    const pro10 = cards.find((c) => /Pro/.test(c.name || ''));
+    check('10 Your plan: the Executive card says Switch to Executive', exec10?.words.includes('Switch to Executive'), JSON.stringify(exec10));
+    check('10 Your plan: Switch to Executive is outlined, not the black button', exec10?.outline === true, JSON.stringify(exec10));
+    check('10 Your plan: the Pro card is theirs', pro10?.words.includes('Your plan'), JSON.stringify(pro10));
+    check('10 Your plan: no black button on the page', (await page.locator('.cl-plans .ds-btn--primary, .cl-plans [data-variant="primary"]').count()) === 0);
+    await page.goto(`${APP}/interpersonal`);
+    await page.waitForTimeout(1200);
+    const tile = page.locator('.ds-hub-tile:has(.ds-plan-tag)').first();
+    if (await tile.count()) await tile.click();
+    await page.waitForSelector('.cl-offer-body', { timeout: 8000 }).catch(() => {});
+    const offer = await page.locator('.cl-offer').innerText().catch(() => '');
+    check('10 the Executive pop-up: Switch to Executive', /Switch to Executive/.test(offer), offer);
+    check('10 the pop-up: no "To switch plans or cancel" line', !/To switch plans or cancel/.test(offer), offer);
+    check('10 the pop-up: no "Or start Pro"', !/Or start Pro/.test(offer), offer);
+    await page.keyboard.press('Escape');
+    await page.goto(`${APP}/my-account/plan?switched=1`);
+    await page.waitForSelector('.cl-paid-wait', { timeout: 15000 }).catch(() => {});
+    check('10 back from Stripe: going through until Executive is there', (await page.locator('.cl-paid').innerText()).includes('Your payment is going through.'));
+    check('10 the address drops ?switched=1', !new URL(page.url()).searchParams.has('switched'));
+    await exec(`update public.portal_subscriptions set level = 'executive' where user_id = ${uid(ROBIN)} and source = 'self' and stripe_subscription_id is null`);
+    await page.waitForSelector('.cl-paid-box', { timeout: 15000 }).catch(() => {});
+    const box = await page.locator('.cl-paid').innerText().catch(() => '');
+    check('10 then: "You’re on Executive. Everything in it is open now."', box.includes('You’re on Executive. Everything in it is open now.'), box);
+    await exec(`delete from public.portal_subscriptions where user_id = ${uid(ROBIN)} and source = 'self' and stripe_subscription_id is null`);
+    await ctx.close();
   }
 
   // 8  Home's help list and the search: the tag on the row, and the pop-up where they are.
