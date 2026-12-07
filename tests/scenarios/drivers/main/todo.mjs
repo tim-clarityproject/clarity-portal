@@ -22,7 +22,8 @@ export default async function todo({ page, s, rec, app, rest, state, coachId, ap
   const date = v.date || 'none';
   if (date === 'today') words.push('today');
   if (date === 'tomorrow') words.push('tomorrow');
-  if (date === 'next_week') words.push('next monday');
+  // "every monday" already names the day: a date word beside it would be said twice.
+  if (date === 'next_week' && v.repeat !== 'every_monday') words.push('next monday');
   const typedTime = { morning: '09:30', evening: '18:00' }[v.time || 'none'];
   if (typedTime) words.push(typedTime);
   const repeatWords = { daily: 'every day', every_monday: 'every monday', every_2_weeks_after_done: 'every 2 weeks after done', monthly: 'every month' }[v.repeat || 'none'];
@@ -64,7 +65,7 @@ export default async function todo({ page, s, rec, app, rest, state, coachId, ap
   if (row.title !== title) rec.wrong('words-left-in-the-title', `"${row.title}" (typed "${words.join(' ')}")`);
   const wantDay = { today, tomorrow: addDaysKey(today, 1) }[date];
   if (wantDay && row.planned_on !== wantDay) rec.wrong('to-do-on-the-wrong-day', `${date}: kept ${row.planned_on}`);
-  if (date === 'next_week' && !(row.planned_on > today && row.planned_on <= addDaysKey(today, 7))) rec.wrong('to-do-on-the-wrong-day', `next week: kept ${row.planned_on}`);
+  if (date === 'next_week' && v.repeat !== 'every_monday' && !(row.planned_on > today && row.planned_on <= addDaysKey(today, 7))) rec.wrong('to-do-on-the-wrong-day', `next week: kept ${row.planned_on}`);
   if (typedTime && row.planned_time?.slice(0, 5) !== typedTime) rec.wrong('to-do-time-not-kept', `${typedTime}: kept ${row.planned_time}`);
   if (repeatWords && !row.repeat_rule) rec.wrong('repeat-not-kept', repeatWords);
   if (priority === 'p1' && !row.important) rec.wrong('priority-not-kept', 'typed !');

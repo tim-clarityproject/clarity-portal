@@ -39,13 +39,16 @@ export async function invoice({ page, s, rec, app, state, sent, api }) {
   if (pattern === 'deposit_then_rest') rec.workaround('no-deposit-then-rest', 'the rest is a second invoice to remember');
   if (v.lines === 'several') rec.workaround('one-line-only', 'New invoice takes one description and one amount');
   await page.goto(`${app}/coach/finances`);
-  await page.getByRole('button', { name: 'New invoice' }).first().click(); rec.step('New invoice');
-  const dlg = page.getByRole('dialog', { name: 'New invoice' });
+  // A New invoice left open by an earlier visit comes back with its draft (SlidePanel's draftKey): used as it is.
+  const dlg = page.getByRole('dialog', { name: 'New invoice' }).last();
+  await page.waitForTimeout(400);
+  if (!(await dlg.isVisible().catch(() => false))) await page.getByRole('button', { name: 'New invoice' }).first().click();
+  rec.step('New invoice');
   await dlg.waitFor();
   const orgPays = ['org_billed'].includes(pattern) || ['organisation', 'sponsor'].includes(v.payer);
   const whoName = orgPays ? (v.payer === 'sponsor' ? f.organisation : f.organisation) : f.person.name;
   const who = dlg.getByLabel('Who is it for?');
-  await who.fill(whoName.slice(0, 12)); rec.step('typed who it’s for');
+  await who.fill(whoName); rec.step('typed who it’s for');
   const hit = dlg.getByRole('option').filter({ hasText: whoName }).first();
   if (await until(async () => (await hit.count()) > 0, 3000)) { await hit.click(); rec.step('picked who'); }
   else { rec.wrong('payer-not-findable', `${whoName} isn't offered`); }

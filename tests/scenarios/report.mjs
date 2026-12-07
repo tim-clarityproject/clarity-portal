@@ -24,16 +24,15 @@ const FIX = [
 ];
 const fixFor = (key) => FIX.find(([re]) => re.test(key))?.[1] || 'None of follow-ups 14 to 18: for Tim to decide';
 
-const rows = [];
-const seen = new Set();
+// A scenario's latest answer stands: a later file (a rerun of some scenarios) replaces an earlier one's line.
+const byId = new Map();
 for (const f of files) {
   for (const line of readFileSync(f, 'utf8').split('\n').filter(Boolean)) {
     let r; try { r = JSON.parse(line); } catch { continue; }
-    if (seen.has(r.id)) continue; // a resumed run's first answer stands
-    seen.add(r.id);
-    rows.push(r);
+    byId.set(r.id, r);
   }
 }
+const rows = [...byId.values()];
 const jobs = Object.keys(SETS).filter((j) => rows.some((r) => r.job === j));
 const pct = (n, d) => (d ? `${Math.round((n / d) * 1000) / 10}%` : '–');
 const out = [`# ${title}`, ''];

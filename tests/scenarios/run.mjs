@@ -85,29 +85,34 @@ async function worker(w) {
   const api = APIS[w % APIS.length];
   let ses = await session(api);
   const coachId = JSON.parse(Buffer.from(ses.access_token.split('.')[1], 'base64url')).sub;
-  // Service workers blocked, so every request meets the routes below.
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', timezoneId: 'Europe/London', locale: 'en-GB', serviceWorkers: 'block' });
-  // Signed in as the coach, with the portal's own Google Calendar and Zoom stand-ins switched on (calSync.jsx: never
-  // on the live site, nothing leaves the device; they note every invite they would send).
-  await ctx.addInitScript(({ v, coach }) => {
-    try {
-      localStorage.setItem('clarity-portal-auth', v);
-      localStorage.setItem(`clarity-cache:${coach}:coach-standin-on`, JSON.stringify({ google: true, zoom: true }));
-    } catch { /* none */ }
-  }, { v: JSON.stringify(ses), coach: coachId });
-  // Every request to the portal's database goes to this worker's own stand-in (the build knows only the first).
-  if (api !== APIS[0]) await ctx.route(`${APIS[0]}/**`, (route) => route.continue({ url: route.request().url().replace(APIS[0], api) }));
   let captured = [];
-  await ctx.route('**/api/**', async (route) => {
-    const req = route.request();
-    const path = new URL(req.url()).pathname;
-    let body = null;
-    try { body = JSON.parse(req.postData() || 'null'); } catch { body = req.postData(); }
-    captured.push({ path, body, at: Date.now() });
-    // The stand-in Stripe: New invoice and Send in Stripe are answered as Stripe's would be, nothing sent anywhere.
-    if (path === '/api/coach-billing') { await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, standIn: true }) }); return; }
-    await route.fulfill({ status: 404, body: '' });
-  });
+  // A browser context as every driver needs it; a driver that needs another clock (the coach abroad) asks for its own.
+  const contextFor = async ({ timezoneId = 'Europe/London' } = {}) => {
+    // Service workers blocked, so every request meets the routes below.
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', timezoneId, locale: 'en-GB', serviceWorkers: 'block' });
+    // Signed in as the coach, with the portal's own Google Calendar and Zoom stand-ins switched on (calSync.jsx: never
+    // on the live site, nothing leaves the device; they note every invite they would send).
+    await c.addInitScript(({ v, coach }) => {
+      try {
+        localStorage.setItem('clarity-portal-auth', v);
+        localStorage.setItem(`clarity-cache:${coach}:coach-standin-on`, JSON.stringify({ google: true, zoom: true }));
+      } catch { /* none */ }
+    }, { v: JSON.stringify(ses), coach: coachId });
+    // Every request to the portal's database goes to this worker's own stand-in (the build knows only the first).
+    if (api !== APIS[0]) await c.route(`${APIS[0]}/**`, (route) => route.continue({ url: route.request().url().replace(APIS[0], api) }));
+    await c.route('**/api/**', async (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      let body = null;
+      try { body = JSON.parse(req.postData() || 'null'); } catch { body = req.postData(); }
+      captured.push({ path, body, at: Date.now() });
+      // The stand-in Stripe: New invoice and Send in Stripe are answered as Stripe's would be, nothing sent anywhere.
+      if (path === '/api/coach-billing') { await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, standIn: true }) }); return; }
+      await route.fulfill({ status: 404, body: '' });
+    });
+    return c;
+  };
+  const ctx = await contextFor();
   const page = await ctx.newPage();
   page.setDefaultTimeout(12000);
   const errors = [];
@@ -127,7 +132,7 @@ async function worker(w) {
       rec.part(part, bestSteps(part, s));
       const before = captured.length;
       try {
-        await drivers[part]({ page, s, rec, app: APP, api, rest, coachId, state, sent: () => captured.slice(before), allSent: () => captured, browser, ses });
+        await drivers[part]({ page, s, rec, app: APP, api, rest, coachId, state, sent: () => captured.slice(before), allSent: () => captured, browser, ses, contextFor });
       } catch (e) {
         rec.blocked('driver-stopped', String(e.message || e).split('\n')[0].slice(0, 200));
         if (['add', 'client'].includes(part)) state.stop = true;

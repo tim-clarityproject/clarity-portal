@@ -11,14 +11,12 @@ const DAY = { ordinary: '2027-01-12', spring_gap: '2027-03-23', autumn_gap: '202
 const both = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return [hhmm, `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`]; };
 
 export default async function zone(ctx) {
-  const { s, rec, browser, ses, coachId } = ctx;
+  const { s, rec, contextFor } = ctx;
   let { page } = ctx;
   let own = null;
   if (s.values.coach === 'abroad') {
     // The coach in New York for the week: a browser on that clock.
-    own = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', timezoneId: 'America/New_York', locale: 'en-GB', serviceWorkers: 'block' });
-    await own.addInitScript(({ v, coach }) => { try { localStorage.setItem('clarity-portal-auth', v); localStorage.setItem(`clarity-cache:${coach}:coach-standin-on`, JSON.stringify({ google: true, zoom: true })); } catch { /* none */ } }, { v: JSON.stringify(ses), coach: coachId });
-    await own.route('**/api/**', (r) => r.fulfill({ status: 404, body: '' }));
+    own = await contextFor({ timezoneId: 'America/New_York' });
     page = await own.newPage();
     page.setDefaultTimeout(12000);
   }
@@ -70,7 +68,13 @@ const SURFACES = {
     const words = await first.innerText();
     await first.click(); rec.step('picked the place');
     await page.waitForTimeout(500);
-    const [ver] = await ctxRest(state).get(`agreement_versions?coach_id=not.is.null&order=created_at.desc&limit=1&select=terms`);
+    // This client's own agreement (every scenario shares one coach, so never "the newest").
+    const zoneOf = async () => {
+      const [ag] = await ctxRest(state).get(`agreements?profile_id=eq.${state.clientId}&order=created_at.desc&limit=1&select=id`);
+      return ag ? (await ctxRest(state).get(`agreement_versions?agreement_id=eq.${ag.id}&order=version.desc&limit=1&select=terms`))[0] : null;
+    };
+    let ver = null;
+    await until(async () => { ver = await zoneOf(); return Boolean(ver?.terms?.clientZone); }, 5000);
     const z = ver?.terms?.clientZone;
     rec.note('found', `${words.replace(/\n+/g, ' · ')} → ${z}`);
     if (!z) rec.wrong('place-picked-but-no-zone', words);
@@ -124,8 +128,9 @@ const SURFACES = {
     await r.post('coach_sessions', { id: sessionId, coach_id: coach.id, profile_id: state.clientId, kind: 'coaching', starts_at: at.toISOString(), minutes: 60, place: 'Zoom' });
     await r.post('coach_cal_items', { id: itemId, coach_id: coach.id, kind: 'client_call', calendar: 'work', title: f.person.name, starts_at: at.toISOString(), ends_at: new Date(at.getTime() + 3600000).toISOString(), time_zone: f.place.zone, place_kind: 'zoom', profile_id: state.clientId, session_id: sessionId, busy: true });
     await page.goto(`${app}/coach/calendar?item=${sessionId}`); rec.step('opened the session');
-    await page.waitForTimeout(1500);
-    const text = await page.getByRole('dialog').last().innerText().catch(() => '');
+    const panel = page.getByRole('dialog').last();
+    await until(async () => /\d\d:\d\d|\d:\d\d [ap]m/.test(await panel.innerText().catch(() => '')), 8000);
+    const text = await panel.innerText().catch(() => '');
     rec.note('panel', text.slice(0, 400));
     const theirs = wallIn(at, f.place.zone).time;
     const ours = wallIn(at, 'Europe/London').time;

@@ -156,6 +156,11 @@ function facts(set, row, n) {
   if (set.job === 'addClient' || set.job === 'booking' || set.job === 'invoicing' || set.job === 'todos' || set.job === 'timeZones') {
     const contact = row.contact || 'email_only';
     const who = personFor(contact, n + set.seed);
+    // The other sets share the stand-in with Add client's 1,000: a middle initial of their own keeps every name unique
+    // ("#Name" in a to-do, a name typed in New invoice, find exactly one client).
+    const initial = { booking: 'B', invoicing: 'I', todos: 'T', timeZones: 'Z' }[set.job];
+    if (initial && !who.oneName) who.name = who.name.replace(' ', ` ${initial}. `);
+    else if (initial) who.name = `${who.name}${initial.toLowerCase()}a`;
     out.person = { name: who.name, first: who.first, oneName: Boolean(who.oneName), email: emailFor(who.name, n, set.job === 'addClient' ? '' : `${set.job.toLowerCase()}.`), mobile: contact === 'email_mobile' ? mobileFor(n) : null };
     if (contact === 'assistant_email') out.person.assistantEmail = emailFor(`assistant ${who.name}`, n);
   }

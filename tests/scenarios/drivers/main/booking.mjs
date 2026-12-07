@@ -5,6 +5,8 @@
 // every invite they would send: who to, the link, and the event's time and zone.
 import { esc, instantIn, wallIn, until, addDaysKey } from '../../lib/util.mjs';
 import { pickFrom } from './add.mjs';
+import { randomUUID } from 'node:crypto';
+import { ANON_KEY, signJwt } from '../../../scale/local-keys.mjs';
 
 const KIND = { coaching: 'Coaching session', review: 'Review', three_way: 'Three-way meeting' };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -56,7 +58,7 @@ export function wantedTime(s, today) {
   return { day: wallIn(at, 'Europe/London').date, at, clientTime: '08:00', coachTime: wallIn(at, 'Europe/London').time, outside: true };
 }
 
-export async function book({ page, s, rec, app, rest, state, coachId }) {
+export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   const v = s.values;
   const f = s.facts;
   if (!state.clientId) throw new Error("no client");
@@ -64,6 +66,9 @@ export async function book({ page, s, rec, app, rest, state, coachId }) {
   const length = v.length === 'varying' ? '60' : v.length || '60';
   const mode = v.mode || 'zoom';
   const kind = v.kind || 'coaching';
+  // A clash the scenario asks for is in place before the page loads (the calendar reads busy times as it opens).
+  const today0 = wallIn(new Date(), 'Europe/London').date;
+  if (s.job !== 'addClient' && v.clash && v.clash !== 'none') await clashAt(s, state, wantedTime(s, today0), api);
   await page.goto(`${app}/coach/clients/${state.clientId}`);
   await page.getByText('Book a coaching session').first().click(); rec.step('Book a coaching session');
   const dlg = page.getByRole('dialog', { name: 'Book a call' });
@@ -104,6 +109,7 @@ export async function book({ page, s, rec, app, rest, state, coachId }) {
     const dp = dlg.getByRole('button', { name: /^When\?/ }).first();
     await dp.click(); rec.step('opened the date');
     if (!(await pickDay(page, page, want.day, rec))) rec.blocked('day-not-pickable', want.day);
+    // A clash set up first: the coach's own session (a calendar item) or a busy time from another Google calendar.
     await dlg.getByLabel('Starts').fill(want.coachTime); rec.step('typed the time');
     state.want = want;
   }
@@ -119,9 +125,11 @@ export async function book({ page, s, rec, app, rest, state, coachId }) {
   await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click(); rec.step('Book the call');
   let closed = await until(async () => !(await dlg.isVisible()), 5000);
   // A suggested time the panel then refuses (a day already full): said, and the next suggestion taken.
+  // Every scenario shares one coach's calendar, so another worker may take a suggested time between the panel opening
+  // and Book: never a finding, just the next suggestion.
   for (let i = 1; !closed && s.job === 'addClient' && i < 4; i += 1) {
     const problem = await dlg.locator('.cc-problem, [role="alert"]').first().innerText().catch(() => '');
-    rec.wrong('suggested-time-refused', `${chosen.words}: ${problem}`);
+    rec.note(`taken${i}`, `${chosen.words}: ${problem}`);
     const nextOne = dlg.getByRole('radio').filter({ hasText: /\d\d:\d\d/ }).nth(i);
     if (!(await nextOne.count())) break;
     chosen = { words: (await nextOne.innerText()).replace(/\n+/g, ' · ') };
@@ -130,11 +138,24 @@ export async function book({ page, s, rec, app, rest, state, coachId }) {
     await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click(); rec.step('Book the call');
     closed = await until(async () => !(await dlg.isVisible()), 5000);
   }
+  if (state.want && v.clash && v.clash !== 'none') {
+    if (closed) rec.wrong('clash-not-caught', `${state.want.coachTime} on ${state.want.day} clashes with ${v.clash === 'own_session' ? 'a session already there' : 'a busy time from Google'}, and was booked`);
+    else rec.note('clashRefused', await dlg.locator('.cc-problem, [role="alert"]').first().innerText().catch(() => ''));
+  }
+  // The scenario's own time taken (a clash it set up, or another scenario's session on the shared calendar): the next
+  // hours that day, as a coach would choose.
+  for (let h = 1; !closed && state.want && h <= 4; h += 1) {
+    const at = new Date(state.want.at.getTime() + 3600000);
+    state.want = { ...state.want, at, coachTime: wallIn(at, 'Europe/London').time, clientTime: wallIn(at, f.place.zone).time };
+    await dlg.getByLabel('Starts').fill(state.want.coachTime); rec.step('typed another time');
+    await page.waitForTimeout(450);
+    await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click(); rec.step('Book the call');
+    closed = await until(async () => !(await dlg.isVisible()), 5000);
+  }
   if (!closed) {
     const problem = await dlg.locator('.cc-problem, [role="alert"]').first().innerText().catch(() => '');
     state.bookRefused = problem;
-    if (v.clash && v.clash !== 'none') { rec.note('refused', problem); }
-    else rec.wrong('booking-refused', problem || 'Book a call stayed open');
+    rec.blocked('no-free-time-found', problem || 'Book a call stayed open');
     await page.keyboard.press('Escape');
     return;
   }
@@ -155,6 +176,26 @@ export async function book({ page, s, rec, app, rest, state, coachId }) {
   if (s.job === 'addClient' && f.place.zone !== 'Europe/London' && !/ for /.test(chosen.words)) rec.wrong('client-time-not-shown', `${chosen.words}: their time, ${theirs} in ${f.place.zone}, isn't shown`);
   else if (s.job === 'addClient' && f.place.zone !== 'Europe/London' && !chosen.words.includes(theirs) && !chosen.words.includes(twelve)) rec.wrong('client-time-shown-wrong', `${chosen.words}: their time is ${theirs} in ${f.place.zone}`);
   await sentToClient({ page, s, rec, coachId, state, session, what: 'booked' });
+}
+
+const SERVICE = signJwt({ role: 'service_role', iss: 'scale-local', iat: 1763000000, exp: 2079000000 });
+const busyCalendars = new Map();
+async function asService(api, table, row) {
+  const r = await fetch(`${api}/rest/v1/${table}`, { method: 'POST', headers: { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json', Prefer: 'return=representation,resolution=merge-duplicates' }, body: JSON.stringify(row) });
+  if (!r.ok) throw new Error(`stand-in ${table}: ${r.status} ${(await r.text()).slice(0, 120)}`);
+  return (await r.json())[0];
+}
+/** Puts something in the coach's way at the wanted time, as the scenario asks: their own session, or Google busy. */
+async function clashAt(s, state, want, api) {
+  const coachId = state.coach?.id;
+  const end = new Date(want.at.getTime() + 3600000).toISOString();
+  if (s.values.clash === 'own_session') {
+    await state.rest.post('coach_cal_items', { id: randomUUID(), coach_id: coachId, kind: 'own_time', calendar: 'work', title: 'Board prep', starts_at: want.at.toISOString(), ends_at: end, time_zone: 'Europe/London', busy: true });
+    return;
+  }
+  // The server's sync writes another Google calendar's busy times (059); the stand-in's service key does the same here.
+  if (!busyCalendars.has(api)) busyCalendars.set(api, await asService(api, 'coach_google_calendars', { coach_id: coachId, google_id: 'family.scenarios@group.calendar.example', name: 'Family', busy_on: true }));
+  await asService(api, 'coach_busy_times', { coach_id: coachId, calendar_id: busyCalendars.get(api).id, event_id: randomUUID(), title: 'School run', starts_at: want.at.toISOString(), ends_at: end });
 }
 
 /** What the Google and Zoom stand-ins sent for this session: the client invited, at the right instant, with a join link. */
