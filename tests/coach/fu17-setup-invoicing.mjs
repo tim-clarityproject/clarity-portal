@@ -10,6 +10,8 @@
 //      session (invoice_sources) and the email to Jordan
 //   E  Ellie's November session: the month's draft to the club's billing email, sent; the invoice is the club's
 //   F  Noor's sessions this month join December's draft on Noor's page (one, then two), reviewed at 390
+//   G  New invoice in the client's own currency (SC1, 7 Dec): Maren in Toronto (engagement in CAD) opens in Canadian
+//      dollars; Idris with nothing set up opens in pounds and UAE dirhams is picked from all 15, at 390
 //
 //   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <with 098 and 100, parts 5 and 6> --port 55120 &
 //   VITE_SUPABASE_URL=http://127.0.0.1:55120 VITE_SUPABASE_ANON_KEY=… npx vite --port 5121 --strictPort &
@@ -313,6 +315,75 @@ try {
     const inv = await until(async () => (await rest(`invoices?select=*&profile_id=eq.${noor.id}`))?.[0]);
     check('F Keep as a draft leaves a draft in Finances, not sent', inv?.status === 'draft' && inv?.total_minor === 36000 && sent().every((m) => m.to !== C.email), JSON.stringify(inv));
     await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- G  New invoice in the client's own currency (SC1)
+  // Maren, in Toronto, priced in Canadian dollars: New invoice opens in CAD once she's chosen. Idris, with nothing set
+  // up yet, opens in pounds and UAE dirhams is picked from the full list. What Send asks of the server is read off the
+  // request (the server's own handling of the currency is tests/performance/invoice-currency.test.mjs).
+  {
+    const G = { name: `Maren Holt ${tag}`, email: `maren.${tag}@example.com` };
+    const H = { name: `Idris Saleh ${tag}`, email: `idris.${tag}@example.com` };
+    const ownerRow = (await rest('coaches?select=id,user_id&role=eq.owner'))[0];
+    const make = async (who, zone) => (await rest('client_profiles', { method: 'POST', body: { coach_id: ownerRow.id, user_id: null, name: who.name, email: who.email, time_zone: zone, status: 'active', getting_started: {}, created_by: ownerRow.user_id } }))?.[0];
+    const maren = await make(G, 'America/Toronto');
+    const idris = await make(H, 'Asia/Dubai');
+    await rest('engagements', { method: 'POST', body: { coach_id: ownerRow.id, profile_id: maren?.id, kind: 'pay_as_you_go', default_minutes: 60, starts_on: new Date().toISOString().slice(0, 10), price_minor: 25000, currency: 'CAD', invoicing: 'per_session', status: 'active' } });
+    check('G Maren (CAD) and Idris are on the stand-in', Boolean(maren?.id && idris?.id), JSON.stringify([maren, idris]));
+    const newInvoice = async (who, { width = 1280, height = 900, phone = false } = {}) => {
+      const { ctx, page } = await pageAs(OWNER, { width, height, phone });
+      const asked = [];
+      await page.route('**/api/coach-billing', async (r) => {
+        asked.push(JSON.parse(r.request().postData() || '{}'));
+        await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: null, status: 'sent' }) });
+      });
+      await page.goto(`${APP}/coach/finances`);
+      await page.waitForSelector('.cc-app');
+      await settle(page, 1500);
+      await page.getByRole('button', { name: 'New invoice' }).first().click();
+      const dlg = page.getByRole('dialog', { name: 'New invoice' }).last();
+      await dlg.waitFor();
+      await dlg.getByLabel('Who is it for?').fill(who.name);
+      await dlg.getByRole('option').filter({ hasText: who.name }).first().click();
+      const currency = dlg.getByRole('combobox', { name: 'Currency' });
+      return { ctx, page, dlg, currency, asked };
+    };
+    {
+      const { ctx, page, dlg, currency, asked } = await newInvoice(G);
+      await until(async () => /CAD/.test(await currency.innerText()), 5000);
+      check('G Maren’s New invoice opens in Canadian dollars, nothing picked', /Canadian dollars, CAD/.test(await currency.innerText()), await currency.innerText());
+      await dlg.getByLabel('What is it for?').fill('A team workshop');
+      await dlg.locator('.fin-line').first().getByLabel('Unit price').fill('1,250');
+      check('G the unit price and total are in Canadian dollars', (await dlg.locator('.fin-line').first().getByLabel('Unit price').getAttribute('placeholder')) === 'C$' && (await dlg.innerText()).includes('C$1,250'), await dlg.innerText());
+      await currency.click();
+      await page.locator('.ds-listbox').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(150);
+      const offered =(await page.locator('.ds-listbox [role="option"]').allInnerTexts()).map((t) => t.split('\n')[0].trim());
+      check('G every currency an agreement may be in is offered (15)', offered.length === 15 && ['Pounds, GBP', 'Canadian dollars, CAD', 'Australian dollars, AUD', 'UAE dirhams, AED', 'Japanese yen, JPY'].every((x) => offered.includes(x)), offered.join(' | '));
+      await currency.click(); // closes the list only (Escape would close the panel too)
+      check('G CAD is still chosen', /Canadian dollars, CAD/.test(await currency.innerText()), await currency.innerText());
+      await shot(page, '4-new-invoice-cad-1280-light');
+      await dlg.getByRole('button', { name: 'Send in Stripe' }).click();
+      await until(async () => asked.length > 0, 5000);
+      check('G Send asks for a CAD invoice to Maren for C$1,250', asked[0]?.currency === 'CAD' && asked[0]?.profileId === maren?.id && asked[0]?.lines?.[0]?.unitMinor === 125000, JSON.stringify(asked));
+      await ctx.close();
+    }
+    {
+      const { ctx, page, dlg, currency, asked } = await newInvoice(H, { width: 390, height: 844, phone: true });
+      await page.waitForTimeout(300);
+      check('G Idris, with nothing set up, opens in pounds', /Pounds, GBP/.test(await currency.innerText()), await currency.innerText());
+      await currency.click();
+      await page.locator('.ds-listbox [role="option"]', { hasText: 'UAE dirhams, AED' }).click();
+      check('G UAE dirhams is picked from the list', /UAE dirhams, AED/.test(await currency.innerText()), await currency.innerText());
+      await dlg.getByLabel('What is it for?').fill('Coaching, deposit');
+      await dlg.locator('.fin-line').first().getByLabel('Unit price').fill('4,000');
+      check('G the total reads AED 4,000', (await dlg.innerText()).includes('AED 4,000'), await dlg.innerText());
+      await shot(page, '4-new-invoice-aed-390-light');
+      await dlg.getByRole('button', { name: 'Send in Stripe' }).click();
+      await until(async () => asked.length > 0, 5000);
+      check('G Send asks for an AED invoice to Idris', asked[0]?.currency === 'AED' && asked[0]?.profileId === idris?.id && asked[0]?.lines?.[0]?.unitMinor === 400000, JSON.stringify(asked));
+      await ctx.close();
+    }
   }
 } catch (e) {
   check('the run finished', false, e.stack || e.message);

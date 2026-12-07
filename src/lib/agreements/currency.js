@@ -29,6 +29,12 @@ export const CURRENCY = Object.freeze({
   JPY: { symbol: '¥', name: 'Japanese yen', exponent: 0 },
 });
 
+/**
+ * Every currency as a picked choice, "Pounds, GBP", "Canadian dollars, CAD": the one list the agreement builder and New
+ * invoice offer (SC1, 7 Dec: New invoice had only pounds, dollars and euros). Never typed.
+ */
+export const CURRENCY_OPTIONS = Object.freeze(CURRENCY_LIST.map((c) => Object.freeze({ value: c, label: `${CURRENCY[c].name.replace(/^./, (x) => x.toUpperCase())}, ${c}` })));
+
 export const isCurrency = (c) => Object.prototype.hasOwnProperty.call(CURRENCY, c);
 const mustBe = (c) => {
   if (!isCurrency(c)) throw new Error(`The currency is one of ${CURRENCY_LIST.join(', ')}.`);

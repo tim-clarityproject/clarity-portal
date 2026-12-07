@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
-import { newId, noteRows, removeRow, rowNow, saveChange, saveRow } from '../../lib/coach/store';
+import { newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow } from '../../lib/coach/store';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
@@ -10,6 +10,8 @@ import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, Row } from '../../components/design/Blocks';
 import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
 import { moneyWords } from '../../lib/billing/money';
+import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
+import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
 import { addMonths, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
@@ -399,7 +401,7 @@ export function download(name, bytes, type) {
  */
 function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, onFocused }) {
   const many = form.lines.length > 1;
-  const symbol = { GBP: '£', USD: '$', EUR: '€' }[form.currency];
+  const symbol = CURRENCY[form.currency]?.symbol.trim() || '£';
   const firstBox = useRef(null);
   useEffect(() => {
     if (!focusKey) return;
@@ -440,7 +442,6 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
   );
 }
 
-const CURRENCY_OPTIONS = [{ value: 'GBP', label: 'Pounds' }, { value: 'USD', label: 'US dollars' }, { value: 'EUR', label: 'Euros' }];
 const DUE_OPTIONS = [{ value: 'in_14', label: 'In 14 days' }, { value: 'in_30', label: 'In 30 days' }, { value: 'on_receipt', label: 'On receipt' }];
 
 /**
@@ -450,7 +451,7 @@ const DUE_OPTIONS = [{ value: 'in_14', label: 'In 14 days' }, { value: 'in_30', 
  * newest reminder drafted for it ('send_reminder'); Pause reminders keeps 061's pause for the client or organisation.
  */
 export function InvoicePanels({ panel, onClose }) {
-  const { userId, coach, invoices, invoiceReminders, reminderPauses, todayKey } = useCoachPortal();
+  const { userId, coach, state, agreements, agreementVersions, invoices, invoiceReminders, reminderPauses, todayKey } = useCoachPortal();
   const names = useNames();
   const toast = useToast();
   const busy = useRef(false);
@@ -478,7 +479,14 @@ export function InvoicePanels({ panel, onClose }) {
       return true;
     } finally { busy.current = false; }
   };
-  const typed = form?.lines ? typedInvoiceLines(form.lines) : null;
+  const typed = form?.lines ? typedInvoiceLines(form.lines, form.currency) : null;
+  // Who it's for chosen: the currency follows them (their engagement's, their agreement's, else the organisation's;
+  // invoiceCurrency.js), as Stripe opens an invoice in the customer's currency. A currency picked by hand wins (SC1).
+  const pickWho = (who) => {
+    const known = { engagements: rowsOf(state, 'engagements'), agreements, agreementVersions, orgBillingProfiles: rowsOf(state, 'org_billing_profiles'), coachId: coach?.id };
+    setForm((f) => ({ ...f, who, currency: f.currencyPicked || !who ? f.currency : invoiceCurrencyFor(who, known) }));
+    setProblem(null);
+  };
   const sendNew = (send) => {
     if (!form.who || form.who.kind === 'name') { setProblem({ at: 'who', words: 'Choose who it’s for to carry on.' }); return; }
     if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
@@ -505,9 +513,10 @@ export function InvoicePanels({ panel, onClose }) {
         footer={<div className="cc-panel-foot"><TextLink onClick={() => form && sendNew(false)}>Save as a draft</TextLink><Button variant="primary" onClick={() => form && sendNew(true)}>Send in Stripe</Button></div>}>
         {form && (
           <>
-            <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={(who) => { setForm((f) => ({ ...f, who })); setProblem(null); }} />{at('who')}</div>
+            <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={pickWho} />{at('who')}</div>
             <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
-            <div className="cc-field"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} /></div>
+            {/* Every currency an agreement may be in (currency.js's one list), picked, never typed (SC1). */}
+            <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
             {/* The lines last, their total just above Send (follow-up 14). */}
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />

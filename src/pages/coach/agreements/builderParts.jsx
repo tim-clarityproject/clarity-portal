@@ -3,7 +3,7 @@ import { AddButton, Button, Dropdown, InlineChoice, SaveStatus, SwitchRow, TextF
 import { newId, rowNow, rowSent, rowsOf, saveRow } from '../../../lib/coach/store';
 import { guardRows, noteVersions, unguardRows } from '../../../lib/syncQueue';
 import { supabase } from '../../../lib/supabase';
-import { CURRENCY, CURRENCY_LIST, moneyText, parseMoney, toMajor, toMinor } from '../../../lib/agreements/currency';
+import { CURRENCY, CURRENCY_OPTIONS, moneyText, parseMoney, toMajor, toMinor } from '../../../lib/agreements/currency';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { SESSION_LENGTHS } from '../../../lib/agreements/terms';
 import { draftTracker, packageRow, partyOf, rateOf, standardsFor, versionFields } from '../../../lib/coach/agreementBuilder';
@@ -16,7 +16,8 @@ import './builder.css';
 // row, a list row). Every figure and line comes from src/lib/agreements through src/lib/coach/agreementBuilder.js.
 
 export const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
-export const CURRENCY_OPTIONS = CURRENCY_LIST.map((c) => ({ value: c, label: `${CURRENCY[c].name.replace(/^./, (x) => x.toUpperCase())}, ${c}` }));
+// The one list of currencies (currency.js), shared with New invoice.
+export { CURRENCY_OPTIONS };
 export const LENGTH_OPTIONS = SESSION_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 
 // ---------------------------------------------------------------- today's rates

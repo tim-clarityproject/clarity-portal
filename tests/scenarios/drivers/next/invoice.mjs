@@ -149,11 +149,14 @@ async function byHand({ page, s, rec: r, app, state, sent, api }) {
     if (lines[i][0] && lines.length > 1) { await line.getByLabel('Description').fill(lines[i][0]); r.step('typed the line'); }
     await line.getByLabel('Unit price').fill(String(lines[i][1])); r.step('typed the price');
   }
-  if (f.money.currency !== 'GBP') {
-    const name = { USD: 'US dollars', EUR: 'Euros', CAD: /Canadian/, AUD: /Australian/, AED: /dirham|UAE/i }[f.money.currency];
-    const got = await pickFrom(page, dlg, 'Currency', name, r);
+  // The currency (SC1): New invoice opens in the client's own when the portal knows it (their engagement's or
+  // agreement's, or the organisation's), as Stripe opens an invoice in the customer's currency; otherwise it is picked
+  // from every currency, each named with its code ("Canadian dollars, CAD").
+  const shown = await dlg.getByRole('combobox', { name: 'Currency' }).first().innerText().catch(() => '');
+  if (!new RegExp(`\\b${f.money.currency}\\b`).test(shown)) {
+    const got = await pickFrom(page, dlg, 'Currency', new RegExp(`\\b${f.money.currency}$`), r);
     if (!got.picked) r.workaround('invoice-currency-not-offered', `${f.money.currency}: New invoice offers ${(got.options || []).join(', ')}`);
-  }
+  } else r.note('currency', `opened in ${shown.trim()}`);
   const due = v.due || 'in_30';
   if (due !== 'in_30') {
     const radio = dlg.getByRole('radio', { name: DUE[due] });
