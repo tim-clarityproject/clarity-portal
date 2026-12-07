@@ -33,12 +33,12 @@ Every run takes the next items from here and updates their status. Follow-up fil
 
 | Id | What | Best tool | Pass test | Scenario set | Status |
 |---|---|---|---|---|---|
-| F17.1 | Booking both ways from hours and free time (weekly Open for calls); Google invite and email every time; no pre-session reminder emails; client move/cancel up to a cut-off Tim sets (default 24 hours) | Calendly, Google Calendar | lasting browser test of each (follow-up 17) | BK, TZ | building |
-| F17.2 | Add a client: a short guided set-up (name and email, time zone, who pays, engagement, invoicing, Done), steps after the first skippable, nothing sent | Stripe and HubSpot new customer | lasting browser test | AC | building |
-| F17.3 | Invoicing from the engagement: up front, monthly, per session (a draft line after each held session), organisation-billed | Stripe Invoicing | lasting browser test | IN | building |
-| F17.4 | Today: today's sessions first (Join on Zoom), then Needs you, then To-dos | Sunsama | lasting browser test | — | building |
-| F17.5 | The coach side on a phone: bottom bar, big taps, sheets, no sideways scroll | Google Calendar and Todoist apps | lasting browser test at 390 | all | building |
-| F17.6 | Alerts in the portal only: no event emails to Tim; events in Needs you or Today | Gmail and Todoist notifications | lasting browser test | — | building |
+| F17.1 | Booking both ways from hours and free time (weekly Open for calls); Google invite and email every time; no pre-session reminder emails; client move/cancel up to a cut-off Tim sets (default 24 hours) | Calendly, Google Calendar | lasting browser test of each (follow-up 17) | BK, TZ | built (on `next`; its browser test passes there) |
+| F17.2 | Add a client: a short guided set-up (name and email, time zone, who pays, engagement, invoicing, Done), steps after the first skippable, nothing sent | Stripe and HubSpot new customer | lasting browser test | AC | built (on `next`; its browser test passes there) |
+| F17.3 | Invoicing from the engagement: up front, monthly, per session (a draft line after each held session), organisation-billed | Stripe Invoicing | lasting browser test | IN | built (on `next`; its browser test passes there) |
+| F17.4 | Today: today's sessions first (Join on Zoom), then Needs you, then To-dos | Sunsama | lasting browser test | — | built (on `next`; its browser test passes there) |
+| F17.5 | The coach side on a phone: bottom bar, big taps, sheets, no sideways scroll | Google Calendar and Todoist apps | lasting browser test at 390 | all | built (on `next`; its browser test passes there) |
+| F17.6 | Alerts in the portal only: no event emails to Tim; events in Needs you or Today | Gmail and Todoist notifications | lasting browser test | — | built (on `next`; its browser test passes there) |
 | F18.1 | To-do row: tick box centred on the first line, no stray circle, no false links (coach and client); lasting alignment check | Todoist | design check (box within 1px of the first line) | TD | to do |
 | F18.2 | Quick add from what exists: date, priority (four flags), list, client, reminder chips; plain words fill them; rows show date, flag, client; Overdue in words; Today sorts by priority then time | Todoist | lasting browser test | TD | to do |
 | F18.3 | Put it in my schedule: a to-do with a time on the Calendar, linked both ways, busy if Tim chooses (much exists: verify, then fill gaps) | Todoist with Google Calendar | lasting browser test | TD | to do |
