@@ -298,9 +298,17 @@ async function run() {
     await dragOn(page, '2026-11-23', 10 * 60, 11 * 60);
     pass(`${tag}: a block never sits over something busy`, /^That overlaps Training\.$/.test(await toast(page)) && (await count('coach_open_blocks')) === openWas + 1, await toast(page));
     await press(page, page, 'Add open time');
-    await dialog(page).getByLabel('From').fill('09:10');
-    await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 400);
-    pass(`${tag}: a typed open time keeps to quarter hours`, (await dialog(page).locator('.cc-problem').textContent().catch(() => '')) === 'Open times start and end on a quarter hour.');
+    // Follow-up 15, item 9: an open time is picked in quarter hours (the weekly hours' own pickers), never typed.
+    const native = dialog(page).locator('select.cc-wh-select').first();
+    let quarters = [];
+    if (await native.count()) quarters = await native.locator('option').allTextContents();
+    else {
+      await dialog(page).getByRole('combobox').filter({ hasText: /\d\d:\d\d/ }).first().click(); await settle(page, 300);
+      quarters = await page.locator('[role=listbox] [role=option]').allTextContents();
+      await page.keyboard.press('Escape'); await settle(page, 200);
+    }
+    quarters = quarters.map((q) => q.trim().slice(0, 5));
+    pass(`${tag}: an open time is picked in quarter hours, never typed`, quarters.length === 96 && quarters.includes('09:15') && !quarters.includes('09:10'), quarters.length);
     await page.keyboard.press('Escape'); await settle(page, 500);
     await page.getByRole('button', { name: 'Next week' }).click(); await settle(page, 700);
     const nextWas = await count('coach_open_blocks');
