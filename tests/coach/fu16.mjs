@@ -11,6 +11,8 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { ANON_KEY } from '../scale/local-keys.mjs';
 
+/** A result's words without its nearest-airport parts ("DBQ 12 km", "CID Cedar Rapids 110 km"). */
+const noAirports = (t) => String(t || '').split(' · ').filter((p) => !/^[A-Z]{3}( [^·]+)? \d+ km$/.test(p)).join(' · ');
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54980';
 const APP = (process.env.APP_URL || 'http://localhost:5980').replace(/\/$/, '');
 const SHOTS = process.env.SHOTS || null;
@@ -59,10 +61,12 @@ try {
     for (const [q, want] of [['Dubuque', 'Dubuque, Iowa, US · Central Time'], ['Iowa', 'Iowa, US · Central Time'], ['Central', 'Chicago · Central Time'], ['CST', 'Chicago · Central Time'], ['America/Chicago', 'America/Chicago · Central Time']]) {
       await box.click();
       await box.fill(q);
-      const first = await until(async () => { const t = await optionTexts(page); return t[0]?.includes(want) ? t[0] : null; });
+      // Since cycle 2 (NEXT.md 18:58) a place also names its nearest airports ("DBQ 12 km · CID Cedar Rapids 110 km")
+      // between the place and its zone; the zone check reads the row without them.
+      const first = await until(async () => { const t = await optionTexts(page); return noAirports(t[0]).includes(want) ? t[0] : null; });
       check(`1 "${q}" finds Central Time first`, Boolean(first), JSON.stringify(await optionTexts(page)));
       if (q === 'Dubuque') {
-        check('1 a result reads place · zone · time (offset)', /^Dubuque, Iowa, US · Central Time · \d{2}:\d{2} \(GMT−6\)$/.test(first || ''), first);
+        check('1 a result reads place · zone · time (offset)', /^Dubuque, Iowa, US · DBQ \d+ km(?: · [A-Z]{3} [^·]+ \d+ km)? · Central Time · \d{2}:\d{2} \(GMT−6\)$/.test(first || ''), first);
         await shot(page, '1-zone-search-dubuque-1280-light');
       }
       await box.press('Escape');
@@ -200,7 +204,7 @@ try {
     await box.fill('Wellington');
     await until(async () => (await optionTexts(page))[0]?.startsWith('Wellington'));
     const t = (await optionTexts(page))[0];
-    check('5 Settings searches any place', /^Wellington, .*NZ · New Zealand Time/.test(t || ''), t);
+    check('5 Settings searches any place', /^Wellington, .*NZ · New Zealand Time/.test(noAirports(t)), t);
     await shot(page, '5-settings-zone-1280-light');
     await box.press('Escape');
     await ctx.close();

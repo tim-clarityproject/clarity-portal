@@ -109,8 +109,10 @@ export function clientHistory({
 export const fold = (t) => Array.from(String(t ?? ''), (c) => {
   if (c === '’' || c === '‘') return '\'';
   if (c === '“' || c === '”') return '"';
-  const l = c.toLowerCase();
-  return l.length === c.length ? l : l.charAt(0);
+  // Accents ignored, one letter for one (cycle 2, B16: "siobhan" finds "Siobhán").
+  const bare = c.normalize('NFD').replace(/\p{M}/gu, '');
+  const l = (bare.length === 1 ? bare : c).toLowerCase();
+  return l.length === 1 || l.length === c.length ? l : l.charAt(0);
 }).join('');
 
 /** The words a search is made of: folded, double quotes left out. */

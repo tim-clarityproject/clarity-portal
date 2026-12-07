@@ -163,7 +163,7 @@ export default function RecoveryStart() {
         <ul className="rec-list">
           <li>{pauses}</li>
           <li>Your scores and standards are hidden, so nothing counts against you.</li>
-          <li>Plan, review and logging reminders pause, and coaching session reminders carry on.</li>
+          <li>Plan, review and logging reminders pause.</li>
         </ul>
       </div>
       {coach && (

@@ -65,6 +65,10 @@ const SUITES = [
     { tag: 'typed..text', env: { PARTS: 'typed,sixletters,file,newcodes,secrets,sw,text' } },
   ] },
   { name: 'app-errors', file: 'tests/app-errors/browser.mjs', app: 'dev' },
+  // Cycle 2's own browser tests: Refund and Void told, the bugs B2 to B6, airports in the place search.
+  { name: 'refund-void-tell', file: 'tests/coach/refund-void-tell.mjs', sent: true },
+  { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
+  { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
 ];
 
 if (flag('list')) {

@@ -1,4 +1,4 @@
-import { hasInvoiceNumber, moneyWords, rateWords, daysOverdue, shownInvoiceNumber } from '../billing/money.js';
+import { hasInvoiceNumber, moneyWords, rateWords, daysOverdue, shownInvoiceNumber, CURRENCIES } from '../billing/money.js';
 import { clauses as agreementClauses } from '../billing/agreementText.js';
 import { dayIn, isZone } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
@@ -194,6 +194,9 @@ export function moneyTimeline({ invoices = [], payments = [], agreements = [], v
  * payer's own clock. The coach's own first, then (the owner) associates', the most overdue first in each.
  * @returns {{ key, profileId, name, line, action, to, state, days }[]}
  */
+/** An invoice's own currency (any of the 15; cycle 2, B11: a CA$ invoice once read as pounds), else pounds. */
+export const invoiceCurrency = (inv) => { const c = String(inv?.currency || '').toUpperCase(); return c && CURRENCIES[c] ? c : 'GBP'; };
+
 export function overdueRows({ invoices = [], coachId, isOwner = false, clients = [], admin = [], organisations = [], coaches = [], now, coachZone }) {
   const own = [];
   const theirs = [];
@@ -212,7 +215,7 @@ export function overdueRows({ invoices = [], coachId, isOwner = false, clients =
       const name = (inv.settles_to === 'organisation' && org?.name) || client?.name || org?.name || text(inv.payer_name);
       if (!name) continue;
       const to = client ? `/coach/clients/${client.id}` : isOwner && org ? `/coach/organisations/${org.id}` : null;
-      own.push({ key: `o:${inv.id}`, profileId: client?.id || null, name, line: `An invoice for ${moneyWords(left, inv.currency === 'USD' ? 'USD' : 'GBP')} is ${dayText}.`,
+      own.push({ key: `o:${inv.id}`, profileId: client?.id || null, name, line: `An invoice for ${moneyWords(left, invoiceCurrency(inv))} is ${dayText}.`,
         action: 'View the invoice', to, state: client ? { search: 'invoice' } : null, days });
     } else {
       const row = admin.find((a) => a.profile_id === inv.profile_id) || null;
