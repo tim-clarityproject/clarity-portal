@@ -157,14 +157,15 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     const out = [];
     const seen = new Set();
     const add = (p) => { const email = oneAddress(p?.email).toLowerCase(); if (!email || seen.has(email)) return; seen.add(email); out.push({ ...p, email }); };
-    if (client?.email) add({ name: client.name, email: client.email, zone: isZone(client.time_zone) ? client.time_zone : itemZone, frequentTraveller: client.frequent_traveller === true, brand: 'portal', prep: true });
+    if (client?.email) add({ name: client.name, email: client.email, cc: client.cc_email || null, zone: isZone(client.time_zone) ? client.time_zone : itemZone, frequentTraveller: client.frequent_traveller === true, brand: 'portal', prep: true });
     if (booking?.email) add({ name: booking.name, email: booking.email, zone: isZone(booking.time_zone) ? booking.time_zone : itemZone, brand: client ? 'portal' : 'project' });
     for (const g of guests) add({ name: g.name, email: g.email, zone: itemZone, brand: 'project' });
     return out;
   }
   async function callFacts(item) {
     const [client, booking, guests] = await Promise.all([
-      item.profile_id ? one(server.from('client_profiles').select('id, name, email, time_zone, frequent_traveller').eq('id', item.profile_id)) : null,
+      // Every column, so 104's cc_email (an assistant copied in) comes when it is there and nothing breaks before.
+      item.profile_id ? one(server.from('client_profiles').select('*').eq('id', item.profile_id)) : null,
       one(server.from('coach_bookings').select('name, email, time_zone, guest_key, source, call_type_id, late_cancel').eq('item_id', item.id).order('created_at', { ascending: false }).limit(1)),
       server.from('coach_cal_guests').select('name, email').eq('item_id', item.id).order('position').then((r) => r.data || []),
     ]);
@@ -192,7 +193,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
         place: item.location, zoomLink, manageLink: person === people[0] ? manageLink : null, calendarLinks: links, invite: invite === 'attached' && !ics ? null : invite,
         frequentTraveller: person.frequentTraveller === true, late, prep: person.prep === true && kind === 'booked',
       });
-      const outcome = await send(env, { to: person.email, doc, fromName: coach.full_name || coach.display_first_name, replyTo: coach.email || null,
+      const outcome = await send(env, { to: person.email, ...(person.cc ? { cc: person.cc } : {}), doc, fromName: coach.full_name || coach.display_first_name, replyTo: coach.email || null,
         files: ics ? [{ filename: kind === 'cancelled' ? 'cancel.ics' : 'invite.ics', content: Buffer.from(ics).toString('base64') }] : [] });
       if (outcome === 'sent') sent += 1;
     }

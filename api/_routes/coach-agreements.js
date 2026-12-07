@@ -212,17 +212,20 @@ export function fromWithName(env, name) {
  * 'sent' | 'refused' (it never went: may be sent again) | 'unsure' (no answer: never sent again without checking) |
  * 'skipped' (not the live site, or no email service: nothing went).
  */
-export async function sendAs(env, { to, doc, fromName, replyTo = null, files = [] }, { fetcher = globalThis.fetch, timeoutMs = 15000 } = {}) {
+export async function sendAs(env, { to, doc, fromName, replyTo = null, files = [], cc = null }, { fetcher = globalThis.fetch, timeoutMs = 15000 } = {}) {
   if (!maySend(env) || !canSend(env)) return 'skipped';
   const address = oneAddress(to);
   if (!address) return 'refused';
+  // One more address copied (104's client_profiles.cc_email: an assistant's), never the same as the one it goes to.
+  const copy = oneAddress(cc);
+  const ccList = copy && copy.toLowerCase() !== address.toLowerCase() ? [copy] : [];
   const { subject, html, text, attachments } = emailFrom(doc);
   try {
     const r = await fetcher('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.RESEND_API_KEY}` },
       body: JSON.stringify({
-        from: fromWithName(env, fromName), to: [address], subject, html, text,
+        from: fromWithName(env, fromName), to: [address], ...(ccList.length ? { cc: ccList } : {}), subject, html, text,
         ...(oneAddress(replyTo) ? { reply_to: oneAddress(replyTo) } : {}),
         attachments: [...attachments, ...files.map((f) => ({ filename: f.filename, content: f.content }))],
       }),

@@ -51,7 +51,7 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
   const send = async (_env, m) => {
     // The email's words too (Refund and Void, told), and each attachment's size, so a suite can check the PDF went.
     const words = (m.doc?.blocks || []).filter(Boolean).map((x) => x.text || x.label || '').filter(Boolean);
-    writeFileSync(SENT_FILE, JSON.stringify([...readSent(), { to: m.to, subject: m.doc?.subject || null, fromName: m.fromName || null, replyTo: m.replyTo || null,
+    writeFileSync(SENT_FILE, JSON.stringify([...readSent(), { to: m.to, cc: m.cc || null, subject: m.doc?.subject || null, fromName: m.fromName || null, replyTo: m.replyTo || null,
       files: (m.files || []).map((f) => f.filename), fileBytes: (m.files || []).map((f) => Math.floor(String(f.content || '').length * 0.75)), words, at: new Date().toISOString() }], null, 1));
     return 'sent';
   };

@@ -120,6 +120,10 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
             <OrganisationPick label="Funded by" organisations={orgs} value={draft.orgId} newName={draft.orgId ? '' : newOrg.name} canAdd={isOwner} onPick={pickOrg} />
             {!draft.orgId && !newOrg.name && draft.fundedText && <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>}
           </div>
+          {draft.orgId && isOwner && !orgs.find((o) => o.id === draft.orgId)?.billing_email && (
+            // The organisation's billing email, where its record has none yet: the invoices for this coaching go there.
+            <div className="cc-field" data-field="billing-email"><TextField label="Billing email" type="email" value={newOrg.email} autoComplete="off" placeholder="Optional" onChange={(e) => setNewOrg({ ...newOrg, email: e.target.value })} /></div>
+          )}
           {!draft.orgId && newOrg.name && (
             <div className="cc-field cc-two">
               <div data-field="billing-contact"><TextField label="Billing contact" value={newOrg.contact} maxLength={120} autoComplete="off" placeholder="Optional" onChange={(e) => setNewOrg({ ...newOrg, contact: e.target.value })} /></div>
@@ -169,7 +173,7 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
   if (wrong) return { problem: wrong };
   if (Number.isNaN(draft.price)) return { problem: { at: 'price', line: 'Type the price of a session.' } };
   const email = clean(newOrg.email).toLowerCase();
-  if (draft.funder === 'org' && !draft.orgId && newOrg.name && email && !isEmail(email)) return { problem: { at: 'org', line: 'That email doesn’t look right. Check it and try again.' } };
+  if (draft.funder === 'org' && (draft.orgId || newOrg.name) && email && !isEmail(email)) return { problem: { at: 'org', line: 'That email doesn’t look right. Check it and try again.' } };
   const orgs = organisations || [];
   // An organisation made in place (the owner's): the record first, then the engagement that names it.
   let org = draft.orgId ? orgs.find((o) => o.id === draft.orgId) || null : null;
@@ -186,11 +190,14 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
   const row = engagementToSave(engagementRow(draft, before, { coachId: coach.id, profileId: profile ? profile.id : null, groupId: group ? group.id : null, org }), allSessions, sessionPeople, sessionsOlder);
   // A client funded by an organisation is one of its people (its page lists them): their profile names it, unless it names one already.
   const joins = profile && org && !profile.organisation_id ? { ...profile, organisation_id: org.id } : null;
-  const rows = [...(made ? [['organisations', made]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
+  // An organisation picked whose record has no billing email takes the one typed (its invoices go there).
+  const billed = !made && org && fundable(draft.kind) && draft.funder === 'org' && !org.billing_email && email && isEmail(email) ? { ...org, billing_email: email } : null;
+  const rows = [...(made ? [['organisations', made]] : []), ...(billed ? [['organisations', billed]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
   const undo = async () => {
     if (before) await saveRow(userId, 'engagements', engagementToSave(before, allSessions, sessionPeople, sessionsOlder));
     else await removeRow(userId, 'engagements', row.id);
     if (joins) await saveRow(userId, 'client_profiles', profile);
+    if (billed) await saveRow(userId, 'organisations', org).catch(() => {});
     if (made) await removeRow(userId, 'organisations', made.id).catch(() => {});
   };
   return { rows, undo, row, made, org };
