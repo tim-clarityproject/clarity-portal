@@ -48,6 +48,8 @@ const SUITES = [
   { name: 'bugs7dec-lane1', file: 'tests/bugs7dec/lane1.mjs', runs: [{ tag: '54-56', env: { ONLY: '54,55,56' } }, { tag: '57-59', env: { ONLY: '57,58,59' } }] },
   { name: 'plan-offer', file: 'tests/plans/plan-offer.mjs' },
   { name: 'session-notices-e2e', file: 'tests/coach/session-notices-e2e.mjs', sent: true },
+  // B21 (cycle 3): a tab's older copy of a call never writes it back over a move made elsewhere.
+  { name: 'stale-round', file: 'tests/coach/stale-round.mjs', sent: true },
   // The coach authenticator's suites stand in Supabase's sign-in themselves (tests/signin/coachWorld.mjs), for any
   // request to the database's host; the stand-in is still started, so the app's own reads reach a real database.
   // coach-auth-flows' `reset` is left out: it signs in as the owner on the hosted test project.

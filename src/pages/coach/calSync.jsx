@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { apiFetch } from '../../lib/readShare';
 import { deviceKey, readJson, removeKey, writeJson } from '../../lib/deviceStore';
 import { deviceZone } from '../../lib/time/index.js';
-import { coachPartialNow, coachState, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { coachPartialNow, coachState, newId, removeRow, rowsOf, saveRow, saveRows, saveRowsBased } from '../../lib/coach/store';
 import {
   calendarOfEvent, coachZoneOf, conflictWords, CONNECT_WORDS, MOVED_IN_GOOGLE, removedForSync, restoredForSync, seenMoved, SYNC_AFTER_SAVE_MS, SYNC_EVERY_MS, syncRowOver, syncWait, T,
 } from '../../lib/coach/calendar';
@@ -171,7 +171,9 @@ export function CalSync({ children }) {
       const before = (table, id) => (state.rows[table] || {})[id] || null;
       const current = (table, id) => { const row = (now.rows[table] || {})[id]; return row && !now.marks[table]?.[id]?.gone ? row : null; };
       const save = res.save.map(([table, row]) => [table, syncRowOver(current(table, row.id), row, before(table, row.id))]).filter(([, row]) => row);
-      if (save.length) await saveRows(userId, save);
+      // Each only if the database still holds the version this device read (B21): another tab, device or the server may
+      // have moved the call since, and a round never writes an older time back over it.
+      if (save.length) await saveRowsBased(userId, save);
       for (const [table, id] of res.remove) await removeRow(userId, table, id);
 
       // Run 8: the account's other calendars (Personal, Family, …), READ ONLY: their list, and the events of each one

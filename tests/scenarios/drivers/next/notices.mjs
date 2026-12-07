@@ -17,6 +17,10 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 void ANON_KEY;
 
 const stands = new Map(); // api → { server, google, calls, sent, lock, ready }
+// Each process's Google stand-in names its events apart (a run's own tag), so a stand-in used by an earlier run, or by a
+// suite after a scenario run, never meets an event id it already holds: the server's write of it would be refused as a
+// duplicate, and the call would never be marked told.
+const RUN = Date.now().toString(36);
 
 function standFor(api) {
   if (stands.has(api)) return stands.get(api);
@@ -37,7 +41,7 @@ function standFor(api) {
       if (method === 'DELETE') { st.google.delete(id); return json({}, 204); }
       if (method === 'PATCH' || method === 'PUT') { if (!st.google.has(id)) return json({}, 404); const e = { ...st.google.get(id), ...body, etag: `"${Date.now()}"` }; st.google.set(id, e); return json(e); }
       if (method === 'GET' && id) return st.google.has(id) ? json(st.google.get(id)) : json({}, 404);
-      const made = { ...body, id: `ev${st.nextEvent++}`, etag: '"1"', organizer: { email: 'alex@example.invalid' } };
+      const made = { ...body, id: `ev${RUN}x${st.nextEvent++}`, etag: '"1"', organizer: { email: 'alex@example.invalid' } };
       st.google.set(made.id, made);
       return json(made);
     }
