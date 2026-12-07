@@ -18,6 +18,7 @@ import { useClientRows } from './clientData';
 import { AddClientPanel, AddGroupPanel, AddTeamPanel, AddWorkshopPanel, ExportPanel, FilterPanel, MergePanel, useQuickAddClient } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import RenewalsTab from './Renewals';
+import OrganisationsTab from './OrganisationsTab';
 import './leftovers.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
@@ -29,7 +30,8 @@ import { countFigure, countWords } from '../../lib/coach/numbers';
 
 const TABS = [{ value: 'people', label: 'People' }, { value: 'groups', label: 'Groups' }, { value: 'workshops', label: 'Workshops' }];
 // Renewals (Phase 6b run 2; M11 C11) is the owner's alone: an associate has no Renewals tab.
-const OWNER_TABS = [...TABS, { value: 'renewals', label: 'Renewals' }];
+// Organisations (follow-up 16) are the owner's too, beside People as a CRM puts companies beside contacts.
+const OWNER_TABS = [TABS[0], { value: 'organisations', label: 'Organisations' }, ...TABS.slice(1), { value: 'renewals', label: 'Renewals' }];
 const LAYOUTS = [{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }, { value: 'table', label: 'Table' }];
 const EMPTY_FILTERS = { tag: [], status: [], organisation: null, coach: null, fields: {} };
 const START = { layout: 'list', sort: 'next', filters: EMPTY_FILTERS, hidden: [], viewId: null };
@@ -579,6 +581,7 @@ export default function Clients() {
         )}
         {/* A first visit's first screen has no workshops: the tab waits for the rest. */}
         {tab === 'renewals' && <RenewalsTab />}
+        {tab === 'organisations' && <OrganisationsTab />}
         {tab === 'workshops' && partial && <Loading label="Loading your workshops" />}
         {tab === 'workshops' && !partial && (
           <Card label={PEOPLE.workshopsLabel} add={<AddLink label="Add a workshop" onClick={() => setPanel('workshop')} />}>

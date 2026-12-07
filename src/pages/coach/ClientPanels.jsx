@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Chip, ChipRow, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, useToast } from '../../components/design';
-import { instantAt, zonePlace } from '../../lib/time';
+import { deviceZone, instantAt, zonePlace } from '../../lib/time';
+import ZoneSearch from '../../components/design/ZoneSearch';
+import { coachZoneOf } from '../../lib/coach/calendar';
 import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addClientFor, logActivity, mergeClients, unmergeClients } from '../../lib/coach/actions';
 import {
-  canFavourite, clean, exportRows, FAVOURITES_FULL, isEmail, mergePlan, mergeValues, parseTeam, STAGES, START_ZONES,
+  canFavourite, clean, exportRows, FAVOURITES_FULL, isEmail, mergePlan, mergeValues, parseTeam, STAGES,
   TEAM_STATE_WORDS, teamPreview, toCsv, viewFromList,
 } from '../../lib/coach/model';
 import { xlsxBytes } from '../../lib/coach/xlsx';
@@ -34,10 +36,10 @@ function useDone() {
   };
 }
 
-function useZoneOptions(extra) {
+/** The coach's own clock, which the time zone search writes its times for (time-zones.md rule 12). */
+function useReaderZone() {
   const { settings } = useCoachPortal();
-  return useMemo(() => [...new Set(['Europe/London', ...(settings.time_zones || START_ZONES), ...(extra ? [extra] : [])])]
-    .map((z) => ({ value: z, label: zonePlace(z) })).sort((a, b) => a.label.localeCompare(b.label)), [settings.time_zones, extra]);
+  return coachZoneOf(settings, deviceZone());
 }
 
 /** The organisation choice, with a new one typed in place (the owner's; 026 lets only the owner add one). */
@@ -88,8 +90,8 @@ export function useQuickAddClient() {
 export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const { userId, coach, isOwner, coaches, tags, organisations, clients } = useCoachPortal();
   const done = useDone();
-  const zones = useZoneOptions();
-  const start = { name: initialName, email: '', org: null, orgName: '', coachId: coach.id, tagIds: [], zone: null, traveller: false, referred: '' };
+  const reader = useReaderZone();
+  const start = { name: initialName, email: '', org: null, orgName: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
@@ -110,7 +112,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     const ok = await done(async () => {
       const org = await organisationFor(userId, f.org, f.orgName, organisations);
       made = org.made;
-      const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, organisation_id: org.id, time_zone: f.zone, frequent_traveller: f.traveller, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
+      const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, organisation_id: org.id, time_zone: f.zone, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: f.traveller, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
       // Tags are the coach's own, so they go only on the coach's own client.
       const links = f.coachId === coach.id ? f.tagIds.map((t) => ['coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id, coach_id: coach.id }]) : [];
       if (f.coachId !== coach.id) { await addClientFor(f.coachId, profile); return 'saved'; }
@@ -138,7 +140,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
           <ChipRow label="Tags">{tags.map((t) => <Chip key={t.id} pressed={f.tagIds.includes(t.id)} onClick={() => set({ tagIds: f.tagIds.includes(t.id) ? f.tagIds.filter((x) => x !== t.id) : [...f.tagIds, t.id] })}>{t.name}</Chip>)}</ChipRow>
         </div>
       )}
-      <div className="cc-field"><Dropdown label="Time zone" placeholder="Choose a time zone" options={zones} value={f.zone} onChange={(v) => set({ zone: v })} /></div>
+      <div className="cc-field"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
       <div className="cc-field"><SwitchRow label="Frequent traveller" note="Session emails say the calendar invite moves with them." checked={f.traveller} onChange={(on) => set({ traveller: on })} /></div>
       <div className="cc-field"><TextField label="Referred by" value={f.referred} maxLength={120} autoComplete="off" onChange={(e) => set({ referred: e.target.value })} /></div>
       <p className="cc-note">Nothing is sent until you invite them from their page.</p>
@@ -467,8 +469,8 @@ export const SURVEY_QUESTIONS = [
 export function AddWorkshopPanel({ open, onClose, onAdded }) {
   const { userId, coach, organisations, settings, todayKey } = useCoachPortal();
   const done = useDone();
-  const zones = useZoneOptions(settings.time_zone);
-  const start = { title: '', org: null, orgName: '', day: '', from: '09:30', to: '12:30', zone: settings.time_zone || 'Europe/London', place: '', capacity: '20' };
+  const reader = useReaderZone();
+  const start = { title: '', org: null, orgName: '', day: '', from: '09:30', to: '12:30', zone: settings.time_zone || 'Europe/London', zonePlace: settings.time_zone_place || null, place: '', capacity: '20' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   useEffect(() => { if (open) { setF(start); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
@@ -501,7 +503,7 @@ export function AddWorkshopPanel({ open, onClose, onAdded }) {
         <TextField label="Starts" type="time" value={f.from} onChange={(e) => set({ from: e.target.value })} />
         <TextField label="Ends" type="time" value={f.to} onChange={(e) => set({ to: e.target.value })} />
       </div>
-      <div className="cc-field"><Dropdown label="Time zone" options={zones} value={f.zone} onChange={(v) => set({ zone: v })} /></div>
+      <div className="cc-field"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
       <div className="cc-field"><TextField label="Place" value={f.place} maxLength={120} placeholder="e.g. In person, Leeds" onChange={(e) => set({ place: e.target.value })} /></div>
       <div className="cc-field"><TextField label="Places" inputMode="numeric" value={f.capacity} onChange={(e) => set({ capacity: e.target.value })} /></div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}

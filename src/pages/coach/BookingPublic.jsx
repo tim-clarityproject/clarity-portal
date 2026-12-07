@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { BoldCrosshair, Button, Checkbox, Chevron, Dropdown, MonthGrid, MoreLink, PageOpening, TextBox, TextField } from '../../components/design';
+import { BoldCrosshair, Button, Checkbox, Chevron, MonthGrid, MoreLink, PageOpening, TextBox, TextField } from '../../components/design';
 import { dayTitle, monthTitle } from '../../components/design/Blocks';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { BOOKING, bookingLine } from '../../content/pageLines/coach';
@@ -8,7 +8,7 @@ import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { clean, isEmail } from '../../lib/coach/model';
 import {
   BOOK_PATHS, bookButtonWords, bookedNextLine, bookedWhenWords, bookingFootLine, bookingWords, BOOKING_WORDS, bothTimes, callPlaceLine, EARLY_AND_LATE_LABEL, freeDays, guestLateLine, holidayLineFor, icsFile, icsName,
-  pollOptionWords, questionLabel, sociableStarts, visitorDay, visitorZones,
+  pollOptionWords, questionLabel, sociableStarts, visitorDay,
 } from '../../lib/coach/calendar';
 import {
   askBookingEmail, cancelBooking, loadBookingPage, loadFreeTimes, loadMoveTimes, loadMyBooking, loadPollPage, makeBooking, moveBooking, sendPollVotes,
@@ -17,6 +17,7 @@ import { visitorCalendar } from '../../lib/coach/connect/visitorCalendar';
 import { shownCallName } from '../../lib/callNames.js';
 import './coach.css';
 import './booking.css';
+import ZoneSearch from '../../components/design/ZoneSearch';
 
 // The booking pages outside the portal (Phase 6a run 3; M11's two booking
 // page screens), for people with no account:
@@ -156,13 +157,16 @@ export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate,
 /** "Times are in New York time." with a quiet link that opens the time zone's drop-down. */
 export function ZoneLine({ zone, onZone }) {
   const [open, setOpen] = useState(false);
+  // The place the visitor picked (follow-up 16: any place in the world), said back: "Times are in Dubuque time."
+  const [place, setPlace] = useState(null);
+  const said = place && place.zone === zone ? `${place.name.split(',')[0]} time` : zoneLabel(zone);
   return (
     <div className="cc-book-zoneline">
       <p className="cc-book-note">
-        {BOOKING.zoneLine(zoneLabel(zone))}{' '}
+        {BOOKING.zoneLine(said)}{' '}
         {!open && <button type="button" className="ds-link cc-book-zonelink" aria-expanded={false} onClick={() => setOpen(true)}>{BOOKING.zoneEdit}</button>}
       </p>
-      {open && <div className="cc-field cc-book-zone"><Dropdown label="Your time zone" options={visitorZones(deviceZone(), [zone])} value={zone} onChange={onZone} /></div>}
+      {open && <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} place={place?.zone === zone ? place.name : null} readerZone={zone} onChange={({ zone: z, place: p }) => { setPlace({ zone: z, name: p }); onZone(z); }} /></div>}
     </div>
   );
 }
@@ -458,7 +462,7 @@ export function PollVote() {
     <Frame>
       {head}
       <p className="cc-quiet">{p.name ? `${p.name.split(' ')[0]}, which` : 'Which'} of these can you make?</p>
-      <div className="cc-field cc-book-zone"><Dropdown label="Your time zone" options={visitorZones(deviceZone(), [zone])} value={zone} onChange={setZone} /></div>
+      <div className="cc-field cc-book-zone"><ZoneSearch label="Your time zone" zone={zone} readerZone={zone} onChange={({ zone: z }) => setZone(z)} /></div>
       <form onSubmit={send} noValidate>
         <div className="cc-poll-ticks">
           {p.options.map((o) => <Checkbox key={o.id} checked={can[o.id] === true} onChange={(on) => { setCan({ ...can, [o.id]: on }); setSent(false); }}>{pollOptionWords(o.starts_at, zone)}</Checkbox>)}

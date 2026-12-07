@@ -41,6 +41,7 @@ import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
 import { currentReminders, daysOverdue, reminderDue, settleBy } from '../../src/lib/billing/money.js';
 import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
+import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
@@ -280,19 +281,28 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * contact with 30 days.
      */
     async _orgPayer(agreement, version) {
-      let orgId = agreement.organisation_id || null;
+      const t = version?.terms || {};
+      // The organisation chosen for this agreement (follow-up 16): the builder's pick ("Which organisation?", which a
+      // coaching agreement's own organisation_id, copied from the client's profile, never followed), the agreement's
+      // own, the engagement it sets out (098: the organisation funding it), then the client's profile.
+      const picked = t.funder === 'org' && typeof t.organisationId === 'string' && t.organisationId ? t.organisationId : null;
+      let orgId = picked || agreement.organisation_id || null;
+      if (!orgId && agreement.engagement_id) {
+        const { data: e } = await server.from('engagements').select('*').eq('id', agreement.engagement_id).maybeSingle();
+        orgId = e?.organisation_id || null;
+      }
       if (!orgId && agreement.profile_id) {
         const { data: p } = await server.from('client_profiles').select('organisation_id').eq('id', agreement.profile_id).maybeSingle();
         orgId = p?.organisation_id || null;
       }
-      const { data: org } = orgId ? await server.from('organisations').select('id, name').eq('id', orgId).maybeSingle() : { data: null };
+      // select('*'): 098's billing contact and email come with it once Tim has run 098, and nothing is asked for before.
+      const { data: org } = orgId ? await server.from('organisations').select('*').eq('id', orgId).maybeSingle() : { data: null };
       const { data: profile } = orgId ? await server.from('org_billing_profiles').select('*').eq('coach_id', coach.id).eq('organisation_id', orgId).maybeSingle() : { data: null };
       const { data: contacts } = orgId ? await server.from('organisation_contacts').select('*').eq('organisation_id', orgId) : { data: [] };
-      const finance = (contacts || []).find((c) => /finance|invoice/i.test(`${c.role || ''} ${c.roles || ''}`)) || (contacts || [])[0] || null;
       const { data: po } = orgId ? await server.from('purchase_orders').select('number').eq('organisation_id', orgId).eq('coach_id', coach.id).eq('status', 'open').limit(1).maybeSingle() : { data: null };
-      const t = version?.terms || {};
+      const billTo = orgBillTo({ organisation: org, profile, contacts: contacts || [] });
       return {
-        name: profile?.legal_name || org?.name || version?.funded_by || '', email: profile?.invoices_email || finance?.email || '', zone: null,
+        name: billTo.name || version?.funded_by || '', email: billTo.email || '', zone: isZone(org?.time_zone) ? org.time_zone : null,
         organisationId: orgId, profile, termsDays: [14, 30, 60].includes(Number(profile?.terms_days)) ? Number(profile.terms_days) : 30,
         poNumber: String(version?.sponsor_po || t.team?.poNumber || t.poNumber || po?.number || '').slice(0, 100) || null,
       };
@@ -566,7 +576,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const total = lines.reduce((x, l) => x + l.amount, 0);
       if (!(total > 0)) throw calm(409, 'There’s nothing to invoice.');
       const { data: row, error } = await server.from('invoices').insert({
-        coach_id: coach.id, agreement_id: a.id, profile_id: a.profile_id, organisation_id: payer.profile?.organisation_id || null, version_id: v.id,
+        coach_id: coach.id, agreement_id: a.id, profile_id: a.profile_id, organisation_id: payer.organisationId || payer.profile?.organisation_id || null, version_id: v.id,
         kind, status: 'draft', currency, lines, total_minor: total, terms_days: Math.min(120, Math.max(1, termsDays || 14)),
         settles_to: v.funded_by ? 'organisation' : 'client', payer_name: payer.name, payer_email: payer.email || null, payer_zone: payer.zone || null,
       }).select('id').maybeSingle();

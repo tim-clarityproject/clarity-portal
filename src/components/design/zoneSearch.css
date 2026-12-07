@@ -1,0 +1,27 @@
+/* The time zone search (ZoneSearch.jsx; follow-up 16, item 1). Tokens only. The list sits in the page's flow under the
+   box, so it is never cut off by a panel or a phone's screen, and scrolls past about six rows. */
+.ui-root .ds-zs { min-width: 0; }
+.ui-root .ds-zs-now { margin: var(--space-2) 0 0; font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .ds-zs-list:not([hidden]) {
+  margin-top: var(--space-2);
+  max-height: var(--travel-place-list-max);
+  overflow-y: auto;
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-input);
+  background: var(--card);
+}
+.ui-root .ds-zs-option {
+  display: block;
+  min-height: var(--tap-min);
+  padding: var(--space-px12) var(--space-px18);
+  border-bottom: var(--line-w) solid var(--line-soft);
+  font-size: var(--fs-option);
+  line-height: 1.25;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ui-root .ds-zs-option:last-child { border-bottom: 0; }
+.ui-root .ds-zs-option--on { background: var(--raised); }
+.ui-root .ds-zs-place { color: var(--text); }
+.ui-root .ds-zs-zone { color: var(--text-2); font-size: var(--fs-note); }
+.ui-root .ds-zs-none { margin: 0; padding: var(--space-px14) var(--space-px18); font-size: var(--fs-secondary); color: var(--text-2); }

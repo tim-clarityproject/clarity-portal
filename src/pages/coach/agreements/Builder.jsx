@@ -10,7 +10,9 @@ import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
 import { checkTerms, kindOf, selfFunded } from '../../../lib/agreements/terms';
 import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency';
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
-import { findCurrencies, findPlaces, placeLine, currencyName } from '../../../lib/agreements/places';
+import { findCurrencies, placeLine, currencyName } from '../../../lib/agreements/places';
+import ZoneSearch from '../../../components/design/ZoneSearch';
+import { deviceZone, shownZone } from '../../../lib/time';
 import { quoteNumber } from '../../../lib/agreements/quote';
 import { OPTION_KEYS, optionsOf } from '../../../lib/agreements/quoteOptions';
 import { clauseKeys } from '../../../lib/agreements/standardWording';
@@ -632,12 +634,8 @@ function PlaceQuestion({ t, set, first }) {
   const [now] = useState(() => new Date());
   return (
     <>
-      <FindBox
-        label="City or country" placeholder="City or country" value={t.basedIn || ''}
-        find={(q) => findPlaces(q).map((p) => ({ key: `${p.label}|${p.zone}`, label: p.label, line: placeLine(p.zone, now), zone: p.zone }))}
-        onPick={(h) => set('tz', { zone: h.zone, label: h.label })}
-        empty="No place found. Try the nearest big city."
-      />
+      {/* Follow-up 16: the one time zone search, any city, state, country or zone in the world. */}
+      <ZoneSearch label="City or country" placeholder="City, state, country or time zone" zone={t.clientZone || null} place={t.basedIn || null} readerZone={shownZone() || deviceZone()} onChange={(h) => set('tz', { zone: h.zone, label: h.place })} />
       {t.clientZone && <div className="ab-answers"><Answer label="Time zone" value={t.basedIn || t.clientZone} note={placeLine(t.clientZone, now)} /></div>}
       {!t.clientZone && <Hint>Until you choose, session times show in your own time.</Hint>}
     </>

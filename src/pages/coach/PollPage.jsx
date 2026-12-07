@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { Button, Dropdown, InlineChoice, PageOpening, SlidePanel, useToast } from '../../components/design';
+import { Button, InlineChoice, PageOpening, SlidePanel, useToast } from '../../components/design';
 import { pollLine } from '../../content/pageLines/coach';
-import { deviceZone, wallClock, zoneLabel } from '../../lib/time/index.js';
+import { wallClock, zoneLabel } from '../../lib/time/index.js';
 import { coachState, rowsOf, saveRow } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  BOOK_PATHS, bookedWhenWords, callPlaceLine, cancelPollPlan, confirmPollPlan, joinNames, POLL_HELD_LINE, pollNote, pollRows, pollTabs, publicLink, visitorZones,
+  BOOK_PATHS, bookedWhenWords, callPlaceLine, cancelPollPlan, confirmPollPlan, joinNames, POLL_HELD_LINE, pollNote, pollRows, pollTabs, publicLink,
 } from '../../lib/coach/calendar';
 import { Back, Part, TextLink } from './parts';
 import { useCalendar } from './calendarParts';
 import { copyWords } from './BookCall';
 import './booking.css';
+import ZoneSearch from '../../components/design/ZoneSearch';
 
 // A poll (Phase 6a run 3; M11's "poll"): the times offered, as the coach
 // sees them or as each person asked does (their own zone), who can make
@@ -100,7 +101,7 @@ export default function PollPage() {
       <SlidePanel open={Boolean(person)} onClose={() => setZoneFor(null)} title={person ? `${firstName(person.name)}’s time zone` : 'Time zone'}>
         {person && (
           <div className="cc-field">
-            <Dropdown label="Their time zone" options={visitorZones(deviceZone(), [person.time_zone, cal.coachZone, ...(cal.settings.time_zones || [])])} value={tabs.find((t) => t.value === person.id)?.zone} onChange={saveZone} />
+            <ZoneSearch label="Their time zone" zone={tabs.find((t) => t.value === person.id)?.zone || null} readerZone={cal.coachZone} onChange={({ zone }) => saveZone(zone)} />
           </div>
         )}
       </SlidePanel>

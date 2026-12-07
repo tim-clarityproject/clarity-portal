@@ -24,7 +24,12 @@ import './leftovers.css';
 import { countFigure } from '../../lib/coach/numbers';
 import { AgreementButtons } from './agreements/AgreementStart';
 import { OrgBillingLink } from './orgBilling/OrgBilling';
-import { dayOfInstant } from '../../lib/time/index.js';
+import { dayOfInstant, deviceZone } from '../../lib/time/index.js';
+import { shownPlace, zoneNowWords } from '../../lib/time/placeSearch';
+import { coachZoneOf } from '../../lib/coach/calendar';
+import { orgBillTo, orgClients, orgInvoices, sessionsUsed, sessionsUsedTotal } from '../../lib/coach/orgAccount';
+import { agreementRows } from '../../lib/coach/money';
+import { OrganisationPanel } from './OrganisationsTab';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
 // who (contacts with their roles and when you last spoke or emailed, the
@@ -46,7 +51,8 @@ export default function OrganisationPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
   const toast = useToast();
-  const { userId, coach, state, organisations, clients, groups, workshops, admin, todayKey, orgDeals, orgGrowth, leadStages, emails, emailLinks } = useCoachPortal();
+  const { userId, coach, state, organisations, clients, groups, workshops, admin, todayKey, orgDeals, orgGrowth, leadStages, emails, emailLinks, settings, agreements = [], agreementVersions = [] } = useCoachPortal();
+  const [editing, setEditing] = useState(false); // the organisation's record (follow-up 16)
   useStartStages(); // Room to grow adds to the pipeline, which needs its stages
   const org = organisations.find((o) => o.id === id) || null;
   const [contact, setContact] = useState(null);
@@ -79,11 +85,18 @@ export default function OrganisationPage() {
   const save = (change) => done(() => saveRow(userId, 'organisations', { ...org, ...change }), 'Saved', () => saveRow(userId, 'organisations', org));
   const contacts = rowsOf(state, 'organisation_contacts').filter((c) => c.organisation_id === org.id).sort((a, b) => a.name.localeCompare(b.name));
   const docs = rowsOf(state, 'organisation_documents').filter((d) => d.organisation_id === org.id).sort((a, b) => a.name.localeCompare(b.name));
-  const mine = clients.filter((p) => p.organisation_id === org.id && p.status !== 'past');
-  const theirs = admin.filter((a) => a.organisation_id === org.id && a.coach_id !== coach.id && a.status !== 'past');
-  const here = groups.filter((g) => g.organisation_id === org.id);
   const engagements = rowsOf(state, 'engagements');
   const packs = rowsOf(state, 'engagement_packs');
+  // Its people (follow-up 16): a client whose profile names it, or whose engagement it funds.
+  const funded = orgClients({ orgId: org.id, clients, engagements });
+  const mine = funded.map((r) => r.profile);
+  const theirs = admin.filter((a) => a.organisation_id === org.id && a.coach_id !== coach.id && a.status !== 'past');
+  const here = groups.filter((g) => g.organisation_id === org.id);
+  const usedAll = sessionsUsedTotal(funded, packs);
+  const orgAgreements = agreementRows({ agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), organisationId: org.id, today: todayKey });
+  const invoices = orgInvoices(rowsOf(state, 'invoices'), org.id, { today: todayKey });
+  const billTo = orgBillTo({ organisation: org, profile: rowsOf(state, 'org_billing_profiles').find((b) => b.organisation_id === org.id && b.coach_id === coach.id) || null, contacts: rowsOf(state, 'organisation_contacts').filter((c) => c.organisation_id === org.id) });
+  const agreementRef = (id) => agreements.find((a) => a.id === id)?.reference || null;
   const people = mine.length + theirs.length;
   const seats = Number(org.seat_count) || 0;
   const withAccount = mine.filter((p) => p.user_id).length;
@@ -193,12 +206,53 @@ export default function OrganisationPage() {
         <PageOpening label={['Organisation', org.city].filter(Boolean).join(', ')} title={org.name} line={PEOPLE.orgLine} />
         <StatGroup className="cc-stats">
           {people > 0 ? <Stat label="People coached here" value={countFigure(people)} /> : <p className="cc-pnote">Nobody is coached here yet.</p>}
+          {usedAll > 0 && <Stat label="Sessions used" value={countFigure(usedAll)} />}
           {seats > 0 && <Stat label="Seats in use" value={`${countFigure(withAccount)} of ${countFigure(seats)}`} bar={seats ? withAccount / seats : 0} />}
           {map.nextRenewal && <Stat label={ACCOUNT_WORDS.nextRenewal} value={map.nextRenewal} />}
         </StatGroup>
         {/* Phase 6b run 3: Group B's New agreement and Send a quote; Group D's way to the organisation's billing. */}
         <AgreementButtons kind="organisation" id={org.id} name={org.name} />
         <OrgBillingLink organisationId={org.id} name={org.name} />
+
+        {/* The organisation's record (follow-up 16, the company in a CRM): who its invoices go to, where it is, notes. */}
+        <Card label="Details" link={{ children: 'Edit', onClick: () => setEditing(true), 'aria-label': `Edit ${org.name}`, 'aria-haspopup': 'dialog' }}>
+          <div className="ds-rows-list">
+            <PersonRow name="Billing contact" facts={[org.billing_contact || 'Not added yet']} />
+            <PersonRow name="Invoices go to" facts={[billTo.email || 'No email yet: add a billing email', billTo.name && billTo.name !== org.name ? billTo.name : null]} />
+            {org.address && <PersonRow name="Address" facts={[org.address.replace(/\s*\n\s*/g, ', ')]} />}
+            <PersonRow name="Time zone" facts={org.time_zone ? [shownPlace(org.time_zone_place, org.time_zone), zoneNowWords(org.time_zone, new Date(), coachZoneOf(settings, deviceZone()))] : ['Not chosen yet']} />
+            {org.notes && <PersonRow name="Notes" facts={[org.notes]} />}
+          </div>
+        </Card>
+
+        {/* Its own agreements (sponsor agreements, signed in the portal like every agreement), each opening its page. */}
+        <Card label="Agreement">
+          {orgAgreements.length === 0 && <Empty>{`No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
+          {orgAgreements.length > 0 && (
+            <div className="ds-rows-list">
+              {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={[a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}
+            </div>
+          )}
+        </Card>
+
+        {/* The coaching it funds: each client, the sessions used and the agreement it sits under. */}
+        <Card label="Coaching funded">
+          {funded.filter((r) => r.engagement).length === 0 && <Empty>{`No engagement names ${org.name} as its funder yet. Choose it under Funded by on a client’s engagement.`}</Empty>}
+          <div className="ds-rows-list">
+            {funded.filter((r) => r.engagement).map(({ profile: p, engagement: e }) => (
+              <PersonRow key={p.id} name={p.name} facts={[sessionsUsed(e, packs)?.words, e.funding_agreement_id ? `Under ${agreementRef(e.funding_agreement_id) || 'its agreement'}` : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
+            ))}
+          </div>
+        </Card>
+
+        <Card label="Invoices">
+          {invoices.length === 0 && <Empty>{`No invoice has gone to ${org.name} yet.`}</Empty>}
+          {invoices.length > 0 && (
+            <div className="ds-rows-list">
+              {invoices.map((i) => <PersonRow key={i.id} name={i.name} facts={[i.sub]} when={i.value} href={i.to} onClick={() => navigate(i.to)} />)}
+            </div>
+          )}
+        </Card>
 
         {/* "+ Add" by each list's label (rule 10): a person or a deal needs a small form, so each opens its panel. */}
         <Card label="Who’s who" add={<AddLink label="Add someone" onClick={() => { setProblem(null); setContact({ id: newId(), name: '', email: '', job_title: '', roles: [], note: '' }); }} />}>
@@ -272,7 +326,6 @@ export default function OrganisationPage() {
             {code.state === 'unknown' && <TextLink onClick={readCode}>Try again</TextLink>}
             {code.state === 'loading' && <span />}
           </Line>
-          <p className="cc-note">Prices and invoices arrive with Finances.</p>
         </Card>
 
         <Card label="Documents" aside={<Eye sentence="Only you can see these." />} add={<AddLink label="Add a document" onClick={() => { setProblem(null); setDoc({ id: newId(), name: '', expires: '', file: null }); }} />}>
@@ -288,6 +341,7 @@ export default function OrganisationPage() {
         </Card>
       </div>
 
+      <OrganisationPanel open={editing} onClose={() => setEditing(false)} org={org} />
       <SlidePanel draftKey={`org-contact:${id}:${contact && contacts.some((c) => c.id === contact.id) ? contact.id : 'new'}`}
         open={Boolean(contact)}
         onClose={() => setContact(null)}

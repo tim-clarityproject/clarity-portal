@@ -212,6 +212,15 @@ export const COLUMNS_065 = {
   pricing_packages: ['agreement_kind', 'defaults', 'personal_note'],
   coach_sessions: ['outcome_source', 'outcome_at'],
 };
+// Columns only migration 098 adds (follow-up 16: the place picked for a zone, an engagement's price for a session and
+// the organisation funding it, the organisation's own record): left out of a save until 098 is there, the row then
+// only part sent and kept in front on the device, as 065's columns are (coach098Ready).
+export const COLUMNS_098 = {
+  client_profiles: ['time_zone_place'],
+  coach_settings: ['time_zone_place'],
+  engagements: ['price_minor', 'currency', 'organisation_id', 'funding_agreement_id'],
+  organisations: ['billing_contact', 'billing_email', 'address', 'time_zone', 'time_zone_place', 'notes'],
+};
 // A 065 column holding its default (or nothing) is no change at all, so a row holding only that is sent whole as before.
 const DEFAULT_065 = { agreement_kind: 'sessions', approval: 'not_needed', send_as: 'agreement' };
 const isDefault065 = (c, v) => v == null || DEFAULT_065[c] === v || (c === 'overrides' && typeof v === 'object' && !Object.keys(v).length)
@@ -1135,6 +1144,39 @@ export async function coach065Ready() {
 }
 export const coach065ReadyNow = () => ready065Now;
 
+let ready098Now = null;
+let asking098 = null;
+const NOT_YET_098_KEY = 'clarity-coach-098-not-yet';
+
+/**
+ * Whether migration 098 is there (follow-up 16): true, false (not yet) or null (can't be told). It adds only columns,
+ * so it asks for one of them (engagements.funding_agreement_id); "not yet" is remembered for an hour, as above. Until
+ * then COLUMNS_098 stay on the device (forDb, heldBack).
+ */
+export async function coach098Ready() {
+  if (ready098Now === true) return true;
+  if ((await coachReady()) !== true) return null;
+  if (notYet(NOT_YET_098_KEY)) { ready098Now = false; return false; }
+  if (!asking098) {
+    asking098 = (async () => {
+      try {
+        const { error } = await supabase.from('engagements').select('funding_agreement_id').limit(1);
+        let there = null;
+        if (!error) there = true;
+        else if (error.code === '42703' || /column .* does not exist|could not find .* column/i.test(error.message || '')) there = false;
+        if (there === false) noteNotYet(true, NOT_YET_098_KEY);
+        if (there === true) noteNotYet(false, NOT_YET_098_KEY);
+        if (there !== null) ready098Now = there;
+        return there;
+      } catch {
+        return null;
+      }
+    })().finally(() => { asking098 = null; });
+  }
+  return asking098;
+}
+export const coach098ReadyNow = () => ready098Now;
+
 /** Is this table's home in the database yet? */
 async function tableThere(table) {
   if ((await coachReady()) !== true) return false;
@@ -1164,12 +1206,14 @@ const forDb = (table, row) => Object.fromEntries(Object.entries(row).filter(([c]
   && !SET_BY_DB[table]?.includes(c)
   && !(dayReadyNow !== true && DAY_COLUMNS[table]?.includes(c))
   && !(crmReadyNow !== true && CRM_COLUMNS[table]?.includes(c))
-  && !(ready065Now !== true && COLUMNS_065[table]?.includes(c))));
+  && !(ready065Now !== true && COLUMNS_065[table]?.includes(c))
+  && !(ready098Now !== true && COLUMNS_098[table]?.includes(c))));
 export const rowForDb = forDb;
 /** Does this row hold something of 052's that the database can't take yet? */
 const heldBack = (table, row) => (crmReadyNow !== true && Boolean(CRM_COLUMNS[table]?.some((c) => row[c] != null && !(c === 'currency' && row[c] === 'GBP')
   && !(c === 'crm' && Object.keys(row[c] || {}).length === 0))))
-  || (ready065Now !== true && Boolean(COLUMNS_065[table]?.some((c) => !isDefault065(c, row[c]))));
+  || (ready065Now !== true && Boolean(COLUMNS_065[table]?.some((c) => !isDefault065(c, row[c]))))
+  || (ready098Now !== true && Boolean(COLUMNS_098[table]?.some((c) => row[c] != null && row[c] !== '')));
 
 // Rows whose own save is on its way: moveAcross leaves them alone, so a load straight after a new row never sends it a
 // second time while the first is in flight (a second upsert takes another agreement number; FX4, P4).
@@ -1178,6 +1222,7 @@ const inFlight = new Set();
 async function send(userId, table, row, { basedOn = null, fresh = false } = {}) {
   const k = keyOf(table, row);
   if (await heldUntil059(table, row)) return 'device'; // kept here, unsent, until 059 is there
+  if (COLUMNS_098[table] && ready098Now !== true && COLUMNS_098[table].some((c) => row[c] != null)) await coach098Ready(); // 098's columns go once it is known to be there
   const flightKey = `${userId}|${table}|${k}`;
   inFlight.add(flightKey);
   try {
@@ -2241,6 +2286,7 @@ export function resetCoachStoreForTests() {
   ready061Now = null;
   ready062Now = null;
   ready065Now = null;
+  ready098Now = null;
   ownerAsked = false;
   crmReadyNow = null;
 }
