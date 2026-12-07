@@ -1,0 +1,82 @@
+// Setting the scene for the booking, invoicing, to-do and time-zone sets: the client is put in through the stand-in's
+// REST as the coach, exactly as Add client saves one (ClientPanels.jsx), with the zone and organisation right, so these
+// sets measure their own job and nothing of Add client's. Not counted as steps (the Add client set counts those).
+//
+// On `next` (follow-up 17, item 3) an invoice is drafted from the engagement, so for the invoicing set the scene also
+// holds what Add client's set-up would have kept: the engagement with how they're invoiced, its price and currency, the
+// organisation that pays (with its billing email, 098) and, for the ways that bill held sessions, the sessions held.
+// Only the ways the engagement form offers are set up here; the others are invoiced by hand (invoice.mjs says so).
+import { randomUUID } from 'node:crypto';
+
+const coachRows = new Map();
+async function coachOf(rest, userId) {
+  if (!coachRows.has(userId)) coachRows.set(userId, (await rest.get(`coaches?user_id=eq.${userId}&select=id,user_id`))[0]);
+  return coachRows.get(userId);
+}
+const orgIds = new Map();
+async function organisationId(rest, userId, name, api, billingEmail = null) {
+  const k = `${api}|${name}`;
+  if (orgIds.has(k)) return orgIds.get(k);
+  const p = (async () => {
+    const found = await rest.get(`organisations?name=eq.${encodeURIComponent(name)}&select=id,billing_email`);
+    if (found[0]) {
+      if (billingEmail && !found[0].billing_email) await rest.patch(`organisations?id=eq.${found[0].id}`, { billing_email: billingEmail });
+      return found[0].id;
+    }
+    return (await rest.post('organisations', { id: randomUUID(), name, created_by: userId, ...(billingEmail ? { billing_email: billingEmail } : {}) }))[0].id;
+  })();
+  orgIds.set(k, p);
+  return p;
+}
+
+// The invoicing set's billing patterns the engagement form offers (engagementInvoice.js's INVOICING).
+export const DRAFTED = { upfront_full: 'up_front', monthly_arrears: 'monthly', per_session_after: 'per_session', org_billed: 'organisation' };
+const KIND_FOR = { up_front: 'sessions', monthly: 'ongoing', per_session: 'pay_as_you_go', organisation: 'ongoing' };
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+
+/** The sessions held that a monthly, per-session or organisation invoice bills (today, before now), as the coach marked them. */
+export async function heldSessions(rest, { coachId, profileId, n, startsOn = null }) {
+  const out = [];
+  // An engagement that starts later (the 15th of next month) has its first session held on that day, at 10:00 and on.
+  const from = startsOn && startsOn > today() ? new Date(`${startsOn}T10:00:00Z`).getTime() + (n + 2) * 3600000 : Date.now();
+  for (let i = 0; i < n; i += 1) {
+    const at = new Date(from - (2 + i) * 3600000);
+    const [row] = await rest.post('coach_sessions', { id: randomUUID(), coach_id: coachId, profile_id: profileId, kind: 'coaching', starts_at: at.toISOString(), minutes: 60, place: 'Zoom', outcome: 'held' });
+    out.push(row);
+  }
+  return out;
+}
+
+export default async function client({ s, rest, coachId, state, api }) {
+  const f = s.facts;
+  const v = s.values;
+  const coach = await coachOf(rest, coachId);
+  state.coach = coach;
+  const billing = (name) => `accounts.${name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`;
+  const org = f.organisation ? await organisationId(rest, coachId, f.organisation, api, billing(f.organisation)) : null;
+  const id = randomUUID();
+  const [row] = await rest.post('client_profiles', {
+    id, coach_id: coach.id, user_id: null, name: f.person.name, email: f.person.email, organisation_id: org, time_zone: f.place.zone,
+    frequent_traveller: Boolean(f.place.away), referred_by: null, status: 'active', getting_started: {}, created_by: coachId,
+  });
+  state.clientId = row.id;
+  state.profile = row;
+  state.organisationId = org;
+
+  if (s.job === 'invoicing' && DRAFTED[v.pattern]) {
+    const invoicing = DRAFTED[v.pattern];
+    // Who funds it: the organisation (or the sponsor, an organisation of its own) for an organisation or sponsor payer.
+    const funder = v.payer === 'sponsor' ? await organisationId(rest, coachId, f.sponsor, api, billing(f.sponsor)) : ['organisation'].includes(v.payer) ? org : null;
+    state.funderName = v.payer === 'sponsor' ? f.sponsor : v.payer === 'organisation' ? f.organisation : null;
+    state.funderEmail = state.funderName ? billing(state.funderName) : null;
+    const kind = KIND_FOR[invoicing];
+    const [e] = await rest.post('engagements', {
+      id: randomUUID(), coach_id: coach.id, profile_id: row.id, kind, sessions_total: kind === 'sessions' ? 10 : null, default_minutes: 60,
+      every_weeks: kind === 'ongoing' ? 2 : null, starts_on: today(), price_minor: f.money.sessionPrice * 100, currency: f.money.currency, invoicing,
+      organisation_id: funder, funded_by: funder ? state.funderName : null, status: 'active',
+    });
+    state.engagement = e;
+    if (invoicing !== 'up_front') state.held = await heldSessions(rest, { coachId: coach.id, profileId: row.id, n: invoicing !== 'per_session' && v.lines === 'several' ? 2 : 1 });
+  }
+}
+export { coachOf, organisationId };

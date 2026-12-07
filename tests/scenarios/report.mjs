@@ -1,6 +1,7 @@
 // Groups a run's results by cause, never one by one (scenario-testing.md, section 2): the pass rate per job, then each
 // cause with how many scenarios it failed, one example, its screenshot and the follow-up meant to fix it.
-//   node tests/scenarios/report.mjs <results.jsonl> [more.jsonl ...] [--md <out.md>] [--title "..."]
+//   node tests/scenarios/report.mjs <results.jsonl> [more.jsonl ...] [--md <out.md>] [--title "..."] [--build]
+// --build: each cause's place on the build list instead of the follow-up meant to fix it (for next, where they're in).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SETS, buildSet } from './sets.mjs';
 
@@ -23,6 +24,32 @@ const FIX = [
   [/own-time-not-shown-in-their-zone|session-panel-not-in-their-time/, 'Follow-up 16, part 1 shows each result’s local time; the panels themselves are in no follow-up'],
 ];
 const fixFor = (key) => FIX.find(([re]) => re.test(key))?.[1] || 'None of follow-ups 14 to 18: for Tim to decide';
+
+// Where each cause stands on the build list (~/Downloads/clarity-phase-6a/BUILD-LIST.md: Claude's marks, doc items 1 to
+// 74, and the scenario baseline's SC1 to SC8), for a branch whose follow-ups are in (next): a cause still failing there
+// is either an item already on the list or new. Checked against the list of 7 Dec; a new cause adds its line.
+const BUILD = [
+  [/client-not-told|client-told-.*-twice|no-calendar-invite|invite-without-a-join-link|email-time-not-in-their-zone/, 'Doc 1 (built in follow-up 15): a regression if it fails'],
+  [/end-time-does-not-follow-the-start|move:more-steps-than-best-tool|zone:more-steps-than-best-tool|book:more-steps-than-best-tool/, 'Doc 4 (one time picker, the end following the start); SC3'],
+  [/zone-typed-again|price-set-in-pounds-first|setup:more-steps-than-best-tool/, 'Doc 17 (the builder opens on its review, currency picked, the place from the client)'],
+  [/session-length-not-offered|no-phone-sessions|agreement-says-another-length|agreement-says-another-place/, 'Doc 61 (lengths and places); SC2'],
+  [/sponsor-is-not-the-employer|no-split-funding|no-split-invoice|no-instalments|no-deposit-then-rest|no-monthly-in-advance|no-retainer-kind|no-package-plus-extras|no-hours-credit-kind|workshop-is-not-an-engagement|no-second-email|one-usual-length-only|per-session-needs-a-term|up-front-needs-a-set-of-sessions|settle-way-not-offered|invoice-not-drafted-from-the-engagement|one-off-session-is-a-workshop|no-monthly-in-arrears|invoice:more-steps-than-best-tool/, 'Doc 63 (every way Tim sells; the ways the engagement can’t say are typed by hand)'],
+  [/invoice-currency-not-offered|invoice-in-another-currency/, 'SC1 (New invoice offers three currencies)'],
+  [/^correction:/, 'Doc 56 (refund and void; doc 22); SC4'],
+  [/travel-zone-unrecordable/, 'SC5 (to mark)'],
+  [/no-discovery-kind|no-group-kind/, 'SC6 (to mark)'],
+  [/client-holiday-not-said/, 'SC7 (to mark)'],
+  [/clash-not-caught/, 'SC8: new (Book a call checks clashes only 120 days ahead)'],
+  [/call-moved-back-on-the-calendar|move:client-not-told-moved/, 'New: a move put back on the calendar a moment after Save, so the client isn’t told'],
+  [/add:more-steps-than-best-tool/, 'Doc 15 (built in follow-up 17): new, its steps against Pipedrive'],
+  [/agreement-not-linked-to-the-engagement/, 'New (the agreement names no engagement; doc 14 links the organisation only)'],
+  [/no-pro-bono-agreement|pro-bono-replaces-the-kind/, 'New (pro bono has no agreement and no kind beside it)'],
+  [/todo:more-steps-than-best-tool/, 'New (the client page’s To-dos fold is one tap more than Todoist)'],
+  [/session-panel-not-in-their-time|own-time-not-shown-in-their-zone/, 'New (the client’s own time on the session panel and Choose my own time)'],
+  [/calendar-to-do-driver-not-written|driver-stopped|calendar-stand-in-not-caught-up|no-free-time-found|day-not-pickable/, 'Not a finding: a part not driven, or the stand-in'],
+];
+const buildFor = (key) => BUILD.find(([re]) => re.test(key))?.[1] || 'New: not on the build list';
+const withBuild = args.includes('--build');
 
 // A scenario's latest answer stands: a later file (a rerun of some scenarios) replaces an earlier one's line.
 const byId = new Map();
@@ -56,10 +83,10 @@ for (const job of jobs) {
     }
   }
   out.push(`## ${SETS[job].title}`, '', `${r.length} scenarios ran.`, '');
-  out.push('| Cause | Kind | Scenarios | Share | Meant to be fixed by | Example |', '|---|---|---|---|---|---|');
+  out.push(withBuild ? '| Cause | Kind | Scenarios | Share | Build list | Example |' : '| Cause | Kind | Scenarios | Share | Meant to be fixed by | Example |', '|---|---|---|---|---|---|');
   for (const g of [...groups.values()].sort((a, b) => b.ids.size - a.ids.size)) {
     const ex = g.example;
-    out.push(`| \`${g.key}\` | ${g.type} | ${g.ids.size} | ${pct(g.ids.size, r.length)} | ${fixFor(g.key)} | ${ex.id}: ${String(ex.detail).replace(/\|/g, '/').replace(/\n/g, ' ').slice(0, 160)}${ex.shot ? ` ([screenshot](${ex.shot}))` : ''} |`);
+    out.push(`| \`${g.key}\` | ${g.type} | ${g.ids.size} | ${pct(g.ids.size, r.length)} | ${withBuild ? buildFor(g.key) : fixFor(g.key)} | ${ex.id}: ${String(ex.detail).replace(/\|/g, '/').replace(/\n/g, ' ').slice(0, 160)}${ex.shot ? ` ([screenshot](${ex.shot}))` : ''} |`);
   }
   out.push('');
 }
