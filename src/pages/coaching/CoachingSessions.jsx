@@ -5,7 +5,7 @@ import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
 import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
-import { bookMySession, cancelMySession, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { bookMySession, cancelMySession, loadMyBookingState, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
 // A client's own sessions on their Coaching page (Phase 6a run 3, step 4):
@@ -79,8 +79,15 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const askedToBook = location.state?.open === 'book';
   const booked = useRef(false);
 
+  // Booking that's closed is said before any times (FM1): a set of sessions all booked or used shows its line where
+  // the times would be, never after a day and a time are chosen. A move is never closed this way.
+  const [closed, setClosed] = useState(null); // null | 'none_left' | 'no_coach'
   const openTimes = async (next, minutes = null) => {
-    setMode(next); setChosen(null); setProblem(null); setStarts(null);
+    setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null);
+    if (next.kind === 'book') {
+      const st = await loadMyBookingState();
+      if (st !== 'open') { setClosed(st); setStarts([]); return; }
+    }
     try { const now = Date.now(); setStarts((await loadMyTimes(new Date(now), new Date(now + MY_BOOKING_DAYS * DAY_MS), minutes)).data); } catch { setStarts([]); setProblem(NO_ANSWER); }
   };
   const done = async (words) => { setMode(null); setChosen(null); toast.show(words); await load(); };
@@ -156,13 +163,14 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
 
         {mode && mode.kind !== 'cancel' && (
           <div className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
-            <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>
-            <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>
+            {!closed && <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>}
+            {!closed && <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>}
             {late && <p className="coaching-late" role="status">{late.line}</p>}
-            {starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
+            {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
+              : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
             <div className="coaching-acts">
-              {mode.kind === 'book' && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
+              {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}
               {mode.kind === 'move' && <Button variant="outline" onClick={() => move(Boolean(late))}>{late ? late.go : chosen ? bookButtonWords(chosen, zone).replace(/^Book/, 'Move to') : 'Move my session'}</Button>}
               <Button variant="text" onClick={() => setMode(null)}>{late ? late.stay : 'Not now'}</Button>
             </div>

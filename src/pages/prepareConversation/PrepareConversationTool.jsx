@@ -147,11 +147,12 @@ export default function PrepareConversationTool({
           source={TODO_SOURCE}
           sourceId={sourceId}
           item={plan.todo?.id || null}
-          onDone={({ where, id }) => {
+          when={plan.whenOn || null}
+          onDone={({ where, id, week, later }) => {
             // A new place makes a new to-do: the old one goes, so there is only ever one (the functionality tester).
             const old = plan.todo?.id || null;
             if (old && old !== id) onTodoGone?.(old);
-            onPlan((p) => ({ ...p, todo: where === WHERE.none || !id ? null : { id, where } }));
+            onPlan((p) => ({ ...p, todo: where === WHERE.none || !id ? null : { id, where, ...(later ? { week, later } : {}) } }));
           }}
           onUndone={() => onPlan((p) => ({ ...p, todo: null }))}
         />

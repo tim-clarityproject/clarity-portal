@@ -15,7 +15,7 @@ import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
-import { SETTINGS_SECTIONS } from '../../lib/coach/navigation';
+import { settingsSectionsFor } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
 import { SIGN_IN_LINES } from '../../content/pageLines/signin';
 import { SETTINGS_LINE, settingsSectionLine } from '../../content/pageLines/coach';
@@ -976,7 +976,6 @@ function Appearance() {
 
 // Business (Polish 1, Stage C, the PDFs): the company's name and number, website, email and bank details every PDF
 // prints (068). The owner's alone, after Agreements (SETTINGS_SECTIONS in src/lib/coach/navigation.js).
-const SECTIONS = SETTINGS_SECTIONS;
 // Sections drawn as their own cards already (Agreements: the terms, packages and What to say), never a card in a card.
 const OWN_CARDS = new Set(['agreements']);
 
@@ -989,7 +988,8 @@ export default function Settings() {
   const { section } = useParams();
   const navigate = useNavigate();
   const isPhone = useIsPhone();
-  const sections = SECTIONS.filter((s) => !s.owner || isOwner);
+  // Settings › Email waits for inbound email (FC16): its address goes back to the list like any section not here.
+  const sections = settingsSectionsFor(isOwner);
   const known = sections.find((s) => s.key === section);
   // An address for a section this coach doesn't have goes back to the list.
   const alias = SECTION_ALIASES[section];

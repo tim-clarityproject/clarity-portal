@@ -24,6 +24,7 @@ import { addDays, dayIn, dayKeyWords, isZone } from '../../src/lib/time/index.js
 import { applies as coolingApplies, futureSessionRows, inWindow, ownSessions, refund14, sessionRanges } from '../../src/lib/agreements/coolingOff.js';
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { moneyText } from '../../src/lib/agreements/currency.js';
+import { shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { EARLY_END_SET, endEarlyProblem, NO_EARLY_END, NO_PAUSE, PAUSED_ALREADY, pauseMove, pauseUndo, resumeDay, pausePeople, pauseProblem, sessionsInPause } from '../../src/lib/agreements/endDate.js';
 import { quoteNumber, validUntil, VALID_DAYS } from '../../src/lib/agreements/quote.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
@@ -755,7 +756,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
         left -= amt;
         if (!first) {
           const { data: cn } = await server.from('credit_notes').select('*').eq('invoice_id', inv.id).eq('number', done.number).maybeSingle();
-          first = { ...cn, number: done.number, invoiceNumber: inv.number ? `CLARITY-${inv.number}` : null };
+          first = { ...cn, number: done.number, invoiceNumber: shownInvoiceNumber(inv) || null };
         }
       }
       if (cancelId) await server.from('agreement_cancellations').update({ credit_note_id: first?.id || null, stripe_refund_id: first?.stripe_id || null }).eq('id', cancelId);

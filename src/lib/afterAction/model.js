@@ -114,7 +114,7 @@ export function tidyReview(kept) {
   out.line = LINE_VALUES.has(k.line) ? k.line : '';
   out.changeOn = realDay(k.changeOn ?? k.change_on);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
-  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where } : null;
+  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where, ...laterWeek(t) } : null;
   return out;
 }
 
@@ -199,7 +199,13 @@ export const todoText = (r, dayWords = (d) => d) => {
 };
 
 /** Where the to-do is now, in words, or null (rule 31's lines). */
+/** A later week of the sprint the to-do went into, because of its day (FK2): { week, later } or nothing. */
+function laterWeek(t) {
+  return t.later === true && Number.isInteger(t.week) && t.week >= 1 && t.week <= 52 ? { week: t.week, later: true } : {};
+}
+
 export function todoLine(r) {
+  if (r?.todo?.where === WHERE.week && r?.todo?.later && Number.isInteger(r.todo.week)) return `It’s in week ${r.todo.week} of your sprint.`;
   if (r?.todo?.where === WHERE.week) return 'It’s in this week’s sprint.';
   if (r?.todo?.where === WHERE.backlog) return 'It’s in your backlog.';
   return null;

@@ -311,6 +311,7 @@ export function QuickAdd({ open, onClose, onAdd, placeholder = 'What do you need
   const phone = useIsPhone();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const inputRef = useRef(null);
   const autoId = useId();
   const boxId = id || `qa-${autoId}`;
@@ -323,8 +324,11 @@ export function QuickAdd({ open, onClose, onAdd, placeholder = 'What do you need
   if (!open) return null;
   const add = async () => {
     const v = name.trim();
-    if (children) { await onAdd?.(); return; }
+    // One add per press (FK3): a double click while the add is under way adds nothing more.
+    if (busyRef.current) return;
+    if (children) { busyRef.current = true; try { await onAdd?.(); } finally { busyRef.current = false; } return; }
     if (!v) { inputRef.current?.focus(); return; }
+    busyRef.current = true;
     setBusy(true);
     try {
       await onAdd?.(v);
@@ -332,6 +336,7 @@ export function QuickAdd({ open, onClose, onAdd, placeholder = 'What do you need
       if (!stayOpen) onClose?.();
       else inputRef.current?.focus();
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };

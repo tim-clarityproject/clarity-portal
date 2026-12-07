@@ -54,6 +54,8 @@ export const ASKS = Object.freeze({
     // 061's own refund and credit, asked through here too so a build that isn't the live site has their stand-in (P14).
     refund: { who: 'coach', body: 'invoiceId, amount, reason?', answer: 'kind, number' },
     credit: { who: 'coach', body: 'invoiceId, amount, reason?', answer: 'kind, number' },
+    // FM10 (7 Dec): Void a sent one-off invoice nobody has settled any of (Stripe's void).
+    void: { who: 'coach', body: 'invoiceId', answer: 'status, invoice' },
   },
   settle: {
     start: { who: 'client', body: 'versionId', answer: 'clientSecret, invoiceId, amountMinor, currency, publishableKey?, settled?, standIn?' },
@@ -126,6 +128,7 @@ export const STAND_INS = Object.freeze({
     updated_price: () => ({ versionId: null, sentAt: today() }),
     refund: () => ({ kind: 'refund', number: null }),
     credit: () => ({ kind: 'credit', number: null }),
+    void: () => ({ status: 'void' }),
   },
   settle: {
     start: () => ({ clientSecret: 'stand_in_secret', invoiceId: null, amountMinor: 0, currency: 'GBP', standIn: true }),

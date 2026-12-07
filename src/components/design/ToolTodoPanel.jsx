@@ -25,6 +25,9 @@ import { toolTodoDraftKey } from '../../lib/panelDraft';
 //     onUndone={({ where, id }) => …}      the toast's Undo was pressed
 //     todoIds={[id, …]}                     optional: to-dos the tool made earlier
 //     onPlaces={(places) => …}              { id: 'week' | 'backlog' | 'later' | 'gone' }
+//     when="2026-12-17"                     optional: the day the tool's step was picked for (FK2): This
+//                                           week becomes that day's week, and a day after the sprint
+//                                           goes to the Backlog
 //   />
 //
 // todoIds and onPlaces: the tool hears where its earlier to-dos are now
@@ -42,8 +45,9 @@ const NO_STRATEGY = [
   'Your plan has no Strategies yet, so there’s nothing to add this to.',
 ];
 
-export default function ToolTodoPanel({ open, onClose, startText = '', startStrategyId = null, startWhere, source = 'other_tool', sourceId = null, item = null, onDone, onUndone, todoIds = null, onPlaces }) {
+export default function ToolTodoPanel({ open, onClose, startText = '', startStrategyId = null, startWhere, source = 'other_tool', sourceId = null, item = null, onDone, onUndone, todoIds = null, onPlaces, when = null }) {
   const todo = useToolTodo();
+  const options = todo.whereOptionsFor(when);
   const onPlacesRef = useRef(onPlaces);
   useEffect(() => { onPlacesRef.current = onPlaces; });
   const { placeOf } = todo;
@@ -61,7 +65,7 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
     text: startText || '',
     strategyId: startStrategyId,
     impact: null, // M9: unchosen until the person chooses
-    where: todo.whereOptions.some((o) => o.value === startWhere) ? startWhere : todo.startWhere,
+    where: options.some((o) => o.value === startWhere) ? startWhere : options[0]?.value === TODO_WHERE.week ? TODO_WHERE.week : TODO_WHERE.backlog,
   });
   const [form, setForm] = useState(start);
   // Each opening starts from what the tool hands over.
@@ -72,7 +76,7 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
   }
   const busy = useRef(false); // one save per press
   // "This week" chosen before the sprint's rows arrived stays allowed only while it is offered.
-  const where = todo.whereOptions.some((o) => o.value === form.where) ? form.where : todo.startWhere;
+  const where = options.some((o) => o.value === form.where) ? form.where : options[0]?.value === TODO_WHERE.week ? TODO_WHERE.week : TODO_WHERE.backlog;
   const notice = !todo.ready
     ? (todo.loading ? null : [needsConnection('Adding a to-do')])
     : todo.canAdd ? null : NO_STRATEGY;
@@ -86,7 +90,7 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
       return;
     }
     busy.current = true;
-    const saved = await todo.add({ text, strategyId: f.strategyId, impact: f.impact, where: f.where, source, sourceId, onUndone });
+    const saved = await todo.add({ text, strategyId: f.strategyId, impact: f.impact, where: f.where, source, sourceId, onUndone, when });
     busy.current = false;
     if (!saved) return;
     onClose?.();
@@ -102,7 +106,7 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
       form={{ ...form, where, strategyId: form.strategyId || todo.strategies[0]?.value || null }}
       onFormChange={setForm}
       strategies={todo.strategies}
-      where={todo.whereOptions}
+      where={options}
       notice={notice}
       onAdd={done}
       // Closed without adding, what was typed is offered again next time (tidy pass item 3).

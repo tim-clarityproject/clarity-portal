@@ -71,6 +71,9 @@ export function TodoWhere({ value, onChange, options, label = 'Where should it g
 // draftKey: keeps what is typed when the panel is closed without adding,
 // and puts it back next time (Dialogs' draftKey); for a page that doesn't
 // keep its own draft of the form.
+/** Presses of Add to-do closer together than this are one press (FK3; ToolFrame's TOOL_TAP_GUARD_MS). */
+const ADD_GUARD_MS = 400;
+
 export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, weeks, onAdd, todayNote, where, notice, draftKey = null }) {
   const box = useRef(null);
   const set = (patch) => onFormChange({ ...form, ...patch });
@@ -91,9 +94,18 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
   }
   // Never greyed out anywhere (Phase 8a follow-up, step 2): the sprint
   // page's own panel and Daily plan's say what is missing, as a tool's does.
-  const add = () => {
-    if (ready) onAdd(noStrategies ? { ...form, where: TODO_WHERE.none } : form);
-    else {
+  // One to-do per press (FK3, 7 Dec): a double or triple click on Add to-do saved it two or three times, the panel still
+  // drawn while it closed. Pressed again while the save is under way, or within 400ms of it (as ToolFrame guards Next),
+  // nothing happens; a panel left open by a save that didn't go can be pressed again after that.
+  const pressedAt = useRef(0);
+  const saving = useRef(false);
+  const add = async () => {
+    if (ready) {
+      if (saving.current || Date.now() - pressedAt.current < ADD_GUARD_MS) return;
+      saving.current = true;
+      pressedAt.current = Date.now();
+      try { await onAdd(noStrategies ? { ...form, where: TODO_WHERE.none } : form); } finally { saving.current = false; }
+    } else {
       setAsked(true);
       if (!form.text.trim()) box.current?.focus();
     }

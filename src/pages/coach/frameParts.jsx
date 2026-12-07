@@ -11,7 +11,7 @@ import { rankResults, withRecent as withRecentSearch } from '../../lib/search/ra
 import { useMeaning } from '../../lib/search/useMeaning';
 import { pruneMeanings } from '../../lib/search/meaning';
 import '../../components/search/search.css';
-import { BOARDS_ON, menuFor, SETTINGS_SECTIONS } from '../../lib/coach/navigation';
+import { BOARDS_ON, menuFor, settingsSectionsFor } from '../../lib/coach/navigation';
 import { coachZoneOf, searchItems } from '../../lib/coach/calendar';
 import { boardSearchItems, boardsFor, LEAD_SEARCH_ACTIONS, leadSearchItems } from '../../lib/coach/crm';
 import { networkPageOf } from '../../lib/coach/networkData';
@@ -118,7 +118,7 @@ export function Search({ open, onClose }) {
     pages: [
       ...menuFor({ isOwner, live: LIVE, hasShared: BOARDS_ON && boardsFor(boards, { isOwner }).length > 0 }).map((i) => ({ key: `p:${i.key}`, title: i.label, kind: 'Page', to: i.to })),
       ...(isOwner ? [{ key: 'p:automations', title: 'Automations', kind: 'Page', to: '/coach/leads/automations' }] : []),
-      ...SETTINGS_SECTIONS.filter((x) => !x.owner || isOwner).map((x) => ({ key: `s:${x.key}`, title: x.label, kind: 'Settings', also: 'settings', to: `/coach/settings/${x.key}` })),
+      ...settingsSectionsFor(isOwner).map((x) => ({ key: `s:${x.key}`, title: x.label, kind: 'Settings', also: 'settings', to: `/coach/settings/${x.key}` })),
       { key: 'p:past', title: 'Past clients', kind: 'Page', to: '/coach/clients/past' },
     ],
     actions: [

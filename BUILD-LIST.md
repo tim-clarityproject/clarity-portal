@@ -161,13 +161,13 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | 51 | Later | Built, off | Your own boards (switched off by your call, 27 Nov) |
 | 52 | Skip | Stored, unused | The four note layouts after a call. Claude's view: Fathom's summaries do this job now |
 | 53 | Later | Not built | Your own plan on your coach side, for you only |
-| 54 | Need | Fixing now | A per-session client (like Eddy) is refused when he books his second session |
-| 55 | Need | Fixing now | Invoices made since 1 Dec can't be refunded, and an overdue one never reaches Today or Needs you (an old numbering check). Must be fixed before the Stripe import |
-| 56 | Need | Fixing now | Refund (full or part) and Void a one-off invoice. "Mark as settled" already exists, so row 22 is really this |
-| 57 | Need | Fixing now | A date picked in six client tools (Emotional wash, Pre-mortem and others) is dropped, and the to-do lands in the wrong week |
-| 58 | Need | Fixing now | A double click on a client's Add to-do saves it twice |
-| 59 | Need | Fixing now | Settings › Email offers Gmail logging and forwarding that can't work on live: hide it until it's built |
-| 60 | Need | Fixing now | Partner pages log a false error on every visit, which would fill the new error log |
+| 54 | Need | built (lane 1) | A per-session client (like Eddy) is refused when he books his second session |
+| 55 | Need | built (lane 1) | Invoices made since 1 Dec can't be refunded, and an overdue one never reaches Today or Needs you (an old numbering check). Must be fixed before the Stripe import |
+| 56 | Need | built (lane 1) | Refund (full or part) and Void a one-off invoice. "Mark as settled" already exists, so row 22 is really this |
+| 57 | Need | built (lane 1) | A date picked in six client tools (Emotional wash, Pre-mortem and others) is dropped, and the to-do lands in the wrong week |
+| 58 | Need | built (lane 1) | A double click on a client's Add to-do saves it twice |
+| 59 | Need | built (lane 1) | Settings › Email offers Gmail logging and forwarding that can't work on live: hide it until it's built |
+| 60 | Need | built (lane 1) | Partner pages log a false error on every visit, which would fill the new error log |
 | 61 | Need | To build | Clients book the length and place of their own engagement (45, 60, 90 or 120 minutes, Zoom, phone or in person), not only 30, 60 or 90 on Zoom |
 | 62 | Need | To build | Past the cut-off, My coaching shows "Email Tim" (your "Email clients see" address), plus WhatsApp or iMessage if you've set them |
 | 63 | Need | To build | Engagements cover every way you sell: split between client and organisation, instalments, a deposit then the rest, a retainer, pause, extend and renew, and an assistant copied on emails |

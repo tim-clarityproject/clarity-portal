@@ -79,6 +79,10 @@ try {
   await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(session) });
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
+  // FP3 (7 Dec): a partner's pages ask for nothing a partner is refused (coach_first_screen_lean answered 403 on every
+  // visit, and 100's error log would fill with them). Every 4xx the browser gets from the database, counted by name.
+  const refused = [];
+  ctx.on('response', (r) => { if (r.status() >= 400 && r.status() < 500 && /\/(rest|auth)\/v1\//.test(r.url())) refused.push(`${r.status()} ${r.url().split(/\/(?:rest|auth)\/v1\//)[1].split('?')[0]}`); });
   await page.goto(`${APP}/coach`, { waitUntil: 'networkidle' });
   await page.locator('h1').first().waitFor();
   check('the browser: Health Checks opens', /health checks/i.test(await page.locator('h1').first().innerText()));
@@ -148,6 +152,9 @@ try {
   // What the client side asked that a coach's would (each answers a partner nothing: section 1 proves it table by table).
   console.log(`  their own pages asked: ${[...new Set(coachAsks)].sort().join(', ') || 'nothing of the coach side'}`);
   await own.close();
+
+  check('FP3: a partner\'s pages make no refused request (no 4xx from the database)', refused.length === 0, [...new Set(refused)].join(', '));
+  ctx.removeAllListeners('response');
 
   // ---------------------------------------------------------------- 3. switched off (076; the Friday pack, part 1)
   // Two more links: one the guest starts, one nobody starts; then the owner switches the partner off.

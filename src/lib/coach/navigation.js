@@ -48,7 +48,9 @@ export const SETTINGS_SECTIONS = [
   { key: 'agreements', label: 'Agreements' },
   // Polish 1, Stage C (C5, migration 068): company name and number, website, email and bank details for the PDFs.
   { key: 'business', label: 'Business', owner: true },
-  { key: 'email', label: 'Email', owner: true, wired: false },
+  // Gmail logging, the copy-in address and forward-to-a-to-do need an inbound email service live doesn't have yet
+  // (FC16, 7 Dec): the section is kept, hidden from the list, the search and its address until INBOUND_EMAIL_ON.
+  { key: 'email', label: 'Email', owner: true, wired: false, needsInbound: true },
   { key: 'tags', label: 'Tags and fields' },
   { key: 'layouts', label: 'Note layouts', owner: true, wired: false },
   { key: 'coaches', label: 'Coaches', owner: true },
@@ -56,6 +58,12 @@ export const SETTINGS_SECTIONS = [
   // Stage D, item 12: "Look" is Appearance (its old address, /coach/settings/look, lands here).
   { key: 'appearance', label: 'Appearance' },
 ];
+
+/** Whether an inbound email service exists (FC16): off until one is built, so Settings › Email stays hidden. */
+export const INBOUND_EMAIL_ON = false;
+
+/** The Settings sections this coach sees: the owner's only for the owner, and none that waits for inbound email. */
+export const settingsSectionsFor = (isOwner, inbound = INBOUND_EMAIL_ON) => SETTINGS_SECTIONS.filter((s) => (!s.owner || isOwner) && (!s.needsInbound || inbound));
 
 export const COACH_NAME = 'Clarity Coach';
 

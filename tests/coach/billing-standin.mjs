@@ -24,8 +24,14 @@ const stripeStandIn = () => ({
   purchaseOrder: async () => ({}),
   finalize: async (id) => { numbered += 1; return { id, status: 'open', number: `CLARITY-${String(8000 + (Date.now() % 1000) * 10 + numbered)}`, hosted_invoice_url: `https://invoice.stripe.com/i/${id}`, due_date: null }; },
   retrieve: async () => null,
-  void: async () => ({}),
+  void: async (id) => { stripeCalls.push({ call: 'void', id }); return { id, status: 'void' }; },
+  // FM10 (7 Dec): a paid one-off refunded (part or whole) and a sent one voided go through the server's own code.
+  markPaidByHand: async (id) => { stripeCalls.push({ call: 'pay', id }); return { id, status: 'paid' }; },
+  refund: async ({ paymentIntent, amount }, idem) => { stripeCalls.push({ call: 'refund', paymentIntent, amount, idem }); return { id: `re_standin_${randomUUID().slice(0, 12)}`, amount }; },
+  creditNote: async ({ invoice, amount, memo }, idem) => { stripeCalls.push({ call: 'credit_note', invoice, amount, memo, idem }); return { id: `cn_standin_${randomUUID().slice(0, 12)}`, amount }; },
 });
+/** What Stripe was asked, in order, for a suite to check (this process's only; the stand-in runs in stack.mjs). */
+export const stripeCalls = [];
 
 /**
  * One billing ask, as the coach whose user id is `sub`, on the stand-in at `base` with the server's key.
@@ -47,8 +53,12 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
   try {
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return { ok: true, ...made, invoice: await b.invoiceRow(made.id) }; }
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }
+    if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) };
+    if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id)), invoice: await b.invoiceRow(asked.id) };
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {
-    return { ok: false, ...(e?.calm ? { calm: true } : {}), message: e?.status ? e.message : 'That didn’t work. Try again in a moment.' };
+    // A refusal the server words (e.status) is shown as it is, never taken for a stand-in "done" (askClient's localWrite).
+    return { ok: false, ...(e?.calm || e?.status ? { calm: true } : {}), message: e?.status ? e.message : 'That didn’t work. Try again in a moment.' };
   }
 }

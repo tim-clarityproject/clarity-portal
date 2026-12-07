@@ -68,7 +68,7 @@ const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
 const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
-  'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price'];
+  'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
@@ -643,6 +643,23 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return { kind, number: note.number || null };
     },
 
+    /**
+     * Void a sent invoice nobody has settled any of (FM10, 7 Dec; Stripe's own Void): it is no longer owed, Stripe's
+     * page stops taking payment, and its reminders not sent yet go. A part-settled one is refused (Stripe can't void
+     * it either), so its settled part is refunded instead. Voiding twice answers as voided.
+     */
+    async voidInvoice(invoiceId) {
+      const inv = await mine('invoices', invoiceId);
+      if (inv.status === 'void') return { status: 'void' };
+      if (inv.status !== 'sent') { const e = new Error(inv.status === 'paid' ? 'This invoice is settled, so refund it instead.' : 'Only an invoice that has been sent can be voided.'); e.status = 409; e.calm = true; throw e; }
+      if (Number(inv.paid_minor) > 0) { const e = new Error('Part of this invoice is settled, so refund that part instead.'); e.status = 409; e.calm = true; throw e; }
+      if (inv.stripe_invoice_id) await stripe.void(inv.stripe_invoice_id);
+      const at = now().toISOString();
+      await server.from('invoices').update({ status: 'void', voided_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'sent');
+      await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
+      return { status: 'void' };
+    },
+
     // ---------------------------------------------------------------- Phase 6b run 3 (065)
 
     /** A signed agreement of the coach's, its current version and who settles it. */
@@ -1192,6 +1209,7 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)) });
+    if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id)), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });
     let reminderId = asked.id;

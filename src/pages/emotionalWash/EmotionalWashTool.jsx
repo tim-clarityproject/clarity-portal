@@ -199,7 +199,8 @@ export default function EmotionalWashTool({
   // sprint runs), and the only Strategy when there is just one.
   const placeOf = (th) => {
     if (!todo.canAdd) return { where: WHERE.none, strategyId: null };
-    const where = todo.whereOptions.some((o) => o.value === th.where) ? th.where : todo.startWhere;
+    const options = todo.whereOptionsFor(th.when);
+    const where = options.some((o) => o.value === th.where) ? th.where : options[0]?.value === WHERE.week ? WHERE.week : WHERE.backlog;
     const strategyId = todo.strategies.some((s) => s.value === th.strategyId) ? th.strategyId : (todo.strategies.length === 1 ? todo.strategies[0].value : null);
     return { where, strategyId };
   };
@@ -234,13 +235,17 @@ export default function EmotionalWashTool({
         text: wanted.text,
         strategyId: wanted.strategyId,
         where: wanted.where,
+        when: wanted.when,
         source: TODO_SOURCE,
         sourceId,
         // The toast's Undo: the step stays, with nowhere to go.
         onUndone: ({ id }) => onWash((w) => (w.todos?.[th.id]?.id === id ? withTodo(setThought(w, th.id, { where: WHERE.none }), th.id, null) : w)),
       });
       if (saved?.id) madeHere.current.add(saved.id);
-      if (saved?.id) onWash((w) => withTodo(w, th.id, { id: saved.id, text: wanted.text, where: saved.where, strategyId: wanted.strategyId }));
+      if (saved?.id) {
+        onWash((w) => withTodo(w, th.id, { id: saved.id, text: wanted.text, where: saved.where, strategyId: wanted.strategyId, when: wanted.when,
+          week: saved.week ?? null, later: saved.week != null && saved.week !== todo.currentWeek }));
+      }
     } finally {
       committing.current.delete(th.id);
     }
@@ -401,7 +406,7 @@ export default function EmotionalWashTool({
             />
             {todo.canAdd ? (
               <>
-                <TodoWhere options={todo.whereOptions} value={where} onChange={(to) => onWash((w) => setThought(w, th.id, { where: to }))} />
+                <TodoWhere options={todo.whereOptionsFor(th.when)} value={where} onChange={(to) => onWash((w) => setThought(w, th.id, { where: to }))} />
                 {where !== WHERE.none && todo.strategies.length > 1 && (
                   <Choice
                     label="Which Strategy does it serve?"

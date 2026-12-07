@@ -299,8 +299,40 @@ export function todoPlaceNow(view, todoId) {
   return 'gone';
 }
 
-/** What the toast says once a tool's to-do is added (M10 "Added to this week"). */
-export function todoWhereToast(where) {
+/**
+ * The week a tool's next step goes into when the person picked a day for it (FK2, 7 Dec): a step "By Thu 17 Dec"
+ * belongs in the sprint week holding Thu 17 Dec, never this week. Answers, from the sprint page's view:
+ *   null              no day, or no sprint running: nothing changes (This week stays this week)
+ *   { week: n }       the running sprint's week holding the day (this week for a day already past)
+ *   { after: true }   the day comes after the sprint's last week: it waits in the Backlog
+ */
+export function todoWeekForDay(view, day) {
+  if (!view || view.state !== 'running' || !/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return null;
+  const weeks = view.weeks || [];
+  const holding = weeks.find((w) => w.start <= day && day <= w.end);
+  if (holding) return { week: Math.max(holding.number, view.current) };
+  const last = weeks[weeks.length - 1];
+  if (last && day > last.end) return { after: true };
+  return { week: view.current };
+}
+
+/**
+ * "Where should it go?" for a step with a day (FK2): This week becomes that day's week ("Week 3, 14 to 20 Dec"), and
+ * with a day after the sprint only Backlog and Don't add it are offered, as with no sprint.
+ */
+export function todoWhereOptionsForDay(view, day) {
+  const running = view?.state === 'running';
+  const place = todoWeekForDay(view, day);
+  if (!place) return todoWhereOptions({ running });
+  if (place.after) return todoWhereOptions({ running: false });
+  const wk = (view.weeks || []).find((w) => w.number === place.week);
+  return todoWhereOptions({ running }).map((o) => (o.value === TODO_WHERE.week && place.week !== view.current && wk
+    ? { ...o, label: `Week ${place.week}, ${weekRange(wk, view.today)}` } : o));
+}
+
+/** What the toast says once a tool's to-do is added (M10 "Added to this week"; a later week by its number, FK2). */
+export function todoWhereToast(where, week = null, current = null) {
+  if (where === TODO_WHERE.week && week != null && current != null && week !== current) return `Added to week ${week}`;
   if (where === TODO_WHERE.week) return 'Added to this week';
   if (where === TODO_WHERE.backlog) return 'Added to your backlog';
   return null;
