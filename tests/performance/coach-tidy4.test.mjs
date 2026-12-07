@@ -90,7 +90,7 @@ test('capacity’s hours have a thousands comma too', async () => {
   const { capacity } = await import('../../src/lib/coach/day.js');
   const sessions = Array.from({ length: 3 }, (_, i) => ({ id: `s${i}`, profile_id: 'p', outcome: 'held', starts_at: `2026-11-2${3 + i}T09:00:00Z`, ends_at: `2026-11-2${3 + i}T10:30:00Z`, minutes: 90 }));
   const c = capacity(sessions, 0.001, '2026-11-25');
-  assert.doesNotMatch(JSON.stringify(c), /\d{4}/);
+  assert.doesNotMatch(JSON.stringify({ ...c, sessions: undefined }), /\d{4}/, 'every figure and its words (the sessions listed keep their own dates)');
   const big = capacity(Array.from({ length: 700 }, (_, i) => ({ id: `b${i}`, profile_id: 'p', outcome: 'held', starts_at: '2026-11-24T09:00:00Z', ends_at: '2026-11-25T09:00:00Z', minutes: 1440 })), 15, '2026-11-25');
   if (big.overWords) assert.match(big.overWords, /^\d{1,3}(,\d{3})*(\.\d)? over$/);
 });

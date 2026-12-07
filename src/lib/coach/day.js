@@ -773,25 +773,66 @@ export function weekStart(dayKey) {
 const hoursWords = (minutes) => (Math.round((minutes / 60) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 
 /**
- * Capacity: this week's coaching hours (sessions that went ahead or are
- * still to come) against the coach's target. A week over reads "17 of 15"
- * with a small "2 over"; its bar is full, in soft coral, never mint.
+ * Capacity: this week's coaching hours against the coach's target (Tim, 7 Dec 2026: "how's it calculated my one
+ * coaching hour? no sessions ended up happening today"). What is counted, said in the row's own name, "Coaching hours
+ * booked this week":
+ * - the coach's sessions (coach_sessions, every kind) starting Monday 00:00 to Sunday 23:59 of todayKey's week, the
+ *   day read on the coach's own clock (`zone`, else the shown zone: time-zones.md rule 12), a session counted on the
+ *   day it starts;
+ * - held or still to come: outcome empty or 'held'. Cancelled never counts: a cancelled session is deleted, or kept
+ *   as 'late_cancel'; 'moved' (its new session counts instead) and 'no_show' (it didn't happen) never count either;
+ * - its length in minutes (30, 60 or 90, 050's check), summed, then shown in hours to one decimal place ("1.5 of 15").
+ * Held, as the rest of the portal reads it (associatePay's "a past session with no outcome yet counts as held until
+ * it's marked otherwise"): outcome 'held', or no outcome and its end (start + minutes) already past `nowMs`. With no
+ * `nowMs` only outcome 'held' is held. A week over reads "17 of 15" with a small "2 over".
+ * @param {object[]} sessions
+ * @param {number} target hours a week (15 when none)
+ * @param {string} todayKey the coach's today
+ * @param {{ zone?: string, nowMs?: number }} [opts]
  */
-export function capacity(sessions, target, todayKey) {
+export function capacity(sessions, target, todayKey, { zone = null, nowMs = null } = {}) {
   const from = weekStart(todayKey);
   const to = addDays(from, 6);
-  const mine = (sessions || []).filter((s) => { const k = dayOfInstant(s.starts_at); return k >= from && k <= to && (!s.outcome || s.outcome === 'held'); });
-  const minutes = mine.reduce((n, s) => n + (Number(s.minutes) || 0), 0);
+  const mine = (sessions || []).filter((s) => {
+    if (!s?.starts_at || (s.outcome && s.outcome !== 'held')) return false;
+    const k = dayOfInstant(s.starts_at, zone || null);
+    return k >= from && k <= to;
+  }).sort(byStart);
+  const isHeld = (s) => s.outcome === 'held' || (!s.outcome && Number.isFinite(nowMs) && ended(s) <= nowMs);
+  const minutesOf = (list) => list.reduce((n, s) => n + (Number(s.minutes) || 0), 0);
+  const held = mine.filter(isHeld);
+  const minutes = minutesOf(mine);
+  const heldMinutes = minutesOf(held);
   const goal = Number(target) > 0 ? Number(target) : 15;
   const overMinutes = Math.max(0, minutes - goal * 60);
+  // "1 held, 2 to come": said once one is held; before that every one is still to come, as the row's name says.
+  const split = (a, b) => (held.length ? `${a} held, ${b} to come` : '');
   return {
     minutes, calls: mine.length, target: goal,
+    sessions: mine.map((s) => ({ session: s, held: isHeld(s) })),
+    held: held.length, toCome: mine.length - held.length, heldMinutes, toComeMinutes: minutes - heldMinutes,
+    hoursSplit: split(hoursWords(heldMinutes), hoursWords(minutes - heldMinutes)),
+    callsSplit: split(countFigure(held.length), countFigure(mine.length - held.length)),
+    // The panel's first line: "3 hours booked: 1 held, 2 to come.", "1 call booked, none held yet."
+    hoursTotal: `${hoursWords(minutes)} ${minutes === 60 ? 'hour' : 'hours'} booked${held.length ? `: ${split(hoursWords(heldMinutes), hoursWords(minutes - heldMinutes))}` : ', none held yet'}.`,
+    callsTotal: `${countWords(mine.length, 'call')} booked${held.length ? `: ${split(countFigure(held.length), countFigure(mine.length - held.length))}` : ', none held yet'}.`,
     words: `${hoursWords(minutes)} of ${hoursWords(goal * 60)}`,
     over: overMinutes > 0,
     overWords: overMinutes > 0 ? `${hoursWords(overMinutes)} over` : '',
     percent: Math.min(100, Math.round((minutes / (goal * 60)) * 100)),
-    spoken: `${hoursWords(minutes)} of ${hoursWords(goal * 60)} coaching hours this week${overMinutes > 0 ? `, ${hoursWords(overMinutes)} over` : ''}`,
+    spoken: `${hoursWords(minutes)} of ${hoursWords(goal * 60)} coaching hours booked this week${held.length ? `, ${hoursWords(heldMinutes)} held` : ''}${overMinutes > 0 ? `, ${hoursWords(overMinutes)} over` : ''}`,
   };
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The week capacity counts, in words: "Monday 7 to Sunday 13 December", "Monday 28 December to Sunday 3 January". */
+export function weekRangeWords(todayKey) {
+  const a = fromDayKey(weekStart(todayKey));
+  const b = fromDayKey(addDays(weekStart(todayKey), 6));
+  if (!a || !b) return '';
+  return a.getMonth() === b.getMonth()
+    ? `Monday ${a.getDate()} to Sunday ${b.getDate()} ${MONTH_NAMES[b.getMonth()]}`
+    : `Monday ${a.getDate()} ${MONTH_NAMES[a.getMonth()]} to Sunday ${b.getDate()} ${MONTH_NAMES[b.getMonth()]}`;
 }
 
 /** What a typed capacity must be: whole or half hours from 1 to 80. Returns the number, or null. */

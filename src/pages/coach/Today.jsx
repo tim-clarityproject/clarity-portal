@@ -317,7 +317,7 @@ export default function Today() {
             {/* The owner's month (Phase 6b run 2; M11 C1): waits unshown while only a first screen is here (rule 49). */}
             {isOwner && !partial && <ThisMonthCard />}
             <Card label={COACH_TODAY.weekLabel} className="cc-part cc-today-week" link={{ children: COACH_TODAY.weekEdit, 'aria-label': 'Edit capacity', onClick: () => navigate('/coach/settings/hours') }}>
-              <ThisWeekRows sessions={sessions} target={coach.capacity_hours_week} todayKey={todayKey} />
+              <ThisWeekRows sessions={sessions} target={coach.capacity_hours_week} todayKey={todayKey} zone={coachZone} onOpenSession={(s) => openCall(s, callWords(s))} />
             </Card>
             {/* An associate's own hours and pay this month, never a business figure (Phase 6b run 2, step 5; M11 C13). */}
             {!isOwner && (

@@ -9,7 +9,8 @@ import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/sto
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
 import {
   callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
-  movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekStart,
+  movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
+  whenWords,
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
 import { PriorityFlag } from './todoAdd';
@@ -98,15 +99,81 @@ export function ThisMonthCard() {
   );
 }
 
-/** This week's rows: coaching hours against the coach's own target ("17 of 15, 2 over") and the calls. */
-export function ThisWeekRows({ sessions, target, todayKey }) {
-  const cap = capacity(sessions, target, todayKey);
+/**
+ * This week's rows: coaching hours booked against the coach's own target ("3 of 15", "17 of 15, 2 over") and the
+ * calls booked, each saying "1 held, 2 to come" once one is held (Tim, 7 Dec 2026: he read "1 of 15" as an hour held
+ * when none had happened). Either row, once there is a session, opens the sessions behind its figure, each opening
+ * its own session (`onOpenSession`). Every rule is `capacity`'s in day.js.
+ */
+export function ThisWeekRows({ sessions, target, todayKey, zone = null, onOpenSession }) {
+  const { now } = useCoachPortal();
+  const nowMs = now instanceof Date ? now.getTime() : Number(now) || Date.now();
+  const cap = capacity(sessions, target, todayKey, { zone, nowMs });
+  const [open, setOpen] = useState(null);
+  const shown = useRef('hours');
+  if (open) shown.current = open;
+  const go = cap.calls > 0;
+  const chevron = go ? <Chevron direction="right" /> : null;
   return (
-    <Rows>
-      <Row name={COACH_TODAY.weekHours} value={<><span className="ds-sr">{cap.spoken}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span></>} />
-      {/* Never a bare 0 (Tim's walk, item 9). */}
-      <Row name={COACH_TODAY.weekCalls} value={cap.calls ? countFigure(cap.calls) : COACH_TODAY.weekCallsNone} />
-    </Rows>
+    <>
+      <Rows>
+        <Row
+          name={COACH_TODAY.weekHours}
+          sub={cap.hoursSplit || undefined}
+          value={<><span className="ds-sr">{cap.spoken}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span>{chevron}</>}
+          onClick={go ? () => setOpen('hours') : undefined}
+          aria-haspopup={go ? 'dialog' : undefined}
+          data-week-row="hours"
+        />
+        {/* Never a bare 0 (Tim's walk, item 9). */}
+        <Row
+          name={COACH_TODAY.weekCalls}
+          sub={cap.callsSplit || undefined}
+          value={<>{go ? countFigure(cap.calls) : COACH_TODAY.weekCallsNone}{chevron}</>}
+          onClick={go ? () => setOpen('calls') : undefined}
+          aria-haspopup={go ? 'dialog' : undefined}
+          data-week-row="calls"
+        />
+      </Rows>
+      <WeekSessionsPanel
+        open={Boolean(open) && go}
+        kind={shown.current}
+        cap={cap}
+        todayKey={todayKey}
+        onClose={() => setOpen(null)}
+        onOpenSession={(s) => { setOpen(null); onOpenSession?.(s); }}
+      />
+    </>
+  );
+}
+
+/** The sessions behind a This week row: who, when on the coach's clock, how long, Held or To come; each opens its session. */
+function WeekSessionsPanel({ open, kind, cap, todayKey, onClose, onOpenSession }) {
+  const callWords = useCallWords();
+  return (
+    <SlidePanel open={open} onClose={onClose} title={kind === 'hours' ? COACH_TODAY.weekHours : COACH_TODAY.weekCalls}>
+      <p className="cc-today-weektotal" data-week-total="">{kind === 'hours' ? cap.hoursTotal : cap.callsTotal}</p>
+      <p className="cc-quiet">{`Every session booked from ${weekRangeWords(todayKey)} counts, held or still to come.`}</p>
+      <p className="cc-quiet">{COACH_TODAY.weekCancelled}</p>
+      <Rows label={kind === 'hours' ? COACH_TODAY.weekHours : COACH_TODAY.weekCalls} className="cc-today-weekrows">
+        {cap.sessions.map(({ session: s, held }) => {
+          const w = callWords(s);
+          const when = whenWords(s.starts_at, todayKey);
+          const state = held ? COACH_TODAY.weekHeld : COACH_TODAY.weekToCome;
+          return (
+            <Row
+              key={s.id}
+              name={w.name}
+              sub={`${when} · ${minutesWords(s.minutes)}`}
+              value={<>{state}<Chevron direction="right" /></>}
+              onClick={() => onOpenSession(s)}
+              label={`${w.name}, ${when}, ${minutesWords(s.minutes)}, ${state.toLowerCase()}: open the session`}
+              data-week-session={s.id}
+            />
+          );
+        })}
+      </Rows>
+    </SlidePanel>
   );
 }
 
