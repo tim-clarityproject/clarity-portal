@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AddLink, Card, Chevron, InlineChoice, PageOpening, Row, Rows, SearchField } from '../../components/design';
+import { AddLink, Card, Chevron, Dropdown, InlineChoice, PageOpening, QuickAdd, Row, Rows, SearchField, useToast } from '../../components/design';
 import { TODOS_LINE } from '../../content/pageLines/coach';
-import { doneThisWeek, somedayTodos, todayTodos, upcomingGroups } from '../../lib/coach/day';
+import { doneThisWeek, somedayTodos, tabDefaultDay, todayTodos, upcomingGroups } from '../../lib/coach/day';
+import { newId, saveRow } from '../../lib/coach/store';
+import { clean, cut } from '../../lib/coach/model';
 import { Eye, Fold, TextLink, useCoachPortal } from './parts';
 import { TodoBulkBar, TodoQuickAdd, TodoList, TodoPanel, UnderTabs, useTodoPicks } from './todoParts';
 import { TodosCalendar } from './calendarPanels';
@@ -23,14 +25,20 @@ const DONE_FIRST = 5;
 const PANEL = 'cc-todo-tab';
 
 export default function Todos() {
-  const { todos, todayKey, todoLists } = useCoachPortal();
+  const { todos, todayKey, todoLists, userId, coach, clients } = useCoachPortal();
+  const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'today';
   const [show, setShow] = useState('list');
   const picks = useTodoPicks();
-  const [openId, setOpenId] = useState(null);
+  // ?open=<id>: a reminder in the bell opens its to-do here (follow-up 18).
+  const [openId, setOpenId] = useState(() => params.get('open'));
+  const asked = params.get('open');
+  useEffect(() => { if (asked) setOpenId(asked); }, [asked]);
   const [adding, setAdding] = useState(false);
+  const [newList, setNewList] = useState(false);
+  const [listClient, setListClient] = useState('none');
   const [limit, setLimit] = useState(PAGE);
   const [doneOpen, setDoneOpen] = useState(false);
   const [doneAll, setDoneAll] = useState(false);
@@ -59,6 +67,23 @@ export default function Todos() {
   const lists = useMemo(() => (todoLists || []).filter((l) => !l.finished_at)
     .map((l) => ({ ...l, open: todos.filter((t) => t.list_id === l.id && !t.done_at).length })), [todoLists, todos]);
 
+  // New list: made at once, then opened, as Todoist's Add project does.
+  const makeList = async (name) => {
+    const words = cut(clean(name), 80);
+    if (!words) return;
+    const row = { id: newId(), coach_id: coach.id, name: words, profile_id: listClient === 'none' ? null : listClient, organisation_id: null,
+      position: Math.max(0, ...(todoLists || []).map((l) => Number(l.position) || 0)) + 1, finished_at: null };
+    try {
+      const status = await saveRow(userId, 'coach_todo_lists', row);
+      toast.saved({ message: status === 'queued' ? 'Will sync' : 'List made', long: true });
+      setNewList(false);
+      setListClient('none');
+      navigate(`/coach/todos/lists/${row.id}`);
+    } catch {
+      toast.error('That didn’t save. Check your connection and try again.');
+    }
+  };
+
   return (
     <div className="cc-page">
       <div className={`cc-col${show === 'calendar' ? ' cc-cal-page cc-cal-page--wide' : ''}`}>
@@ -74,7 +99,7 @@ export default function Todos() {
 
           {show === 'list' && (
             // The tab's list is one card (rule 13), "+ Add" at its label's right opening Quick Add (rule 10).
-            <Card label={TABS.find((t) => t.value === tab).label} className="cc-part cc-todo-card" quickAdd={<TodoQuickAdd open={adding} onClose={() => setAdding(false)} defaultDay={tab === 'today' ? todayKey : null} />} add={<AddLink label="Add a to-do" expanded={adding} onClick={() => setAdding(true)} />}>
+            <Card label={TABS.find((t) => t.value === tab).label} className="cc-part cc-todo-card" quickAdd={<TodoQuickAdd open={adding} onClose={() => setAdding(false)} defaultDay={tabDefaultDay(tab, todayKey)} />} add={<AddLink label="Add a to-do" expanded={adding} onClick={() => setAdding(true)} />}>
           {tab === 'today' && (
             <>
               {today.work.length === 0 && today.afterWork.length === 0 && <p className="cc-quiet">Nothing is planned for today.</p>}
@@ -115,14 +140,41 @@ export default function Todos() {
           )}
         </div>
 
-        {show === 'list' && lists.length > 0 && (
-          <Card label="Your lists" className="cc-part cc-todo-lists">
-            <Rows label="Your lists">
+        {/* Your lists, always here with a visible New list (follow-up 18, F18.6: before, a list was made only by typing
+            #Name in the quick add); a new list can be for a client (F18.7) and opens once made. */}
+        {show === 'list' && (
+          <Card
+            label="Your lists"
+            className="cc-part cc-todo-lists"
+            add={<AddLink label="New list" expanded={newList} onClick={() => setNewList(true)}>New list</AddLink>}
+            quickAdd={(
+              <QuickAdd
+                id="cc-new-list"
+                open={newList}
+                onClose={() => { setNewList(false); setListClient('none'); }}
+                onAdd={makeList}
+                placeholder="What’s the list called?"
+                label="New list: its name"
+                addLabel="Make the list"
+                more={(
+                  <Dropdown
+                    label="For a client"
+                    className="cc-list-client"
+                    options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past').sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
+                    value={listClient}
+                    onChange={setListClient}
+                  />
+                )}
+              />
+            )}
+          >
+            {lists.length === 0 && <p className="cc-quiet">You have no lists yet. A list keeps the to-dos of one piece of work together.</p>}
+            {lists.length > 0 && <Rows label="Your lists">
               {lists.map((l) => (
                 <Row key={l.id} name={l.name} strong onClick={() => navigate(`/coach/todos/lists/${l.id}`)} label={`Open ${l.name}`}
                   value={<>{l.open > 0 && <span>{l.open === 1 ? '1 to-do' : `${countFigure(l.open)} to-dos`}</span>}<Chevron direction="right" /></>} />
               ))}
-            </Rows>
+            </Rows>}
           </Card>
         )}
 

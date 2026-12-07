@@ -101,6 +101,10 @@
 //                   (.cc-app, /coach) and an open dialog's own heading are
 //                   left out (a guided tool's full-screen layer, .ds-guide, is the page itself and counts).
 //
+// Follow-up 18 (Tim, 7 Dec):
+//   tick-line       a tick box that starts a list's row (coach and client to-dos, checklists, picks) with its centre more
+//                   than 1px from the centre of its words' first line (item 1). The result also lists every offset (`ticks`).
+//
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
 export function designProblems({ phone = false, scale = 1, route = null, tools = null, toolNames = null } = {}) {
@@ -1222,6 +1226,55 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     }
   }
 
+  // tick-line (follow-up 18, item 1; Tim, 7 Dec: "The tick box isn't in line with the actual thing"): on every list with
+  // tick boxes, coach and client, a tick box that starts its row (to-dos, a checklist, a plan's picks) has its centre
+  // within 1px of the centre of its words' first line. The box is the drawn square (a .ds-check-box's own span, or the
+  // checkbox itself); the line is the first line box of the first words after it, its height the words' line-height.
+  // A control at a row's right end (a habit's tick in Log today) isn't a leading tick box and is left to row-heights.
+  // The result also lists every offset (`ticks`).
+  const ticks = [];
+  {
+    const boxes = [...top.querySelectorAll('[role=checkbox], input[type=checkbox]')].filter((b) => vis(b) && !b.closest('[role=switch], .ds-switch'));
+    for (const b of boxes) {
+      const row = b.closest('.ds-todo, .cc-check-item, [role=listitem], li');
+      if (!row) continue;
+      const drawnBox = b.matches('.ds-check-box') ? (b.querySelector(':scope > span') || b) : b;
+      const br = drawnBox.getBoundingClientRect();
+      if (!(br.width > 0 && br.height > 0)) continue;
+      let first = null;
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || b.contains(n)) continue;
+        const parent = n.parentElement;
+        if (!parent || !vis(parent) || parent.closest('.ds-sr, [aria-hidden=true]')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const r = [...range.getClientRects()].find((x) => x.width > 0 && x.height > 0);
+        if (!r) continue;
+        first = { r, parent };
+        break;
+      }
+      if (!first || first.r.left < br.right - 1) continue; // the box isn't before its words: not a leading tick box
+      // The first line box: the words' block's content top, and one line-height under it, when the words start on its
+      // first line (a block's text starts at its content top); otherwise the words' own box.
+      let block = first.parent;
+      while (block && block !== row && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
+      const cs = getComputedStyle(first.parent);
+      const lh = parseFloat(cs.lineHeight) || first.r.height;
+      let mid = first.r.top + first.r.height / 2;
+      if (block) {
+        const bs = getComputedStyle(block);
+        const bb = block.getBoundingClientRect();
+        const contentTop = bb.top + parseFloat(bs.borderTopWidth || 0) + parseFloat(bs.paddingTop || 0);
+        if (first.r.top - contentTop >= -1 && first.r.top - contentTop < lh) mid = contentTop + lh / 2;
+      }
+      const off = br.top + br.height / 2 - mid;
+      const label = `"${(first.parent.textContent || '').trim().slice(0, 30)}"`;
+      ticks.push({ label, off: Math.round(off * 100) / 100 });
+      if (Math.abs(off) > 1) say('tick-line', `the tick box beside ${label} is ${Math.abs(off).toFixed(1)}px ${off > 0 ? 'below' : 'above'} the middle of its first line`);
+    }
+  }
+
   // plan-words (follow-up 7, parts 6 and 7b; Tim, 3 Dec): the plans are Basic, Pro and Executive, so no screen says
   // "Individual plan", "Free plan", "On Individual" or names a plan "Free" ("Free" only as Basic's price, data-price);
   // and a price or rate reads "£19/month", never "£19 a month", "a year", "an hour", "per month" or "/ month".
@@ -1239,5 +1292,5 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
     }
   }
 
-  return { problems: [...new Set(out)], counts: { controls: controls.length, cards: top.querySelectorAll('.ds-card').length }, chevrons };
+  return { problems: [...new Set(out)], counts: { controls: controls.length, cards: top.querySelectorAll('.ds-card').length }, chevrons, ticks };
 }

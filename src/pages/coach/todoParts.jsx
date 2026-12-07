@@ -9,12 +9,14 @@ import { useToastAbove } from '../../components/design/toastAbove';
 import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addDays, clean, cut, dayWords, minutesWords, suggestedDays } from '../../lib/coach/model';
 import {
-  addedWords, checklistWords, doneWords, estimateOptions, moveToDay, moveToSomeday, NO_ESTIMATE, parseQuickAdd,
-  plannedWords, positionAt, quickAddChips, quickDays, repeatChoices, repeatValue, timeWords, todoFacts, whenWords,
+  addedWords, checklistWords, doneWords, estimateOptions, moveToDay, moveToSomeday, NO_ESTIMATE, NO_PRIORITY, overdueWords,
+  plannedWords, positionAt, PRIORITIES, priorityOf, priorityPatch, priorityWords, quickDays, reminderPatch, reminderValue, REMINDERS,
+  repeatChoices, repeatValue, timeWords, todoFacts, whenWords,
 } from '../../lib/coach/day';
 import { deleteTodos, linksToAdd, removePairs, rowsForNew, saveTodos, tickRows, todoLinks } from '../../lib/coach/todoActions';
 import { todoEmailLine } from '../../lib/coach/todoEmail';
 import { MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal } from './parts';
+import { PriorityFlag, TodoAddFields, useTodoQuickAdd } from './todoAdd';
 import { HelpLink } from './help';
 import './todos.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
@@ -229,27 +231,44 @@ export function TodoBulkBar({ picks }) {
 
 // ---------------------------------------------------------------- the row and its list
 
+// A fact that says when (it leads the row's quiet line, before the flag: "Today, 15:00 · P1 · Ellie Dubuque").
+const WHEN_FACT = /^(Overdue|Planned|Today|Tomorrow|\d{2}:\d{2}|Due )/;
+
 /**
- * One to-do's row: the shared tick box (Important is the soft coral box,
- * and a screen reader hears ", important"), the title, the quiet facts and
- * its tags as plain quiet words. The words open it.
+ * One to-do's row (follow-up 18, item 1): one control at its left, the shared tick box, centred on the title's first
+ * line; while several are being chosen the round tick takes its place, in the same spot (never a second control
+ * outside the card). The title and its quiet line under it: when, the priority flag (greys and black, "P1"; a screen
+ * reader hears ", priority 1"), the client, and the rest; "Overdue since …" in words, never red. The words open the
+ * to-do; they look like words, not a link (no underline, no colour on hover: the row's soft fill says it opens).
  */
-export function CoachTodoRow({ todo, facts = [], tagNames = [], done = false, picked = false, onPick, onTick, onOpen, more = null, rowProps = {}, openProps = {}, className = '' }) {
-  const important = Boolean(todo.important) && !done;
+export function CoachTodoRow({ todo, facts = [], tagNames = [], done = false, picked = false, picking = false, onPick, onTick, onOpen, more = null, rowProps = {}, openProps = {}, className = '' }) {
+  const p = done ? NO_PRIORITY : priorityOf(todo);
+  const lead = facts.filter((f, i) => facts.slice(0, i + 1).every((x) => WHEN_FACT.test(x)));
+  const rest = facts.slice(lead.length);
+  const overdue = !done && facts.some((f) => f.startsWith('Overdue'));
   return (
-    <div className={`${onPick ? 'cc-pick-row ' : ''}cc-todo-row${picked ? ' cc-pick-row--on' : ''} ${className}`.trim()} role="listitem" {...rowProps}>
-      {onPick && <PickTick on={picked} name={todo.title} onChange={onPick} />}
-      <div className={`ds-todo cc-todo${done ? ' ds-todo--done' : ''}${important ? ' ds-todo--important' : ''}`}>
-        <button type="button" role="checkbox" className="ds-check-box" aria-checked={done} aria-label={`Mark “${todo.title}”${important ? ', important,' : ''} as ${done ? 'not done' : 'done'}`} onClick={() => onTick?.(!done)}>
-          <span>{TICK}</span>
-        </button>
+    <div
+      className={`${onPick ? 'cc-pick-row ' : ''}cc-todo-row${picked ? ' cc-pick-row--on' : ''} ${className}`.trim()}
+      role="listitem"
+      data-todo-row={todo.id}
+      data-priority={p}
+      data-overdue={overdue ? 'true' : undefined}
+      data-done={done ? 'true' : undefined}
+      {...rowProps}
+    >
+      <div className={`ds-todo cc-todo${done ? ' ds-todo--done' : ''}`}>
+        {picking && onPick ? <PickTick on={picked} name={todo.title} onChange={onPick} /> : (
+          <button type="button" role="checkbox" className="ds-check-box" aria-checked={done} aria-label={`Mark “${todo.title}”${p < NO_PRIORITY ? `, priority ${p},` : ''} as ${done ? 'not done' : 'done'}`} onClick={() => onTick?.(!done)}>
+            <span>{TICK}</span>
+          </button>
+        )}
         <button type="button" className="ds-todo-open cc-todo-open" data-todo={todo.id} onClick={onOpen} {...openProps}>
-          {/* Shown only while choosing several on a phone, when the tick box steps aside: Important's small soft coral box, or its space (todos.css). */}
-          <span className={`cc-todo-mark ${important ? 'ds-important-mark' : 'ds-mark-space'}`} aria-hidden="true" />
-          <span className="ds-todo-text">{keepWords(todo.title)}{important && <span className="ds-sr">, important</span>}</span>
-          {(facts.length > 0 || tagNames.length > 0) && (
+          <span className="ds-todo-text">{keepWords(todo.title)}{p < NO_PRIORITY && <span className="ds-sr">, priority {p}</span>}</span>
+          {(facts.length > 0 || tagNames.length > 0 || p < NO_PRIORITY) && (
             <span className="ds-todo-line">
-              {facts.map((f) => <span key={f} className="ds-todo-tag">{f}</span>)}
+              {lead.map((f) => <span key={f} className="ds-todo-tag" data-fact={f.startsWith('Overdue') ? 'overdue' : 'when'}>{f}</span>)}
+              {p < NO_PRIORITY && <span className="ds-todo-tag cc-todo-flag" data-fact="priority" aria-hidden="true"><PriorityFlag priority={p} />{`P${p}`}</span>}
+              {rest.map((f) => <span key={f} className="ds-todo-tag">{f}</span>)}
               {tagNames.map((t) => <span key={`t:${t}`} className="ds-todo-tag">{t}</span>)}
             </span>
           )}
@@ -274,7 +293,7 @@ let dragged = null;
  * `done`: ticked rows, with the day each was done (the Done fold).
  */
 export function TodoList({ todos, view = 'today', label, picks = null, onOpen, reorder = false, dropPatch = null, done = false }) {
-  const { todoLists, clients, tags, state, todayKey } = useCoachPortal();
+  const { todoLists, clients, leads = [], tags, state, todayKey } = useCoachPortal();
   const actions = useTodoActions();
   const isPhone = useIsPhone();
   const links = rowsOf(state, 'coach_tag_links');
@@ -288,7 +307,7 @@ export function TodoList({ todos, view = 'today', label, picks = null, onOpen, r
     }
     return out;
   }, [links, tags]);
-  const ctx = useMemo(() => ({ lists: todoLists, clients, view }), [todoLists, clients, view]);
+  const ctx = useMemo(() => ({ lists: todoLists, clients, leads, view }), [todoLists, clients, leads, view]);
 
   const [menu, setMenu] = useState(null); // { id, step: 'root' | 'date' | 'tag' }
   const moreRefs = useRef({});
@@ -305,7 +324,13 @@ export function TodoList({ todos, view = 'today', label, picks = null, onOpen, r
     refocus.current = null;
   }, [order]);
 
-  const open = (todo) => { if (picks?.tapTaken(todo.id)) return; onOpen?.(todo.id); };
+  // Cmd, Ctrl or Shift and a click chooses it, as a mail list does; a plain click opens it.
+  const open = (todo, e) => {
+    if (picks && !done && e && (e.metaKey || e.ctrlKey || e.shiftKey)) { picks.pick(todo.id, !picks.picked[todo.id]); return; }
+    if (picks?.tapTaken(todo.id)) return;
+    if (picks?.picking) { picks.pick(todo.id, !picks.picked[todo.id]); return; }
+    onOpen?.(todo.id);
+  };
   const landAt = (moving, target, after) => {
     const others = todos.filter((t) => t.id !== moving.id);
     const at = target ? others.findIndex((t) => t.id === target.id) : -1;
@@ -326,9 +351,9 @@ export function TodoList({ todos, view = 'today', label, picks = null, onOpen, r
     if (!moves || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     const up = e.key === 'ArrowUp';
-    const same = todos.filter((t) => Boolean(t.important) === Boolean(todo.important));
+    const same = todos.filter((t) => priorityOf(t) === priorityOf(todo));
     const target = same[same.findIndex((t) => t.id === todo.id) + (up ? -1 : 1)];
-    if (!target) { setSaid(`${todo.title} is already at the ${up ? 'top' : 'bottom'}${same.length < todos.length ? (todo.important ? ' of the important to-dos' : ' of the others') : ''}.`); return; }
+    if (!target) { setSaid(`${todo.title} is already at the ${up ? 'top' : 'bottom'}${same.length < todos.length ? ` of priority ${priorityOf(todo)}` : ''}.`); return; }
     refocus.current = todo.id;
     actions.place(todo, todos, landAt(todo, target, !up));
     setSaid(`${todo.title} moved ${up ? 'up' : 'down'}, ${countFigure(up ? i : i + 2)} of ${countFigure(todos.length)}.`);
@@ -359,9 +384,10 @@ export function TodoList({ todos, view = 'today', label, picks = null, onOpen, r
             tagNames={done ? [] : namesOf.get(todo.id) || []}
             done={done}
             picked={Boolean(picks?.picked[todo.id])}
+            picking={Boolean(picks?.picking)}
             onPick={picks && !done ? (on) => picks.pick(todo.id, on) : null}
             onTick={(on) => (on ? actions.tick(todo) : actions.untick(todo))}
-            onOpen={() => open(todo)}
+            onOpen={(e) => open(todo, e)}
             className={drop?.id === todo.id ? (drop.after ? 'cc-todo-row--after' : 'cc-todo-row--before') : ''}
             openProps={moves ? { onKeyDown: (e) => keyMove(e, todo, i) } : {}}
             rowProps={{
@@ -462,57 +488,60 @@ export function UnderTabs({ label, tabs, value, onChange, panelId }) {
 const QUICK_HELP = {
   title: 'How the quick add reads what you type',
   terms: [
-    { term: 'A day and a time', meaning: 'Type today, tomorrow or a weekday, and a time such as 10:00.' },
-    { term: 'How long it takes', meaning: 'Type 30m, 1h or 1h30.' },
-    { term: 'Repeats', meaning: 'Type every day, every weekday, every Monday, every 2 weeks, every month or every year.' },
-    { term: '# a list or client', meaning: ['Type # and then its name.', 'A name that isn’t a list or a client yet makes a new list.'] },
+    { term: 'A day and a time', meaning: ['Type today, tomorrow, a weekday, next week, this weekend or 12 Dec.', 'Type a time such as 3pm or 15:00.'] },
+    { term: 'How important', meaning: 'Type p1, p2 or p3. p1 is the highest; ! is p1 too.' },
+    { term: 'How long it takes', meaning: 'Type 30m, 1h or 1h30. With none, it counts as 15 minutes.' },
+    { term: 'Repeats', meaning: ['Type every day, every weekday, every Monday, every 2 weeks, every month or every year.', 'Type every 2 weeks after done to count from the day you tick it.'] },
+    { term: 'A deadline', meaning: 'Type due and a day, such as due fri.' },
+    { term: '# a list, client or lead', meaning: ['Type # and then its name, or one word of a client’s name.', 'A name that isn’t a list, client or lead yet makes a new list.'] },
     { term: '@ a tag', meaning: ['Type @ and then the tag.', 'A tag that isn’t there yet is made for you.'] },
-    { term: '! important', meaning: 'It goes to the top of its list.' },
     { term: 'Someday and after work', meaning: ['Type someday to give it no day yet.', 'Type after work to keep it out of your working day.'] },
   ],
 };
 
+function useAddCtx() {
+  const { todoLists, tags, clients, leads = [], todayKey } = useCoachPortal();
+  return useMemo(() => ({ todayKey, lists: todoLists.filter((l) => !l.finished_at), tags, clients, leads }), [todayKey, todoLists, tags, clients, leads]);
+}
+
 /**
- * The quick add: one box, read in plain words as it is typed, with what
- * was understood shown under it. The button is never greyed out.
- * @param {{ defaults?: { list_id?: string, heading_id?: string, profile_id?: string }, defaultDay?: string|null, onAdded?: (todo: object) => void, boxRef?: object }} props
- * `defaultDay`: the day a to-do goes to when none is typed (Today's own list: today).
+ * Adding with the quick add's state: the button is never greyed out; with no words it says what's missing. Resolves the
+ * new to-do, or null. Enter adds and keeps the box open for the next one (follow-up 18, Todoist's quick add).
+ */
+function useAddTodo(state, defaults) {
+  const actions = useTodoActions();
+  const busy = useRef(false);
+  return async () => {
+    if (busy.current) return null;
+    if (!state.todo.title) { state.setProblem(NEEDS_WORDS); state.box.current?.focus(); return null; }
+    busy.current = true;
+    // The box empties at once, as Todoist's does, so the next one can be typed straight away; it comes back only if
+    // the to-do couldn't be kept (the save's own message says why).
+    const was = { text: state.text, picked: state.picked, todo: state.todo };
+    state.reset();
+    state.box.current?.focus({ preventScroll: true });
+    try {
+      const todo = await actions.add(was.todo, defaults);
+      if (!todo) state.restore(was);
+      return todo;
+    } finally { busy.current = false; }
+  };
+}
+
+/**
+ * The quick add in the side panel (a client's page): the words and their chips, Add to-do, then the box is ready for
+ * the next one. `defaults`: a client's page adds for that client.
  */
 export function QuickAdd({ defaults, defaultDay = null, onAdded, boxRef }) {
-  const { todoLists, tags, clients, todayKey } = useCoachPortal();
-  const actions = useTodoActions();
-  const [text, setText] = useState('');
-  const [problem, setProblem] = useState(null);
-  const busy = useRef(false);
-  const own = useRef(null);
-  const field = boxRef || own;
-  const ctx = useMemo(() => ({ todayKey, lists: todoLists.filter((l) => !l.finished_at), tags, clients, defaultDay }), [todayKey, todoLists, tags, clients, defaultDay]);
-  const parsed = useMemo(() => parseQuickAdd(text, ctx), [text, ctx]);
-  const chips = quickAddChips(parsed, ctx);
-
-  const submit = async () => {
-    if (busy.current) return;
-    if (!parsed.title) { setProblem(NEEDS_WORDS); field.current?.focus(); return; }
-    busy.current = true;
-    const todo = await actions.add(parsed, defaults);
-    busy.current = false;
-    if (!todo) return;
-    setText('');
-    onAdded?.(todo);
-  };
-
+  const ctx = useAddCtx();
+  const state = useTodoQuickAdd({ ctx, defaultDay, boxRef });
+  const add = useAddTodo(state, defaults);
+  const submit = async () => { const todo = await add(); if (todo) onAdded?.(todo); };
   return (
     <form className="cc-qadd" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <TextBox ref={field} lines="one" label="What needs doing?" placeholder="e.g. Call Sam Fri 10:00 #Kestrel @phone ! 30m" value={text} maxLength={400} onChange={(v) => { setText(v); setProblem(null); }} onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} autoComplete="off" />
-      {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      {parsed.title && (
-        <div className="cc-qadd-read" aria-live="polite">
-          <p className="cc-qadd-title">{parsed.title}</p>
-          <ul className="cc-qadd-chips" aria-label="How it was read">{chips.map((c) => <li key={c}>{c}</li>)}</ul>
-        </div>
-      )}
+      <TodoAddFields state={state} ctx={ctx} onEnter={submit} onEscape={() => {}} />
       <div className="cc-qadd-help">
-        <span># a list or client, @ a tag, ! important</span>
+        <span>p1 to p3 for how important, # a client or list, every Monday to repeat</span>
         <HelpLink helpKey="todo-quick-add" explain={QUICK_HELP}>More it understands</HelpLink>
       </div>
       <div className="cc-qadd-go"><Button variant="primary" type="submit">Add to-do</Button></div>
@@ -521,77 +550,41 @@ export function QuickAdd({ defaults, defaultDay = null, onAdded, boxRef }) {
 }
 
 /**
- * Quick Add for the coach's to-dos (polish 1, rule 10; Tim's walk, item 24): the shared QuickAdd, a small box under the
- * card's label on a laptop and the panel from the bottom on a phone. The words are read as the side panel's quick add
- * reads them (day.js's parseQuickAdd: "Call Sam Fri 10:00 #Kestrel @phone ! 30m"); how is said in one line, only once
- * typing has begun. Pass it as a Card's `quickAdd`, with an AddLink as its `add`.
+ * Quick Add for the coach's to-dos (polish 1, rule 10; follow-up 18): the shared QuickAdd, a small box under the card's
+ * label on a laptop and the panel from the bottom on a phone, with the chips under the words (todoAdd.jsx). Enter adds
+ * and keeps it open for the next; Escape closes; Add to-do and Cancel stay. Pass it as a Card's `quickAdd`.
  */
 export function TodoQuickAdd({ open, onClose, defaults, defaultDay = null }) {
-  const { todoLists, tags, clients, todayKey } = useCoachPortal();
-  const actions = useTodoActions();
-  const [text, setText] = useState('');
-  const [problem, setProblem] = useState(null);
-  const busy = useRef(false);
-  const box = useRef(null);
-  const ctx = useMemo(() => ({ todayKey, lists: todoLists.filter((l) => !l.finished_at), tags, clients, defaultDay }), [todayKey, todoLists, tags, clients, defaultDay]);
-  const parsed = useMemo(() => parseQuickAdd(text, ctx), [text, ctx]);
+  const ctx = useAddCtx();
+  const state = useTodoQuickAdd({ ctx, defaultDay });
   // One close for the box's life, so a page drawing again never re-opens its layer or moves the cursor.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const close = useCallback(() => { setText(''); setProblem(null); closeRef.current?.(); }, []);
+  const { reset } = state;
+  const close = useCallback(() => { reset(); closeRef.current?.(); }, [reset]);
   useEffect(() => {
     if (!open) return undefined;
-    const t = setTimeout(() => box.current?.focus(), 60);
+    const t = setTimeout(() => state.box.current?.focus(), 60);
     return () => clearTimeout(t);
-  }, [open]);
-  const add = async () => {
-    if (busy.current) return;
-    if (!parsed.title) { setProblem(NEEDS_WORDS); box.current?.focus(); return; }
-    busy.current = true;
-    try {
-      const todo = await actions.add(parsed, defaults);
-      if (todo) close();
-    } finally { busy.current = false; }
-  };
+  }, [open, state.box]);
+  const add = useAddTodo(state, defaults);
   return (
     <SharedQuickAdd open={open} onClose={close} onAdd={add} label="Add to-do" addLabel="Add to-do">
-      <input
-        ref={box}
-        className="ds-qa-box"
-        value={text}
-        maxLength={400}
-        placeholder="What needs doing?"
-        aria-label="What needs doing?"
-        autoComplete="off"
-        enterKeyHint="done"
-        onChange={(e) => { setText(e.target.value); setProblem(null); }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); add(); }
-          if (e.key === 'Escape') { e.preventDefault(); close(); }
-        }}
-      />
-      {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      {parsed.title && (
-        <div className="cc-qadd-read cc-qa-read" aria-live="polite">
-          <ul className="cc-qadd-chips" aria-label="How it was read">{quickAddChips(parsed, ctx).map((c) => <li key={c}>{c}</li>)}</ul>
-          <p className="cc-qa-help">{QUICK_LINE}</p>
-        </div>
-      )}
+      <TodoAddFields state={state} ctx={ctx} onEnter={add} onEscape={close} />
+      {state.text.trim() && <p className="cc-qa-help">Type p1 for the highest priority, fri 3pm for a day and time, # a client or list. <HelpLink helpKey="todo-quick-add" explain={QUICK_HELP}>More it understands</HelpLink></p>}
     </SharedQuickAdd>
   );
 }
-const QUICK_LINE = 'Add a day or time, # a list or client, @ a tag, ! for important, 30m for how long.';
 
 /**
- * The quick add in the side panel (full screen on a phone); it closes once the to-do is added.
- * Its draft is kept per client (a client's page adds for that client), so words typed on one
- * client's page never come back on another's, or on Today.
+ * The quick add in the side panel (full screen on a phone). Its draft is kept per client (a client's page adds for
+ * that client), so words typed on one client's page never come back on another's, or on Today.
  */
 export function QuickAddPanel({ open, onClose, defaults, defaultDay = null }) {
   const boxRef = useRef(null);
   return (
     <SlidePanel open={open} onClose={onClose} title="Add to-do" initialFocusRef={boxRef} draftKey={`coach-todo:${defaults?.profile_id || 'new'}`}>
-      {open && <QuickAdd boxRef={boxRef} defaults={defaults} defaultDay={defaultDay} onAdded={onClose} />}
+      {open && <QuickAdd boxRef={boxRef} defaults={defaults} defaultDay={defaultDay} onAdded={() => {}} />}
     </SlidePanel>
   );
 }
@@ -687,7 +680,7 @@ function Checklist({ todo, onSave }) {
  * with Undo). `id` is the to-do to show, or null for closed.
  */
 export function TodoPanel({ id, onClose }) {
-  const { todos, todoLists, todoHeadings, clients, tags, state, todayKey, emails } = useCoachPortal();
+  const { todos, todoLists, todoHeadings, clients, leads = [], tags, state, todayKey, emails } = useCoachPortal();
   const [mail, setMail] = useState(null);
   const actions = useTodoActions();
   const live = id ? todos.find((t) => t.id === id) || null : null;
@@ -743,12 +736,22 @@ export function TodoPanel({ id, onClose }) {
         </div>
       )}
     >
-      <p className="cc-todo-when">{done ? `Done ${doneWords(todo, todayKey)}` : plannedWords({ ...todo, planned_on: day }, todayKey) || 'Someday'}</p>
+      <p className="cc-todo-when">{done ? `Done ${doneWords(todo, todayKey)}` : overdueWords(todo, todayKey) || plannedWords({ ...todo, planned_on: day }, todayKey) || 'Someday'}</p>
       <div className="cc-field">
         <TextBox lines="one" label="To-do" value={title} maxLength={300} onChange={(v) => { setTitle(v); setProblem(null); }} onBlur={saveTitle} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
       </div>
-      <div className="cc-field cc-todo-switch"><SwitchRow label="Important" checked={Boolean(todo.important)} onChange={(on) => change({ important: on })} /></div>
+      {/* Follow-up 18: four priorities, Todoist's flags in greys and black (Important was priority 1). */}
+      <div className="cc-field cc-todo-prio" role="group" aria-labelledby="cc-todo-prio-l">
+        <span className="cc-field-label" id="cc-todo-prio-l">Priority</span>
+        <div className="cc-qa-choices">
+          {PRIORITIES.map((n) => (
+            <button key={n} type="button" className="ds-answer cc-qa-choice" aria-pressed={priorityOf(todo) === n} data-choice={`p${n}`} onClick={() => { if (priorityOf(todo) !== n) change(priorityPatch(n)); }}>
+              <PriorityFlag priority={n} /><span>{priorityWords(n)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="cc-field cc-two cc-todo-two">
         <DayChoice label="When I’ll do it" suggest afterWork={Boolean(todo.after_work)} value={day} noneLabel="Someday" picking={picking === 'when'} onPick={(on) => setPicking(on ? 'when' : null)} onChange={setWhen} />
@@ -780,7 +783,14 @@ export function TodoPanel({ id, onClose }) {
         </div>
       )}
       <div className="cc-field">
-        <Dropdown label="Client" options={[{ value: NONE, label: 'No client' }, ...[...clients].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]} value={clients.some((c) => c.id === todo.profile_id) ? todo.profile_id : NONE} onChange={(v) => change({ profile_id: v === NONE ? null : v })} />
+        {/* A client or a lead (follow-up 18: "search your clients and leads"). */}
+        <Dropdown
+          label="Client"
+          options={[{ value: NONE, label: 'No client' }, ...[...clients].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name })),
+            ...[...leads].filter((l) => !l.won_at && !l.lost_at && !l.merged_into).sort((a, b) => a.name.localeCompare(b.name)).map((l) => ({ value: `lead:${l.id}`, label: `${l.name} (lead)` }))]}
+          value={clients.some((c) => c.id === todo.profile_id) ? todo.profile_id : todo.lead_id && leads.some((l) => l.id === todo.lead_id) ? `lead:${todo.lead_id}` : NONE}
+          onChange={(v) => change(v === NONE ? { profile_id: null, lead_id: null } : v.startsWith('lead:') ? { profile_id: null, lead_id: v.slice(5) } : { profile_id: v, lead_id: null })}
+        />
       </div>
 
       <div className="cc-field cc-todo-est">
@@ -850,8 +860,15 @@ export function TodoPanel({ id, onClose }) {
         </section>
       )}
 
-      <div className="cc-field cc-todo-switch">
-        <SwitchRow label="Remind me" note="On your phone, at the to-do’s time" checked={Boolean(todo.remind)} onChange={(on) => change({ remind: on })} />
+      <div className="cc-field cc-todo-remind">
+        {/* Follow-up 18: a reminder in the portal only (the bell and a note on screen; follow-up 17: never an email). */}
+        <Dropdown
+          label="Reminder"
+          options={REMINDERS.map((r) => ({ value: r.value, label: r.label }))}
+          value={reminderValue(todo)}
+          onChange={(v) => change(reminderPatch(todo, v, todayKey))}
+        />
+        <p className="cc-qa-note">{todo.remind ? 'It shows in your notifications here, never by email.' : 'Reminders show in your notifications here, never by email.'}</p>
       </div>
       {/* "Remove from calendar" goes here once run 3 places to-dos on the calendar. */}
       <Suspense fallback={null}>{mail && <EmailPanel email={mail} onClose={() => setMail(null)} />}</Suspense>

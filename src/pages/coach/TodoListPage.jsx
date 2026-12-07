@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddLink, Button, Card, PageOpening, TextBox, useToast } from '../../components/design';
+import { AddLink, Button, Card, Dropdown, PageOpening, TextBox, useToast } from '../../components/design';
 import { todoListLine } from '../../content/pageLines/coach';
 import { removeRow, newId, saveRow, saveRows } from '../../lib/coach/store';
 import { clean, cut } from '../../lib/coach/model';
@@ -122,13 +122,25 @@ export default function TodoListPage() {
           {list.finished_at && <span>Finished {doneWords({ done_at: list.finished_at }, todayKey)}</span>}
         </div>
 
+        {/* Its client, set or changed here (follow-up 18, F18.7); its to-dos added here are for that client too. */}
+        {!list.finished_at && (
+          <div className="cc-list-client" data-list-client>
+            <Dropdown
+              label="Client"
+              options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past' || c.id === list.profile_id).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
+              value={list.profile_id || 'none'}
+              onChange={(v) => done(() => saveRow(userId, 'coach_todo_lists', { ...list, profile_id: v === 'none' ? null : v }), 'Saved', () => saveRow(userId, 'coach_todo_lists', list).catch(() => {}))}
+            />
+          </div>
+        )}
+
         {list.finished_at && <div className="cc-acts"><TextLink onClick={reopen}>Open this list again</TextLink></div>}
 
         {/* The list is one card (rule 13): "+ Add" and "+ Heading" at its label's right (rule 10). */}
         <Card
           label="To-dos"
           className="cc-part cc-todo-card"
-          quickAdd={<TodoQuickAdd open={adding} onClose={() => setAdding(false)} defaults={{ list_id: list.id }} />}
+          quickAdd={<TodoQuickAdd open={adding} onClose={() => setAdding(false)} defaults={{ list_id: list.id, profile_id: list.profile_id || null }} />}
           add={list.finished_at ? null : (
             <span className="cc-list-adds">
               <AddLink label="Add heading" expanded={heading === 'new'} onClick={() => setHeading('new')}>Heading</AddLink>

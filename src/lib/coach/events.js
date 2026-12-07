@@ -50,6 +50,8 @@ export function eventTarget(n, { sessions = [] } = {}) {
     case 'invoice': return { to: `/coach/invoices/${id}` };
     case 'health_check': return { to: '/coach/guests' };
     case 'profile': return { to: '/coach/settings/you' };
+    // A to-do's reminder (follow-up 18): To-dos, with that to-do open.
+    case 'todo': return { to: `/coach/todos?open=${id}` };
     default: return null;
   }
 }

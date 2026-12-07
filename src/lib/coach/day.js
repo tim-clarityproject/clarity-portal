@@ -36,6 +36,49 @@ export function estimateOptions() {
   return [{ value: NO_ESTIMATE, label: 'No estimate' }, ...all.map((m) => ({ value: String(m), label: estimateWords(m) }))];
 }
 
+/**
+ * A to-do with no estimate counts as 15 minutes (follow-up 18, item F18.5; Sunsama's default): in the over-full sum,
+ * on the calendar and when it counts as busy for booking. One number, here.
+ */
+export const TODO_DEFAULT_MINUTES = 15;
+/** How long a to-do takes: its estimate, or 15 minutes. */
+export const todoMinutes = (todo) => (Number(todo?.minutes) > 0 ? Number(todo.minutes) : TODO_DEFAULT_MINUTES);
+
+// ---------------------------------------------------------------- reminders (follow-up 18; in the portal only)
+
+/**
+ * A to-do's reminder, in the portal only (follow-up 17: no email): the bell and a note on screen at its time, or a
+ * set time before it. `remind` is on or off (run 2's switch); `remind_before` is how long before its time (migration
+ * 102), 0 or none meaning at its time. A reminder needs a time: one set on a to-do with no time gives it 09:00.
+ */
+export const REMINDERS = [
+  { value: 'none', label: 'No reminder', before: null },
+  { value: '0', label: 'At its time', before: 0 },
+  { value: '10', label: '10 minutes before', before: 10 },
+  { value: '30', label: '30 minutes before', before: 30 },
+  { value: '60', label: '1 hour before', before: 60 },
+];
+export const REMINDER_TIME = '09:00';
+export const reminderValue = (todo) => (todo?.remind ? String(Number(todo.remind_before) || 0) : 'none');
+/** The patch a reminder choice makes: on with how long before, or off; a to-do with no time takes 09:00 on its day. */
+export function reminderPatch(todo, value, todayKey) {
+  const r = REMINDERS.find((x) => x.value === String(value));
+  if (!r || r.before == null) return { remind: false, remind_before: null };
+  const day = todo?.planned_on || todayKey;
+  return { remind: true, remind_before: r.before, ...(timeWords(todo?.planned_time) ? {} : { planned_on: day, planned_time: REMINDER_TIME, someday: false }) };
+}
+/** The clock time a reminder comes, "14:50"; empty for none. */
+export function reminderClock(todo) {
+  if (!todo?.remind) return '';
+  const t = timeWords(todo.planned_time);
+  if (!t) return '';
+  const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) - (Number(todo.remind_before) || 0);
+  const at = ((m % 1440) + 1440) % 1440;
+  return `${p2(Math.floor(at / 60))}:${p2(at % 60)}`;
+}
+/** "Reminder 14:50" on a row; empty when there's none or no time yet. */
+export const reminderWords = (todo) => (todo?.done_at ? '' : reminderClock(todo) ? `Reminder ${reminderClock(todo)}` : '');
+
 // ---------------------------------------------------------------- where a to-do shows
 
 /** 'done', 'today' (planned for today or carried over), 'upcoming' or 'someday' (no day yet). */
@@ -77,38 +120,102 @@ export function checklistWords(todo) {
   return list.length ? `${countFigure(list.filter((i) => i.done).length)} of ${countFigure(list.length)}` : '';
 }
 
+// ---------------------------------------------------------------- priority (follow-up 18; Todoist's four flags)
+
+/**
+ * Four priorities, as Todoist has them: 1 is the highest, 4 is none (no flag). Follow-up 18 (Tim, 7 Dec) replaced the one
+ * Important flag with them; Important means priority 1, so a to-do marked Important before reads as priority 1 and
+ * every other as 4 (migration 102 sets `priority` from `important` once, and keeps the two in step after). `important`
+ * is still written, true exactly when the priority is 1, so an older tab or device reads the same thing.
+ */
+export const PRIORITIES = [1, 2, 3, 4];
+export const NO_PRIORITY = 4;
+/** A to-do's priority, 1 to 4: its own, else from Important (a row from before 102, or a device copy). */
+export function priorityOf(todo) {
+  const p = Number(todo?.priority);
+  if (Number.isInteger(p) && p >= 1 && p <= 4) return p;
+  return todo?.important ? 1 : NO_PRIORITY;
+}
+/** The fields that set a priority: the priority and Important, kept in step. */
+export const priorityPatch = (p) => {
+  const n = PRIORITIES.includes(Number(p)) ? Number(p) : NO_PRIORITY;
+  return { priority: n, important: n === 1 };
+};
+/** "Priority 1" … "Priority 4": the flag's words (a screen reader's, a menu's, a chip's). */
+export const priorityWords = (p) => `Priority ${PRIORITIES.includes(Number(p)) ? Number(p) : NO_PRIORITY}`;
+
+// ---------------------------------------------------------------- overdue (follow-up 18)
+
+/**
+ * "Overdue since yesterday", "Overdue since Fri 4 Dec": a to-do whose day or deadline has passed and isn't done, said
+ * in words, never in red (follow-up 18, item 2; Todoist's overdue). The earlier of the day it was planned for (a to-do
+ * carried over to Today) and its deadline. Empty when nothing has passed. It replaces run 2's "From yesterday" (rule
+ * 16), which the brief's "An overdue to-do says Overdue" supersedes (Tim to confirm; listed in the report).
+ */
+export function overdueWords(todo, todayKey) {
+  if (!todo || todo.done_at) return '';
+  const carried = todo.planned_on && todo.planned_on < todayKey
+    ? (todo.first_planned_on && todo.first_planned_on < todo.planned_on ? todo.first_planned_on : todo.planned_on)
+    : (todo.first_planned_on && todo.first_planned_on < todayKey && todo.planned_on === todayKey ? todo.first_planned_on : null);
+  const due = todo.due_on && fromDayKey(todo.due_on) && todo.due_on < todayKey ? todo.due_on : null;
+  const from = [carried, due].filter(Boolean).sort()[0];
+  if (!from) return '';
+  return from === addDays(todayKey, -1) ? 'Overdue since yesterday' : `Overdue since ${dayWords(from, todayKey)}`;
+}
+/** Whether a to-do is overdue (its day or its deadline has passed, and it isn't done). */
+export const isOverdue = (todo, todayKey) => Boolean(overdueWords(todo, todayKey));
+
 /**
  * The quiet facts under a to-do's title, in M11's order: when (not on
- * Today's own list, where it is understood), the deadline, its list or
- * client, its checklist, "From email".
- * @param {{ lists?: object[], clients?: object[], view?: 'today'|'upcoming'|'someday'|'list' }} ctx
+ * Today's own list, where it is understood: there only its time), the
+ * deadline, its list or client, its checklist, its repeat, "From email".
+ * Follow-up 18: an overdue one says so first ("Overdue since yesterday"),
+ * and a to-do with a reminder says when ("Reminder 14:50").
+ * @param {{ lists?: object[], clients?: object[], leads?: object[], view?: 'today'|'upcoming'|'someday'|'list' }} ctx
  */
 export function todoFacts(todo, ctx = {}, todayKey) {
   const out = [];
-  const carried = carriedWords(todo, todayKey);
-  if (carried) out.push(carried);
-  else if (ctx.view === 'list' || ctx.view === 'upcoming' || ctx.view === 'plan') { const w = plannedWords(todo, todayKey); if (w) out.push(w); }
-  else if (ctx.view === 'today' && timeWords(todo.planned_time)) out.push(timeWords(todo.planned_time));
-  const due = dueWords(todo, todayKey);
+  const overdue = overdueWords(todo, todayKey);
+  if (overdue) out.push(overdue);
+  if (ctx.view === 'list' || ctx.view === 'upcoming' || ctx.view === 'plan' || ctx.view === 'someday') {
+    const w = !overdue ? plannedWords(todo, todayKey) : '';
+    if (w) out.push(w);
+    else if (overdue && timeWords(todo.planned_time)) out.push(timeWords(todo.planned_time));
+  } else if (timeWords(todo.planned_time)) out.push(timeWords(todo.planned_time));
+  const due = todo.due_on && todo.due_on >= todayKey ? dueWords(todo, todayKey) : '';
   if (due) out.push(due);
   const list = (ctx.lists || []).find((l) => l.id === todo.list_id);
   const client = (ctx.clients || []).find((c) => c.id === todo.profile_id);
+  const lead = !client && todo.lead_id ? (ctx.leads || []).find((l) => l.id === todo.lead_id) : null;
   if (list && ctx.view !== 'list') out.push(list.name);
-  else if (client) out.push(client.name);
+  if (client) out.push(client.name);
+  else if (lead) out.push(lead.name);
   const chk = checklistWords(todo);
   if (chk) out.push(chk);
   if (todo.repeat_rule) out.push(repeatWords(todo.repeat_rule, todo.planned_on));
+  const remind = reminderWords(todo);
+  if (remind) out.push(remind);
   if (todo.from_email_sender) out.push('From email');
   return out;
 }
 
-const byOrder = (a, b) => (Number(Boolean(b.important)) - Number(Boolean(a.important))) || ((a.position || 0) - (b.position || 0)) || String(a.created_at || '').localeCompare(String(b.created_at || ''));
-/** Important first, then the coach's own order. */
+// Priority 1 first and 4 last (an Important one from before is priority 1), then the coach's own order.
+const byOrder = (a, b) => (priorityOf(a) - priorityOf(b)) || ((a.position || 0) - (b.position || 0)) || String(a.created_at || '').localeCompare(String(b.created_at || ''));
+/** Priority 1 first, then the coach's own order. */
 export const sortTodos = (todos) => [...todos].sort(byOrder);
+/**
+ * Today's order (follow-up 18, item 2: "Today sorts by priority, then time"): by priority, then those with a time in
+ * time order, then the rest in the coach's own order.
+ */
+const byDay = (a, b) => (priorityOf(a) - priorityOf(b))
+  || (timeWords(a.planned_time) ? 0 : 1) - (timeWords(b.planned_time) ? 0 : 1)
+  || timeWords(a.planned_time).localeCompare(timeWords(b.planned_time))
+  || byOrder(a, b);
+export const sortDay = (todos) => [...todos].sort(byDay);
 
 /** Today's list: the working day's to-dos, then After work. */
 export function todayTodos(todos, todayKey) {
-  const today = sortTodos((todos || []).filter((t) => todoSection(t, todayKey) === 'today'));
+  const today = sortDay((todos || []).filter((t) => todoSection(t, todayKey) === 'today'));
   return { work: today.filter((t) => !t.after_work), afterWork: today.filter((t) => t.after_work) };
 }
 
@@ -121,7 +228,7 @@ export function upcomingGroups(todos, todayKey) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(t);
   }
-  const inOrder = (a, b) => String(a.planned_time || '99').localeCompare(String(b.planned_time || '99')) || byOrder(a, b);
+  const inOrder = byDay;
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => (day === 'later'
     ? { day, label: 'Later', later: true, items: [...items].sort((a, b) => a.planned_on.localeCompare(b.planned_on) || inOrder(a, b)) }
     : { day, label: day === addDays(todayKey, 1) ? 'Tomorrow' : dayWords(day, todayKey), items: [...items].sort(inOrder) }));
@@ -159,15 +266,15 @@ export const openWords = (todos) => `${countFigure((todos || []).filter((t) => !
 
 /**
  * Where a to-do lands when it is put at `index` among a list's others: a
- * position between its nearest neighbours of the same importance (Important
- * ones always sort first, so only those neighbours decide its place).
+ * position between its nearest neighbours of the same priority (a higher
+ * priority always sorts first, so only those neighbours decide its place).
  * @param {object} todo the to-do being moved
  * @param {object[]} listTodos the list it lands in, in the order shown
  * @param {number} index its new place among the others (0 is the top)
  */
 export function positionAt(todo, listTodos, index) {
   const others = (listTodos || []).filter((t) => t.id !== todo.id);
-  const same = (t) => Boolean(t.important) === Boolean(todo.important);
+  const same = (t) => priorityOf(t) === priorityOf(todo);
   const at = Math.max(0, Math.min(index, others.length));
   const before = others.slice(0, at).filter(same).at(-1);
   const after = others.slice(at).filter(same)[0];
@@ -319,7 +426,7 @@ export function completeTodo(todo, nowIso, todayKey, newId) {
   const day = nextRepeat(todo.repeat_rule, todo.planned_on, todayKey);
   if (!day) return { done, next: null };
   const next = {
-    ...todo, id: typeof newId === 'function' ? newId(day) : newId, done_at: null, planned_on: day, first_planned_on: null, repeat_of: todo.id,
+    ...todo, id: typeof newId === 'function' ? newId(day) : newId, done_at: null, planned_on: day, first_planned_on: null, repeat_of: todo.id, reminded_at: null,
     checklist: (todo.checklist || []).map((i) => ({ ...i, done: false })), created_at: nowIso, updated_at: nowIso,
   };
   return { done: { ...done, repeat_rule: null }, next };
@@ -328,90 +435,207 @@ export function completeTodo(todo, nowIso, todayKey, newId) {
 // ---------------------------------------------------------------- the quick add
 
 const WORD_DAYS = { sunday: 0, sun: 0, monday: 1, mon: 1, tuesday: 2, tue: 2, tues: 2, wednesday: 3, wed: 3, thursday: 4, thu: 4, thurs: 4, friday: 5, fri: 5, saturday: 6, sat: 6 };
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
 const nextWeekday = (todayKey, dow) => { let k = addDays(todayKey, 1); while (fromDayKey(k).getDay() !== dow) k = addDays(k, 1); return k; };
 const sameName = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+const DAY_RE = 'sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|wed|thu(?:rs)?|fri|sat';
+const MONTH_RE = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+
+/** "next week" is its Monday (Todoist's), "this weekend" its Saturday (today when it is one). */
+export const nextWeekDay = (todayKey) => addDays(weekStart(todayKey), 7);
+export const weekendDay = (todayKey) => { const dow = fromDayKey(todayKey).getDay(); return dow === 6 || dow === 0 ? todayKey : nextWeekday(todayKey, 6); };
+
+/** A day and month typed ("12 Dec", "Dec 12"): this year's, or next year's once it has passed. Null for a day that doesn't exist. */
+function dayOfMonth(todayKey, day, month) {
+  const t = fromDayKey(todayKey);
+  for (const y of [t.getFullYear(), t.getFullYear() + 1]) {
+    const d = new Date(y, month, day, 12);
+    if (d.getMonth() !== month) return null;
+    const key = toDayKey(d);
+    if (key >= todayKey) return key;
+  }
+  return null;
+}
+
+/** "15:00" from a 12-hour time typed ("3pm", "3:30 pm", "12am"); null when it isn't one. */
+function clock12(h, m, half) {
+  const hour = Number(h);
+  if (!(hour >= 1 && hour <= 12)) return null;
+  const pm = half.toLowerCase() === 'pm';
+  const h24 = hour === 12 ? (pm ? 12 : 0) : hour + (pm ? 12 : 0);
+  return `${p2(h24)}:${m || '00'}`;
+}
 
 /**
- * What was typed into "What needs doing?", read in plain words:
- * "Send the renewal pack to Dana tomorrow 10:00 30m #Kestrel renewal @Email !"
- * A day (today, tomorrow, a weekday), a time (10:00), an estimate (30m, 1h,
- * 1h30), "every Monday" and friends, "someday", "after work", # a list or
- * client, @ a tag, ! important. What isn't recognised stays in the title.
- * `defaultDay`: the day a to-do goes to when no day is typed (Today's own
- * list adds to today); typing "someday" still means no day.
- * @param {{ todayKey: string, lists?: object[], tags?: object[], clients?: object[], defaultDay?: string|null }} ctx
+ * What was typed into "What needs doing?", read in plain words, as Todoist's quick add reads it:
+ * "Call Ellie's club about invoices fri 3pm p1 #Dubuque".
+ * A day (today, tomorrow, a weekday, "next week", "this weekend", "12 Dec"), a time ("15:00", "3pm", "at 3:30pm"), an
+ * estimate (30m, 1h, 1h30), "every Monday" and friends, "every 2 weeks after done", "someday", "after work", a deadline
+ * ("due fri"), p1 to p4 (a priority; ! is p1), # a list, client or lead, @ a tag. What isn't recognised stays in the
+ * title. `marks`: each recognised run of words as typed, with what it set ({ text, field }), so the box can highlight
+ * it and a chip picked by hand can take its words out.
+ * `defaultDay`: the day a to-do goes to when no day is typed (Today's own list adds to today); typing "someday" still
+ * means no day.
+ * @param {{ todayKey: string, lists?: object[], tags?: object[], clients?: object[], leads?: object[], defaultDay?: string|null }} ctx
  */
-export function parseQuickAdd(text, { todayKey, lists = [], tags = [], clients = [], defaultDay = null } = {}) {
+export function parseQuickAdd(text, { todayKey, lists = [], tags = [], clients = [], leads = [], defaultDay = null } = {}) {
   let rest = ` ${String(text || '').replace(/\s+/g, ' ')} `;
-  const out = { title: '', planned_on: null, planned_time: null, minutes: null, important: false, list_id: null, new_list: null, profile_id: null, tag_ids: [], new_tags: [], repeat_rule: null, someday: false, after_work: false };
-  const take = (re, fn) => { rest = rest.replace(re, (...m) => { const keep = fn(...m); return keep === false ? m[0] : ' '; }); };
+  const out = {
+    title: '', planned_on: null, planned_time: null, minutes: null, important: false, priority: null, list_id: null, new_list: null, profile_id: null,
+    lead_id: null, tag_ids: [], new_tags: [], repeat_rule: null, someday: false, after_work: false, due_on: null, marks: [],
+  };
+  const mark = (words, field) => { const t = clean(words); if (t) out.marks.push({ text: t, field }); };
+  // `fn` returns false to leave the words where they are (not recognised after all).
+  const take = (re, field, fn) => { rest = rest.replace(re, (...m) => { const keep = fn(...m); if (keep === false) return m[0]; mark(m[0], typeof field === 'function' ? field(...m) : field); return ' '; }); };
 
-  take(/\s!(?=\s)|\s!important(?=\s)/gi, () => { out.important = true; });
-  // # a list or a client: the longest name that matches wins ("#Kestrel renewal").
-  take(/\s#([^#@!]+?)(?=\s[#@!]|\s+$)/g, (_m, raw) => {
+  take(/\s!(?=\s)|\s!important(?=\s)/gi, 'priority', () => { out.priority = 1; });
+  take(/\sp([1-4])(?=\s)/gi, 'priority', (_m, n) => { out.priority = Number(n); });
+  // # a list, a client or a lead: the longest name that matches wins ("#Kestrel renewal").
+  rest = rest.replace(/\s#([^#@!]+?)(?=\s[#@!]|\s+$)/g, (m0, raw) => {
     const words = clean(raw).split(' ');
     for (let n = words.length; n > 0; n -= 1) {
       const name = words.slice(0, n).join(' ');
       const list = lists.find((l) => sameName(l.name, name) && !l.finished_at);
-      const client = clients.find((c) => sameName(c.name, name) || (n === 1 && sameName(firstName(c.name), name)));
-      if (list || client) {
-        if (list) out.list_id = list.id; else out.profile_id = client.id;
-        rest = `${rest} ${words.slice(n).join(' ')} `;
-        return true;
+      // A client by their whole name, their first name, or one word of their name that no other client shares (#Dubuque).
+      const byWord = (rows) => (n === 1 ? rows.filter((c) => String(c.name || '').split(/\s+/).some((w) => sameName(w.replace(/[’']s$/i, ''), name))) : []);
+      const client = clients.find((c) => sameName(c.name, name) || (n === 1 && sameName(firstName(c.name), name)))
+        || (byWord(clients).length === 1 ? byWord(clients)[0] : null);
+      const lead = !list && !client ? (leads.find((c) => sameName(c.name, name)) || (byWord(leads).length === 1 ? byWord(leads)[0] : null)) : null;
+      if (list || client || lead) {
+        if (list) out.list_id = list.id; else if (client) out.profile_id = client.id; else out.lead_id = lead.id;
+        mark(`#${name}`, list ? 'list' : 'client');
+        return ` ${words.slice(n).join(' ')} `;
       }
     }
     // One word that starts exactly one list's name is that list ("#Kestrel" is "Kestrel renewal": M11).
     const starts = lists.filter((l) => !l.finished_at && sameName(String(l.name || '').split(' ')[0], words[0]));
     if (starts.length === 1) {
       out.list_id = starts[0].id;
-      rest = `${rest} ${words.slice(1).join(' ')} `;
-      return true;
+      mark(`#${words[0]}`, 'list');
+      return ` ${words.slice(1).join(' ')} `;
     }
     out.new_list = cut(clean(raw), 80);
-    return true;
+    mark(m0, 'list');
+    return ' ';
   });
-  take(/\s@([^\s#@!]+)/g, (_m, raw) => {
+  take(/\s@([^\s#@!]+)/g, 'tag', (_m, raw) => {
     const tag = tags.find((t) => sameName(t.name, raw));
     if (tag) out.tag_ids.push(tag.id); else out.new_tags.push(cut(clean(raw), 40));
   });
   // M11: "2 weeks after I finish it", "every 3 days after done", "every month after I finished".
-  take(/\s(?:every\s+(?:(\d+)\s+)?|(\d+)\s+)(day|week|month)s?\s+after\s+(?:i\s+)?(?:finish|finished|done)(?:\s+it)?(?=\s)/gi, (_m, a, b2, unit) => {
+  take(/\s(?:every\s+(?:(\d+)\s+)?|(\d+)\s+)(day|week|month)s?\s+after\s+(?:i\s+)?(?:finish|finished|done)(?:\s+it)?(?=\s)/gi, 'repeat', (_m, a, b2, unit) => {
     const n = Number(a || b2 || 1);
     if (!(n >= 1 && n <= 52)) return false;
     out.repeat_rule = { every: unit.toLowerCase(), ...(n > 1 ? { interval: n } : {}), from: 'done' };
     return undefined;
   });
-  take(/\severy (day|weekday|week|month|year|other week|2 weeks|sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/gi, (_m, w) => {
+  take(/\severy (day|weekday|week|month|year|other week|2 weeks|sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/gi, 'repeat', (_m, w) => {
     const word = w.toLowerCase();
     if (word in WORD_DAYS) { out.repeat_rule = { every: 'week' }; out.planned_on = fromDayKey(todayKey).getDay() === WORD_DAYS[word] ? todayKey : nextWeekday(todayKey, WORD_DAYS[word]); } else if (word === 'other week' || word === '2 weeks') out.repeat_rule = { every: 'week', interval: 2 };
     else out.repeat_rule = { every: word };
   });
-  take(/\safter work(?=\s)/gi, () => { out.after_work = true; });
-  take(/\ssomeday(?=\s)/gi, () => { out.someday = true; });
-  take(/\s(today|tomorrow)(?=\s)/gi, (_m, w) => { out.planned_on = w.toLowerCase() === 'today' ? todayKey : addDays(todayKey, 1); });
-  take(/\s(?:on |next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|wed|thu(?:rs)?|fri|sat)(?=\s)/gi, (_m, w) => {
+  // A deadline: "due fri", "due tomorrow", "due 12 Dec" (Todoist's deadline; the day to do it is separate).
+  take(new RegExp(`\\sdue (today|tomorrow|next week|(?:${DAY_RE})|\\d{1,2} (?:${MONTH_RE})|(?:${MONTH_RE}) \\d{1,2})(?=\\s)`, 'gi'), 'due', (_m, w) => {
+    const day = typedDay(w, todayKey);
+    if (!day) return false;
+    out.due_on = day;
+    return true;
+  });
+  take(/\safter work(?=\s)/gi, 'date', () => { out.after_work = true; });
+  take(/\ssomeday(?=\s)/gi, 'date', () => { out.someday = true; });
+  take(/\s(today|tomorrow|tmrw|next week|this weekend)(?=\s)/gi, 'date', (_m, w) => {
+    if (out.planned_on) return false;
+    out.planned_on = typedDay(w, todayKey);
+    return true;
+  });
+  take(new RegExp(`\\s(?:on )?(\\d{1,2})(?:st|nd|rd|th)? (${MONTH_RE})(?=\\s)|\\s(?:on )?(${MONTH_RE}) (\\d{1,2})(?:st|nd|rd|th)?(?=\\s)`, 'gi'), 'date', (_m, d1, m1, m2, d2) => {
+    if (out.planned_on) return false;
+    const day = dayOfMonth(todayKey, Number(d1 || d2), MONTHS[String(m1 || m2).slice(0, 3).toLowerCase()]);
+    if (!day) return false;
+    out.planned_on = day;
+    return true;
+  });
+  take(new RegExp(`\\s(?:on |next )?(${DAY_RE})(?=\\s)`, 'gi'), 'date', (_m, w) => {
     if (out.planned_on) return false;
     out.planned_on = nextWeekday(todayKey, WORD_DAYS[w.toLowerCase()]);
     return true;
   });
-  take(/\s(?:at )?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)/g, (_m, h, m) => { out.planned_time = `${p2(h)}:${m}`; });
-  take(/\s(\d{1,2})\s?h(?:(?:ours?|rs?)?\s?([0-5]?\d)\s?m(?:in(?:s|utes)?)?)?(?=\s)|\s(\d{1,3})\s?m(?:in(?:s|utes)?)?(?=\s)/gi, (_m, h, hm, m) => {
+  // A time: "3pm", "3:30 pm", "at 3pm" (12-hour, read first), then "15:00", "at 9.30".
+  take(/\s(?:at )?(\d{1,2})(?:[:.]([0-5]\d))?\s?(am|pm)(?=\s)/gi, 'time', (_m, h, m, half) => {
+    const t = clock12(h, m, half);
+    if (!t) return false;
+    out.planned_time = t;
+    return true;
+  });
+  take(/\s(?:at )?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)/g, 'time', (_m, h, m) => { if (out.planned_time) return false; out.planned_time = `${p2(h)}:${m}`; return true; });
+  take(/\s(\d{1,2})\s?h(?:(?:ours?|rs?)?\s?([0-5]?\d)\s?m(?:in(?:s|utes)?)?)?(?=\s)|\s(\d{1,3})\s?m(?:in(?:s|utes)?)?(?=\s)/gi, 'estimate', (_m, h, hm, m) => {
     const mins = h != null ? Number(h) * 60 + (Number(hm) || 0) : Number(m);
     if (!estimateOk(mins)) return false;
     out.minutes = mins;
     return true;
   });
 
-  if (out.someday) { out.planned_on = null; out.planned_time = null; } else if (!out.planned_on && (out.planned_time || out.repeat_rule || out.after_work)) out.planned_on = todayKey;
+  if (out.someday) { out.planned_on = null; out.planned_time = null; } else if (!out.planned_on && (out.planned_time || out.repeat_rule || out.after_work)) out.planned_on = defaultDay && !out.after_work ? defaultDay : todayKey;
   if (!out.someday && !out.planned_on && defaultDay) out.planned_on = defaultDay;
   if (!out.planned_on) { out.someday = true; out.planned_time = null; }
+  out.important = out.priority === 1;
   const title = clean(rest);
   out.title = cut(title ? title[0].toUpperCase() + title.slice(1) : '', 300);
   return out;
 }
 
-/** The chips under the quick add, saying how it was read: "Tomorrow", "at 10:00", the list, tags, "Important", "30 minutes". */
-export function quickAddChips(parsed, { todayKey, lists = [], tags = [], clients = [] } = {}) {
+/** A day typed in words: today, tomorrow, next week, this weekend, a weekday, "12 Dec". Null when it isn't one. */
+function typedDay(words, todayKey) {
+  const w = clean(words).toLowerCase();
+  if (w === 'today') return todayKey;
+  if (w === 'tomorrow' || w === 'tmrw') return addDays(todayKey, 1);
+  if (w === 'next week') return nextWeekDay(todayKey);
+  if (w === 'this weekend') return weekendDay(todayKey);
+  if (w in WORD_DAYS) return nextWeekday(todayKey, WORD_DAYS[w]);
+  const a = new RegExp(`^(\\d{1,2}) (${MONTH_RE})$`).exec(w);
+  const b = new RegExp(`^(${MONTH_RE}) (\\d{1,2})$`).exec(w);
+  if (a) return dayOfMonth(todayKey, Number(a[1]), MONTHS[a[2].slice(0, 3)]);
+  if (b) return dayOfMonth(todayKey, Number(b[2]), MONTHS[b[1].slice(0, 3)]);
+  return null;
+}
+
+/**
+ * Where each recognised run of words sits in what was typed, for the box's highlight: [{ from, to, field }], in order,
+ * never overlapping. Found in the typed text itself (its own spacing and case).
+ */
+export function quickAddMarks(text, parsed) {
+  const typed = String(text || '');
+  const lower = typed.toLowerCase();
+  const out = [];
+  let from = 0;
+  const taken = (a, b) => out.some((m) => a < m.to && b > m.from);
+  for (const m of parsed?.marks || []) {
+    const words = m.text.toLowerCase().split(' ').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(^|\\s)(${words.join('\\s+')})(?=\\s|$)`, 'g');
+    let hit = null;
+    for (const start of [from, 0]) {
+      re.lastIndex = start;
+      for (let r = re.exec(lower); r; r = re.exec(lower)) {
+        const a = r.index + r[1].length; const b = a + r[2].length;
+        if (!taken(a, b)) { hit = [a, b]; break; }
+      }
+      if (hit) break;
+    }
+    if (hit) { out.push({ from: hit[0], to: hit[1], field: m.field }); from = hit[1]; }
+  }
+  return out.sort((a, b) => a.from - b.from);
+}
+
+/** What typed words remain once the words for these fields are taken out (a chip picked by hand wins over them). */
+export function withoutMarks(text, parsed, fields) {
+  const drop = quickAddMarks(text, parsed).filter((m) => fields.includes(m.field));
+  let s = String(text || '');
+  for (const m of [...drop].sort((a, b) => b.from - a.from)) s = `${s.slice(0, m.from)}${s.slice(m.to)}`;
+  return s.replace(/\s{2,}/g, ' ').replace(/^\s+/, '');
+}
+
+/** The chips under the quick add, saying how it was read: "Tomorrow", "at 10:00", the list, tags, "Priority 1", "30 minutes". */
+export function quickAddChips(parsed, { todayKey, lists = [], tags = [], clients = [], leads = [] } = {}) {
   if (!parsed || !parsed.title) return [];
   const chips = [];
   if (parsed.after_work) chips.push('After work, today');
@@ -421,14 +645,15 @@ export function quickAddChips(parsed, { todayKey, lists = [], tags = [], clients
   else chips.push(dayWords(parsed.planned_on, todayKey));
   if (parsed.planned_time) chips.push(`at ${parsed.planned_time}`);
   if (parsed.repeat_rule) chips.push(repeatWords(parsed.repeat_rule, parsed.planned_on));
+  if (parsed.due_on) chips.push(dueWords({ due_on: parsed.due_on }, todayKey));
   const list = lists.find((l) => l.id === parsed.list_id);
   if (list) chips.push(list.name);
   if (parsed.new_list) chips.push(`New list: ${parsed.new_list}`);
-  const client = clients.find((c) => c.id === parsed.profile_id);
+  const client = clients.find((c) => c.id === parsed.profile_id) || leads.find((c) => c.id === parsed.lead_id);
   if (client) chips.push(client.name);
   for (const id of parsed.tag_ids) { const t = tags.find((x) => x.id === id); if (t) chips.push(t.name); }
   for (const name of parsed.new_tags) chips.push(`New tag: ${name}`);
-  if (parsed.important) chips.push('Important');
+  if (parsed.priority && parsed.priority < NO_PRIORITY) chips.push(priorityWords(parsed.priority));
   if (parsed.minutes) chips.push(estimateWords(parsed.minutes));
   return chips;
 }
@@ -485,17 +710,18 @@ export function callsOn(sessions, dayKey, zone = null) {
 
 /**
  * How full a day is: the calls booked, the to-dos from their time
- * estimates (After work and done ones left out), and the working day.
+ * estimates (one with none counts as 15 minutes: follow-up 18; After work
+ * and done ones left out), and the working day.
  * `over` is the minutes it runs past the working day, 0 when it fits.
  */
 export function dayLoad({ sessions = [], todos = [], settings = null, dayKey }) {
   const calls = callsOn(sessions, dayKey);
   const callMinutes = calls.reduce((n, s) => n + (Number(s.minutes) || 0), 0);
   const work = todayTodos(todos, dayKey).work;
-  const todoMinutes = work.reduce((n, t) => n + (Number(t.minutes) || 0), 0);
+  const todoSum = work.reduce((n, t) => n + todoMinutes(t), 0);
   const day = workingDay(settings, dayKey);
   const dayMinutes = day ? day.minutes : 0;
-  return { calls: calls.length, callMinutes, todoMinutes, day, dayMinutes, over: day ? Math.max(0, callMinutes + todoMinutes - dayMinutes) : 0 };
+  return { calls: calls.length, callMinutes, todoMinutes: todoSum, day, dayMinutes, over: day ? Math.max(0, callMinutes + todoSum - dayMinutes) : 0 };
 }
 
 /** "45 minutes over", "1 hour 15 minutes over": the words that are the link in "Today is 45 minutes over." */
@@ -503,8 +729,8 @@ export const overWords = (minutes) => `${minutesWords(minutes)} over`;
 
 /**
  * Choose what to move: enough of today's to-dos to fit the day, taken from
- * the bottom of the list up, never an Important one and never one with no
- * estimate (moving it frees nothing).
+ * the bottom of the list up, never a priority 1 (Important) one; one with no
+ * estimate frees its 15 minutes (follow-up 18).
  * @returns {string[]} the ids suggested, in the list's order
  */
 export function suggestMoves(workTodos, over) {
@@ -513,9 +739,9 @@ export function suggestMoves(workTodos, over) {
   let freed = 0;
   for (let i = workTodos.length - 1; i >= 0 && freed < over; i -= 1) {
     const t = workTodos[i];
-    if (t.important || !(Number(t.minutes) > 0)) continue;
+    if (priorityOf(t) === 1) continue;
     picked.push(t.id);
-    freed += Number(t.minutes);
+    freed += todoMinutes(t);
   }
   const ids = new Set(picked);
   return workTodos.filter((t) => ids.has(t.id)).map((t) => t.id);
@@ -524,7 +750,7 @@ export function suggestMoves(workTodos, over) {
 /** As boxes are ticked: what is still over, the line that says so and the button's words. */
 export function moveState(workTodos, tickedIds, over) {
   const ids = new Set(tickedIds);
-  const freed = workTodos.filter((t) => ids.has(t.id)).reduce((n, t) => n + (Number(t.minutes) || 0), 0);
+  const freed = workTodos.filter((t) => ids.has(t.id)).reduce((n, t) => n + todoMinutes(t), 0);
   const still = Math.max(0, over - freed);
   return {
     still,
@@ -1360,3 +1586,62 @@ export function needsCount({ needsItems = [], attention = [], agreements = [], s
   }
   return { rows, count: needsItems.length + rows.length };
 }
+
+// ---------------------------------------------------------------- the quick add's chips (follow-up 18)
+
+/**
+ * What the quick add will add: the words as read (parseQuickAdd), with whatever was picked from the chips on top
+ * (Todoist's quick add: a chip picked by hand wins over a word typed). `picked` holds only what was picked:
+ *   date      a day key, or null for No date (Someday)          time     "15:00", or null for no time
+ *   priority  1 to 4                                            who      { profile_id } or { lead_id } or {} for none
+ *   list_id   a list's id, or null for none                     reminder a REMINDERS value ('none', '0', '10', ...)
+ *   repeat    a REPEATS value ('never', 'week', 'week2done', ...)
+ * @returns {object} parseQuickAdd's shape, ready for todoActions' rowsForNew
+ */
+export function withPicked(parsed, picked = {}, todayKey) {
+  const out = { ...parsed };
+  if ('date' in picked) {
+    out.planned_on = picked.date || null;
+    out.someday = !picked.date;
+    out.after_work = picked.date ? out.after_work && picked.date === todayKey : false;
+    if (!picked.date) out.planned_time = null;
+  }
+  if ('time' in picked) {
+    out.planned_time = picked.time || null;
+    if (picked.time && !out.planned_on) { out.planned_on = todayKey; out.someday = false; }
+  }
+  if ('priority' in picked) { out.priority = picked.priority; out.important = picked.priority === 1; }
+  if ('who' in picked) { out.profile_id = picked.who?.profile_id || null; out.lead_id = picked.who?.lead_id || null; }
+  if ('list_id' in picked) { out.list_id = picked.list_id || null; if (picked.list_id) out.new_list = null; }
+  if ('repeat' in picked) {
+    const r = REPEATS.find((x) => x.value === picked.repeat);
+    out.repeat_rule = r ? r.rule : null;
+    if (out.repeat_rule && !out.planned_on) { out.planned_on = todayKey; out.someday = false; }
+  }
+  if ('reminder' in picked) {
+    const patch = reminderPatch({ planned_on: out.planned_on, planned_time: out.planned_time }, picked.reminder, todayKey);
+    out.remind = patch.remind;
+    out.remind_before = patch.remind_before;
+    if (patch.planned_time) { out.planned_on = patch.planned_on; out.planned_time = patch.planned_time; out.someday = false; }
+  }
+  return out;
+}
+
+/** The Date chip's quick days, as Todoist offers them: Today, Tomorrow, This weekend, Next week, No date. */
+export const dateChoices = (todayKey) => [
+  { label: 'Today', day: todayKey },
+  { label: 'Tomorrow', day: addDays(todayKey, 1) },
+  { label: 'This weekend', day: weekendDay(todayKey) },
+  { label: 'Next week', day: nextWeekDay(todayKey) },
+  { label: 'No date', day: null },
+];
+
+/** The Date chip's words: "Today", "Tomorrow", "Fri 11 Dec", with ", 15:00"; "Date" when there's none. */
+export function dateChipWords(todo, todayKey) {
+  if (!todo?.planned_on) return 'Date';
+  const day = todo.planned_on === todayKey ? 'Today' : todo.planned_on === addDays(todayKey, 1) ? 'Tomorrow' : dayWords(todo.planned_on, todayKey);
+  return `${day}${timeWords(todo.planned_time) ? `, ${timeWords(todo.planned_time)}` : ''}`;
+}
+
+/** The quick add's default day for a tab (follow-up 18): Today on Today, tomorrow on Upcoming, none on Someday. */
+export const tabDefaultDay = (tab, todayKey) => (tab === 'today' ? todayKey : tab === 'upcoming' ? addDays(todayKey, 1) : null);

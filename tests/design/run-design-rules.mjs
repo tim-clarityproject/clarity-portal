@@ -53,7 +53,8 @@ if (AS !== 'none') {
   session = await r.json();
 }
 
-const browser = await chromium.launch({ args: ['--mute-audio'] });
+// A port Chromium calls unsafe (5061 is SIP's) is allowed for the local server given.
+const browser = await chromium.launch({ args: ['--mute-audio', `--explicitly-allowed-ports=${new URL(APP).port || 80}`] });
 const rows = [];
 let failed = 0;
 for (const route of routes) {

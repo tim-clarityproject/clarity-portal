@@ -868,3 +868,29 @@ test('action-once (follow-up 12): a sentence naming an action offered again unde
   r = await check('<p class="cl-say">Your plan stays on until Fri 18 Dec, so check your card.</p><button class="ds-btn ds-btn--primary">Manage my plan</button>');
   assert.ok(!has(r, 'action-once'), all(r));
 });
+
+// Follow-up 18, item 1 (Tim, 7 Dec): the tick box on its words' first line, within 1px, on every list with tick boxes.
+const TICK_SVG = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const todoRow = (title, line = '', open = '') => `<div role="listitem"><div class="ds-todo"><button type="button" role="checkbox" class="ds-check-box" aria-checked="false" aria-label="Mark ${title} as done"><span>${TICK_SVG}</span></button><button type="button" class="ds-todo-open"${open}><span class="ds-todo-text">${title}</span>${line ? `<span class="ds-todo-line"><span class="ds-todo-tag">${line}</span></span>` : ''}</button></div></div>`;
+
+test('tick-line: the shared to-do row, one line or two, passes at both sizes; its offsets are listed', async () => {
+  for (const phone of [false, true]) {
+    const r = await check(`<div role="list">${todoRow('Reply to Amelia Hart')}${todoRow('Chase Chloe’s overdue invoice', 'Overdue since yesterday')}${todoRow('Send the October timesheet to Tessaline Partners before Friday’s board meeting so they can approve it', 'Due Wed')}</div>`, { phone });
+    assert.deepEqual(r.problems.filter((p) => p.startsWith('tick-line')), [], r.problems.join('; '));
+    assert.equal(r.ticks.length, 3);
+    assert.ok(r.ticks.every((t) => Math.abs(t.off) <= 1), JSON.stringify(r.ticks));
+  }
+});
+
+test('tick-line: a one-line title centred in a 44px open button (the coach row of 7 Dec) fails; so does a box centred on two lines', async () => {
+  const r = await check(`<div role="list">${todoRow('Reply to Amelia Hart', '', ' style="min-height:44px;display:grid;align-content:center"')}</div>`);
+  assert.match(r.problems.join('; '), /tick-line: the tick box beside "Reply to Amelia Hart" is \d+\.\dpx above the middle of its first line/);
+  const two = await check('<ul><li style="display:flex;align-items:center;gap:12px"><input type="checkbox" aria-label="Done" style="width:24px;height:24px;margin:0"><span><span style="display:block;font-size:16px;line-height:24px">Weekly strategic block</span><span style="display:block;font-size:13px;line-height:20px">Once this week</span></span></li></ul>');
+  assert.match(two.problems.join('; '), /tick-line: the tick box beside "Weekly strategic block" is 10\.0px below/);
+});
+
+test('tick-line: a tick at the end of its row (a habit in Log today) is not a leading tick box and is left alone', async () => {
+  const r = await check('<ul><li style="display:flex;align-items:center;justify-content:space-between"><span><span style="display:block;font-size:16px;line-height:24px">Weekly strategic block</span><span style="display:block;font-size:13px;line-height:20px">Once this week</span></span><input type="checkbox" aria-label="Done" style="width:24px;height:24px;margin:0"></li></ul>');
+  assert.deepEqual(r.problems.filter((p) => p.startsWith('tick-line')), []);
+  assert.equal(r.ticks.length, 0);
+});

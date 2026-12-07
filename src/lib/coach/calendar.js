@@ -20,7 +20,7 @@ import {
   hourBeforeReminderAt, dayWords as zoneDayWords, timeWords, EARLY_AND_LATE_LABEL, GAP_MINUTES, zoneCountry,
 } from '../time/index.js';
 import { clean, cut, firstName, minutesWords, parseHours as parseHoursTyped, parsePeople } from './model.js';
-import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
+import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, TODO_DEFAULT_MINUTES, priorityOf, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
 import { countFigure, countWords } from './numbers.js';
 import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
@@ -282,7 +282,8 @@ export function occurrences(items, from, to) {
 
 export const ONE_LINE_UNDER = 45; // minutes: anything shorter sits on one line
 export const FULL_TITLE_AFTER_MS = 300; // hovering a cut-off item shows its full title after 0.3 seconds
-export const DEFAULT_TODO_MINUTES = 30;
+// A to-do with no estimate is drawn, placed and counted as 15 minutes (follow-up 18, F18.5: one number, day.js's).
+export const DEFAULT_TODO_MINUTES = TODO_DEFAULT_MINUTES;
 
 /**
  * A client's own time inside their call's block: "9:00 am New York" (12-hour
@@ -1286,7 +1287,7 @@ export function placeTodo(todo, { day, startMin, minutes = null }, { data = {} }
 /** The to-dos still to place: not done, with no time yet, today's and carried-over ones first. */
 export function todosToPlace(todos, todayKey) {
   return (todos || []).filter((t) => !t.done_at && !t.after_work && minutesOfTime(t.planned_time) == null && (!t.planned_on || t.planned_on <= addDays(todayKey, 7)))
-    .sort((a, b) => Number(Boolean(b.important)) - Number(Boolean(a.important)) || String(a.planned_on || '9999').localeCompare(String(b.planned_on || '9999')) || (Number(a.position) || 0) - (Number(b.position) || 0));
+    .sort((a, b) => priorityOf(a) - priorityOf(b) || String(a.planned_on || '9999').localeCompare(String(b.planned_on || '9999')) || (Number(a.position) || 0) - (Number(b.position) || 0));
 }
 
 /** The one-line tile (anything under 45 minutes): the tick for a to-do, the title, then the start time only if it fits. */
@@ -1527,10 +1528,13 @@ export const hasOpenWeek = (settings) => WEEK_KEYS.some((k) => daySpans(settings
  * Everything that takes the coach's time between two instants, for booking
  * and Open for calls: each time a busy item falls (personal and family ones
  * too: other people only ever learn that the time is taken), and sessions
- * with no calendar item yet. Free items and to-dos never block.
+ * with no calendar item yet. Free items never block. To-dos with a time
+ * block only when the coach has chosen "To-dos with a time count as busy"
+ * (Settings, Booking: `booking.todos_busy`; follow-up 18), for their
+ * estimate or 15 minutes, as 102's _cal_free_times reads them.
  * @returns {{ start: Date, end: Date, isCall: boolean, title: string, id: string }[]}
  */
-export function busySpans({ items = [], sessions = [], busy = [], from, to, skipItemId = null }) {
+export function busySpans({ items = [], sessions = [], busy = [], from, to, skipItemId = null, todos = [], todosBusy = false, coachZone = null }) {
   const out = occurrences(items, from, to).filter((o) => o.item.busy !== false && o.item.id !== skipItemId)
     .map((o) => ({ start: o.startsAt, end: o.endsAt, isCall: CALL_KINDS.includes(o.item.kind), title: o.item.title, id: o.item.id }));
   const linked = new Set(items.map((i) => i.session_id).filter(Boolean));
@@ -1547,8 +1551,20 @@ export function busySpans({ items = [], sessions = [], busy = [], from, to, skip
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) continue;
     if (start < new Date(to) && end > new Date(from)) out.push({ start, end, isCall: false, title: clean(b.title) || 'something busy', id: `busy:${b.id}` });
   }
+  if (todosBusy && coachZone) {
+    for (const t of Array.isArray(todos) ? todos : []) {
+      const startMin = minutesOfTime(t?.planned_time);
+      if (!t || t.done_at || !t.planned_on || startMin == null) continue;
+      const start = instantAt(t.planned_on, hhmm(startMin), coachZone);
+      const end = new Date(start.getTime() + (Number(t.minutes) > 0 ? Number(t.minutes) : TODO_DEFAULT_MINUTES) * MIN);
+      if (start < new Date(to) && end > new Date(from)) out.push({ start, end, isCall: false, title: clean(t.title) || 'a to-do', id: `todo:${t.id}` });
+    }
+  }
   return out.sort((a, b) => a.start - b.start);
 }
+
+/** Whether the coach has chosen that to-dos with a time count as busy for booking (Settings, Booking; follow-up 18). */
+export const todosCountBusy = (settings) => Boolean(settings?.booking?.todos_busy);
 
 /**
  * The starts a call can be booked at, earliest first: the same answer the
@@ -1567,7 +1583,7 @@ export function busySpans({ items = [], sessions = [], busy = [], from, to, skip
  */
 export function freeTimes({
   source = 'hours', minutes, from, to, now, coachZone, clientZone = coachZone, bookerZone = clientZone, settings = null, items = [], sessions = [], busy: googleBusy = [], openBlocks = [], away = [],
-  callType = null, noticeHours = null, aheadWeeks = null, earlyAndLate = false, skipItemId = null,
+  callType = null, noticeHours = null, aheadWeeks = null, earlyAndLate = false, skipItemId = null, todos = [],
 }) {
   if (!minutes || minutes < 15) return [];
   const limits = bookingLimits(settings);
@@ -1593,7 +1609,7 @@ export function freeTimes({
       for (const span of h?.spans || []) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
     }
   }
-  const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId });
+  const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone });
   const calls = {};
   for (const o of busy) if (o.isCall) { const d = wallClock(o.start, coachZone).date; calls[d] = (calls[d] || 0) + 1; }
   const out = [];
@@ -1614,12 +1630,12 @@ export function freeTimes({
  * Why a start can't be booked on the coach's calendar, as one calm line, or
  * null when it can: used when the coach places a call by hand.
  */
-export function callProblem({ start, minutes, clientZone, coachZone, settings = null, items = [], sessions = [], busy: googleBusy = [], skipItemId = null }) {
+export function callProblem({ start, minutes, clientZone, coachZone, settings = null, items = [], sessions = [], busy: googleBusy = [], skipItemId = null, todos = [] }) {
   const s = ms(start);
   const len = minutes * MIN;
   const limits = bookingLimits(settings);
   if (!onQuarterHour(s, clientZone)) return `Calls start on a quarter hour in ${zoneLabel(clientZone)}. Choose the nearest one.`;
-  const busy = busySpans({ items, sessions, busy: googleBusy, from: s - DAY_MS, to: s + len + DAY_MS, skipItemId });
+  const busy = busySpans({ items, sessions, busy: googleBusy, from: s - DAY_MS, to: s + len + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone });
   const clash = busy.find((o) => o.start < s + len && o.end > s);
   if (clash) return `That overlaps ${clash.title}. Choose another time.`;
   const near = busy.find((o) => o.isCall && o.start < s + len + limits.gap * MIN && o.end > s - limits.gap * MIN);
@@ -2528,7 +2544,7 @@ export function bookWhoChoices({ clients = [], groups = [] }) {
 export function bookSuggestions({ minutes, zone, coachZone, settings = null, data = {}, now, days = 14, earlyAndLate = false }) {
   return freeTimes({
     source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [],
-    noticeHours: 1, aheadWeeks: Math.ceil(days / 7), earlyAndLate,
+    todos: data.todos || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7), earlyAndLate,
   });
 }
 

@@ -9,9 +9,10 @@ import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/sto
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
 import {
   callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
-  movedWords, moveState, moveToDay, overWords, planChanges, plannedWords, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekStart,
+  movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekStart,
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
+import { PriorityFlag } from './todoAdd';
 import { Eye, InlineLink, Line, TextLink, useCoachPortal } from './parts';
 import './today.css';
 import { countFigure } from '../../lib/coach/numbers';
@@ -204,11 +205,16 @@ export function OverLine({ over, onOpen }) {
 /** A to-do with a tick box that isn't "done": keep it, pick it or move it. */
 function PickRow({ todo, facts = [], checked, onChange, label }) {
   return (
-    <div className={`ds-todo cc-today-pick${todo.important ? ' ds-todo--important' : ''}`} role="listitem">
-      <button type="button" role="checkbox" className="ds-check-box" aria-checked={checked} aria-label={todo.important ? `${label}, important` : label} onClick={() => onChange(!checked)}><span>{TICK}</span></button>
+    <div className="ds-todo cc-today-pick" role="listitem">
+      <button type="button" role="checkbox" className="ds-check-box" aria-checked={checked} aria-label={priorityOf(todo) < NO_PRIORITY ? `${label}, priority ${priorityOf(todo)}` : label} onClick={() => onChange(!checked)}><span>{TICK}</span></button>
       <span className="cc-today-pick-words">
-        <span className="ds-todo-text">{keepWords(todo.title)}{todo.important && <span className="ds-sr">, important</span>}</span>
-        {facts.filter(Boolean).length > 0 && <span className="ds-todo-line">{facts.filter(Boolean).map((f) => <span key={f} className="ds-todo-tag">{f}</span>)}</span>}
+        <span className="ds-todo-text">{keepWords(todo.title)}</span>
+        {(facts.filter(Boolean).length > 0 || priorityOf(todo) < NO_PRIORITY) && (
+          <span className="ds-todo-line">
+            {priorityOf(todo) < NO_PRIORITY && <span className="ds-todo-tag cc-todo-flag" aria-hidden="true"><PriorityFlag priority={priorityOf(todo)} />{`P${priorityOf(todo)}`}</span>}
+            {facts.filter(Boolean).map((f) => <span key={f} className="ds-todo-tag">{f}</span>)}
+          </span>
+        )}
       </span>
     </div>
   );

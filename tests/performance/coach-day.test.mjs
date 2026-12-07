@@ -78,7 +78,7 @@ test('Today’s list: Important first, then the coach’s own order, with After 
 test('a to-do’s quiet facts, in M11’s order', () => {
   const lists = [{ id: 'L', name: 'Northfield workshop' }];
   const clients = [{ id: 'C', name: 'Sam Okafor' }];
-  assert.deepEqual(todoFacts(todo('t3', { planned_on: '2026-11-16', list_id: 'L', checklist: [{ text: 'a', done: true }, { text: 'b', done: true }, { text: 'c', done: false }] }), { lists, clients, view: 'today' }, TODAY), ['From yesterday', 'Northfield workshop', '2 of 3']);
+  assert.deepEqual(todoFacts(todo('t3', { planned_on: '2026-11-16', list_id: 'L', checklist: [{ text: 'a', done: true }, { text: 'b', done: true }, { text: 'c', done: false }] }), { lists, clients, view: 'today' }, TODAY), ['Overdue since yesterday', 'Northfield workshop', '2 of 3'], 'follow-up 18: a day that has passed reads Overdue, in words');
   assert.deepEqual(todoFacts(todo('t1', { due_on: '2026-11-20' }), { view: 'today' }, TODAY), ['Due Fri']);
   assert.deepEqual(todoFacts(todo('t2', { profile_id: 'C' }), { lists, clients, view: 'today' }, TODAY), ['Sam Okafor']);
   assert.deepEqual(todoFacts(todo('t11', { from_email_sender: 'Ruth Adams' }), { view: 'today' }, TODAY), ['From email']);
@@ -161,7 +161,7 @@ test('the quick add reads plain words', () => {
   const ctx = { todayKey: TODAY, lists: [{ id: 'L', name: 'Kestrel renewal' }], tags: [{ id: 'E', name: 'Email' }], clients: [{ id: 'C', name: 'Sam Okafor' }] };
   const p = parseQuickAdd('send the renewal pack to Dana tomorrow 10:00 30m #Kestrel renewal @Email !', ctx);
   assert.deepEqual([p.title, p.planned_on, p.planned_time, p.minutes, p.important, p.list_id, p.tag_ids], ['Send the renewal pack to Dana', '2026-11-18', '10:00', 30, true, 'L', ['E']]);
-  assert.deepEqual(quickAddChips(p, ctx), ['Tomorrow', 'at 10:00', 'Kestrel renewal', 'Email', 'Important', '30 minutes']);
+  assert.deepEqual(quickAddChips(p, ctx), ['Tomorrow', 'at 10:00', 'Kestrel renewal', 'Email', 'Priority 1', '30 minutes']);
   assert.equal(addedWords(p, TODAY), 'Added to Tomorrow.');
   const weekly = parseQuickAdd('Write Leading Ideas every Thursday 1h', ctx);
   assert.deepEqual([weekly.title, weekly.planned_on, weekly.minutes, weekly.repeat_rule], ['Write Leading Ideas', '2026-11-19', 60, { every: 'week' }]);
@@ -230,7 +230,8 @@ test('Choose what to move suggests enough to fit, from the bottom up, never an I
   assert.deepEqual(suggestMoves(work, 45), ['t5', 't6'], 'M11’s "Move 2 to tomorrow"');
   assert.deepEqual(suggestMoves(work, 15), ['t6']);
   assert.deepEqual(suggestMoves(work, 0), []);
-  assert.deepEqual(suggestMoves([todo('a', { minutes: 60, important: true }), todo('b')], 30), [], 'Important and unestimated to-dos are never suggested');
+  assert.deepEqual(suggestMoves([todo('a', { minutes: 60, important: true }), todo('b')], 30), ['b'], 'Important (priority 1) is never suggested; one with no estimate frees its 15 minutes (follow-up 18)');
+  assert.deepEqual(suggestMoves([todo('a', { minutes: 60, priority: 1 }), todo('c', { minutes: 30, priority: 2 })], 30), ['c'], 'priority 1 stays; priority 2 can move');
   assert.deepEqual(suggestMoves(work, 1000), ['t2', 't3', 't4', 't5', 't6'], 'everything but the Important one, when even that won’t fit');
   assert.deepEqual(moveState(work, ['t5', 't6'], 45), { still: 0, line: 'That fits your day.', button: 'Move 2 to tomorrow', count: 2 });
   assert.deepEqual(moveState(work, ['t6'], 45), { still: 30, line: 'Still 30 minutes over.', button: 'Move 1 to tomorrow', count: 1 });
@@ -425,7 +426,7 @@ test('Plan my day: unticked carried-over to-dos go to tomorrow, ticked upcoming 
   assert.deepEqual(same.work.map((t) => t.id), ['t1', 't2', 't3']);
   const plan = planChanges({ todos, keep: { t2: true, t3: false }, picked: { t4: true }, times: { t1: '09:15', t4: '11:00', t5: '09:00' }, todayKey: TODAY });
   assert.deepEqual(plan.changed.map((t) => t.id), ['t1', 't3', 't4']);
-  assert.deepEqual(plan.work.map((t) => t.id), ['t1', 't2', 't4']);
+  assert.deepEqual(plan.work.map((t) => t.id), ['t1', 't4', 't2'], 'Today: by priority, then time (follow-up 18): 09:15, 11:00, then the one with no time');
   const by = Object.fromEntries(plan.todos.map((t) => [t.id, t]));
   assert.deepEqual([by.t3.planned_on, by.t3.first_planned_on], ['2026-11-18', '2026-11-16'], 'it keeps the day it was first planned for');
   assert.deepEqual([by.t4.planned_on, by.t4.planned_time, by.t4.first_planned_on], [TODAY, '11:00', '2026-11-18']);

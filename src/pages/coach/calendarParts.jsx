@@ -4,7 +4,8 @@ import { deviceZone, addDays, dayKeyWords, wallClock } from '../../lib/time/inde
 import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy } from '../../lib/coach/googleBusy';
-import { estimateWords } from '../../lib/coach/day';
+import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
+import { PriorityFlag } from './todoAdd';
 import {
   bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
   moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, zoneColumnLabel,
@@ -571,7 +572,8 @@ export function TodosToPlace({ cal, panelRef, over = false, onOpen, onDrag, firs
   const all = todosToPlace(cal.todos, cal.todayKey);
   const [every, setEvery] = useState(false);
   const list = every ? all : all.slice(0, first);
-  const anyImportant = list.some((t) => t.important);
+  // Follow-up 18: a to-do's priority is its flag (greys and black), never the soft coral box; the others keep its space.
+  const anyFlag = list.some((t) => priorityOf(t) < NO_PRIORITY);
   const g = useRef(null);
   const start = (e, todo) => {
     if (e.button > 0) return;
@@ -605,10 +607,9 @@ export function TodosToPlace({ cal, panelRef, over = false, onOpen, onDrag, firs
       {!cal.partial && list.length === 0 && <p className="cc-quiet">Every to-do has a time.</p>}
       {!cal.partial && <div className="cc-cal-todos-list">
         {list.map((t) => (
-          <button key={t.id} type="button" data-todo={t.id} className={`cc-cal-todo${t.important ? ' cc-cal-todo--important' : ''}`} onPointerDown={(e) => start(e, t)} onClick={(e) => { if (e.detail === 0) onOpen(t); }} aria-label={`${t.title}${t.important ? ', important' : ''}${t.minutes ? `, ${estimateWords(t.minutes)}` : ''}`}>
-            {/* Important, with no tick box here: the small soft coral box before its title (Tim, 18 Nov, 12:55); while one shows, the others keep its space, so the titles line up. */}
-            <span className={anyImportant ? 'cc-cal-todo-words ds-mark-row' : 'cc-cal-todo-words'}>
-              {anyImportant && <span className={t.important ? 'ds-important-mark' : 'ds-mark-space'} aria-hidden="true" />}
+          <button key={t.id} type="button" data-todo={t.id} className="cc-cal-todo" onPointerDown={(e) => start(e, t)} onClick={(e) => { if (e.detail === 0) onOpen(t); }} aria-label={`${t.title}${priorityOf(t) < NO_PRIORITY ? `, priority ${priorityOf(t)}` : ''}${t.minutes ? `, ${estimateWords(t.minutes)}` : ''}`}>
+            <span className={anyFlag ? 'cc-cal-todo-words ds-mark-row' : 'cc-cal-todo-words'}>
+              {anyFlag && (priorityOf(t) < NO_PRIORITY ? <PriorityFlag priority={priorityOf(t)} className="cc-cal-todo-flag" /> : <span className="ds-mark-space" aria-hidden="true" />)}
               <span>
                 <b>{t.title}</b>
                 {t.minutes ? <small>{estimateWords(t.minutes)}</small> : null}
