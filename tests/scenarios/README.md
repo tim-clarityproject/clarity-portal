@@ -122,13 +122,19 @@ can come from it (say so in any report until it's driven):
   invoice row and the email it would send are read back. Monthly, per session and the organisation's monthly invoice
   bill a session held, so the scene holds one (two for "several lines"). The invoicing set's `client.mjs` keeps the
   engagement as Add client's set-up would. The other ways are New invoice by hand, now with several lines.
+- **Putting an invoice right** (`invoice.mjs`, cycle 3, B22): Refund (all of it; part of it, half), Void and a credit note
+  (a part refund with its reason picked) are made on the invoice's own page, opened from the client's Money card or the
+  organisation's Invoices card, with "Email … the credit note" and "Tell … they don't need to settle this" left ticked.
+  The server's own code makes each on the stand-in; the credit note, the invoice's status and the email (to whoever the
+  invoice went to, the credit note's PDF attached) are read back. A refund picks no reason, as Stripe's refund counts
+  none. What Finances › Invoices' own panel offers is noted (`invoicesListOffers`), not counted.
 - **To-dos** (`todo.mjs`): follow-up 18's words, `p1` to `p4` and `#a lead` included; each row is read back by
   `data-todo-row`, `data-overdue` and `data-fact`.
 - **Time zones** (`zone.mjs`): the client's Time zone is the one search on the client page (the same box as Add
   client's step 2), with the client starting with none; the agreement's place is the same search.
 
 Still not driven on next: those listed for main above (organisation shape, the life cycle beyond mid-month and renewed,
-who books, to-dos from the calendar, an agreement's own invoices, making a refund).
+who books, to-dos from the calendar, an agreement's own invoices).
 
 Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
 time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.
