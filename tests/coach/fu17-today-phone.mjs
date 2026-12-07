@@ -7,6 +7,9 @@
 //   6  what happened without Tim shows on Today, never by email: Sam Rivers (an invented client) books, moves and
 //      cancels on My coaching through the real database functions, an invoice is settled (099's paid note), an
 //      agreement is signed; each is a row in "What's happened", and opening one opens what it's about and marks it read.
+//   W  This week (Tim, 7 Dec 2026): "Coaching hours booked this week" and "Calls booked this week" with "1 held, 2 to
+//      come", the figures checked against the database; tapping either lists the sessions behind it (Held or To come,
+//      a late cancellation never), each opening its own session; at 390 and 1280.
 //
 //   POSTGREST_BIN=… node tests/scale/stack.mjs --snapshot <seed parts 5 and 6, with 099> --port 55030 &
 //   VITE_SUPABASE_URL=http://127.0.0.1:55030 VITE_SUPABASE_ANON_KEY=… npx vite --port 5031 --strictPort &
@@ -70,8 +73,102 @@ if (unpaid) ok(await server.from('invoices').update({ status: 'paid', paid_at: n
 // Sam signs an agreement: the row sign_agreement_v2 writes (the signing itself is the agreements suites').
 ok(await server.from('coach_notifications').insert({ coach_id: ALEX.id, kind: 'agreement', title: `${SAM.name} signed their agreement`, detail: 'Six months of coaching', item_kind: 'client', item_id: SAM.id }), 'signed');
 const notes = ok(await server.from('coach_notifications').select('id, kind, title, item_kind, item_id, read_at').eq('coach_id', ALEX.id).is('read_at', null), 'notes');
-const paidNote = notes.find((n) => n.kind === 'payment' && n.item_kind === 'invoice');
+// The note for the invoice just settled (the seed's own paid notes may be unread too, so never just the first one).
+const paidNote = notes.find((n) => n.kind === 'payment' && n.item_kind === 'invoice' && (!unpaid || n.item_id === unpaid.id));
 check('6 settling an invoice tells the coach in the portal (099)', Boolean(paidNote), JSON.stringify(notes.map((n) => n.title)));
+
+// ---------------------------------------------------------------- This week: what the figures count (Tim, 7 Dec 2026)
+// "how's it calculated my one coaching hour? no sessions ended up happening today": the rows say "booked this week",
+// "1 held, 2 to come" once one is held, and tapping either lists the sessions behind it. Grace (invented) has one
+// session held earlier today and one still to come; a third, cancelled late, never counts.
+const londonDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d);
+const quarter = (ms) => new Date(Math.round(ms / (15 * 60000)) * 15 * 60000);
+const weekOf = (day) => { const d = new Date(`${day}T12:00:00Z`); const from = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000); return [from.toISOString().slice(0, 10), new Date(from.getTime() + 6 * 86400000).toISOString().slice(0, 10)]; };
+const nowAt = Date.now();
+const [weekFrom, weekTo] = weekOf(londonDay(new Date(nowAt)));
+const inWeek = (d) => { const k = londonDay(d); return k >= weekFrom && k <= weekTo; };
+const heldAt = quarter(nowAt - 3 * 3600000);
+const comingAt = quarter(nowAt + 2 * 3600000);
+const goneAt = quarter(nowAt + 4 * 3600000);
+const WEEK_IDS = { held: crypto.randomUUID(), coming: crypto.randomUUID(), gone: crypto.randomUUID() };
+const weekReady = inWeek(heldAt) && inWeek(comingAt) && inWeek(goneAt);
+if (weekReady) {
+  ok(await server.from('coach_sessions').insert([
+    { id: WEEK_IDS.held, coach_id: ALEX.id, profile_id: GRACE.id, kind: 'coaching', starts_at: heldAt.toISOString(), minutes: 60 },
+    { id: WEEK_IDS.coming, coach_id: ALEX.id, profile_id: GRACE.id, kind: 'coaching', starts_at: comingAt.toISOString(), minutes: 30 },
+    { id: WEEK_IDS.gone, coach_id: ALEX.id, profile_id: GRACE.id, kind: 'coaching', starts_at: goneAt.toISOString(), minutes: 60, outcome: 'late_cancel' },
+  ]), 'this week’s sessions');
+}
+// What the card should say, worked out from the database itself: every session of Alex's starting Monday to Sunday
+// (UK time, his zone), outcome empty or held; held once written up as held or its end has passed.
+async function weekExpected() {
+  const rows = ok(await server.from('coach_sessions').select('id, starts_at, minutes, outcome').eq('coach_id', ALEX.id)
+    .gte('starts_at', new Date(Date.parse(`${weekFrom}T00:00:00Z`) - 86400000).toISOString())
+    .lte('starts_at', new Date(Date.parse(`${weekTo}T23:59:59Z`) + 86400000).toISOString()), 'the week');
+  const mine = rows.filter((s) => inWeek(new Date(s.starts_at)) && (!s.outcome || s.outcome === 'held'));
+  const isHeld = (s) => s.outcome === 'held' || (!s.outcome && new Date(s.starts_at).getTime() + s.minutes * 60000 <= Date.now());
+  const hrs = (m) => (Math.round((m / 60) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+  const minutes = mine.reduce((n, s) => n + s.minutes, 0);
+  const heldList = mine.filter(isHeld);
+  const heldMin = heldList.reduce((n, s) => n + s.minutes, 0);
+  const target = ok(await server.from('coaches').select('capacity_hours_week').eq('id', ALEX.id).maybeSingle(), 'target')?.capacity_hours_week || 15;
+  return {
+    count: mine.length, words: `${hrs(minutes)} of ${hrs(target * 60)}`,
+    hoursSplit: heldList.length ? `${hrs(heldMin)} held, ${hrs(minutes - heldMin)} to come` : '',
+    callsSplit: heldList.length ? `${heldList.length} held, ${mine.length - heldList.length} to come` : '',
+  };
+}
+
+async function checkThisWeek(page, tag) {
+  const card = page.locator('.cc-today-week');
+  await card.scrollIntoViewIfNeeded();
+  const want = await weekExpected();
+  const hours = card.locator('[data-week-row="hours"]');
+  const calls = card.locator('[data-week-row="calls"]');
+  const hText = (await hours.innerText()).replace(/\s+/g, ' ');
+  const cText = (await calls.innerText()).replace(/\s+/g, ' ');
+  check(`W ${tag} the hours row says what it counts: “Coaching hours booked this week”, ${want.words}`, hText.startsWith('Coaching hours booked this week') && hText.includes(want.words), hText);
+  check(`W ${tag} ... and how many hours are held and still to come (${want.hoursSplit || 'none held'})`, want.hoursSplit ? hText.includes(want.hoursSplit) : !/held/.test(hText), hText);
+  check(`W ${tag} the calls row: “Calls booked this week”, ${want.count}, ${want.callsSplit || 'none held'}`, cText.startsWith('Calls booked this week') && cText.includes(String(want.count)) && (!want.callsSplit || cText.includes(want.callsSplit)), cText);
+  const hb = await hours.boundingBox();
+  check(`W ${tag} the hours row is a 44px tap`, hb && hb.height >= 44, JSON.stringify(hb));
+  if (want.count === 0) return;
+  await hours.click();
+  const panel = page.locator('.ds-dialog.ds-panel[role=dialog]');
+  await panel.waitFor();
+  await page.waitForTimeout(400);
+  const ptext = await panel.innerText();
+  check(`W ${tag} tapping the hours opens the sessions behind them`, /Coaching hours booked this week/i.test(ptext) && /Cancelled sessions don’t count\./.test(ptext), ptext.slice(0, 300));
+  const listed = panel.locator('[data-week-session]');
+  check(`W ${tag} ... one row for each of the ${want.count} sessions`, (await listed.count()) === want.count, String(await listed.count()));
+  if (weekReady) {
+    const held = panel.locator(`[data-week-session="${WEEK_IDS.held}"]`);
+    const coming = panel.locator(`[data-week-session="${WEEK_IDS.coming}"]`);
+    const heldText = (await held.innerText()).replace(/\s+/g, ' ');
+    const comingText = (await coming.innerText()).replace(/\s+/g, ' ');
+    check(`W ${tag} ... Grace’s earlier session reads its day and time, an hour, Held`, heldText.includes(GRACE.name) && /\d{2}:\d{2}/.test(heldText) && /1 hour/.test(heldText) && /Held/.test(heldText), heldText);
+    check(`W ${tag} ... her later one reads 30 minutes, To come`, comingText.includes(GRACE.name) && /30 minutes/.test(comingText) && /To come/.test(comingText), comingText);
+    check(`W ${tag} ... the late cancellation isn’t there`, (await panel.locator(`[data-week-session="${WEEK_IDS.gone}"]`).count()) === 0);
+    const rb = await coming.boundingBox();
+    check(`W ${tag} ... each row is a 44px tap`, rb && rb.height >= 44, JSON.stringify(rb));
+    await shot(page, `W-this-week-hours-panel-${tag}`);
+    await coming.click();
+    await until(async () => /Open Grace|Join on Zoom|Cancel the session/.test(await page.locator('.ds-dialog.ds-panel[role=dialog]').last().innerText().catch(() => '')), 6000);
+    const brief = await page.locator('.ds-dialog.ds-panel[role=dialog]').last().innerText().catch(() => '');
+    check(`W ${tag} ... a session opens its own panel`, brief.includes(GRACE.name) && !/Coaching hours booked this week/i.test(brief), brief.slice(0, 200));
+  } else {
+    console.log('     (too near the week’s edge to place sessions on both sides of now: the per-session checks are skipped)');
+  }
+  await page.keyboard.press('Escape');
+  await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 4000);
+  await calls.click();
+  await panel.waitFor();
+  await page.waitForTimeout(400);
+  check(`W ${tag} tapping the calls lists the same sessions`, /Calls booked this week/i.test(await panel.innerText()) && (await panel.locator('[data-week-session]').count()) === want.count);
+  await shot(page, `W-this-week-calls-panel-${tag}`);
+  await page.keyboard.press('Escape');
+  await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 4000);
+}
 
 // ---------------------------------------------------------------- the browser
 const browser = await chromium.launch({ args: ['--mute-audio'] });
@@ -128,6 +225,9 @@ try {
     } else {
       console.log('     (no later session today: it is too near midnight to make one; the row and sheet checks are skipped)');
     }
+
+    // ---------------------------------------------------------------- This week, on the phone
+    await checkThisWeek(page, '390');
 
     // ---------------------------------------------------------------- 6. What's happened
     const card = page.locator('[data-events-card]');
@@ -223,8 +323,10 @@ try {
       await panel.waitFor();
       check('4 on a laptop the session’s panel stays the side panel', !/ds-dialog--rise|ds-dialog--phone/.test(await panel.getAttribute('class')));
       await page.keyboard.press('Escape');
+      await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 4000);
     }
     await shot(page, '4-today-sessions-first-1280-light');
+    await checkThisWeek(page, '1280');
     await ctx.close();
   }
 } finally {

@@ -245,3 +245,8 @@
 
 /* What's happened (follow-up 17, item 6): a new event's dot is the text colour, never mint (mint means good). */
 .ui-root .cc-today-event .ds-dot { background: var(--text); }
+
+/* This week's sessions panel (Tim, 7 Dec 2026): the total in the text colour, the two lines saying what counts, then
+   the sessions as the shared list rows, a step below. */
+.ui-root .cc-today-weektotal { margin: 0; font-size: var(--fs-text); color: var(--text); }
+.ui-root .cc-today-weekrows { margin-top: var(--space-4); }
