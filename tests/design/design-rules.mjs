@@ -136,7 +136,7 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   // rule 28: 4px corners, the peach client tile).
   // The Dashboard's folded rows (.dash-fold-h) and the coach portal's own list rows (.cc-row, .cc-timeline-row,
   // .cc-auto-open, .cc-line) are hairline rows that open, as .ds-li (requests-b1 10, requests-b4 5, requests-b5 2).
-  const ROWS = '.ds-li, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line, .ds-search-row, .cc-jump-item';
+  const ROWS = '.ds-li, .cc-today-call, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line, .ds-search-row, .cc-jump-item';
   const CAL_TILES = '.cc-cal-tile, .cc-cal-more';
   const textNodesOf = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
   const lines = (el, fs) => {
@@ -221,7 +221,9 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       // Breathe's answer boxes (.ds-bt-ans) hold the name and its grey line, one under the other on a phone, each on one line.
       // A Strategy's tile (.ds-stile-btn) is a card that opens, its name a Strategy's own words, which wrap as a row's
       // name does (DG's leftover: "Maintain my availability to do good work" at 1024).
-      if (el.matches('textarea, input, select, .ds-answer:not(.ds-answer--box), [role=radio].ds-answer, [role=radio].ds-bt-ans, .ds-stile-btn') || el.closest(`.ds-rows, .ds-row, ${ROWS}, ${CAL_TILES}`)) continue; // a saved-items row (ListRow, .ds-row) is a row: its type line may wrap
+      // A coach phone bar item (.cc-tab; follow-up 17, item 5) is an icon over its one word, the tab bar's own pattern;
+      // its word never wraps (nowrap, ending in "…").
+      if (el.matches('textarea, input, select, .ds-answer:not(.ds-answer--box), [role=radio].ds-answer, [role=radio].ds-bt-ans, .ds-stile-btn, .cc-tab') || el.closest(`.ds-rows, .ds-row, ${ROWS}, ${CAL_TILES}`)) continue; // a saved-items row (ListRow, .ds-row) is a row: its type line may wrap
       const w = words(el);
       if (!w || w.length > 60) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize);

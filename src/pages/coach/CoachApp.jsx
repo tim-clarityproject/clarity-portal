@@ -3,7 +3,7 @@ import { FindOnArrival } from '../../components/search/ClientSearch';
 import PartnerApp from './PartnerApp';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { Button, ErrorMessage, Loading, PageOpening, SlidePanel, useHidePhoneBar, useIsPhone, useToast } from '../../components/design';
+import { Button, ErrorMessage, Loading, PageOpening, setPanelsRise, SlidePanel, useHidePhoneBar, useIsPhone, useToast } from '../../components/design';
 import { useOnline } from '../../lib/connection';
 import { useSignOut } from '../../components/SignOut';
 import { useCoachRole } from '../../lib/coach/role';
@@ -22,6 +22,8 @@ import '../../lib/coach/networkData';
 import { clockOfInstant, dayOfInstant, deviceZone, isZone, setShownZone, todayIn } from '../../lib/time/index.js';
 import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines } from './parts';
 import { CalSync } from './calSync';
+import CoachPhoneBar from './PhoneBar';
+import { eventTarget, OPEN_BELL } from '../../lib/coach/events';
 import './coach.css';
 
 // Clarity Coach, the coach portal (Phase 6a runs 1 and 2; mock-up M11, seq
@@ -251,7 +253,7 @@ function whenWords(at, todayKey) {
 
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
-  const { userId, notifications, todayKey, partial } = useCoachPortal();
+  const { userId, notifications, todayKey, partial, sessions = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const sorted = useMemo(() => [...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [notifications]);
@@ -260,8 +262,10 @@ function Bell({ open, onClose }) {
   const openOne = (n) => {
     if (!n.read_at) markRead([n], new Date().toISOString());
     onClose();
-    const to = { workshop: `/coach/workshops/${n.item_id}`, client: `/coach/clients/${n.item_id}`, profile: '/coach/settings/you' }[n.item_kind];
-    if (to && n.item_id) navigate(to);
+    // Where it opens is Today's own rule (follow-up 17, item 6): a session its page, an invoice its page, and so on.
+    const target = eventTarget(n, { sessions });
+    const to = target?.brief ? `/coach/sessions/${target.brief}` : target?.to;
+    if (to) navigate(to);
   };
   const all = () => {
     if (!unread.length) return;
@@ -351,6 +355,14 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
   const closeSearch = useCallback(() => setSearch(false), []);
   const openSearch = () => { if (!frameMod && laterPartFailed('frame') && navigator.onLine) window.location.reload(); else setSearch(true); };
   const closeBell = useCallback(() => setBell(false), []);
+  // On a phone the coach's panels rise from the bottom as sheets (follow-up 17, item 5); the client portal's don't.
+  useEffect(() => { setPanelsRise(true); return () => setPanelsRise(false); }, []);
+  // Today's What's happened "Show all" opens the bell's whole list (follow-up 17, item 6).
+  useEffect(() => {
+    const open = () => setBell(true);
+    window.addEventListener(OPEN_BELL, open);
+    return () => window.removeEventListener(OPEN_BELL, open);
+  }, []);
   // On a phone every grey line under a row stays one line (tidy follow-up 3, run 6's 33).
   const mainRef = useRef(null);
   useGreyLines(mainRef, useIsPhone());
@@ -382,6 +394,7 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
         </div>
       </header>
       <CallBar calls={calls} now={now} />
+      <CoachPhoneBar pathname={pathname} />
       {/* data-first-screen: the page is drawn with its data (timed by tests/scale/trace-first.mjs and timing.mjs). */}
       <main ref={mainRef} className={`cc-main${firstLoad ? ' cc-main--first' : ''}`} id="cc-main" aria-busy={firstLoad || undefined} data-first-screen={!firstLoad && !hold ? 'ready' : undefined}>
         {firstLoad && <Loading label="Loading Clarity Coach" className="ds-loading--page" />}

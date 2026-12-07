@@ -1,0 +1,325 @@
+// Follow-up 17, items 2 and 3, in the browser, on the LOCAL STAND-IN only (Tim, 7 Dec 2026): Add a client as a short
+// guided set-up, and invoicing drafted from the engagement, reviewed, then sent. Tim's own situations, invented names:
+//   A  Jordan Reyes, in New York, pays for themselves per session ($150 a session): set up in the panel at 1280
+//   B  Ellie Brandt, in Dubuque, Iowa, funded by a club made in place (its billing contact and email), billed to the
+//      organisation monthly
+//   C  Noor Haddad, name and email only, every other step skipped, at 390: nothing sent, Invite stays on their page;
+//      then an engagement added on their page (ongoing, invoiced monthly, £180 a session)
+//   D  Jordan's session held: the draft is in Needs you, reviewed (to Jordan, US$150) and sent through the server's own
+//      code (stack.mjs runs api/_routes/coach-billing.js with Stripe and the email stood in): the invoice row, its
+//      session (invoice_sources) and the email to Jordan
+//   E  Ellie's November session: the month's draft to the club's billing email, sent; the invoice is the club's
+//   F  Noor's sessions this month join December's draft on Noor's page (one, then two), reviewed at 390
+//
+//   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <with 098 and 100, parts 5 and 6> --port 55120 &
+//   VITE_SUPABASE_URL=http://127.0.0.1:55120 VITE_SUPABASE_ANON_KEY=… npx vite --port 5121 --strictPort &
+//   LOCAL_SUPABASE_URL=http://127.0.0.1:55120 APP_URL=http://localhost:5121 STANDIN_SENT=<file> SHOTS=<folder> \
+//     node --import ./tests/scores/register.mjs tests/coach/fu17-setup-invoicing.mjs
+//
+// It writes to the snapshot (three clients, an organisation, sessions, invoices); start the stand-in again from the
+// snapshot to run it twice. Browsers are muted (register.mjs).
+import { chromium } from 'playwright';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { ANON_KEY, signJwt } from '../scale/local-keys.mjs';
+import { SENT_FILE } from './billing-standin.mjs';
+
+const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:55120';
+const APP = (process.env.APP_URL || 'http://localhost:5121').replace(/\/$/, '');
+const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/fu17-shots');
+if (!/127\.0\.0\.1|localhost/.test(API)) { console.error('This suite runs on the local stand-in only.'); process.exit(2); }
+mkdirSync(SHOTS, { recursive: true });
+writeFileSync(SENT_FILE, '[]');
+const OWNER = 'local-coach-owner@example.com';
+const SERVICE = signJwt({ role: 'service_role', iss: 'scale-local', iat: 1763000000, exp: 2079000000 });
+// Letters only in names a page title may show (the design check's nekst).
+const tag = Date.now().toString(26).replace(/[0-9]/g, (d) => 'qrstuvwxyz'[d]).slice(-4);
+const A = { name: `Jordan Reyes ${tag}`, email: `jordan.${tag}@example.com` };
+const B = { name: `Ellie Brandt ${tag}`, email: `ellie.${tag}@example.com`, club: `Dubuque Fighting Saints ${tag}`, contact: 'Pat Kowalski', billing: `accounts.${tag}@saints.example.com` };
+const C = { name: `Noor Haddad ${tag}`, email: `noor.${tag}@example.com` };
+
+let pass = 0; let fail = 0;
+const results = [];
+const check = (name, ok, said = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} ${name}`); if (ok) pass += 1; else { fail += 1; console.log(`  FAIL ${name}${said ? `: ${String(said).slice(0, 300)}` : ''}`); } };
+const session = async (email) => (await fetch(`${API}/__session?email=${encodeURIComponent(email)}`)).json();
+const rest = async (path, { method = 'GET', body } = {}) => {
+  const r = await fetch(`${API}/rest/v1/${path}`, { method, headers: { apikey: ANON_KEY, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+  return r.json().catch(() => null);
+};
+const sent = () => (existsSync(SENT_FILE) ? JSON.parse(readFileSync(SENT_FILE, 'utf8')) : []);
+const until = async (fn, ms = 10000) => { const t = Date.now(); for (;;) { const v = await fn(); if (v || Date.now() - t > ms) return v; await new Promise((r) => setTimeout(r, 300)); } };
+
+const browser = await chromium.launch({ args: ['--mute-audio'] });
+const errors = [];
+async function pageAs(email, { width = 1280, height = 900, phone = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce', colorScheme: 'light', timezoneId: 'Europe/London' });
+  const s = await session(email);
+  await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(s) });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+  return { ctx, page };
+}
+const settle = (page, ms = 700) => page.waitForLoadState('networkidle').catch(() => {}).then(() => page.waitForTimeout(ms));
+const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+const panel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
+const pick = async (page, label, option) => { await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click(); };
+const client = async (email) => (await rest(`client_profiles?select=*&email=eq.${encodeURIComponent(email)}`))?.[0] || null;
+
+async function openSetUp(page, name) {
+  await page.goto(`${APP}/coach/clients`);
+  await page.waitForSelector('.cc-app');
+  await settle(page, 1200);
+  await page.locator('.ds-addlink[aria-label="Add a client"]').first().click();
+  await page.locator('#cc-add-client .ds-qa-box').fill(name);
+  await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
+  await panel(page).locator('[data-step="who"]').waitFor();
+}
+const step = (page) => panel(page).locator('[data-step]').getAttribute('data-step');
+const press = (page, action) => panel(page).locator(`[data-action="${action}"]`).click();
+
+try {
+  // ---------------------------------------------------------------- A  New York, pays for themselves, per session
+  let jordan;
+  {
+    const { ctx, page } = await pageAs(OWNER);
+    await openSetUp(page, A.name);
+    check('A the set-up opens at step 1 of 5 with the name typed in Quick add', /step 1 of 5/i.test(await panel(page).innerText()) && (await panel(page).getByLabel('Name', { exact: true }).inputValue()) === A.name);
+    check('A step 1 says nothing is sent to them', (await panel(page).innerText()).includes('Nothing is sent to them.'));
+    await panel(page).getByLabel('Email', { exact: true }).fill(A.email);
+    await shot(page, '2-setup-step1-who-1280-light');
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'where');
+    check('A Add client saves them and moves to Where are they?', (await step(page)) === 'where' && Boolean(await until(() => client(A.email))));
+    const box = panel(page).getByRole('combobox', { name: 'Time zone' });
+    await box.click(); await box.fill('New York');
+    await until(async () => (await page.locator('[role=listbox]:visible [role=option]').first().innerText().catch(() => '')).startsWith('New York'));
+    await box.press('Enter');
+    await shot(page, '2-setup-step2-zone-new-york-1280-light');
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'pays');
+    check('A step 3 asks who pays, the client by default', (await panel(page).getByRole('radio', { name: /Jordan does/ }).getAttribute('aria-checked')) === 'true');
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'kind');
+    await panel(page).getByRole('radio', { name: 'Per session: books when they like' }).click();
+    await panel(page).getByRole('radio', { name: '60 min' }).click();
+    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
+    await pick(page, 'Currency', 'USD');
+    const kindText = await panel(page).innerText();
+    check('A Per session asks only its length, price and start', /Usual length/.test(kindText) && /Price of a session/.test(kindText) && !/How many sessions|How often/.test(kindText), kindText.slice(0, 300));
+    await shot(page, '2-setup-step4-per-session-1280-light');
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'invoicing');
+    const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
+    check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly|Per session', ways.join('|'));
+    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Per session' }).click();
+    check('A the price is not asked twice', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 0);
+    await shot(page, '2-setup-step5-invoicing-1280-light');
+    await press(page, 'done');
+    await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
+    check('A Done opens their page', /\/coach\/clients\/[0-9a-f-]{36}/.test(page.url()), page.url());
+    jordan = await client(A.email);
+    const e = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${jordan.id}`))?.[0]);
+    check('A the zone is New York', jordan.time_zone === 'America/New_York', jordan.time_zone);
+    check('A the engagement is per session at $150, invoiced per session', e?.kind === 'pay_as_you_go' && e?.price_minor === 15000 && e?.currency === 'USD' && e?.invoicing === 'per_session' && e?.default_minutes === 60, JSON.stringify(e));
+    check('A nothing was sent to Jordan', !jordan.invited_at && sent().every((m) => m.to !== A.email));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- B  Dubuque, Iowa, funded by a club made in place
+  let ellie; let club;
+  {
+    const { ctx, page } = await pageAs(OWNER);
+    await openSetUp(page, B.name);
+    await panel(page).getByLabel('Email', { exact: true }).fill(B.email);
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'where');
+    const box = panel(page).getByRole('combobox', { name: 'Time zone' });
+    await box.click(); await box.fill('Dubuque');
+    await until(async () => (await page.locator('[role=listbox]:visible [role=option]').first().innerText().catch(() => '')).startsWith('Dubuque'));
+    await box.press('Enter');
+    await panel(page).getByRole('switch', { name: /Frequent traveller/ }).click().catch(async () => panel(page).getByText('Frequent traveller').click());
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'pays');
+    await panel(page).getByRole('radio', { name: 'An organisation' }).click();
+    await press(page, 'next');
+    check('B Next with no organisation says what’s missing', (await panel(page).innerText()).includes('Choose the organisation to carry on.'));
+    const org = panel(page).getByRole('combobox', { name: 'Funded by' });
+    await org.click(); await org.fill(B.club);
+    await until(async () => (await page.locator('[role=listbox]:visible [role=option]').allInnerTexts()).some((t) => t.startsWith('Add “')));
+    await org.press('Enter');
+    await panel(page).getByRole('textbox', { name: 'Billing contact' }).fill(B.contact);
+    await panel(page).getByRole('textbox', { name: 'Billing email' }).fill(B.billing);
+    await shot(page, '2-setup-step3-club-pays-1280-light');
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'kind');
+    await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
+    await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'invoicing');
+    await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
+    await press(page, 'done');
+    check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the price of a session to carry on.'));
+    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('200');
+    await pick(page, 'Currency', 'USD');
+    await shot(page, '2-setup-step5-billed-to-club-1280-light');
+    await press(page, 'done');
+    await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
+    ellie = await client(B.email);
+    club = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(B.club)}`))?.[0];
+    const e = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${ellie.id}`))?.[0]);
+    check('B the zone is Central Time, the place Dubuque, a frequent traveller', ellie.time_zone === 'America/Chicago' && /^Dubuque, Iowa/.test(ellie.time_zone_place || '') && ellie.frequent_traveller === true, JSON.stringify([ellie.time_zone, ellie.time_zone_place, ellie.frequent_traveller]));
+    check('B the club is made with its billing contact and email', club?.billing_contact === B.contact && club?.billing_email === B.billing, JSON.stringify(club));
+    check('B Ellie is one of the club’s people and the club funds the engagement', ellie.organisation_id === club?.id && e?.organisation_id === club?.id && e?.funded_by === B.club);
+    check('B invoiced to the organisation at $200 a session', e?.invoicing === 'organisation' && e?.price_minor === 20000 && e?.currency === 'USD' && e?.kind === 'ongoing' && e?.every_weeks === 2, JSON.stringify(e));
+    await shot(page, '2-client-page-after-setup-1280-light');
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- C  name and email only, everything else skipped, at 390
+  let noor;
+  {
+    const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844, phone: true });
+    await openSetUp(page, C.name);
+    await panel(page).getByLabel('Email', { exact: true }).fill(C.email);
+    await shot(page, '2-setup-step1-who-390-light');
+    await press(page, 'add-client');
+    for (const k of ['where', 'pays', 'kind']) {
+      await until(async () => (await step(page)) === k);
+      if (k === 'pays') await shot(page, '2-setup-step3-who-pays-390-light');
+      await press(page, 'skip');
+    }
+    await until(async () => (await step(page)) === 'invoicing');
+    check('C with the engagement skipped, invoicing waits for one', (await panel(page).innerText()).includes('add one from their page first'));
+    await press(page, 'done');
+    await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
+    noor = await client(C.email);
+    check('C only the name and email are kept', noor && !noor.time_zone && !noor.organisation_id && ((await rest(`engagements?select=id&profile_id=eq.${noor.id}`)) || []).length === 0);
+    check('C nothing was sent to Noor', !noor.invited_at && sent().every((m) => m.to !== C.email));
+    await settle(page, 1200);
+    const body = await page.locator('.cc-main').innerText();
+    check('C Invite to the portal waits on their page, not sent yet', /Invite to the portal/.test(body) && /Not sent yet/.test(body), body.slice(0, 400));
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check('C no sideways scroll at 390', !wide);
+    await shot(page, '2-client-page-invite-waits-390-light');
+    // An engagement added later from the page: ongoing, weekly, invoiced monthly at £180.
+    const fold = page.getByRole('button', { name: /^Engagement/ }).first();
+    if (!(await page.getByRole('button', { name: 'Add an engagement' }).isVisible().catch(() => false))) await fold.click();
+    await page.getByRole('button', { name: 'Add an engagement' }).click();
+    await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
+    await panel(page).getByRole('radio', { name: 'Weekly' }).click();
+    await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
+    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('180');
+    await shot(page, '3-engagement-invoiced-monthly-390-light');
+    await panel(page).getByRole('button', { name: 'Add engagement' }).click();
+    const e = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${noor.id}`))?.[0]);
+    check('C the engagement added later is invoiced monthly at £180', e?.invoicing === 'monthly' && e?.price_minor === 18000 && e?.currency === 'GBP', JSON.stringify(e));
+    await ctx.close();
+  }
+
+  // Sessions held, as the calendar's What happened? writes them (outcome 'held').
+  const owner = (await rest('coaches?select=id&role=eq.owner'))[0];
+  const hold = async (who, at) => {
+    const e = (await rest(`engagements?select=id&profile_id=eq.${who.id}`))[0];
+    const row = (await rest('coach_sessions', { method: 'POST', body: { coach_id: owner.id, profile_id: who.id, engagement_id: e.id, kind: 'coaching', starts_at: at, minutes: 60, outcome: 'held', written_up_at: new Date().toISOString() } }))?.[0];
+    return row;
+  };
+  const daysAgo = (n, hh = 15) => { const d = new Date(Date.now() - n * 86400000); d.setUTCHours(hh, 0, 0, 0); return d.toISOString(); };
+  const lastMonth = (() => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(12); d.setUTCHours(16, 0, 0, 0); return d.toISOString(); })();
+  const thisMonth = (day) => { const d = new Date(); d.setUTCDate(day); d.setUTCHours(10, 0, 0, 0); return d.toISOString(); };
+
+  // ---------------------------------------------------------------- D  Jordan's session held: draft, review, send
+  {
+    const s = await hold(jordan, new Date(Date.now() - 3 * 3600000).toISOString().replace(/:\d{2}\.\d{3}Z$/, ':00.000Z'));
+    check('D a held session is written', Boolean(s?.id), JSON.stringify(s));
+    const { ctx, page } = await pageAs(OWNER);
+    await page.goto(`${APP}/coach`);
+    await page.waitForSelector('.cc-app');
+    await settle(page, 2000);
+    const row = page.getByRole('button', { name: new RegExp(`Invoice ready for ${A.name}`) }).first();
+    // A first visit on a fresh device draws the first screen, then reads the rest: give it that long, then once more.
+    await row.waitFor({ timeout: 30000 }).catch(() => {});
+    if (!(await row.isVisible().catch(() => false))) { await page.reload(); await settle(page, 2000); await row.waitFor({ timeout: 30000 }).catch(() => {}); }
+    check('D Needs you says Jordan’s invoice is ready', await row.isVisible().catch(() => false));
+    await shot(page, '3-needs-you-invoice-ready-1280-light');
+    await row.click();
+    const review = panel(page).locator('[data-review="engagement-invoice"]');
+    await review.waitFor();
+    const t = await review.innerText();
+    check('D the review shows it goes to Jordan, one session, US$150, nothing retyped', t.includes(A.email) && /Coaching session, /.test(t) && /US\$150/.test(t), t);
+    await shot(page, '3-review-per-session-1280-light');
+    await panel(page).locator('[data-action="send-invoice"]').click();
+    const inv = await until(async () => (await rest(`invoices?select=*&profile_id=eq.${jordan.id}&status=eq.sent`))?.[0]);
+    check('D the invoice is sent: US$150 to Jordan, drawn from the engagement', inv?.total_minor === 15000 && inv?.currency === 'USD' && inv?.payer_email === A.email && inv?.settles_to === 'client' && Boolean(inv?.engagement_id) && /^CLARITY-/.test(inv?.stripe_number || ''), JSON.stringify(inv));
+    const src = await rest(`invoice_sources?select=session_id&invoice_id=eq.${inv?.id}`);
+    check('D the session is on that invoice (never billed again)', src?.[0]?.session_id === s?.id);
+    check('D the invoice email went to Jordan, from the coach', sent().some((m) => m.to === A.email && /invoice/i.test(m.subject || '')), JSON.stringify(sent()));
+    await settle(page, 1500);
+    check('D the row leaves Needs you', !(await page.getByRole('button', { name: new RegExp(`Invoice ready for ${A.name}`) }).isVisible().catch(() => false)));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- E  Ellie's November session: the club's invoice
+  {
+    await hold(ellie, lastMonth);
+    const { ctx, page } = await pageAs(OWNER);
+    await page.goto(`${APP}/coach/needs-you`);
+    await page.waitForSelector('.cc-app');
+    await settle(page, 2000);
+    // The Needs you page shows the chosen item's detail beside the list (its own row not repeated), the first one chosen
+    // at first: Ellie's invoice is either that detail already, or a row to open.
+    const row = page.getByRole('button', { name: new RegExp(`Invoice ready for ${B.name}`) }).first();
+    const detail = page.locator('[data-review="engagement-invoice"]', { hasText: B.billing });
+    const there = async () => (await detail.isVisible().catch(() => false)) || (await row.isVisible().catch(() => false));
+    if (!(await until(there, 30000))) { await page.reload(); await settle(page, 2000); await until(there, 30000); }
+    check('E last month’s draft for Ellie is in Needs you', await there());
+    if (!(await detail.isVisible().catch(() => false))) await row.click();
+    await settle(page, 800);
+    const review = page.locator('[data-review="engagement-invoice"]').last();
+    const t = await review.innerText();
+    check('E it goes to the club’s billing contact and email', t.includes(B.billing) && t.includes(B.contact), t);
+    await shot(page, '3-review-billed-to-club-1280-light');
+    await page.locator('[data-action="send-invoice"]').last().click();
+    const inv = await until(async () => (await rest(`invoices?select=*&organisation_id=eq.${club.id}&status=eq.sent`))?.[0]);
+    check('E the invoice is the club’s, for Ellie’s coaching, US$200', inv?.settles_to === 'organisation' && inv?.payer_email === B.billing && inv?.profile_id === ellie.id && inv?.total_minor === 20000 && inv?.currency === 'USD', JSON.stringify(inv));
+    check('E the email went to the club’s billing email, never to Ellie', sent().some((m) => m.to === B.billing) && sent().every((m) => m.to !== B.email));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- F  Noor's monthly draft grows as sessions are held
+  {
+    await hold(noor, thisMonth(1));
+    const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844, phone: true });
+    await page.goto(`${APP}/coach/clients/${noor.id}`);
+    await page.waitForSelector('.cc-app');
+    await settle(page, 1500);
+    if (!(await page.locator('[data-part="engagement-invoicing"]').isVisible().catch(() => false))) await page.getByRole('button', { name: /^Engagement/ }).first().click();
+    const part = page.locator('[data-part="engagement-invoicing"]');
+    await part.waitFor();
+    check('F one session held: the month’s draft says so so far', /1 coaching session in \w+ so far/.test(await part.innerText()), await part.innerText());
+    await hold(noor, thisMonth(2));
+    await page.reload();
+    await settle(page, 1500);
+    if (!(await part.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Engagement/ }).first().click();
+    check('F a second session joins the same month’s draft', /2 coaching sessions in \w+ so far/.test(await part.innerText()), await part.innerText());
+    await part.getByRole('button', { name: /Review the invoice/ }).first().click();
+    const review = panel(page).locator('[data-review="engagement-invoice"]');
+    await review.waitFor();
+    const t = await review.innerText();
+    check('F the review lists both sessions and £360', (t.match(/Coaching session, /g) || []).length === 2 && t.includes('£360'), t);
+    await shot(page, '3-review-monthly-390-light');
+    await panel(page).locator('[data-action="keep-draft"]').click();
+    const inv = await until(async () => (await rest(`invoices?select=*&profile_id=eq.${noor.id}`))?.[0]);
+    check('F Keep as a draft leaves a draft in Finances, not sent', inv?.status === 'draft' && inv?.total_minor === 36000 && sent().every((m) => m.to !== C.email), JSON.stringify(inv));
+    await ctx.close();
+  }
+} catch (e) {
+  check('the run finished', false, e.stack || e.message);
+} finally {
+  await browser.close();
+}
+check('no page errors', errors.length === 0, errors.join(' | '));
+writeFileSync(join(SHOTS, 'fu17-setup-invoicing-results.txt'), `${results.join('\n')}\n${pass} passed, ${fail} failed\n`);
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

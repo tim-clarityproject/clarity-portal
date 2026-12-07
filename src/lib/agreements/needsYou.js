@@ -9,7 +9,7 @@ import { possessive } from '../possessive.js';
 // An item: { key, kind, title, line, when, go, data }. Checked by tests/performance/agreements-needs-you.test.mjs.
 
 export const EMPTY_LINE = 'Nothing needs you right now.';
-export const ORDER = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'po', 'portal', 'price', 'renew', 'change', 'fx', 'errors']);
+export const ORDER = Object.freeze(['delivered', 'engagement_invoice', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'po', 'portal', 'price', 'renew', 'change', 'fx', 'errors']);
 
 /**
  * The kinds whose next step is already drafted and waiting to send (Stage E, item 13): an invoice, a reminder, a
@@ -17,7 +17,7 @@ export const ORDER = Object.freeze(['delivered', 'sign_reminder', 'first_payment
  * filled in). The rest need the coach first: an upload to a supplier portal, a purchase order to ask for, a renewal
  * still to draft, a change asked for, the pound moving. Needs you's line counts only these as drafted.
  */
-export const DRAFTED = Object.freeze(['delivered', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'price']);
+export const DRAFTED = Object.freeze(['delivered', 'engagement_invoice', 'sign_reminder', 'first_payment', 'hours', 'approval', 'overdue', 'price']);
 /** How many of the items are drafted and waiting to send. */
 export const draftedCount = (items) => (items || []).filter((i) => DRAFTED.includes(i?.kind)).length;
 
@@ -35,6 +35,8 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const deliveredItem = ({ agreementId, name, count, amountMinor, currency = 'GBP', day, today }) =>
   item('delivered', agreementId, `Invoice ready for ${name}`, `${s(count, 'coaching session', 'coaching sessions')} since the last one, ${moneyText(amountMinor, currency)}`, day, today, 'delivered', { agreementId });
+/** An invoice drafted from an engagement (follow-up 17, item 3): "Invoice ready for Ellis", its line from engagementInvoice.js. */
+export const engagementInvoiceItem = ({ key, title, line, day, today, data }) => ({ key, kind: 'engagement_invoice', title, line, when: whenWords(day, today), day, go: 'engagement_invoice', data });
 export const signReminderItem = ({ versionId, name, version, sentDay, day, today }) =>
   item('sign_reminder', versionId, `Reminder ready for ${name}`, `Hasn’t signed version ${version}, sent ${s(daysBetween(sentDay, today), 'day', 'days')} ago`, day, today, 'sign_reminder', { versionId });
 export const firstPaymentItem = ({ versionId, firstName, day, today }) =>

@@ -59,6 +59,10 @@ export const loadMyTimes = async (from, to, minutes = null) => starts(await ask(
 export const bookMySession = (start, minutes = null) => ask('my_session_book', { p_start: iso(start), p_minutes: minutes });
 export const moveMySession = (sessionId, start, lateOk = false) => ask('my_session_move', { p_session: sessionId, p_start: iso(start), p_late_ok: lateOk });
 export const cancelMySession = (sessionId, lateOk = false) => ask('my_session_cancel', { p_session: sessionId, p_late_ok: lateOk });
+/** The coach's cut-off in hours (follow-up 17, 099's my_change_cutoff): null before 099, so the page keeps the old rule. */
+export async function loadMyCutoff() {
+  try { const a = await ask('my_change_cutoff', {}); return a.there && Number.isInteger(a.data) ? a.data : null; } catch { return null; }
+}
 
 // ---------------------------------------------------------------- the confirmation email (a template; nothing sends from a preview)
 /**

@@ -928,3 +928,46 @@ body:has(> #root .ui-root.cc-app) {
 .ui-root .cc-flags { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-px20); font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text); }
 .ui-root .cc-flags li { margin: 0; overflow-wrap: anywhere; }
 .ui-root .cc-ses-flag { margin: var(--space-px14) 0 0; font-size: var(--fs-secondary); line-height: var(--lh-text); color: var(--text); }
+
+/* ---------------------------------------------------------------- the phone's bottom bar (follow-up 17, item 5) */
+/* Today, Calendar, Clients, To-dos and More under the thumb (Google Calendar's and Gmail's phone apps): each a fifth of
+   the screen and the bar's whole height, a thin-line icon over its 13px word, the page you're on in the text colour at
+   500, the rest grey. More opens the frame's phone menu, which then ends above the bar. Phone width only. */
+.ui-root .cc-tab { display: none; }
+@media (max-width: 600px) {
+  .ui-root .cc-tabbar { justify-content: stretch; align-items: stretch; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  .ui-root .cc-tab {
+    all: unset;
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--cc-phone-bar-h);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-px2);
+    font-family: var(--font-body);
+    font-size: var(--fs-small);
+    line-height: var(--lh-text);
+    color: var(--text-2);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    text-align: center;
+  }
+  .ui-root .cc-tab svg { width: var(--space-px22); height: var(--space-px22); fill: none; stroke: currentColor; stroke-width: var(--icon-line); stroke-linecap: round; stroke-linejoin: round; }
+  .ui-root .cc-tab-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .ui-root .cc-tab[aria-current='page'], .ui-root .cc-tab[aria-expanded='true'] { color: var(--text); font-weight: var(--fw-medium); }
+  .ui-root .cc-tab:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--radius-control); }
+  /* Every page keeps its last line clear of the bar (the frame's pages pad only 48px of their own). */
+  .ui-root.cc-app:has(.cc-tabbar) .ds-frame-main { padding-bottom: calc(var(--cc-phone-bar-h) + env(safe-area-inset-bottom, 0px)); }
+  /* Whatever is scrolled into view (a reveal, a focused field, Find) stops clear of the bar, never under it. */
+  :root:has(.cc-tabbar) { scroll-padding-bottom: calc(var(--cc-phone-bar-h) + env(safe-area-inset-bottom, 0px) + var(--space-3)); }
+  /* More opens the frame's menu, which ends above the bar so More can close it again. */
+  .ui-root.cc-app .ds-pmenu { padding-bottom: calc(var(--cc-phone-bar-h) + var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+  /* The bar is the phone's menu now: the header's crosshair steps aside, the glass stays at its right. */
+  .ui-root.cc-app .cc-header--frame .cc-frame-menu { display: none; }
+  .ui-root.cc-app .cc-header--frame .cc-glass-btn--head { grid-column: -2; justify-self: end; }
+  /* Focus mode or a page's own bottom bar: the bar isn't drawn, so the page needn't keep its room. */
+  .ui-root.cc-app.ds-frame-root--focus .cc-page { padding-bottom: var(--space-5); }
+}

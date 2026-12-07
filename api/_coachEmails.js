@@ -29,6 +29,24 @@ export function isMissingFunction(error) {
   return code === 'PGRST202' || code === '42883' || /could not find the function|function .* does not exist/i.test(`${error?.message || ''}`);
 }
 
+/**
+ * Follow-up 17 (Tim, 7 Dec 2026): alerts to the coach are in the portal only, never an email. Writes one event to the
+ * coach's notifications (099's coach_event_note, the server's key only): the coach given, or every active owner when
+ * `coach` is null. Answers 'noted', 'missing' (099 isn't on the database yet: the caller falls back to the email it
+ * sent before, so nothing is lost) or 'failed'.
+ * @param {import('@supabase/supabase-js').SupabaseClient} server   @param {{ kind: string, title: string, detail?: string|null, itemKind?: string|null, item?: string|null, coach?: string|null }} event
+ */
+export async function noteForCoach(server, { kind, title, detail = null, itemKind = null, item = null, coach = null }) {
+  try {
+    const { error } = await server.rpc('coach_event_note', { p_kind: kind, p_title: String(title || '').slice(0, 160), p_detail: detail == null ? null : String(detail).slice(0, 2000),
+      p_item_kind: itemKind, p_item: item, p_coach: coach });
+    if (!error) return 'noted';
+    return isMissingFunction(error) ? 'missing' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
 /** The database's answer for a table it doesn't have yet. */
 export function isMissingTable(error) {
   const code = error?.code || '';

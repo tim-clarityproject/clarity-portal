@@ -146,6 +146,32 @@ export function CallRow({ time, name, facts = [], length, onOpen, label }) {
   return <div role="listitem"><button type="button" className="cc-today-call cc-today-call--open" aria-label={label} onClick={onOpen}>{inner}</button></div>;
 }
 
+const isLink = (v) => /^https:\/\/[^\s<>"]+$/.test(String(v || '').trim());
+/** A session's Zoom link: its own place when that is a link, else its calendar item's meeting link (run 3), else null. */
+export function joinLink(session, calItems = []) {
+  const item = (calItems || []).find((i) => i.session_id === session.id) || null;
+  return [session.place, item?.meeting_link].find(isLink)?.trim() || null;
+}
+
+/**
+ * One of today's sessions (follow-up 17, item 4): the row opens its panel; Join on Zoom sits beside it as its own link,
+ * a real https address opening Zoom in a new tab, named for the person so each is one action ("Join on Zoom, Sam Rivers").
+ */
+export function SessionRow({ id, time, name, facts = [], join = null, done = false, onOpen }) {
+  return (
+    <div role="listitem" className={`cc-today-ses${done ? ' cc-today-ses--done' : ''}`} data-session-row={id}>
+      <button type="button" className="cc-today-call cc-today-call--open" aria-label={`${time}, ${name}: open the session`} onClick={onOpen}>
+        <span className="cc-today-time">{time}</span>
+        <span className="cc-today-call-words">
+          <b>{keepWords(name)}</b>
+          {facts.length > 0 && <small>{facts.map((f, i) => <span key={`${i}:${f}`}>{f}</span>)}</small>}
+        </span>
+      </button>
+      {join && <a className="ds-link cc-today-join" href={join} target="_blank" rel="noreferrer" aria-label={`Join on Zoom, ${name}`} data-join-zoom="">Join on Zoom</a>}
+    </div>
+  );
+}
+
 /** Figures in a row on an equal grid (two by two on a phone). */
 export function Figures({ children, label }) {
   return <div className="cc-today-figures" role="group" aria-label={label}>{children}</div>;

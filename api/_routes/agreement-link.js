@@ -16,7 +16,7 @@
 // First opens are counted by the database itself, so these pages need no limit of their own (one open is recorded).
 // Shapes: src/lib/agreements/asks.js ASKS.link.
 import { createClient } from '@supabase/supabase-js';
-import { supabaseOf } from '../_coachEmails.js';
+import { noteForCoach, supabaseOf } from '../_coachEmails.js';
 import { maySend } from '../_guestEmails.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { forStorage, withChoice } from '../../src/lib/agreements/clauses.js';
@@ -159,13 +159,19 @@ export function linkApi({ server, env = {}, origin = 'https://portal.theclarityp
       if (!open.data || open.data.state !== 'open') throw calm(409, 'This quote has run out. Ask your coach to open it again.');
       const { data: quote } = await server.from('agreement_quotes').select('id, coach_id, agreement_id, updated_at').eq('share_token', asked.token).maybeSingle();
       const { data: coach } = quote ? await server.from('coaches').select('display_first_name, email').eq('id', quote.coach_id).maybeSingle() : { data: null };
-      if (!coach?.email) throw calm(409, 'Your question couldn’t be sent. Reply to your coach’s email instead.');
+      if (!quote) throw calm(409, 'Your question couldn’t be sent. Reply to your coach’s email instead.');
       const at = now().toISOString();
       const claimed = await server.from('agreement_quotes').update({ last_question_at: at }).eq('id', quote.id)
         .or(`last_question_at.is.null,last_question_at.lt.${new Date(now().getTime() - 60000).toISOString()}`).select('id');
       if (claimed.error) throw new Error('db');
       if (!claimed.data?.length) throw calm(429, 'Your question is on its way. Wait a minute before sending another.');
       const t = open.data.terms || {};
+      // Follow-up 17: the question reaches the coach in the portal (the bell, Today's alerts), whole, never by email;
+      // before 099 the email goes as it did.
+      const noted = await noteForCoach(server, { kind: 'agreement', title: `${t.clientName || 'Your client'} asked about ${/^\d+$/.test(String(open.data.number ?? '')) ? `quote Q-${open.data.number}` : open.data.number ? `quote ${open.data.number}` : 'your quote'}`,
+        detail: String(asked.text || ''), itemKind: 'agreement', item: quote.agreement_id, coach: quote.coach_id });
+      if (noted === 'noted') return { emailed: false, told: true };
+      if (!coach?.email) throw calm(409, 'Your question couldn’t be sent. Reply to your coach’s email instead.');
       const outcome = await send(env, { to: coach.email, doc: quoteQuestionEmail({ clientName: t.clientName || 'Your client', number: open.data.number,
         words: asked.text, link: `${origin}/coach/agreements/${quote.agreement_id}` }), fromName: 'The Clarity Portal', replyTo: null });
       if (outcome === 'refused') await server.from('agreement_quotes').update({ last_question_at: null }).eq('id', quote.id).eq('last_question_at', at);

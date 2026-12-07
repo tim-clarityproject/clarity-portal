@@ -23,6 +23,13 @@ import './design.css';
 
 const SWIPE_CLOSE_PX = 90;
 
+// Follow-up 17, item 5 (Tim, 7 Dec 2026: "sheets that slide up instead of side panels"): in the coach portal on a phone
+// a side panel rises from the bottom as a tall sheet with the grab bar (iOS's page sheet; Google Calendar's event
+// sheet), still closed by a swipe down, Back, Escape or ×. The coach frame switches this on while it is open
+// (setPanelsRise); the client portal's panels are unchanged (item 7: "All client tools stay").
+let panelsRise = false;
+export function setPanelsRise(on) { panelsRise = Boolean(on); }
+
 // A panel's own Cancel (or any button that only closes it) keeps its draft,
 // as the cross does: useDismissPanel() gives the panel's own close, or null
 // outside a panel (tidy pass item 3).
@@ -54,6 +61,7 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
   // Phone or laptop form, decided when it opens and kept until it closes.
   // (A dialog first rendered already open decides it straight away.)
   const [phoneForm, setPhoneForm] = useState(() => Boolean(open) && isPhoneWidth());
+  const [rise, setRise] = useState(() => panelsRise);
   const dialogRef = useRef(null);
   const bodyRef = useRef(null);
   const drag = useRef(null);
@@ -68,7 +76,7 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
   // motion has finished. Quick open-close-open just reverses.
   useEffect(() => {
     if (open) {
-      if (!mounted) setPhoneForm(isPhoneWidth());
+      if (!mounted) { setPhoneForm(isPhoneWidth()); setRise(panelsRise); }
       setMounted(true);
       // Reopened mid-close after a swipe: forget where the finger left it.
       if (dialogRef.current) dialogRef.current.style.transform = '';
@@ -219,7 +227,7 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
       />
       <div
         ref={dialogRef}
-        className={`ds-dialog ${KIND_CLASS[kind]}${wide ? ' ds-panel--wide' : ''}${phoneForm ? ' ds-dialog--phone' : ''} ${className}`.trim()}
+        className={`ds-dialog ${KIND_CLASS[kind]}${wide ? ' ds-panel--wide' : ''}${phoneForm ? ' ds-dialog--phone' : ''}${phoneForm && rise && kind === 'panel' ? ' ds-dialog--rise' : ''} ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -231,7 +239,7 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        {(kind === 'sheet' || kind === 'drop') && phoneForm && <span className="ds-sheet-grab" aria-hidden="true" />}
+        {((kind === 'sheet' || kind === 'drop') || (kind === 'panel' && rise)) && phoneForm && <span className="ds-sheet-grab" aria-hidden="true" />}
         <div className="ds-dialog-head">
           {/* titleAside: the panel's eye, beside its title (rule 29d). */}
           {eyebrow ? (
