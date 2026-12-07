@@ -44,6 +44,7 @@
 // Answers (nothing is logged, and no address or name is sent back):
 //   200 { sent: 2 }                         two reminders went (single and group calls together)
 //   200 { sent: 0, reason: 'preview' }      this deployment never sends
+//   200 { sent: 0, reason: 'off' }          session reminders are switched off (follow-up 17); the notices still went
 //   200 { sent: 0, reason }                 'setup' (no email provider or server key yet),
 //                                           'not_ready' (migration 051 isn't there yet)
 //   401 { error: 'not_allowed' }            not the scheduler: no header, a wrong one, or CRON_SECRET
@@ -63,6 +64,15 @@ import { callInOneHourEmail, callTomorrowEmail, groupSessionInOneHourEmail, grou
 import { remindersToSend } from '../../src/lib/coach/calendar.js';
 
 export const config = { maxDuration: 60 };
+
+/**
+ * Follow-up 17 (Tim, 7 Dec 2026, 13:51): "No reminder emails before sessions. Clients rely on their calendar." Every
+ * session reminder this route sent (a client's day before and 1 hour before, a Discovery call visitor's two, a group's
+ * two) is switched off here, whatever Settings held; the calendar invite (095's Google event or .ics) reminds them.
+ * The run still sends the booked, moved and cancelled notices that wait (095), which are not reminders. The
+ * reminders' rules and emails stay in the code, unused, so turning them back on is one line if Tim ever asks.
+ */
+export const SESSION_REMINDERS_ON = false;
 
 const SENDS_MAX = 200; // one run never sends more: the rest go on the next
 const BUDGET_MS = 45000; // no claim starts after this, so the run ends well inside its 60 seconds and never stops between a claim and its send
@@ -175,7 +185,7 @@ function pacedSender(env, pace) {
   };
 }
 
-export default async function handler(req, res) {
+async function remind(req, res, { on }) {
   if (req.method !== 'GET' && req.method !== 'POST') return reply(res, 405, { ...WRONG_METHOD });
   const env = process.env;
   // The scheduler's secret first, before anything else, on every deployment (follow-up 5): without it, 401 and nothing
@@ -189,6 +199,7 @@ export default async function handler(req, res) {
   // Follow-up 15 (095): any booking, move or cancel still waiting to be told goes first (the pages and 095's wake ask
   // straight away; this run is the net under them). Never stops the reminders.
   await sessionNotices({ server: admin, env, origin: portalOrigin(req.headers, env) }).run({ limit: 20 }).catch(() => null);
+  if (!on) return reply(res, 200, { sent: 0, reason: 'off' });
   const now = new Date();
   const { data: coming, error } = await admin.rpc('cal_reminders_coming', { p_now: now.toISOString() });
   if (error) return isMissingFunction(error) ? reply(res, 200, { sent: 0, reason: 'not_ready' }) : reply(res, 502, { sent: 0 });
@@ -243,3 +254,8 @@ export default async function handler(req, res) {
   }
   return reply(res, 200, { sent });
 }
+
+/** The scheduler's route: the notices that wait, and no session reminder (follow-up 17). */
+export default function handler(req, res) { return remind(req, res, { on: SESSION_REMINDERS_ON }); }
+/** The reminders as they were, switched on: only the dormant code's own tests call it (group-reminders.test.mjs). */
+export function remindersSwitchedOn(req, res) { return remind(req, res, { on: true }); }

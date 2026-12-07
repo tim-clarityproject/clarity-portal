@@ -62,20 +62,20 @@ async function withStandIn(stand, env, run) {
 
 const ask = (handler) => { const r = res(); return handler({ method: 'GET', headers: { authorization: `Bearer ${SECRET}`, host: 'portal.theclarityproject.co.uk' }, query: {} }, r).then(() => r); };
 
-test('two call-reminder runs that overlap send each reminder once', async () => {
-  const startsAt = new Date(Date.now() + 50 * 60000).toISOString(); // inside the 1-hour reminder's window
+test('follow-up 17: no session reminder goes before a session, however many runs, and nothing is claimed', async () => {
+  // Tim, 7 Dec 2026: "No reminder emails before sessions. Clients rely on their calendar." (This test used to prove two
+  // overlapping runs sent the 1-hour reminder once; now neither sends it.)
+  const startsAt = new Date(Date.now() + 50 * 60000).toISOString(); // inside the old 1-hour reminder's window
   const coming = [
     { item_id: ITEM, kind: 'hour_before', occurrence_at: startsAt, person_email: 'client@example.com', person_zone: 'Europe/London', time_zone: 'Europe/London', coach_first_name: 'Tim', place_kind: 'zoom' },
+    { item_id: ITEM, kind: 'day_before', occurrence_at: startsAt, person_email: 'client@example.com', person_zone: 'Europe/London', time_zone: 'Europe/London', coach_first_name: 'Tim', place_kind: 'zoom' },
   ];
   const stand = standIn({ coming });
   const [a, b] = await withStandIn(stand, LIVE, () => Promise.all([ask(reminders), ask(reminders)]));
   assert.deepEqual([a.code, b.code], [200, 200]);
-  assert.equal(a.body.sent + b.body.sent, 1, 'one run sent it, the other found it claimed');
-  assert.equal(stand.emails.length, 1, 'one email in all');
-  // A third run later finds it claimed and sends nothing.
-  const c = await withStandIn(stand, LIVE, () => ask(reminders));
-  assert.equal(c.body.sent, 0);
-  assert.equal(stand.emails.length, 1);
+  assert.deepEqual([a.body, b.body], [{ sent: 0, reason: 'off' }, { sent: 0, reason: 'off' }]);
+  assert.equal(stand.emails.length, 0, 'no reminder email');
+  assert.equal(stand.asked.filter((u) => /cal_reminder|cal_group_reminder/.test(u)).length, 0, 'no reminder is asked for or claimed');
 });
 
 test('two workshop-reminder runs that overlap send each reminder once', async () => {

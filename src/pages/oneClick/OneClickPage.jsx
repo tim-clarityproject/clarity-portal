@@ -18,8 +18,9 @@ import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coa
 import { storedPdf } from '../../lib/coaching/clientAsk';
 import { isOnline } from '../../lib/connection';
 import {
-  askChangeByLink, askLinkServer, bookByLink, cancelByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere,
+  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere,
 } from '../../lib/oneClick/asks';
+import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
 import {
   LINK, atWords, cancelNotice, cancelWhen, coachName, coolingLine, hoursLeftParts, hoursWords, lateMoveLine, movedLine, recapParagraphs, sessionOf,
   sessionWhen, usedLine, workWords,
@@ -354,6 +355,9 @@ function SessionLink({ token, link, reload }) {
   const cancelInvite = () => askLinkServer('cancel_email', { token }).then((a) => setCalendarGone(a.ok && a.emailed === true));
   const busy = useRef(false);
   const holiday = useHolidayLine(chosen, zone);
+  // Follow-up 17 (099): past the coach's cut-off, Move and Cancel give way to "Contact Tim to change it".
+  const [cutoff, setCutoff] = useState(null);
+  useEffect(() => { let on = true; cutoffByLink(token).then((h) => { if (on) setCutoff(h); }); return () => { on = false; }; }, [token]);
   const go = (v) => { setView(v); setProblem(null); if (v === 'move') setChosen(null); };
 
   if (link.state === 'cancelled' || view === 'cancelled') {
@@ -389,6 +393,7 @@ function SessionLink({ token, link, reload }) {
       const r = await moveByLink(token, chosen, lateOk);
       const st = r.ok ? r.data?.status : null;
       if (st === 'late') { setView('late_move'); return; }
+      if (st === 'too_late') { setCutoff(r.data.cutoff_hours ?? cutoff ?? 24); go('view'); return; }
       if (st === 'moved') {
         setMoved(r.data);
         setView('moved');
@@ -409,6 +414,7 @@ function SessionLink({ token, link, reload }) {
       const st = r.ok ? r.data?.status : null;
       if (st === 'cancelled') { setBookToken(isToken(r.data.book_token) ? r.data.book_token : null); setView('cancelled'); cancelInvite(); return; }
       if (st === 'late') { reload(); return; }
+      if (st === 'too_late') { setCutoff(r.data.cutoff_hours ?? cutoff ?? 24); go('view'); return; }
       setProblem(r.message || LINK.didntLoad);
     } catch { setProblem(failedWords()); } finally { busy.current = false; }
   };
@@ -464,6 +470,7 @@ function SessionLink({ token, link, reload }) {
     setProblem(LINK.joinLater);
   };
   const number = sessionOf(s.number, total);
+  const tooLate = cutoff != null && pastCutoff(s.starts_at, new Date(), cutoff);
   const zoom = s.place_kind !== 'in_person' && s.place_kind !== 'phone';
   // M29: Join on Zoom is the page's one black button once the session has its meeting link; until then, one line says
   // where it will be (fix list 4, gg).
@@ -479,8 +486,18 @@ function SessionLink({ token, link, reload }) {
       {problem && <MistakeLine>{problem}</MistakeLine>}
       <div className="oc-acts">
         {joinable && <Main onClick={join}>{LINK.join}</Main>}
-        <button type="button" className="ds-link oc-link" onClick={() => go('move')}>{LINK.move}</button>
-        <button type="button" className="ds-link oc-link" onClick={() => go('cancel')}>{LINK.cancel}</button>
+        {tooLate ? (
+          <>
+            <p className="cc-book-note" role="note" data-past-cutoff="true">{cutoffLine(coachFirst, cutoff)}</p>
+            {/@/.test(String(link.coach_email || ''))
+              && <a className="ds-link oc-link" href={`mailto:${link.coach_email}?subject=${encodeURIComponent('My coaching session')}&body=${encodeURIComponent(cutoffMessage(coachFirst, when))}`}>{cutoffButton(coachFirst)}</a>}
+          </>
+        ) : (
+          <>
+            <button type="button" className="ds-link oc-link" onClick={() => go('move')}>{LINK.move}</button>
+            <button type="button" className="ds-link oc-link" onClick={() => go('cancel')}>{LINK.cancel}</button>
+          </>
+        )}
       </div>
       <Foot link={link} />
     </Frame>

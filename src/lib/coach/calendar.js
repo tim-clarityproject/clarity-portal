@@ -1511,6 +1511,19 @@ export function bookingHoursOn(settings, day) {
 }
 
 /**
+ * Open for calls every week (follow-up 17, the Calendly pattern; migration 099): the day's spans from the weekly
+ * pattern in Settings, Booking (`booking.open_hours`, the weekly editor's shape, split days included), or none.
+ * @returns {{ from: string, to: string }[]}
+ */
+export function openHoursOn(settings, day) {
+  const week = settings?.booking?.open_hours;
+  if (!week || typeof week !== 'object') return [];
+  return daySpans(week[WEEK_KEYS[dow(day)]]);
+}
+/** Whether a weekly Open for calls pattern is set. */
+export const hasOpenWeek = (settings) => WEEK_KEYS.some((k) => daySpans(settings?.booking?.open_hours?.[k]).length > 0);
+
+/**
  * Everything that takes the coach's time between two instants, for booking
  * and Open for calls: each time a busy item falls (personal and family ones
  * too: other people only ever learn that the time is taken), and sessions
@@ -1570,6 +1583,10 @@ export function freeTimes({
   const windows = [];
   if (source === 'open') {
     for (const b of openBlocks) if (ms(b.starts_at) < hi && ms(b.ends_at) > lo && (b.call_type_id == null || b.call_type_id === (callType?.id ?? null))) windows.push([ms(b.starts_at), ms(b.ends_at)]);
+    // Follow-up 17 (099): Open for calls every week, the weekly pattern from Settings, Booking.
+    for (let d = wallClock(new Date(lo), coachZone).date; d <= wallClock(new Date(hi), coachZone).date; d = addDays(d, 1)) {
+      for (const span of openHoursOn(settings, d)) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
+    }
   } else {
     for (let d = wallClock(new Date(lo), coachZone).date; d <= wallClock(new Date(hi), coachZone).date; d = addDays(d, 1)) {
       const h = bookingHoursOn(settings, d);
@@ -1648,6 +1665,7 @@ export const BOOKING_WORDS = Object.freeze({
   moved: 'Moved. Your invite is updated.',
   cancelled: 'Your call is cancelled.',
   taken: 'That time has just been taken. Choose another.',
+  too_late: 'It’s too close to the session to change it here now, so contact your coach.',
   not_found: 'This link isn’t working. Ask for a new one.',
   closed: 'This page is closed at the moment. Ask for a new link.',
   used: 'This link has already been used. Ask for a new one.',
@@ -1688,6 +1706,39 @@ export function lateLine(startsAt, now, what = 'move') {
     go: what === 'cancel' ? 'Cancel it anyway' : 'Move it anyway', stay: 'Keep my session',
   };
 }
+
+// ---- the client's cut-off (follow-up 17, item 1; Tim, 7 Dec: "Clients can move or cancel a session themselves up to a
+// cut-off. Tim sets the cut-off in Settings (default 24 hours). After the cut-off the button says to contact Tim.")
+// The database keeps to the same hours (099's _cal_too_late), so a page that missed the moment is still refused.
+
+/** The choices Settings offers, picked never typed (Google Calendar and Calendly offer the same short list). */
+export const CUTOFF_CHOICES = [0, 2, 4, 12, 24, 48, 72, 168];
+export const CUTOFF_DEFAULT = 24;
+/** The coach's cut-off in hours, from Settings, Booking (0 to 168; 24 when not set), as 099's _cal_cutoff_hours. */
+export function cutoffHours(settings) {
+  const m = /^\s*(\d{1,4})/.exec(String(settings?.booking?.cutoff_hours ?? ''));
+  return Math.min(168, Math.max(0, m ? Number(m[1]) : CUTOFF_DEFAULT));
+}
+/** "24 hours before", "1 week before", "Up to the start": a cut-off in words. */
+export function cutoffWords(hours) {
+  const h = Number(hours);
+  if (!h) return 'Up to the start';
+  if (h === 168) return '1 week before';
+  return `${h} ${h === 1 ? 'hour' : 'hours'} before`;
+}
+/** Whether a session is past the cut-off now: the client can no longer move or cancel it themselves. */
+export const pastCutoff = (startsAt, now, hours) => new Date(startsAt).getTime() - new Date(now).getTime() < Number(hours ?? CUTOFF_DEFAULT) * HOUR;
+/** The line a client reads in place of Move and Cancel once it's past the cut-off. */
+export function cutoffLine(coachFirst, hours) {
+  const who = coachFirst || 'your coach';
+  const h = Number(hours ?? CUTOFF_DEFAULT);
+  const span = h === 168 ? 'a week' : `${h} ${h === 1 ? 'hour' : 'hours'}`;
+  return `It’s less than ${span} away, so contact ${who} to move or cancel it.`;
+}
+/** The button's words past the cut-off: "Contact Tim to change it". */
+export const cutoffButton = (coachFirst) => `Contact ${coachFirst || 'your coach'} to change it`;
+/** The opening message of that contact, in the client's own words. */
+export const cutoffMessage = (coachFirst, when) => `Hi ${coachFirst || 'there'}, I need to change my session on ${when}. Could we find another time?`;
 
 // ---- single-use links
 

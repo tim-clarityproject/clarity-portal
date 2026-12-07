@@ -12,7 +12,7 @@
 // Answers { ok, pdf, emailed }. Signing stands whatever happens here: the first download makes a PDF from the same
 // record. Nothing is logged, and nothing technical goes back.
 import { asCaller, asServer, businessDetails, callerToken, supabaseKeys } from '../_agreementPdf.js';
-import { emailFrom, sendOutcome, canSend } from '../_coachEmails.js';
+import { emailFrom, noteForCoach, sendOutcome, canSend } from '../_coachEmails.js';
 import { maySend } from '../_guestEmails.js';
 import { partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail } from '../../src/lib/email/emails.js';
 import { signedWhenPlace } from '../../src/lib/partners/agreement.js';
@@ -66,7 +66,11 @@ export async function finishSigning({ env, token, version, caller = null, server
       if (record.partner_email) {
         sent.push(await send(env, { to: record.partner_email, ...withPdf(partnerAgreementSignedEmail({ firstName: record.partner_first, partyName: record.party_name, ownerFirst: record.owner_first || 'Tim' })) }));
       }
-      if (record.owner_email) {
+      // Follow-up 17 (Tim, 7 Dec): the owner hears in the portal only (099's coach_event_note); the signed PDF is kept
+      // and listed on the partner's panel (coach-portal.md rule 57). Before 099 the email goes as it did.
+      const toldOwner = record.owner_email ? await noteForCoach(srv, { kind: 'other', title: `${record.party_name || record.signed_name || 'A partner'} signed the partner agreement`,
+        detail: `Version ${record.version}, signed by ${record.signed_name}, ${signedWhenPlace(record.signed_at, ZONE)}.`, itemKind: 'partner_agreement', item: rec.id }) : 'noted';
+      if (record.owner_email && toldOwner !== 'noted') {
         sent.push(await send(env, { to: record.owner_email, ...withPdf(partnerAgreementSignedForOwnerEmail({
           ownerFirst: record.owner_first, signerName: record.signed_name, partyName: record.party_name, version: record.version, when: signedWhenPlace(record.signed_at, ZONE),
         })) }));

@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, IconButton, SlidePanel, Stepper, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
-import { addDays, instantAt } from '../../lib/time/index.js';
+import { AddButton, Button, Dropdown, IconButton, SlidePanel, Stepper, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { zoneLabel } from '../../lib/time/index.js';
 import { newId, saveRow } from '../../lib/coach/store';
 import {
-  BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, bookingLimitWords, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, dayBeforeWords, limitToSave, numberProblem, openLinksLine, publicLink,
-  questionLabel, QUESTIONS_MAX, questionsToSave, REMINDER_SWITCHES,
+  BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, bookingLimitWords, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
+  hasOpenWeek, limitToSave, numberProblem, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
 } from '../../lib/coach/calendar';
+import WeekHours from './WeekHours';
 import { InlineLink, SettingRow, TextLink } from './parts';
 import { useCalendar } from './calendarParts';
 import { copyWords, LinkPanel, useStartCallTypes } from './BookCall';
 import { shownCallName } from '../../lib/callNames.js';
 import './booking.css';
 
-// Settings, Booking (Phase 6a run 3; M11's "setph"): the reminders people
-// get before a call, the limits every booking keeps to (a number editor
-// each, written as numbers), each call type's own page (its length, the
-// gaps either side, the notice needed, the calls a day, its questions and
+// Settings, Booking (Phase 6a run 3; M11's "setph"): how long before a session clients can still move or cancel it
+// themselves, Open for calls every week, the limits every booking keeps to (a number editor each, written as numbers),
+// each call type's own page (its length, the gaps either side, the notice needed, the calls a day, its questions and
 // its link, with Copy) and the single-use links. Associates have their own.
+//
+// Follow-up 17 (Tim, 7 Dec): no reminder emails before sessions ("Clients rely on their calendar"), so the two
+// reminder switches are gone; the cut-off (default 24 hours, picked from a short list as Calendly offers it; the
+// database keeps to it, 099) and the weekly Open for calls pattern (the Calendly pattern: availability is a week that
+// repeats, with one-off times still added on the week) take their place.
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const LIMIT_KEYS = { gap: 'gap', per_day: 'perDay', notice: 'notice', ahead: 'ahead' };
@@ -100,18 +105,29 @@ export default function BookingSettings() {
   };
   const limits = bookingLimits(settings);
   const words = bookingLimitWords(settings);
-  const example = instantAt(addDays(todayKey, 1), '09:00', coachZone);
   const copy = async (t) => { const ok = await copyWords(publicLink(window.location.origin, BOOK_PATHS.page(t.page_key))); toast.show(ok ? 'Link copied' : 'That didn’t copy. Open Edit and copy it there.'); };
   const type = editing ? cal.callTypes.find((t) => t.id === editing) || null : null;
   return (
     <>
-      <p className="cc-small-label">Reminders</p>
-      {REMINDER_SWITCHES.map((s) => (
-        <SwitchRow key={s.key} label={s.label} checked={s.startsOn ? booking[s.key] !== false : booking[s.key] === true} onChange={(on) => set({ ...booking, [s.key]: on }).catch(() => {})} />
-      ))}
-      <p className="cc-small-label">What the email says</p>
-      <p className="cc-quiet">{dayBeforeWords(example, coachZone, cal.coach.display_first_name || '')}</p>
-      <p className="cc-note">Each person reads the time in their own time zone.</p>
+      <p className="cc-small-label">Moving and cancelling</p>
+      <div className="cc-field" data-field="cutoff">
+        <Dropdown
+          label="Clients can move or cancel a session themselves"
+          options={CUTOFF_CHOICES.map((h) => ({ value: String(h), label: cutoffWords(h) }))}
+          value={String(cutoffHours(settings))}
+          onChange={(v) => set({ ...booking, cutoff_hours: Number(v) }).catch(() => {})}
+        />
+      </div>
+      <p className="cc-note">After that, their Move and Cancel say to contact you. No reminder emails go before sessions: the calendar invite reminds them.</p>
+
+      <WeekHours
+        title="Open for calls every week"
+        hours={booking.open_hours || {}}
+        off="Not open"
+        zoneLabel={zoneLabel(coachZone)}
+        note={hasOpenWeek(settings) ? 'Your booking pages offer these times every week, less anything busy, as well as any times you add on the week.' : 'Set the times your booking pages offer every week, or add one-off times on the week.'}
+        onSave={(next) => set({ ...booking, open_hours: next })}
+      />
 
       <p className="cc-small-label">Limits</p>
       {BOOKING_LIMIT_ROWS.map((row) => (
@@ -144,7 +160,7 @@ export default function BookingSettings() {
       </div>
       {HOURS_NAMES.bookingNote.map((line) => <p key={line} className="cc-note">{line}</p>)}
       {/* No Open for calls block ahead: the pages have nothing to offer, so it says so here (P11). */}
-      {!(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date()) && <p className="cc-note">{HOURS_NAMES.noOpenTimes} <InlineLink onClick={() => navigate('/coach/calendar/open')}>Open for calls</InlineLink></p>}
+      {!hasOpenWeek(settings) && !(cal.openBlocks || []).some((b) => new Date(b.ends_at) > new Date()) && <p className="cc-note">{HOURS_NAMES.noOpenTimes} <InlineLink onClick={() => navigate('/coach/calendar/open')}>Open for calls</InlineLink></p>}
 
       <CallTypePanel cal={cal} type={type} onClose={() => setEditing(null)} />
       <LinkPanel cal={cal} open={linkOpen} start={null} onClose={() => setLinkOpen(false)} />

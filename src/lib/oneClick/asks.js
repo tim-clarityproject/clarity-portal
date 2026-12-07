@@ -35,6 +35,10 @@ export async function linkTimes(token, from, to) {
 export const bookByLink = (token, start) => rpc('link_book', { p_token: token, p_start: iso(start) });
 export const moveByLink = (token, start, lateOk = false) => rpc('link_move', { p_token: token, p_start: iso(start), p_late_ok: lateOk });
 export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_token: token, p_late_ok: lateOk });
+/** The coach's cut-off for a session link, in hours (follow-up 17, 099's link_change_cutoff); null before 099 or when it can't be read. */
+export async function cutoffByLink(token) {
+  try { const r = await rpc('link_change_cutoff', { p_token: token }); return r.ok && Number.isInteger(r.data) ? r.data : null; } catch { return null; }
+}
 export const askChangeByLink = (token, clause, words) => rpc('link_ask_change', { p_token: token, p_clause: clause, p_words: words });
 export const signByLinkHere = (token, { name, image, typed, fingerprint, startNow, choice, healthConsent, noRecording }) => rpc('link_sign', {
   p_token: token, p_name: name, p_image: image || null, p_typed: typed || null, p_fingerprint: fingerprint, p_start_now: startNow === true, p_choice: choice || null,
