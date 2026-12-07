@@ -1843,6 +1843,20 @@
   transition: none;
 }
 
+/* A coach panel on a phone (follow-up 17, item 5): a tall sheet rising from the bottom with the grab bar, the page's top
+   edge showing above it, rather than a full-screen panel sliding in from the side. */
+.ui-root .ds-dialog--phone.ds-panel.ds-dialog--rise {
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  padding-top: 0;
+  border-top: var(--line-w) solid var(--line);
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  transform: translateY(100%);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ui-root.ds-modal--shown .ds-dialog--phone.ds-panel.ds-dialog--rise {
+  transform: none;
+}
+
 .ui-root .ds-sheet-grab {
   flex: none;
   width: var(--grab-w);

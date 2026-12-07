@@ -165,11 +165,11 @@ export function MoreLink({ children, href, onClick, small = false, bare = false,
  * words; at most a small dot (`dot`). `onClick` or `href` makes the whole row
  * open its item. `strong`: the name at 500 (a row's name, rule 1).
  */
-export function Row({ name, value, sub, dot = false, onClick, href, strong = false, className = '', label, children }) {
+export function Row({ name, value, sub, dot = false, onClick, href, strong = false, className = '', label, children, ...rest }) {
   const Tag = href ? 'a' : onClick ? 'button' : 'div';
   // `label`: what a screen reader hears for a row that opens something ("Edit Portal seats"; requests-b4 7).
   return (
-    <Tag className={`ds-li${onClick || href ? ' ds-li--go' : ''} ${className}`.trim()} href={href} onClick={onClick} type={Tag === 'button' ? 'button' : undefined} aria-label={label}>
+    <Tag className={`ds-li${onClick || href ? ' ds-li--go' : ''} ${className}`.trim()} href={href} onClick={onClick} type={Tag === 'button' ? 'button' : undefined} aria-label={label} {...rest}>
       <span className={`ds-li-name${strong ? ' ds-li-name--strong' : ''}`}>
         {name}
         {sub && <small className="ds-li-sub">{sub}</small>}
