@@ -5,7 +5,7 @@ import { Card, PageOpening, Row, Rows } from '../../../components/design/Blocks'
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { moneyText } from '../../../lib/agreements/currency';
 import { draftPageFacts } from '../../../lib/coach/financeData';
-import { coachBilling } from '../../../lib/coach/financeActions';
+import { ask } from '../../../lib/agreements/askClient';
 import { loadCoach, noteRows } from '../../../lib/coach/store';
 import { InvoicePanels } from '../financeParts';
 import { Back, TextLink, useCoachPortal } from '../parts';
@@ -44,7 +44,8 @@ function DraftInvoice({ inv }) {
 
   const send = () => once(async () => {
     setProblem(null);
-    const answer = await coachBilling(p.userId, { kind: 'send', invoiceId: inv.id });
+    // Through the agreements' ask (askClient.js), so the local stand-in runs the server's own Send (draftPage).
+    const answer = await ask('billing', 'send', { invoiceId: inv.id, draftPage: true });
     if (!answer.ok) { setProblem(answer.message); return; }
     if (answer.invoice?.id) noteRows(p.userId, [['invoices', answer.invoice]]);
     toast.saved({ message: answer.noEmail ? 'Ready in Stripe, but there’s no email address to send it to. Copy its link from the invoice.' : 'Sent in Stripe. It shows under Sent and due.' });
@@ -52,7 +53,7 @@ function DraftInvoice({ inv }) {
   });
   const remove = () => once(async () => {
     setProblem(null);
-    const answer = await coachBilling(p.userId, { kind: 'delete_draft', invoiceId: inv.id });
+    const answer = await ask('billing', 'delete_draft', { invoiceId: inv.id });
     if (!answer.ok) { setProblem(answer.message); return; }
     toast.saved({ message: 'Deleted' });
     await loadCoach(p.userId, { again: true }).catch(() => {});
@@ -66,7 +67,7 @@ function DraftInvoice({ inv }) {
         <PageOpening label={who || null} title="Draft invoice" line={MONEY_LINES.invoiceDraft}
           action={<Button variant="primary" data-action="send-draft" onClick={send}>Send</Button>} />
         {problem && !checking && <ErrorMessage>{problem}</ErrorMessage>}
-        <div className="ds-cols ds-cols--needs-first">
+        <div className="ds-cols">
           <div>
             <Card label="What it says">
               <Rows label="What it says">

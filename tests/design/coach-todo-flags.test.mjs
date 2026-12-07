@@ -63,7 +63,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('coral "Overdue since" words still fail, and the client's own Important to-do is still checked', async () => {
+test('coral "Overdue since" words still fail, and the client’s own Important to-do is still checked', async () => {
   await load(LIST, 'light', '.ui-root [data-fact=overdue] { color: #C2412E !important; }');
   const r = await tab.evaluate(designProblems, { phone: false, scale: 1, route: null, toolNames: null });
   assert.match(r.problems.join('; '), /coral: coral that isn't a mistake: words "Overdue since/);

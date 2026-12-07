@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
-import { newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow } from '../../lib/coach/store';
+import { loadCoach, newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow } from '../../lib/coach/store';
+import { ask as askServer } from '../../lib/agreements/askClient';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
@@ -503,7 +504,21 @@ export function InvoicePanels({ panel, onClose }) {
   const saveEdit = () => {
     if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
     if (typed.problem) { setProblem(typed.problem); return; }
-    ask({ kind: 'edit_draft', invoiceId: panel.id, lines: typed.lines, whatFor: form.what.trim(), currency: form.currency, due: form.due }, 'Saved.');
+    editDraft({ invoiceId: panel.id, lines: typed.lines, whatFor: form.what.trim(), currency: form.currency, due: form.due });
+  };
+  // Edit on a draft (cycle 2, B5) goes through the agreements' ask (askClient.js), as Refund and Void do, so the local
+  // stand-in runs the server's own edit too.
+  const editDraft = async (body) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const answer = await askServer('billing', 'edit_draft', body);
+      if (!answer.ok) { setProblem(answer.message); return; }
+      if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
+      loadCoach(userId, { again: true }).catch(() => {});
+      toast.saved({ message: 'Saved.' });
+      onClose();
+    } finally { busy.current = false; }
   };
   const setLine = (key, change) => { setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...change } : l)) })); setProblem(null); };
   const addLine = () => {
