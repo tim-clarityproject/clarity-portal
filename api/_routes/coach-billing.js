@@ -588,9 +588,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async _invoiceEmail(inv) {
       if (!maySend(env) || !canSend(env)) return 'skipped';
       if (!/^https:\/\//.test(String(inv.hosted_url || ''))) return 'failed';
-      const { data: p } = inv.profile_id ? await server.from('client_profiles').select('name, email, time_zone').eq('id', inv.profile_id).maybeSingle() : { data: null };
+      // Every column, so 104's cc_email (an assistant copied in) comes when it is there.
+      const { data: p } = inv.profile_id ? await server.from('client_profiles').select('*').eq('id', inv.profile_id).maybeSingle() : { data: null };
       const toOrg = inv.settles_to === 'organisation';
       const to = toOrg ? inv.payer_email : (inv.payer_email || p?.email);
+      const cc = !toOrg && p?.cc_email ? p.cc_email : null;
       if (!to) return 'no_address';
       const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
       const { invoiceEmail, invoiceForWords } = await import('../../src/lib/email/linkEmails.js');
@@ -610,7 +612,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
           number: shownInvoiceNumber(inv), amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dayKeyWords(inv.due_on),
           coachFirst: me?.display_first_name || 'Tim', settleLink: inv.hosted_url, coachee: toOrg ? (p?.name || null) : null, poNumber: toOrg ? (inv.po_number || null) : null }),
         // The sender's name is the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14).
-        fromName: senderName(me), replyTo: me?.email || null, files,
+        fromName: senderName(me), replyTo: me?.email || null, files, ...(cc ? { cc } : {}),
       });
       return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },

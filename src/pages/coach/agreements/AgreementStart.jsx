@@ -9,7 +9,9 @@ import { openPo } from '../../../lib/agreements/duringAgreement';
 import { possessive } from '../../../lib/possessive';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { useLeadActions } from '../leadParts';
-import { SAVE_PROBLEM } from './builderParts';
+import { SAVE_PROBLEM, useRates } from './builderParts';
+import { carryInto, engagementFor } from '../../../lib/agreements/fromEngagement';
+import { rateOf } from '../../../lib/coach/agreementBuilder';
 import './builder.css';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 
@@ -42,6 +44,7 @@ export default function AgreementStart() {
   const portal = useCoachPortal();
   const { userId, coach, isOwner, todayKey, clients = [], organisations = [], leads = [], agreements = [], agreementVersions = [], purchaseOrders = [], state, partial } = portal;
   const { list: packages, ready } = usePackages();
+  const rates = useRates(true);
   const who = startFor(params.get('for'));
   const asQuote = params.get('as') === 'quote';
   const busy = useRef(false);
@@ -64,7 +67,20 @@ export default function AgreementStart() {
     const theirOrg = profile?.organisation_id ? organisations.find((o) => o.id === profile.organisation_id) || null : null;
     const billingRow = theirOrg ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === theirOrg.id && r.coach_id === coach.id) || null : null;
     const billing = theirOrg && billingRow ? { organisation: theirOrg, row: billingRow, po: openPo(purchaseOrders, theirOrg.id) } : null;
-    const make = (ids) => newDraft({ pkg, kind: pkg ? null : (organisation && !profile ? 'team' : 'sessions'), who: { profile, organisation }, coach, isOwner, ids, todayKey, billing });
+    // Made from the client's engagement (cycle 3, C-setup): its payer, currency, length and rhythm, and the client's
+    // place, carried in and not asked again; the agreement linked to it (104's engagement_id), so one piece of coaching.
+    const engagement = profile ? (params.get('engagement') && rowsOf(state, 'engagements').find((e) => e.id === params.get('engagement') && e.profile_id === profile.id))
+      || engagementFor(rowsOf(state, 'engagements'), profile.id) : null;
+    const funder = engagement?.organisation_id ? organisations.find((o) => o.id === engagement.organisation_id) || null : null;
+    const funderBilling = funder ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === funder.id && r.coach_id === coach.id) || null : null;
+    const make = (ids) => {
+      const made = newDraft({ pkg, kind: pkg ? null : (organisation && !profile ? 'team' : 'sessions'), who: { profile, organisation }, coach, isOwner, ids, todayKey, billing: funder ? null : billing });
+      if (!profile) return made;
+      const cur = engagement?.currency || funderBilling?.currency || 'GBP';
+      const terms = carryInto(made.version.terms, { engagement, profile, funder, billingRow: funderBilling, rate: rateOf(rates, cur).unitsPerGbp });
+      const agreement = { ...made.agreement, ...(engagement ? { engagement_id: engagement.id } : {}), ...(funder ? { organisation_id: funder.id } : {}) };
+      return { ...made, agreement, version: { ...made.version, terms, currency: terms.currency || 'GBP', funded_by: terms.funder === 'org' ? (terms.fundedBy || terms.orgName || null) : null } };
+    };
     // An untouched draft for the same person opens again rather than another being made (P4), made afresh from today's
     // package, start and billing profile: nothing in it was answered, so nothing is lost.
     const again = untouchedDraft({ agreements, versions: agreementVersions, profileId: profile?.id || null, organisationId: organisation?.id || null });
@@ -74,8 +90,11 @@ export default function AgreementStart() {
         if (v) {
           const fresh = make({ agreementId: again.id, versionId: v.id });
           await saveRow(userId, 'agreement_versions', { ...v, ...fresh.version, version: v.version, created_at: v.created_at, send_as: asQuote ? 'quote' : 'agreement' });
-          const changed = ['kind', 'agreement_kind', 'package_id', 'organisation_id'].some((k) => (again[k] ?? null) !== (fresh.agreement[k] ?? null));
-          if (changed && again.reference) await saveRow(userId, 'agreements', { ...again, kind: fresh.agreement.kind, agreement_kind: fresh.agreement.agreement_kind, package_id: fresh.agreement.package_id, organisation_id: fresh.agreement.organisation_id });
+          const changed = ['kind', 'agreement_kind', 'package_id', 'organisation_id', 'engagement_id'].some((k) => (again[k] ?? null) !== (fresh.agreement[k] ?? null));
+          if (changed && again.reference) {
+            await saveRow(userId, 'agreements', { ...again, kind: fresh.agreement.kind, agreement_kind: fresh.agreement.agreement_kind, package_id: fresh.agreement.package_id,
+              organisation_id: fresh.agreement.organisation_id, ...(fresh.agreement.engagement_id ? { engagement_id: fresh.agreement.engagement_id } : {}) });
+          }
         }
       } catch { /* opened as it was */ }
       navigate(`/coach/agreements/${again.id}/edit`, { replace: true });
