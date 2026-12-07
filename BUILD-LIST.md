@@ -226,3 +226,5 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | B8 | fu17-booking part 5 on a fresh shared-snapshot stand-in: a moved session made a second Google event and Zoom meeting (POST, not a change); check under SR's own seed before calling it a bug | session notices | to check |
 | B9 | M45: two tabs moving the same session, the second silently wins (the client gets one email); no item covers it | calendar | for Claude |
 
+
+- **Cycle 1 (7 Dec evening):** APP2, SC1, SC3 and This week built; fast set run before and after; report in ~/Downloads/clarity-phase-6a/REPORT-cycle-1.md.
