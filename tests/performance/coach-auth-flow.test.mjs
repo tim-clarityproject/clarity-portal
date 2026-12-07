@@ -65,10 +65,12 @@ test('clients are never asked about any of this', async () => {
   assert.deepEqual(plain.asked, [], 'a client page asks nothing of 053');
 });
 
-test('without `coach`, the older rule stands (an authenticator still asks for its code)', async () => {
+// APP2 (Tim, 7 Dec 17:46) replaced the older rule: the client side never asks the authenticator code; the coach side
+// still does (tests/performance/two-apps.test.mjs).
+test('without `coach`, an authenticator asks nothing (the client side never asks the code, APP2)', async () => {
   forgetCoachAuthReady();
   const sb = supabase({ factor: verified, next: 'aal2' });
-  assert.equal(await signInStop(sb, user([verified])), 'code');
+  assert.equal(await signInStop(sb, user([verified])), null);
   assert.deepEqual(sb.asked, []);
 });
 
