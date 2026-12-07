@@ -1,5 +1,22 @@
 # Clarity Portal Codebase Guide
 
+## Working rules from 7 Dec 2026 (after the go-live gaps; they come first)
+
+Tim, 7 Dec, 15:06: "what are our new rules so that you don’t [get it wrong] again?"
+
+These come before every older rule about checking and signing off work. They apply to Claude (chat) and Claude Code alike.
+
+1. **Done means the job was done.** Nothing is called done, clean or passing until someone has done the real job end to end, the way a user would: booked a session and seen the invite arrive, added a to-do with a date and seen it on the calendar. Measuring a page (sizes, colours, fonts) is extra. It never proves a job works.
+2. **Every job is held to its best tool's functions, not just its look.** Todoist for to-dos, Google Calendar for times, Calendly for booking, Stripe Invoicing for invoices, HubSpot or Pipedrive for clients and leads, DocuSign for signing, Apple and Google settings for Settings. Calm decides how a feature looks, never whether it exists. Never make people type what they could pick.
+3. **A decision Tim makes can't quietly disappear.** Every decision becomes an item on the build list with a pass test. Nothing decided is dropped, deferred or cut down without Tim saying yes, and that yes is logged.
+4. **One build list.** Every item lives in one list with its decision, its pass test and its status (to do, built, passed, merged). Follow-up prompts only carry items from that list.
+5. **Pass tests live in the code.** Each pass test becomes a lasting browser test in the repo. Claude Code can't report an item done until its test passes, and every test reruns on every build, so nothing fixed breaks again quietly.
+6. **Tests use Tim's real situations,** with invented names: a client who books when he likes, a client abroad, a club that funds a client, a to-do with a date and a time.
+7. **Deadlines never cut features silently.** If time runs short, Claude tells Tim plainly what won't be ready and Tim decides. Go-live checklists include whether the jobs work, not just whether the system is switched on.
+8. **Show, don't tell.** Every "it works" comes with evidence: a pass or fail list and screenshots of the job being done.
+9. **Claude checks Claude Code's own scores.** A report or audit is checked against the best tool's function list before it's accepted. (The 7 Dec audit scored coach to-dos "Right". It wasn't.)
+10. **Tim's test is the last gate.** Nothing is released to clients until Tim has done his 10 main jobs himself and says they feel as good as the tools he'd otherwise use.
+
 **Working folder (from 26 Oct):** `~/code/clarity-portal`, outside OneDrive, so syncing never touches `.git` or `node_modules` mid-change. Start Claude Code there with `cd ~/code/clarity-portal && claude`. GitHub is the backup. The old copy under OneDrive (`Client Portal/clarity-portal`) is a fallback for one week only; never work in it.
 
 ## Pushing and previews (Tim, 23 Nov 2026)
