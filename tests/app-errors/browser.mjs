@@ -153,18 +153,25 @@ try {
     await oc.addInitScript((s) => { try { localStorage.setItem('clarity-portal-auth', JSON.stringify(s)); } catch { /* */ } }, owner);
     const op = await oc.newPage();
     const tag = `${width} ${scheme}`;
+    // Today's Needs you card shows its first five; with a busy practice the Errors row is further down, so it's looked for
+    // on Today first and, when it isn't among the five, on the Needs you page (the card's View all), which lists every one.
     await op.goto(`${APP}/coach`, { waitUntil: 'domcontentloaded' });
-    const row = op.locator('.ny-section .ds-li', { hasText: 'Errors' }).first();
-    const shown = await waitFor(() => row.isVisible().catch(() => false), 25000);
+    let row = op.locator('.ny-section .ds-li', { hasText: 'Errors' }).first();
+    let shown = await waitFor(() => row.isVisible().catch(() => false), 15000);
+    if (!shown) {
+      await op.goto(`${APP}/coach/needs-you`, { waitUntil: 'domcontentloaded' });
+      row = op.locator('.cc-money-needs-list .ds-li:visible, .ny-section .ds-li', { hasText: 'Errors' }).first();
+      shown = await waitFor(() => row.isVisible().catch(() => false), 25000);
+    }
     check(shown, `${tag}: Needs you has an Errors row`);
     if (!shown) { await op.screenshot({ path: join(SHOTS, `x-no-row-${width}-${scheme}.png`) }); await oc.close(); continue; }
     const words = (await row.innerText()).replace(/\s+/g, ' ');
     check(new RegExp(`${after.total} errors in the last 7 days, most on /`).test(words), `${tag}: it reads "${words}"`);
     const colours = await row.evaluate((el) => [...el.querySelectorAll('*')].concat(el).map((n) => getComputedStyle(n).color + getComputedStyle(n).backgroundColor).join(' '));
     check(!/255, 111, 92|rgb\(255, 111/.test(colours), `${tag}: no coral in the row`);
-    await op.locator('.ny-section').screenshot({ path: join(SHOTS, `2-owner-needs-you-${width}-${scheme}.png`) });
+    await op.screenshot({ path: join(SHOTS, `2-owner-needs-you-${width}-${scheme}.png`) });
     await row.click();
-    const panel = op.locator('.ds-panel, [role="dialog"]').filter({ hasText: 'Errors in the last 7 days' }).first();
+    const panel = op.locator('.ds-panel, [role="dialog"], .ny-detail').filter({ hasText: 'Errors in the last 7 days' }).first();
     check(await waitFor(() => panel.isVisible().catch(() => false), 8000), `${tag}: the row opens "Errors in the last 7 days"`);
     const text = (await panel.innerText()).replace(/\s+/g, ' ');
     check(/by page/i.test(text) && /\/my-account/.test(text) && /\/welcome/.test(text), `${tag}: it counts by page (/my-account, /welcome)`);
