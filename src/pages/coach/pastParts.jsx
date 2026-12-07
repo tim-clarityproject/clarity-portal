@@ -52,6 +52,7 @@ export function CheckInPanel({ checkInId, onClose }) {
     <SlidePanel draftKey={`past-checkin:${checkInId}`}
       open
       onClose={onClose}
+      eyebrow="Check-in"
       title={profile.name}
       footer={(
         <div className="cc-past-foot">

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loading, SlidePanel, Stat, StatGroup } from '../../components/design';
 import { rowsOf } from '../../lib/coach/store';
 import { firstName, possessive } from '../../lib/coach/model';
-import { averageSince, belowStandard, comingUp, fromLastTime, isLink, lastSession, lengthPlace, prepLine, sharedReview, standardSince, whenWords } from '../../lib/coach/day';
+import { averageSince, belowStandard, comingUp, fromLastTime, isLink, lastSession, lengthPlace, prepLine, SESSION_KINDS, sharedReview, standardSince, whenWords } from '../../lib/coach/day';
 import { clientTimeWords, coachZoneOf } from '../../lib/coach/calendar';
 import { deviceZone, isZone, sameZone } from '../../lib/time';
 import { useBriefData } from '../../lib/coach/dayData';
@@ -12,6 +12,7 @@ import { reviewRows } from '../../lib/peakMoments/model';
 import { Eye, Part, TextLink, useCoachPortal } from './parts';
 import { useSay } from './sessionParts';
 import { MovedInGoogle } from './calSync';
+import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
 import './sessions.css';
 
 // The brief before a call (Phase 6a run 2, step 4; M11's brief): the side
@@ -35,12 +36,9 @@ function BriefBody(props) {
 }
 
 function BriefContent({ session, client }) {
-  const { userId, coach, state, sessions, sessionActions, sessionNotes, settings, todayKey } = useCoachPortal();
+  const { userId, coach, state, sessions, sessionActions, sessionNotes, todayKey } = useCoachPortal();
   const say = useSay();
   const first = firstName(client.name);
-  // A client in another time zone: their own time beside the coach's, with their day when it differs (time zone rules 5 and 6).
-  const coachZone = coachZoneOf(settings, deviceZone());
-  const theirs = isZone(client.time_zone) && !sameZone(client.time_zone, coachZone) ? `${clientTimeWords(session.starts_at, client.time_zone, coachZone)} time` : '';
   const shared = useBriefData(client.user_id || null, todayKey);
   const last = lastSession(sessions, (s) => s.profile_id === client.id, session.starts_at);
   const pinned = rowsOf(state, 'client_notes').filter((n) => n.profile_id === client.id && n.coach_id === coach.id && n.pinned)
@@ -61,7 +59,6 @@ function BriefContent({ session, client }) {
 
   return (
     <>
-      <p className="cc-brief-meta"><span>{whenWords(session.starts_at, todayKey)}</span>{theirs && <span>{theirs}</span>}<span>{lengthPlace(session)}</span></p>
       {pinned.length > 0 && (
         <div className="cc-pins cc-brief-pins" aria-label="Pinned notes, only you can see these">
           {pinned.map((n) => <p key={n.id}>{PIN}<span>{n.body}</span></p>)}
@@ -126,8 +123,19 @@ function BriefContent({ session, client }) {
  * and keeps it mounted: a null `sessionId` is closed.
  * @param {{ sessionId: string|null, onClose: () => void, joinHref?: string|null }} props `joinHref`: the calendar item's own meeting link (run 3),  used when the session has none; `aside`: one more quiet link in the foot (the calendar's "Edit the call")
  */
-export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null }) {
-  const { sessions, clients, calItems = [] } = useCoachPortal();
+/**
+ * The panel's time line, under the client's name (follow-up 15, item 8): when, the client's own time when they are
+ * elsewhere (time zone rules 5 and 6), and how long and where.
+ */
+function briefWhen(session, client, settings, todayKey) {
+  const coachZone = coachZoneOf(settings, deviceZone());
+  const theirs = isZone(client.time_zone) && !sameZone(client.time_zone, coachZone) ? `${clientTimeWords(session.starts_at, client.time_zone, coachZone)} time` : '';
+  return <span className="cc-brief-meta"><span>{whenWords(session.starts_at, todayKey)}</span>{theirs && <span>{theirs}</span>}<span>{lengthPlace(session)}</span></span>;
+}
+
+export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, cancel = null }) {
+  const { sessions, clients, calItems = [], settings, todayKey } = useCoachPortal();
+  const step = useCancelStep(sessionId);
   const navigate = useNavigate();
   const live = sessionId ? sessions.find((s) => s.id === sessionId) || null : null;
   // What it showed stays while the panel slides away.
@@ -142,22 +150,34 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null }
   // The call's own calendar item (run 3): its Zoom link when the session has none, and whether it was moved in Google Calendar.
   const item = calItems.find((i) => i.session_id === session.id) || null;
   const join = [session.place, joinHref, item?.meeting_link].find((v) => isLink(v)) || null;
+  // Item 8: the panel says what it is in its small label ("Coaching session"), and the client's name is its title.
+  const label = SESSION_KINDS[session.kind] || SESSION_KINDS.coaching;
+  const confirming = Boolean(cancel) && step.open;
   return (
     <SlidePanel
       open={Boolean(live)}
       onClose={onClose}
+      eyebrow={label}
       title={client.name}
+      sub={briefWhen(session, client, settings, todayKey)}
       className="cc-brief"
-      footer={(
+      footer={confirming ? <CancelSessionFoot step={step} onCancel={async (tell) => { if (await cancel.onConfirm(tell)) onClose(); }} /> : (
         <div className="cc-panel-foot cc-brief-foot">
           <TextLink onClick={() => { onClose(); navigate(`/coach/clients/${client.id}`); }}>Open {possessive(first)} page</TextLink>
           {aside}
+          {cancel && <TextLink onClick={step.start}>{CANCEL_SESSION}</TextLink>}
           {join && <a className="ds-btn ds-btn--outline ds-panel-go" href={join.trim()} target="_blank" rel="noreferrer">Join on Zoom</a>}
         </div>
       )}
     >
-      <MovedInGoogle item={item} />
-      <BriefBody key={session.id} session={session} client={client} />
+      {confirming
+        ? <CancelSessionStep step={step} startsAt={session.starts_at} zone={coachZoneOf(settings, deviceZone())} name={client.name} />
+        : (
+          <>
+            <MovedInGoogle item={item} />
+            <BriefBody key={session.id} session={session} client={client} />
+          </>
+        )}
     </SlidePanel>
   );
 }

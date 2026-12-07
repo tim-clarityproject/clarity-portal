@@ -30,6 +30,7 @@ export default function NameNote({ profile, reason, onClose }) {
     <SlidePanel draftKey={`name-note:${profile.id}`}
       open
       onClose={onClose}
+      eyebrow="A note"
       title={profile.name}
       footer={(
         <div className="cc-panel-foot">

@@ -10,8 +10,10 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
 import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
-import { clean, coverState, dayWords, hoursWords, isEmail, NOTIFICATION_KINDS, notificationOn, parseHours, rangeWords, START_ZONES } from '../../lib/coach/model';
-import { HOURS_NAMES, hoursProblem, isDayOff } from '../../lib/coach/calendar';
+import { clean, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
+import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
+import { deviceZone, zoneLabel } from '../../lib/time';
+import WeekHours from './WeekHours';
 import { SETTINGS_SECTIONS } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
 import { SIGN_IN_LINES } from '../../content/pageLines/signin';
@@ -307,36 +309,24 @@ function WorkingHours() {
   const saved = useSaved();
   const saveSettings = useSettingsSave();
   // One name for each thing, said the same in Booking (the functionality tester, P11): "Your working day" and
-  // "Clients' booking hours". An empty box is a mistake said under it, never a quiet day off: a day off is typed
-  // as its own words ("Not working", or "No bookings" for clients' hours).
-  const block = (key, title, start, off) => {
+  // "Clients' booking hours". Follow-up 15, item 9 (Tim, 7 Dec): a weekly editor, one row a day with its switch and
+  // Starts and Ends picked in 15-minute steps, a split day with "Add another time", "Copy Monday to weekdays", and one
+  // Save for the week, in the coach's own time zone, named once.
+  const zone = zoneLabel(coachZoneOf(settings, deviceZone()));
+  const block = (key, title, start, off, note) => {
     const hours = settings[key] && Object.keys(settings[key]).length ? settings[key] : start;
     return (
-      <>
-        <p className="cc-small-label">{title}</p>
-        {DAYS.map(([day, label]) => (
-          <SettingRow
-            key={`${key}-${day}`}
-            label={label}
-            value={hours[day] ? hoursWords(hours[day]) : off}
-            words={hours[day] ? hoursWords(hours[day]) : off}
-            editor={textEditor({ placeholder: '09:00 to 17:00' })}
-            check={(v) => hoursProblem(v, off)}
-            onSave={(v) => saved(() => saveSettings({ [key]: { ...hours, [day]: isDayOff(v) ? null : parseHours(v) } }), { onUndo: () => saveSettings({ [key]: hours }) })}
-          />
-        ))}
-      </>
+      <WeekHours title={title} hours={hours} off={off} zoneLabel={zone} note={note}
+        onSave={(next) => saved(() => saveSettings({ [key]: next }), { message: 'Working hours saved.', onUndo: () => saveSettings({ [key]: settings[key] || null }) })} />
     );
   };
   const week = Object.fromEntries(DAYS.slice(0, 5).map(([d]) => [d, { from: '09:00', to: '17:00' }]));
   const workingDay = settings.working_hours && Object.keys(settings.working_hours).length ? settings.working_hours : week;
   return (
     <>
-      {block('working_hours', HOURS_NAMES.working, week, 'Not working')}
-      <p className="cc-note">{HOURS_NAMES.workingLine}</p>
+      {block('working_hours', HOURS_NAMES.working, week, 'Not working', HOURS_NAMES.workingLine)}
       {/* Until clients' booking hours are set they follow the working day (bookingHoursOn), so that is what shows. */}
-      {block('booking_hours', HOURS_NAMES.booking, workingDay, 'No bookings')}
-      <p className="cc-note">{HOURS_NAMES.bookingLine}</p>
+      {block('booking_hours', HOURS_NAMES.booking, workingDay, 'No bookings', HOURS_NAMES.bookingLine)}
       <p className="cc-small-label">Capacity</p>
       <SettingRow
         label="Coaching hours each week"

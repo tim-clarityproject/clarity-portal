@@ -20,10 +20,11 @@ import {
   hourBeforeReminderAt, dayWords as zoneDayWords, timeWords, EARLY_AND_LATE_LABEL, GAP_MINUTES, zoneCountry,
 } from '../time/index.js';
 import { clean, cut, firstName, minutesWords, parseHours as parseHoursTyped, parsePeople } from './model.js';
-import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, WEEK_KEYS, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
+import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
 import { countFigure, countWords } from './numbers.js';
 import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
+import { bookedTold, cancelledWords, noticeOwned } from './sessionNotice.js';
 
 const MIN = 60000;
 const HOUR = 3600000;
@@ -366,11 +367,27 @@ export function associateLines(e, coachZone) {
  * @returns {object[]} entries, earliest first: { key, type: 'item'|'session'|'todo'|'open', kind, colour, colourClass, dashed, title, sub,
  *   startsAt, endsAt, minutes, allDay, fromDay, toDay, oneLine, isCall, clientZone, clientWords, movedInGoogle, done, item, session, todo, block, booking, on, repeats }
  */
+/**
+ * The portal's own Google event read back as an item of its own (follow-up 15, item 4: "Tim Dutton · Zoom" and "Tim
+ * Dutton · Other" at the same 10:00): an item that isn't a call and has no session, made from Google, whose event is a
+ * call's own (the same stored event id), or which stands exactly on a call's time with the call's title. It is never
+ * listed; the call is. (mergeFromGoogle no longer makes one: an event carrying the portal's own id is never a new item.)
+ */
+export function hideEchoes(items = []) {
+  const calls = items.filter((i) => CALL_KINDS.includes(i.kind) && !i.removed);
+  if (!calls.length) return items;
+  const callEvents = new Set(calls.map((i) => i.google_event_id).filter(Boolean));
+  const callAt = new Set(calls.map((i) => `${ms(i.starts_at)}|${ms(i.ends_at)}|${clean(i.title).toLowerCase()}`));
+  const echo = (i) => !CALL_KINDS.includes(i.kind) && !i.session_id && i.google_event_id && !i.repeat_rule && !i.series_id
+    && (callEvents.has(i.google_event_id) || callAt.has(`${ms(i.starts_at)}|${ms(i.ends_at)}|${clean(i.title).toLowerCase()}`));
+  return items.filter((i) => !echo(i));
+}
+
 export function calendarEntries({ items = [], sessions = [], todos = [], openBlocks = [], bookings = [], clients = [], groups = [], callTypes = [], busy = [] } = {}, { fromDay, toDay, coachZone, settings = null, showTodos = true, showOpen = false }) {
   const from = instantAt(fromDay, '00:00', coachZone);
   const to = instantAt(addDays(toDay, 1), '00:00', coachZone);
   const out = [];
-  const timed = items.filter((i) => !i.all_day);
+  const timed = hideEchoes(items).filter((i) => !i.all_day);
   // Each item's booking found once, not by searching every booking for every item (coach first screen run): the first
   // that isn't cancelled, as before.
   const bookingOf = new Map();
@@ -881,7 +898,7 @@ const REFERENCE_MONDAY = '2026-11-16'; // any Monday: only its weekdays are read
  * same hours): { mon: { from, to } | null, … } with a day off as null.
  */
 export function workingHours(settings) {
-  return Object.fromEntries(WEEK_ORDER.map((key, i) => { const h = workingDay(settings, addDays(REFERENCE_MONDAY, i)); return [key, h ? { from: h.from, to: h.to } : null]; }));
+  return Object.fromEntries(WEEK_ORDER.map((key, i) => { const h = workingDay(settings, addDays(REFERENCE_MONDAY, i)); return [key, h ? { from: h.from, to: h.to, ...(h.spans.length > 1 ? { more: h.spans.slice(1) } : {}) } : null]; }));
 }
 
 /** The week key ('mon'…'sun') of a day. */
@@ -901,7 +918,7 @@ export function moveHours(hours, key, edge, minutes) {
   const from = minutesOfTime(day.from);
   const to = minutesOfTime(day.to);
   const snapped = Math.round(minutes / HOURS_STEP) * HOURS_STEP;
-  const next = edge === 'from' ? { from: hhmm(Math.min(Math.max(0, snapped), to - HOURS_STEP)), to: day.to } : { from: day.from, to: hhmm(Math.max(Math.min(DAY_MINUTES - HOURS_STEP, snapped), from + HOURS_STEP)) };
+  const next = edge === 'from' ? { ...day, from: hhmm(Math.min(Math.max(0, snapped), to - HOURS_STEP)), to: day.to } : { ...day, from: day.from, to: hhmm(Math.max(Math.min(DAY_MINUTES - HOURS_STEP, snapped), from + HOURS_STEP)) };
   return { ...hours, [key]: next };
 }
 
@@ -912,7 +929,7 @@ export function nudgeHours(hours, key, edge, steps) {
 }
 
 /** What Done saves: the settings' working_hours (a day off is left out, as 049 keeps it). */
-export const hoursToSave = (hours) => ({ working_hours: Object.fromEntries(WEEK_ORDER.filter((k) => hours[k]).map((k) => [k, { from: hours[k].from, to: hours[k].to }])) });
+export const hoursToSave = (hours) => ({ working_hours: Object.fromEntries(WEEK_ORDER.filter((k) => hours[k]).map((k) => [k, { from: hours[k].from, to: hours[k].to, ...(hours[k].more?.length ? { more: hours[k].more } : {}) }])) });
 
 /** "Start 09:00", "Finish 18:30": a handle's words. */
 export const hoursHandleWords = (edge, time) => `${edge === 'from' ? 'Start' : 'Finish'} ${time}`;
@@ -921,7 +938,12 @@ export const hoursHandleWords = (edge, time) => `${edge === 'from' ? 'Start' : '
 export function outOfHours(settings, day) {
   const h = workingDay(settings, day);
   if (!h) return [{ fromMin: 0, toMin: DAY_MINUTES }];
-  return [{ fromMin: 0, toMin: minutesOfTime(h.from) }, { fromMin: minutesOfTime(h.to), toMin: DAY_MINUTES }].filter((s) => s.toMin > s.fromMin);
+  // A split day is hatched between its spans too.
+  const out = [];
+  let at = 0;
+  for (const s of h.spans) { out.push({ fromMin: at, toMin: minutesOfTime(s.from) }); at = minutesOfTime(s.to); }
+  out.push({ fromMin: at, toMin: DAY_MINUTES });
+  return out.filter((s) => s.toMin > s.fromMin);
 }
 
 // ---------------------------------------------------------------- making, moving and resizing
@@ -1125,7 +1147,10 @@ const todoAt = (todo, { day, startMin, minutes }) => ({
  * @param {{ day: string, startMin: number, minutes?: number, times?: { starts_at, ends_at } }} to
  * @param {{ coachZone, data, scope?, newId, invites?, coachFirstName?, busy? }} ctx
  */
-export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, invites = false, coachFirstName = '', now = null }) {
+export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, invites = false, coachFirstName = '', now = null, notices = false }) {
+  // Follow-up 15: once the server tells clients (095), a move is told by it (Google's update and one email), never a
+  // note drafted for the coach to send.
+  if (notices) invites = true;
   const minutes = to.minutes ?? e.minutes;
   if (e.type === 'todo') {
     const row = todoAt(e.todo, { day: to.day, startMin: to.startMin, minutes });
@@ -1137,11 +1162,11 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
   if (e.type === 'session') {
     if (e.session.recap_sent_at) return refused(SENT_LINE);
     const length = Math.round((ms(at.ends_at) - ms(at.starts_at)) / MIN);
-    return plan(data, { save: [[T.sessions, { ...e.session, starts_at: at.starts_at, minutes: sessionMinutes(length, e.session.minutes) }]], words: movedWords({ e, ...at, coachZone, invites, now }), tell: movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) });
+    return plan(data, { save: [[T.sessions, { ...e.session, starts_at: at.starts_at, minutes: sessionMinutes(length, e.session.minutes) }]], words: movedWords({ e, ...at, coachZone, invites, now }), tell: notices ? null : movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) });
   }
   const i = e.item;
   if (e.session?.recap_sent_at) return refused(SENT_LINE);
-  const tell = e.kind === 'client_call' ? movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) : null;
+  const tell = e.kind === 'client_call' && !notices ? movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) : null;
   const words = movedWords({ e, ...at, coachZone, invites, now });
   if (i.repeat_rule) return plan(data, { ...editRepeat({ series: i, on: e.on, scope, times: at, items: data.items || [], newId }), words, tell });
   const shift = ms(at.starts_at) - ms(i.starts_at);
@@ -1202,10 +1227,26 @@ export const removeLabel = (e) => (e.type === 'todo' ? 'Remove from calendar' : 
  * client call takes its session with it when nothing has been written up,
  * its travel time and its guests; a repeat needs its `scope`.
  */
-export function deleteEntry(e, { data = {}, scope = 'one', newId, coachFirstName = '', coachZone }) {
+export function deleteEntry(e, { data = {}, scope = 'one', newId, coachFirstName = '', coachZone, notices = false, tellClient = true }) {
   if (e.type === 'todo') return plan(data, { save: [[T.todos, { ...e.todo, planned_time: null }]], words: TODO_BACK });
   if (e.type === 'open') return plan(data, { remove: [[T.open, e.block.id]], words: 'Removed' });
-  const tell = e.kind === 'client_call' ? cancelledNote({ e, coachFirstName, coachZone }) : null;
+  // Follow-up 15: once the server tells clients (095), a call it owns is cancelled by it (Google's cancellation, the
+  // Zoom meeting deleted, one email), never a note drafted for the coach. "Tell Sam" unticked is kept on the call's row
+  // just before it goes, so 095's notice cancels it quietly.
+  const told = notices && e.type === 'item' && noticeOwned(e.item);
+  const tell = e.kind === 'client_call' && !told ? cancelledNote({ e, coachFirstName, coachZone }) : null;
+  if (told) {
+    const i = e.item;
+    const parts = (data.items || []).filter((x) => x.travel_for === i.id).map((x) => [T.items, x.id]);
+    const sessionRows = e.session && !e.session.outcome && !e.session.recap_sent_at ? [[T.sessions, e.session.id]] : [];
+    if (e.session?.recap_sent_at) return refused(SENT_LINE);
+    return plan(data, {
+      save: tellClient ? [] : [[T.items, { ...i, tell_client: false }]],
+      // The guests go after their call (the database deletes them with it), so 095's notice still reads who to tell.
+      remove: [...parts, [T.items, i.id], ...(data.guests || []).filter((g) => g.item_id === i.id).map((g) => [T.guests, g.id]), ...sessionRows],
+      words: cancelledWords({ name: e.title, tell: tellClient }),
+    });
+  }
   const sessionGone = (s) => (s && !s.outcome && !s.recap_sent_at ? [[T.sessions, s.id]] : []);
   if (e.type === 'session') return e.session.recap_sent_at ? refused(SENT_LINE) : plan(data, { remove: sessionGone(e.session), words: DELETED, tell });
   const i = e.item;
@@ -1464,9 +1505,9 @@ export function hoursProblem(typed, off = 'Not working') {
 /** The hours a client books inside on a day: Settings' "Clients' booking hours" when filled in, otherwise the working day (as 051). */
 export function bookingHoursOn(settings, day) {
   const own = settings?.booking_hours && typeof settings.booking_hours === 'object' && Object.keys(settings.booking_hours).length ? settings.booking_hours : null;
-  if (!own) { const h = workingDay(settings, day); return h ? { from: h.from, to: h.to } : null; }
-  const h = own[WEEK_KEYS[dow(day)]];
-  return h && minutesOfTime(h.from) != null && minutesOfTime(h.to) != null && h.to > h.from ? { from: h.from, to: h.to } : null;
+  if (!own) { const h = workingDay(settings, day); return h ? { from: h.from, to: h.to, spans: h.spans } : null; }
+  const spans = daySpans(own[WEEK_KEYS[dow(day)]]);
+  return spans.length ? { from: spans[0].from, to: spans[0].to, spans } : null;
 }
 
 /**
@@ -1532,7 +1573,7 @@ export function freeTimes({
   } else {
     for (let d = wallClock(new Date(lo), coachZone).date; d <= wallClock(new Date(hi), coachZone).date; d = addDays(d, 1)) {
       const h = bookingHoursOn(settings, d);
-      if (h) windows.push([instantAt(d, h.from, coachZone).getTime(), instantAt(d, h.to, coachZone).getTime()]);
+      for (const span of h?.spans || []) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
     }
   }
   const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId });
@@ -1765,7 +1806,7 @@ export function travelItems(item, minutes, newId) {
  *   kind?: string, placeKind?: string, location?: string, travelMinutes?: number, people?: object[], notes?: string }} call
  * @param {{ coachId, newId, data?, invites?: boolean }} ctx
  */
-export function bookCallPlan({ starts, minutes, zone, title, client = null, group = null, engagementId = null, sessionKind = null, kind = 'client_call', placeKind = 'zoom', location = null, travelMinutes = 0, people = [], notes = null }, { coachId, newId, data = {}, invites = false }) {
+export function bookCallPlan({ starts, minutes, zone, title, client = null, group = null, engagementId = null, sessionKind = null, kind = 'client_call', placeKind = 'zoom', location = null, travelMinutes = 0, people = [], notes = null }, { coachId, newId, data = {}, invites = false, notices = false }) {
   if (!starts?.length) return refused(BOOKING_WORDS.pick);
   if (!isZone(zone)) return refused(BOOKING_WORDS.zone);
   const save = [];
@@ -1785,7 +1826,8 @@ export function bookCallPlan({ starts, minutes, zone, title, client = null, grou
     for (const g of guestRows(people, { itemId, coachId, newId, clients: data.clients || [] })) save.push([T.guests, g]);
   }
   const n = starts.length;
-  const words = !invites ? (n === 1 ? 'Booked.' : `Booked ${countFigure(n)} calls.`) : placeKind === 'zoom' ? (n === 1 ? 'Booked. The call has its own Zoom link and invite.' : 'Booked. Each call has its own Zoom link and invite.') : 'Booked. The invite is on its way.';
+  const tellsClient = notices && (client || people.some((p) => p.email));
+  const words = tellsClient && n === 1 ? bookedTold(client?.name || people[0]?.name, placeKind === 'zoom') : !invites ? (n === 1 ? 'Booked.' : `Booked ${countFigure(n)} calls.`) : placeKind === 'zoom' ? (n === 1 ? 'Booked. The call has its own Zoom link and invite.' : 'Booked. Each call has its own Zoom link and invite.') : 'Booked. The invite is on its way.';
   return plan(data, { save, words });
 }
 
@@ -2152,6 +2194,9 @@ export function mergeFromGoogle({ items = [], guests = [], sessions = [], events
     const gone = event.status === 'cancelled';
     if (!item) {
       if (gone) continue;
+      // The portal's own event (it carries the item's id) whose item isn't on this device: never made again as an item
+      // of its own, which listed a booked session twice (follow-up 15, item 4).
+      if (event.extendedProperties?.private?.clarityId && !event.recurringEventId) continue;
       // One time of a repeat changed in Google: it stands in for that time of the series.
       const series = event.recurringEventId ? byEvent.get(event.recurringEventId) : null;
       const times = eventTimes(event, series?.time_zone || coachZone);
@@ -2183,7 +2228,9 @@ export function mergeFromGoogle({ items = [], guests = [], sessions = [], events
     const timeMoved = ms(times.starts_at) !== ms(item.starts_at) || ms(times.ends_at) !== ms(item.ends_at);
     const isCall = CALL_KINDS.includes(item.kind);
     const next = {
-      ...item, title: clean(event.summary) || item.title, location: item.meeting_link ? item.location : (clean(event.location) || null),
+      // A call the server tells its client about keeps its own title and place: Google holds "Coaching session: Sam and
+      // Tim" and the Zoom link for the client (follow-up 15).
+      ...item, title: noticeOwned(item) ? item.title : clean(event.summary) || item.title, location: item.meeting_link || noticeOwned(item) ? item.location : (clean(event.location) || null),
       starts_at: times.starts_at, ends_at: times.ends_at, all_day: times.all_day, starts_on: times.starts_on, ends_on: times.ends_on,
       repeat_rule: item.series_id ? null : (event.recurrence ? ruleFromRRule(event.recurrence) ?? item.repeat_rule : item.repeat_rule),
       busy: event.transparency !== 'transparent', google_event_id: event.id, google_synced_at: stamp,
@@ -2464,7 +2511,7 @@ export function outsideHoursSuggestions({ minutes, zone, coachZone, settings = n
   for (let d = wallClock(new Date(now), coachZone).date, i = 0; i <= days; d = addDays(d, 1), i += 1) {
     const h = bookingHoursOn(settings, d);
     if (!h) continue;
-    edges[d] = { from: instantAt(d, h.from, coachZone).getTime(), to: instantAt(d, h.to, coachZone).getTime() };
+    edges[d] = { from: instantAt(d, h.spans[0].from, coachZone).getTime(), to: instantAt(d, h.spans[h.spans.length - 1].to, coachZone).getTime() };
   }
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   const all = freeTimes({
@@ -2664,7 +2711,9 @@ export function syncWait(failures, random = Math.random) {
 export function removedForSync(removeList, items = []) {
   const byId = new Map(items.map((i) => [i.id, i]));
   return (removeList || []).filter(([t]) => t === T.items).map(([, id]) => byId.get(id)).filter((i) => i && (i.google_event_id || i.meeting_id))
-    .map((i) => ({ id: i.id, google_event_id: i.google_event_id || null, meeting_id: i.meeting_id || null }));
+    .map((i) => ({ id: i.id, google_event_id: i.google_event_id || null, meeting_id: i.meeting_id || null,
+      // What says whether the server owns it (follow-up 15: a call it tells its client about, sessionNotice.js's noticeOwned).
+      kind: i.kind, all_day: Boolean(i.all_day), repeat_rule: i.repeat_rule || null, series_id: i.series_id || null, travel_for: i.travel_for || null }));
 }
 
 /**

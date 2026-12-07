@@ -304,7 +304,9 @@ export function PersonPanel({ id, onClose }) {
       </>
     );
   }
-  return <SlidePanel open={Boolean(id)} onClose={onClose} title={title} footer={footer} className="cc-net-person">{body}</SlidePanel>;
+  // The person's own panel is named by them (follow-up 15, item 8): "Network" is its label, their name its title.
+  const named = Boolean(person?.name) && title === person.name;
+  return <SlidePanel open={Boolean(id)} onClose={onClose} eyebrow={named ? 'Network' : null} title={title} footer={footer} className="cc-net-person">{body}</SlidePanel>;
 }
 
 // ---------------------------------------------------------------- Ready to archive?

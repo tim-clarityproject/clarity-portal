@@ -8,7 +8,7 @@ import {
   sessionTomorrowEmail, sessionInOneHourEmail, leadingIdeasClientEmail, leadingIdeasPublicEmail,
   confirmEmailEmail, resetPasswordEmail, changeEmailEmail, inviteEmail, guestPlanCopyEmail,
   workshopTomorrowEmail, workshopInOneHourEmail, workshopFollowUpEmail, sessionRecapEmail, clientInviteEmail, bookingConfirmedEmail, callTomorrowEmail, callInOneHourEmail,
-  groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail,
+  groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail, sessionNoticeEmail,
 } from '../../lib/email/emails.js';
 import {
   invoiceReminderEmail, agreementReadyEmail, agreementChangeAskedEmail, agreementSignedEmail, sponsorAgreementEmail,
@@ -161,6 +161,27 @@ export const EMAIL_EXAMPLES = [
     from: 'From The Clarity Project, to the person who booked',
     sends: 'Sent only from the live site, once for each time booked (api/_routes/booking-email.js claims the send in the database first; after migration 051). The time is in the reader’s own zone: 12-hour for the US and Canada.',
     doc: () => bookingConfirmedEmail({ name: 'Grace Liu', callName: 'Discovery call', coach: 'Tim', at: instantAt('2026-11-18', '11:30', 'America/New_York'), zone: 'America/New_York', minutes: 30, zoomLink: ZOOM, mineLink: `${PORTAL}/book/mine/3f1c0a52-7b1e-4c0a-9a57-2d0f6b1c8e11`, now: NOW }),
+  },
+  {
+    key: 'session-notice-booked',
+    name: 'A session booked, by the coach or the client (follow-up 15)',
+    from: 'From the portal’s no-reply address, named as the coach (their full name), to the client',
+    sends: 'Sent only from the live site by api/_sessionNotices.js, once a booking, whichever way it was booked (migration 095). Google Calendar sends the invitation itself when the coach’s Google Calendar is connected; otherwise the .ics is attached.',
+    doc: () => sessionNoticeEmail({ kind: 'booked', coach: 'Tim', at: instantAt('2026-12-08', '10:00', 'Europe/London'), zone: 'America/New_York', minutes: 60, zoomLink: ZOOM, manageLink: `${PORTAL}/coaching`, calendarLinks: { google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Coaching+session', outlook: 'https://outlook.live.com/calendar/0/action/compose?subject=Coaching+session' }, invite: 'google', frequentTraveller: true, prep: true }),
+  },
+  {
+    key: 'session-notice-moved',
+    name: 'A session moved (follow-up 15)',
+    from: 'From the portal’s no-reply address, named as the coach, to the client',
+    sends: 'Sent only from the live site, once a move to a time the client hasn’t been told yet.',
+    doc: () => sessionNoticeEmail({ kind: 'moved', coach: 'Tim', at: instantAt('2026-12-09', '10:00', 'Europe/London'), was: instantAt('2026-12-08', '10:00', 'Europe/London'), zone: 'Europe/London', zoomLink: ZOOM, manageLink: `${PORTAL}/coaching`, calendarLinks: { google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Coaching+session', outlook: 'https://outlook.live.com/calendar/0/action/compose?subject=Coaching+session' }, invite: 'attached' }),
+  },
+  {
+    key: 'session-notice-cancelled',
+    name: 'A session cancelled (follow-up 15)',
+    from: 'From the portal’s no-reply address, named as the coach, to the client',
+    sends: 'Sent only from the live site, unless the coach unticked “Tell Sam”.',
+    doc: () => sessionNoticeEmail({ kind: 'cancelled', coach: 'Tim', at: instantAt('2026-12-08', '10:00', 'Europe/London'), zone: 'Europe/London', invite: 'google', manageLink: `${PORTAL}/coaching` }),
   },
   {
     key: 'booking-moved',

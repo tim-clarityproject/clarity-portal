@@ -27,10 +27,11 @@ import { canSend, emailFrom, isMissingFunction, isMissingTable, sendWithResend, 
 import { portalOrigin } from '../_portalOrigin.js';
 import { bookingConfirmedEmail } from '../../src/lib/email/emails.js';
 import { isZone } from '../../src/lib/time/index.js';
+import { runSessionNotices } from '../_sessionNotices.js';
 
 export const config = { maxDuration: 15 };
 
-const KINDS = ['booked', 'moved'];
+const KINDS = ['booked', 'moved', 'cancelled']; // 'cancelled' (follow-up 15): only asks the notices to run
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 
 /** The request, tidied, or null when it is the wrong shape. */
@@ -71,8 +72,21 @@ export default async function handler(req, res) {
   if (!asked) return reply(res, 400, { sent: false });
   const { url } = supabaseOf(env);
   if (!url || !env.SUPABASE_SERVICE_ROLE_KEY || !canSend(env)) return reply(res, 200, { sent: false, reason: 'setup' });
-
+  // Follow-up 15 (095): the booking, its move and its cancel are told by the call's notice (api/_sessionNotices.js:
+  // the calendar invite, the Zoom meeting and one email), so this only asks for what is due to be told now, and
+  // answers whether this booking's call has been told. Before 095 it sends the confirmation itself, as it did.
   const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const ran = await runSessionNotices(env, { origin: portalOrigin(req.headers, env) }).catch(() => ({ reason: 'db' }));
+  if (ran.reason !== 'not_ready') {
+    const { data } = await admin.from('coach_bookings').select('item_id').eq('guest_key', asked.guestKey).maybeSingle();
+    const item = data?.item_id ? (await admin.from('coach_cal_items').select('notice_sent_at').eq('id', data.item_id).maybeSingle()).data : null;
+    return reply(res, 200, { sent: Boolean(item?.notice_sent_at) });
+  }
+  return oldConfirmation(req, res, env, asked, admin);
+}
+
+async function oldConfirmation(req, res, env, asked, admin) {
+  const { url } = supabaseOf(env);
   const found = await admin.from('coach_bookings')
     .select('id, item_id, name, email, time_zone, starts_at, ends_at, status, source, guest_key, created_at, moved_at')
     .eq('guest_key', asked.guestKey).in('source', ['page', 'link']).maybeSingle();

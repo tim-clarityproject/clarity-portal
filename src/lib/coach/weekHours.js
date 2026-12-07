@@ -1,0 +1,75 @@
+// The weekly hours editor's rules (follow-up 15, item 9; Tim, 7 Dec 2026, 13:07: "typing in times to other times?"),
+// for "Your working day", "Clients' booking hours" and Open for calls' times: each day one row, on or off, Starts
+// and Ends picked in 15-minute steps, "Add another time" for a split day, "Copy Monday to weekdays", one Save for the
+// week. Pure, so every rule is a unit test (tests/performance/week-hours.test.mjs).
+//
+// Saved as before, { mon: { from, to }, … }, with a split day's further spans in `more` (day.js's daySpans; 096 makes
+// the database's free times read them). A day off is saved as null, so a week with every day off is still a week the
+// coach set (an empty object means "not set": the working day's 09:00 to 17:00, or for clients' hours the working day).
+import { daySpans } from './day.js';
+
+export const WEEK = Object.freeze([['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']]);
+const WEEKDAYS = ['tue', 'wed', 'thu', 'fri'];
+const p2 = (n) => String(n).padStart(2, '0');
+const hhmm = (m) => `${p2(Math.floor(m / 60))}:${p2(m % 60)}`;
+const mins = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+
+/** Every quarter hour from 00:00 to 23:45, as the pickers offer them. */
+export const QUARTERS = Object.freeze(Array.from({ length: 96 }, (_, i) => hhmm(i * 15)));
+/** The words of the editor. */
+export const WEEK_WORDS = Object.freeze({
+  starts: 'Starts', ends: 'Ends', addTime: 'Add another time', copyMonday: 'Copy Monday to weekdays', save: 'Save',
+  zone: (zoneLabel) => `Times are in ${zoneLabel}.`,
+  endAfterStart: 'Choose an end after the start.',
+  overlaps: 'Choose a time after the one before.',
+  copied: 'Monday’s hours are copied to Tuesday to Friday. Save to keep them.',
+});
+
+/** The editor's copy of a week: every day, on or off, with its spans (09:00 to 17:00 when a day off is switched on). */
+export function weekDraft(hours) {
+  return Object.fromEntries(WEEK.map(([key]) => {
+    const spans = daySpans(hours?.[key]);
+    return [key, { on: spans.length > 0, spans: spans.length ? spans : [{ from: '09:00', to: '17:00' }] }];
+  }));
+}
+
+/** Monday's hours (on or off, every span) on Tuesday to Friday. */
+export const copyMonday = (draft) => ({ ...draft, ...Object.fromEntries(WEEKDAYS.map((k) => [k, { on: draft.mon.on, spans: draft.mon.spans.map((s) => ({ ...s })) }])) });
+
+/** One more span on a day: an hour after the last one ends (or the evening, when that's too late). */
+export function addSpan(draft, key) {
+  const day = draft[key];
+  const last = mins(day.spans[day.spans.length - 1]?.to) ?? 17 * 60;
+  const from = Math.min(last + 60, 22 * 60);
+  return { ...draft, [key]: { on: true, spans: [...day.spans, { from: hhmm(from), to: hhmm(Math.min(from + 120, 23 * 60 + 45)) }] } };
+}
+export const removeSpan = (draft, key, i) => ({ ...draft, [key]: { ...draft[key], spans: draft[key].spans.filter((_, n) => n !== i) } });
+export const setSpan = (draft, key, i, edge, value) => ({ ...draft, [key]: { ...draft[key], spans: draft[key].spans.map((s, n) => (n === i ? { ...s, [edge]: value } : s)) } });
+export const setOn = (draft, key, on) => ({ ...draft, [key]: { ...draft[key], on } });
+
+/** The calm line under each span that can't be kept: { 'mon:0': 'Choose an end after the start.' }; {} when all is well. */
+export function weekProblems(draft) {
+  const out = {};
+  for (const [key] of WEEK) {
+    const day = draft[key];
+    if (!day?.on) continue;
+    day.spans.forEach((s, i) => {
+      if (!(mins(s.to) > mins(s.from))) out[`${key}:${i}`] = WEEK_WORDS.endAfterStart;
+      else if (i > 0 && mins(s.from) < mins(day.spans[i - 1].to)) out[`${key}:${i}`] = WEEK_WORDS.overlaps;
+    });
+  }
+  return out;
+}
+
+/** What Save keeps: { mon: { from, to, more? } | null, … }. */
+export function weekToSave(draft) {
+  return Object.fromEntries(WEEK.map(([key]) => {
+    const day = draft[key];
+    if (!day?.on || !day.spans.length) return [key, null];
+    const [first, ...more] = day.spans;
+    return [key, { from: first.from, to: first.to, ...(more.length ? { more: more.map((s) => ({ from: s.from, to: s.to })) } : {}) }];
+  }));
+}
+
+/** Whether the draft differs from what is saved. */
+export const weekChanged = (draft, hours) => JSON.stringify(weekToSave(draft)) !== JSON.stringify(weekToSave(weekDraft(hours)));

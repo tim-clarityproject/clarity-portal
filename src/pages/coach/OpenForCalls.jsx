@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, TextField, useIsPhone } from '../../components/design';
+import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, useIsPhone } from '../../components/design';
 import { OPEN_FOR_CALLS_LINE } from '../../content/pageLines/coach';
 import { addDays, dayKeyWords, wallClock } from '../../lib/time/index.js';
 import {
@@ -13,6 +13,8 @@ import { useStartCallTypes } from './BookCall';
 import { shownCallName } from '../../lib/callNames.js';
 import './booking.css';
 
+import { TimePick } from './WeekHours';
+import { WEEK_WORDS } from '../../lib/coach/weekHours';
 // Open for calls (Phase 6a run 3; M11's "open"): the times people outside
 // can book, made by dragging blocks on the week. Blocks that touch join up,
 // a block never sits over something busy, and they reach 4 weeks ahead.
@@ -121,8 +123,9 @@ export default function OpenForCalls() {
           <>
             <div className="cc-field"><DatePicker label="Day" value={edit.day} min={todayKey} max={addDays(weeks[weeks.length - 1], 6)} format={(k) => dayKeyWords(k)} onChange={(k) => { setEdit({ ...edit, day: k }); setProblem(null); }} /></div>
             <div className="cc-field cc-two">
-              <TextField label="From" type="time" step={900} value={edit.from} onChange={(ev) => { setEdit({ ...edit, from: ev.target.value }); setProblem(null); }} />
-              <TextField label="To" type="time" step={900} value={edit.to} onChange={(ev) => { setEdit({ ...edit, to: ev.target.value }); setProblem(null); }} />
+              {/* Follow-up 15, item 9: the same 15-minute pickers as the weekly hours, never a time typed. */}
+              <TimePick label={WEEK_WORDS.starts} value={edit.from} onChange={(v) => { setEdit({ ...edit, from: v }); setProblem(null); }} />
+              <TimePick label={WEEK_WORDS.ends} value={edit.to} onChange={(v) => { setEdit({ ...edit, to: v }); setProblem(null); }} />
             </div>
             <div className="cc-field"><Dropdown label="Which calls can be booked here?" options={types} value={edit.type} onChange={(v) => setEdit({ ...edit, type: v })} /></div>
             <p className="cc-note">Open times that touch join into one.</p>

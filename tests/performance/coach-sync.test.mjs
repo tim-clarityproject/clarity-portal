@@ -39,7 +39,8 @@ test('what a plan removes here is noted for Google and Zoom, and an Undo after i
   const a = { ...call('a', 'Sam Okafor', '2026-11-17', '12:30', '13:30'), google_event_id: 'ev1', google_etag: '"1" abc', meeting_id: 'm1', meeting_link: 'https://zoom.example/j/m1' };
   const b = item('b', 'Admin', '2026-11-17', '09:00', '10:00'); // never sent: nothing to delete there
   const list = cal.removedForSync([[cal.T.items, 'a'], [cal.T.items, 'b'], [cal.T.guests, 'g1'], [cal.T.items, 'nowhere']], [a, b]);
-  assert.deepEqual(list, [{ id: 'a', google_event_id: 'ev1', meeting_id: 'm1' }]);
+  // Follow-up 15: with what says whether the server tells the client about it (sessionNotice.js's noticeOwned).
+  assert.deepEqual(list, [{ id: 'a', google_event_id: 'ev1', meeting_id: 'm1', kind: a.kind, all_day: false, repeat_rule: null, series_id: null, travel_for: null }]);
   // Undone before a round: put back as it was.
   assert.deepEqual(cal.restoredForSync([[cal.T.items, a], [cal.T.guests, { id: 'g1' }]], []), [[cal.T.items, a], [cal.T.guests, { id: 'g1' }]]);
   // Undone after a round deleted it there: it is made anew, with a new meeting.

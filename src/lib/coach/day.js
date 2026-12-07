@@ -452,11 +452,26 @@ export function workingDay(settings, dayKey) {
   const d = fromDayKey(dayKey);
   if (!d) return null;
   const own = settings?.working_hours && Object.keys(settings.working_hours).length ? settings.working_hours : DEFAULT_HOURS;
-  const h = own[WEEK_KEYS[d.getDay()]];
-  const a = clockMinutes(h?.from);
-  const b = clockMinutes(h?.to);
-  if (a == null || b == null || b <= a) return null;
-  return { from: h.from, to: h.to, minutes: b - a };
+  const spans = daySpans(own[WEEK_KEYS[d.getDay()]]);
+  if (!spans.length) return null;
+  // from and to are the day's first span (where the calendar opens and its handles sit); minutes counts every span.
+  return { from: spans[0].from, to: spans[0].to, minutes: spans.reduce((n, s) => n + clockMinutes(s.to) - clockMinutes(s.from), 0), spans };
+}
+
+/**
+ * A day's hours as spans, earliest first (follow-up 15, item 9: "Add another time" for a split day, 09:00 to 12:00 and
+ * 18:00 to 21:00 for US clients). A day is saved as { from, to } with any further spans in `more`; a span that ends
+ * before it starts, or overlaps an earlier one, is left out. [] for a day off.
+ */
+export function daySpans(h) {
+  if (!h || typeof h !== 'object') return [];
+  const all = [{ from: h.from, to: h.to }, ...(Array.isArray(h.more) ? h.more : [])]
+    .map((s) => ({ from: s?.from, to: s?.to }))
+    .filter((s) => clockMinutes(s.from) != null && clockMinutes(s.to) != null && clockMinutes(s.to) > clockMinutes(s.from))
+    .sort((x, y) => clockMinutes(x.from) - clockMinutes(y.from));
+  const out = [];
+  for (const s of all) if (!out.length || clockMinutes(s.from) >= clockMinutes(out[out.length - 1].to)) out.push({ from: s.from.slice(0, 5), to: s.to.slice(0, 5) });
+  return out;
 }
 
 /** The sessions on a day that are still to happen or went ahead (a moved, cancelled or missed one takes no time). */

@@ -508,13 +508,14 @@ test('working hours: per-day start and finish, the handles’ moves, the hatched
   assert.deepEqual(cal.outOfHours(settings, '2026-11-19'), [{ fromMin: 0, toMin: 1440 }]);
   // What Done saves is what day.js's working day and booking then read.
   const saved = { ...settings, ...cal.hoursToSave(cal.moveHours(hours, 'mon', 'to', 15 * 60)) };
-  assert.deepEqual(workingDay(saved, '2026-11-16'), { from: '09:00', to: '15:00', minutes: 360 });
+  // Follow-up 15: with the day's spans (a split day's more than one).
+  assert.deepEqual(workingDay(saved, '2026-11-16'), { from: '09:00', to: '15:00', minutes: 360, spans: [{ from: '09:00', to: '15:00' }] });
   assert.equal(dayLoad({ settings: saved, dayKey: '2026-11-16', todos: [{ id: 't', title: 't', planned_on: '2026-11-16', minutes: 480 }] }).over, 120);
-  assert.deepEqual(cal.bookingHoursOn(saved, '2026-11-16'), { from: '09:00', to: '15:00' });
+  assert.deepEqual(cal.bookingHoursOn(saved, '2026-11-16'), { from: '09:00', to: '15:00', spans: [{ from: '09:00', to: '15:00' }] });
   const free = cal.freeTimes({ source: 'hours', minutes: 60, from: at('2026-11-16', '00:00'), to: at('2026-11-17', '00:00'), now: at('2026-11-10', '09:00'), coachZone: LON, settings: saved });
   assert.deepEqual([uk(free[0]), uk(free.at(-1))], ['09:00', '14:00']);
   // "Open for bookings" in Settings, when filled in, is what clients book inside (as 051 reads it).
-  assert.deepEqual(cal.bookingHoursOn({ ...saved, booking_hours: { mon: { from: '10:00', to: '12:00' } } }, '2026-11-16'), { from: '10:00', to: '12:00' });
+  assert.deepEqual(cal.bookingHoursOn({ ...saved, booking_hours: { mon: { from: '10:00', to: '12:00' } } }, '2026-11-16'), { from: '10:00', to: '12:00', spans: [{ from: '10:00', to: '12:00' }] });
   assert.equal(cal.bookingHoursOn({ ...saved, booking_hours: { mon: { from: '10:00', to: '12:00' } } }, '2026-11-17'), null);
 });
 

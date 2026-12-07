@@ -206,7 +206,7 @@ test('done on, how many are open, and the days Date offers for several at once',
 
 test('the working day and a day that is over-full', () => {
   const settings = { working_hours: { tue: { from: '09:00', to: '18:30' }, sat: null } };
-  assert.deepEqual(workingDay(settings, TODAY), { from: '09:00', to: '18:30', minutes: 570 });
+  assert.deepEqual(workingDay(settings, TODAY), { from: '09:00', to: '18:30', minutes: 570, spans: [{ from: '09:00', to: '18:30' }] });
   assert.equal(workingDay(settings, '2026-11-21'), null, 'a day off');
   assert.equal(workingDay(null, TODAY).minutes, 480, 'no hours set: 09:00 to 17:00 on weekdays');
   const sessions = [

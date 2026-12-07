@@ -4,6 +4,7 @@ import { Button, Card, Empty, InlineChoice, useToast } from '../../components/de
 import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
 import { bookMySession, cancelMySession, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
 // A client's own sessions on their Coaching page (Phase 6a run 3, step 4):
 // the sessions still to come, each with Move and Cancel, and "Book a
@@ -81,7 +82,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     if (!chosen) { setProblem(BOOKING_WORDS.pick); return; }
     const answer = await bookMySession(chosen);
     const status = answer.there ? answer.data?.status : 'not_ready';
-    if (status === 'booked') { await done('Booked'); return; }
+    if (status === 'booked') { askNoticesNow(); await done('Booked'); return; }
     setProblem(bookingWords(status));
     if (status === 'taken') openTimes({ kind: 'book' }).then(() => setProblem(bookingWords('taken')));
   });
@@ -89,14 +90,14 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     if (!chosen) { setProblem(BOOKING_WORDS.pick); return; }
     const answer = await moveMySession(mode.session.session_id, chosen, lateOk);
     const status = answer.there ? answer.data?.status : 'not_ready';
-    if (status === 'moved') { await done('Moved'); return; }
+    if (status === 'moved') { askNoticesNow(); await done('Moved'); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
     setProblem(bookingWords(status));
   });
   const cancel = (lateOk) => once(async () => {
     const answer = await cancelMySession(mode.session.session_id, lateOk);
     const status = answer.there ? answer.data?.status : 'not_ready';
-    if (status === 'cancelled') { await done('Your session is cancelled.'); return; }
+    if (status === 'cancelled') { askNoticesNow(); await done('Your session is cancelled.'); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
     setProblem(bookingWords(status));
   });

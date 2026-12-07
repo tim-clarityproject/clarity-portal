@@ -2527,6 +2527,37 @@
   overflow-wrap: break-word;
 }
 
+/* A panel named by a person (follow-up 15, item 8): the label says what it is, the name is the title in DM Sans at
+   20px, sentence case (as "December 2026" on the calendar), and its time line sits under it. */
+.ui-root .ds-dialog-titles {
+  min-width: 0;
+  padding-top: var(--space-px12);
+}
+.ui-root .ds-dialog .ds-dialog-eyebrow {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-section-title);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-section-title);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.ui-root .ds-dialog .ds-dialog-title.ds-dialog-title--named {
+  padding-top: var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--fs-question) !important;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ui-root .ds-dialog .ds-dialog-sub {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-note);
+  line-height: var(--lh-box);
+  color: var(--text-2);
+}
+
 .ui-root .ds-dialog-body {
   flex: 1 1 auto;
   min-height: 0;
