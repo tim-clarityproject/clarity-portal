@@ -1427,6 +1427,29 @@ export async function saveRows(userId, pairs) {
 }
 
 /**
+ * Rows a background round worked out from what this device held (the Google Calendar and Zoom sync, calSync.jsx), one
+ * at a time. Each whole row goes "only if the database's row is still the version this device holds" whenever the
+ * device's copy is the database's own (sent), so a tab that read a call before another tab, device or the server moved
+ * it never writes the old time back (B21, cycle 3: a second tab's Zoom round put a moved call back at its old time, the
+ * session following it, and the client was never told). A row that has moved on is refused quietly: the device takes
+ * the database's copy and the next round works from that. A row this device changed and hasn't sent yet goes as
+ * saveRows sends it. Resolves 'saved', 'queued', 'device' or 'superseded' (the worst of them).
+ * @param {string} userId   @param {[string, object][]} pairs
+ */
+export async function saveRowsBased(userId, pairs) {
+  let worst = 'saved';
+  let superseded = false;
+  for (const [table, row] of pairs) {
+    const now = rowNow(userId, table, row);
+    const basedOn = now && rowSent(userId, table, row) && now.updated_at ? now.updated_at : null;
+    const status = await saveRow(userId, table, row, basedOn ? { basedOn } : {});
+    if (status === 'superseded') superseded = true;
+    else if (status !== 'saved') worst = status;
+  }
+  return superseded ? 'superseded' : worst;
+}
+
+/**
  * Deletes a row here at once and in the database when the tables are
  * there. Returns the row it removed (for Undo: save it again), or null.
  */
