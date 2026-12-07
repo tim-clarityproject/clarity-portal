@@ -182,3 +182,16 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | 72 | Later | To build | Filter Clients by tags and your own fields, and bulk actions (tag, assign coach, export, archive) |
 | 73 | Later | To build | A group's members added from a search, several at once |
 | 74 | Need | To build | A batch of small fixes found by the sweep: wording, the "0 calls held" mismatch, a sent invoice's PDF that won't open, Back in New invoice, "Add a bank payment" tied to its invoice, and similar |
+
+## From the scenario baseline on main (to confirm on `next` by lane 2, then marked)
+
+| Id | Finding (baseline on main) | Already on | Kind |
+|---|---|---|---|
+| SC1 | New invoice offers only GBP, USD and EUR, so CAD, AUD and AED clients are invoiced in pounds (578 scenarios) | follow-up 17 says any of 065's currencies since then: confirm on `next` | bug |
+| SC2 | Sessions of 45 or 120 minutes, and phone sessions, can't be booked (335 / 305) | doc item 61 | Need |
+| SC3 | When a session is moved, its end time doesn't move with it (79) | — | bug |
+| SC4 | An invoice can't be refunded, voided or credited (176) | doc items 55 and 56 (lane 1, building) | bug |
+| SC5 | A travelling client can't be given their other zone (113) | — | to mark |
+| SC6 | Discovery and group sessions can't be booked from Book a call | — | to mark |
+| SC7 | A public holiday where the client lives isn't mentioned when booking on it | — | to mark |
+| SC8 | 3 bookings went through over a Google busy time; 1 cancel left the session booked | — | lane 2 checking whether real |
