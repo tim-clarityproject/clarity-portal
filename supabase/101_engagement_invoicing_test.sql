@@ -1,6 +1,6 @@
 -- =============================================================================
--- 100_engagement_invoicing_test.sql
--- Checks supabase/migrations/100_engagement_invoicing.sql. RUN ORDER: after 100 (twice is fine). Dry run only, on a
+-- 101_engagement_invoicing_test.sql
+-- Checks supabase/migrations/101_engagement_invoicing.sql. RUN ORDER: after 101 (twice is fine). Dry run only, on a
 -- local stand-in or the test project, inside a transaction that is rolled back.
 --
 -- WHAT IT CHECKS
@@ -8,8 +8,8 @@
 --   b  a coach sets how their own engagement is invoiced under their own rules (when the database has a coach with an
 --      engagement: the seeded practice does)
 --   c  invoices.engagement_id is there and lets go when its engagement is deleted
---   d  100 is recorded
--- It ends with 100 CHECKS PASSED, or stops with FAILED.
+--   d  101 is recorded
+-- It ends with 101 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 create or replace function pg_temp.p100_try(p_sql text) returns text language plpgsql as $f$
 declare n int;
@@ -48,7 +48,7 @@ begin
     if got <> 'ok' then f := f || format('b the coach sets their own engagement''s invoicing, got %s', got); end if;
     if (select invoicing from public.engagements where id = e.id) is distinct from 'per_session' then f := f || 'b per_session is kept'::text; end if;
   else
-    raise notice '100: no coach with an engagement here, so a and b were skipped';
+    raise notice '101: no coach with an engagement here, so a and b were skipped';
   end if;
   -- c
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'invoices' and column_name = 'engagement_id') then
@@ -59,10 +59,10 @@ begin
     f := f || 'c invoices.engagement_id is set null when its engagement goes'::text;
   end if;
   -- d
-  if (select count(*) from public.migration_log where number = 100) <> 1 then f := f || 'd 100 is recorded'::text; end if;
+  if (select count(*) from public.migration_log where number = 101) <> 1 then f := f || 'd 101 is recorded'::text; end if;
   if cardinality(f) > 0 then
-    raise exception E'100 FAILED (%):\n%', cardinality(f), array_to_string(f, E'\n');
+    raise exception E'101 FAILED (%):\n%', cardinality(f), array_to_string(f, E'\n');
   end if;
-  raise notice '100 CHECKS PASSED';
+  raise notice '101 CHECKS PASSED';
 end
 $t$;

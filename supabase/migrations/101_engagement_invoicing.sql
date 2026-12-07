@@ -1,5 +1,5 @@
 -- =============================================================================
--- 100: how an engagement is invoiced, and the invoice drawn from it (follow-up 17, items 2 and 3; Tim, 7 Dec 2026).
+-- 101: how an engagement is invoiced, and the invoice drawn from it (follow-up 17, items 2 and 3; Tim, 7 Dec 2026).
 --
 --   1. engagements.invoicing: how the client is invoiced, picked once (Add a client's set-up, or Edit engagement):
 --        'up_front'      a package up front: one invoice for every session of the engagement, at its price a session;
@@ -14,13 +14,13 @@
 --      front is never offered again. Held sessions keep 065's invoice_sources (each session once on a live invoice).
 -- Nothing changes who reads what: engagements stay the coach's own, invoices keep 061's rules.
 -- Safe to run twice. Needs 049, 061, 065 and 098.
--- Tests: supabase/100_engagement_invoicing_test.sql.
+-- Tests: supabase/101_engagement_invoicing_test.sql.
 -- =============================================================================
 
 do $$
 begin
   if to_regclass('public.engagements') is null or to_regclass('public.invoices') is null or to_regclass('public.invoice_sources') is null then
-    raise exception '100 needs 049, 061 and 065 first.';
+    raise exception '101 needs 049, 061 and 065 first.';
   end if;
 end
 $$;
@@ -38,7 +38,7 @@ begin
 end
 $c$;
 
-comment on column public.engagements.invoicing is 'How the client is invoiced (100): up_front, monthly, per_session or organisation; null until chosen.';
-comment on column public.invoices.engagement_id is 'The engagement this invoice was drafted from (100), written by the server only.';
+comment on column public.engagements.invoicing is 'How the client is invoiced (101): up_front, monthly, per_session or organisation; null until chosen.';
+comment on column public.invoices.engagement_id is 'The engagement this invoice was drafted from (101), written by the server only.';
 
-select public.record_migration(100, '100_engagement_invoicing');
+select public.record_migration(101, '101_engagement_invoicing');

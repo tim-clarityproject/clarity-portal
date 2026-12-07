@@ -10,7 +10,7 @@
 //   organisation  one invoice a month to the funding organisation's billing contact (098's orgBillTo).
 // A session that counts as used is billed (held, a no-show, a late cancellation not waived: day.js's sessionCounts);
 // one already on a live invoice is never offered again (065's invoice_sources), and a package invoiced up front is
-// known by its invoice's engagement_id (100). A client whose signed agreement is running is invoiced by that agreement's
+// known by its invoice's engagement_id (101). A client whose signed agreement is running is invoiced by that agreement's
 // own schedule (agreements rule 12), so no engagement draft is made for them: nothing is invoiced twice.
 // Plain rules with no window: tests/performance/engagement-invoice.test.mjs.
 import { dayIn, dayKeyWords } from '../time/index.js';
