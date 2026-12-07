@@ -10,7 +10,9 @@
 // (059's group-reminder test).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import reminders, { dueGroupReminders, groupReminderEmail } from '../../api/_routes/coach-reminders.js';
+// Follow-up 17 switched session reminders off (Tim, 7 Dec); these tests keep the dormant code right, through the
+// handler with them switched on.
+import { remindersSwitchedOn as reminders, dueGroupReminders, groupReminderEmail } from '../../api/_routes/coach-reminders.js';
 import { instantAt, timeWords } from '../../src/lib/time/index.js';
 
 const SECRET = 'a-long-enough-secret-for-the-test';

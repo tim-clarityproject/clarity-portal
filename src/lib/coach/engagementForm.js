@@ -11,6 +11,7 @@
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
 import { isCurrency } from '../agreements/currency.js';
+import { invoicingOptions, invoicingProblem } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
 export const KIND_ASKS = Object.freeze([
@@ -31,6 +32,8 @@ const FIELDS = {
 };
 export const fieldsFor = (kind) => FIELDS[kind] || FIELDS.sessions;
 export const asks = (kind, field) => fieldsFor(kind).includes(field);
+/** Whether the form asks the price of a session: Per session always, any other kind once it's invoiced (follow-up 17). */
+export const asksPrice = (d) => asks(d.kind, 'price') || Boolean(d.invoicing);
 /** Whether a kind can be funded by an organisation (pro bono is nobody's to fund). */
 export const fundable = (kind) => kind !== 'pro_bono';
 
@@ -71,7 +74,7 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null };
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null };
   }
   return {
     id: e.id, kind: e.kind || 'sessions', name: e.name || '',
@@ -82,6 +85,7 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     starts: e.starts_on || '', ends: e.ends_on || '',
     funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
     fundedText: e.organisation_id ? null : e.funded_by || null,
+    invoicing: e.invoicing || null,
   };
 }
 
@@ -97,6 +101,11 @@ export function draftProblem(d, { orgName = '' } = {}) {
   if (need('ends') && !d.ends) return { at: 'ends', line: 'Choose the day it ends to carry on.' };
   if (need('ends') && d.starts && d.ends && d.ends < d.starts) return { at: 'ends', line: 'The end comes after the start.' };
   if (fundable(d.kind) && d.funder === 'org' && !d.orgId && !String(orgName || '').trim() && !d.fundedText) return { at: 'org', line: 'Choose the organisation to carry on.' };
+  // How they're invoiced (follow-up 17, item 3): optional, but once chosen it needs the price of a session (and a
+  // package up front its count), so every invoice is drafted from here with nothing typed twice.
+  const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: fundable(d.kind) ? d.funder : 'self' });
+  if (inv) return inv;
+  if (d.invoicing && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   return null;
 }
 
@@ -109,6 +118,7 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
   const keep = (field, column, fromForm) => (asks(d.kind, field) ? fromForm : (before ? before[column] ?? null : null));
   const minutes = keep('minutes', 'default_minutes', d.minutes);
   const funded = fundable(d.kind) && d.funder === 'org';
+  const invoiced = Boolean(d.invoicing) && invoicingOptions(d.kind, funded ? 'org' : 'self').some((o) => o.value === d.invoicing);
   const row = {
     ...(before || {}),
     id: d.id, coach_id: coachId, profile_id: profileId, group_id: groupId, kind: d.kind,
@@ -120,8 +130,10 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     starts_on: keep('starts', 'starts_on', d.starts || null),
     ends_on: keep('ends', 'ends_on', d.ends || null),
     time_credit_minutes: before ? before.time_credit_minutes ?? null : null,
-    price_minor: keep('price', 'price_minor', d.price ?? null),
-    currency: asks(d.kind, 'price') ? (d.price != null ? d.currency : null) : (before ? before.currency ?? null : null),
+    // The price of a session is asked by Per session, and by any kind once it is invoiced (follow-up 17, item 3).
+    price_minor: invoiced ? (d.price ?? null) : keep('price', 'price_minor', d.price ?? null),
+    currency: asks(d.kind, 'price') || invoiced ? (d.price != null ? d.currency : null) : (before ? before.currency ?? null : null),
+    invoicing: invoiced ? d.invoicing : null,
     organisation_id: funded && org ? org.id : null,
     funding_agreement_id: funded && org && d.agreementId ? d.agreementId : null,
     funded_by: funded ? (org ? String(org.name).slice(0, 120) : (d.fundedText || null)) : null,

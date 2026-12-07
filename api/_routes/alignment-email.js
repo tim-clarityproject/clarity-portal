@@ -234,10 +234,20 @@ export default async function handler(req, res) {
     });
     // The owner's notice: only that it was finished. The coach already has the
     // answers, so a notice that doesn't go is not tried again.
+    // Follow-up 17 (Tim, 7 Dec): an alert to the owner is in the portal only (099's coach_event_note, to every active
+    // owner): "A Health Check for Harbour Rowing has finished". Before 099 (or if the database doesn't answer) the
+    // email goes as it did, so the owner still hears.
     if (noticeTo.length) {
+      let noted = false;
       try {
-        await sendWithResend({ to: noticeTo, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed), ownerZone) }) });
-      } catch { /* the coach's email went; nothing more to do */ }
+        noted = (await rpc('coach_event_note', { p_kind: 'other', p_title: `A Health Check for ${String(check.client_label || 'an organisation').slice(0, 100)} has finished`,
+          p_detail: null, p_item_kind: 'health_check', p_item: null, p_coach: null }, { server: true })) > 0;
+      } catch { noted = false; }
+      if (!noted) {
+        try {
+          await sendWithResend({ to: noticeTo, ...finishedEmail({ clientLabel: check.client_label, dateText: ukDate(parseDbTimestamp(completed), ownerZone) }) });
+        } catch { /* the coach's email went; nothing more to do */ }
+      }
     }
     return reply(res, 200, { ok: true, sent: true });
   } catch {

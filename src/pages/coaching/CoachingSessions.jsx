@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button, Card, Empty, InlineChoice, useToast } from '../../components/design';
+import { useCoach } from '../../components/design/coachContext';
+import { chatWays, openChat } from '../../lib/contactCoach';
 import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
-import { BOOKING_WORDS, bookButtonWords, bookingWords, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
-import { bookMySession, cancelMySession, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
+import { bookMySession, cancelMySession, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
 // A client's own sessions on their Coaching page (Phase 6a run 3, step 4):
@@ -14,6 +16,10 @@ import { askNoticesNow } from '../../lib/coach/noticeAsk';
 // time, with its city's name. Moving or cancelling inside 24 hours says
 // first that it uses a session (050's late cancellation). Before 051 has
 // run the section says one calm line, and the database is asked once an hour.
+// Follow-up 17 (Tim, 7 Dec): past the coach's cut-off (Settings, Booking; 24 hours unless Tim sets another, 099's
+// my_change_cutoff) Move and Cancel give way to one line and "Contact Tim to change it", which opens the chat with
+// the coach (WhatsApp or iMessage, as Chat to Tim does); the database refuses a change past it too ('too_late').
+// Moving uses the same free-time picker as booking.
 
 const DAY_MS = 86400000;
 const DAYS_SHOWN = 5;
@@ -59,9 +65,14 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const [chosen, setChosen] = useState(null);
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
+  const [cutoff, setCutoff] = useState(null);
   const load = useCallback(() => loadMySessions().then(setState).catch(() => setState((was) => was || { there: true, data: [], down: true })), []);
-  useEffect(() => { if (ready) load(); }, [ready, load]);
+  useEffect(() => { if (ready) { load(); loadMyCutoff().then(setCutoff); } }, [ready, load]);
   const who = coachName || 'your coach';
+  const coach = useCoach();
+  const ways = chatWays(coach);
+  const contact = (s) => { if (ways.length) openChat(ways[0], { mobile: coach.mobile, message: cutoffMessage(coachName, mySessionWords(s, zone)) }); };
+  const tooLate = (s) => cutoff != null && pastCutoff(s.starts_at, new Date(), cutoff);
   // The search's "Book my next session" (client-search.md, item 4) arrives here asking for the booking: it opens at
   // once, once the sessions are in, and only once.
   const location = useLocation();
@@ -92,6 +103,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'moved') { askNoticesNow(); await done('Moved'); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
+    if (status === 'too_late') { setCutoff(answer.data?.cutoff_hours ?? cutoff ?? 24); setMode(null); await load(); return; }
     setProblem(bookingWords(status));
   });
   const cancel = (lateOk) => once(async () => {
@@ -99,6 +111,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'cancelled') { askNoticesNow(); await done('Your session is cancelled.'); return; }
     if (status === 'late') { setMode({ ...mode, late: true }); return; }
+    if (status === 'too_late') { setCutoff(answer.data?.cutoff_hours ?? cutoff ?? 24); setMode(null); await load(); return; }
     setProblem(bookingWords(status));
   });
 
@@ -120,10 +133,16 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
         {state.data.length > 0 && (
           <ul className="coaching-sessions" aria-label="Sessions to come">
             {state.data.map((s) => (
-              <li key={s.session_id} className="coaching-session">
+              <li key={s.session_id} className="coaching-session" data-session-row={s.session_id} data-past-cutoff={tooLate(s) ? 'true' : 'false'}>
                 <span className="coaching-session-when">{mySessionWords(s, zone)}</span>
                 {s.meeting_link && /^https:\/\//.test(s.meeting_link) && <a className="ds-link" href={s.meeting_link} target="_blank" rel="noreferrer">Join on Zoom</a>}
-                {!mode && (
+                {!mode && tooLate(s) && (
+                  <span className="coaching-session-cutoff">
+                    <span className="coaching-note" role="note">{cutoffLine(coachName, cutoff)}</span>
+                    {ways.length > 0 && <Button variant="text" aria-label={`${cutoffButton(coachName)}: the session on ${mySessionWords(s, zone)}`} onClick={() => contact(s)}>{cutoffButton(coachName)}</Button>}
+                  </span>
+                )}
+                {!mode && !tooLate(s) && (
                   <span className="coaching-session-acts">
                     <Button variant="text" aria-label={`Move the session on ${mySessionWords(s, zone)}`} onClick={() => openTimes({ kind: 'move', session: s }, s.minutes)}>Move</Button>
                     <Button variant="text" aria-label={`Cancel the session on ${mySessionWords(s, zone)}`} onClick={() => { setMode({ kind: 'cancel', session: s }); setProblem(null); }}>Cancel</Button>

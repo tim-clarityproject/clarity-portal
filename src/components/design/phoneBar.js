@@ -30,3 +30,8 @@ export function useHidePhoneBar(on = true) {
 export function usePhoneBarHidden() {
   return useSyncExternalStore(subscribe, () => hidden > 0, () => false);
 }
+
+/** How many are asking the phone bar to step back (the coach portal asks once for itself; follow-up 17's own bar counts the rest). */
+export function usePhoneBarAskers() {
+  return useSyncExternalStore(subscribe, () => hidden, () => 0);
+}

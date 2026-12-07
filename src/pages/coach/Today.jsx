@@ -16,7 +16,7 @@ import { InlineLink, TextLink, useCoachPortal } from './parts';
 import { TodoBulkBar, TodoQuickAdd, TodoList, TodoPanel, useTodoPicks } from './todoParts';
 import {
   ThisMonthCard, ThisWeekRows, ClosePanel, EnergyPanel, MovePanel, OverLine, OverPanel, PlanPanel,
-  ReviewPanel, useCallWords, useDayRows,
+  ReviewPanel, SessionRow, joinLink, useCallWords, useDayRows,
 } from './todayParts';
 import NameNote from './NameNote';
 import { YourHoursAndPay } from './AssociatePay';
@@ -26,6 +26,8 @@ import { useNetworkDue } from './networkParts';
 import { CheckInPanel } from './pastParts';
 import './today.css';
 import NeedsYou from './needsYou/NeedsYou';
+import EventsCard from './EventsCard';
+import { OPEN_BELL } from '../../lib/coach/events';
 import { attentionInvoices } from '../../lib/agreements/duringAgreement';
 import { countFigure } from '../../lib/coach/numbers';
 
@@ -201,15 +203,30 @@ export default function Today() {
   ) : null;
 
   const needsCard = <NeedsYou todayKey={todayKey} partial={partial} onItems={takeNeedsItems} />;
+  // Today's sessions first (follow-up 17, item 4; Tim, 7 Dec 2026), Google Calendar's day list: the time on the coach's
+  // clock, who, their quiet facts, and Join on Zoom beside each session not over yet; the row opens the session's panel.
   const sessionsCard = (
-    <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions">
+    <Card label={COACH_TODAY.sessionsLabel} className="cc-part cc-today-sessions" data-today-sessions="">
       {calls.length === 0 ? <p className="cc-quiet">{COACH_TODAY.sessionsNone}</p> : (
-        <Rows label="Today’s calls" className="cc-today-calls">
+        <div role="list" aria-label="Today’s sessions" className="cc-today-calls cc-today-seslist">
           {calls.map((s) => {
             const w = callWords(s);
-            return <Row key={s.id} name={w.name} value={[wallClock(s.starts_at, coachZone).time, w.facts[w.facts.length - 1]].filter(Boolean).join(', ')} onClick={() => openCall(s, w)} />;
+            const ends = new Date(s.starts_at).getTime() + (Number(s.minutes) || 60) * 60000;
+            const join = !w.group && ends > nowMs ? joinLink(s, calItems) : null;
+            return (
+              <SessionRow
+                key={s.id}
+                id={s.id}
+                time={wallClock(s.starts_at, coachZone).time}
+                name={w.name}
+                facts={[...new Set(w.facts.filter(Boolean))]}
+                join={join}
+                done={ends <= nowMs}
+                onOpen={() => openCall(s, w)}
+              />
+            );
           })}
-        </Rows>
+        </div>
       )}
     </Card>
   );
@@ -274,16 +291,19 @@ export default function Today() {
         )}
 
 
-        {/* Two columns on a laptop (the example's .cols): what needs the coach and today's work on the left, the month,
-            the week and the quieter lists on the right. In one column the left column comes first: Needs you, then the sessions
-            (the example's coach Today; UI tester, walk fixes). */}
+        {/* Two columns on a laptop (the example's .cols): today's work on the left, the month, the week and the quieter
+            lists on the right. In one column the left column comes first: today's sessions, then Needs you, then To-dos
+            (follow-up 17, item 4). */}
         <div className="ds-cols cc-today-cols">
           <div>
+            {/* Follow-up 17, item 4 (Tim, 7 Dec 2026): today's sessions first, then Needs you, then To-dos, on a laptop
+                and a phone alike. What's happened (item 6) follows: what clients did, in the portal only. */}
+            {sessionsCard}
             {needsCard}
             {/* Phase 6c: Fathom recordings the portal couldn't match to one session. */}
             <FathomWaiting waiting={fathom} />
-            {sessionsCard}
             {todosCard}
+            <EventsCard todayKey={todayKey} onBrief={openBrief} onAll={() => window.dispatchEvent(new CustomEvent(OPEN_BELL))} />
             {attentionCard}
             {covering.length > 0 && (
               <Card label="Covering" className="cc-part">
