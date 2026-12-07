@@ -10,6 +10,7 @@ import { invoiceWhatFor, shownInvoiceLine } from '../billing/invoiceLine.js';
 import { termsDaysOf } from '../billing/dueDate.js';
 import { linesTotal, MAX_QUANTITY } from '../billing/invoiceLines.js';
 import { countFigure, countWords } from './numbers.js';
+import { exponent, isCurrency, moneyText } from '../agreements/currency.js';
 
 // Finances' screens, put together from the coach store's rows (Phase 6b run 2; M11 C1 to C9). Every sum is
 // src/lib/finance's: this file only gathers the rows each sum asks for and words the rows Finances lists (an
@@ -30,10 +31,12 @@ export function dayWordsFrom(key, today) {
  * An amount typed in pounds ("£1,200", "1200.50", "1,200") as pence; null when it isn't one. At most `max` pence
  * (£1,000,000 by default), never below 0 (`allowZero` lets 0 through).
  */
-export function poundsFromTyped(text, { max = 100000000, allowZero = false } = {}) {
-  const t = String(text ?? '').replace(/[£$€,\s]/g, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const minor = Math.round(Number(t) * 100);
+export function poundsFromTyped(text, { max = 100000000, allowZero = false, currency = 'GBP' } = {}) {
+  // Another currency (New invoice, SC1): its own minor unit, so yen takes whole yen and no point.
+  const ex = isCurrency(currency) ? exponent(currency) : 2;
+  const t = String(text ?? '').replace(/[£$€¥,\s]/g, '');
+  if (!(ex === 0 ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(t)) return null;
+  const minor = Math.round(Number(t) * 10 ** ex);
   if (!Number.isFinite(minor) || minor > max || (minor === 0 && !allowZero)) return null;
   return minor;
 }
@@ -46,11 +49,15 @@ export const TOO_MUCH = 'That’s more than £1,000,000. Type a smaller amount.'
  * What a money box says when what's typed can't be saved: over the ceiling says so (break-it tester, 6b run 2), and
  * anything else asks for an amount like `example`. null when it's fine.
  */
-export function amountProblem(text, example, { max = AMOUNT_MAX_MINOR, allowZero = false } = {}) {
-  if (poundsFromTyped(text, { max, allowZero }) != null) return null;
-  const unlimited = poundsFromTyped(text, { max: Number.MAX_SAFE_INTEGER, allowZero });
-  return unlimited != null && unlimited > max ? TOO_MUCH : `Type an amount, such as ${example}.`;
+export function amountProblem(text, example, { max = AMOUNT_MAX_MINOR, allowZero = false, currency = 'GBP' } = {}) {
+  if (poundsFromTyped(text, { max, allowZero, currency }) != null) return null;
+  const unlimited = poundsFromTyped(text, { max: Number.MAX_SAFE_INTEGER, allowZero, currency });
+  return unlimited != null && unlimited > max ? tooMuch(currency, max) : `Type an amount, such as ${example}.`;
 }
+
+/** Over the ceiling in the amount's own currency ("That’s more than C$1,000,000."); pounds keep TOO_MUCH's words. */
+export const tooMuch = (currency = 'GBP', max = AMOUNT_MAX_MINOR) => ((currency === 'GBP' && max === AMOUNT_MAX_MINOR) || !isCurrency(currency)
+  ? TOO_MUCH : `That’s more than ${moneyText(max, currency)}. Type a smaller amount.`);
 
 /** A quantity typed on an invoice line: a whole number from 1 to 999, else null. */
 export function quantityFromTyped(text) {
@@ -68,21 +75,22 @@ export function quantityFromTyped(text) {
  * @returns {{ lines: { description: string, quantity: number, unitMinor: number }[], total: number,
  *   problem: { at: string, words: string } | null }}
  */
-export function typedInvoiceLines(rows = []) {
+export function typedInvoiceLines(rows = [], currency = 'GBP') {
   const lines = [];
   let problem = null;
   const say = (at, words) => { if (!problem) problem = { at, words }; };
   for (const r of rows) {
     const quantity = quantityFromTyped(r.quantity);
-    const unitMinor = poundsFromTyped(r.price);
+    // Read in the invoice's own currency (SC1): yen has no point.
+    const unitMinor = poundsFromTyped(r.price, { currency });
     const description = String(r.description || '').replace(/\s+/g, ' ').trim();
     if (rows.length > 1 && !description) say(`${r.key}:description`, 'Type what this line is for to carry on.');
     if (quantity == null) say(`${r.key}:quantity`, 'Type a whole number from 1 to 999.');
-    if (unitMinor == null) say(`${r.key}:price`, amountProblem(r.price, '1,200'));
+    if (unitMinor == null) say(`${r.key}:price`, amountProblem(r.price, '1,200', { currency }));
     if (quantity != null && unitMinor != null) lines.push({ description, quantity, unitMinor });
   }
   const total = linesTotal(lines.map((l) => ({ quantity: l.quantity, unit_amount: l.unitMinor })));
-  if (!problem && total > AMOUNT_MAX_MINOR) say('total', TOO_MUCH);
+  if (!problem && total > AMOUNT_MAX_MINOR) say('total', tooMuch(currency));
   return { lines, total, problem };
 }
 
