@@ -194,20 +194,21 @@ function fakes({ pdfMade = false, emailed = false } = {}) {
 const LIVE = { VERCEL_ENV: 'production', RESEND_API_KEY: 'x', COACH_EMAIL_FROM: 'tim@example.invalid' };
 const makePdf = async () => ({ bytes: Buffer.from('%PDF-1 made'), fileName: 'made.pdf' });
 
-test('the server keeps the PDF once and emails the partner and the owner once, with it attached', async () => {
+// Follow-up 17, item 6 (alerts in the portal only): the owner is no longer emailed when a partner signs; the signed PDF is
+// kept in the portal and the signing shows on the owner's Today and bell. The partner still gets their copy by email.
+test('the server keeps the PDF once and emails the partner once, with it attached; the owner is told in the portal', async () => {
   const f = fakes();
   const sent = [];
   const send = async (env, m) => { sent.push(m); return 'sent'; };
   const out = await finishSigning({ env: LIVE, version: 1, caller: f.caller, server: f.server, send, makePdf });
   assert.deepEqual(out.body, { ok: true, pdf: true, emailed: true });
-  assert.deepEqual(sent.map((m) => m.to), ['partner@example.invalid', 'owner@example.invalid']);
+  assert.deepEqual(sent.map((m) => m.to), ['partner@example.invalid']);
   assert.ok(sent.every((m) => m.attachments.some((a) => a.content_type === 'application/pdf')));
   assert.equal(sent[0].subject, 'Your signed partner agreement');
-  assert.equal(sent[1].subject, 'Example Partners Limited signed the partner agreement');
   // A second tab finishing the same signing sends nothing more.
   const again = await finishSigning({ env: LIVE, version: 1, caller: f.caller, server: { rpc: async (fn, a) => (fn === 'partner_agreement_pdf_source' ? { data: { ok: true, ...RECORD, emailed: true } } : f.server.rpc(fn, a)) }, send, makePdf });
   assert.equal(again.body.emailed, false);
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
 });
 
 test('the server sends nothing from a preview, and signing stands without a server', async () => {
