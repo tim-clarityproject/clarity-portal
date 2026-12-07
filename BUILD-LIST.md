@@ -52,7 +52,7 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | Id | What | Status |
 |---|---|---|
 | ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md) | building |
-| SW | The full sweep, about 120 jobs (AUDIT-full-sweep.md) | building |
+| SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
 ## Waiting for Tim (not started until NEXT.md says he has marked them)
 
@@ -75,3 +75,30 @@ Every run takes the next items from here and updates their status. Follow-up fil
 | W14 | Download my data offered before Delete my account | Google Takeout |
 | W15 | The plan tag's inset | — |
 | W16 | The service worker's cache bumped each release | — |
+
+## From the full sweep (AUDIT-full-sweep.md), waiting for Tim
+
+Claude Code checked FM9 in the code (rule 9): `settledInvoices` in `src/lib/agreements/duringAgreement.js` takes only invoices with the portal's own `number`, and every invoice since migration 074 (1 Dec) has Stripe's number instead, so none can be refunded or credited in the portal (Stripe's dashboard still can). **Recommended first: FM9, FM11, FM10 and FM1 (they stop jobs on live).**
+
+| Id | What (finding) | Severity | Best tool |
+|---|---|---|---|
+| S1 | FM9: invoices numbered by Stripe (all since 1 Dec) can't be refunded or credited | stops the job (live) | Stripe Invoicing |
+| S2 | FM11: an overdue Stripe-numbered invoice never reaches Who needs attention or Needs you, and its page doesn't say overdue | stops the job (live) | Stripe Invoicing |
+| S3 | FM10: a one-off invoice can't be refunded or voided | stops the job | Stripe Invoicing |
+| S4 | FM1: a per-session client is refused ("all booked or used"): 051 counts sessions for per-session engagements (FU16 removes only the pre-filled 1) | stops the job | Calendly |
+| S5 | FK1: a client's to-do can't hold a date or a time, only a week | slows it | Todoist |
+| S6 | FK2: six client tools drop the date picked for a next step and file the to-do in the wrong week | stops the job | Todoist |
+| S7 | FM17, FK6: booking pages and single-use links run dry silently (no warning, no times) | stops the job | Calendly |
+| S8 | FC10, FK4: a workshop's time shows with no zone and is stored on London time | stops the job | Luma |
+| S9 | FC16: Settings, Email offers Gmail logging, copy-in and forward-to-to-do, none of which works on live | slows it | Gmail |
+| S10 | FC15: recovery codes remade silently in each new browser until confirmed, so copied codes stop working | stops the job | Google account security |
+| S11 | FK7, FK8: browser Back leaves a guided tool; a reopened tool starts at Step 1 despite "Pick up where you left off" | slows it | Headspace |
+| S12 | FM14, FC11: polls email nobody and confirming sends no invite; workshop registration sends no confirmation or invite | stops the job | Doodle, Luma |
+| S13 | FC12, FC13: Add a lead is name only, and winning a lead drops its organisation, value and zone | slows it | Pipedrive |
+| S14 | FP1, FP2: a Health Check partner can't resend, remind, copy again, end a link or recover the code, and gets no PDF or name | slows it | Typeform, DocuSign |
+| S15 | FM2: only 30, 60 or 90 minutes can be booked | slows it | Calendly |
+| S16 | FK3: a double click on Add to-do saves it twice | polish | Todoist |
+| S17 | FC1: clients can't be filtered by custom fields or tags (the 50-answer check had marked it built) | slows it | HubSpot |
+| S18 | FP3, FK18: false errors for the errors log (every partner page's 403; Download my data's six failed requests) | polish | — |
+
+The rest of the sweep's findings (156 jobs scored: 83 Right, 58 Clunky, 15 Broken) are in AUDIT-full-sweep.md with their follow-up coverage table.
