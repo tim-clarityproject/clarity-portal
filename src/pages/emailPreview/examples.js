@@ -11,7 +11,7 @@ import {
   groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail, sessionNoticeEmail,
 } from '../../lib/email/emails.js';
 import {
-  invoiceReminderEmail, agreementReadyEmail, agreementChangeAskedEmail, agreementSignedEmail, sponsorAgreementEmail,
+  invoiceReminderEmail, agreementReadyEmail, agreementChangeAskedEmail, agreementSignedEmail, sponsorAgreementEmail, creditNoteEmail, invoiceVoidedEmail,
 } from '../../lib/email/billingEmails.js';
 import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
@@ -299,6 +299,21 @@ export const EMAIL_EXAMPLES = [
     sends: 'When the coach presses Send in Stripe on a one-off invoice from Finances: it says what the invoice is for, in the coach’s own words.',
     doc: () => invoiceEmail({ firstName: 'Sam', forWords: invoiceForWords({ kind: 'one_off', lines: [{ description: 'Facilitation', quantity: 2, unit_amount: 150000, amount: 300000, what_for: 'Team day, March' }] }),
       number: 'CLARITY-1245', amountWords: '£3,180', dueDayWords: 'Mon 21 Dec', coachFirst: 'Tim', settleLink: 'https://invoice.stripe.com/i/acct_example/test_example3' }),
+  },
+  {
+    key: 'credit-note',
+    name: 'A refund’s credit note (Refund, told; 7 Dec)',
+    from: 'From Dr Tim Dutton (The Clarity Portal), to Noor',
+    sends: 'When the coach refunds all or part of an invoice with "Email Noor the credit note" ticked (the default): the credit note PDF attached. Stripe’s own emails stay off.',
+    doc: () => creditNoteEmail({ firstName: 'Noor', coachFirst: 'Tim', number: 'CLARITY-CN-0007', invoiceNumber: 'CLARITY-1246', amountWords: 'AED 150', how: 'card', cardLast4: '4242',
+      reasonLine: 'It’s for a session that wasn’t held.' }),
+  },
+  {
+    key: 'invoice-voided',
+    name: 'An invoice voided (Void, told; 7 Dec)',
+    from: 'From Dr Tim Dutton (The Clarity Portal), to Priya at Harbour Rowing',
+    sends: 'When the coach voids a sent invoice with "Tell … they don’t need to settle this" ticked (the default).',
+    doc: () => invoiceVoidedEmail({ firstName: 'Priya', coachFirst: 'Tim', invoiceNumber: 'CLARITY-1247', amountWords: '£1,200', coachee: 'Ellis Grant' }),
   },
   {
     key: 'plan-started',

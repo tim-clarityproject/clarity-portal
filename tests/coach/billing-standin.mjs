@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { askedFor, billing } from '../../api/_routes/coach-billing.js';
+import { askedFor, billing, tellOpts } from '../../api/_routes/coach-billing.js';
 
 export const SENT_FILE = process.env.STANDIN_SENT || join(tmpdir(), 'clarity-standin-sent.json');
 const readSent = () => { try { return JSON.parse(readFileSync(SENT_FILE, 'utf8')); } catch { return []; } };
@@ -27,8 +27,10 @@ const stripeStandIn = () => ({
   void: async (id) => { stripeCalls.push({ call: 'void', id }); return { id, status: 'void' }; },
   // FM10 (7 Dec): a paid one-off refunded (part or whole) and a sent one voided go through the server's own code.
   markPaidByHand: async (id) => { stripeCalls.push({ call: 'pay', id }); return { id, status: 'paid' }; },
-  refund: async ({ paymentIntent, amount }, idem) => { stripeCalls.push({ call: 'refund', paymentIntent, amount, idem }); return { id: `re_standin_${randomUUID().slice(0, 12)}`, amount }; },
-  creditNote: async ({ invoice, amount, memo }, idem) => { stripeCalls.push({ call: 'credit_note', invoice, amount, memo, idem }); return { id: `cn_standin_${randomUUID().slice(0, 12)}`, amount }; },
+  refund: async ({ paymentIntent, amount, reason = null, metadata = null }, idem) => { stripeCalls.push({ call: 'refund', paymentIntent, amount, reason, metadata, idem }); return { id: `re_standin_${randomUUID().slice(0, 12)}`, amount }; },
+  creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false }, idem) => { stripeCalls.push({ call: 'credit_note', invoice, amount, memo, reason, outOfBand, idem }); return { id: `cn_standin_${randomUUID().slice(0, 12)}`, amount }; },
+  // Refund, told (7 Dec): Stripe's test card's last four, so the credit note email names the card.
+  cardLast4: async () => '4242',
 });
 /** What Stripe was asked, in order, for a suite to check (this process's only; the stand-in runs in stack.mjs). */
 export const stripeCalls = [];
@@ -45,8 +47,10 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
   if (!coach?.active || coach.role === 'partner') return { ok: false, message: 'Only a coach can do that.' };
   const env = { VERCEL_ENV: 'production', RESEND_API_KEY: 'standin', COACH_EMAIL_FROM: 'The Clarity Portal <noreply@example.invalid>' };
   const send = async (_env, m) => {
+    // The email's words too (Refund and Void, told), and each attachment's size, so a suite can check the PDF went.
+    const words = (m.doc?.blocks || []).filter(Boolean).map((x) => x.text || x.label || '').filter(Boolean);
     writeFileSync(SENT_FILE, JSON.stringify([...readSent(), { to: m.to, subject: m.doc?.subject || null, fromName: m.fromName || null, replyTo: m.replyTo || null,
-      files: (m.files || []).map((f) => f.filename), at: new Date().toISOString() }], null, 1));
+      files: (m.files || []).map((f) => f.filename), fileBytes: (m.files || []).map((f) => Math.floor(String(f.content || '').length * 0.75)), words, at: new Date().toISOString() }], null, 1));
     return 'sent';
   };
   const b = billing({ server, stripe: stripeStandIn(), coach, env, send, origin: 'http://localhost' });
@@ -54,8 +58,8 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return { ok: true, ...made, invoice: await b.invoiceRow(made.id) }; }
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }
     if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) };
-    if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)), invoice: await b.invoiceRow(asked.id) };
-    if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id)), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) };
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {
     // A refusal the server words (e.status) is shown as it is, never taken for a stand-in "done" (askClient's localWrite).

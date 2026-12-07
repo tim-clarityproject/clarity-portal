@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { shownInvoiceNumber } from '../../../lib/billing/money';
-import { InlineChoice, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
+import { Checkbox, InlineChoice, TextField, ToolFrame, useNeedsServer, useToast } from '../../../components/design';
+import { REFUND_REASONS, reasonWords } from '../../../lib/billing/refundTell';
 import { Card, Row, Rows } from '../../../components/design/Blocks';
 import { AGREEMENT_LINES, insideLine, insideSay, insideToast } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
@@ -232,7 +233,8 @@ function useRefund({ a, name, done }) {
   const inv = list.find((i) => i.id === invId) || null;
   const [type, setType] = useState('refund');
   const [amount, setAmount] = useState('');
-  const [why, setWhy] = useState('');
+  const [why, setWhy] = useState(null); // Refund, told (7 Dec): why, picked (refundTell's REFUND_REASONS), optional
+  const [tell, setTell] = useState(true);
   const [problem, setProblem] = useState(null);
   const run = useAsk(done);
   const c = inv?.currency || 'GBP';
@@ -258,9 +260,9 @@ function useRefund({ a, name, done }) {
       check: money ? `${money} goes back.` : '',
     },
     {
-      key: 'why', question: 'What’s it for?', hint: 'It’s on the credit note. You can leave it out.', skip: true,
-      body: () => <TextField aria-label="What’s it for?" value={why} maxLength={500} autoComplete="off" onChange={(e) => setWhy(e.target.value)} />,
-      check: why.trim() ? `For ${why.trim()}.` : 'No reason on the credit note.',
+      key: 'why', question: 'Why is it going back?', hint: 'It’s on the credit note. You can leave it out.', skip: true,
+      body: (next) => <Pick question="Why is it going back?" options={REFUND_REASONS} value={why} onChange={(x) => setWhy(x)} onNext={next} />,
+      check: why ? `Why: ${reasonWords(why)}.` : 'No reason on the credit note.',
     },
   ].filter(Boolean);
   return {
@@ -270,13 +272,15 @@ function useRefund({ a, name, done }) {
     steps,
     say: type === 'refund' ? `Stripe returns it to ${first}’s card and keeps a credit note with the invoice.` : `It stays as credit against ${first}’s next invoice, with a credit note.`,
     finish: type === 'refund' ? `Refund ${money}`.trim() : `Keep ${money || 'it'} as credit`,
+    // Refund, told: the credit note emailed to whoever settled the invoice, ticked unless the coach unticks it.
+    after: <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Email ${first} the credit note`}</Checkbox></div>,
     go: async () => {
       if (!inv) return;
       if (!(pence > 0)) { setProblem('Type how much should go back to carry on.'); return; }
       if (pence > inv.left_minor) { setProblem(`That’s more than is left to give back on this invoice (${moneyText(inv.left_minor, c)}).`); return; }
       // Through asks.js, so a build that isn't the live site has its stand-in (P14): never "didn't reach the server".
-      run(() => ask('billing', type, { invoiceId: inv.id, amount: pence, ...(why.trim() ? { reason: why.trim() } : {}) }), (ans) => {
-        const note = ans?.number ? `Credit note ${ans.number} is made.` : 'A credit note is made.';
+      run(() => ask('billing', type, { invoiceId: inv.id, amount: pence, tell, ...(why ? { reasonCode: why } : {}) }), (ans) => {
+        const note = `${ans?.number ? `Credit note ${ans.number} is made.` : 'A credit note is made.'}${tell && ans?.emailed ? ` ${first} has it by email.` : tell && !ans?.standIn ? ` No email went, so let ${first} know.` : ''}`;
         if (ans?.standIn) {
           return ans.number
             ? `${type === 'refund' ? `Refunded ${money}` : `${money} kept as credit`}, with credit note ${ans.number}. Off the live site nothing goes to Stripe.`
@@ -441,6 +445,7 @@ function Flow({ useFlow, facts, onClose }) {
           )}
           {/* One sentence per line (26 Oct rule 9; the Stage D UI tester's polish 5). */}
           {flow.say && <p className="ap-flow-say">{sayLines(flow.say).map((x) => <span key={x} className="ap-flow-line">{x}</span>)}</p>}
+          {flow.after || null}
         </>
       )}
       {(need || flow.problem) && <Problem>{need || flow.problem}</Problem>}

@@ -23,7 +23,29 @@ export async function clientAsk(route, kind, body = {}) {
       token = null;
     }
   }
-  return askWith({ route, kind, body, token, send: apiFetch, live: LIVE });
+  const answer = await askWith({ route, kind, body, token, send: apiFetch, live: LIVE });
+  if (LIVE || !answer?.standIn) return answer;
+  return (await localRead(route, kind, body, token)) || answer;
+}
+
+/**
+ * My Account › Invoices' credit notes on the LOCAL stand-in only (Refund, told; 7 Dec): tests/scale/stack.mjs answers
+ * them with the server's own code (agreement-settle.js's clientMoneyApi, read as the client), so a refund made on the
+ * stand-in shows under its invoice. Anywhere else the plain stand-in answer stands; never on the live site.
+ */
+const LOCAL_READS = new Set(['settle.credit_notes', 'settle.credit_note_pdf']);
+async function localRead(route, kind, body, token) {
+  const base = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_SUPABASE_URL : null;
+  if (!LOCAL_READS.has(`${route}.${kind}`) || !token || !base || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(String(base).replace(/\/$/, ''))) return null;
+  try {
+    const res = await globalThis.fetch(`${String(base).replace(/\/$/, '')}/standin/v1/settle`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ ...body, kind }),
+    });
+    const answer = await res.json().catch(() => null);
+    return answer?.ok === true ? { ...answer, standIn: true } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A PDF a link's ask sent back (base64), as savePdf's stored PDF. */

@@ -26,11 +26,12 @@ const LOCAL_WRITES = {
   // An invoice drafted from an engagement (follow-up 17, item 3): the server's own code on the stand-in (stack.mjs).
   'billing.one_off': (b) => (b.engagementId ? ['billing', { ...b, kind: 'one_off' }] : null),
   // A one-off invoice's Refund and Void (FM10): the server's own code on the stand-in, Stripe stood in (billing-standin.mjs).
-  'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'refund' }]
-    : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'refund' }]),
-  'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'void' }],
-  'billing.credit': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'credit' }]
-    : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, kind: 'credit' }]),
+  // Refund and Void, told (7 Dec): the reason picked, the tick to tell them and a refund from the bank go along.
+  'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, kind: 'refund' }]
+    : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'refund' }]),
+  'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, kind: 'void' }],
+  'billing.credit': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, fromBank: b.fromBank, kind: 'credit' }]
+    : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'credit' }]),
 };
 async function localWrite(route, kind, body, token) {
   const plan = LOCAL_WRITES[`${route}.${kind}`]?.(body || {});

@@ -45,6 +45,7 @@ import { currencyOf } from '../../src/lib/billing/stripeWebhook.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
+import { reasonCode, reasonForClient, reasonWords, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
@@ -65,6 +66,8 @@ import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
+/** What a told refund or void answers about its email: emailed, or why not (no address, or not the live site). */
+const tellAnswer = (emailed) => ({ emailed: emailed === 'sent', ...(emailed === 'no_address' ? { noEmail: true } : {}), ...(emailed === 'skipped' ? { notLive: true } : {}) });
 const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
@@ -181,7 +184,16 @@ export function askedFor(body, now = new Date()) {
     if (amount == null) return null;
     out.amount = amount;
     out.reason = typeof b.reason === 'string' ? b.reason.slice(0, 500) : null;
+    // Refund and Void, told (7 Dec): why, picked (refundTell.js's REFUND_REASONS), whether to email the credit note, and
+    // a credit that records a refund the coach makes from the bank (Stripe's out of band, never a balance kept).
+    if (b.reasonCode != null && b.reasonCode !== '') {
+      if (!reasonCode(b.reasonCode)) return null;
+      out.reasonCode = b.reasonCode;
+    }
+    if (b.tell === true) out.tell = true;
+    if (b.kind === 'credit' && b.fromBank === true) out.fromBank = true;
   }
+  if (b.kind === 'void' && b.tell === true) out.tell = true;
   return out;
 }
 
@@ -613,8 +625,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return { status: 'paid' };
     },
 
-    /** A refund through Stripe, or a credit kept against future work, each with its credit note; never more than was settled. */
-    async refundOrCredit(invoiceId, kind, amount, reason) {
+    /**
+     * A refund through Stripe, or a credit kept against future work, each with its credit note; never more than was
+     * settled. `opts` (Refund and Void, told, 7 Dec): `reasonCode` (picked: its words kept on the credit note before any
+     * typed reason, Stripe given its closest own reason), `fromBank` (a credit recording a refund the coach makes from the
+     * bank: Stripe's out_of_band_amount, so no balance is kept for them as well) and `tell` (the credit note emailed, its
+     * PDF attached, to whoever the invoice went to; live site only).
+     */
+    async refundOrCredit(invoiceId, kind, amount, reason, opts = {}) {
       const inv = await mine('invoices', invoiceId);
       const { data: notes } = await server.from('credit_notes').select('amount_minor').eq('invoice_id', inv.id);
       const left = inv.paid_minor - (notes || []).reduce((n, c) => n + Number(c.amount_minor), 0);
@@ -624,31 +642,80 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         ({ data: pay } = await server.from('payments').select('stripe_id, added_by_coach').eq('invoice_id', inv.id).order('paid_at').limit(1).maybeSingle());
         if (!pay?.stripe_id || pay.added_by_coach) { const e = new Error('This was settled to your bank, so refund it from there and add it as a credit.'); e.status = 409; throw e; }
       }
+      const code = reasonCode(opts.reasonCode);
+      const picked = reasonWords(code);
+      const typed = typeof reason === 'string' && reason.trim() ? reason.trim() : null;
+      // The note keeps the picked words (and any typed words after them); a refund from the bank keeps "Refunded from the
+      // bank" first, so its PDF and the invoice's rows read it as a refund, never a credit kept.
+      const kept = opts.fromBank
+        ? `Refunded from the bank${picked ? `: ${picked}` : ''}`
+        : ([picked, typed && typed !== 'Refund' && typed !== picked ? typed : null].filter(Boolean).join('. ') || typed);
       // The credit note is kept first, with the invoice locked by the database's own check (never more than was settled),
       // so a refund and a credit pressed at once can't both pass; Stripe is asked only once it's kept, and if Stripe
       // refuses, it goes again (break-it tester, 6b run 1).
       const { data: note, error: keepError } = await server.from('credit_notes')
-        .insert({ invoice_id: inv.id, coach_id: coach.id, kind, amount_minor: amount, currency: inv.currency, reason }).select('id, number').maybeSingle();
+        .insert({ invoice_id: inv.id, coach_id: coach.id, kind, amount_minor: amount, currency: inv.currency, reason: kept }).select('id, number').maybeSingle();
       if (keepError || !note) { const e = new Error('That’s more than was settled on this invoice.'); e.status = 409; throw e; }
       const idem = `${kind}:${note.id}`;
       try {
         const stripeId = kind === 'refund'
-          ? (await stripe.refund({ paymentIntent: pay.stripe_id, amount }, idem)).id
-          : (await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: reason || 'Credit' }, idem)).id;
+          ? (await stripe.refund({ paymentIntent: pay.stripe_id, amount, reason: stripeRefundReason(code), metadata: { credit_note: note.number || '', why: picked || '' } }, idem)).id
+          : (await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: kept || 'Credit', reason: stripeCreditReason(code), outOfBand: opts.fromBank === true }, idem)).id;
         await server.from('credit_notes').update({ stripe_id: stripeId }).eq('id', note.id);
       } catch (err) {
         await server.from('credit_notes').delete().eq('id', note.id);
         throw err;
       }
-      return { kind, number: note.number || null };
+      const out = { kind, number: note.number || null };
+      if (!opts.tell) return out;
+      // The money has gone back whatever the email does; the coach is told when it didn't go.
+      const emailed = await this._creditNoteEmail(inv, { ...note, kind, amount_minor: amount, currency: inv.currency, reason: kept },
+        { code, paymentIntent: pay?.stripe_id || null }).catch(() => 'failed');
+      return { ...out, ...tellAnswer(emailed) };
+    },
+
+    /** The reader of an invoice's refund or void email (refundTell's tellRecipient) and the coach who signs it. */
+    async _tellWho(inv) {
+      const { data: p } = inv.profile_id ? await server.from('client_profiles').select('name, email, time_zone').eq('id', inv.profile_id).maybeSingle() : { data: null };
+      const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
+      return { ...tellRecipient({ invoice: inv, client: p }), zone: isZone(p?.time_zone) ? p.time_zone : isZone(inv.payer_zone) ? inv.payer_zone : 'Europe/London', me };
+    },
+
+    /**
+     * The credit note emailed (Refund, told): from the coach in the portal's template, its PDF made by src/lib/pdf and
+     * attached, to the client or the organisation's billing contact. 'sent', 'skipped' (not the live site), 'no_address'
+     * or 'failed'.
+     */
+    async _creditNoteEmail(inv, note, { code = null, paymentIntent = null } = {}) {
+      if (!maySend(env) || !canSend(env)) return 'skipped';
+      const who = await this._tellWho(inv);
+      if (!who.to) return 'no_address';
+      const number = shownInvoiceNumber(inv);
+      const byCard = note.kind === 'refund';
+      const last4 = byCard && paymentIntent && typeof stripe.cardLast4 === 'function' ? await stripe.cardLast4(paymentIntent).catch(() => null) : null;
+      const currency = note.currency || inv.currency || 'GBP';
+      const { creditNoteEmail } = await import('../../src/lib/email/billingEmails.js');
+      const { creditNoteFile } = await import('../_agreementPdf.js');
+      const made = await creditNoteFile({ number: note.number, issuedOn: dayIn(who.zone, now()), payerName: who.name || inv.payer_name || '',
+        invoiceNumber: number || null, amountMinor: Number(note.amount_minor), currency, kind: note.kind, reason: note.reason || null, cardLast4: last4 }, who.zone);
+      const files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
+      const outcome = await send(env, {
+        to: who.to,
+        doc: creditNoteEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), number: note.number, invoiceNumber: number,
+          amountWords: moneyWords(Number(note.amount_minor), currency), how: byCard ? 'card' : 'bank', cardLast4: last4,
+          reasonLine: reasonForClient(code), coachee: who.coachee }),
+        fromName: senderName(who.me), replyTo: who.me?.email || null, files,
+      });
+      return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },
 
     /**
      * Void a sent invoice nobody has settled any of (FM10, 7 Dec; Stripe's own Void): it is no longer owed, Stripe's
      * page stops taking payment, and its reminders not sent yet go. A part-settled one is refused (Stripe can't void
-     * it either), so its settled part is refunded instead. Voiding twice answers as voided.
+     * it either), so its settled part is refunded instead. Voiding twice answers as voided. `tell` (7 Dec): one email to
+     * whoever it went to, saying there's nothing to settle (live site only).
      */
-    async voidInvoice(invoiceId) {
+    async voidInvoice(invoiceId, opts = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status === 'void') return { status: 'void' };
       if (inv.status !== 'sent') { const e = new Error(inv.status === 'paid' ? 'This invoice is settled, so refund it instead.' : 'Only an invoice that has been sent can be voided.'); e.status = 409; e.calm = true; throw e; }
@@ -657,7 +724,26 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const at = now().toISOString();
       await server.from('invoices').update({ status: 'void', voided_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'sent');
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
-      return { status: 'void' };
+      if (!opts.tell) return { status: 'void' };
+      const emailed = await this._voidEmail(inv).catch(() => 'failed');
+      return { status: 'void', ...tellAnswer(emailed) };
+    },
+
+    /** The void email: one line, to whoever the invoice went to. */
+    async _voidEmail(inv) {
+      if (!maySend(env) || !canSend(env)) return 'skipped';
+      const who = await this._tellWho(inv);
+      if (!who.to) return 'no_address';
+      const number = shownInvoiceNumber(inv);
+      if (!number) return 'failed';
+      const { invoiceVoidedEmail } = await import('../../src/lib/email/billingEmails.js');
+      const outcome = await send(env, {
+        to: who.to,
+        doc: invoiceVoidedEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), invoiceNumber: number,
+          amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), coachee: who.coachee }),
+        fromName: senderName(who.me), replyTo: who.me?.email || null,
+      });
+      return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },
 
     // ---------------------------------------------------------------- Phase 6b run 3 (065)
@@ -1166,6 +1252,9 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
   return sendOutcome(env, { to: invoice.payer_email, ...emailFrom(doc) }, options);
 }
 
+/** A refund's or credit's options from the ask (Refund and Void, told). */
+export const tellOpts = (asked) => ({ reasonCode: asked.reasonCode || null, tell: asked.tell === true, fromBank: asked.fromBank === true });
+
 /** How long a reminder marked as sending may still be on its way (the send gives up after 15 seconds; the function after 60). */
 export const REMINDER_SETTLE_MS = 2 * 60 * 1000;
 
@@ -1208,8 +1297,8 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) });
-    if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)) });
-    if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id)), invoice: await b.invoiceRow(asked.id) });
+    if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
+    if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });
     let reminderId = asked.id;
