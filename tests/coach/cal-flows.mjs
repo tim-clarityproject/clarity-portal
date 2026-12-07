@@ -418,7 +418,7 @@ async function run() {
       await tile(page, D.tue, 'Sam Okafor').click(); await settle(page, 1200);
       pass(`${tag}: a client call opens its brief, with Join on Zoom from the item's link`, (await dialog(page).textContent()).includes('Join on Zoom') && (await dialog(page).textContent()).includes('Sam'));
       await dialog(page).getByRole('button', { name: 'Edit the call' }).click(); await settle(page, 900);
-      pass(`${tag}: and its "Edit the call" opens the call's own panel: its time, its guests, Delete`, (await dialog(page).getByLabel('Starts').inputValue()) === '12:30' && (await dialog(page).locator('.cc-panel-foot').textContent()).includes('Delete'));
+      pass(`${tag}: and its "Edit the call" opens the call's own panel: its time, its guests, Cancel the session (follow-up 15, item 7)`, (await dialog(page).getByLabel('Starts').inputValue()) === '12:30' && (await dialog(page).locator('.cc-panel-foot').textContent()).includes('Cancel the session'));
       await closePanel(page);
       await tile(page, D.mon, 'Mia and Paul').click(); await settle(page, 800);
       pass(`${tag}: a held time opens its poll`, new URL(page.url()).pathname === `/coach/calendar/polls/${CAL.poll}`);

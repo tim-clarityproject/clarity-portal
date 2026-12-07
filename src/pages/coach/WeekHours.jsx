@@ -69,8 +69,8 @@ export default function WeekHours({ title, hours, off, zoneLabel, onSave, note =
                 {problems[`${day}:${i}`] && (tried || i > 0 || s.to <= s.from) && <ErrorMessage>{problems[`${day}:${i}`]}</ErrorMessage>}
               </div>
             ))}
-            {d.on && <div className="cc-acts cc-wh-acts"><TextLink onClick={() => setDraft(addSpan(draft, day))}>{WEEK_WORDS.addTime}</TextLink></div>}
-            {day === 'mon' && <div className="cc-acts cc-wh-acts"><TextLink onClick={() => { setDraft(copyMonday(draft)); setCopied(true); }}>{WEEK_WORDS.copyMonday}</TextLink></div>}
+            {d.on && <div className="cc-acts cc-wh-acts"><TextLink aria-label={`${WEEK_WORDS.addTime}, ${name}, ${title}`} onClick={() => setDraft(addSpan(draft, day))}>{WEEK_WORDS.addTime}</TextLink></div>}
+            {day === 'mon' && <div className="cc-acts cc-wh-acts"><TextLink aria-label={`${WEEK_WORDS.copyMonday}, ${title}`} onClick={() => { setDraft(copyMonday(draft)); setCopied(true); }}>{WEEK_WORDS.copyMonday}</TextLink></div>}
             {day === 'mon' && copied && <p className="cc-note" role="status">{WEEK_WORDS.copied}</p>}
           </div>
         );
