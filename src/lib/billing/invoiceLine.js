@@ -12,3 +12,13 @@ export const shownInvoiceLine = (text) => String(text || '')
   .replace(/\bpayment (\d+) of (\d+)\b/g, 'instalment $1 of $2')
   .replace(/\bThe Clarity Portal, Individual\b(?! Performance)/g, 'The Clarity Portal, Pro')
   .replace(/(\d) \/ (month|year|week|day|hr|hour|session)\b/g, (m, d, per) => `${d}/${per === 'hour' ? 'hr' : per}`);
+
+/**
+ * What an invoice is for, in the coach's words: a one-off invoice's "What is it for?" (follow-up 14, item 2: kept on its
+ * first line as `what_for`, as several lines each have their own description), else its first line. '' when unknown.
+ */
+export function invoiceWhatFor(inv) {
+  const lines = Array.isArray(inv?.lines) ? inv.lines : [];
+  const kept = String(lines[0]?.what_for || '').trim();
+  return shownInvoiceLine(kept || String(lines[0]?.description || '').trim());
+}

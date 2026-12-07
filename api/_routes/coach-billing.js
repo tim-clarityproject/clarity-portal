@@ -34,7 +34,9 @@ import { maySend } from '../_guestEmails.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, shownInvoiceNumber } from '../../src/lib/billing/money.js';
-import { shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
+import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
+import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
+import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
 import { stripeApi, stripeKeyCheck } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
@@ -70,6 +72,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
 const SECTOR = (s) => (typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= 40 ? s.trim() : null);
 
+/** An invoice email's sender name: the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14). */
+export const senderName = (me) => String(me?.full_name || '').replace(/\s+/g, ' ').trim().slice(0, 120) || String(me?.display_first_name || '').trim();
+
 /** Whether a 'YYYY-MM-DD' is a real calendar day (never 31 Feb). */
 export function realDay(day) {
   if (!DAY.test(String(day || ''))) return false;
@@ -87,7 +92,12 @@ export function askedFor(body, now = new Date()) {
   // Finances (run 2, owner only): a payment made straight to the bank, and a one-off invoice. Each names who it's from
   // or for: a client, an organisation, or (a bank payment only) a name typed in.
   if (b.kind === 'bank_payment' || b.kind === 'one_off') {
-    const amount = strictMinor(b.amount);
+    // A one-off invoice's lines (follow-up 14): each a description, quantity and unit price; an older ask's single
+    // amount is one line of 1.
+    const oneOffLines = b.kind === 'one_off'
+      ? cleanLines(Array.isArray(b.lines) ? b.lines : [{ description: '', quantity: 1, unitMinor: b.amount }], typeof b.whatFor === 'string' ? b.whatFor : '')
+      : null;
+    const amount = b.kind === 'one_off' ? (oneOffLines ? linesTotal(oneOffLines) : null) : strictMinor(b.amount);
     if (amount == null) return null;
     const profileId = UUID.test(String(b.profileId || '')) ? String(b.profileId).toLowerCase() : null;
     const organisationId = UUID.test(String(b.organisationId || '')) ? String(b.organisationId).toLowerCase() : null;
@@ -105,9 +115,9 @@ export function askedFor(body, now = new Date()) {
     }
     if (!whatFor) return null;
     const currency = ['GBP', 'USD', 'EUR'].includes(b.currency) ? b.currency : null;
-    const due = ['in_14', 'in_30', 'on_receipt'].includes(b.due) ? b.due : null;
+    const due = daysForChoice(b.due) == null ? null : b.due;
     if (!currency || !due) return null;
-    return { kind: b.kind, amount, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true };
+    return { kind: b.kind, amount, lines: oneOffLines, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true };
   }
   if (b.kind === 'delivered_invoice' || b.kind === 'top_up') {
     if (!UUID.test(String(b.agreementId || ''))) return null;
@@ -251,20 +261,30 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return { id: data?.id || null };
     },
 
-    /** New invoice (owner): a one-off invoice in Stripe, saved as a draft or sent at once; due in 14 or 30 days or on receipt. */
+    /** An invoice of the caller's as the database has it now (handed back after New invoice and Send), or null. */
+    async invoiceRow(id) {
+      try { return await mine('invoices', id); } catch { return null; }
+    },
+
+    /**
+     * New invoice (owner): a one-off invoice in Stripe, saved as a draft or sent at once; due in 14 or 30 days or on
+     * receipt. Its lines (follow-up 14) are one Stripe invoice item each, with its quantity and unit price; what it's for
+     * rides on the first line (invoiceWhatFor) and is Stripe's memo. Its due day is set at Send (dueDate.js).
+     */
     async oneOff(asked) {
       ownerOnly();
       const who = await whoFor(asked);
-      const days = asked.due === 'in_14' ? 14 : asked.due === 'in_30' ? 30 : 0;
+      const days = daysForChoice(asked.due) ?? 30;
       // A fresh key for each press: a draft has no number until it is sent (follow-up 5, item 6), so a retry is a new request.
       const idem = `one_off:${coach.id}:${randomUUID()}`;
       const customer = await stripe.customer({ name: who.name, email: who.email, metadata: { profile_id: who.profile?.id || '', organisation_id: who.organisationId || '' } }, `${idem}:customer`);
-      const lines = [{ description: asked.whatFor, amount: asked.amount }];
+      const lines = asked.lines || cleanLines([{ description: '', quantity: 1, unitMinor: asked.amount }], asked.whatFor);
+      const total = linesTotal(lines);
       const inv = await stripe.draftInvoice({ customer: customer.id, currency: asked.currency, daysUntilDue: Math.max(days, 1), lines,
-        metadata: { kind: 'one_off' } }, idem);
+        description: asked.whatFor, metadata: { kind: 'one_off' } }, idem);
       const { data: row, error } = await server.from('invoices').insert({
         coach_id: coach.id, profile_id: who.profile?.id || null, organisation_id: who.organisationId || null, stripe_invoice_id: inv.id,
-        stripe_customer_id: customer.id, kind: 'one_off', status: 'draft', currency: asked.currency, lines, total_minor: asked.amount, terms_days: days,
+        stripe_customer_id: customer.id, kind: 'one_off', status: 'draft', currency: asked.currency, lines, total_minor: total, terms_days: days,
         settles_to: who.organisation ? 'organisation' : 'client', payer_name: who.name, payer_email: who.email || null, payer_zone: who.zone || null,
         sector: asked.sector || who.sector || null,
       }).select('id').maybeSingle();
@@ -408,6 +428,10 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const claims = !claim.error; // before 064 there is no column: as before, with no claim
       if (claims && !claim.data?.length) return { status: 'sending', number: shownInvoiceNumber(inv) || null };
       try {
+        // One due date everywhere (follow-up 14, dueDate.js): worked out once here and given to Stripe before it's
+        // finalised, so Stripe's page, this row (Finances' list) and the email and PDF show the same day.
+        const { issuedOn: issued, dueOn: asked } = invoiceDue({ termsDays: termsDaysOf(inv), payerZone: inv.payer_zone, now: now() });
+        if (stripe.dueDate) await stripe.dueDate(inv.stripe_invoice_id, stripeDueDate(asked)).catch(() => null);
         // 074 (Tim, 1 Dec, 16:12 to 16:16): Stripe is the only numbering source. Finalised in Stripe (its own invoice
         // email off: M29), Stripe gives the number; it is kept at once, before the email or the PDF is made, so they
         // and every page show that same number. An invoice numbered before 074 keeps its older number.
@@ -422,21 +446,23 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
           sent = there;
         }
         const number = await this._keepStripeNumber(inv, sent);
-        const issued = today(inv.payer_zone);
-        const dueOn = addDays(issued, inv.terms_days);
+        // Stripe's own day, once finalised, should it ever differ (a due date it didn't take): the one day everywhere.
+        const dueOn = dueDayOfStripe(sent.due_date) || asked;
         // Only an email that went counts as sent (as before): one that didn't leaves the invoice to send again.
         // Emailed only while Stripe holds it open to settle (one finalised and settled or voided since is never sent as
         // due: the functionality tester, 1 Dec).
         const emailed = sent.status && sent.status !== 'open' ? 'skipped'
           : await this._invoiceEmail({ ...inv, stripe_number: number, issued_on: issued, due_on: dueOn, hosted_url: sent.hosted_invoice_url || inv.hosted_url || null, status: 'sent' });
         if (emailed === 'failed') {
-          await server.from('invoices').update({ hosted_url: sent.hosted_invoice_url || null }).eq('id', inv.id).eq('status', 'draft');
+          await server.from('invoices').update({ hosted_url: sent.hosted_invoice_url || null, issued_on: issued, due_on: dueOn }).eq('id', inv.id).in('status', ['draft', 'sent']);
           const err = new Error('It’s ready in Stripe, but its email didn’t go. Press Send again.');
           err.status = 502;
           throw err;
         }
+        // Kept whether the row is still a draft or Stripe's own "finalised" message marked it sent first (that race left
+        // live's row with no due day, follow-up 14); never over a row settled since.
         await server.from('invoices').update({ status: 'sent', sent_at: now().toISOString(), issued_on: issued, due_on: dueOn,
-          hosted_url: sent.hosted_invoice_url || null, updated_at: now().toISOString() }).eq('id', inv.id).eq('status', 'draft');
+          hosted_url: sent.hosted_invoice_url || null, updated_at: now().toISOString() }).eq('id', inv.id).in('status', ['draft', 'sent']);
         return { status: 'sent', number, emailed: emailed === 'sent', ...(emailed === 'no_address' ? { noEmail: true } : {}) };
       } finally {
         if (claims) await server.from('invoices').update({ send_claimed_at: null }).eq('id', inv.id).eq('send_claimed_at', claimedAt);
@@ -476,23 +502,25 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const toOrg = inv.settles_to === 'organisation';
       const to = toOrg ? inv.payer_email : (inv.payer_email || p?.email);
       if (!to) return 'no_address';
-      const { data: me } = await server.from('coaches').select('display_first_name, email').eq('id', coach.id).maybeSingle();
-      const { invoiceEmail, coachingMonth } = await import('../../src/lib/email/linkEmails.js');
+      const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
+      const { invoiceEmail, invoiceForWords } = await import('../../src/lib/email/linkEmails.js');
       const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
       const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
       let files = [];
       try {
-        const made = await pdfFrom(invoicePdf({ number: shownInvoiceNumber(inv), issuedOn: inv.issued_on, dueOn: inv.due_on, termsDays: inv.terms_days || 14,
-          orgName: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), lines: (inv.lines || []).map((l) => ({ description: shownInvoiceLine(l.description), amount: l.amount })),
+        const made = await pdfFrom(invoicePdf({ number: shownInvoiceNumber(inv), issuedOn: inv.issued_on, dueOn: inv.due_on, termsDays: termsDaysOf(inv),
+          about: inv.kind === 'one_off' ? invoiceWhatFor(inv) : '',
+          orgName: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), lines: (inv.lines || []).map((l) => pdfLine(l, shownInvoiceLine)),
           currency: inv.currency || 'GBP', bank: null, timesheet: null, email: to, inPortal: false, business: await businessDetails() }), p?.time_zone || inv.payer_zone || 'Europe/London');
         files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
       } catch { files = []; }
       const outcome = await send(env, {
         to,
-        doc: invoiceEmail({ firstName: String(toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || '')).split(' ')[0], forWords: coachingMonth(inv.issued_on),
+        doc: invoiceEmail({ firstName: String(toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || '')).split(' ')[0], forWords: invoiceForWords(inv),
           number: shownInvoiceNumber(inv), amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dayKeyWords(inv.due_on),
           coachFirst: me?.display_first_name || 'Tim', settleLink: inv.hosted_url, coachee: toOrg ? (p?.name || null) : null, poNumber: toOrg ? (inv.po_number || null) : null }),
-        fromName: me?.display_first_name || '', replyTo: me?.email || null, files,
+        // The sender's name is the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14).
+        fromName: senderName(me), replyTo: me?.email || null, files,
       });
       return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },
@@ -737,7 +765,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return out;
     },
 
-    async _orgPdf(o, { number = null, issuedOn, bank = null }) {
+    async _orgPdf(o, { number = null, issuedOn, dueOn = null, bank = null }) {
       const { invoiceFile } = await import('../_agreementPdf.js');
       // Polish 1, Stage C (C2, with C5's rebuilt invoice): Bill to's contact (their finance or invoices contact) and email,
       // who it's from (the coach's full name) and each timesheet row's participant (the line's own detail would only repeat
@@ -747,7 +775,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const finance = (people || []).find((c) => /finance|invoice|accounts/i.test(`${c.role || ''} ${c.roles || ''}`));
       const { data: me } = await server.from('coaches').select('full_name, display_first_name').eq('id', coach.id).maybeSingle();
       return invoiceFile({
-        number, issuedOn, dueOn: orgDueOn(issuedOn, o.profile.terms_days), termsDays: o.profile.terms_days, orgName: o.org.name,
+        number, issuedOn, dueOn: dueOn || orgDueOn(issuedOn, o.profile.terms_days), termsDays: o.profile.terms_days, orgName: o.org.name,
         legalName: o.profile.legal_name, contact: finance?.name || '', email: o.profile.invoices_email || '', address: o.profile.billing_address,
         poNumber: o.poNumber || null, supplierNumber: o.profile.supplier_number, theirReference: o.profile.their_reference,
         coachName: me?.full_name || me?.display_first_name || '',
@@ -836,22 +864,25 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         await server.from('invoices').delete().eq('id', row.id);
         throw e;
       }
+      // One due date everywhere (dueDate.js): given to Stripe before it's finalised.
+      const days = invoiceDue({ termsDays, payerZone: 'Europe/London', now: now() });
+      if (stripe.dueDate) await stripe.dueDate(inv.id, stripeDueDate(days.dueOn)).catch(() => null);
       // Finalised by Stripe, which numbers it (074); the number is kept before the PDF or the email is made.
       const fin = await stripe.finalize(inv.id);
       const number = await this._keepStripeNumber({ ...row, stripe_number: null }, fin);
-      const issued = today('Europe/London');
-      const due = orgDueOn(issued, termsDays);
-      const pdf = await this._orgPdf(o, { number, issuedOn: issued, bank });
+      const issued = days.issuedOn;
+      const due = dueDayOfStripe(fin?.due_date) || days.dueOn;
+      const pdf = await this._orgPdf(o, { number, issuedOn: issued, dueOn: due, bank });
       const path = coach.user_id ? `${coach.user_id}/finances/invoices/${row.id}.pdf` : null;
       if (path) await server.storage.from('coach-files').upload(path, pdf.bytes, { contentType: 'application/pdf', upsert: true }).catch(() => null);
-      const { data: me } = await server.from('coaches').select('display_first_name, email').eq('id', coach.id).maybeSingle();
+      const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
       const contact = await server.from('organisation_contacts').select('name, role, roles').eq('organisation_id', o.org.id);
       const finance = (contact.data || []).find((c) => /finance|invoice/i.test(`${c.role || ''} ${c.roles || ''}`));
       const outcome = await send(env, {
         to: o.profile.invoices_email,
         doc: orgInvoiceEmail({ firstName: finance?.name || '', coachFirst: me?.display_first_name || 'Tim', number, amountWords: moneyText(o.total, o.currency),
           dueWords: dayKeyWords(due, { year: true }), orgName: o.org.name, poNumber: o.poNumber || null, fileName: pdf.fileName }),
-        fromName: me?.display_first_name || '', replyTo: me?.email || null,
+        fromName: senderName(me), replyTo: me?.email || null,
         files: [{ filename: pdf.fileName, content: Buffer.from(pdf.bytes).toString('base64') }],
       });
       const at = now().toISOString();
@@ -870,13 +901,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: file } = await server.storage.from('coach-files').download(inv.pdf_path);
       if (!file) throw calm(502, 'The invoice’s PDF couldn’t be read. Try again in a moment.');
       const { data: org } = await server.from('organisations').select('name').eq('id', inv.organisation_id).maybeSingle();
-      const { data: me } = await server.from('coaches').select('display_first_name, email').eq('id', coach.id).maybeSingle();
+      const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
       const fileName = `Invoice ${shownInvoiceNumber(inv)}, ${org?.name || ''}, ${dayKeyWords(inv.issued_on, { year: true }).replace(/^[A-Z][a-z]{2} /, '')}.pdf`;
       const outcome = await send(env, {
         to: inv.payer_email,
         doc: orgInvoiceEmail({ coachFirst: me?.display_first_name || 'Tim', number: shownInvoiceNumber(inv), amountWords: moneyText(inv.total_minor, inv.currency),
           dueWords: dayKeyWords(inv.due_on, { year: true }), orgName: org?.name || '', poNumber: inv.po_number, fileName }),
-        fromName: me?.display_first_name || '', replyTo: me?.email || null,
+        fromName: senderName(me), replyTo: me?.email || null,
         files: [{ filename: fileName, content: Buffer.from(await file.arrayBuffer()).toString('base64') }],
       });
       if (outcome === 'sent') await server.from('invoices').update({ emailed_at: now().toISOString() }).eq('id', inv.id);
@@ -1088,9 +1119,10 @@ export default async function handler(req, res, env = process.env) {
     }[asked.kind];
     if (run065) return reply(res, 200, { ok: true, ...(await run065()) });
     if (asked.kind === 'bank_payment') return reply(res, 200, { ok: true, ...(await b.bankPayment(asked)) });
-    if (asked.kind === 'one_off') return reply(res, 200, { ok: true, ...(await b.oneOff(asked)) });
+    // New invoice and Send hand back the invoice as it now is, so Finances' list shows it at once (follow-up 14).
+    if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return reply(res, 200, { ok: true, ...made, invoice: await b.invoiceRow(made.id) }); }
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });
-    if (asked.kind === 'send') return reply(res, 200, { ok: true, ...(await b.send(asked.id, { poNumber: asked.poNumber || null })) });
+    if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
     if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason)) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.

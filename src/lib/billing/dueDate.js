@@ -1,0 +1,50 @@
+// One due date everywhere (follow-up 14, item 2; Tim, 7 Dec 2026, go-live day). An invoice's due day is worked out once,
+// here, at Send, and that one day is what the portal keeps (invoices.due_on, so Finances' list), what Stripe is asked to
+// show (the draft's due_date, set just before it is finalised) and what the invoice email and PDF say.
+//
+// Why they disagreed on live (one "On receipt" invoice: the list 21 Dec, Stripe 8 Dec, the email 7 Dec):
+// - Stripe was given days_until_due when the draft was made, never 0 ("on receipt" was sent as 1), so Stripe counted
+//   its own day from the draft: 8 Dec.
+// - The email counted the payer's today plus the terms: 7 Dec.
+// - Finances' list read `terms_days || 14`, so on receipt's 0 became 14 days from today (21 Dec) whenever the row had no
+//   due_on; and it had none because Stripe's own "finalised" message reached the portal first and marked the row sent,
+//   so Send's last write (kept only while the row was still a draft) never landed.
+import { addDays, dayIn, instantAt, isZone } from '../time/index.js';
+
+/** The zone Stripe's account shows its dates in (The Clarity Project LTD's account, in the UK). */
+export const STRIPE_ZONE = 'Europe/London';
+
+/** New invoice's "When is it due?" choices, as days after it's sent. */
+export const DUE_CHOICES = Object.freeze({ on_receipt: 0, in_14: 14, in_30: 30 });
+
+/** A choice's days ('in_14' → 14), or null for anything else. */
+export const daysForChoice = (choice) => (Object.prototype.hasOwnProperty.call(DUE_CHOICES, choice) ? DUE_CHOICES[choice] : null);
+
+/** An invoice's payment terms in days: 0 (on receipt) kept as 0, never read as "none" (the list's old `|| 14`). */
+export function termsDaysOf(inv, fallback = 14) {
+  const n = Number(inv?.terms_days);
+  return Number.isInteger(n) && n >= 0 && n <= 120 ? n : fallback;
+}
+
+/**
+ * The invoice's day and due day for a Send at `now`: issued on the payer's own clock (London when unknown), due the
+ * terms' days later; never a day already over on Stripe's own clock, so Stripe can always be given it and shows it.
+ * @returns {{ issuedOn: string, dueOn: string }}
+ */
+export function invoiceDue({ termsDays, payerZone = null, now = new Date() }) {
+  const zone = isZone(payerZone) ? payerZone : STRIPE_ZONE;
+  const issuedOn = dayIn(zone, now);
+  const days = Number.isInteger(Number(termsDays)) && Number(termsDays) >= 0 ? Number(termsDays) : 14;
+  const plain = addDays(issuedOn, days);
+  const stripeToday = dayIn(STRIPE_ZONE, now);
+  return { issuedOn, dueOn: plain < stripeToday ? stripeToday : plain };
+}
+
+/** What Stripe is given for a due day: the last minute of that day on Stripe's clock, in Unix seconds. */
+export const stripeDueDate = (dueOn) => Math.floor(instantAt(dueOn, '23:59', STRIPE_ZONE).getTime() / 1000);
+
+/** The day Stripe shows for its due_date (Unix seconds), on Stripe's clock; null when it has none. */
+export function dueDayOfStripe(unix) {
+  const n = Number(unix);
+  return Number.isFinite(n) && n > 0 ? dayIn(STRIPE_ZONE, new Date(n * 1000)) : null;
+}

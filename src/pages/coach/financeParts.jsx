@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
-import { newId, removeRow, rowNow, saveChange, saveRow } from '../../lib/coach/store';
+import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
+import { newId, noteRows, removeRow, rowNow, saveChange, saveRow } from '../../lib/coach/store';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
-import { amountProblem, draftDue, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, poundsFromTyped, reminderLines, dayWordsFrom, undoOf } from '../../lib/coach/financeData';
+import { draftDue, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
+import { MAX_LINES } from '../../lib/billing/invoiceLines';
+import { AddLink, CardHead, Row } from '../../components/design/Blocks';
 import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
 import { moneyWords } from '../../lib/billing/money';
 import { addMonths, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
@@ -389,6 +391,55 @@ export function download(name, bytes, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * New invoice's lines (follow-up 14, Tim, 7 Dec): one line by default, each a description, a quantity and a unit price,
+ * with "Add a line" as the head's square add and the running total under them (typedInvoiceLines, as the server adds it
+ * up). A lone line's description may stay empty: it then reads what the invoice is for. Each line after the first can be
+ * taken off with the thin ×.
+ */
+function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, onFocused }) {
+  const many = form.lines.length > 1;
+  const symbol = { GBP: '£', USD: '$', EUR: '€' }[form.currency];
+  const firstBox = useRef(null);
+  useEffect(() => {
+    if (!focusKey) return;
+    firstBox.current?.focus();
+    onFocused();
+  }, [focusKey, onFocused]);
+  return (
+    <div className="cc-field fin-lines">
+      <CardHead label="Lines" as="h3" add={<AddLink label="Add a line" onClick={onAdd} />} />
+      {form.lines.map((l, i) => (
+        <div key={l.key} className="fin-line" role="group" aria-label={many ? `Line ${i + 1}` : 'The line'}>
+          {many && (
+            <div className="fin-line-head">
+              <span className="ds-label">{`Line ${i + 1}`}</span>
+              <IconButton label={`Remove line ${i + 1}`} onClick={() => onRemove(l.key)} />
+            </div>
+          )}
+          <div className="fin-line-field">
+            <TextField ref={l.key === focusKey ? firstBox : undefined} label="Description" value={l.description} maxLength={200} autoComplete="off"
+              placeholder={many ? 'What this line is for' : (form.what.trim() || 'The same as what it’s for')} onChange={(e) => onChange(l.key, { description: e.target.value })} />
+            {at(`${l.key}:description`)}
+          </div>
+          <div className="fin-line-field cc-two">
+            <div>
+              <TextField label="Quantity" inputMode="numeric" value={l.quantity} maxLength={3} autoComplete="off" onChange={(e) => onChange(l.key, { quantity: e.target.value })} />
+              {at(`${l.key}:quantity`)}
+            </div>
+            <div>
+              <TextField label="Unit price" inputMode="decimal" value={l.price} placeholder={symbol} autoComplete="off" onChange={(e) => onChange(l.key, { price: e.target.value })} />
+              {at(`${l.key}:price`)}
+            </div>
+          </div>
+        </div>
+      ))}
+      {typed.total > 0 && <Row name="Total" value={moneyWords(typed.total, form.currency)} className="fin-lines-total" />}
+      {at('total')}
+    </div>
+  );
+}
+
 const CURRENCY_OPTIONS = [{ value: 'GBP', label: 'Pounds' }, { value: 'USD', label: 'US dollars' }, { value: 'EUR', label: 'Euros' }];
 const DUE_OPTIONS = [{ value: 'in_14', label: 'In 14 days' }, { value: 'in_30', label: 'In 30 days' }, { value: 'on_receipt', label: 'On receipt' }];
 
@@ -405,8 +456,11 @@ export function InvoicePanels({ panel, onClose }) {
   const busy = useRef(false);
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
+  const lineKey = useRef(1);
+  const [focusLine, setFocusLine] = useState(null);
   useEffect(() => {
-    if (panel?.kind === 'new') setForm({ who: null, what: '', amount: '', currency: 'GBP', due: 'in_30' });
+    // One line by default (follow-up 14): a description, a quantity and a unit price; "Add a line" adds another.
+    if (panel?.kind === 'new') setForm({ who: null, what: '', currency: 'GBP', due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
     setProblem(null);
   }, [panel]);
   const inv = panel?.id ? (invoices || []).find((i) => i.id === panel.id) : null;
@@ -416,20 +470,32 @@ export function InvoicePanels({ panel, onClose }) {
     try {
       const answer = await coachBilling(userId, body);
       if (!answer.ok) { setProblem(answer.message); return false; }
+      // The invoice as the server now has it, on the device at once, so the list moves it without a reload (follow-up 14).
+      if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
       // Finalised in Stripe with nowhere to email it (M29: Stripe's own emails are off): said, so the coach sends its link.
       toast.saved({ message: answer.noEmail ? 'Ready in Stripe, but there’s no email address to send it to. Copy its link from the invoice.' : message });
       onClose();
       return true;
     } finally { busy.current = false; }
   };
+  const typed = form?.lines ? typedInvoiceLines(form.lines) : null;
   const sendNew = (send) => {
-    const amount = poundsFromTyped(form.amount);
     if (!form.who || form.who.kind === 'name') { setProblem({ at: 'who', words: 'Choose who it’s for to carry on.' }); return; }
     if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
-    if (amount == null) { setProblem({ at: 'amount', words: amountProblem(form.amount, '1,200') }); return; }
-    ask({ kind: 'one_off', amount, [form.who.kind === 'org' ? 'organisationId' : 'profileId']: form.who.id, whatFor: form.what.trim(), currency: form.currency, due: form.due, sector: form.who.sector || undefined, send },
+    if (typed.problem) { setProblem(typed.problem); return; }
+    ask({ kind: 'one_off', lines: typed.lines, [form.who.kind === 'org' ? 'organisationId' : 'profileId']: form.who.id, whatFor: form.what.trim(), currency: form.currency, due: form.due, sector: form.who.sector || undefined, send },
       send ? 'Sent in Stripe. It shows under Sent and due.' : 'Saved.');
   };
+  const setLine = (key, change) => { setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...change } : l)) })); setProblem(null); };
+  const addLine = () => {
+    if (form.lines.length >= MAX_LINES) { setProblem({ at: 'total', words: `An invoice holds up to ${MAX_LINES} lines.` }); return; }
+    lineKey.current += 1;
+    const key = `l${lineKey.current}`;
+    setForm((f) => ({ ...f, lines: [...f.lines, { key, description: '', quantity: '1', price: '' }] }));
+    setFocusLine(key);
+    setProblem(null);
+  };
+  const removeLine = (key) => { setForm((f) => ({ ...f, lines: f.lines.filter((l) => l.key !== key) })); setProblem(null); };
   const at = (key) => (problem && typeof problem === 'object' && problem.at === key ? <p className="cc-problem" role="alert">{problem.words}</p> : null);
   const general = problem && typeof problem === 'string' ? <p className="cc-problem" role="alert">{problem}</p> : null;
 
@@ -441,11 +507,8 @@ export function InvoicePanels({ panel, onClose }) {
           <>
             <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={(who) => { setForm((f) => ({ ...f, who })); setProblem(null); }} />{at('who')}</div>
             <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
-            <div className="cc-field cc-two">
-              <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder={{ GBP: '£', USD: '$', EUR: '€' }[form.currency]} autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
-              <Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} />
-            </div>
-            {at('amount')}
+            <div className="cc-field"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} /></div>
+            <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
             {general}
           </>
