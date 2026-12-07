@@ -93,6 +93,8 @@ test('the bundle stays small and is never in a page’s first load', () => {
   assert.deepEqual(readers.map((f) => f.slice(src.length)), ['lib/time/placeSearch.js']);
   assert.match(readFileSync(join(src, 'lib/time/placeSearch.js'), 'utf8'), /import\('\.\/placeData\.js'\)/);
   assert.doesNotMatch(readFileSync(join(src, 'lib/time/placeSearch.js'), 'utf8'), /^import .*placeData/m);
+  // The build keeps it out of client-core (vite.config.js groups src/lib/time there), so it stays its own chunk.
+  assert.match(readFileSync(new URL('../../vite.config.js', import.meta.url), 'utf8'), /placeData\\\.js\$\/\.test\(id\)\) return null/);
 });
 
 test('no page offers the old short list of zones where a zone is chosen', () => {

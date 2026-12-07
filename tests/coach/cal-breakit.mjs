@@ -1043,7 +1043,8 @@ PARTS['b-forced'] = async (role) => {
   const count = () => store.rows.coach_bookings.length;
   const g = await guestPage(store, { timezoneId: 'Asia/Tokyo' });
   await g.open(`/book/${CAL.chemKey}`);
-  const zone = flat(await g.page.getByRole('combobox', { name: /^Your time zone/ }).textContent());
+  // Since Polish 1 the zone is a line ("Times are in Tokyo time."), its search behind "Change the time zone".
+  const zone = flat(await g.page.locator('.cc-book-zoneline').innerText());
   pass(`${tag}: the page starts in the visitor's own zone (Tokyo)`, /Tokyo/.test(zone), zone);
   const allTimes = async () => { const out = []; const days = g.page.locator('.cc-book-days').getByRole('radio'); for (let i = 0; i < await days.count(); i += 1) { await days.nth(i).click(); await settle(g.page, 150); out.push(...(await g.page.locator('.cc-book-time').allTextContents()).map((x) => x.trim())); } return out; };
   const shownFirst = await allTimes();

@@ -226,7 +226,7 @@ export default function OrganisationPage() {
         </Card>
 
         {/* Its own agreements (sponsor agreements, signed in the portal like every agreement), each opening its page. */}
-        <Card label="Agreement">
+        <Card label="Agreements">
           {orgAgreements.length === 0 && <Empty>{`No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
           {orgAgreements.length > 0 && (
             <div className="ds-rows-list">

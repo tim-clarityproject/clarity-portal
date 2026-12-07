@@ -214,6 +214,8 @@ export const AGREEMENT_LINES = Object.freeze({
   whatToSay: 'Here are words for the moments people go soft on, for you to say and never to send.',
   orgBilling: 'Set it once, and every invoice to them follows it.',
   billingEmpty: 'Their billing isn’t set up yet, so invoices go to their main contact with 30 days to settle.',
+  // Follow-up 16: an organisation's record names its billing email, which invoices go to until a billing profile says otherwise.
+  billingEmptyTo: (email) => `Their billing isn’t set up yet, so invoices go to ${email} with 30 days to settle.`,
   changeClosed: 'Nothing has changed.',
   checkQuestion: 'Does this read right?',
   sessionsEmpty: 'No coaching sessions are booked yet.',

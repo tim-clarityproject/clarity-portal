@@ -652,12 +652,15 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await button(page, 'Edit this list').click();
     await settle(page, 500);
     pass('time zones: the list starts with 21 cities, each with a switch', (await panel(page).getByRole('switch').count()) === 21);
-    await panel(page).getByLabel('Search cities').fill('tok');
-    await settle(page, 300);
-    pass('time zones: the list can be searched', (await panel(page).getByRole('switch').count()) === 1 && /Tokyo/.test(await panel(page).innerText()));
+    // Follow-up 16: any place in the world joins the list from the one time zone search (Lima isn't one of the 21).
+    await panel(page).getByRole('combobox', { name: 'Add a city' }).fill('Lima');
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=listbox] [role=option]')].some((o) => o.textContent.startsWith('Lima')), null, { timeout: 15000 });
+    await panel(page).getByRole('combobox', { name: 'Add a city' }).press('Enter');
+    await settle(page, 800);
+    pass('time zones: any place found by the search joins the list', (await panel(page).getByRole('switch').count()) === 22 && db.rows.coach_settings[0].time_zones.includes('America/Lima'));
     await panel(page).getByRole('switch', { name: 'Tokyo' }).click();
     await settle(page, 800);
-    pass('time zones: switching a city off is kept', db.rows.coach_settings[0].time_zones.length === 20 && !db.rows.coach_settings[0].time_zones.includes('Asia/Tokyo'));
+    pass('time zones: switching a city off is kept', db.rows.coach_settings[0].time_zones.length === 21 && !db.rows.coach_settings[0].time_zones.includes('Asia/Tokyo'));
     await closePanel(page);
 
     await open(page, '/coach/settings/tags');

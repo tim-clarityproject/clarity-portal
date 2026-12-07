@@ -40,7 +40,14 @@ const toast = async (page) => (await page.locator('.ds-toast-text').last().textC
 const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const press = async (scope, page, name) => { if (scope === page) await openCalSettings(page, name); await scope.getByRole('button', { name, exact: true }).first().click(); await settle(page, 500); };
 const pick = async (scope, page, label, option) => {
-  await scope.getByRole('combobox', { name: new RegExp(`^${label}`) }).first().click(); await settle(page, 300);
+  const box = scope.getByRole('combobox', { name: new RegExp(`^${label}`) }).first();
+  // Follow-up 16: a time zone is chosen from the one search box (ZoneSearch): typed, then its first matching place.
+  if (await box.evaluate((e) => e.tagName === 'INPUT')) {
+    await box.click(); await box.fill(option);
+    await page.locator('[role=listbox]:visible [role=option]').filter({ hasText: new RegExp(`^${option}`) }).first().click(); await settle(page, 400);
+    return;
+  }
+  await box.click(); await settle(page, 300);
   await page.getByRole('option', { name: option, exact: true }).click(); await settle(page, 400);
 };
 /** Where a minute of a day is on the calendar's grid. */

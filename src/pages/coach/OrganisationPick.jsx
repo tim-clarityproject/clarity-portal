@@ -51,7 +51,7 @@ export default function OrganisationPick({ label = 'Organisation', organisations
         }}
       />
       {!open && newName && !chosen && <p className="ds-zs-now">A new organisation, made when you save.</p>}
-      <div className="ds-zs-list" id={listId} role="listbox" aria-label={label} hidden={!open || options.length === 0}>
+      <div className="ds-zs-list" id={listId} role="listbox" aria-label="Organisations found" hidden={!open || options.length === 0}>
         {open && options.map((o, i) => (
           <div
             key={o.key}

@@ -73,7 +73,14 @@ const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const closePanel = async (page) => { await page.keyboard.press('Escape'); await settle(page, 500); };
 const press = async (scope, page, name) => { if (scope === page) await openCalSettings(page, name); await scope.getByRole('button', { name, exact: true }).first().click(); await settle(page, 500); };
 const pick = async (scope, page, label, option) => {
-  await scope.getByRole('combobox', { name: new RegExp(`^${label}`) }).first().click(); await settle(page, 300);
+  const box = scope.getByRole('combobox', { name: new RegExp(`^${label}`) }).first();
+  // Follow-up 16: a time zone is chosen from the one search box (ZoneSearch): typed, then its first matching place.
+  if (await box.evaluate((e) => e.tagName === 'INPUT')) {
+    await box.click(); await box.fill(option);
+    await page.locator('[role=listbox]:visible [role=option]').filter({ hasText: new RegExp(`^${option}`) }).first().click(); await settle(page, 400);
+    return;
+  }
+  await box.click(); await settle(page, 300);
   await page.getByRole('option', { name: option, exact: true }).click(); await settle(page, 400);
 };
 // Polish 1 (25 Nov; the example's booking page): the days are a month grid (each free day a button named
@@ -481,7 +488,7 @@ async function run() {
       const b = await guestPage(t.store, when, { theme: 'dark' });
       await b.open(`/poll/${mia.vote_key}`);
       const miaSees = await b.words();
-      pass(`${tag}: Mia's page opens in New York time, 12-hour, the city named`, /11:00 am/.test(miaSees) && (await b.page.getByRole('combobox', { name: /^Your time zone/ }).textContent()).includes('New York'), miaSees.slice(0, 260));
+      pass(`${tag}: Mia's page opens in New York time, 12-hour, the city named`, /11:00 am/.test(miaSees) && (await b.page.getByRole('combobox', { name: /^Your time zone/ }).evaluate((e) => e.value ?? e.textContent)).includes('New York'), miaSees.slice(0, 260));
       for (let i = 0; i < 3; i += 1) await b.page.getByRole('checkbox').nth(i).click();
       await b.page.getByRole('button', { name: 'Send my answers', exact: true }).click(); await settle(b.page, 700);
       pass(`${tag}: both sets of answers are saved by the database's own function`, /Your answers are in/.test(await b.words()) && t.store.rows.coach_poll_votes.filter((v) => [dana.id, mia.id].includes(v.person_id)).length === 6);

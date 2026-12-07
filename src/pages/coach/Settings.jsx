@@ -354,7 +354,8 @@ function TimeZones() {
   // Any place in the world (follow-up 16): a zone picked from the search joins the list, switched on.
   const addZone = ({ zone: z }) => {
     if (list.some((x) => sameZone(x, z))) { toast.show(`${zonePlace(z)} is on your list already.`); return; }
-    toggle(z, true);
+    const next = [...list, z];
+    saved(() => saveSettings({ time_zones: next }), { onUndo: () => saveSettings({ time_zones: list, second_time_zone: second }) }).catch(() => {});
   };
   const toggle = (zone, on) => {
     if (!on && list.length === 1) { toast.show('Keep at least one time zone.'); return; }

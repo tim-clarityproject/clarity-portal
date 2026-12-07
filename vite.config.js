@@ -204,6 +204,8 @@ function clientCoreChunks() {
     groups: [{
       name(id, ctx) {
         if (!CLIENT_CORE.test(id)) return null
+        // The time zone search's bundle of places (follow-up 16) stays a chunk of its own, loaded only when a search opens.
+        if (/\/src\/lib\/time\/placeData\.js$/.test(id)) return null
         if (!learn(ctx, id) || opening.has(id)) return null
         return coach.has(id) ? 'design-core' : 'client-core'
       },

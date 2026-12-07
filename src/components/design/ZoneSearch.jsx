@@ -75,7 +75,7 @@ export default function ZoneSearch({
       />
       {!open && chosen && <p className="ds-zs-now" id={`${boxId}-now`}>{zoneNowWords(zone, now, reader)}</p>}
       {!open && !chosen && hint && <p className="ds-zs-now">{hint}</p>}
-      <div className="ds-zs-list" id={listId} role="listbox" aria-label={label} hidden={!open}>
+      <div className="ds-zs-list" id={listId} role="listbox" aria-label={`Places found for ${label.toLowerCase()}`} hidden={!open}>
         {open && (results.length ? results.map((r, i) => (
           <div
             key={r.key}
