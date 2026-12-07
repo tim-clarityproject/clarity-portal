@@ -420,7 +420,8 @@ if (PARTS.includes('apps')) {
       for (const t of TABLES) lowRows[t] = await read(low.access_token, t);
       const highRows = {};
       for (const t of TABLES) highRows[t] = await read(high.access_token, t);
-      pass('Two apps, the real database: a coach at aal1 (the client app\'s sign-in) reads no row of any coach table (054)', Object.values(lowRows).every((n) => n === 0), JSON.stringify(lowRows));
+      // 054 keeps one read at aal1 on purpose: the coach's own coaches row (the app's "is this a coach?", 054's header).
+      pass('Two apps, the real database: a coach at aal1 (the client app\'s sign-in) reads no row of any coach table but their own coaches row (054)', lowRows.coaches <= 1 && Object.entries(lowRows).every(([t, n]) => t === 'coaches' || n === 0), JSON.stringify(lowRows));
       pass('Two apps, the real database: the same coach at aal2 reads their coach rows', Object.values(highRows).some((n) => n > 0), JSON.stringify(highRows));
     } else {
       pass('Two apps, the real database: the stand-in gave the owner coach a session', false, 'no session');
