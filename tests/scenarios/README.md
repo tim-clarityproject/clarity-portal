@@ -56,6 +56,11 @@ takes three ports) and runs `run.mjs` with three browser workers per stand-in. `
 `--shots <dir>`. Results are one JSON line per scenario; every browser is muted and refuses anything that isn't
 localhost.
 
+The snapshot (and the base it's made from) is named by the repo's migrations, 024 onwards in number order, and the seed
+files (`base-<key>.tar`, `scen-<day>-<key>.tar`), so a branch with more migrations (next's 094 to 102) builds its own
+and never reuses another branch's. Each stand-in also gets its own file of what the server's own code would email
+(`sent-<port>.json`, the stand-in's `STANDIN_SENT`), which the drivers read through `SCEN_SENT_DIR`.
+
 ## The screen drivers, and changing one
 
 Each part of a job is driven through the real screens by one module in `drivers/<folder>/`: `add.mjs` (Add client),
@@ -90,6 +95,40 @@ can come from it (say so in any report until it's driven):
 - To-dos **added from the calendar**: recorded as unverified.
 - Invoices an agreement makes when the client signs (the server, on the live site only): the invoice part uses New
   invoice. Corrections check that the invoice offers a refund, void or credit note; they don't make one.
+
+### `drivers/next/` (8b38a746: main with follow-ups 14 to 18)
+
+`npm run test:scenarios:fast -- --drivers next`, `tests/scenarios/full.sh --drivers next`. What changed from main's:
+
+- **Add client** (`add.mjs`) is follow-up 17's guided set-up: name, email and mobile, Add client; the time zone search
+  (follow-up 16) by the client's own place, picked as a person reading the list would; Frequent traveller; who pays (an
+  organisation picked or made in place, with its billing email). Steps 4 and 5 (the kind and its own fields, how
+  they're invoiced, the price of a session and its currency) are `setup.mjs`'s, then New agreement as on main, its place
+  question now the same search. A mobile is no longer a workaround; the second email, a split, a sponsor who isn't the
+  employer, a retainer, hours credit, a package plus extras, instalments, monthly in advance and a deposit then the rest
+  still are (the form has no way to say them).
+- **What the client is told** (`notices.mjs`): follow-up 15 moved the Google invite, the Zoom meeting and the email to
+  the server, so the device's Google stand-in is off for these drivers (`standIns` in `index.mjs`, read by run.mjs).
+  After each book, move and cancel the driver runs the server's own `api/_sessionNotices.js` against the stand-in with
+  Google, Zoom and the email stood in (as tests/coach/session-notices-e2e.mjs does), the Undo's 15 seconds passed by
+  making that call's notices due now, and checks one email reached the client with the time in their zone, and a
+  Google event with them as a guest at the session's time with the join link (cancelled: the cancellation email).
+- **Cancelling** is follow-up 15's "Cancel the session" in the session panel, with "Tell [client]" ticked: 3 steps.
+- **A Google busy time** in the coach's way is now set up and stays: with the device's Google stand-in off, nothing
+  wipes the busy time the scenario writes as the server's sync would (on main the device's own sync removed it, which
+  is what left 70 bookings unverified and let 3 go through "over" a busy time already gone).
+- **Invoices** (`invoice.mjs`): a way the engagement can say is drafted from it (follow-up 17) and reviewed on the
+  client page, then sent through the server's own code on the stand-in (stack.mjs's `/standin/v1/billing`): the
+  invoice row and the email it would send are read back. Monthly, per session and the organisation's monthly invoice
+  bill a session held, so the scene holds one (two for "several lines"). The invoicing set's `client.mjs` keeps the
+  engagement as Add client's set-up would. The other ways are New invoice by hand, now with several lines.
+- **To-dos** (`todo.mjs`): follow-up 18's words, `p1` to `p4` and `#a lead` included; each row is read back by
+  `data-todo-row`, `data-overdue` and `data-fact`.
+- **Time zones** (`zone.mjs`): the client's Time zone is the one search on the client page (the same box as Add
+  client's step 2), with the client starting with none; the agreement's place is the same search.
+
+Still not driven on next: those listed for main above (organisation shape, the life cycle beyond mid-month and renewed,
+who books, to-dos from the calendar, an agreement's own invoices, making a refund).
 
 Every scenario shares the stand-in's one coach, Alex Morgan, so a suggested time another worker has just taken, or a
 time another scenario booked, is retried at the next suggestion or hour and noted, never counted as a finding.

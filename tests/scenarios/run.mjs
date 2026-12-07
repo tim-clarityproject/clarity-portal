@@ -92,12 +92,16 @@ async function worker(w) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', timezoneId, locale: 'en-GB', serviceWorkers: 'block' });
     // Signed in as the coach, with the portal's own Google Calendar and Zoom stand-ins switched on (calSync.jsx: never
     // on the live site, nothing leaves the device; they note every invite they would send).
-    await c.addInitScript(({ v, coach }) => {
+    // A drivers folder can say which of the device's stand-ins it wants (drivers/next: Google off, since follow-up 15 the
+    // server makes the event and tells the client, and the device's own Google sync would wipe the busy times a
+    // scenario puts in the way, as their calendar isn't on that device's stand-in account).
+    const standIns = drivers.standIns || { google: true, zoom: true };
+    await c.addInitScript(({ v, coach, on }) => {
       try {
         localStorage.setItem('clarity-portal-auth', v);
-        localStorage.setItem(`clarity-cache:${coach}:coach-standin-on`, JSON.stringify({ google: true, zoom: true }));
+        localStorage.setItem(`clarity-cache:${coach}:coach-standin-on`, JSON.stringify(on));
       } catch { /* none */ }
-    }, { v: JSON.stringify(ses), coach: coachId });
+    }, { v: JSON.stringify(ses), coach: coachId, on: standIns });
     // Every request to the portal's database goes to this worker's own stand-in (the build knows only the first).
     if (api !== APIS[0]) await c.route(`${APIS[0]}/**`, (route) => route.continue({ url: route.request().url().replace(APIS[0], api) }));
     await c.route('**/api/**', async (route) => {

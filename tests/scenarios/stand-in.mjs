@@ -4,7 +4,8 @@
 //     [--stand-ins 3] [--workers-per 3] [--out <results.jsonl>] [--resume] [--shots <dir>] [--drivers main] [--keep-build]
 // Needs SCEN_POSTGREST_BIN (or POSTGREST_BIN): the PostgREST binary tests/scale/README.md names.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,16 +33,27 @@ process.on('exit', stopAll);
 const run = (cmd, a, o = {}) => { const r = spawnSync(cmd, a, { stdio: 'inherit', ...o }); if (r.status !== 0) { stopAll(); throw new Error(`${cmd} ${a.join(' ')} stopped (${r.status})`); } };
 
 // 1. Today's snapshot: migrations, the standing accounts and Alex Morgan's practice (dated to today), today's rates.
-const snap = join(WORK, `scen-${today}.tar`);
+// Both files are named by the repo's migrations (names and contents, 024 onwards in number order, as db.mjs runs them),
+// so a branch with more migrations (next's 094 to 102) never reuses another branch's snapshot.
+const migDir = join(ROOT, 'supabase/migrations');
+const migs = readdirSync(migDir).filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 24).sort();
+const hash = createHash('sha1');
+for (const f of migs) hash.update(f).update(readFileSync(join(migDir, f)));
+const seedDir = join(ROOT, 'tests/scale/seed');
+const seeds = readdirSync(seedDir).filter((f) => /\.(sql|mjs)$/.test(f)).sort().map((f) => `tests/scale/seed/${f}`);
+for (const f of ['tests/scale/seed.mjs', 'tests/scenarios/seed-scenarios.sql', ...seeds]) hash.update(f).update(readFileSync(join(ROOT, f)));
+const migKey = hash.digest('hex').slice(0, 10);
+const snap = join(WORK, `scen-${today}-${migKey}.tar`);
+console.log(`stand-in: migrations ${migs[0]} to ${migs[migs.length - 1]} (${migs.length}), snapshot ${snap}`);
 if (!existsSync(snap)) {
-  const base = join(WORK, 'base.tar');
+  const base = join(WORK, `base-${migKey}.tar`);
   const counts = join(ROOT, 'tests/scale/seed-counts.json');
   const keep = readFileSync(counts, 'utf8'); // seed.mjs rewrites it; the scale run's copy is put back
   const scale = { cwd: join(ROOT, 'tests/scale') };
   if (!existsSync(base)) run('node', ['db.mjs', '--base', base], scale);
-  run('node', ['seed.mjs', '--from', base, '--to', join(WORK, 'seeded.tar'), '--only', '5,6'], scale);
+  run('node', ['seed.mjs', '--from', base, '--to', join(WORK, `seeded-${migKey}.tar`), '--only', '5,6'], scale);
   writeFileSync(counts, keep);
-  run('node', ['db.mjs', '--from', join(WORK, 'seeded.tar'), '--dump', snap, join(ROOT, 'tests/scenarios/seed-scenarios.sql')], scale);
+  run('node', ['db.mjs', '--from', join(WORK, `seeded-${migKey}.tar`), '--dump', snap, join(ROOT, 'tests/scenarios/seed-scenarios.sql')], scale);
 }
 
 // 2. A local build (never the live one: VERCEL_ENV unset, so the portal's Google and Zoom stand-ins can be on).
@@ -67,7 +79,11 @@ function start(cmd, a, ready, o = {}) {
 const apis = [];
 for (let i = 0; i < N; i += 1) {
   const port = 55040 + 3 * i;
-  await start('node', ['stack.mjs', '--snapshot', snap, '--port', String(port)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: { ...process.env, POSTGREST_BIN: BIN } });
+  // What the server's own code would email from this stand-in (an invoice drafted from an engagement, follow-up 17), kept
+  // in a file of its own for the drivers to read (tests/coach/billing-standin.mjs; drivers/<branch>/invoice.mjs).
+  const sentFile = join(WORK, `sent-${port}.json`);
+  writeFileSync(sentFile, '[]');
+  await start('node', ['stack.mjs', '--snapshot', snap, '--port', String(port)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile } });
   apis.push(`http://127.0.0.1:${port}`);
 }
 await start('node', [join(ROOT, 'tests/phase4/serve-build.mjs'), dist, '5040'], /./, { cwd: ROOT });
@@ -77,7 +93,7 @@ const runArgs = ['--import', './tests/scores/register.mjs', 'tests/scenarios/run
 for (const k of ['job', 'only', 'limit', 'shard', 'drivers', 'shots', 'tag']) if (opt(k)) runArgs.push(`--${k}`, opt(k));
 if (flag('resume')) runArgs.push('--resume');
 const started = Date.now();
-const r = spawnSync('node', runArgs, { cwd: ROOT, stdio: 'inherit' });
+const r = spawnSync('node', runArgs, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, SCEN_SENT_DIR: WORK } });
 console.log(`scenarios took ${Math.round((Date.now() - started) / 60000)} minutes. Results: ${OUT}`);
 stopAll();
 process.exit(r.status ?? 1);
