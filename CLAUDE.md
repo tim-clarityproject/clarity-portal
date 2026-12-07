@@ -16,8 +16,7 @@ These come before every older rule about checking and signing off work. They app
 8. **Show, don't tell.** Every "it works" comes with evidence: a pass or fail list and screenshots of the job being done.
 9. **Claude checks Claude Code's own scores.** A report or audit is checked against the best tool's function list before it's accepted. (The 7 Dec audit scored coach to-dos "Right". It wasn't.)
 10. **Tim's test is the last gate.** Nothing is released to clients until Tim has done his 10 main jobs himself and says they feel as good as the tools he'd otherwise use.
-
-**Working folder (from 26 Oct):** `~/code/clarity-portal`, outside OneDrive, so syncing never touches `.git` or `node_modules` mid-change. Start Claude Code there with `cd ~/code/clarity-portal && claude`. GitHub is the backup. The old copy under OneDrive (`Client Portal/clarity-portal`) is a fallback for one week only; never work in it.
+11. **Hundreds of scenarios for every job (Tim, 15:11).** Every job that's built or changed is tested against a generated scenario set kept in the repo and rerun on every build: 1,000 client profiles for Add client, and at least 200 for booking, invoicing, to-dos and time zones. A scenario fails if it needs a workaround, if anything sent is wrong, or if it takes more steps than the best tool. See claude/prompts/scenario-testing.md.
 
 ## Pushing and previews (Tim, 23 Nov 2026)
 
