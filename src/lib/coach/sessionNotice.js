@@ -175,6 +175,23 @@ export function noticeJobs(rows = []) {
     b.ids = [...b.ids, ...c.ids];
     c.kind = 'merged';
   }
+  // An agreement cancelled with sessions still to come (Claude's call, 7 Dec): its calls go in one moment, for one client
+  // of one coach, so they're told as ONE job and one email listing them all (each call's Zoom meeting and Google event
+  // still go).
+  const groups = new Map();
+  for (const c of jobs.filter((j) => j.kind === 'cancelled' && j.tell && j.snapshot?.profile_id)) {
+    const cRow = rows.find((r) => r.id === c.ids[c.ids.length - 1]);
+    const key = `${cRow?.coach_id}|${c.snapshot.profile_id}|${ms(cRow?.created_at)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  for (const parts of groups.values()) {
+    if (parts.length < 2) continue;
+    parts.sort((a, b) => ms(a.snapshot.starts_at) - ms(b.snapshot.starts_at));
+    const first = parts[0];
+    jobs.push({ kind: 'cancelled_many', itemId: first.itemId, ids: parts.flatMap((p) => p.ids), was: null, tell: true, snapshot: first.snapshot, parts, from: null });
+    for (const p of parts) p.kind = 'merged';
+  }
   return jobs.filter((j) => j.kind !== 'merged');
 }
 

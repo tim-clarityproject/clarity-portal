@@ -9,7 +9,8 @@
 //   2  the coach moves one: the same event and meeting are changed, one "moved" email; the client moves theirs on My
 //      coaching (my_session_move): the same
 //   3  the coach cancels with Tell unticked: the event and meeting go quietly, no email; the client cancels on My
-//      coaching (my_session_cancel): the cancellation and one "cancelled" email
+//      coaching (my_session_cancel): the cancellation and one "cancelled" email; 3b an agreement's calls cancelled
+//      together: ONE email listing them all
 //   4  the browser: the session panel's label and title, Cancel the session from its foot (Tell ticked) writes the
 //      cancelled notice; Edit the call says Cancel the session; Settings' weekly hours editor; at 1280 and 390
 //   5  the emails, light and as a dark mail app forces them, and the calendar invite as the client sees it, saved as
@@ -199,6 +200,34 @@ try {
     assert.match(renderEmail(sent[0].doc).subject, /is cancelled/);
   });
   const cancelMail = sent[0];
+
+  // 3b  an agreement cancelled with sessions still to come (Claude's call, 7 Dec): three of Ellis's calls go in one
+  //     moment (one statement, as the agreement's cancel takes them off), each Google event and Zoom meeting goes, and
+  //     Ellis gets ONE email listing all three, never three.
+  {
+    let n = 0;
+    const plan = bookCallPlan({ starts: [when(11, 9), when(18, 9), when(25, 9)], minutes: 60, zone: ELLIS.time_zone, title: ELLIS.name, client: { id: ELLIS.id, name: ELLIS.name } }, { coachId: ALEX.id, newId: () => { n += 1; return uuid(); }, notices: true });
+    for (const [table, row] of plan.save) ok(await coach.from(table).insert(row), `three calls ${table}`);
+    const ids = plan.save.filter(([t]) => t === T.items).map(([, r]) => r.id);
+    await run();
+    reset();
+    ok(await coach.from('coach_cal_items').delete().in('id', ids), 'the three go together');
+    await run();
+    check('3b an agreement\'s calls cancelled together: each event and meeting goes, and ONE email lists all three', () => {
+      assert.equal(ids.length, 3);
+      assert.equal(calls.filter((c) => c.method === 'DELETE' && /\/events\//.test(c.url)).length, 3);
+      assert.equal(calls.filter((c) => c.method === 'DELETE' && c.url.startsWith('https://api.zoom.us/')).length, 3);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].to, ELLIS.email);
+      const { subject, text } = renderEmail(sent[0].doc);
+      assert.match(subject, /^Your 3 coaching sessions with Alex are cancelled$/);
+      for (const id of ids) {
+        const at = plan.save.find(([t, r]) => t === T.items && r.id === id)[1].starts_at;
+        assert.ok(text.includes(dayWords(at, ELLIS.time_zone || 'Europe/London')), `lists ${at}`);
+      }
+    });
+  }
+  reset();
 
   // 1e  no Google Calendar connected: the email carries the .ics invite (a one-click link's booking)
   ok(await server.from('coach_connections').update({ status: 'off' }).eq('coach_id', ALEX.id).eq('service', 'google_calendar'), 'google off');
