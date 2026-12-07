@@ -3,6 +3,7 @@ import DecisionFlow from './toolFocus/DecisionFlow';
 import { BoxAndWhen, ListAnswer } from './toolFocus/Draft6Parts';
 import { filled, quote } from '../lib/draft6Tools/shared';
 import * as PM from '../lib/draft6Tools/preMortem';
+import useCommitTodo from './toolFocus/useCommitTodo';
 
 // The Pre-mortem (Polish 1, Stage D item 1): Draft 6's ten screens, word for
 // word, one question per screen in focus mode (GuidedTool), at /pre-mortem.
@@ -22,8 +23,10 @@ export default function InversionStep1Goal() {
 
 const NOT_YET = 'Not answered yet.';
 
-function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, onFinish }) {
+function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, onFinish, decisionId }) {
   const set = (patch) => onAnswers((s) => ({ ...s, ...patch }));
+  // The first step becomes a to-do in its day's week, as the plan tools' commits do (NEXT.md 19:25 item 2).
+  const commit = useCommitTodo({ tool: 'premortem', answers: a, set, decisionId });
   const options = PM.causeOptions(a);
   const top = PM.ranked(a);
   const list = (key, label) => (
@@ -96,6 +99,7 @@ function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, 
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
       check: () => PM.firstProblem(a),
+      onNext: commit.onNext,
       render: () => (
         <BoxAndWhen
           question={PM.QUESTIONS.first}
@@ -103,6 +107,7 @@ function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, 
           onText={(t) => set({ first: { ...a.first, text: t } })}
           date={a.first.date}
           onDate={(date) => set({ first: { ...a.first, date } })}
+          after={commit.tick}
         />
       ),
     },

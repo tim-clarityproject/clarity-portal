@@ -1,4 +1,5 @@
 import { anyWords, asRows, dateKey, filled, text, titleFrom } from './shared.js';
+import { cleanTodo } from './commitTodo.js';
 
 // The Meeting planner to Draft 6 (Tim, 27 Nov 2026, 12:54; question rules of
 // the same day), word for word, with [board] in the person's words for their
@@ -17,6 +18,7 @@ import { anyWords, asRows, dateKey, filled, text, titleFrom } from './shared.js'
 //   decision   the one decision you need
 //   opening    your first two sentences
 //   before     { text, date }: what you'll do before the meeting, and when
+//   commitTodo   the to-do it made (commitTodo.js: { add, id, text, strategyId, date, week })
 // A plan saved by the older page (title, date, time, chair, objectives,
 // agenda, context, preparation) keeps all of that: the summary and the PDF
 // still show it, and an edit here only adds to it.
@@ -61,7 +63,7 @@ export const NEEDS = Object.freeze({
 export function emptyAnswers() {
   return {
     kind: null, agreed: '', people: [], allies: [], pushback: [], wontGive: '', ask: '', early: '', earlyNothing: false,
-    decision: '', opening: '', before: { text: '', date: '' },
+    decision: '', opening: '', before: { text: '', date: '' }, todo: null,
   };
 }
 
@@ -105,6 +107,7 @@ export function toForm(a, before = {}) {
     decision: text(a.decision),
     opening: text(a.opening),
     before: { text: text(a.before?.text), date: dateKey(a.before?.date) },
+    commitTodo: cleanTodo(a.todo),
   };
 }
 
@@ -126,6 +129,7 @@ export function fromForm(form, makeId) {
     decision: text(f.decision),
     opening: text(f.opening),
     before: { text: text(f.before?.text), date: dateKey(f.before?.date) },
+    todo: cleanTodo(f.commitTodo),
   };
 }
 

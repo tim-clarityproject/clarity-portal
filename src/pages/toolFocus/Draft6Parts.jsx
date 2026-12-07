@@ -25,8 +25,8 @@ export function ListAnswer({ label, list, onList, itemLabel, addLabel = 'Add ano
   );
 }
 
-/** A box for what they'll do, then the day it happens (and the time, where asked). */
-export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel = 'What time?' }) {
+/** A box for what they'll do, then the day it happens (and the time, where asked); `after` under them (the commit's "Add to my to-dos"). */
+export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel = 'What time?', after = null }) {
   return (
     <div className="d6-when">
       {onText && <TextBox lines="many" ariaLabel={question} value={text} onChange={onText} />}
@@ -34,6 +34,7 @@ export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime,
         <DatePicker label={dayLabel} value={date || ''} onChange={onDate} min={todayKey()} />
         {onTime && <TextField label={timeLabel} type="time" step={300} value={time || ''} onChange={(e) => onTime(e.target.value)} />}
       </div>
+      {after}
     </div>
   );
 }

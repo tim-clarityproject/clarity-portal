@@ -8,6 +8,7 @@ import { newId } from '../lib/syncQueue';
 import { formatClockTime } from '../lib/dateFormatter';
 import { quote } from '../lib/draft6Tools/shared';
 import * as PP from '../lib/draft6Tools/pressurePlan';
+import useCommitTodo from './toolFocus/useCommitTodo';
 
 // The Pressure plan (Polish 1, Stage D item 1): Draft 6's eleven screens,
 // word for word, one question per screen in focus mode (GuidedTool), at
@@ -31,6 +32,8 @@ const NOT_YET = 'Not answered yet.';
 
 function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClose, onFinish, decisionId }) {
   const set = (patch) => onAnswers((s) => ({ ...s, ...patch }));
+  // Rehearsing becomes a to-do in its day's week, as the plan tools' commits do (NEXT.md 19:25 item 2).
+  const commit = useCommitTodo({ tool: 'pressure', answers: a, set, decisionId });
   const [adding, setAdding] = useState(null); // the controlled item whose add panel is open
   const [firstPair] = useState(newId);
   const items = PP.mindItems(a);
@@ -161,6 +164,7 @@ function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClos
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
       check: () => PP.rehearseProblem(a),
+      onNext: commit.onNext,
       render: () => (
         <BoxAndWhen
           question={PP.QUESTIONS.rehearse}
@@ -168,6 +172,7 @@ function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClos
           onDate={(date) => set({ rehearse: { ...a.rehearse, date } })}
           time={a.rehearse.time}
           onTime={(time) => set({ rehearse: { ...a.rehearse, time } })}
+          after={commit.tick}
         />
       ),
     },

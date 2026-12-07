@@ -4,6 +4,7 @@ import { BoxAndWhen, ListAnswer, PairRows } from './toolFocus/Draft6Parts';
 import useRoleWords from '../lib/useRoleWords';
 import { filled } from '../lib/draft6Tools/shared';
 import * as MP from '../lib/draft6Tools/meetingPlanner';
+import useCommitTodo from './toolFocus/useCommitTodo';
 
 // The Meeting planner (Polish 1, Stage D item 1): Draft 6's screens, word for
 // word, one question per screen in focus mode (GuidedTool), at /plan-meeting.
@@ -27,9 +28,11 @@ export default function PlanMeeting() {
 
 const NOT_YET = 'Not answered yet.';
 
-function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, onFinish }) {
+function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, onFinish, decisionId }) {
   const { words } = useRoleWords();
   const set = (patch) => onAnswers((s) => ({ ...s, ...patch }));
+  // What they'll do before the meeting becomes a to-do in its day's week, as the plan tools' commits do (NEXT.md 19:25 item 2).
+  const commit = useCommitTodo({ tool: 'meeting', answers: a, set, decisionId });
   const box = (key) => <TextBox lines="many" ariaLabel={MP.QUESTIONS[key]} value={a[key]} onChange={(v) => set({ [key]: v })} />;
 
   const steps = [
@@ -107,6 +110,7 @@ function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, on
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
       check: () => MP.beforeProblem(a),
+      onNext: commit.onNext,
       render: () => (
         <BoxAndWhen
           question={MP.QUESTIONS.before}
@@ -114,6 +118,7 @@ function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, on
           onText={(t) => set({ before: { ...a.before, text: t } })}
           date={a.before.date}
           onDate={(date) => set({ before: { ...a.before, date } })}
+          after={commit.tick}
         />
       ),
     },

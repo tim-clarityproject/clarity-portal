@@ -14,6 +14,7 @@ import { TODO_WHERE, todoWeekForDay, todoWhereOptionsForDay, todoWhereToast } fr
 import { sameTodo, wantedTodo, whereLine } from '../../src/lib/emotionalWash/model.js';
 import { todoLine as aarLine } from '../../src/lib/afterAction/model.js';
 import { todoLine as prepLine } from '../../src/lib/prepareConversation/model.js';
+import { commitOf, commitStep, wantsTodo } from '../../src/lib/draft6Tools/commitTodo.js';
 import { settingsSectionsFor, SETTINGS_SECTIONS, INBOUND_EMAIL_ON } from '../../src/lib/coach/navigation.js';
 import { isPreparing } from '../../src/lib/preparingRule.js';
 import { fakeDb } from './_fakeDb.mjs';
@@ -171,6 +172,24 @@ test('57: the six tools keep the day with their step and say which week it went 
   assert.equal(aarLine({ todo: { id: 'x', where: 'week', week: 3, later: true } }), 'It’s in week 3 of your sprint.', 'After-action review');
   assert.equal(prepLine({ todo: { id: 'x', where: 'week', week: 3, later: true } }), 'It’s in week 3 of your sprint.', 'Prepare for a difficult conversation');
   assert.equal(aarLine({ todo: { id: 'x', where: 'week' } }), 'It’s in this week’s sprint.');
+});
+
+test('57: all six tools file a step picked for Thu 17 Dec in week 3 (NEXT.md 19:25 item 2 adds the last three)', () => {
+  // The Emotional wash, After-action review and Prepare for a difficult conversation: above. The Meeting planner,
+  // Pre-mortem and Pressure plan now make their commit a to-do too, through useToolTodo's `when`.
+  for (const [tool, answers] of [
+    ['meeting', { before: { text: 'Send Ines the board pack', date: '2026-12-17' } }],
+    ['premortem', { first: { text: 'Book the venue', date: '2026-12-17' } }],
+    ['pressure', { moment: 'The O’Brien pitch', rehearse: { date: '2026-12-17', time: '07:30' } }],
+  ]) {
+    const c = commitOf(tool, answers);
+    assert.equal(c.date, '2026-12-17', `${tool} keeps its day`);
+    assert.equal(wantsTodo(null, c.date), true, `${tool}: ticked by default`);
+    assert.deepEqual(todoWeekForDay(view, c.date), { week: 3 }, `${tool}: week 3`);
+    assert.equal(commitStep({ wanted: { ...c, strategyId: 's1' }, add: true, had: null, live: false, row: null, target: 3 }).kind, 'make');
+  }
+  const hook = readFileSync('src/pages/toolFocus/useCommitTodo.jsx', 'utf8');
+  assert.match(hook, /when: now\.date/, 'the day goes to useToolTodo, which files it in its week');
 });
 
 // ---------------------------------------------------------------- 59 / FC16: Settings › Email hidden
