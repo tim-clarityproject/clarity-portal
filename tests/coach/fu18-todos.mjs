@@ -339,6 +339,8 @@ try {
     if (!phone) {
       await page.locator('.cc-bell').click();
       const bellItem = page.locator('.cc-notice', { hasText: 'Reminder: Check the reminder works' });
+      // The bell's panel fills a moment after it opens: wait for the row before counting it.
+      await until(async () => (await bellItem.count()) === 1, 8000);
       check(`reminder ${at}: the bell lists it, and opening it opens the to-do`, (await bellItem.count()) === 1);
       await shot(page, `reminder-bell-${at}`);
       await bellItem.click();

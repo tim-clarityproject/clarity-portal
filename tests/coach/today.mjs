@@ -248,11 +248,11 @@ async function flows() {
   report.pass('flow: Not now hides the offer', !/Plan my day/.test(await words(page)));
   await page.reload(); await page.waitForSelector('.cc-app'); await settle(page, 1000);
   report.pass('flow: and it stays hidden for the visit', !/Plan my day/.test(await words(page)));
-  // A call's row opens the brief; a group's row its page.
-  await page.locator('.cc-today-calls .ds-li--go').first().click(); await settle(page, 700);
+  // A call's row opens the brief; a group's row its page (follow-up 17: Today's sessions card, its own rows).
+  await page.locator('.cc-today-seslist .cc-today-call--open').first().click(); await settle(page, 700);
   report.pass('flow: a client’s call opens the brief', await page.locator('.ds-dialog').count() === 1);
   await closePanel(page);
-  await page.locator('.cc-today-calls .ds-li--go').nth(1).click(); await settle(page, 700);
+  await page.locator('.cc-today-seslist .cc-today-call--open').nth(1).click(); await settle(page, 700);
   report.pass('flow: a group’s call opens the group', /\/coach\/groups\//.test(page.url()), page.url().replace(/^.*\/coach/, '/coach'));
   await t.done('flow, Tuesday');
 
