@@ -224,7 +224,8 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
   const out = { waiting: [], overdue: [], sent: [], paid: [] };
   for (const inv of invoices || []) {
     if (!inv || inv.status === 'void' || inv.waived_at) continue;
-    const row = { id: inv.id, invoice: inv, title: invoiceTitle(inv), number: invoiceNo(inv), who: invoiceWho(inv, names), amount: moneyWords(inv.status === 'paid' ? Number(inv.total_minor) : left(inv) || Number(inv.total_minor), inv.currency || 'GBP') };
+    // fromStripe: brought in by the Stripe history import (097), shown with a quiet "From Stripe".
+    const row = { id: inv.id, invoice: inv, fromStripe: inv.source === 'stripe_history', title: invoiceTitle(inv), number: invoiceNo(inv), who: invoiceWho(inv, names), amount: moneyWords(inv.status === 'paid' ? Number(inv.total_minor) : left(inv) || Number(inv.total_minor), inv.currency || 'GBP') };
     let group;
     if (inv.status === 'draft') { group = 'waiting'; row.when = draftDue(inv, today).row; row.sort = dueOf(inv, today); }
     else if (inv.status === 'sent' && left(inv) > 0) {

@@ -1,4 +1,4 @@
-import { addDays, dayKeyWords, daysBetween } from '../time/index.js';
+import { addDays, dayKeyWords, daysBetween, dayOfInstant } from '../time/index.js';
 import { moneyText } from '../agreements/currency.js';
 import { gbpValue } from '../agreements/fx.js';
 import { agreementTotal } from '../agreements/settling.js';
@@ -113,20 +113,53 @@ const sumBy = (list, amount) => {
 /** "£9,000" or "£9,000 and US$750": one figure per currency, never converted. */
 export const amountsText = (list) => list.map((x) => moneyText(x.minor, x.currency)).join(' and ');
 
+/** Imported by the Stripe history import (097), shown with a quiet "From Stripe" note. */
+export const fromStripe = (row) => row?.source === 'stripe_history';
+
 /**
- * A client's money (M28 "client": the Money card): what they have settled in all, what is owed now (each sent invoice
- * not yet settled, with when it's due or how late it is), and an organisation that is invoiced for them instead.
+ * A client's money (M28 "client": the Money card): what they have settled in all (less what was refunded, with any
+ * payment that had no invoice), what is owed now (each sent invoice not yet settled, with when it's due or how late
+ * it is), what they settled, newest first (`history`: each settled invoice and each payment with no invoice, its
+ * number and day, "from Stripe" for the history the Stripe import brought in), and an organisation that is invoiced
+ * for them instead.
  */
-export function moneySummary({ invoices = [], agreements = [], versions = [], profileId, today }) {
+export function moneySummary({ invoices = [], payments = [], creditNotes = [], agreements = [], versions = [], profileId, today }) {
   const theirs = new Set(agreements.filter((a) => a.profile_id === profileId).map((a) => a.id));
   const mine = invoices.filter((i) => i && !i.voided_at && i.status !== 'void'
     && (i.profile_id === profileId || (i.agreement_id && theirs.has(i.agreement_id)))
     && (i.settles_to || 'client') !== 'organisation');
-  const settled = sumBy(mine.filter((i) => i.status === 'paid'), (i) => Number(i.paid_minor || i.total_minor || 0));
+  const paidOnes = mine.filter((i) => i.status === 'paid');
+  const refundedOn = (i) => (creditNotes || []).filter((c) => c && c.invoice_id === i.id && c.kind === 'refund').reduce((n, c) => n + Number(c.amount_minor || 0), 0);
+  // A payment with no invoice (one taken in Stripe before the portal; 097) counts for the client it names.
+  const loose = (payments || []).filter((p) => p && !p.invoice_id && p.profile_id === profileId && !p.added_by_coach);
+  const settled = sumBy([
+    ...paidOnes.map((i) => ({ currency: i.currency, minor: Number(i.paid_minor || i.total_minor || 0) - refundedOn(i) })),
+    ...loose.map((p) => ({ currency: p.currency, minor: Number(p.amount_minor || 0) })),
+  ], (x) => x.minor);
+  const yearIf = (day) => Boolean(day && today && String(day).slice(0, 4) !== String(today).slice(0, 4));
+  const dayOf = (at) => { try { return at ? dayOfInstant(at) : null; } catch { return null; } };
+  const history = [
+    ...paidOnes.map((i) => {
+      const day = dayOf(i.paid_at);
+      const back = refundedOn(i);
+      const number = shownInvoiceNumber(i);
+      return { id: i.id, invoice: true, at: String(i.paid_at || ''), name: `${moneyText(Number(i.paid_minor || i.total_minor || 0), i.currency || 'GBP')} settled`,
+        sub: [number ? `Invoice ${number}` : 'Invoice', back ? `${moneyText(back, i.currency || 'GBP')} refunded` : null, fromStripe(i) ? 'from Stripe' : null].filter(Boolean).join(', '),
+        value: day ? dayKeyWords(day, { year: yearIf(day) }) : 'Settled', fromStripe: fromStripe(i) };
+    }),
+    ...loose.map((p) => {
+      const day = dayOf(p.paid_at);
+      return { id: p.id, invoice: false, at: String(p.paid_at || ''), name: `${moneyText(Number(p.amount_minor || 0), p.currency || 'GBP')} settled`,
+        sub: [String(p.what_for || '').trim() || 'A payment with no invoice', fromStripe(p) ? 'from Stripe' : null].filter(Boolean).join(', '),
+        value: day ? dayKeyWords(day, { year: yearIf(day) }) : 'Settled', fromStripe: fromStripe(p) };
+    }),
+  ].sort((a, b) => b.at.localeCompare(a.at));
   // In another currency, the £ figure alongside (agreements rule 9; P6): each invoice at its agreement's own rate.
   const rateOf = (i) => { const v = versions.filter((x) => x.agreement_id === i.agreement_id && Number(x.fx_rate) > 0).sort((a, b) => (b.version || 0) - (a.version || 0))[0]; return Number(v?.fx_rate) || null; };
   const abroad = mine.filter((i) => i.status === 'paid' && (i.currency || 'GBP') !== 'GBP');
-  const gbpSum = abroad.reduce((sum, i) => (sum == null ? null : (() => { const g = gbpValue(Number(i.paid_minor || i.total_minor || 0), i.currency, rateOf(i)); return g == null ? null : sum + g; })()), 0);
+  // The pounds that landed for it when Stripe said (its payments), else at its agreement's own rate.
+  const landedOf = (i) => { const ps = (payments || []).filter((p) => p && p.invoice_id === i.id && p.landed_gbp_minor != null); return ps.length ? ps.reduce((n, p) => n + Number(p.landed_gbp_minor), 0) : null; };
+  const gbpSum = abroad.reduce((sum, i) => (sum == null ? null : (() => { const g = landedOf(i) ?? gbpValue(Number(i.paid_minor || i.total_minor || 0), i.currency, rateOf(i)); return g == null ? null : sum + g; })()), 0);
   const settledGbp = abroad.length && gbpSum != null ? `About ${moneyText(Math.round(gbpSum / 100) * 100, 'GBP')}` : '';
   const owed = mine.filter((i) => i.status === 'sent' && remaining(i) > 0)
     .sort((a, b) => String(a.due_on || '9999').localeCompare(String(b.due_on || '9999')))
@@ -135,11 +168,12 @@ export function moneySummary({ invoices = [], agreements = [], versions = [], pr
       const g = (i.currency || 'GBP') !== 'GBP' ? gbpValue(remaining(i), i.currency, rateOf(i)) : null;
       const amount = `${moneyText(remaining(i), i.currency || 'GBP')}${g != null ? ` (about ${moneyText(Math.round(g / 100) * 100, 'GBP')})` : ''}`;
       const when = late ? `${late} ${late === 1 ? 'day' : 'days'} overdue` : i.due_on ? (i.due_on === today ? 'Due today' : `Due ${dayKeyWords(i.due_on)}`) : 'Sent';
-      return { id: i.id, name: `${amount} owed`, sub: shownInvoiceNumber(i) ? `Invoice ${shownInvoiceNumber(i)}` : 'Invoice', value: when, late: late > 0 };
+      const sub = [shownInvoiceNumber(i) ? `Invoice ${shownInvoiceNumber(i)}` : 'Invoice', fromStripe(i) ? 'from Stripe' : null].filter(Boolean).join(', ');
+      return { id: i.id, name: `${amount} owed`, sub, value: when, late: late > 0 };
     });
   const funder = versions.filter((v) => theirs.has(v.agreement_id) && isSigned(v) && v.funded_by)
     .sort((a, b) => String(b.client_signed_at || '').localeCompare(String(a.client_signed_at || '')))[0]?.funded_by || null;
-  return { settled, settledGbp, owed, funder };
+  return { settled, settledGbp, owed, funder, history };
 }
 
 /** M28 "sent": the agreement's key facts beside its four statuses ("£750 /month", the dates, "12 sessions"). */
@@ -194,4 +228,24 @@ export { NOT_YET, addDays };
  */
 export function noAgreementLine(first, { coached = false } = {}) {
   return coached ? `No agreement for ${first} is kept in the portal yet.` : `${first} has no agreement yet.`;
+}
+
+/**
+ * An invoice the Stripe history import brought in (097), as its page lists it: what it was for (Stripe's own line
+ * words, never a session count made up), the amount, when it was issued, due and settled, and any refund. Pure.
+ */
+export function stripeHistoryRows({ invoice, creditNotes = [], today }) {
+  const c = invoice.currency || 'GBP';
+  const day = (at) => { try { return at ? dayOfInstant(at) : null; } catch { return null; } };
+  const words = (key) => (key ? dayKeyWords(key, { year: true, today }) : '');
+  const refunded = (creditNotes || []).filter((n) => n && n.invoice_id === invoice.id && n.kind === 'refund').reduce((n, x) => n + Number(x.amount_minor || 0), 0);
+  const what = (Array.isArray(invoice.lines) ? invoice.lines : []).map((l) => String(l?.description || '').trim()).filter(Boolean).join('; ');
+  return [
+    { label: 'What it was for', value: what },
+    { label: 'Amount', value: moneyText(Number(invoice.total_minor || 0), c) },
+    { label: 'Issued', value: words(invoice.issued_on || day(invoice.sent_at)) },
+    { label: 'Due', value: invoice.status === 'paid' ? '' : words(invoice.due_on) },
+    { label: 'Settled', value: invoice.status === 'paid' ? (words(day(invoice.paid_at)) || 'Settled') : 'Not yet', done: invoice.status === 'paid' },
+    { label: 'Refunded', value: refunded ? moneyText(refunded, c) : '' },
+  ].filter((r) => r.value).map((r) => ({ ...r, done: r.done ?? true }));
 }

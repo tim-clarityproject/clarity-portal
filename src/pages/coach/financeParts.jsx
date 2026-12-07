@@ -542,7 +542,8 @@ export function InvoicePanels({ panel, onClose }) {
       <SlidePanel open onClose={onClose} title={invoiceTitle(inv)} footer={stripePage ? (
         <div className="cc-panel-foot"><TextLink onClick={copyInvoice}>Copy link</TextLink><Button variant="primary" onClick={() => window.open(stripePage, '_blank', 'noopener')}>Open Stripe’s page</Button></div>
       ) : <div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
-        <p className="cc-quiet fin-meta">{who}</p>
+        {/* An invoice from before the portal, brought in by the Stripe history import (097): a quiet From Stripe. */}
+        <p className="cc-quiet fin-meta">{[who, inv.source === 'stripe_history' ? 'From Stripe' : null].filter(Boolean).join('   ')}</p>
         {invoiceNo(inv) && <FigRow title="Invoice" value={invoiceNo(inv)} />}
         <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')} />
         {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />

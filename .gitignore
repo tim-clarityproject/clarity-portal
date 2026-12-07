@@ -38,3 +38,7 @@ tests/scratch/
 
 # Leftovers from the Phase 5 break-it run (never commit)
 tmp-phase5-breakit*
+
+# The Stripe history import's own pairs of Stripe customers and clients (real names and emails; never commit).
+# scripts/stripe-history-map.example.json shows its shape.
+scripts/stripe-history-map.json
