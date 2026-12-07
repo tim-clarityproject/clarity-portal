@@ -1,8 +1,8 @@
-import { moneyWords, rateWords, daysOverdue, shownInvoiceNumber } from '../billing/money.js';
+import { hasInvoiceNumber, moneyWords, rateWords, daysOverdue, shownInvoiceNumber } from '../billing/money.js';
 import { clauses as agreementClauses } from '../billing/agreementText.js';
 import { dayIn, isZone } from '../time/index.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
-import { dayWords, firstName, possessive } from './model.js';
+import { dayWords, firstName, possessive, shownEngagementName } from './model.js';
 
 // Agreements, invoices and payments as the coach portal shows them (Phase 6b run 1; M11 B1, B3 and B4; migration 061).
 // Plain rules with no database, checked by tests/performance/coach-agreements.test.mjs. No page works out an
@@ -198,7 +198,7 @@ export function overdueRows({ invoices = [], coachId, isOwner = false, clients =
   const own = [];
   const theirs = [];
   for (const inv of invoices) {
-    if (inv.status !== 'sent' || !inv.due_on || inv.number == null || inv.voided_at) continue;
+    if (inv.status !== 'sent' || !inv.due_on || !hasInvoiceNumber(inv) || inv.voided_at) continue;
     const mine = inv.coach_id === coachId;
     if (!mine && !isOwner) continue;
     const days = daysOverdue(inv.due_on, now, isZone(inv.payer_zone) ? inv.payer_zone : coachZone);

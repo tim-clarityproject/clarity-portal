@@ -98,7 +98,7 @@ export function openInvoices({ invoices = [], today, rates = {} }) {
     const due = i.due_on || addDays(today, termsDaysOf(i));
     const overdue = i.status === 'sent' && due < today;
     const day = due < today ? today : due;
-    out.push({ kind: overdue ? 'overdue' : i.status, id: i.id, number: i.number ?? null, day, due_on: due, month: monthKey(day),
+    out.push({ kind: overdue ? 'overdue' : i.status, id: i.id, number: i.stripe_number ?? i.number ?? null, day, due_on: due, month: monthKey(day),
       amount_minor: left, currency: i.currency || 'GBP', pounds: toPounds(left, i.currency, rates.USD),
       sector: i.sector ?? null, profile_id: i.profile_id ?? null, organisation_id: i.organisation_id ?? null });
   }

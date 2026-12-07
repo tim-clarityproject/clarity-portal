@@ -70,3 +70,8 @@
 }
 .ui-root .cc-hours-more svg { fill: currentColor; stroke: none; }
 @media (forced-colors: active) { .ui-root .cc-hours-more svg { fill: ButtonText; } }
+
+/* FM10 (7 Dec): Refund and Void's one check, in place under What you can do. */
+.ui-root .cc-money-check [role="group"] { display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-root .cc-money-check [role="group"] > p { margin: 0; }
+.ui-root .cc-money-check-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

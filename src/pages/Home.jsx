@@ -480,10 +480,16 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // Quick Add for Today (rule 10): the name first; the Strategy and the week once something is typed.
   const [quickNeeds, setQuickNeeds] = useState(false);
   const todayPlan = useRef(null); // today's day_plans row, once a Quick Add has joined it
+  const quickBusy = useRef(false); // one to-do per press, Enter or a double click (FK3)
   const quickAdd = async () => {
+    if (quickBusy.current) return;
     const form = { ...todoForm, week: todoForm.week ?? view.current };
     if (!form.text.trim() || !form.strategyId) { setQuickNeeds(true); return; }
     setQuickNeeds(false);
+    quickBusy.current = true;
+    try { await quickAddNow(form); } finally { quickBusy.current = false; }
+  };
+  const quickAddNow = async (form) => {
     // Under Today, this week's to-do joins today as well (the functionality tester, Q5), through the Daily plan's saves.
     await addTodo(form, { onToday: {
       date: today,

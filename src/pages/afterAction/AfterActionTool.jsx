@@ -227,11 +227,12 @@ export default function AfterActionTool({
         source={TODO_SOURCE}
         sourceId={sourceId}
         item={review.todo?.id || null}
-        onDone={({ where, id }) => {
+        when={review.changeOn || null}
+        onDone={({ where, id, week, later }) => {
           // A new place makes a new to-do: the old one goes, so there is only ever one.
           const old = review.todo?.id || null;
           if (old && old !== id) onTodoGone?.(old);
-          onReview((r) => ({ ...r, todo: where === WHERE.none || !id ? null : { id, where } }));
+          onReview((r) => ({ ...r, todo: where === WHERE.none || !id ? null : { id, where, ...(later ? { week, later } : {}) } }));
         }}
         onUndone={() => onReview((r) => ({ ...r, todo: null }))}
       />

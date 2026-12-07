@@ -21,7 +21,7 @@
 // A wash while it is being worked on:
 //   { what, family, words: [word], own, strength,
 //     thoughts: [{ id, text, choice, step, when, where, strategyId }],
-//     todos: { [thought id]: { id, text, where, strategyId } } }
+//     todos: { [thought id]: { id, text, where, strategyId, when?, week?, later? } } }
 // thoughts[0] is always the story (id STORY_ID); the rest are the other
 // thoughts. `choice` is 'act', 'park' or 'go'. A thought to act on has its
 // `step`, `when` (a date key) and where its to-do goes (`where`: 'week',
@@ -336,12 +336,15 @@ export function requiredMessage(key, thought = null, { needsStrategy = false } =
 export function wantedTodo(thought) {
   if (!thought || thought.choice !== 'act' || !clean(thought.step)) return null;
   if (thought.where !== WHERE.week && thought.where !== WHERE.backlog) return null;
-  return { text: clean(thought.step), where: thought.where, strategyId: thought.strategyId || null };
+  // The step's day goes with it (FK2), so its to-do lands in that day's week.
+  return { text: clean(thought.step), where: thought.where, strategyId: thought.strategyId || null, when: dateKey(thought.when) || null };
 }
 
 /** True when the to-do already made for a thought is the one wanted. */
 export function sameTodo(made, wanted) {
-  return Boolean(made && wanted && made.text === wanted.text && made.where === wanted.where && (made.strategyId || null) === (wanted.strategyId || null));
+  // A to-do made before its day was kept (FK2) has no `when`: it stays as it is rather than being made again.
+  return Boolean(made && wanted && made.text === wanted.text && made.where === wanted.where && (made.strategyId || null) === (wanted.strategyId || null)
+    && (!('when' in made) || (made.when || null) === (wanted.when || null)));
 }
 
 /** The to-dos made for thoughts that no longer want one (taken out, parked, let go): [{ thoughtId, id }]. */
@@ -364,6 +367,7 @@ export function withTodo(wash, thoughtId, made) {
 export function whereLine(wash, thought) {
   const made = wash?.todos?.[thought?.id];
   if (!made?.id) return null;
+  if (made.where === WHERE.week && made.later && Number.isInteger(made.week)) return `It’s in week ${made.week}’s to-dos.`;
   if (made.where === WHERE.week) return 'It’s in this week’s to-dos.';
   if (made.where === WHERE.backlog) return 'It’s in your backlog.';
   return null;
@@ -472,7 +476,9 @@ export function savedAnswers(wash, { finished = false } = {}) {
     thoughts,
     todos: Object.fromEntries(Object.entries(wash.todos || {})
       .filter(([thoughtId, made]) => ids.has(thoughtId) && made?.id)
-      .map(([thoughtId, made]) => [thoughtId, { id: text(made.id), text: text(made.text), where: place(made.where), strategy_id: made.strategyId || null }])),
+      .map(([thoughtId, made]) => [thoughtId, { id: text(made.id), text: text(made.text), where: place(made.where), strategy_id: made.strategyId || null,
+        // Its day and week (FK2), kept only once known, so an older wash reads as before.
+        ...('when' in made ? { when: dateKey(made.when) } : {}), ...(Number.isInteger(made.week) ? { week: made.week, later: Boolean(made.later) } : {}) }])),
   };
   if (wash.legacy && (wash.legacy.related?.length || Object.keys(wash.legacy.questions || {}).length)) out.legacy = wash.legacy;
   return out;

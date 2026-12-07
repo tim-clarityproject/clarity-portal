@@ -62,6 +62,13 @@ export function invoiceNumber(n) {
 export const INVOICE_NUMBER = /^[A-Z0-9][A-Z0-9-]*-[0-9]+$/;
 
 /**
+ * Whether an invoice has been numbered (FM9, FM11; 7 Dec): Stripe's own number since 074 (`stripe_number`), else the
+ * older portal counter's (`number`). Every "has it gone out with a number" test reads this, never `number` alone:
+ * every invoice made since 1 Dec, and every one the Stripe history import brings, has only `stripe_number`.
+ */
+export const hasInvoiceNumber = (inv) => (inv?.stripe_number ?? inv?.number) != null && String(inv?.stripe_number ?? inv?.number).trim() !== '';
+
+/**
  * The number shown for an invoice: Stripe's own (`stripe_number`, 074), else the older CLARITY- number the portal's
  * counter gave before 074 (`number`), else '' (a draft, or one Stripe hasn't numbered yet). Never made up here.
  */

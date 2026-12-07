@@ -57,6 +57,15 @@ export async function loadMySessions() {
 }
 export const loadMyTimes = async (from, to, minutes = null) => starts(await ask('my_booking_times', { p_from: iso(from), p_to: iso(to), p_minutes: minutes }));
 export const bookMySession = (start, minutes = null) => ask('my_session_book', { p_start: iso(start), p_minutes: minutes });
+/**
+ * Whether booking is open for the client, asked before any times are shown (FM1, 103's my_booking_state):
+ * 'open' | 'none_left' | 'no_coach'. Before 103 runs (or with no answer) it says 'open', so the page keeps the old way.
+ */
+export async function loadMyBookingState() {
+  try { const a = await ask('my_booking_state', {}); return a.there && typeof a.data?.status === 'string' ? a.data.status : 'open'; } catch { return 'open'; }
+}
+/** The whole answer, { there, data: { status, engaged, total, booked_or_held } }; throws when it can't be asked. */
+export const loadMyBookingInfo = () => ask('my_booking_state', {});
 export const moveMySession = (sessionId, start, lateOk = false) => ask('my_session_move', { p_session: sessionId, p_start: iso(start), p_late_ok: lateOk });
 export const cancelMySession = (sessionId, lateOk = false) => ask('my_session_cancel', { p_session: sessionId, p_late_ok: lateOk });
 /** The coach's cut-off in hours (follow-up 17, 099's my_change_cutoff): null before 099, so the page keeps the old rule. */

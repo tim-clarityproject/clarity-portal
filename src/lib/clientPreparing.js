@@ -4,7 +4,7 @@ import { setPortalPreparing, usePortalPreparing } from './portalPreparing';
 import { loadActivePlan, ownProfileRow } from './performance/api';
 import { loadMyCoach } from './performance/myCoach';
 import { loadAgreements } from './coaching/agreements';
-import { loadMySessions } from './coach/bookingActions';
+import { loadMyBookingInfo, loadMySessions } from './coach/bookingActions';
 import { isPreparing } from './preparingRule.js';
 
 // "A brand-new client" (polish 1): a coaching client whose coach hasn't set anything up yet sees
@@ -24,12 +24,13 @@ export const PREPARING_CACHE = 'portal-preparing';
 
 async function readFacts(userId) {
   const known = (p) => p.then((v) => v, () => undefined);
-  const [coach, plan, agreements, sessions, profile] = await Promise.all([
+  const [coach, plan, agreements, sessions, profile, booking] = await Promise.all([
     known(loadMyCoach()),
     known(loadActivePlan(userId)),
     known(loadAgreements(userId)),
     known(loadMySessions()),
     known(ownProfileRow(userId)),
+    known(loadMyBookingInfo()),
   ]);
   return {
     hasCoach: coach === undefined ? null : Boolean(coach),
@@ -37,6 +38,8 @@ async function readFacts(userId) {
     // Before 061 (no agreements on the database) nothing can be said either way.
     hasAgreement: agreements === undefined || !agreements.ready ? null : agreements.agreements.length > 0,
     hasSessions: sessions === undefined || !sessions.there ? null : sessions.data.length > 0,
+    // A running engagement (103): set up by the coach. Before 103 it is left out, so the rule reads as before.
+    ...(booking === undefined ? { hasEngagement: null } : booking.there ? { hasEngagement: booking.data?.engaged === true } : {}),
     coachName: coach?.firstName || null,
     // The client's own first name, so every page's welcome reads "Welcome, Robin" (requests-b1 15).
     firstName: profile?.first_name || null,

@@ -5,7 +5,11 @@
 // is true, false or null (not known); anything not known is never "being prepared".
 
 /** The rule on plain facts. Each fact is true, false or null (not known). */
-export function isPreparing({ hasCoach, hasPlan, hasAgreement, hasSessions } = {}) {
-  return hasCoach === true && hasPlan === false && hasAgreement === false && hasSessions === false;
+// FM1 (7 Dec): a client with a running engagement has been set up by their coach, even with no agreement and nothing
+// booked: Samir, who books when he likes and pays per session, had his session held and was then told "still being
+// prepared", with no way to book his next one. `hasEngagement` (103's my_booking_state) left out reads as before.
+export function isPreparing({ hasCoach, hasPlan, hasAgreement, hasSessions, hasEngagement } = {}) {
+  return hasCoach === true && hasPlan === false && hasAgreement === false && hasSessions === false
+    && (hasEngagement === false || hasEngagement === undefined);
 }
 

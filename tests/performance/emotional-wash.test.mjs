@@ -188,7 +188,8 @@ test('where an unfinished wash carries on: the first screen with nothing in it y
 
 test('the to-do for a step: wanted only for a thought to act on that goes to this week or the backlog', () => {
   const t = sample().thoughts[2];
-  assert.deepEqual(wantedTodo(t), { text: t.step, where: 'week', strategyId: 's1' });
+  // Its day goes with it (FK2, 7 Dec), so the to-do lands in that day's week.
+  assert.deepEqual(wantedTodo(t), { text: t.step, where: 'week', strategyId: 's1', when: t.when });
   assert.equal(wantedTodo({ ...t, where: WHERE.none }), null);
   assert.equal(wantedTodo({ ...t, choice: 'park' }), null);
   assert.equal(wantedTodo({ ...t, step: '  ' }), null);

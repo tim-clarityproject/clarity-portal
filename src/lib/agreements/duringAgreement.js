@@ -1,5 +1,5 @@
 import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
-import { shownInvoiceNumber } from '../billing/money.js';
+import { hasInvoiceNumber, shownInvoiceNumber } from '../billing/money.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
 import { at80, blockMinutes, used as usedMinutes } from './hours.js';
 import { deliveredToInvoice, perSession } from './delivered.js';
@@ -176,7 +176,7 @@ export function priceFromOptions(due, today = null) {
 
 /** Give money back: the agreement's settled invoices, newest first, each with what can still go back. */
 export function settledInvoices(invoices, agreementId, creditNotes = []) {
-  return (invoices || []).filter((i) => i.agreement_id === agreementId && i.status === 'paid' && i.number != null)
+  return (invoices || []).filter((i) => i.agreement_id === agreementId && i.status === 'paid' && hasInvoiceNumber(i))
     .map((i) => {
       const back = (creditNotes || []).filter((c) => c.invoice_id === i.id).reduce((a, c) => a + (Number(c.amount_minor ?? c.total_minor) || 0), 0);
       return { ...i, left_minor: Math.max(0, (Number(i.paid_minor) || Number(i.total_minor) || 0) - back) };
@@ -226,7 +226,7 @@ const left = (inv) => Math.max(0, (Number(inv.total_minor) || 0) - (Number(inv.p
  * own invoices only.
  */
 export function overdueInNeedsYou(invoice, { reminders = [], pauses = [], coachId, today, now = null }) {
-  if (!invoice || invoice.coach_id !== coachId || invoice.status !== 'sent' || invoice.number == null || invoice.voided_at || invoice.waived_at) return false;
+  if (!invoice || invoice.coach_id !== coachId || invoice.status !== 'sent' || !hasInvoiceNumber(invoice) || invoice.voided_at || invoice.waived_at) return false;
   if (!invoice.due_on || !today || invoice.due_on >= payerToday(invoice, today, now) || left(invoice) === 0) return false;
   return Boolean(waitingReminder(invoice, reminders)) && !remindersPaused(invoice, pauses);
 }
@@ -367,7 +367,7 @@ export function needsYouItems(f) {
     if (inv.status === 'draft' && p?.needs_po && !text(inv.po_number)) {
       if (!heldByOrg.has(inv.organisation_id)) heldByOrg.set(inv.organisation_id, inv);
     }
-    if ((inv.status === 'sent' || inv.status === 'paid') && p?.supplier_portal && !inv.portal_uploaded_at && inv.number != null && (inv.emailed_at || inv.sent_at)) {
+    if ((inv.status === 'sent' || inv.status === 'paid') && p?.supplier_portal && !inv.portal_uploaded_at && hasInvoiceNumber(inv) && (inv.emailed_at || inv.sent_at)) {
       const orgName = organisations.find((o) => o.id === inv.organisation_id)?.name || '';
       const sentDay = dayOfStamp(inv.emailed_at || inv.sent_at);
       const it = portalItem({ invoiceId: inv.id, number: shownInvoiceNumber(inv), orgName, day: sentDay, today });
@@ -378,7 +378,7 @@ export function needsYouItems(f) {
     const orgName = organisations.find((o) => o.id === orgId)?.name || '';
     if (!orgName) continue;
     const it = poItem({ organisationId: orgId, orgName, number: shownInvoiceNumber(inv), day: dayOfStamp(inv.created_at) || today, today });
-    out.push({ ...it, line: inv.number != null ? it.line : `An invoice for ${moneyOf(inv)} is waiting`, data: { ...it.data, invoiceId: inv.id } });
+    out.push({ ...it, line: hasInvoiceNumber(inv) ? it.line : `An invoice for ${moneyOf(inv)} is waiting`, data: { ...it.data, invoiceId: inv.id } });
   }
 
   // A change asked for (061's change requests, not answered yet).
@@ -580,17 +580,51 @@ export const openPo = (pos, organisationId) => (pos || []).filter((p) => p.organ
   .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
 
 /** Invoice sent's rows (M28's invStatus): Sent to, Attached, [Their supplier portal], Due, Settled. */
+/** "4 days overdue" for a sent invoice past its due day on the payer's own clock (FM11), else null. */
+export function overdueWords(invoice, today) {
+  if (!invoice || invoice.status !== 'sent' || invoice.voided_at || !invoice.due_on || !today) return null;
+  const days = daysBetween(invoice.due_on, payerToday(invoice, today));
+  if (!(days >= 1) || left(invoice) === 0) return null;
+  return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
+}
+
 export function sentRows({ invoice, profile, orgName = '', pages = null, today }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
-  const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice CLARITY-${invoice.number}.pdf`;
+  const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
   const rows = [
     { label: 'Sent to', value: invoice.payer_email || profile?.invoices_email || '' },
     { label: 'Attached', value: `${file}, one file${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}` },
     { label: 'Due', value: invoice.due_on ? `${dayKeyWords(invoice.due_on, { year: true, today })}, by bank transfer` : '' },
-    { label: 'Settled', value: invoice.status === 'paid' ? `${invoice.paid_at && dayOfStamp(invoice.paid_at) === today ? 'Today' : invoice.paid_at ? dayKeyWords(dayOfStamp(invoice.paid_at), { year: true, today }) : 'Settled'}, by bank transfer` : 'Not yet', done: invoice.status === 'paid' },
+    { label: 'Settled', value: invoice.status === 'paid' ? `${invoice.paid_at && dayOfStamp(invoice.paid_at) === today ? 'Today' : invoice.paid_at ? dayKeyWords(dayOfStamp(invoice.paid_at), { year: true, today }) : 'Settled'}, by bank transfer`
+      : invoice.status === 'void' || invoice.voided_at ? 'Voided, nothing is owed' : overdueWords(invoice, today) || 'Not yet', done: invoice.status === 'paid' },
   ];
   if (profile?.supplier_portal) rows.splice(2, 0, { label: 'Their supplier portal', value: invoice.portal_uploaded_at ? 'Uploaded' : 'Upload it there too, reminder in Needs you', done: Boolean(invoice.portal_uploaded_at) });
   return rows.filter((r) => r.value).map((r) => ({ ...r, done: r.done ?? (r.label === 'Sent to' || r.label === 'Attached' || r.label === 'Due') }));
 }
 
 export { selfFunded, dayOfStamp };
+
+/**
+ * What a one-off invoice's page offers past Mark as settled (FM10, 7 Dec; Stripe Invoicing's Refund and Void): an
+ * invoice outside an agreement (agreements keep their own Give money back) and not from the Stripe history import.
+ *   refundLeft  what can still go back (settled less every credit note), in its own currency's minor units
+ *   byBank      it was settled straight to the coach's bank (Mark as settled), so Stripe can't refund it: the refund is
+ *               made from the bank and kept here as a credit note
+ *   canRefund   settled, with something left to give back
+ *   canVoid     sent, nothing of it settled, not voided (Stripe voids only an open invoice nobody has paid into)
+ */
+export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
+  const none = { refundLeft: 0, byBank: false, canRefund: false, canVoid: false };
+  if (!invoice || invoice.agreement_id || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
+  const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id).reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
+  const settled = invoice.status === 'paid' ? (Number(invoice.paid_minor) || Number(invoice.total_minor) || 0) : 0;
+  const refundLeft = Math.max(0, settled - back);
+  const first = (payments || []).filter((x) => x.invoice_id === invoice.id).sort((a, b) => String(a.paid_at || '').localeCompare(String(b.paid_at || '')))[0] || null;
+  const byBank = Boolean(first ? (first.added_by_coach || !first.stripe_id) : invoice.status === 'paid');
+  return {
+    refundLeft,
+    byBank,
+    canRefund: invoice.status === 'paid' && refundLeft > 0,
+    canVoid: invoice.status === 'sent' && !invoice.voided_at && !(Number(invoice.paid_minor) > 0),
+  };
+}

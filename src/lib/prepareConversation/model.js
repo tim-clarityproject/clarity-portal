@@ -71,7 +71,7 @@ export function tidyPrep(kept, makeId = () => Math.random().toString(36).slice(2
   out.whenWhere = str(k.whenWhere ?? k.when_where);
   out.howItWent = str(k.howItWent ?? k.how_it_went);
   const t = k.todo && typeof k.todo === 'object' ? k.todo : null;
-  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where } : null;
+  out.todo = t && typeof t.id === 'string' && [WHERE.week, WHERE.backlog].includes(t.where) ? { id: t.id.slice(0, 60), where: t.where, ...laterWeek(t) } : null;
   out.shared = k.shared !== false && k.shared_with_coach !== false;
   return out;
 }
@@ -140,7 +140,13 @@ export const todoText = (p, dayWords = (d) => d) => {
 };
 
 /** Where the to-do is now, in words, or null (rule 31's lines). */
+/** A later week of the sprint the to-do went into, because of its day (FK2): { week, later } or nothing. */
+function laterWeek(t) {
+  return t.later === true && Number.isInteger(t.week) && t.week >= 1 && t.week <= 52 ? { week: t.week, later: true } : {};
+}
+
 export function todoLine(p) {
+  if (p?.todo?.where === WHERE.week && p?.todo?.later && Number.isInteger(p.todo.week)) return `It’s in week ${p.todo.week} of your sprint.`;
   if (p?.todo?.where === WHERE.week) return 'It’s in this week’s sprint.';
   if (p?.todo?.where === WHERE.backlog) return 'It’s in your backlog.';
   return null;

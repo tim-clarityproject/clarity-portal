@@ -115,7 +115,13 @@ export function startCoachOpening(pathname = window.location.pathname, search = 
     const todayKey = todayIn();
     const [from, to] = screenWindow(kind, nowMs, search, todayKey);
     const ask = { kind, from, to, todayKey, split: nowMs - CAL_BACK_DAYS * DAY_MS, profiles: profilesOf(path) };
-    const answer = screenRead(ask);
+    // FP3 (7 Dec): a Health Check partner is refused the first screen (075), and the refusal filled 100's error log on
+    // every visit. A device that already knows this account's role as a coach sends it at once, as before; one that
+    // doesn't yet (a first visit) waits for the role's answer, and a partner's is never asked.
+    const knownCoach = readJson(deviceKey('cache', userId, 'coach-role'))?.coach?.role;
+    const answer = knownCoach && knownCoach !== 'partner'
+      ? screenRead(ask)
+      : roleAnswer.then((coach) => (coach && coach.role !== 'partner' ? screenRead(ask) : { data: null, error: null }));
     opening = { userId, at: nowMs, ...ask, answer: Promise.resolve(answer).catch((error) => ({ data: null, error })) };
     return 2;
   } catch {

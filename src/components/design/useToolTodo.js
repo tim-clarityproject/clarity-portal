@@ -4,7 +4,7 @@ import { useToast } from './toastContext';
 import { useSprintPage } from '../../lib/performance/hooks';
 import { saveTodo, setTodoDeleted, setTodoText } from '../../lib/performance/api';
 import { localToday } from '../../lib/performance/rows';
-import { TODO_WHERE, newTodoRow, sprintPageView, todoPlaceNow, todoWhereOptions, todoWhereToast } from '../../lib/performance/sprintPage';
+import { TODO_WHERE, newTodoRow, sprintPageView, todoPlaceNow, todoWeekForDay, todoWhereOptions, todoWhereOptionsForDay, todoWhereToast } from '../../lib/performance/sprintPage';
 import { newId, waitingToSend } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
@@ -24,8 +24,13 @@ import { supabase } from '../../lib/supabase';
 //   whereOptions  the choices for "Where should it go?" (no This week with
 //                 no sprint running)
 //   startWhere    'week' while a sprint runs, otherwise 'backlog'
-//   add({ text, strategyId, impact, where, source, sourceId })
-//                 resolves { where, id } once saved or queued ('none' saves
+//   add({ text, strategyId, impact, where, source, sourceId, when })
+//                 `when`, the day the person picked for the step ('YYYY-MM-DD',
+//                 FK2): "This week" then means that day's week of the sprint,
+//                 and a day after the sprint's last week waits in the Backlog
+//                 (todoWeekForDay). Client to-dos keep no day of their own yet
+//                 (FK1), so the week is where the day is kept.
+//                 resolves { where, id, week } once saved or queued ('none' saves
 //                 nothing and has no id), or null when it didn't save (a
 //                 calm error has been shown). It shows the toast itself
 //                 ("Added to this week" or "Added to your backlog", with
@@ -57,13 +62,17 @@ export default function useToolTodo() {
   const strategies = useMemo(() => (rows || []).map((s) => ({ value: s.id, label: s.name })), [rows]);
   const whereOptions = useMemo(() => todoWhereOptions({ running }), [running]);
 
-  const add = useCallback(async ({ text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone }) => {
+  const add = useCallback(async ({ text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null }) => {
     if (where === TODO_WHERE.none) return { where: TODO_WHERE.none, id: null };
     if (!userId || !strategyId || !String(text || '').trim()) return null;
-    // "This week" needs a running sprint; without one it waits in the Backlog.
-    const to = where === TODO_WHERE.week && sprintId ? TODO_WHERE.week : TODO_WHERE.backlog;
+    // "This week" needs a running sprint; without one it waits in the Backlog. A picked day puts it in that day's week,
+    // or the Backlog when the day is after the sprint (FK2).
+    const forDay = where === TODO_WHERE.week ? todoWeekForDay(view, when) : null;
+    const to = where === TODO_WHERE.week && sprintId && !forDay?.after ? TODO_WHERE.week : TODO_WHERE.backlog;
+    const intoWeek = to === TODO_WHERE.week ? (forDay?.week ?? week) : null;
     const id = newId();
-    const row = newTodoRow({ id, text, strategyId, impact, week: to === TODO_WHERE.week ? week : null, sprintId, today, source, sourceId });
+    const row = newTodoRow({ id, text, strategyId, impact, week: intoWeek, sprintId, today, source, sourceId });
+    // A later week's to-do sits in the page's rows as every to-do does (todos holds the sprint's weeks).
     const list = to === TODO_WHERE.week ? 'todos' : 'backlogTodos';
     const put = () => setData((d) => (d ? { ...d, [list]: [...(d[list] || []), row] } : d));
     const take = () => setData((d) => (d ? { ...d, [list]: (d[list] || []).filter((t) => t.id !== id) } : d));
@@ -77,7 +86,7 @@ export default function useToolTodo() {
     }
     if (!quiet) {
       toast.saved({
-        message: todoWhereToast(to),
+        message: todoWhereToast(to, intoWeek, week),
         onUndo: () => {
           take();
           setTodoDeleted(userId, id, new Date().toISOString()).catch(() => null);
@@ -86,8 +95,8 @@ export default function useToolTodo() {
         },
       });
     }
-    return { where: to, id };
-  }, [userId, sprintId, week, today, setData, toast]);
+    return { where: to, id, week: intoWeek, later: intoWeek != null && intoWeek !== week };
+  }, [userId, sprintId, week, today, view, setData, toast]);
 
   const rowOf = useCallback((id) => [...(data?.todos || []), ...(data?.backlogTodos || [])].find((t) => t.id === id) || null, [data]);
   // The to-do as it is now: this device's copy, or (when this copy hasn't
@@ -151,7 +160,11 @@ export default function useToolTodo() {
     ready: Boolean(data),
     loading,
     whereOptions,
+    /** "Where should it go?" for a step with a picked day (FK2). */
+    whereOptionsFor: (when) => (when ? todoWhereOptionsForDay(view, when) : whereOptions),
     startWhere: running ? TODO_WHERE.week : TODO_WHERE.backlog,
+    /** This week's number in the running sprint (null with none), so a tool can tell a later week's to-do (FK2). */
+    currentWeek: week,
     add,
   };
 }
