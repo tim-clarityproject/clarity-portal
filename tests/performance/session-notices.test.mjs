@@ -333,6 +333,19 @@ test('a phone call makes no Zoom meeting, and the invite and the email carry the
   assert.equal(after.meeting_id ?? null, null);
 });
 
+// 130 (cycle 6, "Who calls?"): when the client calls, the server's invite and email say so, with the coach's number.
+test('a phone call the client makes: the invite and the email say "Call Tim on …", never that Tim will call', async () => {
+  const theirs = { ...ITEM, place_kind: 'phone', location: '+447700900999', who_calls: 'client' };
+  const { calls, sent } = await runOne({ item: theirs });
+  const ev = calls.find((c) => c.url.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events?') && c.method === 'POST');
+  assert.equal(ev.body.location, '+447700900999');
+  assert.match(ev.body.description, /By phone: call Tim on \+447700900999\./);
+  assert.doesNotMatch(ev.body.description, /will call you/);
+  const text = renderEmail(sent[0].doc).text;
+  assert.match(text, /Call Tim on \+447700900999\./);
+  assert.doesNotMatch(text, /will call you/);
+});
+
 test('in person makes no Zoom meeting, and the invite and the email say where', async () => {
   const here = { ...ITEM, place_kind: 'in_person', location: 'Saltash Rowing Club boathouse' };
   const { calls, sent } = await runOne({ item: here });

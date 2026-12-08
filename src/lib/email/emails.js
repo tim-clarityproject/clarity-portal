@@ -401,7 +401,7 @@ export function sessionsCancelledEmail({ brand = 'portal', what = 'coaching sess
  * @param {{ google?: string, outlook?: string }} [o.calendarLinks]
  * @param {'google'|'attached'|null} [o.invite]
  */
-export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching session', coach, at, was = null, zone, minutes = null, placeKind = 'zoom', place = '', zoomLink = null, manageLink = null,
+export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching session', coach, at, was = null, zone, minutes = null, placeKind = 'zoom', place = '', whoCalls = 'coach', zoomLink = null, manageLink = null,
   calendarLinks = null, invite = null, frequentTraveller = false, late = false, prep = false, preferencesLink = null, reason = null }) {
   const name = oneLine(coach) || 'your coach';
   const call = callWords(what);
@@ -410,7 +410,8 @@ export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching se
   const travel = frequentTraveller && kind !== 'cancelled' ? { type: 'text', text: TRAVELLER, quiet: true } : null;
   // Item 61: in person says where; a phone call says who calls which number (no Zoom link is made for it).
   const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` }
-    : placeKind === 'phone' && kind !== 'cancelled' ? { type: 'text', text: oneLine(place) ? `${name} will call you on ${oneLine(place)}.` : `${name} will call you.` } : null;
+    : placeKind === 'phone' && kind !== 'cancelled' && whoCalls === 'client' ? { type: 'text', text: oneLine(place) ? `Call ${name} on ${oneLine(place)}.` : `Call ${name} at the time.` }
+      : placeKind === 'phone' && kind !== 'cancelled' ? { type: 'text', text: oneLine(place) ? `${name} will call you on ${oneLine(place)}.` : `${name} will call you.` } : null;
   const told = inviteLine(invite, kind);
   const inviteText = told ? { type: 'text', text: told } : null;
   if (kind === 'cancelled') {

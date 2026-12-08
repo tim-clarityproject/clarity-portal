@@ -108,7 +108,7 @@ test('B15: By client labels a refund with the invoice it refunded, not the clien
   assert.match(clientRowFacts(nov, invoices)[0], /4 November/);
 });
 
-test('B17: Book a call opened from a day suggests times from that day, and Choose my own time opens on it', () => {
+test('B17: Book a call opened from a day suggests times from that day, and its month opens on that day\'s month', () => {
   const now = new Date('2026-12-07T09:00:00Z');
   const at = bookFromDay({ day: '2026-12-29', todayKey: '2026-12-07', coachZone: 'Europe/London', now });
   assert.equal(at.day, '2026-12-29');
@@ -120,7 +120,8 @@ test('B17: Book a call opened from a day suggests times from that day, and Choos
   for (const day of [null, '', '2026-12-01', '2026-02-30x']) assert.equal(bookFromDay({ day, todayKey: '2026-12-07', coachZone: 'Europe/London', now }).day, '2026-12-07');
   const page = read('src/pages/coach/Calendar.jsx');
   assert.match(page, /fromDay=\{side === 'book' \? day : null\}/);
-  assert.match(read('src/pages/coach/BookCall.jsx'), /const ownDay = first \? wallClock\(first, coachZone\)\.date : opened\.day;/);
+  // Cycle 6: "Choose my own time" is gone; the month under the suggestions opens on the day's month (FreeMonth).
+  assert.match(read('src/pages/coach/BookCall.jsx'), /const ownMonth = d\.ownMonth \|\| monthOf\(ownDay \|\| opened\.day\);/);
 });
 
 test('B18: the Life balance review’s step total never changes mid-way', () => {

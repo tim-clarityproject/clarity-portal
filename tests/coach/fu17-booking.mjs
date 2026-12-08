@@ -260,11 +260,9 @@ try {
     await page.getByRole('button', { name: 'Book a session' }).click();
     const group = page.getByRole('group', { name: 'Book a session' });
     await group.waitFor();
-    // He likes to book well ahead: "Later days" until a day at least 4 days away.
-    const days = group.getByRole('radiogroup', { name: 'Day' }).getByRole('radio');
+    // He likes to book well ahead: the last free day in the month on show (cycle 6: the month replaced the day pills).
+    const days = group.locator('.ds-cal button.ds-cal-day:not([disabled])') /* cycle 6: the month grid's free days */;
     await until(async () => (await days.count()) > 0);
-    const later = group.getByRole('button', { name: 'Later days' });
-    if (await later.isVisible().catch(() => false)) await later.click();
     await days.last().click();
     const times = group.getByRole('radiogroup', { name: /^Times on/ }).getByRole('radio');
     await until(async () => (await times.count()) > 0);
@@ -295,7 +293,7 @@ try {
     await row.getByRole('button', { name: /^Move the session/ }).click();
     const group = page.getByRole('group', { name: 'Move the session' });
     await group.waitFor();
-    const days = group.getByRole('radiogroup', { name: 'Day' }).getByRole('radio');
+    const days = group.locator('.ds-cal button.ds-cal-day:not([disabled])') /* cycle 6: the month grid's free days */;
     await until(async () => (await days.count()) > 0);
     await days.last().click();
     const times = group.getByRole('radiogroup', { name: /^Times on/ }).getByRole('radio');

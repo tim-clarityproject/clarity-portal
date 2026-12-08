@@ -27,11 +27,13 @@ export const lengthOptions = (lengths) => lengths.map((m) => ({ value: String(m)
  * 30, 60 and 90 (050's check), as before. `keep`: a length already saved stays a choice (a session's own).
  */
 export function useSessionOffer(engagement, keep = null) {
+  const coachMobile = useCoachPortal().coach?.mobile || null;
   const [wide, setWide] = useState(() => coach118ReadyNow() !== false);
   useEffect(() => { let live = true; coach118Ready().then((r) => { if (live && r != null) setWide(r !== false); }); return () => { live = false; }; }, []);
   const lengths = engagementLengths(engagement, { wide });
   if (sessionLengthOk(keep) && !lengths.includes(Number(keep))) lengths.push(Number(keep));
-  return { lengths, place: engagementPlace(engagement), wide };
+  // 130: when the client calls, the place is the number they ring, the coach's own mobile.
+  return { lengths, place: engagementPlace(engagement, { coachMobile }), wide };
 }
 const CLIENT_KINDS = ['coaching', 'three_way', 'review'].map((k) => ({ value: k, label: SESSION_KINDS[k] }));
 
@@ -134,7 +136,7 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
           coachId: coach.id, profileId: profile?.id || null, groupId: group?.id || null, engagementId: engagement?.id || null,
           kind: group ? 'group' : kind, startsAt, minutes: Number(minutes),
           // The engagement's place (item 61): a phone call carries the number, in person the place.
-          placeKind: group ? null : offer.place.kind, location: group ? null : offer.place.place,
+          placeKind: group ? null : offer.place.kind, location: group ? null : offer.place.place, whoCalls: group ? null : offer.place.whoCalls,
           // Its call on the calendar (so it gets its reminders): the client's own zone, or the coach's for a group (as Book a call).
           title: group?.name || profile?.name || '', zone: (!group && isZone(profile?.time_zone)) ? profile.time_zone : coachZoneOf(settings, deviceZone()),
           members: group ? rowsOf(state, 'coach_group_members').filter((m) => m.group_id === group.id) : [], engagements: rowsOf(state, 'engagements'),

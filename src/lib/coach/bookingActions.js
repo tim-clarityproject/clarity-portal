@@ -66,6 +66,8 @@ export async function loadMyBookingState() {
 }
 /** The whole answer, { there, data: { status, engaged, total, booked_or_held } }; throws when it can't be asked. */
 export const loadMyBookingInfo = () => ask('my_booking_state', {});
+/** Who calls on the client's phone sessions (130): { offer: 'coach'|'client', sessions: { [sessionId]: 'coach'|'client' } }; everyone 'coach' before 130. */
+export const loadMyWhoCalls = () => ask('my_who_calls', {}).then((a) => (a.there && a.data ? { offer: a.data.offer === 'client' ? 'client' : 'coach', sessions: a.data.sessions || {} } : { offer: 'coach', sessions: {} }), () => ({ offer: 'coach', sessions: {} }));
 export const moveMySession = (sessionId, start, lateOk = false) => ask('my_session_move', { p_session: sessionId, p_start: iso(start), p_late_ok: lateOk });
 export const cancelMySession = (sessionId, lateOk = false) => ask('my_session_cancel', { p_session: sessionId, p_late_ok: lateOk });
 /** The coach's cut-off in hours (follow-up 17, 099's my_change_cutoff): null before 099, so the page keeps the old rule. */

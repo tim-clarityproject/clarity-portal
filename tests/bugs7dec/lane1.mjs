@@ -63,13 +63,13 @@ const settle = (page, ms = 700) => page.waitForLoadState('networkidle').catch(()
 const shot = (page, name, fullPage = false) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
 const textOf = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
-/** Picks a day "Later days" out and its first time in My coaching's booking card, then books it. Resolves the new session. */
+/** Picks a later free day in the month and its first time in My coaching's booking card, then books it. Resolves the new session. */
 async function bookOnMyCoaching(page, profileEmail, pickDay = -1) {
   const had = new Set((await sql(`select id from public.coach_sessions where profile_id = ${prof(profileEmail)}`)).map((r) => r.id));
   await page.getByRole('button', { name: 'Book a session' }).click();
   const group = page.getByRole('group', { name: 'Book a session' });
   await group.waitFor();
-  const days = group.getByRole('radiogroup', { name: 'Day' }).getByRole('radio');
+  const days = group.locator('.ds-cal button.ds-cal-day:not([disabled])') /* cycle 6: the month grid's free days */;
   await until(async () => (await days.count()) > 0);
   const n = await days.count();
   await days.nth(pickDay < 0 ? n + pickDay : Math.min(pickDay, n - 1)).click();

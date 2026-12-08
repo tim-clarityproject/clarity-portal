@@ -30,6 +30,7 @@ import { CAL, ID, seedClock, seedWithCal } from './seed.mjs';
 import { guestStandIn } from './book-standin.mjs';
 import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client.mjs';
 import { instantAt, onQuarterHour, wallClock } from '../../src/lib/time/index.js';
+import { bookOwnTime } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -215,15 +216,12 @@ async function run() {
     const travel = (await rowsNow('coach_cal_items')).filter((i) => i.travel_for === leo?.id);
     pass(`${tag}: travel time is blocked either side of a call in person`, (await count('coach_cal_items', (i) => i.kind === 'travel')) === travelWas + 2 && travel.length === 2 && travel.some((x) => x.ends_at === leo.starts_at) && travel.some((x) => x.starts_at === leo.ends_at));
 
-    // ---- a typed time that overlaps something is refused, calmly
+    // ---- a time over something busy can't be picked (cycle 6, Calendly): typed, it's taken as the next free time
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
-    await press(dialog(page), page, 'Choose my own time');
-    await typeTime(dialog(page).getByLabel('Starts'), '12:45');
-    await settle(page, 300);
     const overWas = await count('coach_cal_items');
-    await book();
-    pass(`${tag}: a call over something busy is refused, and nothing is saved`, /^That overlaps .+\. Choose another time\.$/.test((await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '') && (await count('coach_cal_items')) === overWas, await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
+    const took = await bookOwnTime(dialog(page), page, 'today', '12:45');
+    pass(`${tag}: a time over something busy isn't offered: 12:45 typed is taken as the next free time, and nothing is saved yet`, took !== '12:45' && (await count('coach_cal_items')) === overWas, String(took));
     await press(dialog(page), page, 'Make a single-use link instead');
 
     // ---- a single-use link
@@ -487,12 +485,12 @@ async function run() {
     pass(`${tag}: moving one inside 24 hours says first that it uses a session`, /This session is in under 24 hours, so moving it uses one of your sessions\./.test(await section.textContent()) && (await section.getByRole('button', { name: 'Keep my session', exact: true }).count()) === 1);
     await section.getByRole('button', { name: 'Move it anyway', exact: true }).click(); await settle(page, 400);
     pass(`${tag}: its button is never greyed out: it asks for a time`, (await section.locator('.coaching-problem').textContent().catch(() => '')) === 'Choose a time to carry on.');
-    await section.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300);
+    await section.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300);
     await section.getByRole('button', { name: 'Move it anyway', exact: true }).click(); await settle(page, 1000);
     const moved = stood.calls.find((c) => c.startsWith('my_session_move'));
     pass(`${tag}: the move goes through the database's own function, agreed as late`, Boolean(moved) && /"p_late_ok":true/.test(moved) && held.data.sessions.every((s) => s.starts_at !== soon), moved);
     await section.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 900);
-    await section.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300);
+    await section.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300);
     await section.locator('.coaching-book .ds-btn--outline').first().click(); await settle(page, 1000);
     pass(`${tag}: a session is booked from the coach's free times`, held.data.sessions.length === 3 && (await section.locator('.coaching-session').count()) === 3, String(held.data.sessions.length));
     await section.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400);

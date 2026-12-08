@@ -60,6 +60,26 @@ export function nearestIndex(t) {
   return Math.min(QUARTER_TIMES.length - 1, Math.ceil(m / 15));
 }
 
+/**
+ * The row for a time in a list of only some times (cycle 6: Book a call offers only the free times of a day, Calendly):
+ * the first listed time at or after it, else the last; -1 for no time or an empty list.
+ */
+export function nearestIn(times, t) {
+  const m = minutesOf(t);
+  if (m == null || !times.length) return -1;
+  const i = times.findIndex((x) => minutesOf(x) >= m);
+  return i < 0 ? times.length - 1 : i;
+}
+
+/** What a box offering only some times takes for a typed time: the time itself when it's listed, else the nearest listed one. */
+export function takeIn(times, t) {
+  const clean = cleanTime(t);
+  if (!clean) return '';
+  if (times.includes(clean)) return clean;
+  const i = nearestIn(times, clean);
+  return i < 0 ? '' : times[i];
+}
+
 /** Where the list opens when the box is empty: the next quarter hour from now (the device's clock), as Google does. */
 export function startIndex(value, now = new Date()) {
   const at = nearestIndex(value);

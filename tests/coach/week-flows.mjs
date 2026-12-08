@@ -53,6 +53,7 @@ import { CAL, ID, seedClock, seedWithCal } from './seed.mjs';
 import { guestStandIn } from './book-standin.mjs';
 import { dayKeyWords, instantAt, onQuarterHour, seriesCalls, seriesRule, wallClock } from '../../src/lib/time/index.js';
 import { reminderTimes } from '../../src/lib/coach/calendar.js';
+import { bookOwnTime, pickOwnDay } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -210,10 +211,7 @@ async function run() {
     const { page } = t;
     await t.go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Mia Torres');
-    await press(dialog(page), page, 'Choose my own time');
-    await dialog(page).locator('.ds-date').click(); await settle(page, 400);
-    await page.locator('.ds-cal-day:not([disabled])', { hasText: /^19$/ }).last().click(); await settle(page, 400);
-    await typeTime(dialog(page).getByLabel('Starts'), '12:30'); await settle(page, 400);
+    await bookOwnTime(dialog(page), page, 19, '12:30'); await settle(page, 400);
     const both = await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '');
     pass(`${tag}: the chosen time shows both clocks: "12:30 UK time · 7:30 am New York time"`, both === 'Mon 19 Oct, 12:30 UK time · 7:30 am New York time', both);
     await pick(dialog(page), page, 'How often', 'Every week');
@@ -302,20 +300,13 @@ async function run() {
     const offers = await dialog(page).locator('.ds-answer:not(.ds-answer--box)').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s*\n\s*/g, ' | ')));
     // Tim's working day (09:00 to 18:30 UK time) is 20:00 to 05:30 in Sydney in November: no time is inside her 07:00 to 20:00,
     // so nothing is suggested, calmly, and any time that is suggested gives her own clock and her day.
-    const none = /No free times in the next 2 weeks\. Choose your own time\./.test(await dialog(page).innerText());
+    const none = /No free times in the next 2 weeks\. Pick a day below\./.test(await dialog(page).innerText());
     pass(`${tag}: no time in Tim's working day is between 07:00 and 20:00 in Sydney, and the panel says so calmly`, offers.length ? offers.every((o) => /\| (\w{3} \d+ Nov, )?\d\d:\d\d for Isla in Sydney( \| Outside your hours)?$/.test(o)) /* tidy follow-up 3 (03bee1dc): a time outside the coach's hours says so */ : none, offers.join(' ; '));
-    await press(dialog(page), page, 'Choose my own time');
-    await dialog(page).locator('.ds-date').click(); await settle(page, 400);
-    await page.locator('.ds-cal-day:not([disabled])', { hasText: /^22$/ }).last().click(); await settle(page, 400);
-    // A start off the quarter hour in her time never gets booked.
-    await typeTime(dialog(page).getByLabel('Starts'), '21:10'); await settle(page, 400);
+    // A start off the quarter hour in her time is never offered (cycle 6: only free times): typed, it's taken as the next one.
     const before = await t.count('coach_cal_items');
-    await book(page);
-    const off = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
-    const stray = (await t.rowsNow('coach_cal_items')).filter((i) => i.title === 'Isla Brooks');
-    pass(`${tag}: a start off the quarter hour is refused calmly, or put on the quarter hour: never saved as typed`, (stray.length === 0 && /^Calls start on a quarter hour in Sydney time\. Choose the nearest one\.$/.test(off)) || stray.every((i) => onQuarterHour(i.starts_at, SYD)), `${off} ${stray.map((i) => i.starts_at).join()}`);
-    if (stray.length) { await t.go('/coach/calendar/book'); pass(`${tag}: (the typed 21:10 was booked: see the line above)`, false, stray.map((i) => uk(i.starts_at).time).join()); }
-    else pass(`${tag}: and nothing was saved`, (await t.count('coach_cal_items')) === before);
+    const took = await bookOwnTime(dialog(page), page, 22, '21:10');
+    pass(`${tag}: a start off the quarter hour is never offered: 21:10 typed is taken as the next quarter hour`, took === '21:15', String(took));
+    pass(`${tag}: and nothing was saved`, (await t.count('coach_cal_items')) === before);
     await typeTime(dialog(page).getByLabel('Starts'), '21:00'); await settle(page, 400);
     const both = (await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '')) || '';
     pass(`${tag}: Book a call shows both days: Sun 22 Nov, 21:00 UK time and Mon 23 Nov, 08:00 Sydney time`, both === 'Sun 22 Nov, 21:00 UK time (Mon 23 Nov, 08:00 Sydney time)' || both === 'Mon 23 Nov, 08:00 Sydney time (Sun 22 Nov, 21:00 UK time)', both);
@@ -564,18 +555,11 @@ async function run() {
     // ---- at most 5 calls a day: by hand in Book a call
     await t.go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
-    await press(dialog(page), page, 'Choose my own time');
-    await dialog(page).locator('.ds-date').click(); await settle(page, 400);
-    await page.locator('.ds-cal-day:not([disabled])', { hasText: /^27$/ }).last().click(); await settle(page, 400);
-    await typeTime(dialog(page).getByLabel('Starts'), '14:30'); await settle(page, 300);
     const itemsWas = (await mine('coach_cal_items')).length;
-    await book(page);
-    pass(`${tag}: a sixth call on a day that has 5 is refused calmly`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'That day already has 5 calls. Choose another day.' && (await mine('coach_cal_items')).length === itemsWas, await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
-    await dialog(page).locator('.ds-date').click(); await settle(page, 400);
-    await page.locator('.ds-cal-day:not([disabled])', { hasText: /^18$/ }).last().click(); await settle(page, 400);
-    await typeTime(dialog(page).getByLabel('Starts'), '16:00'); await settle(page, 300);
-    await book(page);
-    pass(`${tag}: and one that ends as another call starts is refused, naming it: calls keep 15 minutes between them`, (await mine('coach_cal_items')).length === itemsWas && /^That’s within 15 minutes of Nora Ellis\. Choose a time with a gap either side\.$/.test((await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || ''), await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
+    // Cycle 6 (Calendly): a full day is greyed, so a sixth call can't be picked; a time within 15 minutes of a call isn't offered.
+    pass(`${tag}: a day that has 5 calls is greyed, so a sixth can't be picked`, (await pickOwnDay(dialog(page), 27)) === false);
+    const took = await bookOwnTime(dialog(page), page, 18, '16:00');
+    pass(`${tag}: and a time that ends as another call starts isn't offered: calls keep 15 minutes between them`, took && took !== '16:00' && (await mine('coach_cal_items')).length === itemsWas, String(took));
     await closePanel(page);
 
     if (t.there) {

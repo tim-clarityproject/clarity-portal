@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import FieldLabel from './FieldLabel';
-import { QUARTER_TIMES, clockText, cleanTime, leaveWith, nearestIndex, parseTyped, startIndex } from './clockTimes';
+import { QUARTER_TIMES, clockText, cleanTime, leaveWith, nearestIn, nearestIndex, parseTyped, startIndex, takeIn } from './clockTimes';
 import './timePick.css';
 
 // The one time picker (doc item 4; BUILD-LIST T4, F1 to F6), Google Calendar's time box: the box shows the time on the
@@ -13,16 +13,21 @@ import './timePick.css';
 //
 // value: 'HH:MM' ('' for none; '09:30:00' as Postgres returns it is read too); onChange('HH:MM' or '').
 // optional: the time can be left out: the list starts with "No time", and an emptied box takes it off.
+// times: only these times are offered ('HH:MM' list; cycle 6, Book a call's free times, as Calendly offers only free
+// slots): the list shows them alone, and a typed time not among them is taken as the nearest one listed at or after it,
+// so a busy time can't be picked.
 export const NO_TIME = 'No time';
 
 export default function TimePick({
-  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null,
+  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null,
 }) {
   const autoId = useId();
   const boxId = id || autoId;
   const listId = `${boxId}-list`;
   const chosen = cleanTime(value);
-  const rows = optional ? ['', ...QUARTER_TIMES] : QUARTER_TIMES;
+  const only = Array.isArray(times) ? times.map(cleanTime).filter(Boolean) : null;
+  const listed = only || QUARTER_TIMES;
+  const rows = optional ? ['', ...listed] : listed;
   const offset = optional ? 1 : 0;
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState(null); // null: showing the chosen time
@@ -32,16 +37,17 @@ export default function TimePick({
   const list = useRef(null);
   const taken = useRef(false); // a row was just taken: the blur that follows changes nothing
 
-  const rowOf = (t) => { const i = nearestIndex(t); return i < 0 ? -1 : i + offset; };
+  const nearest = (t) => (only ? nearestIn(only, t) : nearestIndex(t));
+  const rowOf = (t) => { const i = nearest(t); return i < 0 ? -1 : i + offset; };
   const openList = () => {
     setOpen(true);
-    setActive(chosen ? rowOf(chosen) : startIndex('') + offset);
+    setActive(chosen ? rowOf(chosen) : only ? (only.length ? offset : -1) : startIndex('') + offset);
     setJump((n) => n + 1);
   };
   const close = () => { setOpen(false); setTyped(null); };
   const take = (t) => {
     taken.current = true;
-    const next = cleanTime(t);
+    const next = only && t ? takeIn(only, t) : cleanTime(t);
     if (next !== chosen) onChange?.(next);
     close();
   };
@@ -105,7 +111,7 @@ export default function TimePick({
             e.preventDefault();
             // A time typed between quarters is kept as typed; otherwise the row the keys or the typing reached.
             const exact = typed != null ? parseTyped(typed) : null;
-            if (exact && nearestIndex(exact) + offset === active) take(exact);
+            if (exact && nearest(exact) + offset === active) take(exact);
             else if (active >= 0) take(rows[active]);
             else take(leaveWith(typed, chosen, { optional }));
           } else if (e.key === 'Escape') {

@@ -23,6 +23,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { pickOwnDay } from './bookOwnTime.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54640';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4740').replace(/\/$/, '');
@@ -251,8 +252,8 @@ try {
       const bp = panel(page);
       await bp.getByRole('combobox', { name: /Who is it with\?/ }).first().click(); await page.waitForTimeout(300);
       await page.getByRole('option').nth(1).click(); await settle(page, 600);
-      const own = bp.getByRole('button', { name: 'Choose my own time' }).or(bp.getByText('Choose my own time')).first();
-      if (await own.count()) { await own.click(); await settle(page, 500); }
+      // Cycle 6: the month sits under the suggestions; a day picked shows its Starts with only its free times.
+      await pickOwnDay(bp, 'later'); await settle(page, 500);
       const bstart = bp.getByRole('combobox', { name: 'Starts', exact: true });
       check(`F3 ${tag}: Book a call's own time is the one time picker`, (await bstart.count()) === 1 && (await bp.locator('input[type=time]').count()) === 0);
       if (await bstart.count()) {

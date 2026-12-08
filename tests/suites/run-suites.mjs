@@ -196,6 +196,9 @@ const SUITES = [
   // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
   // a Discovery call and a group session from Book a call.
   { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
+  // Cycle 6, h4: booking without hunting (days with no free time greyed, any month one tap from its name, only free times
+  // offered; C5-7, C5-8, C5-9) and "Who calls?" (130), coach and clients, 1280 and 390.
+  { name: 'booking-hunt', file: 'tests/coach/booking-hunt.mjs', runs: [{ tag: 'coach', env: { PARTS: 'A,B,D' } }, { tag: 'clients', env: { PARTS: 'C' } }] },
   // Cycle 5, round 2 (the sweep's B84 to B86, B92b, B93 to B95, B106; 125): a lead's Discovery call link with nothing
   // retyped, every link booking told (the emails read from STANDIN_SENT), the booked time said once, Extend's line at
   // once, the top-up's and reminder's and organisation invoice's emails, and a top-up's hours only once settled (Rhys).

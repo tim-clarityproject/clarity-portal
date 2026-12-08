@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button, Card, Empty, InlineChoice, useToast } from '../../components/design';
+import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
-import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
-import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
-import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { deviceZone, zoneLabel } from '../../lib/time/index.js';
+import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
+import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
@@ -23,34 +24,16 @@ import { askNoticesNow } from '../../lib/coach/noticeAsk';
 // Moving uses the same free-time picker as booking.
 
 const DAY_MS = 86400000;
-const DAYS_SHOWN = 5;
 const NO_ANSWER = 'That didn’t go through. Check your connection and try again.';
 
-/** The days and times a client can choose, in their own time. */
+/**
+ * The days and times a client can choose, in their own time: the booking pages' own picker (cycle 6: the month with
+ * days that have no free time greyed, any month one tap away, only free times offered; Calendly). It replaced a strip
+ * of day pills whose last one was cut at 390 (C5-9).
+ */
 function Times({ starts, zone, minutes, chosen, onChoose }) {
-  const [dayKey, setDayKey] = useState(null);
   const [earlyLate, setEarlyLate] = useState(false);
-  const kept = useMemo(() => sociableStarts(starts, zone, minutes, earlyLate), [starts, zone, minutes, earlyLate]);
-  const days = useMemo(() => freeDays(kept.shown, zone), [kept, zone]);
-  const day = days.find((d) => d.day === dayKey) || days[0] || null;
-  const toggle = <Button variant="text" aria-pressed={earlyLate} onClick={() => { setEarlyLate(!earlyLate); onChoose(null); }}>{earlyLate ? 'Hide early and late times' : EARLY_AND_LATE_LABEL}</Button>;
-  if (!day) return <><p className="ipp-muted">{kept.hidden > 0 ? 'The free times are early or late where you are.' : 'There are no free times in the next 2 weeks. Ask your coach about a time.'}</p>{(kept.hidden > 0 || earlyLate) && toggle}</>;
-  const at = Math.max(0, Math.floor(days.indexOf(day) / DAYS_SHOWN) * DAYS_SHOWN);
-  return (
-    <>
-      <InlineChoice ariaLabel="Day" form="pills" options={days.slice(at, at + DAYS_SHOWN).map((d) => ({ value: d.day, label: d.label }))} value={day.day} onChange={(v) => { setDayKey(v); onChoose(null); }} />
-      {days.length > DAYS_SHOWN && (
-        <div className="coaching-acts coaching-acts--links">
-          {at > 0 && <Button variant="text" onClick={() => { setDayKey(days[at - DAYS_SHOWN].day); onChoose(null); }}>Earlier days</Button>}
-          {at + DAYS_SHOWN < days.length && <Button variant="text" onClick={() => { setDayKey(days[at + DAYS_SHOWN].day); onChoose(null); }}>Later days</Button>}
-        </div>
-      )}
-      <div className="coaching-times" role="radiogroup" aria-label={`Times on ${day.title}, ${zoneLabel(zone)}`}>
-        {day.starts.map((s) => <button key={s.getTime()} type="button" role="radio" aria-checked={chosen?.getTime() === s.getTime()} className="ds-answer" onClick={() => onChoose(s)}>{clockWords(s, zone)}</button>)}
-      </div>
-      {(kept.hidden > 0 || earlyLate) && <div className="coaching-acts coaching-acts--links">{toggle}</div>}
-    </>
-  );
+  return <TimePicker starts={starts} zone={zone} minutes={minutes} chosen={chosen} onChoose={onChoose} earlyLate={earlyLate} setEarlyLate={(v) => { setEarlyLate(v); onChoose(null); }} />;
 }
 
 /**
@@ -68,7 +51,9 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const busy = useRef(false);
   const [cutoff, setCutoff] = useState(null);
   const load = useCallback(() => loadMySessions().then(setState).catch(() => setState((was) => was || { there: true, data: [], down: true })), []);
-  useEffect(() => { if (ready) { load(); loadMyCutoff().then(setCutoff); } }, [ready, load]);
+  // 130: who calls on phone sessions ("Tim will call you on …" or "Call Tim on …"), asked with the sessions.
+  const [calls, setCalls] = useState({ offer: 'coach', sessions: {} });
+  useEffect(() => { if (ready) { load(); loadMyCutoff().then(setCutoff); loadMyWhoCalls().then(setCalls); } }, [ready, load]);
   const who = coachName || 'your coach';
   const coach = useCoach();
   const ways = chatWays(coach);
@@ -162,7 +147,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {state.data.map((s) => (
               <li key={s.session_id} className="coaching-session" data-session-row={s.session_id} data-past-cutoff={tooLate(s) ? 'true' : 'false'}>
                 <span className="coaching-session-when">{mySessionWords(s, zone)}</span>
-                {s.place_kind === 'phone' || s.place_kind === 'in_person' ? <span className="coaching-note">{clientPlaceLine({ kind: s.place_kind, place: s.location }, coachName)}</span> : null}
+                {s.place_kind === 'phone' || s.place_kind === 'in_person' ? <span className="coaching-note">{clientPlaceLine({ kind: s.place_kind, place: s.location, whoCalls: calls.sessions[s.session_id] || 'coach' }, coachName)}</span> : null}
                 {s.meeting_link && /^https:\/\//.test(s.meeting_link) && <a className="ds-link" href={s.meeting_link} target="_blank" rel="noreferrer">Join on Zoom</a>}
                 {!mode && tooLate(s) && (
                   <span className="coaching-session-cutoff">
@@ -189,7 +174,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {!closed && mode.kind === 'book' && offer && offer.lengths.length > 1 && (
               <InlineChoice label="How long?" options={offer.lengths.map((m) => ({ value: String(m), label: `${m} minutes` }))} value={length == null ? null : String(length)} onChange={pickLength} />
             )}
-            {!closed && mode.kind === 'book' && offer && offer.place.kind !== 'zoom' && <p className="coaching-note">{clientPlaceLine(offer.place, coachName)}</p>}
+            {!closed && mode.kind === 'book' && offer && offer.place.kind !== 'zoom' && <p className="coaching-note">{clientPlaceLine({ ...offer.place, whoCalls: calls.offer }, coachName)}</p>}
             {late && <p className="coaching-late" role="status">{late.line}</p>}
             {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
               : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
