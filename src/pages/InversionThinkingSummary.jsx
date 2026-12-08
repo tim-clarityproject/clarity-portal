@@ -10,6 +10,7 @@ import { BackLink } from '../components/ui/DiscardLink';
 import { Loading, PageOpening, Button, useToast } from '../components/design';
 import SavedItemActions from '../components/SavedItemActions';
 import { dayLabel } from '../components/design/dates';
+import { dayTimeWords } from '../components/design/clockTimes';
 import { filled } from '../lib/draft6Tools/shared';
 import { VERSION, causes as allCauses, fromForm, ranked } from '../lib/draft6Tools/preMortem';
 
@@ -193,7 +194,7 @@ function Draft6Summary({ data }) {
         <p className="plan-sum-label">Your first step</p>
         <div className="plan-sum-value">
           <p>{a.first.text || <span className="plan-none">Not answered yet.</span>}</p>
-          {a.first.date && <p className="plan-none">{dayLabel(a.first.date)}</p>}
+          {a.first.date && <p className="plan-none">{dayTimeWords(a.first.date, a.first.time)}</p>}
         </div>
       </div>
     </div>

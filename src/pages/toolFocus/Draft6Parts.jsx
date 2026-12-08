@@ -1,4 +1,4 @@
-import { AddButton, DatePicker, IconButton, RowList, TextBox, TextField, todayKey } from '../../components/design';
+import { AddButton, DatePicker, IconButton, RowList, TextBox, TimePick, todayKey } from '../../components/design';
 import { newId } from '../../lib/syncQueue';
 import { rowTexts, withRows } from '../../lib/draft6Tools/shared';
 import './draft6.css';
@@ -6,7 +6,7 @@ import './draft6.css';
 // The answers Draft 6's rebuilt tools share (Polish 1, Stage D item 1): a
 // list of rows that keep their own ids, a box with its day (and time), and
 // pairs of boxes (If and Then; a name and what they want). Built from the
-// shared parts only: RowList, TextBox, DatePicker, TextField, AddButton and
+// shared parts only: RowList, TextBox, DatePicker, TimePick, AddButton and
 // the bare × (IconButton).
 
 /** A list the person adds to as they like (question rule 12): each row its own box. */
@@ -25,14 +25,18 @@ export function ListAnswer({ label, list, onList, itemLabel, addLabel = 'Add ano
   );
 }
 
-/** A box for what they'll do, then the day it happens (and the time, where asked); `after` under them (the commit's "Add to my to-dos"). */
-export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel = 'What time?', after = null }) {
+/**
+ * A box for what they'll do, then the day it happens and its time; `after` under them (the commit's "Add to my
+ * to-dos"). The day is the date picker, the time the one time picker (R3 and F6, 7 Dec: never the browser's time box),
+ * optional unless the tool asks for it (`timeOptional`; the Pressure plan's rehearsal needs one).
+ */
+export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime, dayLabel = 'Which day?', timeLabel, timeOptional = true, after = null }) {
   return (
     <div className="d6-when">
       {onText && <TextBox lines="many" ariaLabel={question} value={text} onChange={onText} />}
       <div className={`d6-when-row${onTime ? ' d6-when-row--two' : ''}`}>
         <DatePicker label={dayLabel} value={date || ''} onChange={onDate} min={todayKey()} />
-        {onTime && <TextField label={timeLabel} type="time" step={300} value={time || ''} onChange={(e) => onTime(e.target.value)} />}
+        {onTime && <TimePick label={timeLabel || (timeOptional ? 'Time, if it has one' : 'What time?')} optional={timeOptional} value={time || ''} onChange={onTime} />}
       </div>
       {after}
     </div>

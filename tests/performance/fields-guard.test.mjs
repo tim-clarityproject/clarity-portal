@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALLOWED, EXEMPT, fieldProblems, fieldsIn, ruleBroken } from '../../scripts/check-fields.mjs';
+import { ALLOWED, EXEMPT, fieldProblems, fieldsIn, offersDates, ruleBroken } from '../../scripts/check-fields.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rules = (src, file = 'src/pages/coach/New.jsx') => fieldsIn(file, src).map(ruleBroken);
@@ -42,14 +42,30 @@ test('boxes that only the person can fill in pass: names and contacts for someon
   ]) assert.deepEqual(rules(`const A = () => ${src};`).filter(Boolean), [], src);
 });
 
+test('a drop-down of dates is a raw date box (R3): a <select> or Dropdown offering days fails, other drop-downs pass', () => {
+  assert.deepEqual(rules('const A = ({ days }) => <select aria-label="Which day?">{days.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}</select>;'), ['date']);
+  assert.deepEqual(rules('const A = () => <select><option value="2026-12-17">Thu 17 Dec</option><option value="2026-12-18">Fri 18 Dec</option></select>;'), ['date']);
+  assert.deepEqual(rules('const A = () => <Dropdown label="Which day?" options={days.map((d) => ({ value: d, label: dayWords(d) }))} />;'), ['date']);
+  assert.deepEqual(rules('const A = () => <Dropdown label="When?" options={dayOptions} />;'), ['date']);
+  assert.equal(problems('const A = () => <Dropdown label="Which day?" options={next.map((d) => ({ value: d, label: dayKeyWords(d) }))} />;').length, 1);
+  for (const src of [
+    '<Dropdown label="List" options={lists.map((l) => ({ value: l.id, label: l.name }))} />',
+    '<Dropdown label="How long?" options={minuteOptions} />',
+    '<select aria-label="Starts">{QUARTERS.map((t) => <option key={t}>{t}</option>)}</select>',
+    '<Dropdown label="Started" value={dates.started} options={monthOptions(\'s\', dates.started)} />',
+    '<DatePicker label="Which day?" format={(k) => dayWords(k)} />',
+  ]) assert.deepEqual(rules(`const A = () => ${src};`).filter(Boolean), [], src);
+  assert.equal(offersDates({ element: 'Choice', offers: 'dayLabel(d)' }), false, 'day chips (answer boxes) are a pick, not a drop-down');
+});
+
 test('the shared parts may use the raw boxes they are built on', () => {
   assert.deepEqual(problems('const A = (p) => <input type={p.type} />;', 'src/components/design/TextField.jsx'), []);
   assert.deepEqual(problems('const A = () => <select />;', 'src/pages/coach/WeekHours.jsx'), []);
 });
 
 test('an allowlisted file can’t gain a second field like its old one: each line covers only its count', () => {
-  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/todoParts.jsx');
-  const one = '<TextField label="Time, if it has one" type="time" />';
+  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/sessionParts.jsx');
+  const one = '<TextField label="What time?" type="time" />';
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}</>;`)).problems.length, 0);
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}${one}</>;`)).problems.length, 1);
 });

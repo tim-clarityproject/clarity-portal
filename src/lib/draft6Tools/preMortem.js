@@ -1,4 +1,4 @@
-import { anyWords, asRows, dateKey, filled, quote, text, titleFrom } from './shared.js';
+import { anyWords, asRows, clock, dateKey, filled, quote, text, titleFrom } from './shared.js';
 import { cleanTodo } from './commitTodo.js';
 
 // The Pre-mortem to Draft 6 (Tim, 27 Nov 2026, 12:54; question rules of the
@@ -14,7 +14,7 @@ import { cleanTodo } from './commitTodo.js';
 //   hurt      the causes that would hurt most, up to three: [id]
 //   prevent   { id: what will stop it }
 //   warn      { id: the early warning sign }
-//   first     { text, date }: what you'll do first, and when
+//   first     { text, date, time }: what you'll do first, and when (the time optional; R3, 7 Dec)
 //   commitTodo   the to-do the first step made (commitTodo.js: { add, id, text, strategyId, date, week })
 //   risks, riskAnswers   the ranked causes and what will stop each, as the
 //             older pages saved them, so the plan's review (ReviewPlan) and
@@ -50,7 +50,7 @@ export const NEEDS = Object.freeze({
 });
 
 export function emptyAnswers() {
-  return { plan: '', going: [], gone: [], wreck: [], likely: [], hurt: [], prevent: {}, warn: {}, first: { text: '', date: '' }, todo: null };
+  return { plan: '', going: [], gone: [], wreck: [], likely: [], hurt: [], prevent: {}, warn: {}, first: { text: '', date: '', time: '' }, todo: null };
 }
 
 /** Every cause, from what happened and how you'd wreck it, in that order. */
@@ -106,7 +106,7 @@ export function toForm(a, before = {}) {
     hurt: (a.hurt || []).filter((id) => ids.has(id)),
     prevent: only(a.prevent),
     warn: only(a.warn),
-    first: { text: text(a.first?.text), date: dateKey(a.first?.date) },
+    first: { text: text(a.first?.text), date: dateKey(a.first?.date), time: clock(a.first?.time) },
     commitTodo: cleanTodo(a.todo),
     risks: top.map((c) => c.text.trim()),
     riskAnswers: top.map((c) => text(a.prevent?.[c.id])),
@@ -127,7 +127,7 @@ export function fromForm(form, makeId) {
       hurt: Array.isArray(f.hurt) ? f.hurt.filter((x) => typeof x === 'string') : [],
       prevent: map(f.prevent),
       warn: map(f.warn),
-      first: { text: text(f.first?.text), date: dateKey(f.first?.date) },
+      first: { text: text(f.first?.text), date: dateKey(f.first?.date), time: clock(f.first?.time) },
       todo: cleanTodo(f.commitTodo),
     };
   }
@@ -143,6 +143,6 @@ export function fromForm(form, makeId) {
     gone,
     likely: Object.keys(prevent),
     prevent,
-    first: { text: answers.length ? '' : text(f.plan), date: '' },
+    first: { text: answers.length ? '' : text(f.plan), date: '', time: '' },
   };
 }

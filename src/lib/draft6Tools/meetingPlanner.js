@@ -1,4 +1,4 @@
-import { anyWords, asRows, dateKey, filled, text, titleFrom } from './shared.js';
+import { anyWords, asRows, clock, dateKey, filled, text, titleFrom } from './shared.js';
 import { cleanTodo } from './commitTodo.js';
 
 // The Meeting planner to Draft 6 (Tim, 27 Nov 2026, 12:54; question rules of
@@ -17,7 +17,7 @@ import { cleanTodo } from './commitTodo.js';
 //   early, earlyNothing   what they need to hear early, or "Nothing"
 //   decision   the one decision you need
 //   opening    your first two sentences
-//   before     { text, date }: what you'll do before the meeting, and when
+//   before     { text, date, time }: what you'll do before the meeting, and when (the time optional; R3, 7 Dec)
 //   commitTodo   the to-do it made (commitTodo.js: { add, id, text, strategyId, date, week })
 // A plan saved by the older page (title, date, time, chair, objectives,
 // agenda, context, preparation) keeps all of that: the summary and the PDF
@@ -63,7 +63,7 @@ export const NEEDS = Object.freeze({
 export function emptyAnswers() {
   return {
     kind: null, agreed: '', people: [], allies: [], pushback: [], wontGive: '', ask: '', early: '', earlyNothing: false,
-    decision: '', opening: '', before: { text: '', date: '' }, todo: null,
+    decision: '', opening: '', before: { text: '', date: '', time: '' }, todo: null,
   };
 }
 
@@ -106,7 +106,7 @@ export function toForm(a, before = {}) {
     earlyNothing: board && Boolean(a.earlyNothing),
     decision: text(a.decision),
     opening: text(a.opening),
-    before: { text: text(a.before?.text), date: dateKey(a.before?.date) },
+    before: { text: text(a.before?.text), date: dateKey(a.before?.date), time: clock(a.before?.time) },
     commitTodo: cleanTodo(a.todo),
   };
 }
@@ -128,7 +128,7 @@ export function fromForm(form, makeId) {
     earlyNothing: f.earlyNothing === true,
     decision: text(f.decision),
     opening: text(f.opening),
-    before: { text: text(f.before?.text), date: dateKey(f.before?.date) },
+    before: { text: text(f.before?.text), date: dateKey(f.before?.date), time: clock(f.before?.time) },
     todo: cleanTodo(f.commitTodo),
   };
 }

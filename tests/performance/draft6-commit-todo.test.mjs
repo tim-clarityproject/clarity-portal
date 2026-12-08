@@ -13,10 +13,12 @@ import * as PP from '../../src/lib/draft6Tools/pressurePlan.js';
 let n = 0;
 const makeId = () => `id-${(n += 1)}`;
 
-test('each tool\'s commit is a to-do\'s words and day', () => {
-  assert.deepEqual(commitOf('meeting', { before: { text: ' Send Ines the numbers ', date: '2026-12-17' } }), { text: 'Send Ines the numbers', date: '2026-12-17' });
-  assert.deepEqual(commitOf('premortem', { first: { text: 'Book the venue', date: '2026-12-10' } }), { text: 'Book the venue', date: '2026-12-10' });
-  assert.deepEqual(commitOf('pressure', { moment: 'Saturday’s final.', rehearse: { date: '2026-12-11', time: '07:30' } }), { text: 'Rehearse my routine for “Saturday’s final”', date: '2026-12-11' });
+test('each tool\'s commit is a to-do\'s words, day and time (the time optional; R3)', () => {
+  assert.deepEqual(commitOf('meeting', { before: { text: ' Send Ines the numbers ', date: '2026-12-17' } }), { text: 'Send Ines the numbers', date: '2026-12-17', time: '' });
+  assert.deepEqual(commitOf('meeting', { before: { text: 'Send Ines the numbers', date: '2026-12-17', time: '09:30' } }), { text: 'Send Ines the numbers', date: '2026-12-17', time: '09:30' });
+  assert.equal(commitOf('meeting', { before: { text: 'x', date: '', time: '09:30' } }).time, '', 'no day: no time');
+  assert.deepEqual(commitOf('premortem', { first: { text: 'Book the venue', date: '2026-12-10' } }), { text: 'Book the venue', date: '2026-12-10', time: '' });
+  assert.deepEqual(commitOf('pressure', { moment: 'Saturday’s final.', rehearse: { date: '2026-12-11', time: '07:30' } }), { text: 'Rehearse my routine for “Saturday’s final”', date: '2026-12-11', time: '07:30' });
   assert.equal(commitOf('pressure', { moment: '', rehearse: { date: '2026-12-11' } }).text, 'Rehearse my routine');
   assert.deepEqual(COMMIT_SOURCE, { meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool' });
   assert.equal(TICK_LABEL, 'Add to my to-dos', 'sentence case, the plan tools\' words');
@@ -30,7 +32,7 @@ test('the tick is ticked once a day is picked, and the person\'s choice wins', (
 });
 
 test('the to-do kept with the plan survives a save and a reopen, in all three tools', () => {
-  const todo = { add: true, id: 'td-1', text: 'Book the venue', strategyId: 's1', date: '2026-12-17', week: 3 };
+  const todo = { add: true, id: 'td-1', text: 'Book the venue', strategyId: 's1', date: '2026-12-17', time: '09:30', week: 3 };
   for (const [M, answers] of [
     [MP, { ...MP.emptyAnswers(), before: { text: 'Book the venue', date: '2026-12-17' }, todo }],
     [PM, { ...PM.emptyAnswers(), first: { text: 'Book the venue', date: '2026-12-17' }, todo }],
@@ -42,7 +44,7 @@ test('the to-do kept with the plan survives a save and a reopen, in all three to
     assert.equal(M.fromForm({}, makeId).todo ?? null, null, `${M.TOOL_NAME}: an older plan has none`);
   }
   assert.equal(cleanTodo({ junk: 1 }), null);
-  assert.deepEqual(cleanTodo({ add: false }), { add: false, id: null, text: '', strategyId: null, date: '', week: null }, 'an untick is kept');
+  assert.deepEqual(cleanTodo({ add: false }), { add: false, id: null, text: '', strategyId: null, date: '', time: '', week: null }, 'an untick is kept');
 });
 
 const wanted = { text: 'Book the venue', strategyId: 's1', date: '2026-12-17' };
@@ -97,5 +99,20 @@ test('the three tools use the shared parts, and deleting the plan asks about its
   assert.match(actions, /Delete it too/);
   for (const f of ['src/pages/MeetingSummary.jsx', 'src/pages/InversionThinkingSummary.jsx', 'src/pages/IfThenPlanningSummary.jsx']) {
     assert.match(readFileSync(f, 'utf8'), /SavedItemActions todoId=\{\w+\?\.form_data\?\.commitTodo\?\.id/, f);
+  }
+});
+
+test('a new time on the commit is written on the to-do while it sits where the tool put it (R3)', () => {
+  const h = { ...had, time: '' };
+  const s = commitStep({ wanted: { ...wanted, time: '09:30' }, add: true, had: h, live: true, row: { planned_week: 3 }, target: 3 });
+  assert.equal(s.kind, 'edit');
+  assert.equal(s.when, true);
+  assert.equal(s.move, null, 'same day: same week');
+  const moved = commitStep({ wanted: { ...wanted, time: '09:30' }, add: true, had: h, live: true, row: { planned_week: 5 }, target: 3 });
+  assert.equal(moved.when, false, 'the person moved it: their move wins');
+  assert.equal(commitStep({ wanted: { ...wanted, time: '' }, add: true, had: h, live: true, row: { planned_week: 3 }, target: 3 }).kind, 'none');
+  for (const [M, key] of [[MP, 'before'], [PM, 'first']]) {
+    const a = { ...M.emptyAnswers(), [key]: { text: 'Book the venue', date: '2026-12-17', time: '09:30' } };
+    assert.deepEqual(M.fromForm(M.toForm(a, {}), makeId)[key], { text: 'Book the venue', date: '2026-12-17', time: '09:30' }, `${M.TOOL_NAME} keeps the time`);
   }
 });

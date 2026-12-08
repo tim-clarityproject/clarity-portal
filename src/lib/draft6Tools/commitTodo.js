@@ -1,4 +1,4 @@
-import { dateKey, quote, text } from './shared.js';
+import { clock, dateKey, quote, text } from './shared.js';
 
 // The commit to-do of Draft 6's rebuilt tools (NEXT.md 19:25 item 2, Claude's
 // decision): the Meeting planner, Pre-mortem and Pressure plan end on one
@@ -22,16 +22,16 @@ export const TICK_LABEL = 'Add to my to-dos';
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
 export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool' });
 
-/** The commit answer as a to-do's words and day: { text, date }. */
+/** The commit answer as a to-do's words, day and time (optional; R3, 7 Dec): { text, date, time }. */
 export function commitOf(tool, a = {}) {
-  if (tool === 'meeting') return { text: text(a.before?.text).trim(), date: dateKey(a.before?.date) };
-  if (tool === 'premortem') return { text: text(a.first?.text).trim(), date: dateKey(a.first?.date) };
+  if (tool === 'meeting') return { text: text(a.before?.text).trim(), date: dateKey(a.before?.date), time: dateKey(a.before?.date) ? clock(a.before?.time) : '' };
+  if (tool === 'premortem') return { text: text(a.first?.text).trim(), date: dateKey(a.first?.date), time: dateKey(a.first?.date) ? clock(a.first?.time) : '' };
   if (tool === 'pressure') {
     // "When will you rehearse your routine?" asks only when: the to-do says what.
     const moment = quote(a.moment);
-    return { text: moment ? `Rehearse my routine for “${moment}”` : 'Rehearse my routine', date: dateKey(a.rehearse?.date) };
+    return { text: moment ? `Rehearse my routine for “${moment}”` : 'Rehearse my routine', date: dateKey(a.rehearse?.date), time: dateKey(a.rehearse?.date) ? clock(a.rehearse?.time) : '' };
   }
-  return { text: '', date: '' };
+  return { text: '', date: '', time: '' };
 }
 
 /** Whether the tick is ticked: what the person chose, else ticked once a day is picked. */
@@ -52,6 +52,7 @@ export function cleanTodo(t) {
     text: typeof t.text === 'string' ? t.text : '',
     strategyId: typeof t.strategyId === 'string' ? t.strategyId : null,
     date: dateKey(t.date),
+    time: clock(t.time),
     // The week it was put in (null: the Backlog), so a move the person made since can be told.
     week: Number.isInteger(t.week) ? t.week : null,
   };
@@ -61,22 +62,26 @@ const weekOf = (row) => (row && Number.isInteger(row.planned_week) ? row.planned
 
 /**
  * What Next on the commit step does with the to-do:
- *   wanted   { text, strategyId, date } the answer now (null when there's nothing to keep)
+ *   wanted   { text, strategyId, date, time } the answer now (null when there's nothing to keep)
  *   add      the tick
  *   had      the plan's kept to-do (cleanTodo), or null
  *   live     whether that to-do is still there (commitStillThere)
  *   row      that to-do as loaded ({ planned_week }), or null while it can't be told
  *   target   the week the new day's to-do goes into (useToolTodo's weekFor), null for the Backlog
- * Answers { kind: 'none' | 'make' | 'edit' | 'remove', words, move }: `words` the words or Strategy changed,
+ * Answers { kind: 'none' | 'make' | 'edit' | 'remove', words, move, when }: `when` the day or time to write on the to-do, `words` the words or Strategy changed,
  * `move` { week } when it moves to the new day's week (never when the person moved it since).
  */
 export function commitStep({ wanted, add, had, live, row, target }) {
   const there = Boolean(had?.id && live);
-  if (!add || !wanted?.text || !wanted?.strategyId) return { kind: there && !add ? 'remove' : 'none', words: false, move: null };
-  if (!there) return { kind: 'make', words: true, move: null };
+  if (!add || !wanted?.text || !wanted?.strategyId) return { kind: there && !add ? 'remove' : 'none', words: false, move: null, when: false };
+  if (!there) return { kind: 'make', words: true, move: null, when: false };
   const words = wanted.text !== had.text || wanted.strategyId !== had.strategyId;
   let move = null;
   // A new day moves it, only while it still sits where the tool put it (the person's own move always wins).
-  if (wanted.date !== had.date && row && weekOf(row) === had.week && (target ?? null) !== weekOf(row)) move = { week: target ?? null };
-  return { kind: words || move || wanted.date !== had.date ? 'edit' : 'none', words, move };
+  const still = Boolean(row && weekOf(row) === had.week);
+  if (wanted.date !== had.date && still && (target ?? null) !== weekOf(row)) move = { week: target ?? null };
+  // A new day or time is written on the to-do (its planned_on and planned_time, 107) while it still sits where the
+  // tool put it; once the person has moved it, their move wins and the tool leaves its day alone.
+  const when = (wanted.date !== had.date || (wanted.time || '') !== (had.time || '')) && still;
+  return { kind: words || move || when || wanted.date !== had.date ? 'edit' : 'none', words, move, when };
 }

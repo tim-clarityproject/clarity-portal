@@ -930,6 +930,8 @@ export function saveTodo(userId, t) {
       // added on the sprint page is 'manual'.
       source: t.source || 'manual',
       source_id: t.sourceId || null,
+      // The day and time a tool's commit picked (107; R3), sent only when there is one.
+      ...(t.plannedOn ? { planned_on: t.plannedOn, planned_time: t.plannedTime || null } : {}),
     },
   });
 }
@@ -960,6 +962,17 @@ export function editCommitTodo(userId, todoId, { text, strategyId }) {
     kind: 'update',
     match: { id: todoId, user_id: userId, deleted_at: null },
     values: { text, strategy_id: strategyId },
+    quietIfGone: true,
+  });
+}
+
+/** A tool's commit to-do's day and time (107; R3): written when the commit step's day or time changes. */
+export function setTodoWhen(userId, todoId, { on, time }) {
+  return saveOrQueue(userId, {
+    table: 'todos',
+    kind: 'update',
+    match: { id: todoId, user_id: userId, deleted_at: null },
+    values: { planned_on: on || null, planned_time: on && time ? time : null },
     quietIfGone: true,
   });
 }
@@ -1179,7 +1192,7 @@ export async function loadDayPlan(userId, date) {
   let looseTodos = [];
   if (!page.sprint && page.plan) {
     [looseTodos] = await Promise.all([
-      rows(supabase.from('todos').select('id, strategy_id, text, impact, sprint_id, planned_week, created_on, done_on, source, source_id, move_on, deleted_at, updated_at')
+      rows(supabase.from('todos').select(TODO_COLS)
         .eq('user_id', userId).is('sprint_id', null).is('deleted_at', null)),
     ]);
   }
@@ -1603,7 +1616,7 @@ export async function loadPatternRows(userId, today) {
     planIds.length ? rows(supabase.from('plan_strategies').select(STRATEGY_COLS).in('plan_id', planIds).order('sort_order')) : [],
     planIds.length ? rows(supabase.from('outcome_objectives').select(OBJECTIVE_COLS).in('plan_id', planIds).is('archived_at', null).order('sort_order')) : [],
     ids.length ? rows(supabase.from('sprint_habits').select('id, sprint_id, habit_id, strategy_id, name, sort_order').in('sprint_id', ids).order('sort_order')) : [],
-    ids.length ? rows(supabase.from('todos').select('id, strategy_id, text, impact, sprint_id, planned_week, created_on, done_on, source, source_id, move_on, deleted_at, updated_at')
+    ids.length ? rows(supabase.from('todos').select(TODO_COLS)
       .eq('user_id', userId).in('sprint_id', ids).is('deleted_at', null)) : [],
   ]);
   const habitIds = sprintHabits.map((h) => h.id);

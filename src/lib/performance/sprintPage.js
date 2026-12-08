@@ -208,7 +208,7 @@ export function sprintTodos(d, calendar, number, today) {
   const rows = [...(d.todos || []), ...waiting].filter((t) => !t.deleted_at);
   for (const row of rows) {
     const t = toTodo(row, d.todoMoves || [], d.sprint.id);
-    const base = { id: t.id, text: t.text, strategyName: strategyName.get(t.strategyId) || '', kind: 'todo', plannedWeek: t.currentWeek, impact: t.impact };
+    const base = { id: t.id, text: t.text, strategyName: strategyName.get(t.strategyId) || '', kind: 'todo', plannedWeek: t.currentWeek, impact: t.impact, plannedOn: row.planned_on || null, plannedTime: row.planned_time || null };
     if (row.sprint_id == null) {
       // In the Backlog: here only if it left this week after it started.
       if (t.doneOn) continue;
@@ -257,7 +257,7 @@ export function backlogTodos(d, strategyName = new Map((d.strategies?.length ? d
     .filter((t) => !t.deleted_at && !t.done_on && t.sprint_id == null)
     .slice()
     .sort((a, b) => (a.created_on < b.created_on ? -1 : a.created_on > b.created_on ? 1 : 0))
-    .map((t) => ({ id: t.id, text: t.text, strategyName: strategyName.get(t.strategy_id) || '', kind: 'todo', plannedWeek: null, impact: t.impact ?? 2, backlog: true }));
+    .map((t) => ({ id: t.id, text: t.text, strategyName: strategyName.get(t.strategy_id) || '', kind: 'todo', plannedWeek: null, impact: t.impact ?? 2, backlog: true, plannedOn: t.planned_on || null, plannedTime: t.planned_time || null }));
 }
 
 /** Where a new to-do can go from a tool (M10 WHERE; Tim, 13 Nov, 10:42). */
@@ -341,9 +341,9 @@ export function todoWhereToast(where, week = null, current = null) {
 /**
  * A new to-do's row from what the add panel holds: a week of the running
  * sprint, or the Backlog (no sprint and no week, empty together).
- * @param {{ id, text, strategyId, impact, week?: number|null, sprintId?: string|null, today, source?, sourceId? }} t
+ * @param {{ id, text, strategyId, impact, week?: number|null, sprintId?: string|null, today, source?, sourceId?, plannedOn?, plannedTime? }} t
  */
-export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId = null, today, source = 'manual', sourceId = null }) {
+export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId = null, today, source = 'manual', sourceId = null, plannedOn = null, plannedTime = null }) {
   const planned = week != null && sprintId != null;
   return {
     id,
@@ -358,6 +358,8 @@ export function newTodoRow({ id, text, strategyId, impact, week = null, sprintId
     source_id: sourceId,
     move_on: null,
     deleted_at: null,
+    planned_on: plannedOn || null,
+    planned_time: plannedOn && plannedTime ? plannedTime : null,
   };
 }
 

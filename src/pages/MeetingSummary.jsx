@@ -11,7 +11,7 @@ import { BackLink } from '../components/ui/DiscardLink';
 import { Loading, PageOpening, Button, PdfDownload, useToast } from '../components/design';
 import { meetingPlanPdf, meetingEndTime } from '../lib/pdf/docs/meetingPlan';
 import SavedItemActions from '../components/SavedItemActions';
-import { dayLabel } from '../components/design/dates';
+import { dayTimeWords } from '../components/design/clockTimes';
 import { filled } from '../lib/draft6Tools/shared';
 import { NOTHING, VERSION, fromForm, peopleIn } from '../lib/draft6Tools/meetingPlanner';
 
@@ -288,7 +288,7 @@ function Draft6Summary({ data }) {
           <div className="plan-sum-label">Before the meeting</div>
           <div className="plan-sum-value">
             <p>{a.before.text}</p>
-            {a.before.date && <p className="plan-none">{dayLabel(a.before.date)}</p>}
+            {a.before.date && <p className="plan-none">{dayTimeWords(a.before.date, a.before.time)}</p>}
           </div>
         </div>
       )}

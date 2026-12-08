@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from './toastContext';
 import { useSprintPage } from '../../lib/performance/hooks';
-import { editCommitTodo, moveTodo, saveTodo, setTodoDeleted, setTodoText } from '../../lib/performance/api';
+import { editCommitTodo, moveTodo, saveTodo, setTodoDeleted, setTodoText, setTodoWhen } from '../../lib/performance/api';
 import { withCommitEdited } from '../../lib/performance/commitKept';
 import { localToday } from '../../lib/performance/rows';
 import { TODO_WHERE, newTodoRow, sprintPageView, todoPlaceNow, todoWeekForDay, todoWhereOptions, todoWhereOptionsForDay, todoWhereToast, withTodoMoved } from '../../lib/performance/sprintPage';
@@ -25,7 +25,9 @@ import { supabase } from '../../lib/supabase';
 //   whereOptions  the choices for "Where should it go?" (no This week with
 //                 no sprint running)
 //   startWhere    'week' while a sprint runs, otherwise 'backlog'
-//   add({ text, strategyId, impact, where, source, sourceId, when })
+//   add({ text, strategyId, impact, where, source, sourceId, when, time })
+//                 `time`, its time if the person gave one ('HH:MM'); the day and
+//                 time stay on the to-do (planned_on, planned_time; 107, R3).
 //                 `when`, the day the person picked for the step ('YYYY-MM-DD',
 //                 FK2): "This week" then means that day's week of the sprint,
 //                 and a day after the sprint's last week waits in the Backlog
@@ -57,6 +59,7 @@ import { supabase } from '../../lib/supabase';
 //                 for the Backlog
 //   moveFor(id, when)  moves a to-do the tool made to that day's week (or
 //                 the Backlog), as the sprint page's Move does
+//   setWhen(id, { on, time })  a commit's new day or time on its to-do (107)
 //   edit(id, { text, strategyId })  its words and Strategy only
 //                 (editCommitTodo); resolves true when it has gone
 const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
@@ -82,20 +85,22 @@ export default function useToolTodo() {
     return forDay?.week ?? week;
   }, [view, sprintId, week]);
 
-  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null }) => {
+  const add = useCallback(async ({ id: givenId = null, text, strategyId, impact = 2, where, source = 'other_tool', sourceId = null, quiet = false, onUndone, when = null, time = null }) => {
     if (where === TODO_WHERE.none) return { where: TODO_WHERE.none, id: null };
     if (!userId || !strategyId || !String(text || '').trim()) return null;
     const intoWeek = weekFor(when, where);
     const to = intoWeek == null ? TODO_WHERE.backlog : TODO_WHERE.week;
     const id = givenId || newId();
-    const row = newTodoRow({ id, text, strategyId, impact, week: intoWeek, sprintId, today, source, sourceId });
+    // The day the person picked (and its time, if they gave one) stays on the to-do (107; R3).
+    const plannedOn = /^\d{4}-\d{2}-\d{2}$/.test(String(when || '')) ? when : null;
+    const row = newTodoRow({ id, text, strategyId, impact, week: intoWeek, sprintId, today, source, sourceId, plannedOn, plannedTime: time });
     // A later week's to-do sits in the page's rows as every to-do does (todos holds the sprint's weeks).
     const list = to === TODO_WHERE.week ? 'todos' : 'backlogTodos';
     const put = () => setData((d) => (d ? { ...d, [list]: [...(d[list] || []), row] } : d));
     const take = () => setData((d) => (d ? { ...d, [list]: (d[list] || []).filter((t) => t.id !== id) } : d));
     put();
     try {
-      await saveTodo(userId, { id, strategyId, text: row.text, impact: row.impact, sprintId: row.sprint_id, week: row.planned_week, createdOn: today, source, sourceId });
+      await saveTodo(userId, { id, strategyId, text: row.text, impact: row.impact, sprintId: row.sprint_id, week: row.planned_week, createdOn: today, source, sourceId, plannedOn: row.planned_on, plannedTime: row.planned_time });
     } catch (e) {
       take();
       toast.error(friendlyError(e, SAVE_ERROR));
@@ -182,6 +187,15 @@ export default function useToolTodo() {
     }
   }, [userId, setData]);
 
+  // A commit's new day or time, written on the to-do it made (107; R3), in this copy and the database.
+  const setWhen = useCallback((id, { on, time }) => {
+    if (!userId || !id) return;
+    const day = on || null;
+    const swap = (list) => (list || []).map((t) => (t.id === id ? { ...t, planned_on: day, planned_time: day && time ? time : null } : t));
+    setData((d) => (d ? { ...d, todos: swap(d.todos), backlogTodos: swap(d.backlogTodos) } : d));
+    setTodoWhen(userId, id, { on: day, time }).catch(() => null);
+  }, [userId, setData]);
+
   const todoRows = useMemo(() => (Array.isArray(data?.todos) ? [...data.todos, ...(data.backlogTodos || [])] : undefined), [data]);
 
   const placeOf = useCallback((id) => {
@@ -209,5 +223,6 @@ export default function useToolTodo() {
     weekFor,
     moveFor,
     edit,
+    setWhen,
   };
 }

@@ -515,6 +515,7 @@
   --travel-dot-gap: 10px;    /* the dot after a key moment's date (M21 .vr.ev) */
   --travel-dot: 6px;
   --travel-place-list-max: 312px; /* the place search's list scrolls past 6 (M21 .ddl.scroll) */
+  --time-list-max: 264px;    /* the time picker's list scrolls past 6 rows of 44px (TimePick, Google Calendar) */
   --fs-lens: calc(16 * var(--u));       /* a length tile's figure, Nekst (M6 .lens) */
   --lens-min-h: 72px;
   --figure-box-w: 120px;     /* a figure box beside its words ("weeks", "%") */

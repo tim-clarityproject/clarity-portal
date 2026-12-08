@@ -29,6 +29,7 @@ import {
   WhoSees,
   useToast,
   LoadError,
+  dayTimeWords,
 } from '../../components/design';
 import { useSprintPage } from '../../lib/performance/hooks';
 import {
@@ -629,6 +630,7 @@ function SprintBody({
                   key={x.id}
                   text={x.text}
                   strategyName={x.strategyName}
+                  lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined}
                   done={x.done}
                   disabled={x.movedOut}
                   tags={[
@@ -662,6 +664,7 @@ function SprintBody({
                       key={x.id}
                       text={x.text}
                       strategyName={x.strategyName}
+                      lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined}
                       tags={[x.when]}
                       onToggle={(done) => onToggleTodo(x, done)}
                       onMove={() => onMove(x)}
@@ -732,6 +735,7 @@ function BacklogList({ rows, onPlan }) {
           plain
           text={x.text}
           strategyName={x.strategyName}
+          lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined}
           onMove={onPlan ? () => onPlan(x) : undefined}
           moveLabel="Plan into a week"
         />

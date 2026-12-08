@@ -86,6 +86,8 @@ const SUITES = [
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
   // their link and confirming sends the invite. Read back from STANDIN_SENT through the stand-in's POST /__notices.
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 4: the one time picker (T4, F5, F6) and R3, a planner's commit to-do with its day and time.
+  { name: 'time-pick', file: 'tests/coach/time-pick.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {
