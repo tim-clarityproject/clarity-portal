@@ -234,6 +234,10 @@ const SUITES = [
   { name: 'b51-b58', file: 'tests/plans/b51-b58.mjs' },
   // B44 (136): a lead stays a lead when sent a quote; once accepted, "Make [name] a client" in one press.
   { name: 'b44-lead-quote', file: 'tests/coach/b44-lead-quote.mjs' },
+  // Cycle 7, h3 (NEXT.md 8 Dec 12:40 and 12:45, B108, B109, 138): a lead as a person, an organisation or a role, its
+  // words, its title and every value edited in place, one action shape, the stage in one tap, Add lead's Who?, a booked
+  // call's next step, and the client's page edited in place, at 1280 and 390.
+  { name: 'c7-lead-edit', file: 'tests/coach/c7-lead-edit.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
   // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
   // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.

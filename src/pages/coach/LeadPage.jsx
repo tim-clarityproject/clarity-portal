@@ -130,7 +130,7 @@ export default function LeadPage() {
           </PopMenu>
         </div>
         {!won && !cold && <StageBar lead={lead} stages={stages} first={first} onMove={(st) => actions.moveStage(lead, st)} />}
-        {org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{org.name}</TextLink></div>}
+        {org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{`Open ${org.name}`}</TextLink></div>}
         {contacts.length > 0 && (
           <div className="cc-links">
             {contacts.map((c) => <a key={c.key} className="ds-link" href={c.href} target={c.key === 'whatsapp' ? '_blank' : undefined} rel={c.key === 'whatsapp' ? 'noreferrer' : undefined}>{c.label}</a>)}
@@ -157,7 +157,7 @@ export default function LeadPage() {
         <SendTool person={{ kind: 'lead', key: `lead:${lead.id}`, id: lead.id, name: lead.name, first, email: lead.email || null, organisation: leadOrgName(lead, organisations) || null }} sendOpen={sendOpen} onSendOpen={setSendOpen} />
 
         {!won && (
-          <Card label={whereTitle(lead, organisations)} link={{ children: 'Edit', onClick: () => setPanel('where'), 'aria-label': `Edit where ${first} is` }}>
+          <Card label={whereTitle(lead)} link={{ children: 'Edit', onClick: () => setPanel('where'), 'aria-label': `Edit where ${first} is` }}>
             <p className="cc-lead-sum">{ready.line}</p>
             <div className="ds-rows-list">
               {discoveryRows(lead).map((r) => <Row key={r.key} name={r.label} value={r.words} className={r.known ? undefined : 'cc-lead-q--no'} />)}

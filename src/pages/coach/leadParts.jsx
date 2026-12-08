@@ -337,9 +337,12 @@ export function StageBar({ lead, stages, first, onMove }) {
             onClick={() => { if (i !== at) onMove(st); }}
           >
             <span className="cc-stagebar-mark" aria-hidden="true" />
-            <span className="cc-stagebar-name" aria-hidden="true">{st.name}</span>
           </button>
         ))}
+      </div>
+      {/* The names under the marks, a row of their own (words never sit inside the steps, so none wraps in a control). */}
+      <div className="cc-stagebar-names" aria-hidden="true">
+        {open.map((st, i) => <span key={st.id} className={`cc-stagebar-name${i === at ? ' is-now' : ''}`}>{st.name}</span>)}
       </div>
     </div>
   );

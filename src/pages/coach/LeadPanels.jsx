@@ -82,7 +82,7 @@ export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
           isOwner={isOwner} organisations={organisations} person={f.person} org={f.org} adding={f.adding} seed={f.seedQuery || ''}
           onPerson={(p) => set({ person: p, adding: false, org: f.org || (p.organisation_id ? { id: p.organisation_id, name: organisations.find((o) => o.id === p.organisation_id)?.name || p.organisation || '' } : p.organisation ? { id: null, name: p.organisation } : null), email: f.email || p.email || '' })}
           onOrg={(o) => set({ org: o })}
-          onAddPerson={(typed) => { const p = looksLikePerson(typed) ? splitPerson(typed) : { first_name: '', last_name: '' }; set({ adding: true, person: null, first: p.first_name || f.first, last: p.last_name || f.last }); }}
+          onAddPerson={(typed) => { const p = typed.length >= 2 && looksLikePerson(typed) ? splitPerson(typed) : { first_name: '', last_name: '' }; set({ adding: true, person: null, first: p.first_name || f.first, last: p.last_name || f.last }); }}
           onDropPerson={() => set({ person: null, adding: false, first: '', last: '', role: '' })}
           onDropOrg={() => set({ org: null })}
         />

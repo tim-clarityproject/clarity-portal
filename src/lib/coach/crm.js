@@ -324,7 +324,8 @@ export function readiness(lead) {
 /** Whether any discovery note has been written (a card says how ready a lead is only once one has). */
 export const hasDiscovery = (lead) => QUALIFY.some((q) => clean(lead?.[q.key]));
 /** "Where Amy is". */
-export const whereTitle = (lead, organisations = []) => `Where ${leadFirst(lead, organisations) || 'this lead'} is`;
+/** "Where Amy is" for a person; "Where things stand" for an organisation or a role (its whole name would make a long label). */
+export const whereTitle = (lead) => (leadPerson(lead) ? `Where ${leadFirst(lead)} is` : 'Where things stand');
 /** The rows under it: each thing, and what is known. */
 export const discoveryRows = (lead) => QUALIFY.map((q) => ({ key: q.key, label: q.label, question: q.question, value: clean(lead?.[q.key]), words: clean(lead?.[q.key]) || NOT_KNOWN, known: Boolean(clean(lead?.[q.key])) }));
 /** The notes as typed in "What you learned", ready to save on the lead (each up to 600 characters; blank is empty). */
