@@ -313,6 +313,10 @@ const SUITES = [
     { tag: 'health-check', env: { ONLY: '^health-check' } },
     { tag: 'chevrons', env: { ONLY: '^chevrons' } },
   ] },
+  // C54 (cycle 7, h10): the stand-in's sign-in service invites, confirms sign-ups and sets up authenticators, and its
+  // own statements never run inside PostgREST's transaction; then the owner invites an associate who gets all the way in.
+  { name: 'standin-auth', file: 'tests/scale/standin-auth-check.mjs' },
+  { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {
@@ -442,7 +446,7 @@ for (const suite of ordered) {
     let stack = null;
     try {
       await appFor(suite.app || 'build');
-      const stackEnv = { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile };
+      const stackEnv = { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile, STANDIN_SITE_URL: APP };
       stack = await start('node', ['stack.mjs', '--snapshot', snapshotFor(suite), '--port', String(API_PORT)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: stackEnv }, stackLog);
       const env = { ...process.env, ...r.env, LOCAL_SUPABASE_URL: API, APP_URL: APP, SHOTS: shots, STANDIN_SENT: sentFile };
       delete env.HOSTED;

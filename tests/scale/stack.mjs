@@ -11,7 +11,10 @@
 //     authenticated, so every request runs under the real row rules;
 //   - a small stand-in for GoTrue (sign in by password for seeded people,
 //     refresh, user, logout): its tokens say aal2 for coaches with an
-//     authenticator turned on (053/054), aal1 for everyone else;
+//     authenticator turned on (053/054), aal1 for everyone else; and, since
+//     cycle 7 (C54), an admin invite, a sign-up with its confirmation, the
+//     link's verify, a password set and an authenticator set up for people
+//     made that way, every email kept (GET /__auth_mail), never sent;
 //   - one router on --port: /rest/v1 to PostgREST, /auth/v1 to the stand-in,
 //     /functions/v1 and /storage/v1 answered here, never forwarded anywhere,
 //     and /standin/v1 for two server steps the app's stand-ins can't write;
@@ -27,7 +30,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { JWT_SECRET, PASSWORD, signJwt, ANON_KEY } from './local-keys.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
@@ -66,13 +69,30 @@ const people = new Map();
      where u.email is not null`);
   for (const p of r.rows) people.set(p.email, p);
 }
+// The router's own statements (personOf, the sign-in stand-in's writes, /__sql and /__exec) share PGlite with
+// PostgREST's one connection. PGlite runs one session, so a statement sent while PostgREST holds a transaction open ran
+// inside it, as PostgREST's role (cycle 7's sweep: /__sql answered as `authenticated`, empty or refused, and 25P02 for
+// the next request). `ownTurn` waits until PostgREST's queue is idle and outside a transaction, then holds the
+// socket's queue (pglite-socket 0.2.20's QueryQueueManager: `processing` stops it taking messages) while the
+// statement runs, and lets it carry on after. Before the socket starts, statements run straight away.
+let socketQueue = null;
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function ownTurn(fn) {
+  if (!socketQueue) return fn();
+  for (;;) {
+    if (!socketQueue.processing && !db.isInTransaction()) { socketQueue.processing = true; break; }
+    await pause(2);
+  }
+  try { return await fn(); } finally { socketQueue.processing = false; socketQueue.processQueue(); }
+}
+const ownQuery = (q, params) => ownTurn(() => db.query(q, params));
 // Someone added after the stand-in started (a standing account seeded into a running stand-in, fix list 5's test
 // partner): read from the database the first time they're asked for, then kept like the rest.
 async function personOf(email) {
   const key = String(email || '').toLowerCase();
   if (people.has(key)) return people.get(key);
   if (!key) return undefined;
-  const r = await db.query(`
+  const r = await ownQuery(`
     select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role, u.created_at,
            (a.user_id is not null) as has_code, a.factor_id
       from auth.users u
@@ -84,6 +104,7 @@ async function personOf(email) {
 }
 const socket = new PGLiteSocketServer({ db, port: DB_PORT, host: '127.0.0.1', maxConnections: 1 });
 await socket.start();
+socketQueue = socket.queryQueue || null;
 console.log(`database ready on ${DB_PORT} (${people.size} people, ${Date.now() - t0} ms)`);
 
 const pgrst = spawn(PGRST_BIN, [], {
@@ -112,14 +133,50 @@ pgrst.on('exit', (code) => { console.log(`postgrest stopped (${code})`); });
 // ---- the stand-in for GoTrue ----
 const sessions = new Map(); // refresh token -> { email, aal, sid }
 const isoOf = (v) => { if (!v) return null; const d = v instanceof Date ? v : new Date(String(v).replace(' ', 'T')); return Number.isFinite(d.getTime()) ? d.toISOString() : null; };
+// People made on this stand-in by an invite or a sign-up (C54, cycle 7): their own password, metadata, confirmation and
+// authenticator, kept in memory beside the database's auth.users row. Seeded people are answered exactly as before.
+const made = new Map(); // user id -> { password, meta, invitedAt, confirmedAt, createdAt, factors: [{ id, status }] }
 function userFor(p) {
-  const factors = p.has_code ? [{ id: p.factor_id || randomUUID(), friendly_name: 'Authenticator', factor_type: 'totp', status: 'verified', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }] : [];
-  return { id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z', confirmed_at: '2026-01-01T00:00:00Z',
-    phone: '', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], factors,
-    // The account's own creation time, as GoTrue gives it (the hotfix of 8 Dec: an account made before go-live is never
-    // "being prepared", read from the session's user), so a seeded brand-new client is new and a seeded old one is old.
-    created_at: isoOf(p.created_at) || '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
+  const own = made.get(p.id);
+  const seededFactor = p.has_code ? [{ id: p.factor_id || randomUUID(), friendly_name: 'Authenticator', factor_type: 'totp', status: 'verified', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }] : [];
+  const ownFactors = (own?.factors || []).map((f) => ({ id: f.id, friendly_name: 'The Clarity Portal', factor_type: 'totp', status: f.status, created_at: f.at, updated_at: f.at }));
+  const factors = [...seededFactor, ...ownFactors];
+  if (!own) {
+    return { id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z', confirmed_at: '2026-01-01T00:00:00Z',
+      phone: '', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], factors,
+      // The account's own creation time, as GoTrue gives it (the hotfix of 8 Dec: an account made before go-live is never
+      // "being prepared", read from the session's user), so a seeded brand-new client is new and a seeded old one is old.
+      created_at: isoOf(p.created_at) || '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
+  }
+  return { id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: own.confirmedAt, confirmed_at: own.confirmedAt,
+    ...(own.invitedAt ? { invited_at: own.invitedAt } : {}), phone: '', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: own.meta,
+    identities: [{ id: p.id, user_id: p.id, identity_id: p.id, provider: 'email', identity_data: { email: p.email, sub: p.id }, created_at: own.createdAt, updated_at: own.createdAt }],
+    factors, created_at: own.createdAt, updated_at: new Date().toISOString(), last_sign_in_at: new Date().toISOString(), is_anonymous: false };
 }
+// The emails the sign-in service would have sent (an invite, a sign-up's confirmation): never sent, kept here for a
+// walk to read and open (GET /__auth_mail), and written to STANDIN_AUTH_MAIL when it is set.
+const authMail = [];
+const linkTokens = new Map(); // token_hash -> { email, type }
+function keepMail(kind, email, link, meta = {}) {
+  const mail = { at: new Date().toISOString(), kind, to: email, link, ...meta };
+  authMail.push(mail);
+  if (process.env.STANDIN_AUTH_MAIL) {
+    try { writeFileSync(process.env.STANDIN_AUTH_MAIL, JSON.stringify(authMail, null, 2)); } catch { /* the list above still has it */ }
+  }
+  console.log(`[gotrue stand-in] ${kind} email to ${email} kept (not sent)`);
+}
+const tokenFor = (email, type) => { const t = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '').slice(0, 24); linkTokens.set(t, { email, type }); return t; };
+async function makeUser(email, meta, { invited }) {
+  const now = new Date().toISOString();
+  const r = await ownQuery(`insert into auth.users (id, aud, role, email, raw_user_meta_data, raw_app_meta_data, invited_at, created_at, updated_at, is_anonymous)
+    values (gen_random_uuid(), 'authenticated', 'authenticated', $1, $2::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, $3, now(), now(), false) returning id`,
+  [email, JSON.stringify(meta || {}), invited ? now : null]);
+  const id = r.rows[0].id;
+  made.set(id, { password: null, meta: meta || {}, invitedAt: invited ? now : null, confirmedAt: null, createdAt: now, factors: [] });
+  people.delete(email);
+  return personOf(email);
+}
+const linkOrigin = (redirect, fallback) => { try { return new URL(redirect).origin; } catch { return fallback; } };
 export function sessionFor(p, aal = p.has_code ? 'aal2' : 'aal1', sid = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
   const amr = [{ method: 'password', timestamp: now }];
@@ -148,7 +205,10 @@ async function gotrue(req, res, path, url) {
     const grant = url.searchParams.get('grant_type');
     if (grant === 'password') {
       const p = await personOf(body.email);
-      if (!p || body.password !== PASSWORD) return send(res, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 'invalid_credentials' });
+      const own = p && made.get(p.id);
+      const right = own ? Boolean(own.password) && body.password === own.password : body.password === PASSWORD;
+      if (!p || !right) return send(res, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 'invalid_credentials' });
+      if (own && !own.confirmedAt) return send(res, 400, { error: 'invalid_grant', error_description: 'Email not confirmed', code: 'email_not_confirmed' });
       return send(res, 200, sessionFor(p, 'aal1'));
     }
     if (grant === 'refresh_token') {
@@ -167,11 +227,102 @@ async function gotrue(req, res, path, url) {
   if (mfa && req.method === 'POST') {
     const c = claimsOf(req);
     const p = c && [...people.values()].find((x) => x.id === c.sub);
-    if (!p || !p.has_code) return send(res, 422, { code: 'mfa_factor_not_found', msg: 'no authenticator' });
+    const ownFactor = p && made.get(p.id)?.factors.find((f) => f.id === mfa[1]);
+    if (!p || (!p.has_code && !ownFactor)) return send(res, 422, { code: 'mfa_factor_not_found', msg: 'no authenticator' });
     if (mfa[2] === 'challenge') return send(res, 200, { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
     const body = JSON.parse(String(await readBody(req)) || '{}');
     if (!/^\d{6}$/.test(String(body.code || ''))) return send(res, 422, { code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' });
+    if (ownFactor) ownFactor.status = 'verified';
     return send(res, 200, sessionFor(p, 'aal2', c.session_id));
+  }
+  // Setting up an authenticator (C54's new coach, cycle 7): enrol makes an unverified factor, any six digits then
+  // verify it (above), and unenrol takes it off. Only for people made on this stand-in.
+  if (path === '/factors' && req.method === 'POST') {
+    const c = claimsOf(req);
+    const p = c && [...people.values()].find((x) => x.id === c.sub);
+    const own = p && made.get(p.id);
+    if (!own) return send(res, 422, { code: 'mfa_enroll_not_enabled', msg: 'not in the local stand-in for seeded people' });
+    const id = randomUUID();
+    const secret = 'JBSWY3DPEHPK3PXP' + id.replace(/-/g, '').slice(0, 16).toUpperCase().replace(/[^A-Z2-7]/g, 'A');
+    const uri = `otpauth://totp/The%20Clarity%20Portal:${encodeURIComponent(p.email)}?secret=${secret}&issuer=The%20Clarity%20Portal`;
+    own.factors.push({ id, status: 'unverified', at: new Date().toISOString() });
+    const qr = `data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="white"/><rect x="20" y="20" width="120" height="120" fill="black"/></svg>`;
+    return send(res, 200, { id, type: 'totp', friendly_name: 'The Clarity Portal', totp: { qr_code: qr, secret, uri } });
+  }
+  const unenrol = /^\/factors\/([^/]+)$/.exec(path);
+  if (unenrol && req.method === 'DELETE') {
+    const c = claimsOf(req);
+    const own = c && made.get(c.sub);
+    if (own) own.factors = own.factors.filter((f) => f.id !== unenrol[1]);
+    return send(res, 200, { id: unenrol[1] });
+  }
+  // An invite (C54, cycle 7): the server's admin.inviteUserByEmail, with the service role only. The person is made
+  // in auth.users (the profile trigger runs as on Supabase) and the email is kept, never sent: its link is the
+  // invite template's own form, <site>/auth/invite?token_hash=…&type=invite (src/lib/email/template.js tokenLink).
+  if (path === '/invite' && req.method === 'POST') {
+    const c = claimsOf(req);
+    if (c?.role !== 'service_role') return send(res, 401, { code: 401, error_code: 'not_admin', msg: 'User not allowed' });
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { code: 400, error_code: 'validation_failed', msg: 'Unable to validate email address: invalid format' });
+    if (await personOf(email)) return send(res, 422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' });
+    const p = await makeUser(email, body.data || {}, { invited: true });
+    // {{ .SiteURL }} is the project's own Site URL on Supabase: here STANDIN_SITE_URL (the app this stand-in serves).
+    const site = process.env.STANDIN_SITE_URL || linkOrigin(url.searchParams.get('redirect_to'), 'http://localhost');
+    keepMail('invite', email, `${site}/auth/invite?token_hash=${tokenFor(email, 'invite')}&type=invite`, { firstName: body.data?.first_name || '' });
+    return send(res, 200, userFor(p));
+  }
+  // A sign-up (a client's invite to Create your account, a guest's account; cycle 7): confirmation is on, as on live,
+  // so it answers the new person with no session and keeps the confirmation email ({{ .RedirectTo }}?token_hash=…&type=email).
+  // An email that already has an account answers as Supabase does: a person with no identities.
+  if (path === '/signup' && req.method === 'POST') {
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { code: 400, error_code: 'email_address_invalid', msg: 'Email address is invalid' });
+    if (String(body.password || '').length < 6) return send(res, 422, { code: 422, error_code: 'weak_password', msg: 'Password should be at least 6 characters.' });
+    const already = await personOf(email);
+    if (already) return send(res, 200, { ...userFor(already), identities: [] });
+    const p = await makeUser(email, body.data || {}, { invited: false });
+    made.get(p.id).password = String(body.password);
+    const back = url.searchParams.get('redirect_to') || 'http://localhost/auth/confirmed';
+    keepMail('confirm_signup', email, `${back}${back.includes('?') ? '&' : '?'}token_hash=${tokenFor(email, 'email')}&type=email`, { firstName: body.data?.first_name || '' });
+    return send(res, 200, userFor(p));
+  }
+  // A link's one-time token handed in (verifyOtp with token_hash): spent once, the email confirmed, a session given.
+  if (path === '/verify' && req.method === 'POST') {
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    const t = linkTokens.get(String(body.token_hash || ''));
+    const sameKind = t && (t.type === body.type || (t.type === 'email' && body.type === 'signup'));
+    if (!sameKind) return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' });
+    linkTokens.delete(String(body.token_hash));
+    const p = await personOf(t.email);
+    const own = p && made.get(p.id);
+    if (!p) return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' });
+    if (own && !own.confirmedAt) {
+      own.confirmedAt = new Date().toISOString();
+      await ownQuery('update auth.users set email_confirmed_at = now() where id = $1', [p.id]);
+    }
+    return send(res, 200, sessionFor(p, 'aal1'));
+  }
+  // The signed-in person's own change: a password (the invite's Set my password) and metadata (the terms record).
+  if (path === '/user' && req.method === 'PUT') {
+    const c = claimsOf(req);
+    const p = c && [...people.values()].find((x) => x.id === c.sub);
+    if (!p) return send(res, 401, { code: 401, msg: 'not signed in' });
+    const body = JSON.parse(String(await readBody(req)) || '{}');
+    let own = made.get(p.id);
+    if (!own) { own = { password: null, meta: {}, invitedAt: null, confirmedAt: '2026-01-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z', factors: [], seeded: true }; }
+    if (body.password !== undefined) {
+      if (String(body.password).length < 6) return send(res, 422, { code: 422, error_code: 'weak_password', msg: 'Password should be at least 6 characters.' });
+      // A seeded person keeps the shared stand-in password (suites sign in with it); a made one keeps their own.
+      if (!own.seeded) own.password = String(body.password);
+    }
+    if (body.data && typeof body.data === 'object') {
+      own.meta = { ...own.meta, ...body.data };
+      await ownQuery('update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, \'{}\'::jsonb) || $2::jsonb where id = $1', [p.id, JSON.stringify(body.data)]);
+    }
+    if (!own.seeded) made.set(p.id, own);
+    return send(res, 200, userFor(p));
   }
   if (path === '/user') {
     const c = claimsOf(req);
@@ -381,6 +532,7 @@ const router = createServer(async (req, res) => {
   try {
     if (url.pathname === '/__stats') { send(res, 200, stats.filter((s) => s.n > Number(url.searchParams.get('since') || 0))); return; }
     if (url.pathname === '/__seq') { send(res, 200, { seq }); return; }
+    if (url.pathname === '/__auth_mail') { send(res, 200, authMail); return; }
     if (url.pathname === '/__session') {
       const p = await personOf(url.searchParams.get('email'));
       if (!p) { send(res, 404, { msg: 'no such person' }); return; }
@@ -393,8 +545,8 @@ const router = createServer(async (req, res) => {
       // the partner, search and guest suites ask for both).
       const q = String(await readBody(req));
       try {
-        if (url.pathname === '/__sql') send(res, 200, (await db.query(q)).rows);
-        else { await db.exec(q); send(res, 200, { ok: true }); }
+        if (url.pathname === '/__sql') send(res, 200, (await ownQuery(q)).rows);
+        else { await ownTurn(() => db.exec(q)); send(res, 200, { ok: true }); }
       } catch (e) { send(res, 200, { error: String(e.message || e) }); }
       return;
     }
