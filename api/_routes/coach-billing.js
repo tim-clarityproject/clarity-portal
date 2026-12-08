@@ -4,8 +4,10 @@
 //   POST /api/coach-billing  { kind: 'draft', agreementId }            the agreement's invoices due by today, as drafts
 //   POST /api/coach-billing  { kind: 'send', invoiceId }               the coach's Send: finalised in Stripe (Stripe's own email
 //                            off) and emailed from the coach in the portal's template, its button straight to Stripe's page (M29)
-//   POST /api/coach-billing  { kind: 'paid_by_hand', invoiceId, landedMinor? }   "Add a payment made to your bank" (marked Added by you);
+//   POST /api/coach-billing  { kind: 'paid_by_hand', invoiceId, paidOn?, method?, zone?, landedMinor? }   Mark as settled: a
+//                            pending mark saved at once and settled by the server 12 seconds later (127; cycle 6, 22a);
 //                            landedMinor: what landed in pounds (pence), needed when the invoice isn't in pounds
+//   POST /api/coach-billing  { kind: 'settle_undo', invoiceId }        Undo inside those 12 seconds: the mark is cleared
 //   POST /api/coach-billing  { kind: 'refund' | 'credit', invoiceId, amount, reason? }   confirmed on screen first
 //   POST /api/coach-billing  { kind: 'send_reminder', reminderId }     the coach's Send on a drafted reminder
 //
@@ -52,7 +54,7 @@ import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
 import { lines as deliveredLines } from '../../src/lib/agreements/delivered.js';
 import { topUp as topUpInvoice } from '../../src/lib/agreements/hours.js';
-import { descriptionLine, dueOn as orgDueOn, minutesOf, problems as orgProblems, rate as orgRate, total as orgTotal } from '../../src/lib/agreements/orgInvoice.js';
+import { dueOn as orgDueOn, pricedLines, problems as orgProblems, rate as orgRate } from '../../src/lib/agreements/orgInvoice.js';
 import { planTotal } from '../../src/lib/agreements/pricing.js';
 import { counts, isOver } from '../../src/lib/agreements/sessionOutcome.js';
 import { agreementSchedule } from '../../src/lib/agreements/settling.js';
@@ -63,19 +65,21 @@ import { noteBlocks, orgInvoiceEmail, updatedAgreementEmail } from '../../src/li
 import { calm, sendAs, standardsFor } from './coach-agreements.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
-import { SETTLE_WAY_VALUES, paidAtFor, settleDayProblem } from '../../src/lib/billing/settleByHand.js';
+import { SETTLE_UNDO_MS, SETTLE_WAY_VALUES, paidAtFor, settleDayProblem } from '../../src/lib/billing/settleByHand.js';
 import { cleanEditLines, editLinesShape } from '../../src/lib/billing/invoiceLines.js';
 
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
 const DIDNT_WORK = 'That didn’t work. Try again in a moment.';
+/** A change asked while Mark as settled waits for its Undo (127). */
+export const PENDING_SETTLE = 'It’s being marked as settled, so undo that first.';
 /** What a told refund or void answers about its email: emailed, or why not (no address, or not the live site). */
 const tellAnswer = (emailed) => ({ emailed: emailed === 'sent', ...(emailed === 'no_address' ? { noEmail: true } : {}), ...(emailed === 'skipped' ? { notLive: true } : {}) });
 const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft', 'lower', 'draft_reminders', 'skip_draft'];
+  'delete_draft', 'edit_draft', 'lower', 'skip_draft', 'settle_undo'];
 /** Cycle 5, 22b: a voided invoice's sessions are invoiced again later, or let go. */
 export const VOID_SESSIONS = ['again', 'let_go'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
@@ -102,10 +106,6 @@ export const strictMinor = (v) => (typeof v === 'number' && Number.isInteger(v) 
 export function askedFor(body, now = new Date()) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   if (!KINDS.includes(b.kind)) return null;
-  // Cycle 5, B55: the overdue reminders owed now, drafted for the asking coach as the nightly round drafts them (its
-  // draftReminders: their own invoices, never a paused payer's, once a stage). Asked by Needs you when it sees one owed
-  // and not drafted, so the invoice is in Needs you the day its reminder is owed. Takes nothing; sends nothing.
-  if (b.kind === 'draft_reminders') return { kind: b.kind };
   // Finances (run 2, owner only): a payment made straight to the bank, and a one-off invoice. Each names who it's from
   // or for: a client, an organisation, or (a bank payment only) a name typed in.
   if (b.kind === 'bank_payment' || b.kind === 'one_off') {
@@ -237,6 +237,8 @@ export function askedFor(body, now = new Date()) {
     }
     if (b.tell === true) out.tell = true;
     if (b.kind === 'credit' && b.fromBank === true) out.fromBank = true;
+    // 04:25 answer 5: a refund on an invoice still open can also take the amount off what's owed.
+    if (b.kind === 'refund' && b.alsoLower === true) out.alsoLower = true;
   }
   if (b.kind === 'void' && b.tell === true) out.tell = true;
   // Cycle 4, B25: lower what's owed on a sent invoice (Stripe's credit note on an open invoice): the amount, why picked
@@ -288,6 +290,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
    * drafts on one invoice, or the 7-day one offered after the 14-day one went). 061 keeps no retired mark, so the
    * draft is removed, as a paid invoice's unsent drafts are; currentReminders ignores any left by a race.
    */
+  /** 128's two ids on a credit note; quietly nothing on a database before 128 (stripe_id keeps one of them there). */
+  const keepIds = async (noteId, ids) => {
+    const clean = Object.fromEntries(Object.entries(ids).filter(([, v]) => v));
+    if (!Object.keys(clean).length) return;
+    try { await server.from('credit_notes').update(clean).eq('id', noteId); } catch { /* before 128 */ }
+  };
   const retireEarlier = async (invoiceId, stage) => {
     await server.from('invoice_reminders').delete().eq('invoice_id', invoiceId).lt('stage', stage).is('sent_at', null).is('sending_at', null);
   };
@@ -691,13 +699,50 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     },
 
     /**
-     * "Add a payment made to your bank": marked paid in Stripe (out of band) and here, Added by you. An invoice in
-     * dollars or euros needs what landed in pounds, as the coach typed it (`landedMinor`, pence); one in pounds landed
-     * as its own amount.
+     * Mark as settled (cycle 6, 22a on the server; 127; NEXT.md 8 Dec 08:35 answer 1): checked as the settling itself is,
+     * then kept as a pending mark with its moment, 12 seconds on (SETTLE_UNDO_MS). Undo inside them clears it
+     * (undoSettle); after them the server settles it (settleDue: asked by pg_cron through /api/billing-settle, and the
+     * nightly round), whether or not the tab is still open, as Gmail's Undo send sends from its servers. Stripe isn't
+     * asked here at all. A second press while one waits answers the one waiting.
      */
-    async paidByHand(invoiceId, landedMinor = null, { paidOn = null, method = null, zone = null } = {}) {
+    async markSettled(invoiceId, landedMinor = null, opts = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status === 'paid') return { status: 'paid' };
+      const checked = this._settleCheck(inv, landedMinor, opts);
+      if (inv.settle_due_at) return { status: 'pending', dueAt: inv.settle_due_at };
+      const at = now();
+      const dueAt = new Date(at.getTime() + SETTLE_UNDO_MS).toISOString();
+      const pending = { paid_on: checked.paidOn || today(checked.zone), method: opts.method || 'bank_transfer', zone: checked.zone,
+        ...(checked.landedMinor ? { landed_minor: checked.landedMinor } : {}), asked_at: at.toISOString() };
+      const { data: kept, error } = await server.from('invoices').update({ settle_pending: pending, settle_due_at: dueAt })
+        .eq('id', inv.id).eq('status', 'sent').is('settle_due_at', null).select('id, settle_due_at');
+      // Before 127 runs there is nowhere to keep the mark: settled straight away, as before the Undo (no Undo then).
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) return this.paidByHand(inv.id, landedMinor, opts);
+      if (error) throw error;
+      if (!kept?.length) {
+        const { data: again } = await server.from('invoices').select('status, settle_due_at').eq('id', inv.id).maybeSingle();
+        if (again?.status === 'paid') return { status: 'paid' };
+        if (again?.settle_due_at) return { status: 'pending', dueAt: again.settle_due_at };
+        throw calm(409, 'Only an invoice that has been sent can be settled.');
+      }
+      return { status: 'pending', dueAt: kept[0].settle_due_at || dueAt };
+    },
+
+    /**
+     * Undo inside the 12 seconds: the pending mark is cleared, only while its moment hasn't come, so a settle the server
+     * has started is never half undone. Answers { undone: true }, or { undone: false, settled } when it's too late.
+     */
+    async undoSettle(invoiceId) {
+      const inv = await mine('invoices', invoiceId);
+      if (!inv.settle_due_at) return { undone: false, settled: inv.status === 'paid' };
+      const { data: cleared } = await server.from('invoices').update({ settle_pending: null, settle_due_at: null })
+        .eq('id', inv.id).gt('settle_due_at', now().toISOString()).select('id');
+      if (cleared?.length) return { undone: true };
+      return { undone: false, settled: true };
+    },
+
+    /** Mark as settled's checks, the same before the mark is kept and when it's settled. */
+    _settleCheck(inv, landedMinor, { paidOn = null, zone = null } = {}) {
       // Cycle 5, 22a: the day picked (never after today on the coach's clock, never before it was sent) and the way.
       const coachZone = isZone(zone) ? zone : 'Europe/London';
       const coachToday = today(coachZone);
@@ -705,16 +750,63 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const refused = settleDayProblem(paidOn, { today: coachToday, issuedOn: inv.issued_on || null });
         if (refused) throw calm(400, refused);
       }
-      if (inv.status !== 'sent') { const e = new Error('Only an invoice that has been sent can be settled.'); e.status = 409; throw e; }
+      if (inv.status !== 'sent' || inv.voided_at) { const e = new Error('Only an invoice that has been sent can be settled.'); e.status = 409; throw e; }
+      if (currencyOf(inv) !== 'GBP' && !(Number.isInteger(landedMinor) && landedMinor > 0)) { const e = new Error('Type what landed in pounds to carry on.'); e.status = 400; throw e; }
+      return { paidOn, zone: coachZone, landedMinor: currencyOf(inv) === 'GBP' ? null : landedMinor };
+    },
+
+    /**
+     * The coach's pending marks whose moment has come, settled now (127). Each is claimed first by moving its moment a
+     * minute on, so two runs never settle it twice; settled, the mark goes with the invoice's paid status. One Stripe
+     * refuses waits a minute and is tried again, up to 10 times; a refusal that won't change (voided meanwhile) lets
+     * it go, the invoice staying as it is.
+     */
+    async settleDue() {
+      const nowIso = now().toISOString();
+      const { data: due } = await server.from('invoices').select('id, settle_pending, settle_due_at').eq('coach_id', coach.id)
+        .not('settle_due_at', 'is', null).lte('settle_due_at', nowIso);
+      let settled = 0;
+      for (const row of due || []) {
+        const later = new Date(now().getTime() + 60000).toISOString();
+        const { data: claimed } = await server.from('invoices').update({ settle_due_at: later }).eq('id', row.id).eq('settle_due_at', row.settle_due_at).select('id');
+        if (!claimed?.length) continue;
+        const pend = row.settle_pending || {};
+        try {
+          await this.paidByHand(row.id, Number.isInteger(pend.landed_minor) ? pend.landed_minor : null, { paidOn: pend.paid_on || null, method: pend.method || null, zone: pend.zone || null });
+          settled += 1;
+        } catch (e) {
+          const tries = (Number(pend.tries) || 0) + 1;
+          const letGo = tries >= 10 || (e?.status && e.status < 500 && e.status !== 429);
+          await server.from('invoices').update(letGo ? { settle_pending: null, settle_due_at: null } : { settle_pending: { ...pend, tries } })
+            .eq('id', row.id).eq('settle_due_at', later);
+        }
+      }
+      return { settled };
+    },
+
+    /**
+     * The settling itself, once the Undo has had its time ("Add a payment made to your bank"): marked paid in Stripe
+     * (out of band) and here, Added by you, and the pending mark cleared with it. An invoice in dollars or euros needs
+     * what landed in pounds, as the coach typed it (`landedMinor`, pence); one in pounds landed as its own amount.
+     */
+    async paidByHand(invoiceId, landedMinor = null, { paidOn = null, method = null, zone = null } = {}) {
+      const inv = await mine('invoices', invoiceId);
+      if (inv.status === 'paid') {
+        if (inv.settle_due_at) await server.from('invoices').update({ settle_pending: null, settle_due_at: null }).eq('id', inv.id);
+        return { status: 'paid' };
+      }
+      const coachZone = this._settleCheck(inv, landedMinor, { paidOn, zone }).zone;
+      const coachToday = today(coachZone);
       const currency = currencyOf(inv);
       // What's still owed, less any credit note that lowered it before it was settled (cycle 4, B25; 111).
       const amount = owedMinor(inv);
-      if (currency !== 'GBP' && !(Number.isInteger(landedMinor) && landedMinor > 0)) { const e = new Error('Type what landed in pounds to carry on.'); e.status = 400; throw e; }
       await stripe.markPaidByHand(inv.stripe_invoice_id);
       const at = paidOn ? paidAtFor(paidOn, { zone: coachZone, today: coachToday, now: now() }) : now().toISOString();
       await server.from('payments').insert({ invoice_id: inv.id, coach_id: coach.id, amount_minor: amount, currency, landed_gbp_minor: currency === 'GBP' ? amount : landedMinor,
         added_by_coach: true, paid_at: at, method: method || 'bank_transfer' });
-      await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: (Number(inv.paid_minor) || 0) + amount, updated_at: at }).eq('id', inv.id);
+      // The pending mark goes with it (127; a database before 127 has no such columns, so they're left out there).
+      await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: (Number(inv.paid_minor) || 0) + amount, updated_at: at,
+        ...('settle_due_at' in inv ? { settle_pending: null, settle_due_at: null } : {}) }).eq('id', inv.id);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
       // The paid trigger (099) told the coach "<client> settled invoice …"; it was their own Mark as settled, so the note
       // says so and is already read (cycle 3, B20). Best effort: the invoice is settled either way.
@@ -770,6 +862,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       // only, as Stripe's credit note there would lower what's owed instead.
       let way = null;
       let stripeNote = null;
+      let refundId = null;
       try {
         if (kind === 'refund') {
           const stripeInv = inv.status === 'paid' && inv.stripe_invoice_id && typeof stripe.retrieve === 'function'
@@ -780,7 +873,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
             stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo, reason: stripeCreditReason(code), refundAmount: amount }, idem);
           } else {
             const re = await stripe.refund({ paymentIntent: pay.stripe_id, amount, reason: stripeRefundReason(code), metadata: { credit_note: note.number || '', why: picked || '' } }, idem);
+            refundId = re?.id || null;
             await server.from('credit_notes').update({ stripe_id: re.id }).eq('id', note.id);
+            await keepIds(note.id, { stripe_refund_id: refundId });
             // The money has gone back: a credit note Stripe won't make is never a reason to say it didn't.
             if (way === 'refund_then_out_of_band') {
               stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo, reason: stripeCreditReason(code), outOfBand: true }, `${idem}:note`).catch(() => null);
@@ -795,13 +890,23 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       }
       // Stripe's credit note's id and its own number (CLARITY-0153-CN-01) on the portal's note, so the portal's PDF,
       // email and rows name the one Stripe keeps; the portal's own number stays if Stripe gives none.
+      // 128: the refund's id and the credit note's id each in its own field (a credit note that refunds names its refund).
       if (stripeNote?.id) {
         const number = stripeCreditNoteNumber(stripeNote);
+        const ids = { stripe_credit_note_id: stripeNote.id, ...(refundId || stripeNote.refund ? { stripe_refund_id: refundId || (typeof stripeNote.refund === 'string' ? stripeNote.refund : stripeNote.refund?.id) || null } : {}) };
         const { error: numberError } = await server.from('credit_notes').update({ stripe_id: stripeNote.id, ...(number ? { number } : {}) }).eq('id', note.id);
         if (!numberError && number) note.number = number;
         else if (numberError && number) await server.from('credit_notes').update({ stripe_id: stripeNote.id }).eq('id', note.id);
+        await keepIds(note.id, ids);
       }
-      const out = { kind, number: note.number || null };
+      // 04:25 answer 5: what went back while the invoice is still open is owed again; "Also take it off what's owed"
+      // then lowers it by the same amount with Stripe's credit note (the lowering path, B25), so it stays as it was.
+      let lowered = null;
+      if (kind === 'refund' && inv.status === 'sent') {
+        await server.from('invoices').update({ owed_back_minor: (Number(inv.owed_back_minor) || 0) + amount, updated_at: now().toISOString() }).eq('id', inv.id).then(() => {}, () => {});
+        if (opts.alsoLower) lowered = await this.lowerOwed(inv.id, amount, { reasonCode: null, tell: false, afterRefund: true }).catch(() => null);
+      }
+      const out = { kind, number: note.number || null, ...(lowered ? { lowered: { number: lowered.number || null, owedMinor: lowered.owedMinor } } : {}) };
       if (!opts.tell) return out;
       // The money has gone back whatever the email does; the coach is told when it didn't go.
       const emailed = await this._creditNoteEmail(inv, { ...note, kind, amount_minor: amount, currency: inv.currency, reason: kept },
@@ -820,10 +925,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      */
     async lowerOwed(invoiceId, amount, opts = {}) {
       const inv = await mine('invoices', invoiceId);
+      if (inv.settle_due_at) throw calm(409, PENDING_SETTLE);
       const state = lowerState(inv);
       if (!state.canLower) { const e = new Error('Only an invoice still owed can be lowered.'); e.status = 409; e.calm = true; throw e; }
       if (amount > state.owed) { const e = new Error(`That’s more than is still owed (${moneyText(state.owed, inv.currency || 'GBP')}).`); e.status = 409; e.calm = true; throw e; }
-      if (amount === state.owed && state.wholeIsVoid) { const e = new Error('That’s all of it, so void the invoice instead.'); e.status = 409; e.calm = true; throw e; }
+      if (amount === state.owed && state.wholeIsVoid && !opts.afterRefund) { const e = new Error('That’s all of it, so void the invoice instead.'); e.status = 409; e.calm = true; throw e; }
       const code = lowerReasonCode(opts.reasonCode);
       const kept = lowerReasonWords(code);
       const { data: note, error: keepError } = await server.from('credit_notes')
@@ -842,6 +948,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const { error: numberError } = await server.from('credit_notes').update({ stripe_id: stripeNote.id, ...(number ? { number } : {}) }).eq('id', note.id);
         if (!numberError && number) note.number = number;
         else if (numberError && number) await server.from('credit_notes').update({ stripe_id: stripeNote.id }).eq('id', note.id);
+        await keepIds(note.id, { stripe_credit_note_id: stripeNote.id });
       }
       // What's been taken off in all, from the notes themselves (111's trigger keeps the invoice's copy the same).
       const { data: now0 } = await server.from('invoices').select('*').eq('id', inv.id).maybeSingle();
@@ -935,6 +1042,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async voidInvoice(invoiceId, opts = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status === 'void') return { status: 'void' };
+      if (inv.settle_due_at) throw calm(409, PENDING_SETTLE);
       if (inv.status !== 'sent') { const e = new Error(inv.status === 'paid' ? 'This invoice is settled, so refund it instead.' : 'Only an invoice that has been sent can be voided.'); e.status = 409; e.calm = true; throw e; }
       if (Number(inv.paid_minor) > 0) { const e = new Error('Part of this invoice is settled, so refund that part instead.'); e.status = 409; e.calm = true; throw e; }
       // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, asks what happens to them first.
@@ -1167,7 +1275,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         const { data: ss } = await server.from('coach_sessions').select('*').in('id', asked.sessionIds);
         for (const x of ss || []) {
           if (x.coach_id !== coach.id || !inOrg.has(x.profile_id)) throw notYours('coaching session');
-          rows.push({ key: x.id, sessionId: x.id, day: dayIn('Europe/London', new Date(x.starts_at)), what: `Coaching session with ${inOrg.get(x.profile_id).name}`, who: inOrg.get(x.profile_id).name, minutes: Number(x.minutes) || 60 });
+          rows.push({ key: x.id, sessionId: x.id, profileId: x.profile_id, day: dayIn('Europe/London', new Date(x.starts_at)), what: `Coaching session with ${inOrg.get(x.profile_id).name}`, who: inOrg.get(x.profile_id).name, minutes: Number(x.minutes) || 60 });
         }
         if ((ss || []).length !== asked.sessionIds.length) throw notYours('coaching session');
         // A client whose coaching is settled through an agreement of its own (the organisation's on its own schedule, or
@@ -1215,12 +1323,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         evidence = [...ev].sort((x, y) => x.position - y.position);
       }
       const problems = orgProblems({ orgName: org.name, profile, rows, poNumber, evidence });
-      const currency = profile.currency || 'GBP';
-      const total = orgTotal(rows, rateMinor);
-      const lines = rows.length ? [{
-        description: descriptionLine({ orgName: org.name, count: rows.length, firstDay: rows[0].day, lastDay: rows.at(-1).day, timesheet: profile.timesheet }),
-        minutes: minutesOf(rows), rateMinor, amount: total,
-      }] : [];
+      // B89 (cycle 6): a session whose client has a per-session engagement this organisation funds is invoiced at the
+      // engagement's price and currency ("US$150 a session"); the hourly rate is only for the rest. One currency an invoice.
+      const { data: engs } = await server.from('engagements').select('id, profile_id, organisation_id, kind, price_minor, currency, status').eq('coach_id', coach.id).eq('organisation_id', org.id);
+      const priced = pricedLines({ orgName: org.name, rows, engagements: engs || [], organisationId: org.id, rateMinor, profileCurrency: profile.currency || 'GBP', timesheet: profile.timesheet });
+      if (priced.problem) problems.unshift(priced.problem);
+      if (priced.hourly.length && !(rateMinor > 0)) problems.push('Add your hourly rate for them first.');
+      const { currency, total, lines } = priced;
       return { org, profile, rows, rateMinor, poNumber, evidence, problems, currency, total, lines };
     },
 
@@ -1560,7 +1669,7 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
 }
 
 /** A refund's or credit's options from the ask (Refund and Void, told). */
-export const tellOpts = (asked) => ({ reasonCode: asked.reasonCode || null, tell: asked.tell === true, fromBank: asked.fromBank === true });
+export const tellOpts = (asked) => ({ reasonCode: asked.reasonCode || null, tell: asked.tell === true, fromBank: asked.fromBank === true, alsoLower: asked.alsoLower === true });
 /** Mark as settled's day, way and the coach's zone (cycle 5, 22a). */
 export const settleOpts = (asked) => ({ paidOn: asked.paidOn || null, method: asked.method || null, zone: asked.zone || null });
 
@@ -1580,7 +1689,8 @@ export default async function handler(req, res, env = process.env) {
   const noCode = codeRefusal(token, { ok: false });
   if (noCode) return reply(res, noCode.status, noCode.body);
   // A payment straight to the bank, Mark as uploaded and a price review need no Stripe; everything else does.
-  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'draft_reminders'].includes(asked.kind);
+  // Mark as settled (127) saves a pending mark and Undo clears it: neither asks Stripe (the server settles it later).
+  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'paid_by_hand', 'settle_undo'].includes(asked.kind);
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
   // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
   const check = stripeKeyCheck(env);
@@ -1600,13 +1710,13 @@ export default async function handler(req, res, env = process.env) {
       updated_price: () => b.updatedPrice(asked),
     }[asked.kind];
     if (run065) return reply(res, 200, { ok: true, ...(await run065()) });
-    if (asked.kind === 'draft_reminders') return reply(res, 200, { ok: true, ...(await b.draftReminders()) });
     if (asked.kind === 'bank_payment') return reply(res, 200, { ok: true, ...(await b.bankPayment(asked)) });
     // New invoice and Send hand back the invoice as it now is, so Finances' list shows it at once (follow-up 14).
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return reply(res, 200, { ok: true, ...made, invoice: await b.invoiceRow(made.id) }); }
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
-    if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) });
+    if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.markSettled(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) });
+    if (asked.kind === 'settle_undo') return reply(res, 200, { ok: true, ...(await b.undoSettle(asked.id)), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
     if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });
     if (asked.kind === 'skip_draft') return reply(res, 200, { ok: true, ...(await b.skipDraft(asked.id)) });

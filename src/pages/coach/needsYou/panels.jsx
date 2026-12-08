@@ -257,6 +257,7 @@ function safeDoc(make) { try { return make(); } catch { return null; } }
 
 function OverdueBody({ item, close }) {
   const p = useCoachPortal();
+  const navigate = useNavigate();
   const toast = useToast();
   const inv = (p.invoices || []).find((i) => i.id === item.data.invoiceId);
   // The reminder drafted and waiting, or the one owed and not drafted yet (Stage D, item 15: Send drafts it then sends).
@@ -287,9 +288,11 @@ function OverdueBody({ item, close }) {
       }
     } catch { toast.error('That didn’t save. Check your connection and try again.'); }
   };
+  // C5-15 (cycle 6): the reminder's panel opens its invoice too (B10: View the invoice opens that invoice's own page).
+  const viewInvoice = () => { close(); navigate(`/coach/invoices/${inv.id}`); };
   const made = MailBody({ item, close, doc, title: `Reminder for ${first}`, sentWords: `Reminder sent to ${first}`,
     sendAsk: { route: 'billing', kind: 'send_reminder', body: r?.id ? { reminderId: r.id } : { invoiceId: inv?.id } },
-    extra: <div className="cc-acts"><TextLink onClick={togglePause}>{pause ? 'Start reminders again' : `Pause reminders for ${first}`}</TextLink></div> });
+    extra: <div className="cc-acts"><TextLink onClick={viewInvoice} data-action="view-invoice">View the invoice</TextLink><TextLink onClick={togglePause}>{pause ? 'Start reminders again' : `Pause reminders for ${first}`}</TextLink></div> });
   if (!inv || !r || !doc) return { title: 'Reminder', body: <p className="cc-quiet">This reminder has gone or isn’t needed any more.</p> };
   return made;
 }

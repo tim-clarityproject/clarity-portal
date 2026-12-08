@@ -1,8 +1,8 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Chevron, DatePicker, ErrorMessage, InlineChoice, Loading, PageHeader, TextField, useToast } from '../../../components/design';
-import { SETTLE_WAYS, earliestSettleDay, onSettleWaiting, paidAtFor, settleDayProblem, settleLater, settleWaiting, settleWayWords, settledToast } from '../../../lib/billing/settleByHand';
+import { SETTLE_WAYS, earliestSettleDay, paidAtFor, settleDayProblem, settledToast } from '../../../lib/billing/settleByHand';
 import { amountBoxText, amountFromBox } from '../../../lib/billing/refundTell';
 import { noteRows } from '../../../lib/coach/store';
 import { Card, PageOpening, Row, Rows } from '../../../components/design/Blocks';
@@ -11,10 +11,10 @@ import { fromStripe, stripeHistoryRows } from '../../../lib/coach/money';
 import { sentInvoiceLabel } from '../../../lib/coach/financeData';
 import FactRow from '../money/FactRow';
 import { ask } from '../../../lib/agreements/askClient';
-import { sentRows } from '../../../lib/agreements/duringAgreement';
+import { dueByTransfer, sentRows } from '../../../lib/agreements/duringAgreement';
 import { moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf, saveChange } from '../../../lib/coach/store';
-import { creditNoteRows, invoiceTitle, refundState, sentInvoiceNote } from '../../../lib/billing/refundTell';
+import { creditNoteRows, invoiceTitle, sentInvoiceNote } from '../../../lib/billing/refundTell';
 import { dayKeyWords, dayIn } from '../../../lib/time/index.js';
 import { parseDbTimestamp } from '../../../lib/dateFormatter';
 import { shownZone } from '../../../lib/time/shownZone';
@@ -45,9 +45,14 @@ import '../money/money.css';
 // payment too (B24); its amount is one box filled with all that can go back, a lower amount a part refund (B25a).
 // Cycle 5, 22a (B35; Stripe Invoicing's "Mark invoice as paid outside of Stripe"): Mark as settled opens one check in
 // place: the day it was settled (today to start with, on the date picker), the way it came (Bank transfer, Cash, Cheque,
-// Other) and, for an invoice not in pounds, what landed in pounds. Its button shows it settled at once with Undo; the
-// server (and so Stripe) is asked once the Undo has had its time (settleByHand.js's settleLater), so Undo never leaves
-// Stripe and the portal apart. Nothing is emailed.
+// Other) and, for an invoice not in pounds, what landed in pounds. Nothing is emailed.
+// Cycle 6 (22a on the server; 127; NEXT.md 8 Dec 08:35 answer 1): its button asks the server at once, which keeps a
+// pending mark; the page reads it settled on the day and way picked (the row's settle_pending, shownWithPending), with
+// Undo in the toast (billing's settle_undo). The server settles it, Stripe included, 12 seconds on whether or not this
+// tab is still open, as Gmail's Undo send does.
+// Cycle 6 (the settled page, NEXT.md 08:35's shot): as Stripe's paid invoice, "Settled" shows once, in Where it is with
+// its day and way; What you can do holds Refund (while anything can go back) and Download the PDF, and goes while a
+// Mark as settled waits; the bank-transfer line shows only while a transfer is how it's due to be paid.
 
 export default function InvoiceSent() {
   const { id } = useParams();
@@ -62,12 +67,19 @@ export default function InvoiceSent() {
   // facts now come before What you can do (as Stripe's invoice page leads with the amount), so there is room to.
   const showFacts = () => requestAnimationFrame(() => facts.current?.scrollIntoView?.({ block: 'start', behavior: 'auto' }));
   // Refund and Void: the one shared flow (MoneyBack.jsx; Finances › Invoices' panel draws the same).
-  const { rows: moneyRows, check, acts } = useMoneyBack(inv, { onDone: showFacts });
-  // Mark as settled's check and what's waiting for its Undo (cycle 5, 22a).
-  const [, redraw] = useReducer((n) => n + 1, 0);
-  useEffect(() => onSettleWaiting(redraw), []);
+  const { rows: moneyRows, check } = useMoneyBack(inv, { onDone: showFacts });
+  // Mark as settled's check (cycle 5, 22a), and the mark being asked for while the server answers (cycle 6).
   const [settling, setSettling] = useState(null); // { day, way, landed } while the check is open
   const [settleProblem, setSettleProblem] = useState(null);
+  const [asking, setAsking] = useState(null); // { day, way } from the press until the server's row arrives
+  // A pending mark's moment: the page reads the server's copy again just after it, to show it settled for good.
+  const dueAt = inv?.settling?.dueAt || null;
+  useEffect(() => {
+    if (!dueAt) return undefined;
+    const wait = Math.max(1000, Date.parse(dueAt) - Date.now() + 4000);
+    const t = setTimeout(() => { loadCoach(p.userId, { again: true }).catch(() => {}); }, wait);
+    return () => clearTimeout(t);
+  }, [dueAt, p.userId]);
   if (!inv) {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the invoice" /></div></div>;
     return <div className="cc-page"><div className="cc-col"><Back to="Today" onClick={() => navigate('/coach')} /><PageHeader title="Invoice" /><p className="cc-quiet">This invoice isn’t here any more.</p></div></div>;
@@ -76,21 +88,19 @@ export default function InvoiceSent() {
   const client = p.clients.find((c) => c.id === inv.profile_id) || null;
   const profile = rowsOf(p.state, 'org_billing_profiles').find((r) => r.organisation_id === inv.organisation_id && r.coach_id === p.coach.id) || null;
   const imported = fromStripe(inv);
-  // While Mark as settled waits for its Undo the page reads it as settled on the day and way picked (cycle 5, 22a).
-  const shown = (() => {
-    const w = settleWaiting(inv.id);
-    return w ? { ...inv, status: 'paid', paid_at: w.paidAt, paid_minor: Number(inv.total_minor) || 0 } : inv;
-  })();
-  // The payments name how it was settled (B70); a Mark as settled still waiting for its Undo names its own way (22a).
-  const way = settleWaiting(inv.id)?.way || null;
+  // A pending mark reads as settled on the day and way picked (the store's shownWithPending, 127); so does the press while
+  // the server is asked (cycle 6, 22a).
+  const waiting = inv.settling || asking || null;
+  const shown = asking && !inv.settling && inv.status === 'sent'
+    ? { ...inv, status: 'paid', paid_at: asking.paidAt, paid_minor: Number(inv.total_minor) || 0 } : inv;
+  // The payments name how it was settled (B70); a pending Mark as settled names its own way (22a).
+  const way = waiting?.way || null;
   const rows = imported ? stripeHistoryRows({ invoice: inv, creditNotes: p.creditNotes || [], today: p.todayKey })
     : sentRows({ invoice: shown, profile, orgName: org?.name || '', today: p.todayKey, payments: rowsOf(p.state, 'payments'), method: way });
-  const waiting = settleWaiting(inv.id);
-  const settled = inv.status === 'paid' || Boolean(waiting);
+  const settled = shown.status === 'paid';
   const voided = inv.status === 'void' || Boolean(inv.voided_at);
   const currency = inv.currency || 'GBP';
   const notes = p.creditNotes || [];
-  const back = refundState(inv, notes);
   const noteZone = shownZone();
   const creditRows = creditNoteRows(inv, notes, (at) => dayKeyWords(dayIn(noteZone, parseDbTimestamp(at))));
   const once = async (fn) => { if (busy.current) return; busy.current = true; try { await fn(); } finally { busy.current = false; } };
@@ -99,24 +109,55 @@ export default function InvoiceSent() {
   const today = p.todayKey;
   const openSettle = () => { setSettling({ day: today, way: 'bank_transfer', landed: '' }); setSettleProblem(null); };
   const dayWords = (k) => (k === today ? 'Today' : dayKeyWords(k, { year: true, today }));
-  const markSettled = () => {
-    const { day, way, landed } = settling;
+  const markSettled = () => once(async () => {
+    const { day, way: picked, landed } = settling;
     const refused = settleDayProblem(day, { today, issuedOn: inv.issued_on || null });
     if (refused) { setSettleProblem(refused); return; }
     const landedMinor = currency === 'GBP' ? null : amountFromBox(landed, 'GBP');
     if (currency !== 'GBP' && !(landedMinor > 0)) { setSettleProblem('Type what landed in pounds to carry on.'); return; }
     const userId = p.userId;
-    const run = async () => {
-      const answer = await ask('billing', 'paid_by_hand', { invoiceId: inv.id, paidOn: day, method: way, zone, ...(landedMinor ? { landedMinor } : {}) });
-      if (!answer.ok) { toast.error(`${number || 'The invoice'} wasn’t marked as settled. ${answer.message}`); return; }
-      if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
-      loadCoach(userId, { again: true }).catch(() => {});
-    };
-    const later = settleLater(inv.id, run, { detail: { day, way, paidAt: paidAtFor(day, { zone, today }) } });
+    setAsking({ day, way: picked, paidAt: paidAtFor(day, { zone, today }) });
     setSettling(null);
-    toast.saved({ message: settledToast({ dayWords: dayWords(day), method: way }), long: true,
-      onUndo: () => { if (!later.cancel()) toast.error('It’s already marked as settled in Stripe, so refund it instead.'); } });
-  };
+    const answer = await ask('billing', 'paid_by_hand', { invoiceId: inv.id, paidOn: day, method: picked, zone, ...(landedMinor ? { landedMinor } : {}) });
+    if (!answer.ok) {
+      setAsking(null);
+      toast.error(`${number || 'The invoice'} wasn’t marked as settled. ${answer.message}`);
+      return;
+    }
+    if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
+    setAsking(null);
+    loadCoach(userId, { again: true }).catch(() => {});
+    // The facts (Settled, with its day and way) brought to the top, clear of the toast at the foot (as after a refund).
+    showFacts();
+    // Settled already (a database before 127 keeps no pending mark): said, with no Undo to offer.
+    if (answer.status === 'paid') { toast.saved({ message: settledToast({ dayWords: dayWords(day), method: picked }) }); return; }
+    toast.saved({ message: settledToast({ dayWords: dayWords(day), method: picked }), long: true,
+      onUndo: async () => {
+        const undone = await ask('billing', 'settle_undo', { invoiceId: inv.id });
+        if (undone.invoice?.id) noteRows(userId, [['invoices', undone.invoice]]);
+        loadCoach(userId, { again: true }).catch(() => {});
+        if (!undone.ok || !undone.undone) toast.error('It’s already marked as settled in Stripe, so refund it instead.');
+      } });
+  });
+  // Download the PDF (as Stripe's invoice page offers its PDF): made here through src/lib/pdf from the invoice as kept;
+  // an organisation's is the one PDF it went with.
+  const downloadInvoice = () => once(async () => {
+    try {
+      await savePdf(async () => {
+        if (inv.pdf_path) {
+          const { supabase } = await import('../../../lib/supabase');
+          const { data } = await supabase.storage.from('coach-files').download(inv.pdf_path);
+          if (data) return { storedPdf: { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${number || ''}.pdf` } };
+        }
+        const [{ invoicePdf }, { businessFacts }] = await Promise.all([import('../../../lib/pdf/docs/invoice.js'), import('../../../lib/pdf/business')]);
+        const lowered = notes.filter((n) => n.invoice_id === inv.id && n.kind === 'lowered').map((n) => ({ number: n.number, amountMinor: Number(n.amount_minor) || 0 }));
+        return invoicePdf({ number: number || null, issuedOn: inv.issued_on || today, dueOn: inv.due_on || inv.issued_on || today, termsDays: Number(inv.terms_days) || 0,
+          orgName: who, email: inv.payer_email || '', poNumber: inv.po_number || null, currency, coachName: p.coach?.full_name || '',
+          lines: (Array.isArray(inv.lines) ? inv.lines : []).map((l) => ({ description: l.description || '', quantity: l.quantity, unitMinor: l.unitMinor ?? l.unit_minor ?? null, amount: Number(l.amount) || 0 })),
+          credits: lowered, business: (await businessFacts()) || null });
+      }, 'light');
+    } catch { toast.error('Your PDF wasn’t made. Try again in a moment.'); }
+  });
   const sendAgain = () => once(async () => {
     const answer = await ask('billing', 'org_invoice_send', { invoiceId: inv.id, again: true, organisationId: inv.organisation_id });
     if (!answer.ok) { toast.error(answer.message); return; }
@@ -150,6 +191,18 @@ export default function InvoiceSent() {
   // Polish 1, Stage C (C2): the page opening (its one button, Mark as settled, while it isn't), then where it is as the
   // reference's card, with Send again and their supplier portal as rows that open.
   const who = org?.name || client?.name || inv.payer_name || '';
+  // What can be done with it, as Stripe's invoice page offers (cycle 6): nothing while a Mark as settled waits for its
+  // Undo (the toast has Undo); Refund (and Lower what's owed and Void, while they apply) and Download the PDF otherwise.
+  const actions = waiting ? [] : [
+    !settled && !voided && !imported && <Row key="again" name="Send it again" sub="With the same PDF" value={<Chevron direction="right" />} onClick={sendAgain} />,
+    imported && /^https:\/\//.test(inv.hosted_url || '') && <Row key="stripe" name="Open Stripe’s page" value={<Chevron direction="right" />} href={inv.hosted_url} />,
+    profile?.supplier_portal && !inv.portal_uploaded_at && profile.portal_url && <Row key="portal" name="Open their supplier portal" value={<Chevron direction="right" />} href={profile.portal_url} />,
+    profile?.supplier_portal && !inv.portal_uploaded_at && <Row key="uploaded" name="Mark as uploaded to their portal" value={<Chevron direction="right" />} onClick={markUploaded} />,
+    ...moneyRows,
+    !imported && number && <Row key="pdf" name="Download the PDF" value={<Chevron direction="right" />} onClick={downloadInvoice} data-action="download-invoice" />,
+  ].filter(Boolean);
+  // "Their bank transfer is matched to this invoice by Stripe." only while a transfer is how it's due to be paid.
+  const note = sentInvoiceNote(shown, { imported, byTransfer: dueByTransfer(inv, org?.name || '') });
   return (
     <div className="cc-page">
       <div className="cc-col cc-money-page">
@@ -166,8 +219,9 @@ export default function InvoiceSent() {
                 ))}
               </Rows>
             </Card>
-            {sentInvoiceNote(inv, { imported }) && <p className="cc-money-note cc-money-note--after">{sentInvoiceNote(inv, { imported })}</p>}
+            {note && <p className="cc-money-note cc-money-note--after">{note}</p>}
           </div>
+          {(settling || check || actions.length > 0) && (
           <div>
             <Card label="What you can do">
               {settling ? (
@@ -187,28 +241,15 @@ export default function InvoiceSent() {
                     <p className="cc-quiet">Stripe marks it paid outside Stripe, and nothing is emailed.</p>
                     {settleProblem && <ErrorMessage>{settleProblem}</ErrorMessage>}
                     <div className="cc-money-check-acts">
-                      <Button variant="outline" data-action="settle-yes" onClick={markSettled}>Mark as settled</Button>
+                      <Button variant="primary" data-action="settle-yes" onClick={markSettled}>Mark as settled</Button>
                       <TextLink onClick={() => { setSettling(null); setSettleProblem(null); }}>Not now</TextLink>
                     </div>
                   </div>
                 </div>
-              ) : waiting ? (
-                <Rows>
-                  <Row name="Settled" value={`${dayWords(waiting.day)}${settleWayWords(waiting.way) ? `, ${settleWayWords(waiting.way)}` : ''}`} />
-                </Rows>
-              ) : check || (
-              <Rows>
-                {!settled && !voided && !imported && <Row name="Send it again" sub="With the same PDF" value={<Chevron direction="right" />} onClick={sendAgain} />}
-                {imported && /^https:\/\//.test(inv.hosted_url || '') && <Row name="Open Stripe’s page" value={<Chevron direction="right" />} href={inv.hosted_url} />}
-                {profile?.supplier_portal && !inv.portal_uploaded_at && profile.portal_url && <Row name="Open their supplier portal" value={<Chevron direction="right" />} href={profile.portal_url} />}
-                {profile?.supplier_portal && !inv.portal_uploaded_at && <Row name="Mark as uploaded to their portal" value={<Chevron direction="right" />} onClick={markUploaded} />}
-                {moneyRows}
-                {settled && !acts.canRefund && <Row name="Settled" value={back.state === 'full' ? 'Refunded in full' : back.state === 'part' ? `Part refunded, ${moneyText(back.back, currency)}` : 'Nothing more to do'} />}
-                {voided && <Row name="Voided" value="Nothing is owed" />}
-              </Rows>
-              )}
+              ) : check || <Rows>{actions}</Rows>}
             </Card>
           </div>
+          )}
         </div>
       </div>
     </div>

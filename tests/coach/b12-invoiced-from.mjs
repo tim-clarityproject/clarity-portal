@@ -3,12 +3,12 @@
 //   A  (1280) Samir, a per-session client with sessions held every two weeks since February and Stripe invoices
 //      imported to the end of September. Edit engagement, Per session, Save my edit: the engagement says "Invoiced
 //      from" today; nothing held before today is drafted (no "Invoice ready for Samir" in Needs you); the one-time
-//      offer lists only the sessions after Stripe's period, none ticked, with "Samir has paid £… since February, from
+//      offer lists only the sessions after Stripe's period, none ticked, with "Samir has settled £… since February, from
 //      Stripe."; two ticked and "Invoice 2 sessions": exactly those two are ready to invoice, the offer gone.
 //   B  (1280) Invoiced from moved with the date picker (never typed) to the 1st of this month: kept on the engagement.
 //   C  (390) Harbour Rowing Club, billing an organisation for its client, £9,000 imported from Stripe up to ten days
 //      ago. Edit engagement, Billed to the organisation: Invoiced from today; the offer lists only the sessions after
-//      Stripe's period with "… has paid £9,000 since February, from Stripe."; nothing ticked, "Don't invoice these":
+//      Stripe's period with "… has settled £9,000 since February, from Stripe."; nothing ticked, "Don't invoice these":
 //      no draft, no offer, nothing to invoice; no sideways scroll.
 //   H  (B26, 1280 and 390) the seeded Harbour Rowing: Coaching funded lists Elena, Marcus and Nina under the running
 //      agreement; "Invoices go to" once; no second "Agreement" over the Agreements card; the two agreements told apart.
@@ -127,7 +127,7 @@ try {
     check('A none is ticked', states.length > 0 && states.every((s) => s === 'false'), states.join(','));
     const first = dayKeyWords(samAfter[0], { year: true, today: TODAY });
     check('A each has its date', (await offer.innerText()).includes(`Coaching session, ${first}`), await offer.innerText());
-    check('A it says what Stripe says Samir has paid', (await offer.locator('[data-line="stripe-paid"]').innerText().catch(() => '')) === 'Samir has paid £1,800 since February, from Stripe.', await offer.innerText());
+    check('A it says what Stripe says Samir has settled', (await offer.locator('[data-line="stripe-paid"]').innerText().catch(() => '')) === 'Samir has settled £1,800 since February, from Stripe.', await offer.innerText());
     check('A nothing is waiting to be invoiced by itself', (await page.locator('[data-part="engagement-invoicing"]').innerText()).includes('Nothing is waiting to be invoiced.'));
     await shot(page, 'b12-a-offer-1280-light');
     // Needs you: no invoice drafted for Samir.
@@ -193,7 +193,7 @@ try {
     await offer.waitFor({ timeout: 10000 }).catch(() => {});
     const offered = (await offer.getByRole('checkbox').count());
     check('C the offer lists only the sessions after Stripe’s period', offered === elAfter.length, `${offered} offered, ${elAfter.length} expected: ${await offer.innerText().catch(() => '')}`);
-    check('C it says what Stripe says Harbour Rowing Club has paid', (await offer.locator('[data-line="stripe-paid"]').innerText().catch(() => '')) === `${orgName} has paid £9,000 since February, from Stripe.`, await offer.innerText().catch(() => ''));
+    check('C it says what Stripe says Harbour Rowing Club has settled', (await offer.locator('[data-line="stripe-paid"]').innerText().catch(() => '')) === `${orgName} has settled £9,000 since February, from Stripe.`, await offer.innerText().catch(() => ''));
     check('C no sideways scroll at 390', !(await wide(page)));
     await shot(page, 'b12-c-offer-org-390-light');
     const button = offer.locator('[data-action="answer-earlier"]');

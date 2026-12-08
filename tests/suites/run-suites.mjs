@@ -95,6 +95,8 @@ const SUITES = [
   // Cycle 5 (h4): 22a Mark as settled with its check and Undo, 22b Void on an agreement's invoice asking about its
   // sessions, DE Edit on every draft, Skip this invoice and Delete draft freeing its sessions; 1280 and 390.
   { name: 'cycle5-money-needs', file: 'tests/coach/cycle5-money-needs.mjs', sent: true },
+  // Cycle 6 (h2-money): the settled page, Mark as settled settled on the server (127), the money checks, B89 and B55.
+  { name: 'cycle6-money', file: 'tests/coach/cycle6-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'jordan', env: { SIZES: '1280', PERSONA: '2' } }] },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   { name: 'f173-invoicing-ways', file: 'tests/coach/f173-invoicing-ways.mjs', sent: true },

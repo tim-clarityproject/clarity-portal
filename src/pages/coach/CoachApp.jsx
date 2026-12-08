@@ -25,6 +25,7 @@ import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines 
 import { CalSync } from './calSync';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, OPEN_BELL } from '../../lib/coach/events';
+import { shownWithPending } from '../../lib/billing/settleByHand';
 import './coach.css';
 
 // Clarity Coach, the coach portal (Phase 6a runs 1 and 2; mock-up M11, seq
@@ -669,7 +670,8 @@ function CoachPortal() {
       // the invoices and payments the server writes (the owner reads every coach's, for Who needs attention).
       agreements: own('agreements'),
       agreementVersions: own('agreement_versions'),
-      invoices: all('invoices'),
+      // A Mark as settled waiting for its Undo (127) reads as settled on every coach page (settleByHand.js's shownWithPending).
+      invoices: all('invoices', (rows) => rows.map((r) => shownWithPending(r)), ':pending'),
       payments: all('payments'),
       creditNotes: all('credit_notes'),
       invoiceReminders: all('invoice_reminders'),

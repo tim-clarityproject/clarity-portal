@@ -190,12 +190,15 @@ export function stripePaid(args) {
   return { amounts: [...by.entries()].map(([currency, minor]) => ({ currency, minor })), since };
 }
 
-/** "Harbour Rowing has paid £9,000 since February, from Stripe." (the year only outside today's). */
+/**
+ * "Harbour Rowing has settled £9,000 since February, from Stripe." (the year only outside today's; "settled", as on
+ * every other coach screen: NEXT.md 8 Dec 04:25 answer 12).
+ */
 export function stripePaidWords(paid, payer, today = '') {
   if (!paid) return null;
   const money = paid.amounts.map((a) => moneyText(a.minor, a.currency)).join(' and ');
   const month = paid.since ? `${monthOf(paid.since)}${paid.since.slice(0, 4) !== String(today || '').slice(0, 4) ? ` ${paid.since.slice(0, 4)}` : ''}` : '';
-  return `${payer} has paid ${money}${month ? ` since ${month}` : ''}, from Stripe.`;
+  return `${payer} has settled ${money}${month ? ` since ${month}` : ''}, from Stripe.`;
 }
 
 /**

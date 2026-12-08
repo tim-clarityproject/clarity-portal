@@ -92,7 +92,7 @@ test('the credit note email: what was refunded, to which card, 5 to 10 working d
   assert.ok(JSON.stringify(html).includes('card ending 4242'), 'the one template renders it');
   const unknown = creditNoteEmail({ firstName: 'Noor', coachFirst: 'Tim', number: 'CLARITY-CN-0007', invoiceNumber: 'CLARITY-0151', amountWords: 'AED 150', cardLast4: 'x1' });
   // Cycle 4, B33: no last four from the charge, so no card is named: the email says what the step says.
-  assert.deepEqual(unknown.blocks.map((x) => x.text).slice(1, 3), ['I’ve refunded AED 150 of invoice CLARITY-0151.', 'Stripe sends it back the way it was settled.'], 'no last four, no guess');
+  assert.deepEqual(unknown.blocks.map((x) => x.text).slice(1, 3), ['I’ve refunded AED 150 of invoice CLARITY-0151.', 'Stripe sends it back the way it was paid.'], 'no last four, no guess');
   assert.ok(!JSON.stringify(unknown).includes('card'), 'never a card it may not be');
   const bank = creditNoteEmail({ firstName: 'Priya Shah', coachFirst: 'Tim', number: 'CLARITY-CN-0009', invoiceNumber: 'CLARITY-0152', amountWords: '£300', how: 'bank', coachee: 'Ellis Grant' });
   const bankWords = bank.blocks.map((x) => x.text);
@@ -128,7 +128,9 @@ test('the credit note PDF shows why and the card', () => {
 test('the route takes reasonCode, tell and fromBank, and refuses a reason it doesn’t know', () => {
   const id = '33333333-3333-4333-8333-333333333333';
   const r = askedFor({ kind: 'refund', invoiceId: id, amount: 15000, reasonCode: 'not_held', tell: true });
-  assert.deepEqual(tellOpts(r), { reasonCode: 'not_held', tell: true, fromBank: false });
+  assert.deepEqual(tellOpts(r), { reasonCode: 'not_held', tell: true, fromBank: false, alsoLower: false });
+  assert.equal(askedFor({ kind: 'refund', invoiceId: id, amount: 15000, alsoLower: true }).alsoLower, true, 'cycle 6: a refund on an open invoice can also lower it');
+  assert.equal(askedFor({ kind: 'credit', invoiceId: id, amount: 15000, alsoLower: true }).alsoLower, undefined);
   assert.equal(askedFor({ kind: 'refund', invoiceId: id, amount: 15000, reasonCode: 'sorry' }), null);
   assert.equal(askedFor({ kind: 'refund', invoiceId: id, amount: 15000, tell: 'yes' }).tell, undefined, 'only true tells');
   assert.equal(askedFor({ kind: 'credit', invoiceId: id, amount: 15000, fromBank: true }).fromBank, true);

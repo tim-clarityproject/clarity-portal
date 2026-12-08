@@ -7,6 +7,7 @@
 //   - the rows a refunded invoice shows ("Refunded £150, Mon 7 Dec" with its CLARITY-CN- number);
 //   - who is told: whoever the invoice went to (the client, or the organisation's billing contact when it pays).
 import { exponent, isCurrency, moneyText } from '../agreements/currency.js';
+import { owedMinor } from './money.js';
 
 /** Why it goes back, picked on the refund check (optional). */
 export const REFUND_REASONS = Object.freeze([
@@ -220,9 +221,11 @@ export function refundedWords(invoice, creditNotes = []) {
  * The quiet line under a sent invoice's card (cycle 3, B14): "Their bank transfer is matched..." only while something is
  * still owed on it; nothing once it's settled or voided. An invoice from the Stripe history import says so instead.
  */
-export function sentInvoiceNote(invoice, { imported = false } = {}) {
+export function sentInvoiceNote(invoice, { imported = false, byTransfer = true } = {}) {
   if (imported) return 'From Stripe: this invoice came in with your Stripe history.';
-  if (!invoice || invoice.status !== 'sent' || invoice.voided_at) return null;
+  // Cycle 6 (NEXT.md 8 Dec 08:35): only while a bank transfer is how it's due to be paid (its Due line says so), never
+  // once it's settled (a cheque, or a mark still waiting for its Undo, reads as settled) or voided.
+  if (!invoice || invoice.status !== 'sent' || invoice.voided_at || invoice.settling || !byTransfer) return null;
   return 'Their bank transfer is matched to this invoice by Stripe.';
 }
 
@@ -265,7 +268,7 @@ export function lowerState(invoice) {
   const none = { canLower: false, owed: 0, max: 0, wholeIsVoid: false };
   if (!invoice || invoice.agreement_id || invoice.source === 'stripe_history' || invoice.stripe_history_id) return none;
   if (invoice.status !== 'sent' || invoice.voided_at) return none;
-  const owed = Math.max(0, (Number(invoice.total_minor) || 0) - (Number(invoice.paid_minor) || 0) - (Number(invoice.lowered_minor) || 0));
+  const owed = owedMinor(invoice);
   if (!(owed > 0)) return none;
   const wholeIsVoid = !(Number(invoice.paid_minor) > 0);
   return { canLower: true, owed, max: owed, wholeIsVoid };

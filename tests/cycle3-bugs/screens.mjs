@@ -1,7 +1,8 @@
 // The bugs found in cycle 2 (BUILD-LIST.md B10, B13, B14, B17 and B18), each job done in the browser as a person would,
 // at 1280 and 390, on the LOCAL STAND-IN only (working rules 1, 5, 6 and 8). Alex Morgan's seeded practice (seed parts 5
 // and 6, invented names) and the standing client:
-//   B10  Today's "View the invoice" for Chloe Martin's overdue invoice opens that invoice's own page
+//   B10  Today's reminder row for Chloe Martin's overdue invoice ("Reminder ready for Chloe Martin", drafted by the
+//        scheduled job since cycle 6's B55) opens its panel, whose View the invoice opens that invoice's own page (C5-15)
 //   B13  Elena Vasquez's coaching billed to Harbour Rowing is drafted as "Invoice ready for Harbour Rowing", its review
 //        titled by Harbour Rowing, its lines naming Elena as who was coached
 //   B14  a £200 part refund of Samir Patel's one-off shows its refund and credit note after a reload; the refund step
@@ -98,14 +99,29 @@ try {
     // ---------------------------------------------------------------- B10
     console.log('B10: View the invoice opens the invoice');
     const overdue = (await rest('GET', `invoices?select=id,stripe_number&coach_id=eq.${coach.id}&status=eq.sent&stripe_number=eq.PRACTICE-0036`))[0];
+    // C5-15 (cycle 6): the scheduled reminders job drafts the owed reminder (B55: a page never does), so Today lists it
+    // as Needs you's "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, N days overdue"; its panel's View the
+    // invoice opens that invoice's own page, as B10 asked.
+    if (n === 0) {
+      const owner = await sessionOf(OWNER, true);
+      const job = await (await fetch(`${API}/standin/v1/scheduled`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.access_token}` }, body: JSON.stringify({ reminders: true }) })).json();
+      check('the scheduled job drafted the owed reminders', job?.ok === true && Number(job.reminders) >= 1, JSON.stringify({ ok: job?.ok, reminders: job?.reminders }));
+    }
     await page.goto(`${APP}/coach`);
     await settle(page);
-    check(`${tag}: Today lists Chloe's overdue invoice`, await waitText(page, /An invoice for £1,746\.66 is \d+ days overdue\./), (await textOf(page)).slice(0, 300));
+    check(`${tag}: Today lists Chloe's reminder, ready, with her invoice overdue`, await waitText(page, /Reminder ready for Chloe Martin[\s\S]{0,40}PRACTICE-0036, £1,746\.66, \d+ days overdue/), (await textOf(page)).slice(0, 400));
+    check(`${tag}: and not twice (never also in Who needs attention)`, !/An invoice for £1,746\.66 is \d+ days overdue\./.test(await textOf(page)));
     await shot(page, `b10-today-${tag}`);
-    const view = page.getByRole('button', { name: /View the invoice/ }).or(page.getByRole('link', { name: /View the invoice/ })).first();
+    await page.getByText('Reminder ready for Chloe Martin', { exact: false }).first().click();
+    await settle(page, 600);
+    const view = page.locator('[data-action="view-invoice"]').first();
+    check(`${tag}: the reminder's panel offers View the invoice`, await until(async () => view.isVisible().catch(() => false)));
+    await shot(page, `b10-reminder-${tag}`);
     await view.click();
     check(`${tag}: it opens /coach/invoices/<that invoice>`, await until(async () => page.url().endsWith(`/coach/invoices/${overdue.id}`)), page.url());
-    check(`${tag}: the invoice's own page, with its number and Mark as settled`, await waitText(page, /PRACTICE-0036/) && /Mark as settled/.test(await textOf(page)));
+    // The reminder's panel names the invoice too, so wait for the invoice's own page (its Mark as settled) first.
+    const ownPage = await until(async () => (await page.locator('.cc-money-page [data-action="mark-settled"]').count()) > 0, 15000);
+    check(`${tag}: the invoice's own page, with its number and Mark as settled`, ownPage && /PRACTICE-0036/.test(await page.locator('.cc-money-page').innerText()));
     check(`${tag}: never the client's history search`, !/results? for|Search Chloe/.test(await textOf(page)));
     await shot(page, `b10-invoice-${tag}`);
 
@@ -145,7 +161,9 @@ try {
       await settle(page, 1200);
       const after = await until(async () => { const t = await textOf(page); return /Refunded £200/.test(t) ? t : null; });
       check(`${tag}: after a reload the page shows "Refunded £200"`, Boolean(after), (await textOf(page)).slice(0, 500));
-      check(`${tag}: and its credit note`, kept && new RegExp(`Credit note ${kept.number}`).test(after || ''));
+      // Read again: the credit note takes Stripe's own number a moment after it's kept (the portal's first).
+      const keptNow = kept ? (await rest('GET', `credit_notes?select=id,number&id=eq.${kept.id}`))[0] : null;
+      check(`${tag}: and its credit note`, keptNow && new RegExp(`Credit note ${keptNow.number}`).test(after || ''), keptNow?.number);
       check(`${tag}: titled part refunded`, /Invoice part refunded/i.test(after || ''));
       check(`${tag}: a settled invoice says nothing about matching a transfer`, !/bank transfer is matched/.test(after || ''));
       await shot(page, `b14-after-reload-${tag}`);
@@ -154,7 +172,10 @@ try {
     const v = toVoid[n];
     await page.goto(`${APP}/coach/invoices/${v.id}`);
     await settle(page);
-    check(`${tag}: a sent invoice says its bank transfer is matched`, await waitText(page, /bank transfer is matched to this invoice/));
+    // Cycle 6 (NEXT.md 8 Dec 08:35): a client's invoice offers card and bank transfer, so it never says a transfer is
+    // matched; only an invoice due by bank transfer (an organisation's) does (tests/coach/cycle6-money.mjs).
+    await waitText(page, /Mark as settled/);
+    check(`${tag}: a client's sent invoice says nothing about matching a transfer`, !/bank transfer is matched/.test(await textOf(page)));
     await page.getByRole('button', { name: /^Void this invoice/ }).first().click();
     await settle(page, 300);
     await page.getByRole('button', { name: 'Void this invoice', exact: true }).last().click();

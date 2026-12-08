@@ -484,6 +484,9 @@ export function InvoicePanels({ panel, onClose }) {
   // Refund and Void on a sent or settled one-off (cycle 4, B23): the invoice page's own flow (MoneyBack.jsx), never a copy.
   const moneyBack = useMoneyBack(panel?.kind === 'view' || panel?.kind === 'overdue' ? inv : null, { onDone: onClose });
   const moneyPart = moneyBack.check || (moneyBack.rows.length > 0 ? <Rows>{moneyBack.rows}</Rows> : null);
+  // Cycle 6 (04:25's small things): while a check is open its own action is the one black button, so the panel's foot
+  // steps back to an outlined button.
+  const footMain = moneyBack.check ? 'outline' : 'primary';
   const ask = async (body, message) => {
     if (busy.current) return false; // one request per press
     busy.current = true;
@@ -610,8 +613,8 @@ export function InvoicePanels({ panel, onClose }) {
     const copyInvoice = async () => { if (words && await copyText(words)) toast.show('Stripe’s link copied, ready to paste.'); else toast.error('That didn’t copy. Try again.'); };
     return (
       <SlidePanel open onClose={onClose} title={invoiceTitle(inv)} footer={stripePage ? (
-        <div className="cc-panel-foot"><TextLink onClick={copyInvoice}>Copy link</TextLink><Button variant="primary" onClick={() => window.open(stripePage, '_blank', 'noopener')}>Open Stripe’s page</Button></div>
-      ) : <div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
+        <div className="cc-panel-foot"><TextLink onClick={copyInvoice}>Copy link</TextLink><Button variant={footMain} onClick={() => window.open(stripePage, '_blank', 'noopener')}>Open Stripe’s page</Button></div>
+      ) : <div className="cc-panel-foot cc-panel-foot--end"><Button variant={footMain} onClick={onClose}>Done</Button></div>}>
         {/* An invoice from before the portal, brought in by the Stripe history import (097): a quiet From Stripe. */}
         <p className="cc-quiet fin-meta">{[who, inv.source === 'stripe_history' ? 'From Stripe' : null].filter(Boolean).join('   ')}</p>
         {invoiceNo(inv) && <FigRow title="Invoice" value={invoiceNo(inv)} />}
@@ -659,7 +662,7 @@ export function InvoicePanels({ panel, onClose }) {
   };
   return (
     <SlidePanel open onClose={onClose} title={invoiceTitle(inv)}
-      footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant="primary" onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
+      footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant={footMain} onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
       <p className="cc-quiet fin-meta">{[who, inv.due_on && inv.due_on < todayKey ? overdueWords(inv.due_on, todayKey) : null].filter(Boolean).join('   ')}</p>
       <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} />
