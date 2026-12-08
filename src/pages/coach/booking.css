@@ -124,3 +124,7 @@
 .ui-root .ds-open-label .cc-book-when { font-size: inherit; color: inherit; }
 /* No free times (B5, Tim's Stage A walk): the grid stays, the line sits under it where the day's name would. */
 .ui-root .cc-book-none { margin-top: var(--space-4); }
+
+/* Cycle 6: Book a call's six kinds are answer boxes, each wide enough for its words ("Three-way meeting"): two a row in
+   the laptop's panel, one a line on a phone (blocks.css), never a word cut inside its box. */
+.ui-root .cc-book-kinds .ds-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--choice-min-kind)), 1fr)); }

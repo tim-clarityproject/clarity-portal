@@ -16,7 +16,7 @@ import './timePick.css';
 export const NO_TIME = 'No time';
 
 export default function TimePick({
-  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy,
+  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null,
 }) {
   const autoId = useId();
   const boxId = id || autoId;
@@ -63,7 +63,7 @@ export default function TimePick({
     <div className={`ds-tp ${className}`.trim()}>
       <FieldLabel label={label} htmlFor={boxId} />
       <input
-        ref={input}
+        ref={(el) => { input.current = el; if (inputRef) inputRef.current = el; }}
         id={boxId}
         type="text"
         role="combobox"

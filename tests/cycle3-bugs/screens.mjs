@@ -196,7 +196,7 @@ try {
     await box.click(); await settle(page, 300);
     await page.getByRole('option', { name: 'Elena Vasquez', exact: true }).click();
     await settle(page, 600);
-    const labels = await dialog(page).locator('.ds-answer').allInnerTexts();
+    const labels = await dialog(page).locator('.ds-answer:not(.ds-answer--box)').allInnerTexts();
     const days = labels.map((l) => Number((/\b(\d{1,2}) (Dec|Jan)\b/.exec(l) || [])[1] ? `${/Jan/.test(l) ? 100 : 0}` : NaN) + Number((/\b(\d{1,2}) (Dec|Jan)\b/.exec(l) || [])[1]));
     check(`${tag}: suggestions start on Tue 22 Dec or later`, labels.length > 0 && days.every((d) => d >= 22), labels.slice(0, 3).join(' | '));
     // The first free time on or after the opened day (22 Dec may have no free hour for Elena's zone): never weeks later.

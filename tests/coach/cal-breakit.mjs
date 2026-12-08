@@ -1368,7 +1368,7 @@ PARTS['b-tabs'] = async (role) => {
   // ---- working hours edited in one while the other books
   await t.go('/coach/calendar/book');
   await pick(dialog(a), a, 'Who is it with', 'Priya Nair');
-  const offers = async () => dialog(a).locator('.ds-answer').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s*\n\s*/g, ' | ')));
+  const offers = async () => dialog(a).locator('.ds-answer:not(.ds-answer--box)').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s*\n\s*/g, ' | ')));
   const before = await offers();
   await b.goto(`${APP}/coach/calendar?view=week&day=2026-11-23`); await b.waitForSelector('.cc-app'); await settle(b, 1200);
   await press(b, b, 'Working hours');
@@ -1386,7 +1386,7 @@ PARTS['b-tabs'] = async (role) => {
   console.log(`  COUNT two tabs: Book a call offered ${before.slice(0, 3).join(' ; ')} … then, with every day starting at 16:00, ${after.slice(0, 3).join(' ; ') || 'nothing'}.`);
   pass(`${tag}: working hours moved to start at 16:00 in one tab: Book a call, already open in the other, stops offering earlier times (no reload)`, hours?.mon?.from === '16:00' && before.length > 0 && early.length === 0 && JSON.stringify(after) !== JSON.stringify(before), `${JSON.stringify(hours?.mon)}; still offered: ${early.slice(0, 3).join(' ; ')}`);
   if (after.length) {
-    await dialog(a).locator('.ds-answer').first().click(); await settle(a, 300);
+    await dialog(a).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(a, 300);
     await dialog(a).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(a, 1200);
     const made = store.rows.coach_cal_items.filter((i) => i.title === 'Priya Nair' && i.id !== CAL.priyaTue)[0];
     pass(`${tag}: and the call it books is inside the new hours`, Boolean(made) && wallClock(made.starts_at, LON).time >= '16:00', made?.starts_at);
@@ -1471,7 +1471,7 @@ PARTS['b-offline'] = async (role) => {
   let bookedSaid = '';
   if (await page.locator('.ds-modal--shown').count()) {
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 1500);
     bookedSaid = await toast(page);
   }

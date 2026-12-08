@@ -1293,11 +1293,33 @@ export function resizeEntry(e, { endDay, endMin }, ctx) {
   return moveEntry(e, { times: { starts_at: e.startsAt.toISOString(), ends_at: new Date(e.startsAt.getTime() + minutes * MIN).toISOString() } }, ctx);
 }
 
-/** An arrow key on a chosen entry: 15 minutes earlier or later (`minutes`), or a day back or on (`days`). */
-export function nudgeEntry(e, { minutes = 0, days = 0 }, ctx) {
+/** Where an arrow key takes an entry: { day, startMin } 15 minutes earlier or later (`minutes`), or a day back or on (`days`). */
+export function nudgeTo(e, { minutes = 0, days = 0 }, coachZone) {
   const start = new Date(e.startsAt.getTime() + minutes * MIN);
-  const w = wallClock(start, ctx.coachZone);
-  return moveEntry(e, { day: addDays(w.date, days), startMin: w.hour * 60 + w.minute }, ctx);
+  const w = wallClock(start, coachZone);
+  return { day: addDays(w.date, days), startMin: w.hour * 60 + w.minute };
+}
+
+/** An arrow key on a chosen entry: 15 minutes earlier or later (`minutes`), or a day back or on (`days`). */
+export function nudgeEntry(e, step, ctx) {
+  return moveEntry(e, nudgeTo(e, step, ctx.coachZone), ctx);
+}
+
+/**
+ * Cycle 6 (NEXT.md 8 Dec 08:35): while "Move … to …?" is open after a drag, a resize or an arrow key, the tile shows at
+ * its new time in its own colours with a dashed outline (`pending`), as Google Calendar leaves a dragged event where it
+ * was dropped while it asks about guests; it never snaps back until the ask is closed. `pending`: { key, startsAt, endsAt }.
+ */
+export function withPending(entries, pending, coachZone) {
+  if (!pending || !pending.key || !(pending.startsAt instanceof Date) || !(pending.endsAt instanceof Date)) return entries;
+  return (entries || []).map((e) => {
+    if (e.key !== pending.key || e.allDay) return e;
+    const minutes = Math.max(1, Math.round((pending.endsAt - pending.startsAt) / MIN));
+    return {
+      ...e, startsAt: pending.startsAt, endsAt: pending.endsAt, minutes, oneLine: minutes < ONE_LINE_UNDER, pending: true,
+      fromDay: wallClock(pending.startsAt, coachZone).date, toDay: wallClock(new Date(pending.endsAt.getTime() - 1), coachZone).date,
+    };
+  });
 }
 
 /**
