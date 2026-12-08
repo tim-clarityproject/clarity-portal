@@ -37,7 +37,7 @@ export function todayEvents(notifications, { todayKey, max = EVENTS_ON_TODAY } =
  * Null when it is about nothing that opens (it is still marked read).
  * @returns {{ brief: string }|{ to: string }|null}
  */
-export function eventTarget(n, { sessions = [] } = {}) {
+export function eventTarget(n, { sessions = [], agreements = [], leads = [] } = {}) {
   const id = n?.item_id;
   if (!id) return null;
   switch (n.item_kind) {
@@ -46,7 +46,12 @@ export function eventTarget(n, { sessions = [] } = {}) {
     case 'client': return { to: `/coach/clients/${id}` };
     case 'organisation': return { to: `/coach/organisations/${id}` };
     case 'workshop': return { to: `/coach/workshops/${id}` };
-    case 'agreement': case 'quote': return { to: `/coach/agreements/${id}` };
+    case 'agreement': case 'quote': {
+      // B44: an agreement on a record that only carries an open lead's quote opens the lead, where Make [name] a client is.
+      const a = agreements.find((x) => x.id === id);
+      const lead = a?.profile_id ? leads.find((l) => !l.won_at && !l.won_profile_id && !l.merged_into && l.quote_profile_id === a.profile_id) : null;
+      return { to: lead ? `/coach/leads/${lead.id}` : `/coach/agreements/${id}` };
+    }
     case 'invoice': return { to: `/coach/invoices/${id}` };
     case 'health_check': return { to: '/coach/guests' };
     case 'profile': return { to: '/coach/settings/you' };

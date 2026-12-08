@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { DONT_RECORD, coachFlagWords, coachFlags } from '../../lib/agreements/signingChoices';
 import { useMeaning } from '../../lib/search/useMeaning';
 import { closeness, MEANING_MIN } from '../../lib/search/closeness';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { quoteLeadOf } from '../../lib/coach/leadQuote';
 import { idFromAddress } from '../../lib/coach/address';
 import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
@@ -240,6 +241,9 @@ export default function ClientPage() {
   const running = runningEntry(rowsOf(state, 'time_entries').filter((e) => e.coach_id === coach.id));
   const now = useEverySecond(Boolean(running));
 
+  // B44: a record that only carries an open lead's quote isn't a client yet: its page is the lead's.
+  const quoteLead = quoteLeadOf(portal.leads, id);
+  if (quoteLead) return <Navigate to={`/coach/leads/${quoteLead.id}`} replace />;
   // The owner opening an associate's client: the admin view (follow-up 5, item 10), never "isn't in your list".
   const adminRow = !profile && isOwner ? (portal.admin || []).find((a) => a.profile_id === id) || null : null;
   if (adminRow) return <AdminClient row={adminRow} />;

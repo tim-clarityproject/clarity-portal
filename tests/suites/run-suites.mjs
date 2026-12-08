@@ -207,6 +207,10 @@ const SUITES = [
   { name: 'workshops-c6', file: 'tests/coach/workshops-c6.mjs', sent: true },
   // B53: coach Clients on a brand-new device with every request held 1.2 s draws its first names after two rounds.
   { name: 'clients-first-paint', file: 'tests/coach/clients-first-paint.mjs' },
+  // B51 and B58: Your plan's "Renews on …" and "Full refund until …"; a paying member is never "still being prepared".
+  { name: 'b51-b58', file: 'tests/plans/b51-b58.mjs' },
+  // B44 (136): a lead stays a lead when sent a quote; once accepted, "Make [name] a client" in one press.
+  { name: 'b44-lead-quote', file: 'tests/coach/b44-lead-quote.mjs' },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
   // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
   // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.

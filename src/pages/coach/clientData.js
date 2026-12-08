@@ -3,6 +3,7 @@ import { rowsOf } from '../../lib/coach/store';
 import { boardStage } from '../../lib/coach/model';
 import { withSessions } from '../../lib/coach/day';
 import { useCoachPortal } from './parts';
+import { quoteOnlyProfiles } from '../../lib/coach/leadQuote';
 import { associateSessionsKept, keptAssociateSessions } from '../../lib/coach/associateSessions';
 import { associateNextStarts, nextSessionStarts } from './nextSessions';
 
@@ -20,7 +21,9 @@ export function currentEngagement(engagements, { profileId, groupId }) {
 }
 
 export function useClientRows({ past = false } = {}) {
-  const { state, clients, admin, coach, isOwner, todayKey, coaches, sessions, sessionPeople, sessionsOlder, userId, now } = useCoachPortal();
+  const { state, clients: allClients, leads, admin, coach, isOwner, todayKey, coaches, sessions, sessionPeople, sessionsOlder, userId, now } = useCoachPortal();
+  // B44: a record that only carries an open lead's quote isn't a client yet, so the list, board and table leave it out.
+  const clients = useMemo(() => { const quoteOnly = quoteOnlyProfiles(leads); return quoteOnly.size ? (allClients || []).filter((p) => !quoteOnly.has(p.id)) : allClients; }, [allClients, leads]);
   // Each client's next coaching session (Polish 1, Stage B): the coach's own sessions and who is in a group's, and for
   // the owner an associate's client from 058's sessions as the device last had them. Read again each minute (now).
   const minute = Math.floor(new Date(now || Date.now()).getTime() / 60000);
