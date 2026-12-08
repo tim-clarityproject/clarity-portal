@@ -173,8 +173,9 @@ try {
     const [pay] = (await rest(`payments?select=*&invoice_id=eq.${toSettle.id}`)) || [];
     check('A the payment is kept as a cheque, added by the coach', pay?.method === 'cheque' && pay?.added_by_coach === true, JSON.stringify(pay));
     check('A on the day picked', String(pay?.paid_at || '').startsWith(earlier), pay?.paid_at);
-    await settle(page, 1500);
-    const page2 = await page.locator('.cc-money-page').innerText();
+    // The page refreshes from the server's copy quietly; it is waited for, as a coach would see it arrive.
+    const page2 = await until(async () => { const x = await page.locator('.cc-money-page').innerText(); return /Settled[\s\S]*by cheque/.test(x) ? x : null; }, 15000)
+      || await page.locator('.cc-money-page').innerText();
     check('A the page reads the day and "by cheque"', /Settled[\s\S]*by cheque/.test(page2), page2.slice(0, 600));
     check('A nothing was emailed', sent().length === 0, JSON.stringify(sent().map((m) => m.subject)));
     await shot(page, 'A-settled-1280');

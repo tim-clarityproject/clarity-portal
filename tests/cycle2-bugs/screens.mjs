@@ -81,7 +81,10 @@ try {
   check('an agreement\'s draft is titled "Draft invoice"', /Draft invoice/i.test(words));
   check('its one main button is Send', await page.getByRole('button', { name: 'Send', exact: true }).count() === 1);
   check('nothing says it was sent or offers Send it again or Mark as settled', !/Invoice sent|Send it again|Mark as settled/i.test(words), words.slice(0, 400));
-  check('it follows the agreement (no Edit, no Delete draft)', /From the signed agreement/.test(words) && !/Delete draft/.test(words));
+  // Cycle 5, DE (NEXT.md 7 Dec 21:25 item 5) replaced "it follows the agreement": Edit on every draft, its agreed prices
+  // locked; a schedule's instalment offers Skip this invoice in place of Delete draft.
+  check('it offers Edit, and Skip this invoice for a schedule’s instalment in place of Delete draft', /Edit/.test(words)
+    && (/Skip this invoice/.test(words) ? !/Delete draft/.test(words) : /Delete draft/.test(words)), words.slice(0, 400));
   await shot(page, 'b5-draft-from-agreement');
 
   const client = (await rest('GET', `client_profiles?select=id,name,email&coach_id=eq.${coach.id}&merged_into=is.null&email=not.is.null&limit=1`))[0];
