@@ -127,6 +127,8 @@ export default function InvoiceSent() {
     if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
     setAsking(null);
     loadCoach(userId, { again: true }).catch(() => {});
+    // The facts (Settled, with its day and way) brought to the top, clear of the toast at the foot (as after a refund).
+    showFacts();
     // Settled already (a database before 127 keeps no pending mark): said, with no Undo to offer.
     if (answer.status === 'paid') { toast.saved({ message: settledToast({ dayWords: dayWords(day), method: picked }) }); return; }
     toast.saved({ message: settledToast({ dayWords: dayWords(day), method: picked }), long: true,
