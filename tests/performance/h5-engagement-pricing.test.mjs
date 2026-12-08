@@ -60,6 +60,9 @@ test('1. ongoing has a monthly price, invoiced each month in advance or in arrea
   const arr = engagementDrafts({ engagement: { ...e, invoicing: 'monthly' }, today: TODAY, zone: ZONE });
   assert.deepEqual(arr.map((d) => [d.part, d.totalMinor, d.day, d.later]), [['month:2026-12', 60000, '2027-01-01', false], ['month:2027-01', 60000, '2027-02-01', true]]);
   assert.match(draftWords(arr[1], 'Imogen', { today: TODAY }).line, /^January’s coaching, US\$600, for Mon 1 Feb/);
+  // Coaching that starts next month shows its first month, for the 1st of the month after.
+  const later = engagementDrafts({ engagement: { ...e, starts_on: '2027-02-15', invoicing: 'monthly' }, today: TODAY, zone: ZONE });
+  assert.deepEqual(later.map((d) => [d.part, d.day, d.later]), [['month:2027-02', '2027-03-01', true]]);
   // Pro bono: no price, nothing drafted, no way offered.
   assert.deepEqual(invoicingOptions('pro_bono', 'self'), []);
   assert.deepEqual(engagementDrafts({ engagement: { ...e, kind: 'pro_bono', invoicing: 'monthly' }, today: TODAY, zone: ZONE }), []);

@@ -430,7 +430,9 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
   // the client's page, in Needs you once the month is over). A fixed end stops it.
   if (per === 'month') {
     const start = String(e.starts_on || todayKey).slice(0, 10);
-    const last = monthKeyOf(e.ends_on && String(e.ends_on) < todayKey ? String(e.ends_on) : todayKey);
+    // Coaching that starts later still shows its first month, for the 1st of the month after (later until then).
+    const upTo = monthKeyOf(e.ends_on && String(e.ends_on) < todayKey ? String(e.ends_on) : todayKey);
+    const last = upTo < monthKeyOf(start) ? monthKeyOf(start) : upTo;
     const out = [];
     for (let m = monthKeyOf(start), guard = 0; m <= last && guard < 60; m = nextMonthKey(m), guard += 1) {
       const month = monthOf(`${m}-01`);
