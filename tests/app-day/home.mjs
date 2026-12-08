@@ -62,8 +62,9 @@ const clear = async () => {
   await db.from('day_plans').delete().eq('user_id', me).in('local_date', [D, MORNING]);
 };
 
-// The plan and sprint around D (scripts/seed-test-plan.mjs, the stand-in's).
-execFileSync('node', ['--import', './tests/scores/register.mjs', 'scripts/seed-test-plan.mjs', '--reset', `--today=${D}`], { stdio: 'pipe', env: process.env });
+// The plan and sprint around D (scripts/seed-test-plan.mjs, the stand-in's), made again before each size so the to-dos
+// one size's Daily plan made never show twice in the next.
+const seedAroundD = () => execFileSync('node', ['--import', './tests/scores/register.mjs', 'scripts/seed-test-plan.mjs', '--reset', `--today=${D}`], { stdio: 'pipe', env: process.env });
 console.log(`Evening day ${D}, the morning after ${MORNING}; sizes ${SIZES.join(', ')}`);
 pass('the helper agrees: 00:30 the morning after is the evening\'s day', getAppDay(londonInstant(MORNING, '00:30')) === D);
 
@@ -85,6 +86,8 @@ async function signedIn(width, clock) {
   await page.fill('input[type=password]', env.TEST_CLIENT_PASSWORD);
   await page.keyboard.press('Enter');
   await page.waitForURL(/welcome/, { timeout: 30000 });
+  await page.waitForSelector('h1', { timeout: 30000 });
+  await until(async () => !(await page.locator('.ds-loading--page').count()), 10000);
   return { context, page };
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
@@ -132,6 +135,7 @@ async function walkReview(page, tag) {
 
 for (const width of SIZES) {
   const tag = width < 769 ? `phone-${width}` : `laptop-${width}`;
+  seedAroundD();
   await clear();
   // 1. 00:30 the morning after D.
   const late = await signedIn(width, londonInstant(MORNING, '00:30'));
