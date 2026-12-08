@@ -124,3 +124,19 @@ export function answeredByRecords(t) {
     org: Boolean(c.payer) && (t.funder !== 'org' || Boolean(t.organisationId)),
   };
 }
+
+/**
+ * The version's money columns for a draft made from the engagement (061's check: a currency other than pounds always
+ * has its fx_rate and fx_at). With today's rate (units per £1) the version is in the carried currency at that rate,
+ * and the terms keep the rate too; without it the columns stay in pounds and the terms keep their currency, as
+ * versionFields does, so the builder's first save with the rate sets both. Cycle 4: a draft in AUD made before the
+ * rates had been read was refused, and New agreement never opened for an organisation's client.
+ */
+export function draftMoney(terms, unitsPerGbp, now = new Date()) {
+  const c = terms?.currency || 'GBP';
+  if (c !== 'GBP' && Number(unitsPerGbp) > 0) {
+    const fx = Number(Number(unitsPerGbp).toFixed(6));
+    return { terms: { ...terms, fxRate: fx }, columns: { currency: c, fx_rate: fx, fx_at: now.toISOString() } };
+  }
+  return { terms, columns: { currency: 'GBP', fx_rate: null, fx_at: null } };
+}

@@ -113,3 +113,17 @@ test('the server copies the assistant on session notices and invoices, never on 
   const billing = readFileSync(new URL('../../api/_routes/coach-billing.js', import.meta.url), 'utf8');
   assert.match(billing, /const cc = !toOrg && p\?\.cc_email/);
 });
+
+test('a draft in the client\'s currency keeps today\'s rate, and stays in pounds until the rate is read (061\'s check)', async () => {
+  const { draftMoney } = await import('../../src/lib/agreements/fromEngagement.js');
+  const now = new Date('2026-12-07T12:00:00Z');
+  const aud = { ...start(), currency: 'AUD' };
+  const withRate = draftMoney(aud, 1.93, now);
+  assert.deepEqual(withRate.columns, { currency: 'AUD', fx_rate: 1.93, fx_at: '2026-12-07T12:00:00.000Z' });
+  assert.equal(withRate.terms.fxRate, 1.93);
+  // Never a currency without its rate: the database refuses that row (agreement_versions_check).
+  const noRate = draftMoney(aud, null, now);
+  assert.deepEqual(noRate.columns, { currency: 'GBP', fx_rate: null, fx_at: null });
+  assert.equal(noRate.terms.currency, 'AUD');
+  assert.deepEqual(draftMoney({ ...aud, currency: 'GBP' }, 1, now).columns, { currency: 'GBP', fx_rate: null, fx_at: null });
+});

@@ -10,7 +10,7 @@ import { possessive } from '../../../lib/possessive';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { useLeadActions } from '../leadParts';
 import { SAVE_PROBLEM, useRates } from './builderParts';
-import { carryInto, engagementFor } from '../../../lib/agreements/fromEngagement';
+import { carryInto, draftMoney, engagementFor } from '../../../lib/agreements/fromEngagement';
 import { rateOf } from '../../../lib/coach/agreementBuilder';
 import './builder.css';
 import MistakeLine from '../../../components/agreements/MistakeLine';
@@ -77,9 +77,12 @@ export default function AgreementStart() {
       const made = newDraft({ pkg, kind: pkg ? null : (organisation && !profile ? 'team' : 'sessions'), who: { profile, organisation }, coach, isOwner, ids, todayKey, billing: funder ? null : billing });
       if (!profile) return made;
       const cur = engagement?.currency || funderBilling?.currency || 'GBP';
-      const terms = carryInto(made.version.terms, { engagement, profile, funder, billingRow: funderBilling, rate: rateOf(rates, cur).unitsPerGbp });
+      const rate = rateOf(rates, cur);
+      const carried = carryInto(made.version.terms, { engagement, profile, funder, billingRow: funderBilling, rate: rate.unitsPerGbp });
       const agreement = { ...made.agreement, ...(engagement ? { engagement_id: engagement.id } : {}), ...(funder ? { organisation_id: funder.id } : {}) };
-      return { ...made, agreement, version: { ...made.version, terms, currency: terms.currency || 'GBP', funded_by: terms.funder === 'org' ? (terms.fundedBy || terms.orgName || null) : null } };
+      // Today's rate goes with a version in another currency (061's check); until it's read, pounds in the columns.
+      const { terms, columns: money } = draftMoney(carried, rateOf(rates, carried.currency || 'GBP').unitsPerGbp);
+      return { ...made, agreement, version: { ...made.version, terms, ...money, funded_by: terms.funder === 'org' ? (terms.fundedBy || terms.orgName || null) : null } };
     };
     // An untouched draft for the same person opens again rather than another being made (P4), made afresh from today's
     // package, start and billing profile: nothing in it was answered, so nothing is lost.
@@ -121,7 +124,10 @@ export default function AgreementStart() {
   };
   // While only a first screen is here, the money pages' one (walk item 14) already holds every table a new draft is made
   // from (the agreements, their versions, packages, billing profiles and purchase orders): it starts at once.
-  const go = (profile || organisation) && ready && (!partial || partial === 'money') && !problem;
+  // Today's rates first (a client priced in their own currency is made at today's rate), waiting at most 3 seconds.
+  const [rateWait, setRateWait] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setRateWait(false), 3000); return () => clearTimeout(t); }, []);
+  const go = (profile || organisation) && ready && (!partial || partial === 'money') && !problem && (Boolean(rates) || !rateWait);
   useEffect(() => { if (go) start(); });
 
   if (lead?.won_profile_id) return <Navigate to={`/coach/agreements/new?for=client:${lead.won_profile_id}${asQuote ? '&as=quote' : ''}`} replace />;

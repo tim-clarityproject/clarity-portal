@@ -51,7 +51,7 @@ node tests/scenarios/show.mjs <results.jsonl> addClient-0001        # one scenar
 --base`, then `seed.mjs --only 5,6`, then `seed-scenarios.sql` for today's reference rates), builds the app once
 against the first stand-in (a local build, never the live one, so the portal's Google and Zoom stand-ins can be
 switched on), serves it on 5040, starts `--stand-ins` stand-ins (three by default, on 55040, 55043 and 55046: each
-takes three ports) and runs `run.mjs` with three browser workers per stand-in. `run.mjs` alone takes `--app`, `--api` (one or more stand-ins),
+takes three ports) and runs `run.mjs` with three browser workers per stand-in. A helper running beside the lead passes its own ports: `--api-port <first stand-in's port>` and `--app-port <port>` (and its own `SCEN_DIR`). `run.mjs` alone takes `--app`, `--api` (one or more stand-ins),
 `--workers`, `--set fast|full`, `--only <ids>`, `--limit <n>`, `--shard i/n`, `--resume`, `--drivers <folder>` and
 `--shots <dir>`. Results are one JSON line per scenario; every browser is muted and refuses anything that isn't
 localhost.
