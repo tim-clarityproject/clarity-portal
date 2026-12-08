@@ -124,6 +124,15 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
     }
     next.offerUpfront = false;
     carried.payer = true;
+  } else if (!engagement.organisation_id && String(engagement.funded_by || '').trim()) {
+    // Cycle 6 (C5-4): funded by a name still waiting for the owner to add it (an associate's ask): never written as the
+    // client paying. The organisation is named; which record it is stays the agreement's own question until it's there.
+    next.funder = 'org';
+    next.fundedBy = String(engagement.funded_by).trim();
+    next.orgName = next.fundedBy;
+    next.organisationId = null;
+    next.offerUpfront = false;
+    carried.payer = true;
   } else if (!engagement.organisation_id) {
     next.funder = 'self';
     next.fundedBy = null;

@@ -105,6 +105,11 @@ test('6 (C5-5): a set number of sessions booked "When they book" carries "As we 
   assert.equal(t.rhythm, 'As we agree');
   const opening = fe.openingQuestion(t, q.questionKeys(t));
   assert.ok(!opening.ask.includes('often'), JSON.stringify(opening));
+  // C5-4: funded by a name still waiting for the owner, the agreement never says the client pays.
+  const waiting = fe.carryInto(start(), { engagement: { ...e, every_weeks: 1, funded_by: 'Kestrel Sailing Trust', organisation_id: null }, profile: london, today: '2026-12-08' });
+  assert.equal(waiting.funder, 'org');
+  assert.equal(waiting.fundedBy, 'Kestrel Sailing Trust');
+  assert.ok(q.questionKeys(waiting).includes('org'), 'which organisation record stays the agreement’s own question');
   // Weekly still says weekly.
   assert.equal(fe.carryInto(start(), { engagement: { ...e, every_weeks: 1 }, profile: london, today: '2026-12-08' }).rhythm, 'Weekly');
 });
