@@ -1,6 +1,6 @@
 import { copyText } from '../../lib/copyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, Stepper, TextBox, TextField, useToast } from '../../components/design';
+import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -189,7 +189,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         <div className="cc-field">
           <div className="cc-two">
             <DatePicker label="When?" value={ownDay} min={day0} format={(k) => dayKeyWords(k)} onChange={(k) => typeOwn(k, ownTime || '09:00')} />
-            <TextField label="Starts" type="time" step={900} value={ownTime} onChange={(ev) => typeOwn(ownDay, ev.target.value)} />
+            <TimePick label="Starts" value={ownTime} onChange={(v) => typeOwn(ownDay, v)} />
           </div>
           <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null })}>Show suggested times</TextLink></div>
         </div>

@@ -50,6 +50,27 @@ export async function publicHolidayOn(day, country, region) {
   return holiday ? { name: holidayName(holiday.name), country } : null;
 }
 
+/**
+ * Every public holiday in a country from one day to another, inclusive (M41: the Google stand-in's holiday calendars
+ * read their days from here, as Google's own holiday calendars give them): [{ day: 'YYYY-MM-DD', name }], earliest first.
+ */
+export async function publicHolidaysBetween(fromDay, toDay, country, region) {
+  if (typeof country !== 'string' || !country) return [];
+  mustBeDay(fromDay);
+  mustBeDay(toDay);
+  const Holidays = await library();
+  const code = country.toUpperCase();
+  const hd = region ? new Holidays(code, region, { languages: ['en'] }) : new Holidays(code, { languages: ['en'] });
+  const out = [];
+  for (let y = Number(fromDay.slice(0, 4)); y <= Number(toDay.slice(0, 4)); y += 1) {
+    for (const h of hd.getHolidays(y) || []) {
+      const day = String(h.date || '').slice(0, 10);
+      if (h.type === 'public' && day >= fromDay && day <= toDay && !out.some((o) => o.day === day)) out.push({ day, name: holidayName(h.name) });
+    }
+  }
+  return out.sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
 /** The public holiday a call falls on for the client, from its instant and their zone. */
 export async function publicHolidayFor(instant, clientZone, { country = zoneCountry(clientZone), region } = {}) {
   return publicHolidayOn(wallClock(instant, clientZone).date, country, region);

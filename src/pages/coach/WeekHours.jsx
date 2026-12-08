@@ -1,31 +1,15 @@
 import { useEffect, useId, useState } from 'react';
-import { Button, Dropdown, ErrorMessage, IconButton, useIsPhone } from '../../components/design';
+import { Button, ErrorMessage, IconButton, TimePick } from '../../components/design';
 import {
-  addSpan, copyMonday, QUARTERS, removeSpan, setOn, setSpan, WEEK, WEEK_WORDS, weekChanged, weekDraft, weekProblems, weekToSave,
+  addSpan, copyMonday, removeSpan, setOn, setSpan, WEEK, WEEK_WORDS, weekChanged, weekDraft, weekProblems, weekToSave,
 } from '../../lib/coach/weekHours';
 import { TextLink } from './parts';
 import './weekHours.css';
 
 // The weekly hours editor (follow-up 15, item 9; Tim, 7 Dec, 13:07): one row a day with its name once, a switch
-// ("Not working" or "No bookings" when off), Starts and Ends picked in 15-minute steps (the phone's own picker on a
-// phone), "Add another time" for a split day, "Copy Monday to weekdays" under Monday, and one Save for the whole week.
+// ("Not working" or "No bookings" when off), Starts and Ends picked in 15-minute steps (the one time picker, TimePick:
+// Google Calendar's list on a laptop and a phone alike; T4, cycle 5), "Add another time" for a split day, "Copy Monday to weekdays" under Monday, and one Save for the whole week.
 // The times are the coach's own, named once under the heading. Every rule is weekHours.js's.
-
-/** One time: the portal's drop-down on a laptop, the phone's own picker on a phone. */
-export function TimePick({ label, value, onChange }) {
-  const phone = useIsPhone();
-  const id = useId();
-  const options = QUARTERS.map((t) => ({ value: t, label: t }));
-  if (!phone) return <Dropdown label={label} options={options} value={value} onChange={onChange} />;
-  return (
-    <div className="cc-wh-native">
-      <label htmlFor={id} className="cc-wh-native-label">{label}</label>
-      <select id={id} className="cc-wh-select" value={value} onChange={(e) => onChange(e.target.value)}>
-        {QUARTERS.map((t) => <option key={t} value={t}>{t}</option>)}
-      </select>
-    </div>
-  );
-}
 
 /**
  * @param {{ title: string, hours: object, off: string, zoneLabel: string, onSave: (saved: object) => Promise<unknown> }} props
@@ -66,7 +50,7 @@ export default function WeekHours({ title, hours, off, zoneLabel, onSave, note =
                   <TimePick label={WEEK_WORDS.ends} value={s.to} onChange={(v) => setDraft(setSpan(draft, day, i, 'to', v))} />
                   {i > 0 && <IconButton label={`Remove ${name}’s time from ${s.from}`} onClick={() => setDraft(removeSpan(draft, day, i))} />}
                 </div>
-                {problems[`${day}:${i}`] && (tried || i > 0 || s.to <= s.from) && <ErrorMessage>{problems[`${day}:${i}`]}</ErrorMessage>}
+                {problems[`${day}:${i}`] && (tried || i > 0 || s.to <= s.from || problems[`${day}:${i}`] === WEEK_WORDS.quarters) && <ErrorMessage>{problems[`${day}:${i}`]}</ErrorMessage>}
               </div>
             ))}
             {d.on && <div className="cc-acts cc-wh-acts"><TextLink aria-label={`${WEEK_WORDS.addTime}, ${name}, ${title}`} onClick={() => setDraft(addSpan(draft, day))}>{WEEK_WORDS.addTime}</TextLink></div>}

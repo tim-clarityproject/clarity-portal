@@ -178,6 +178,14 @@ const SUITES = [
   // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
   // a Discovery call and a group session from Book a call.
   { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
+  // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
+  // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
+  // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.
+  { name: 't4-calendar', file: 'tests/coach/t4-calendar.mjs', runs: [
+    { tag: 'drag+phone', env: { PARTS: 'drag,phone' } },
+    { tag: 'pickers', env: { PARTS: 'pickers' } },
+    { tag: 'zone+holiday', env: { PARTS: 'zone,holiday' } },
+  ] },
 ];
 
 if (flag('list')) {

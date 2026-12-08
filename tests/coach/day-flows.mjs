@@ -28,6 +28,9 @@ import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client
 import { spawnSync } from 'node:child_process';
 import { HOSTED } from '../target.mjs';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 // Sessions to go on a client's page (Polish 1, Stage C; M28 v6 "client"): the Coaching sessions card numbers the last
 // session held ("Last session … 4 of 12") and the next ("Next session … 5 of 12"); to go is the total less those held.
 const pageToGo = (page, total) => page.evaluate((total) => {
@@ -584,7 +587,7 @@ export async function runDay({ browser, report, parts }) {
     await pick(page, 'What happened', 'Moved');
     await page.locator('.cc-ses-two .ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^26$/ }).first().click(); await settle(page, 400);
-    await page.locator('.cc-ses-two input[type=time]').fill('16:00');
+    await typeTime(page.locator('.cc-ses-two input.ds-tp-box'), '16:00');
     await press(page, 'Save');
     await settle(page, 700);
     {

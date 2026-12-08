@@ -3,7 +3,7 @@ import { DONT_RECORD, sessionDontRecord } from '../../lib/agreements/signingChoi
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import {
-  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, Loading, PageOpening, SegmentedControl, TextBox, TextField, useAutosave, useIsPhone, useToast,
+  AddButton, BottomBar, Button, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, Loading, PageOpening, SegmentedControl, TextBox, TextField, TimePick, useAutosave, useIsPhone, useToast,
 } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { HAPPENED_FAILED, HAPPENED_OFFLINE, HAPPENED_OPTIONS, lastCommitments } from '../../lib/coach/summaries';
@@ -19,7 +19,7 @@ import {
   CHANGED_ELSEWHERE, holdSession, keptActions, moveSessionTo, notesOf, removeAction, removeSession, saveAction, saveNotes, saveSession, sendRecap,
 } from '../../lib/coach/sessionActions';
 import { Back, Detail, Eye, Part, TextLink, TICK, useCoachPortal } from './parts';
-import { lengthOptions, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
+import { ClientTimeLine, lengthOptions, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
 import { joinLink } from '../../lib/coach/calendar';
 import { MovedInGoogle } from './calSync';
 import './sessions.css';
@@ -408,8 +408,9 @@ function SessionBody({ session, who }) {
               <>
                 <div className="cc-field cc-two cc-ses-two">
                   <DatePicker label="The new day" value={movedDay} min={addDays(todayKey, -30)} max={addDays(todayKey, 730)} placeholder="Choose a day" format={(k) => dayWords(k, todayKey)} onChange={(k) => { setMovedDay(k); setProblem(null); }} />
-                  <TextField label="The new time" type="time" step={900} value={movedTime} onChange={(e) => { setMovedTime(e.target.value); setProblem(null); }} />
+                  <TimePick label="The new time" value={movedTime} onChange={(v) => { setMovedTime(v); setProblem(null); }} />
                 </div>
+                {!group && <ClientTimeLine day={movedDay} time={movedTime} client={who.client} />}
                 {problem && <p className="cc-problem" role="alert">{problem}</p>}
               </>
             )}

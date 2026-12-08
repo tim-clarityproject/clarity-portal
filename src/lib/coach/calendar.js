@@ -119,6 +119,8 @@ export const COLOURS = Object.freeze({
   open: { className: 'cc-cal-tile--open', dashed: false, edged: false },
   // A busy time from one of the coach's other Google calendars (run 8): a soft filled tile with its title, never moved here.
   busy: { className: 'cc-cal-tile--busy', dashed: false, edged: true }, // `edged`: its Schedule square has the 1px edge the pale ones have
+  // M41: a public holiday from a Google holiday calendar, an all-day mark (never busy).
+  holiday: { className: 'cc-cal-tile--holiday', dashed: false, edged: true },
 });
 
 export const CALENDARS = [{ value: 'work', label: 'Work' }, { value: 'personal', label: 'Personal' }, { value: 'family', label: 'Family' }];
@@ -385,7 +387,7 @@ export function hideEchoes(items = []) {
   return items.filter((i) => !echo(i));
 }
 
-export function calendarEntries({ items = [], sessions = [], todos = [], openBlocks = [], bookings = [], clients = [], groups = [], callTypes = [], busy = [] } = {}, { fromDay, toDay, coachZone, settings = null, showTodos = true, showOpen = false }) {
+export function calendarEntries({ items = [], sessions = [], todos = [], openBlocks = [], bookings = [], clients = [], groups = [], callTypes = [], busy = [], holidays = [] } = {}, { fromDay, toDay, coachZone, settings = null, showTodos = true, showOpen = false }) {
   const from = instantAt(fromDay, '00:00', coachZone);
   const to = instantAt(addDays(toDay, 1), '00:00', coachZone);
   const out = [];
@@ -460,6 +462,7 @@ export function calendarEntries({ items = [], sessions = [], todos = [], openBlo
     }
   }
   out.push(...busyEntries(busy, { fromDay, toDay, coachZone }));
+  out.push(...holidayEntries(holidays, { fromDay, toDay, coachZone }));
   if (showOpen) {
     for (const b of openBlocks) {
       const startsAt = new Date(b.starts_at);
@@ -497,6 +500,42 @@ export function busyEntries(rows, { fromDay, toDay, coachZone }) {
   }
   return out;
 }
+
+/**
+ * M41: the holiday marks of the coach's switched-on Google holiday calendars (holidayMarks.js), only those calendars'.
+ * @param {{ calendar_id }[]} rows  @param {{ id, busy_on, is_main, coach_id }[]} calendars
+ */
+export function activeHolidays(rows = [], calendars = [], coachId = null) {
+  const on = new Set((calendars || []).filter((c) => c && c.busy_on === true && !c.is_main && (coachId == null || c.coach_id === coachId)).map((c) => c.id));
+  return (rows || []).filter((h) => h && on.has(h.calendar_id));
+}
+
+/**
+ * M41: public holidays as all-day marks, as Google Calendar shows its holiday calendars: the holiday's name, its
+ * calendar under it ("Holidays in United Kingdom"), never busy, never moved, opening read only. The same holiday from
+ * two calendars (a coach with the UK's and Ireland's) shows once a day for each calendar, as Google shows both.
+ * @param {{ id, title, first, last, calendar_name }[]} rows
+ */
+export function holidayEntries(rows, { fromDay, toDay, coachZone }) {
+  const out = [];
+  for (const h of Array.isArray(rows) ? rows : []) {
+    if (!h?.id || !/^\d{4}-\d{2}-\d{2}$/.test(String(h.first)) || h.first > toDay || (h.last || h.first) < fromDay) continue;
+    const last = h.last && h.last >= h.first ? h.last : h.first;
+    out.push(entry({
+      key: `holiday:${h.id}`, type: 'holiday', kind: 'holiday', colour: 'holiday', title: clean(h.title) || 'Holiday', sub: clean(h.calendar_name) || 'Holidays',
+      startsAt: instantAt(h.first, '00:00', coachZone), endsAt: instantAt(addDays(last, 1), '00:00', coachZone), allDay: true, fromDay: h.first, toDay: last, busy: false, fixed: true, holiday: h,
+    }, coachZone));
+  }
+  return out;
+}
+
+/** What a holiday mark says when it is opened, one fact a line. */
+export function holidayLines(e) {
+  const when = e.fromDay === e.toDay ? `${dayKeyWords(e.fromDay)}, all day` : `${dayKeyWords(e.fromDay)} to ${dayKeyWords(e.toDay)}`;
+  return [when, `From ${e.sub} in Google Calendar`, HOLIDAY_READ_ONLY];
+}
+/** A holiday is a mark only. */
+export const HOLIDAY_READ_ONLY = 'It doesn’t make you busy, so clients can still book that day unless you mark yourself away.';
 
 /** What a busy tile says when it is opened, one fact a line: when, its calendar, and where it is changed. */
 export function busyLines(e, coachZone) {
@@ -833,12 +872,13 @@ export function hoursWindow(entries, { days = [], coachZone, hours = null, whole
 export const SECOND_ZONES = ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Denver', 'America/Toronto', 'Asia/Dubai', 'Asia/Singapore'];
 
 /** The zones the second column can be switched to: its own seven, then Settings' own list, never the coach's own zone. */
-export function secondZoneChoices(settings, coachZone) {
+export function secondZoneChoices(settings, coachZone, current = null) {
   const seen = [];
-  for (const z of [...SECOND_ZONES, ...(Array.isArray(settings?.time_zones) ? settings.time_zones : [])]) {
+  // M41: a zone picked in the search that isn't on the list still shows, ticked, first.
+  for (const z of [...(current ? [current] : []), ...SECOND_ZONES, ...(Array.isArray(settings?.time_zones) ? settings.time_zones : [])]) {
     if (isZone(z) && !sameZone(z, coachZone) && !seen.some((s) => sameZone(s, z))) seen.push(z);
   }
-  return seen.map((z) => ({ value: z, label: zonePlace(z) }));
+  return seen.map((z) => ({ value: z, label: z === current ? secondZoneLabel(z, settings) : zonePlace(z) }));
 }
 
 /**
@@ -861,6 +901,23 @@ export function startingSecondZone({ items = [], sessions = [], clients = [], se
 
 /** The heading over a time column: the place's name ("UK", "Chicago"), never letters. */
 export const zoneColumnLabel = (zone) => zonePlace(zone);
+
+/**
+ * M41: the second column's name. A place picked in the zone search (Google Calendar's secondary time zone, through the
+ * one ZoneSearch) is kept with its zone in the coach's settings (`calendars.second_zone_place`: { zone, place, city }),
+ * so "Dubuque" heads the column while its zone is the one showing; any other zone reads as its city ("Chicago").
+ */
+export function secondZoneLabel(zone, settings = null) {
+  const kept = settings?.calendars?.second_zone_place;
+  const city = clean(kept?.city);
+  return city && isZone(kept?.zone) && isZone(zone) && kept.zone === zone ? city.slice(0, 40) : zonePlace(zone);
+}
+
+/** M41: what choosing a second zone saves (from the column's menu, or a place picked in the zone search). */
+export function secondZonePatch(settings, zone, pick = null) {
+  const place = pick && isZone(pick.zone) && pick.zone === zone ? { zone, place: clean(pick.place).slice(0, 200) || null, city: clean(pick.city).slice(0, 80) || null } : null;
+  return { second_time_zone: zone, calendars: { ...(settings?.calendars || {}), second_zone_chosen: true, second_zone_place: place } };
+}
 
 /**
  * The hour labels down both columns for one of the coach's days. Each row is
@@ -1165,7 +1222,7 @@ const todoAt = (todo, { day, startMin, minutes }) => ({
  * @param {{ day: string, startMin: number, minutes?: number, times?: { starts_at, ends_at } }} to
  * @param {{ coachZone, data, scope?, newId, invites?, coachFirstName?, busy? }} ctx
  */
-export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, invites = false, coachFirstName = '', now = null, notices = false }) {
+export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, invites = false, coachFirstName = '', now = null, notices = false, tellClient = true }) {
   // Follow-up 15: once the server tells clients (095), a move is told by it (Google's update and one email), never a
   // note drafted for the coach to send.
   if (notices) invites = true;
@@ -1185,12 +1242,17 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
   const i = e.item;
   if (e.session?.recap_sent_at) return refused(SENT_LINE);
   const tell = e.kind === 'client_call' && !notices ? movedNote({ e, starts_at: at.starts_at, coachFirstName, coachZone }) : null;
-  const words = movedWords({ e, ...at, coachZone, invites, now });
+  // T4, drag to move: a call the server tells about is moved with Tell ticked or not (095 reads tell_client off the moved
+  // row: unticked, Google's event and the Zoom meeting move quietly and no email goes); every move says which, so a
+  // quiet move never leaves the next change quiet too.
+  const told = notices && noticeOwned(i);
+  const quiet = told && tellClient === false;
+  const words = quiet ? `${movedWords({ e, ...at, coachZone, invites: false, now }).split('. ')[0].replace(/\.$/, '')}. ${firstName(e.title) || 'They'} ${firstName(e.title) ? 'isn’t' : 'aren’t'} told.` : movedWords({ e, ...at, coachZone, invites, now });
   if (i.repeat_rule) return plan(data, { ...editRepeat({ series: i, on: e.on, scope, times: at, items: data.items || [], newId }), words, tell });
   const shift = ms(at.starts_at) - ms(i.starts_at);
   const length = Math.round((ms(at.ends_at) - ms(at.starts_at)) / MIN);
   const grew = ms(at.ends_at) - ms(i.ends_at);
-  const save = [[T.items, { ...i, starts_at: at.starts_at, ends_at: at.ends_at }]];
+  const save = [[T.items, { ...i, starts_at: at.starts_at, ends_at: at.ends_at, ...(told ? { tell_client: !quiet } : {}) }]];
   if (e.session) save.push([T.sessions, { ...e.session, starts_at: at.starts_at, minutes: sessionMinutes(length, e.session.minutes) }]);
   // Travel time either side moves with its call: the way there by the start, the way back by the end.
   for (const t of (data.items || []).filter((x) => x.travel_for === i.id)) {
@@ -1199,6 +1261,29 @@ export function moveEntry(e, to, { coachZone, data = {}, scope = 'one', newId, i
   }
   return plan(data, { save, words, tell });
 }
+
+/**
+ * Whether a drag (or a resize) asks first (T4, drag to move; Google Calendar's "Send update emails to guests?"): a call
+ * the server tells its client about (095, `notices`), still to come, that the coach can move. The ask is
+ * `moveQuestion` with "Tell Sam" ticked, then the move goes through moveEntry as Edit the call's does.
+ */
+export function moveAsks(e, { notices = false, now = null } = {}) {
+  if (!notices || !e || e.type !== 'item' || e.allDay || !noticeOwned(e.item)) return false;
+  if (e.session?.recap_sent_at) return false;
+  return e.startsAt.getTime() > (now ? ms(now) : Date.now());
+}
+
+/** "Move Tuesday 8 December, 10:00 with Sam to Wednesday 9 December, 11:30?" on the coach's own clock. */
+/** A resize (`endsAt` given, the start kept): "Move the end of Tuesday 8 December, 10:00 with Sam to 11:30?". */
+export function moveQuestion({ from, to, endsAt = null, zone, name, now = null }) {
+  const when = (t) => `${zoneDayWords(t, zone, { long: true, month: 'long', now })}, ${clockWords(t, zone)}`;
+  const who = firstName(name) ? ` with ${firstName(name)}` : '';
+  if (endsAt) return `Move the end of ${when(from)}${who} to ${clockWords(endsAt, zone)}?`;
+  const sameDay = wallClock(from, zone).date === wallClock(to, zone).date;
+  return `Move ${when(from)}${who} to ${sameDay ? clockWords(to, zone) : when(to)}?`;
+}
+/** The button under it: a coaching session's, or any other call's. */
+export const moveButton = (e) => (e?.kind === 'client_call' ? 'Move the session' : 'Move the call');
 
 /** An entry made longer or shorter from its bottom edge: `endMin` from the midnight of `endDay`, at least 15 minutes. */
 export function resizeEntry(e, { endDay, endMin }, ctx) {
@@ -1259,7 +1344,8 @@ export function deleteEntry(e, { data = {}, scope = 'one', newId, coachFirstName
     const sessionRows = e.session && !e.session.outcome && !e.session.recap_sent_at ? [[T.sessions, e.session.id]] : [];
     if (e.session?.recap_sent_at) return refused(SENT_LINE);
     return plan(data, {
-      save: tellClient ? [] : [[T.items, { ...i, tell_client: false }]],
+      // A call moved quietly before (tell_client false) is told of its cancel when Tell is ticked now.
+      save: tellClient ? (i.tell_client === false ? [[T.items, { ...i, tell_client: true }]] : []) : [[T.items, { ...i, tell_client: false }]],
       // The guests go after their call (the database deletes them with it), so 095's notice still reads who to tell.
       remove: [...parts, [T.items, i.id], ...(data.guests || []).filter((g) => g.item_id === i.id).map((g) => [T.guests, g.id]), ...sessionRows],
       words: cancelledWords({ name: e.title, tell: tellClient }),

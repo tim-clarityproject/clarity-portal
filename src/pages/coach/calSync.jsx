@@ -7,6 +7,7 @@ import {
   calendarOfEvent, coachZoneOf, conflictWords, CONNECT_WORDS, MOVED_IN_GOOGLE, removedForSync, restoredForSync, seenMoved, SYNC_AFTER_SAVE_MS, SYNC_EVERY_MS, syncRowOver, syncWait, T,
 } from '../../lib/coach/calendar';
 import { busyOnce, TG } from '../../lib/coach/googleBusy';
+import { forgetHolidays, keepHolidays } from '../../lib/coach/holidayMarks';
 import { noticeOwned } from '../../lib/coach/sessionNotice';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { pollCallIds } from '../../lib/coach/inviteNotice';
@@ -202,6 +203,8 @@ export function CalSync({ children }) {
         for (const [table, id] of busy.remove.filter(([t]) => t === TG.calendars)) await removeRow(userId, table, id);
         busyProblem = busy.problem;
         setReconnect(busy.reconnect === true);
+        // M41: the switched-on holiday calendars' days, kept on the device as all-day marks (holidayMarks.js).
+        keepHolidays(userId, busy.holidays);
       }
 
       // What this round was told to delete is done (unless it stopped part-way); anything noted since stays for the next.
@@ -333,6 +336,7 @@ export function CalSync({ children }) {
 function forgetGoogleCalendars(userId, coachId) {
   const state = coachState(userId);
   const mine = (table) => rowsOf(state, table).filter((r) => r.coach_id === coachId);
+  forgetHolidays(userId);
   (async () => {
     for (const b of mine(TG.busy)) await removeRow(userId, TG.busy, b.id);
     for (const c of mine(TG.calendars)) await removeRow(userId, TG.calendars, c.id);

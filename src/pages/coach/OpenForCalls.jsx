@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Button, Chevron, Chip, ChipRow, DatePicker, Dropdown, PageOpening, SlidePanel, TimePick, useIsPhone, useToast } from '../../components/design';
 import { OPEN_FOR_CALLS_LINE } from '../../content/pageLines/coach';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import {
-  COPY_LAST_WEEK, copyLastWeek, daysTitle, dragOpen, hoursWindow, OPEN_TITLE, openLine, openPageEntries, openTyped, openWeeks, placeOpen, removeOpenPlan, timesAt, viewRange,
+  COPY_LAST_WEEK, copyLastWeek, daysTitle, dragOpen, endFollowsStart, hoursWindow, OPEN_TITLE, openLine, openPageEntries, openTyped, openWeeks, placeOpen, removeOpenPlan, timesAt, viewRange,
 } from '../../lib/coach/calendar';
 import { Back, TextLink } from './parts';
 import { CalGrid, useCalendar } from './calendarParts';
@@ -13,7 +13,7 @@ import { useStartCallTypes } from './BookCall';
 import { shownCallName } from '../../lib/callNames.js';
 import './booking.css';
 
-import WeekHours, { TimePick } from './WeekHours';
+import WeekHours from './WeekHours';
 import { WEEK_WORDS, weekHoursLine } from '../../lib/coach/weekHours';
 import { saveRow } from '../../lib/coach/store';
 // Open for calls (Phase 6a run 3; M11's "open"): the times people outside
@@ -142,7 +142,7 @@ export default function OpenForCalls() {
             <div className="cc-field"><DatePicker label="Day" value={edit.day} min={todayKey} max={addDays(weeks[weeks.length - 1], 6)} format={(k) => dayKeyWords(k)} onChange={(k) => { setEdit({ ...edit, day: k }); setProblem(null); }} /></div>
             <div className="cc-field cc-two">
               {/* Follow-up 15, item 9: the same 15-minute pickers as the weekly hours, never a time typed. */}
-              <TimePick label={WEEK_WORDS.starts} value={edit.from} onChange={(v) => { setEdit({ ...edit, from: v }); setProblem(null); }} />
+              <TimePick label={WEEK_WORDS.starts} value={edit.from} onChange={(v) => { setEdit({ ...edit, from: v, to: endFollowsStart(edit.from, edit.to, v) ?? edit.to }); setProblem(null); }} />
               <TimePick label={WEEK_WORDS.ends} value={edit.to} onChange={(v) => { setEdit({ ...edit, to: v }); setProblem(null); }} />
             </div>
             <div className="cc-field"><Dropdown label="Which calls can be booked here?" options={types} value={edit.type} onChange={(v) => setEdit({ ...edit, type: v })} /></div>

@@ -23,6 +23,7 @@ export const WEEK_WORDS = Object.freeze({
   zone: (zoneLabel) => `Times are in ${zoneLabel}.`,
   endAfterStart: 'Choose an end after the start.',
   overlaps: 'Choose a time after the one before.',
+  quarters: 'Choose a time from the list: hours go in 15-minute steps.',
   copied: 'Monday’s hours are copied to Tuesday to Friday. Save to keep them.',
 });
 
@@ -55,7 +56,9 @@ export function weekProblems(draft) {
     const day = draft[key];
     if (!day?.on) continue;
     day.spans.forEach((s, i) => {
-      if (!(mins(s.to) > mins(s.from))) out[`${key}:${i}`] = WEEK_WORDS.endAfterStart;
+      // T4: the one time picker keeps a time typed between quarters; working hours stay on the quarter hour (096).
+      if (mins(s.from) % 15 || mins(s.to) % 15) out[`${key}:${i}`] = WEEK_WORDS.quarters;
+      else if (!(mins(s.to) > mins(s.from))) out[`${key}:${i}`] = WEEK_WORDS.endAfterStart;
       else if (i > 0 && mins(s.from) < mins(day.spans[i - 1].to)) out[`${key}:${i}`] = WEEK_WORDS.overlaps;
     });
   }

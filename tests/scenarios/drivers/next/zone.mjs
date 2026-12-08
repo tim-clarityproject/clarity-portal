@@ -7,6 +7,9 @@ import { randomUUID } from 'node:crypto';
 import { instantIn, wallIn, until } from '../../lib/util.mjs';
 import { openFold, placeWords } from './add.mjs';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 /** Types into the one zone search and picks as a person reading the list would; answers { words, all } or null. */
 async function searchFor(page, box, typed, place, rec) {
   await box.click();
@@ -150,7 +153,7 @@ const SURFACES = {
       await dlg.getByRole('button', { name: /^When\?/ }).first().click(); rec.step('opened the date');
       const { pickDay } = await import('./booking.mjs');
       await pickDay(page, page, DAY[s.values.when], rec);
-      await dlg.getByLabel('Starts').fill('14:00'); rec.step('typed the time');
+      await typeTime(dlg.getByLabel('Starts'), '14:00'); rec.step('typed the time');
       await page.waitForTimeout(400);
       const at = instantIn(DAY[s.values.when], '14:00', coachZone);
       const theirs = wallIn(at, f.place.zone).time;

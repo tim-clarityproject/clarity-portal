@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { InfoPop, Loading, useToast } from '../../components/design';
+import { InfoPop, Loading, SlidePanel, useToast, ZoneSearch } from '../../components/design';
 import { deviceZone, addDays, dayKeyWords, wallClock } from '../../lib/time/index.js';
 import { forgetRows, loadCoach, newId, noteRows, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { CHANGED_ELSEWHERE_CODE } from '../../lib/coach/model';
 import { activeBusy } from '../../lib/coach/googleBusy';
+import { keptHolidays, onHolidays } from '../../lib/coach/holidayMarks';
 import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
-  bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
-  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, zoneColumnLabel,
+  activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
+  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, zoneColumnLabel,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
 import { useCalSync } from './calSync';
@@ -27,6 +28,8 @@ import { countFigure } from '../../lib/coach/numbers';
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const MOVE_PX = 5; // a press that moves less than this is a click
+/** M41: the column menu's way into the zone search. */
+export const ZONE_SEARCH_ITEM = 'Search for a place';
 const HOLD_MS = 450; // press and hold to drag on a phone
 const DAY_MIN = 1440;
 const TODOS_FIRST = 8; // the to-dos panel shows this many, then Show all
@@ -58,13 +61,17 @@ export function useCalendar() {
   const syncNow = useRef({ sync, items: p.calItems });
   syncNow.current = { sync, items: p.calItems };
   const coachZone = coachZoneOf(p.settings, deviceZone());
+  // M41: public holidays from the coach's Google holiday calendars that are switched on (kept on the device by each sync).
+  const [holidayRows, setHolidayRows] = useState(() => keptHolidays(p.userId));
+  useEffect(() => { setHolidayRows(keptHolidays(p.userId)); return onHolidays(() => setHolidayRows(keptHolidays(p.userId))); }, [p.userId]);
   const data = useMemo(() => ({
     items: p.calItems, guests: p.calGuests, sessions: p.sessions, todos: p.todos, openBlocks: p.openBlocks, polls: p.polls, pollPeople: p.pollPeople, pollOptions: p.pollOptions,
     bookingLinks: p.bookingLinks, bookings: p.bookings, clients: p.clients, groups: p.groups, callTypes: p.callTypes,
     // Run 8: the busy times of the coach's other Google calendars switched on. They show as tiles and block Book a call,
     // Offer times, polls and Open for calls here; the database blocks them for everyone outside (059).
     busy: activeBusy(p.busyTimes, p.googleCalendars, p.coach.id),
-  }), [p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
+    holidays: activeHolidays(holidayRows, p.googleCalendars, p.coach.id),
+  }), [holidayRows, p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
   const last = useRef(null);
   const busy = useRef(false);
   const [tell, setTell] = useState(null);
@@ -197,6 +204,7 @@ export function CalGrid({
   const gesture = useRef(null);
   const [drag, setDrag] = useState(null); // { mode, key?, day, startMin, endMin, over? }
   const [zoneMenu, setZoneMenu] = useState(false);
+  const [zoneSearch, setZoneSearch] = useState(false);
   const zoneBtn = useRef(null);
   const [moreOpen, setMoreOpen] = useState(null); // the "+N more" whose list is open: { key, day, entries }
   const moreBtn = useRef(null);
@@ -423,8 +431,8 @@ export function CalGrid({
       <div className="cc-cal-head">
         <div className="cc-cal-zone">
           {onOtherZone ? (
-            <button type="button" ref={zoneBtn} className="cc-cal-zone-btn" aria-haspopup="menu" aria-expanded={zoneMenu} aria-label={`Second time column, ${zoneColumnLabel(otherZone)}. Edit`} onClick={() => setZoneMenu((v) => !v)}>{zoneColumnLabel(otherZone)}</button>
-          ) : <span>{zoneColumnLabel(otherZone)}</span>}
+            <button type="button" ref={zoneBtn} className="cc-cal-zone-btn" aria-haspopup="menu" aria-expanded={zoneMenu} aria-label={`Second time column, ${secondZoneLabel(otherZone, settings)}. Edit`} onClick={() => setZoneMenu((v) => !v)}>{secondZoneLabel(otherZone, settings)}</button>
+          ) : <span>{secondZoneLabel(otherZone, settings)}</span>}
         </div>
         <div className="cc-cal-zone"><span>{zoneColumnLabel(coachZone)}</span></div>
         {days.map((d) => { const h = head(d); return <div key={d} className={`cc-cal-day${d === todayKey ? ' cc-cal-day--today' : ''}`} aria-label={`${dayKeyWords(d, { long: true })}${d === todayKey ? ', today' : ''}`}><span>{h.name}</span><b>{h.number}</b></div>; })}
@@ -495,9 +503,22 @@ export function CalGrid({
       </PopMenu>
       {onOtherZone && (
         <PopMenu open={zoneMenu} onClose={() => setZoneMenu(false)} anchorRef={zoneBtn} title="Second time column">
-          {secondZoneChoices(settings, coachZone).map((z) => <MenuItem key={z.value} checked={z.value === otherZone} onClick={() => { setZoneMenu(false); onOtherZone(z.value); }}>{z.label}</MenuItem>)}
+          {secondZoneChoices(settings, coachZone, otherZone).map((z) => <MenuItem key={z.value} checked={z.value === otherZone} onClick={() => { setZoneMenu(false); if (z.value !== otherZone) onOtherZone(z.value); }}>{z.label}</MenuItem>)}
+          <MenuItem onClick={() => { setZoneMenu(false); setZoneSearch(true); }}>{ZONE_SEARCH_ITEM}</MenuItem>
           {onZoneList && <MenuItem onClick={() => { setZoneMenu(false); onZoneList(); }}>Edit this list</MenuItem>}
         </PopMenu>
+      )}
+      {/* M41: any place in the world as the second column (Google Calendar's secondary time zone), through the one
+          ZoneSearch: a city, state, country, airport or zone name. */}
+      {onOtherZone && (
+        <SlidePanel open={zoneSearch} onClose={() => setZoneSearch(false)} title="Second time column">
+          {zoneSearch && (
+            <div className="cc-field">
+              <ZoneSearch label="Which place?" zone={otherZone} place={settings?.calendars?.second_zone_place?.zone === otherZone ? settings.calendars.second_zone_place.place : null} readerZone={coachZone}
+                onChange={(r) => { setZoneSearch(false); onOtherZone(r.zone, r); }} />
+            </div>
+          )}
+        </SlidePanel>
       )}
     </div>
   );

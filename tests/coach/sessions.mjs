@@ -27,6 +27,9 @@ import { chevronsOff, measureChevrons } from '../phase5/chevrons.mjs';
 import { accountId, APP, clearDevice, coachContext, makeReport, seedDevice, settle, standIn } from './shared.mjs';
 import { ID, seedClock, seedWithDay, SES, SHARED } from './seed.mjs';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 const OUT = process.argv[2] || null;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const report = makeReport('Coach portal, sessions');
@@ -354,7 +357,7 @@ async function flows() {
   report.pass('flow: Add session is never greyed out', (await page.locator('.ds-dialog .cc-problem').innerText()) === 'Choose the day and the time to carry on.');
   await page.locator('.ds-dialog .ds-date').click(); await settle(page, 400);
   await page.locator('.ds-cal-day:not([disabled])', { hasText: /^25$/ }).first().click(); await settle(page, 400);
-  await page.locator('.ds-dialog input[type=time]').fill('14:00');
+  await typeTime(page.locator('.ds-dialog input.ds-tp-box'), '14:00');
   await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 700);
   report.pass('flow: Add session says so, with Undo', (await toast(page)) === 'Session added', await toast(page));
   report.pass('flow: the new session is in the list', (await kept(page, me, 'coach_sessions')).some((s) => s.profile_id === SES.hannah && new Date(s.starts_at).getDate() === 25 && s.engagement_id === SES.eHannah));
@@ -396,7 +399,7 @@ async function flows() {
   report.pass('flow: Moved asks for the new day and time', (await page.locator('.cc-problem').innerText()) === 'Choose the new day and time to carry on.');
   await page.locator('.cc-ses-two .ds-date').click(); await settle(page, 400);
   await page.locator('.ds-cal-day:not([disabled])', { hasText: /^26$/ }).first().click(); await settle(page, 400);
-  await page.locator('.cc-ses-two input[type=time]').fill('16:00');
+  await typeTime(page.locator('.cc-ses-two input.ds-tp-box'), '16:00');
   await press(page, 'Save');
   let all = await kept(page, me, 'coach_sessions');
   row = all.find((s) => s.id === SES.blank);
@@ -445,7 +448,7 @@ async function flows() {
   await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500);
   await page.locator('.ds-dialog .ds-date').click(); await settle(page, 400);
   await page.locator('.ds-cal-day:not([disabled])', { hasText: /^10$/ }).first().click(); await settle(page, 400);
-  await page.locator('.ds-dialog input[type=time]').fill('14:00');
+  await typeTime(page.locator('.ds-dialog input.ds-tp-box'), '14:00');
   await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 700);
   const groupSession = (await kept(page, me, 'coach_sessions')).find((s) => s.group_id === ID.group && new Date(s.starts_at).getDate() === 10 && !s.outcome);
   const people = (await kept(page, me, 'coach_session_people')).filter((p) => p.session_id === groupSession?.id);

@@ -28,9 +28,9 @@ Severity: **stops a job**, **slows it**, or **polish**. Each row's fields are ma
 
 | Id | Field | Page | Rule broken | Fix | Severity |
 |---|---|---|---|---|---|
-| F1 | Starts, Ends (C-CALENDARPANELS-07, -08) | Coach Calendar › an event's panel (`calendarPanels.jsx:303`) | 1: time typed into the browser's time box | `TimePick` (15-minute list) for both; Ends follows Starts as now | slows it |
-| F2 | The new time; What time? (C-SESSIONPAGE-06, C-SESSIONPARTS-02) | Coach session page › Move; session parts (`SessionPage.jsx:409`, `sessionParts.jsx:121`) | 1: time typed | `TimePick`, with the client's own zone shown beside it | slows it |
-| F3 | Starts, own time (C-BOOKCALL-11) | Coach Book a call › "Another time" (`BookCall.jsx:170`) | 1: time typed | `TimePick` | slows it |
+| F1 | Starts, Ends (C-CALENDARPANELS-07, -08) | Coach Calendar › an event's panel (`calendarPanels.jsx:303`) | 1: time typed into the browser's time box | `TimePick` (15-minute list) for both; Ends follows Starts as now | slows it (fixed in cycle 5: `TimePick`, T4) |
+| F2 | The new time; What time? (C-SESSIONPAGE-06, C-SESSIONPARTS-02) | Coach session page › Move; session parts (`SessionPage.jsx:409`, `sessionParts.jsx:121`) | 1: time typed | `TimePick`, with the client's own zone shown beside it | slows it (fixed in cycle 5: `TimePick` and `ClientTimeLine`, T4) |
+| F3 | Starts, own time (C-BOOKCALL-11) | Coach Book a call › "Another time" (`BookCall.jsx:170`) | 1: time typed | `TimePick` | slows it (fixed in cycle 5: `TimePick`, T4) |
 | F4 | Day, Starts, Ends (C-CLIENTPANELS-22 to -24) | Coach Clients › Add workshop (`ClientPanels.jsx:643`) | 1: date and times typed | `DatePicker` and two `TimePick`s | slows it |
 | F5 | Time, if it has one (C-TODOPARTS-07) | Coach To-dos › a to-do's panel (`todoParts.jsx:772`) | 1: time typed (quick add's chips pick it, the panel doesn't) | `TimePick`, the same as quick add's Date chip | slows it (fixed in cycle 4: `TimePick`) |
 | F6 | The commit's time (P-DRAFT6PARTS-03) | Client Draft 6 tools' commit step (`Draft6Parts.jsx:35`) | 1: time typed | `TimePick` | slows it (fixed in cycle 4: `TimePick`, and the to-do keeps it, 107) |

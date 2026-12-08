@@ -129,7 +129,7 @@ test('what changed: new and moved busy times are saved, ones gone are removed, t
 test('the first round lists the calendars, all switched off, and reads no events', async () => {
   const google = account();
   const r = await round(google, { calendars: [], busy: [] });
-  assert.deepEqual(r.calendars.map((c) => [c.name, c.busy_on]), [['Work', false], ['Personal', false], ['Family', false]]);
+  assert.deepEqual(r.calendars.map((c) => [c.name, c.busy_on]), [['Work', false], ['Personal', false], ['Family', false], ['Holidays in United Kingdom', false]]);
   assert.equal(r.busy.length, 0);
   assert.deepEqual(google.asked().map((a) => a.what), ['calendars'], 'nothing read from a calendar that is off');
 });

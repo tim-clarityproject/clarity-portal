@@ -17,7 +17,7 @@ export {
   onQuarterHour, nextQuarterHour, clearOfOthers, sociable, bookingProblem, offeredStarts,
 } from './booking.js';
 export { clockChanges, callsThatMove, clockChangeLine } from './clockChanges.js';
-export { publicHolidayOn, publicHolidayFor, holidayLine, holidayName, HOLIDAY_DATA_CREDIT } from './holidays.js';
+export { publicHolidayOn, publicHolidayFor, publicHolidaysBetween, holidayLine, holidayName, HOLIDAY_DATA_CREDIT } from './holidays.js';
 export {
   MORNING_HOUR, MORNING_ENDS, LEADING_IDEAS_WEEKDAY, PUBLIC_LIST_ZONE,
   morningOf, inTheMorning, dayBeforeReminderAt, hourBeforeReminderAt, nextLeadingIdeasAt,

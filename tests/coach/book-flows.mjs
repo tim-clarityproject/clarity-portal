@@ -31,6 +31,9 @@ import { guestStandIn } from './book-standin.mjs';
 import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client.mjs';
 import { instantAt, onQuarterHour, wallClock } from '../../src/lib/time/index.js';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 const TUE = new Date(2026, 10, 17, 9, 0);
 const LON = 'Europe/London';
 const NY = 'America/New_York';
@@ -216,7 +219,7 @@ async function run() {
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
     await press(dialog(page), page, 'Choose my own time');
-    await dialog(page).getByLabel('Starts').fill('12:45');
+    await typeTime(dialog(page).getByLabel('Starts'), '12:45');
     await settle(page, 300);
     const overWas = await count('coach_cal_items');
     await book();
@@ -306,14 +309,10 @@ async function run() {
     pass(`${tag}: a block never sits over something busy`, /^That overlaps Training\.$/.test(await toast(page)) && (await count('coach_open_blocks')) === openWas + 1, await toast(page));
     await press(page, page, 'Add open time');
     // Follow-up 15, item 9: an open time is picked in quarter hours (the weekly hours' own pickers), never typed.
-    const native = dialog(page).locator('select.cc-wh-select').first();
-    let quarters = [];
-    if (await native.count()) quarters = await native.locator('option').allTextContents();
-    else {
-      await dialog(page).getByRole('combobox').filter({ hasText: /\d\d:\d\d/ }).first().click(); await settle(page, 300);
-      quarters = await page.locator('[role=listbox] [role=option]').allTextContents();
-      await page.keyboard.press('Escape'); await settle(page, 200);
-    }
+    // T4 (cycle 5): the one time picker, TimePick, on a laptop and a phone alike.
+    await dialog(page).locator('input.ds-tp-box').first().click(); await settle(page, 300);
+    let quarters = await page.locator('.ds-tp-list:not([hidden]) [role=option]').allTextContents();
+    await page.keyboard.press('Escape'); await settle(page, 200);
     quarters = quarters.map((q) => q.trim().slice(0, 5));
     pass(`${tag}: an open time is picked in quarter hours, never typed`, quarters.length === 96 && quarters.includes('09:15') && !quarters.includes('09:10'), quarters.length);
     await page.keyboard.press('Escape'); await settle(page, 500);

@@ -25,6 +25,9 @@ import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client
 import { CAL_TABLES } from './cal-standin.mjs';
 import { CRM_TABLES } from './crm-standin.mjs';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 export const BREAK_PARTS = ['d-reach', 'd-twice', 'd-taps', 'd-500', 'd-tabs', 'd-offline', 'd-moved', 'd-odd', 'd-client'];
 
 const TUE = new Date(2026, 10, 17, 9, 0);
@@ -847,7 +850,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await pick(page, 'What happened', 'Moved');
       await page.locator('.cc-ses-two .ds-date').click(); await settle(page, 400);
       await page.locator('.ds-cal-day:not([disabled])', { hasText: /^26$/ }).first().click(); await settle(page, 400);
-      await page.locator('.cc-ses-two input[type=time]').fill('16:00');
+      await typeTime(page.locator('.cc-ses-two input.ds-tp-box'), '16:00');
       await press(page, 'Save'); await settle(page, 1500);
       const leoAfter = store.rows.coach_sessions.find((s) => s.id === leo.id);
       const saidMoved = await toast(page);
@@ -876,7 +879,7 @@ export async function runDayBreak({ browser, report, parts }) {
       await pick(a, 'What happened', 'Moved');
       await a.locator('.cc-ses-two .ds-date').click(); await settle(a, 400);
       await a.locator('.ds-cal-day:not([disabled])', { hasText: /^26$/ }).first().click(); await settle(a, 400);
-      await a.locator('.cc-ses-two input[type=time]').fill('16:00');
+      await typeTime(a.locator('.cc-ses-two input.ds-tp-box'), '16:00');
       await press(a, 'Save'); await settle(a, 1200);
       const now = await t.one('coach_sessions', SES.write);
       pass(`${tag}: Moved is refused, and says why`, (await toast(a)) === 'The summary has been sent, so this session stays as it is.' && now.outcome === 'held' && now.starts_at === sent.starts_at && now.recap === sent.recap && !now.moved_to, `${await toast(a)}; ${now.outcome}`);
@@ -990,7 +993,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const n = store.rows.coach_sessions.length;
       await openFold('Sessions and summaries');
       await page.locator('.ds-addlink[aria-label="Add a session"]').first().click(); await settle(page, 500); // named by what it adds (walk item 4)
-      const typed = await dialog(page).locator('input[type=time]').fill('24:00').then(() => 'taken', () => 'not taken');
+      const typed = await typeTime(dialog(page).locator('input.ds-tp-box'), '24:00').then(async () => ((await dialog(page).locator('input.ds-tp-box').inputValue()) === '24:00' ? 'taken' : 'not taken'), () => 'not taken');
       await dialog(page).getByRole('button', { name: 'Add session', exact: true }).click(); await settle(page, 500);
       pass(`${tag}: a session at 24:00 can’t be typed (${typed}), and with no day it says what is needed`, /Choose the day and the time to carry on\./.test(await dialog(page).innerText()) && store.rows.coach_sessions.length === n, typed);
       await dialog(page).locator('.ds-date').first().click(); await settle(page, 400);

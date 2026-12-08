@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { DONT_RECORD } from '../../lib/agreements/signingChoices';
 import { useNavigate } from 'react-router-dom';
-import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
+import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TimePick, useToast } from '../../components/design';
 import { coach118Ready, coach118ReadyNow, rowsOf, saveRows } from '../../lib/coach/store';
 import { addDays, dayWords, firstName } from '../../lib/coach/model';
-import { coachZoneOf } from '../../lib/coach/calendar';
-import { deviceZone, isZone } from '../../lib/time/index.js';
+import { clientTimeWords, coachZoneOf } from '../../lib/coach/calendar';
+import { deviceZone, isZone, sameZone } from '../../lib/time/index.js';
 import { engagementLengths, engagementPlace, instantFrom, oneRecapWords, placeLine, SESSION_KINDS, SESSION_LENGTHS, sessionLengthOk, sessionRow, toWriteUp } from '../../lib/coach/day';
 import { addSession } from '../../lib/coach/sessionActions';
 import { removePairs } from '../../lib/coach/todoActions';
@@ -91,6 +91,19 @@ export function SessionRows({ sessions, people = 0, label, dontRecord = false })
 }
 
 /**
+ * T4, F2: under a session's day and time, the client's own clock when they live in another zone, as Google Calendar
+ * shows a guest's time: "Sam’s time: 9:30 am Chicago." Nothing when the zones agree or no time is chosen yet.
+ */
+export function ClientTimeLine({ day, time, client }) {
+  const { settings } = useCoachPortal();
+  const coachZone = coachZoneOf(settings, deviceZone());
+  const zone = client?.time_zone;
+  const at = day && time ? instantFrom(day, time) : null;
+  if (!at || !isZone(zone) || !isZone(coachZone) || sameZone(zone, coachZone)) return null;
+  return <p className="cc-quiet" role="status">{`${possessive(firstName(client.name) || 'Their')} time: ${clientTimeWords(at, zone, coachZone)}.`}</p>;
+}
+
+/**
  * Add session: the day, the time, how long and the kind. A group's is a
  * Group session, and each member who counts against their own engagement
  * is named on it. The button is never greyed out.
@@ -136,8 +149,9 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
     <SlidePanel draftKey={`session:new:${engagement?.id || profile?.id || group?.id || 'none'}`} open={open} onClose={onClose} title="Add session" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" className="ds-panel-go" onClick={add}>Add session</Button></div>}>
       <div className="cc-field cc-two cc-ses-two">
         <DatePicker label="Which day?" value={day} min={addDays(todayKey, -730)} max={addDays(todayKey, 730)} placeholder="Choose a day" format={(k) => dayWords(k, todayKey)} onChange={(k) => { setDay(k); setProblem(null); }} />
-        <TextField label="What time?" type="time" step={900} value={time} onChange={(e) => { setTime(e.target.value); setProblem(null); }} />
+        <TimePick label="What time?" value={time} onChange={(v) => { setTime(v); setProblem(null); }} />
       </div>
+      {!group && <ClientTimeLine day={day} time={time} client={profile} />}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       <div className="cc-field">
         <InlineChoice label="How long is it?" form="pills" options={lengthOptions(offer.lengths)} value={minutes} onChange={setMinutes} />

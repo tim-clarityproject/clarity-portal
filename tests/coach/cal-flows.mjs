@@ -20,6 +20,9 @@ import { accountId, APP, clearDevice, coachContext, makeReport, openCalSettings,
 import { CAL, DAY, ID, seedClock, seedWithCal } from './seed.mjs';
 import { instantAt } from '../../src/lib/time/index.js';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 export const CAL_PARTS = ['cal-view', 'cal-colours', 'cal-create', 'cal-quick', 'cal-move', 'cal-repeat', 'cal-todo', 'cal-hours', 'cal-item', 'cal-month', 'cal-phone'];
 const TUE = new Date(2026, 10, 17, 12, 22);
 const LON = 'Europe/London';
@@ -300,7 +303,7 @@ async function run() {
       await tile(page, D.tue, 'Training').click(); await settle(page, 700);
       const d = dialog(page);
       pass(`${tag}: a repeat's panel asks which ones`, (await d.textContent()).includes('This and following') && (await d.textContent()).includes('All of them'));
-      await d.getByLabel('Starts').fill('10:00');
+      await typeTime(d.getByLabel('Starts'), '10:00');
       await d.getByRole('radio', { name: 'This and following' }).click(); await settle(page, 300);
       await d.locator('.ds-btn--primary').click(); await settle(page, 1000);
       const all = await items();
@@ -312,7 +315,7 @@ async function run() {
       pass(`${tag}: Undo puts the series back whole`, !(await items()).some((i) => i.split_from === CAL.training) && !(await t.one('coach_cal_items', CAL.training)).repeat_rule.until);
       // This one: a row that stands in for that one time.
       await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-      await dialog(page).getByLabel('Ends').fill('11:30');
+      await typeTime(dialog(page).getByLabel('Ends'), '11:30');
       await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
       const standsIn = (await items()).find((i) => i.series_id === CAL.training && i.occurrence_on === D.tue);
       pass(`${tag}: "this one" edits only that time`, Boolean(standsIn) && same(standsIn.ends_at, at(D.tue, '11:30')) && (await tile(page, D.mon, 'Training').textContent()).includes('12:00'));
@@ -379,7 +382,7 @@ async function run() {
       await tile(page, D.thu, 'Leaders’ dinner').click(); await settle(page, 700);
       let d = dialog(page);
       pass(`${tag}: an item's panel has Title, Day, Starts and Ends in 5-minute steps`, (await d.textContent()).includes('2 hours, in 5-minute steps.') && (await d.getByLabel('Starts').inputValue()) === '18:30');
-      await d.getByLabel('Starts').fill('18:35');
+      await typeTime(d.getByLabel('Starts'), '18:35');
       pass(`${tag}: a typed time moves in 5-minute steps`, (await d.textContent()).includes('1 hour 55 minutes, in 5-minute steps.'));
       await press(page, 'More options');
       d = dialog(page);

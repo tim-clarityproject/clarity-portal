@@ -54,6 +54,9 @@ import { guestStandIn } from './book-standin.mjs';
 import { dayKeyWords, instantAt, onQuarterHour, seriesCalls, seriesRule, wallClock } from '../../src/lib/time/index.js';
 import { reminderTimes } from '../../src/lib/coach/calendar.js';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 export const WEEK_PARTS = ['week-ny', 'week-sydney', 'week-three', 'week-poll', 'week-open', 'week-link', 'week-cal', 'week-google', 'week-bar', 'week-phone'];
 const LON = 'Europe/London';
 const NY = 'America/New_York';
@@ -210,7 +213,7 @@ async function run() {
     await press(dialog(page), page, 'Choose my own time');
     await dialog(page).locator('.ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^19$/ }).last().click(); await settle(page, 400);
-    await dialog(page).getByLabel('Starts').fill('12:30'); await settle(page, 400);
+    await typeTime(dialog(page).getByLabel('Starts'), '12:30'); await settle(page, 400);
     const both = await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '');
     pass(`${tag}: the chosen time shows both clocks: "12:30 UK time · 7:30 am New York time"`, both === 'Mon 19 Oct, 12:30 UK time · 7:30 am New York time', both);
     await pick(dialog(page), page, 'How often', 'Every week');
@@ -305,7 +308,7 @@ async function run() {
     await dialog(page).locator('.ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^22$/ }).last().click(); await settle(page, 400);
     // A start off the quarter hour in her time never gets booked.
-    await dialog(page).getByLabel('Starts').fill('21:10'); await settle(page, 400);
+    await typeTime(dialog(page).getByLabel('Starts'), '21:10'); await settle(page, 400);
     const before = await t.count('coach_cal_items');
     await book(page);
     const off = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
@@ -313,7 +316,7 @@ async function run() {
     pass(`${tag}: a start off the quarter hour is refused calmly, or put on the quarter hour: never saved as typed`, (stray.length === 0 && /^Calls start on a quarter hour in Sydney time\. Choose the nearest one\.$/.test(off)) || stray.every((i) => onQuarterHour(i.starts_at, SYD)), `${off} ${stray.map((i) => i.starts_at).join()}`);
     if (stray.length) { await t.go('/coach/calendar/book'); pass(`${tag}: (the typed 21:10 was booked: see the line above)`, false, stray.map((i) => uk(i.starts_at).time).join()); }
     else pass(`${tag}: and nothing was saved`, (await t.count('coach_cal_items')) === before);
-    await dialog(page).getByLabel('Starts').fill('21:00'); await settle(page, 400);
+    await typeTime(dialog(page).getByLabel('Starts'), '21:00'); await settle(page, 400);
     const both = (await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '')) || '';
     pass(`${tag}: Book a call shows both days: Sun 22 Nov, 21:00 UK time and Mon 23 Nov, 08:00 Sydney time`, both === 'Sun 22 Nov, 21:00 UK time (Mon 23 Nov, 08:00 Sydney time)' || both === 'Mon 23 Nov, 08:00 Sydney time (Sun 22 Nov, 21:00 UK time)', both);
     await book(page);
@@ -564,13 +567,13 @@ async function run() {
     await press(dialog(page), page, 'Choose my own time');
     await dialog(page).locator('.ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^27$/ }).last().click(); await settle(page, 400);
-    await dialog(page).getByLabel('Starts').fill('14:30'); await settle(page, 300);
+    await typeTime(dialog(page).getByLabel('Starts'), '14:30'); await settle(page, 300);
     const itemsWas = (await mine('coach_cal_items')).length;
     await book(page);
     pass(`${tag}: a sixth call on a day that has 5 is refused calmly`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'That day already has 5 calls. Choose another day.' && (await mine('coach_cal_items')).length === itemsWas, await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
     await dialog(page).locator('.ds-date').click(); await settle(page, 400);
     await page.locator('.ds-cal-day:not([disabled])', { hasText: /^18$/ }).last().click(); await settle(page, 400);
-    await dialog(page).getByLabel('Starts').fill('16:00'); await settle(page, 300);
+    await typeTime(dialog(page).getByLabel('Starts'), '16:00'); await settle(page, 300);
     await book(page);
     pass(`${tag}: and one that ends as another call starts is refused, naming it: calls keep 15 minutes between them`, (await mine('coach_cal_items')).length === itemsWas && /^That’s within 15 minutes of Nora Ellis\. Choose a time with a gap either side\.$/.test((await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || ''), await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
     await closePanel(page);
@@ -703,7 +706,7 @@ async function run() {
     const D = { mon: '2026-11-16', tue: '2026-11-17' };
     // ---- a repeat, all of them
     await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-    await dialog(page).getByLabel('Starts').fill('10:00');
+    await typeTime(dialog(page).getByLabel('Starts'), '10:00');
     await dialog(page).getByRole('radio', { name: 'All of them' }).click(); await settle(page, 300);
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
     let series = await t.one('coach_cal_items', CAL.training);
