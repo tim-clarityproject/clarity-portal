@@ -134,7 +134,7 @@ export default function PlanVersion({ earlier = false }) {
 
 // One earlier plan's version (fix list 5, ii): its Mission, its Strategies with their actions as they stood, and the
 // reviews of this version, read only, in the version page's own parts.
-function EarlierVersion({ view }) {
+export function EarlierVersion({ view }) {
   const strategies = (list, reviewed) => (
     <ul className="ipp-version-rows">
       {list.map((s) => (

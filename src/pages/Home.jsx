@@ -59,7 +59,7 @@ import { carryOnItems, carryOnWhen } from '../lib/carryOn';
 import { parseDbTimestamp } from '../lib/dateFormatter';
 import { loadCheckins, loadHomeDay } from '../lib/performance/api';
 import { usePlanVersions, useRecoveryPage, useSprintPage } from '../lib/performance/hooks';
-import { earlierRows } from '../lib/performance/earlierPlan';
+import { FROM_LAST_ADDRESS, START_BLANK, START_FROM_LAST, earlierRows } from '../lib/performance/earlierPlan';
 import { MissionContext } from '../context/MissionContext';
 import {
   addDayKey,
@@ -717,11 +717,20 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           )}
           {person === 'new' && !onFree && (
             <Card label="Your plan" className="home-plan">
-              {coach && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
+              {/* Someone with a plan from before (the hotfix of 8 Dec) isn't told they'll build one in a first session. */}
+              {coach && !suggestionInput.fromLast && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
               <PlanSteps steps={steps} />
               {/* M2: Start on my own (coaching clients), then How the system fits together. */}
               <div className="home-links">
-                {coach && <Button variant="text" onClick={() => go('/performance-plan/build')}>Start on my own</Button>}
+                {coach && (suggestionInput.fromLast
+                  ? (
+                    <>
+                      <Button variant="text" onClick={() => go(FROM_LAST_ADDRESS)}>{START_FROM_LAST}</Button>
+                      {/* Never the only way in (NEXT.md 8 Dec 00:07). */}
+                      <Button variant="text" onClick={() => go('/performance-plan/build')}>{START_BLANK}</Button>
+                    </>
+                  )
+                  : <Button variant="text" onClick={() => go('/performance-plan/build')}>Start on my own</Button>)}
                 <SystemLink onClick={() => setSystemOpen(true)} />
               </div>
             </Card>

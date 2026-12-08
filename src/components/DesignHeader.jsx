@@ -7,7 +7,8 @@ import { MissionContext } from '../context/MissionContext';
 import { AuthContext } from '../context/AuthContext';
 import { BoldCrosshair, ChatButton } from './design';
 import { useStartChat } from './coach/startChat';
-import { useActivePlan } from '../lib/performance/hooks';
+import { useActivePlan, usePlanVersions } from '../lib/performance/hooks';
+import { earlierRows } from '../lib/performance/earlierPlan';
 import { onPlanChanged } from '../lib/performance/planChanged';
 import { SiteDesktopMenu } from './SiteMenu';
 import PlanMissionPanel from './PlanMissionPanel';
@@ -96,7 +97,10 @@ export default function DesignHeader({ className = '' }) {
   useEffect(() => onPlanChanged(() => { reloadActivePlan(); }), [reloadActivePlan]);
   const [planPanelOpen, setPlanPanelOpen] = useState(false);
   const [planPanelUsed, setPlanPanelUsed] = useState(false);
-  const mission = activePlan ? (activePlan.mission || '') : oldMission;
+  // With no plan and no older Mission, the newest earlier version's (084; the hotfix of 8 Dec, as useMissionLine): never
+  // "Add your Mission" to someone who has one.
+  const earlierLoad = usePlanVersions(activePlan || oldMission ? null : user?.id);
+  const mission = activePlan ? (activePlan.mission || '') : (oldMission || earlierRows(earlierLoad.data?.earlier)[0]?.mission || '');
   const openPlanPanel = () => {
     setPlanPanelUsed(true);
     setPlanPanelOpen(true);

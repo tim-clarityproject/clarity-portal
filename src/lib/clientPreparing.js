@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
+import { AuthContext } from '../context/AuthContext';
 import { useCachedLoad } from './pageCache';
 import { setPortalPreparing, usePortalPreparing } from './portalPreparing';
 import { loadActivePlan, ownProfileRow } from './performance/api';
 import { loadMyCoach } from './performance/myCoach';
 import { loadAgreements } from './coaching/agreements';
 import { loadMySessions } from './coach/bookingActions';
-import { isPreparing } from './preparingRule.js';
+import { isPreparing, madeBeforeGoLive } from './preparingRule.js';
 
 // "A brand-new client" (polish 1): a coaching client whose coach hasn't set anything up yet sees
 // "Your portal is still being prepared." on every page that would be empty, and the menu shows
@@ -49,7 +50,11 @@ async function readFacts(userId) {
  */
 export function useClientPreparing(userId) {
   const facts = useCachedLoad({ userId, name: PREPARING_CACHE, load: () => readFacts(userId) });
-  const preparing = Boolean(facts.data && isPreparing(facts.data));
+  // An account made before go-live is never "being prepared" (hotfix, NEXT.md 8 Dec 13:00): read from the signed-in
+  // user's own creation time, never from the device's cached facts, so an old account's first paint is already right.
+  const { user } = useContext(AuthContext) || {};
+  const before = user && user.id === userId ? madeBeforeGoLive(user.created_at) : null;
+  const preparing = Boolean(facts.data && isPreparing({ ...facts.data, madeBeforeGoLive: before }));
   useEffect(() => {
     if (!facts.data) return;
     setPortalPreparing(preparing);

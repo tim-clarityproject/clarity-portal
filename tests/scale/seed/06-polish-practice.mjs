@@ -168,8 +168,10 @@ select set_config('clarity.linking', 'on', false);
 // ------------------------------------------------------------------ people: accounts, organisations, clients
 const users = C.filter((c) => c.user && !c.standing);
 out.push('-- Sign-in accounts for the clients who have joined (the stand-in\'s one password; tests/scale/local-keys.mjs).');
+// Robin, the brand-new client, signs up just after midnight on the seed's day, so after go-live's cut-off on any day the
+// seed runs from 8 Dec 2026 (an account from before it is never "being prepared"; the hotfix of 8 Dec).
 out.push(ins('auth.users'.replace('public.', ''), ['id', 'email', 'aud', 'role', 'email_confirmed_at', 'created_at', 'updated_at', 'raw_app_meta_data', 'raw_user_meta_data'],
-  users.map((c) => [q(c.user), q(c.email), q('authenticated'), q('authenticated'), TS(c.brandNew ? '2026-11-24' : addDays(c.start, -10), '10:00'), TS(c.brandNew ? '2026-11-24' : addDays(c.start, -10), '10:00'), 'now()', q('{"provider":"email"}'), q('{}')])).replace('public.auth.users', 'auth.users'));
+  users.map((c) => [q(c.user), q(c.email), q('authenticated'), q('authenticated'), TS(c.brandNew ? '2026-11-25' : addDays(c.start, -10), c.brandNew ? '00:05' : '10:00'), TS(c.brandNew ? '2026-11-25' : addDays(c.start, -10), c.brandNew ? '00:05' : '10:00'), 'now()', q('{"provider":"email"}'), q('{}')])).replace('public.auth.users', 'auth.users'));
 out.push(ins('profiles', ['id', 'first_name', 'last_name', 'email', 'terms_accepted', 'created_at', 'updated_at'],
   users.map((c) => [q(c.user), q(c.first), q(c.name.split(' ').slice(1).join(' ')), q(c.email), 'true', TS(c.brandNew ? '2026-11-24' : addDays(c.start, -10), '10:00'), 'now()']),
   '\n  on conflict (id) do update set first_name = excluded.first_name, last_name = excluded.last_name, email = excluded.email, terms_accepted = true, created_at = excluded.created_at'));

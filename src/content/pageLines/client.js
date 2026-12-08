@@ -65,6 +65,8 @@ export const B1_LINES = Object.freeze({
   afterAction: 'Look back on one event while it’s fresh.',
   plan: 'This is what you’re aiming for, and the Strategies that get you there.',
   planEmpty: 'Your plan isn’t set up yet.',
+  // Hotfix, existing clients (NEXT.md 8 Dec 13:00): no current plan, the newest earlier version shown as their plan.
+  planEarlier: 'Here’s your plan as you last left it.',
   planHistory: 'Every version of your plan is here, newest first.',
   planVersion: 'This is your plan as it was saved in this version.',
   sprint: 'Here are this week’s habits and to-dos, and how the week is going.',

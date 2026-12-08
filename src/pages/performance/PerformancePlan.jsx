@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
@@ -31,8 +31,10 @@ import {
   titleWithAside,
 } from '../../components/design';
 import { usePlanPage, usePlanVersions } from '../../lib/performance/hooks';
-import { FROM_LAST_ADDRESS, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
-import { loadPlanEditor, saveMilestoneReached, saveSharing } from '../../lib/performance/api';
+import { FROM_LAST_ADDRESS, START_BLANK, START_FROM_LAST, earlierRows, earlierView } from '../../lib/performance/earlierPlan';
+import { loadEarlierVersion, loadPlanEditor, saveMilestoneReached, saveSharing } from '../../lib/performance/api';
+import { useCachedLoad } from '../../lib/pageCache';
+import { EarlierVersion } from './PlanVersion';
 import { readCache, writeCache } from '../../lib/pageCache';
 import { isNetworkError } from '../../lib/connection';
 import { notifyPlanChanged } from '../../lib/performance/planChanged';
@@ -75,6 +77,12 @@ export default function PerformancePlan() {
   // Someone with only an older plan (fix list 5, ii; 084) is shown where it is, never a dead end.
   const versions = usePlanVersions(userId);
   const hasEarlier = earlierRows(versions.data?.earlier).length > 0;
+  // Hotfix, existing clients (NEXT.md 8 Dec 13:00): with no current plan, the newest earlier version is shown as their
+  // plan, read only, until they edit it through "Start from my last plan" (the same read as its own version page).
+  const newestEarlier = earlierRows(versions.data?.earlier)[0] || null;
+  const lastOne = useCachedLoad({ userId: newestEarlier && !view && !loading ? userId : null, name: `earlier-version:${newestEarlier?.id || ''}`, load: () => loadEarlierVersion(userId, newestEarlier.id), deps: [newestEarlier?.id] });
+  const lastView = useMemo(() => (lastOne.data?.snapshot ? earlierView(lastOne.data.snapshot) : null), [lastOne.data]);
+  const showingEarlier = !view && !loading && !error && hasEarlier;
   const [openId, setOpenId] = useState(null);
   const [system, setSystem] = useState(false);
 
@@ -231,8 +239,10 @@ export default function PerformancePlan() {
         {/* Polish 1 (rule 12): the opening, with Edit my plan as its one main button. */}
         <PageOpening
           title="Individual Performance Plan"
-          line={view ? B1_LINES.plan : B1_LINES.planEmpty}
-          action={view && !loading && !error ? <Button variant="primary" onClick={() => navigate('/performance-plan/edit')}>Edit my plan</Button> : null}
+          line={view ? B1_LINES.plan : showingEarlier ? B1_LINES.planEarlier : B1_LINES.planEmpty}
+          action={view && !loading && !error
+            ? <Button variant="primary" onClick={() => navigate('/performance-plan/edit')}>Edit my plan</Button>
+            : showingEarlier ? <Button variant="primary" onClick={() => navigate(FROM_LAST_ADDRESS)}>{START_FROM_LAST}</Button> : null}
         />
 
         {loading ? (
@@ -240,6 +250,12 @@ export default function PerformancePlan() {
         ) : error ? (
           <div className="ipp-gap">
             <LoadError>Your plan didn’t load. Check your connection and try again.</LoadError>
+          </div>
+        ) : showingEarlier ? (
+          <div className="ipp-gap ipp-earlier-now">
+            {lastView ? <EarlierVersion view={lastView} /> : lastOne.loading ? <Loading label="Loading your plan" className="ds-loading--page" /> : null}
+            <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/build')}>{START_BLANK}</MoreLink></div>
+            <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/history#earlier')}>See your earlier versions</MoreLink></div>
           </div>
         ) : !view ? (
           <div className="ipp-gap">

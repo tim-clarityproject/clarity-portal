@@ -2,7 +2,8 @@ import { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MissionContext } from '../../context/MissionContext';
 import { AuthContext } from '../../context/AuthContext';
-import { useActivePlan } from './hooks';
+import { useActivePlan, usePlanVersions } from './hooks';
+import { earlierRows } from './earlierPlan';
 import { onPlanChanged } from './planChanged';
 import { missionAddress } from './missionPlace';
 
@@ -19,9 +20,12 @@ export function useMissionLine() {
   const planLoad = useActivePlan(user?.id);
   const plan = planLoad.data;
   const reload = planLoad.reload;
+  // With no plan and no older Mission, the newest earlier version's (084; follow-up 14, item 4): never "Add your Mission"
+  // to someone who has one.
+  const versions = usePlanVersions(plan || oldMission ? null : user?.id);
   useEffect(() => onPlanChanged(() => { reload(); }), [reload]);
   if (!showInHeader) return undefined;
-  const mission = plan ? (plan.mission || '') : (oldMission || '');
+  const mission = plan ? (plan.mission || '') : (oldMission || earlierRows(versions.data?.earlier)[0]?.mission || '');
   const pending = !mission && !plan && (planLoad.loading || !missionKnown);
   const href = missionAddress({ hasPlan: Boolean(plan), hasMission: Boolean(mission) });
   return { mission, pending, href, onClick: () => navigate(href) };
