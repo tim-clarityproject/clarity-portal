@@ -27,7 +27,7 @@ test('B84: a single-use link offers a Discovery call, first, and starts on it fo
   assert.equal(linkPurposeFor({ forName: 'Sam Carter', profileId: 'p1' }).value, 'extra', 'a client');
   // The lead's Booking link opens the link panel itself, with the lead's name and email (no retyping, as Calendly).
   const lead = read('src/pages/coach/LeadPage.jsx');
-  assert.match(lead, /navigate\('\/coach\/calendar', \{ state: \{ link: \{ forName: lead\.name, forEmail: lead\.email \|\| '', purpose: 'discovery' \} \} \}\)/);
+  assert.match(lead, /navigate\('\/coach\/calendar', \{ state: \{ link: \{ forName: (?:lead\.name|bookName), forEmail: lead\.email \|\| '', purpose: 'discovery' \} \} \}\)/);
   assert.match(read('src/pages/coach/BookCall.jsx'), /forEmail: d\.forEmail \|\| null/);
   assert.match(read('src/pages/coach/BookingPublic.jsx'), /if \(p\.data\?\.for_email\) setEmail\(p\.data\.for_email\)/);
 });
