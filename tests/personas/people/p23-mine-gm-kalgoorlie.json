@@ -1,0 +1,74 @@
+{
+  "id": "p23-mine-gm-kalgoorlie",
+  "name": "Siobhan Keraleigh",
+  "role": "General manager, gold mine site",
+  "sector": "Mining",
+  "seniority": "Site GM (450 people incl. contractors)",
+  "country": "AU",
+  "city": "Kalgoorlie, Western Australia",
+  "timeZone": "Australia/Perth",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Zero lost-time injuries",
+    "Ounces up 8%",
+    "Close the gap with the contractor workforce"
+  ],
+  "howTheyTalk": "Straight-talking, safety-first words (\"LTI\", \"fatigue\", \"FIFO\", \"crews\").",
+  "time": "Ten minutes on night shift week, phone, patchy signal.",
+  "techComfort": "Medium.",
+  "mood": "Steady, tired on a nights roster.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Everyone goes home safe, and the site makes its numbers.",
+    "objectives": [
+      {
+        "name": "Lost-time injuries",
+        "kind": "number",
+        "start": 2,
+        "target": 0,
+        "months": 12
+      },
+      {
+        "name": "Gold ounces vs plan %",
+        "kind": "number",
+        "start": 94,
+        "target": 102,
+        "months": 9
+      }
+    ],
+    "strategies": [
+      [
+        "Be visible on every shift"
+      ],
+      [
+        "Fix fatigue on the FIFO roster"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Field visits to crews",
+        "measure": "count",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "length": "12 weeks",
+    "start": "today",
+    "standard": "85%",
+    "firstStep": "Join the night pre-start at the pit tomorrow"
+  },
+  "email": "persona-p23-mine-gm-kalgoorlie@example.com",
+  "invented": true
+}

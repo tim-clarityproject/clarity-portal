@@ -1,0 +1,95 @@
+{
+  "id": "p02-founder-fintech",
+  "name": "Kofi Adjei-Larsen",
+  "role": "Founder and CEO",
+  "sector": "Fintech start-up (payroll app, 22 people, Series A)",
+  "seniority": "Founder",
+  "country": "GB",
+  "city": "London",
+  "timeZone": "Europe/London",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Close a £6m Series A",
+    "Reach £1.2m ARR",
+    "Hire a CTO so he stops writing code"
+  ],
+  "howTheyTalk": "Fast, startup words (ARR, runway, burn), types in lower case, skims.",
+  "time": "Ten minutes between investor calls, laptop, many tabs.",
+  "techComfort": "Very high: uses Notion, Linear and Todoist daily.",
+  "mood": "Wired and optimistic, a little scattered.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": "build the payroll tool small businesses actually trust, and a team that outlasts me",
+    "objectives": [
+      {
+        "name": "ARR",
+        "kind": "number",
+        "start": 410000,
+        "target": 1200000,
+        "months": 12
+      },
+      {
+        "name": "Series A closed",
+        "kind": "milestone",
+        "months": 5
+      },
+      {
+        "name": "CTO hired",
+        "kind": "milestone",
+        "months": 4
+      },
+      {
+        "name": "Monthly churn %",
+        "kind": "number",
+        "start": 4.2,
+        "target": 2,
+        "months": 9
+      }
+    ],
+    "strategies": [
+      [
+        "Sell to accountants as a channel"
+      ],
+      [
+        "Run a tight investor process"
+      ],
+      [
+        "Hire through people I already trust"
+      ],
+      [
+        "Fix onboarding before adding features"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Calls with accountancy partners",
+        "measure": "count",
+        "target": 6
+      },
+      {
+        "s": 1,
+        "name": "Investor update sent",
+        "measure": "yes_no_weekly"
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "length": "8 weeks",
+    "start": "today",
+    "standard": "80%",
+    "firstStep": "Email the three warmest VCs a data-room link today"
+  },
+  "email": "persona-p02-founder-fintech@example.com",
+  "invented": true
+}

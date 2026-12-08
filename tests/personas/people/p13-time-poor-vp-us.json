@@ -1,0 +1,73 @@
+{
+  "id": "p13-time-poor-vp-us",
+  "name": "Marcus Deverell",
+  "role": "VP, regional sales (Midwest)",
+  "sector": "Medical devices",
+  "seniority": "Vice president",
+  "country": "US",
+  "city": "Chicago",
+  "timeZone": "America/Chicago",
+  "describesYou": "leader",
+  "plan": "individual",
+  "timePoor": true,
+  "goalsThisYear": [
+    "Grow region revenue 15%",
+    "Fix the Kansas City territory",
+    "Be home for dinner 3 nights a week"
+  ],
+  "howTheyTalk": "Quick, American, sales-y (\"let's go\", \"circle back\"), thumbs a phone.",
+  "time": "Two to three minutes at a time on his phone between meetings and in Ubers.",
+  "techComfort": "Medium: Salesforce mobile, Outlook mobile.",
+  "mood": "Rushed and distracted.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Win the region and be home for my kids.",
+    "objectives": [
+      {
+        "name": "Region revenue growth %",
+        "kind": "number",
+        "start": 3,
+        "target": 15,
+        "months": 12
+      },
+      {
+        "name": "Home for dinner nights a week",
+        "kind": "number",
+        "start": 1,
+        "target": 3,
+        "months": 3
+      }
+    ],
+    "strategies": [
+      [
+        "Ride along with my weakest reps"
+      ],
+      [
+        "Hard stop at 6pm"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 1,
+        "name": "Home by 6:30",
+        "measure": "yes_no_days_target",
+        "target": 3
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "8 weeks",
+    "start": "today",
+    "standard": "80%",
+    "firstStep": "Block Thursday ride-along in Kansas City"
+  },
+  "email": "persona-p13-time-poor-vp-us@example.com",
+  "invented": true
+}

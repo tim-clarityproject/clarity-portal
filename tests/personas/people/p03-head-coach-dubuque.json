@@ -1,0 +1,89 @@
+{
+  "id": "p03-head-coach-dubuque",
+  "name": "Daniela Ruswick",
+  "role": "Head coach, women's basketball",
+  "sector": "College sport (NCAA Division III program)",
+  "seniority": "Head coach",
+  "country": "US",
+  "city": "Dubuque, Iowa",
+  "timeZone": "America/Chicago",
+  "describesYou": "head_coach",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Make the conference tournament",
+    "Raise team GPA above 3.2",
+    "Keep her assistant coach from leaving"
+  ],
+  "howTheyTalk": "Warm, direct Midwestern English, sport words (\"program\", \"roster\", \"film\"), US spelling.",
+  "time": "Fifteen minutes after practice, on her phone in the parking lot.",
+  "techComfort": "Medium: Hudl for film, Google Sheets, texts everyone.",
+  "mood": "Tired after a loss, determined.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Build a program where players grow as people and compete every possession.",
+    "objectives": [
+      {
+        "name": "Conference wins",
+        "kind": "number",
+        "start": 4,
+        "target": 11,
+        "months": 4
+      },
+      {
+        "name": "Team GPA",
+        "kind": "number",
+        "start": 3.05,
+        "target": 3.2,
+        "months": 6
+      },
+      {
+        "name": "Staff trust",
+        "kind": "rating",
+        "start": "Fair",
+        "target": "Very good"
+      }
+    ],
+    "strategies": [
+      [
+        "Make every practice count",
+        "Film review with every player"
+      ],
+      [
+        "Study hall that players own"
+      ],
+      [
+        "Give my assistant real ownership"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 1,
+        "name": "Individual film sessions",
+        "measure": "count",
+        "target": 4
+      },
+      {
+        "s": 3,
+        "name": "Assistant leads one practice segment",
+        "measure": "yes_no_days_target",
+        "target": 3
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "length": "8 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Sit down with Coach Reyes Tuesday after practice about running the press"
+  },
+  "email": "persona-p03-head-coach-dubuque@example.com",
+  "invented": true
+}

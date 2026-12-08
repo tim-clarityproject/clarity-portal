@@ -1,0 +1,87 @@
+{
+  "id": "p07-law-partner",
+  "name": "Hugo Ashendon",
+  "role": "Equity partner, commercial litigation",
+  "sector": "Law firm (City of London, 300 lawyers)",
+  "seniority": "Partner",
+  "country": "GB",
+  "city": "London",
+  "timeZone": "Europe/London",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Bill £2.4m",
+    "Bring two associates to partnership",
+    "Spend less time on matters juniors could run"
+  ],
+  "howTheyTalk": "Precise, formal, slightly dry; notices sloppy wording.",
+  "time": "Twenty minutes late at night after billing, laptop.",
+  "techComfort": "Medium: Outlook, the firm's time recording, a dictation app.",
+  "mood": "Sceptical of \"self-help\" tools but curious; tired.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Be the partner clients call first and juniors want to learn from.",
+    "objectives": [
+      {
+        "name": "Fees billed (£)",
+        "kind": "number",
+        "start": 1700000,
+        "target": 2400000,
+        "months": 12
+      },
+      {
+        "name": "Associates made up to partner",
+        "kind": "number",
+        "start": 0,
+        "target": 2,
+        "months": 12
+      },
+      {
+        "name": "Delegation",
+        "kind": "rating",
+        "start": "Poor",
+        "target": "Very good"
+      }
+    ],
+    "strategies": [
+      [
+        "Originate from existing clients"
+      ],
+      [
+        "Sponsor my two strongest associates"
+      ],
+      [
+        "Delegate whole matters, not tasks"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Client lunch or call with no fee attached",
+        "measure": "count",
+        "target": 2
+      },
+      {
+        "s": 2,
+        "name": "Matters handed down with a clear brief",
+        "measure": "count",
+        "target": 1
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "90%",
+    "firstStep": "Ask Priya on Monday to lead the Harrowgate disclosure, with a one-page brief"
+  },
+  "email": "persona-p07-law-partner@example.com",
+  "invented": true
+}

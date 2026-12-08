@@ -1,0 +1,579 @@
+{
+  "person": "p03-head-coach-dubuque",
+  "name": "Daniela Ruswick",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T01:20:46.233Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "Step 1 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Build a club that develops players and wins with integrity"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 74,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "step counter shown (Step 1 of 9)",
+        "sector-specific box example: \"e.g. Build a club that develops players and wins with integrity\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-01-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 2,
+      "where": "Step 2 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? Pick a date",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "Pick a date"
+      ],
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 390,
+      "words": 90,
+      "taps": 41,
+      "typed": 44,
+      "pickers": 3,
+      "did": [
+        "objective 1: Conference wins (number)",
+        "objective 2: Team GPA (number)",
+        "objective 3: Staff trust (rating)"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 9)",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-02-before.png",
+      "screensAfterFilling": 3.8,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-02-after.png",
+      "humanSeconds": 114
+    },
+    {
+      "n": 3,
+      "where": "Step 3 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Conference wins”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Develop players through daily habits Build trust with the owner Make every session count",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 5,
+      "typed": 54,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Make every practice count\"",
+        "added Strategy \"Film review with every player\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 3 of 11)",
+        "step total changed from 9 to 11"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-03-before.png",
+      "ideas": [
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-03-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 4,
+      "where": "Step 4 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Team GPA”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Make every practice count Film review with every player Need ideas? Pick one, then make it yours. Develop players through daily habits Build trust with the owner Make every session count",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Make every practice count",
+        "Film review with every player",
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 68,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Study hall that players own\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 4 of 12)",
+        "step total changed from 11 to 12"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-04-before.png",
+      "ideas": [
+        "Make every practice count",
+        "Film review with every player",
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-04-after.png",
+      "humanSeconds": 39
+    },
+    {
+      "n": 5,
+      "where": "Step 5 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Staff trust”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Make every practice count Film review with every player Study hall that players own Need ideas? Pick one, then make it yours. Develop players through daily habits Build trust with the owner Make every session count",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Make every practice count",
+        "Film review with every player",
+        "Study hall that players own",
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 73,
+      "taps": 3,
+      "typed": 32,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Give my assistant real ownership\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 5 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-05-before.png",
+      "ideas": [
+        "Make every practice count",
+        "Film review with every player",
+        "Study hall that players own",
+        "Develop players through daily habits",
+        "Build trust with the owner",
+        "Make every session count"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-05-after.png",
+      "humanSeconds": 43
+    },
+    {
+      "n": 6,
+      "where": "Step 6 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do each week to deliver “Make every practice count”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Make every practice count YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Make every practice count",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 17,
+      "typed": 62,
+      "pickers": 4,
+      "did": [
+        "habit \"Individual film sessions\" (count) under \"Film review with every player\"",
+        "habit \"Assistant leads one practice segment\" (yes_no_days_target) under \"Give my assistant real ownership\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 6 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-06-after.png",
+      "humanSeconds": 85
+    },
+    {
+      "n": 7,
+      "where": "Step 7 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri, Sat"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 7 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-07-before.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 8,
+      "where": "Step 8 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 53,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 8 weeks"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 8 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-08-before.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 9,
+      "where": "Step 9 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Mon 7 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Mon 7 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 9 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-09-before.png",
+      "options": [
+        "Today, Mon 7 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 10,
+      "where": "Step 10 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 56,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 10 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 21
+    },
+    {
+      "n": 11,
+      "where": "Step 11 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which Strategy does it serve? Make every practice count",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Make every practice count"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 29,
+      "taps": 2,
+      "typed": 72,
+      "pickers": 0,
+      "did": [
+        "typed the first step"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 11 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-11-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-11-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 12,
+      "where": "Step 12 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 8 Outcome Objectives Conference wins 4 now, target 11, by 28 Apr 2027 Team GPA 3.05 now, target 3.2, by 28 Jun 2027 Staff trust Fair now, target Very good, by 28 Dec 2027 Edit Strategies Make every practice count Serves Conference wins Film review with every player Serves Conference wins Study hall that players own Serves Team GPA Give my assistant real ownership Serves Staff trust Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Sit down with Coach Reyes Tuesday after practice about running the press Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 140,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 12 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-12-before.png",
+      "summary": "Weeks 8 Outcome Objectives Conference wins 4 now, target 11, by 28 Apr 2027 Team GPA 3.05 now, target 3.2, by 28 Jun 2027 Staff trust Fair now, target Very good, by 28 Dec 2027 Edit Strategies Make every practice count Serves Conference wins Film review with every player Serves Conference wins Study hall that players own Serves Team GPA Give my assistant real ownership Serves Staff trust Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Sit down with Coach Reyes Tuesday after practice about running the press Edit",
+      "humanSeconds": 42
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Build a program where players grow as people and compete every possession. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Feb 2027. Weeks 8 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Build a program where players grow as people and compete every possession. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Build a program where players grow as people and compete every possession. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Apr 2027 Conference wins 4of 11 Edit this objective Outcome Objective 2 By 28 Jun 2027 Team GPA 3.05of 3.2 Edit this objective Outcome Objective 3 By 28 Dec 2027 Staff trust Fairtarget Very good Edit this objective STRATEGIES Serves 1 Make every practice count Serves 1 Film review with every player Serves 2 Study hall that players own Serves 3 Give my assistant real ownership See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Build a program where players grow as people and compete every possession. MONDAY 7 DECEMBER GOOD EVENING, DANIELA Start my daily review Search everything TODAY Daily plan ~3 minutes Daily review ~3 minutes Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-99-home.png"
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready MONDAY 7 DECEMBER GOOD EVENING, DANIELA Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p03-head-coach-dubuque-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 12,
+    "taps": 82,
+    "typedChars": 365,
+    "humanSeconds": 542,
+    "flags": [
+      "Next and Skip together",
+      "step counter shown (Step 1 of 9)",
+      "sector-specific box example: \"e.g. Build a club that develops players and wins with integrity\"",
+      "Back at the foot, not the top",
+      "step counter shown (Step 2 of 9)",
+      "sector-specific box example: \"e.g. Coaching clients\"",
+      "step counter shown (Step 3 of 11)",
+      "step total changed from 9 to 11",
+      "step counter shown (Step 4 of 12)",
+      "step total changed from 11 to 12",
+      "step counter shown (Step 5 of 12)",
+      "step counter shown (Step 6 of 12)",
+      "step counter shown (Step 7 of 12)",
+      "step counter shown (Step 8 of 12)",
+      "step counter shown (Step 9 of 12)",
+      "step counter shown (Step 10 of 12)",
+      "step counter shown (Step 11 of 12)",
+      "step counter shown (Step 12 of 12)"
+    ],
+    "finished": true
+  }
+}

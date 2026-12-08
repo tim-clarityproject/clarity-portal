@@ -1,0 +1,75 @@
+{
+  "id": "p26-golfer-uk",
+  "name": "Theo Marchetti-Lowe",
+  "role": "Professional golfer",
+  "sector": "Elite sport (European tour)",
+  "seniority": "Athlete (ranked around 180th)",
+  "country": "GB",
+  "city": "Surrey (travels most weeks)",
+  "timeZone": "Europe/London",
+  "describesYou": "other",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Keep his tour card",
+    "Putting stats into the top 50",
+    "Handle the travel without burning out"
+  ],
+  "howTheyTalk": "Relaxed, golf words (\"strokes gained\", \"card\", \"cut\").",
+  "time": "Ten minutes in hotel rooms, phone, a different time zone most weeks.",
+  "techComfort": "High: shot-tracking apps, launch monitor.",
+  "mood": "Calm after making the cut, quietly worried about the money list.",
+  "devices": [
+    390,
+    1280
+  ],
+  "ipp": {
+    "mission": "Play free, trust my process and earn a long career on tour.",
+    "objectives": [
+      {
+        "name": "Order of merit position",
+        "kind": "number",
+        "start": 182,
+        "target": 110,
+        "months": 10
+      },
+      {
+        "name": "Strokes gained putting",
+        "kind": "number",
+        "start": -0.4,
+        "target": 0.3,
+        "months": 8
+      }
+    ],
+    "strategies": [
+      [
+        "Routine on every putt"
+      ],
+      [
+        "Plan travel for recovery"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Putting drill sessions",
+        "measure": "count",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "length": "6 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Book two hours on the putting green with Ray on Monday"
+  },
+  "email": "persona-p26-golfer-uk@example.com",
+  "invented": true
+}

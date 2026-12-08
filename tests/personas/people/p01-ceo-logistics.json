@@ -1,0 +1,84 @@
+{
+  "id": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "role": "Chief executive",
+  "sector": "Logistics (road freight and warehousing, 1,400 staff)",
+  "seniority": "CEO",
+  "country": "GB",
+  "city": "Leeds",
+  "timeZone": "Europe/London",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Get operating margin from 3.1% to 4.5%",
+    "Replace two retiring directors with people she trusts",
+    "Win the Northern Rail distribution tender"
+  ],
+  "howTheyTalk": "Brisk, plain Yorkshire English, short sentences, hates jargon (\"just tell me what it does\").",
+  "time": "Twenty minutes on a Sunday evening at the kitchen table, on her laptop.",
+  "techComfort": "Medium: uses Outlook, Teams and the board pack PDF; never installs apps.",
+  "mood": "Focused but impatient after a tough board meeting.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Run a freight business people are proud to work for and customers never have to chase.",
+    "objectives": [
+      {
+        "name": "Operating margin",
+        "kind": "number",
+        "start": 3.1,
+        "target": 4.5,
+        "months": 12
+      },
+      {
+        "name": "Two new directors in post",
+        "kind": "milestone",
+        "months": 9
+      },
+      {
+        "name": "Northern Rail tender won",
+        "kind": "milestone",
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Cut empty running miles",
+        "Price every contract on true cost"
+      ],
+      [
+        "Build a leadership team I can trust"
+      ],
+      [
+        "Keep the customer close through the bid"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Review the margin dashboard with the FD",
+        "measure": "yes_no_weekly"
+      },
+      {
+        "s": 2,
+        "name": "One-to-one with each director",
+        "measure": "count",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Book Monday 9:00 with the FD to agree the empty-miles target"
+  },
+  "email": "persona-p01-ceo-logistics@example.com",
+  "invented": true
+}

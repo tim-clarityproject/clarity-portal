@@ -1,0 +1,668 @@
+{
+  "person": "p14-esl-strategy-dubai",
+  "name": "Yusuf Al-Marzouqi",
+  "size": 390,
+  "run": 2,
+  "startedAt": "2026-12-08T01:35:42.524Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "Step 1 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Lead a team that delivers under pressure"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 3,
+      "typed": 71,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed own Mission"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "step counter shown (Step 1 of 9)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-01-before.png",
+      "example": "Step 1 of 9 Build your plan BUILD YOUR PLAN What’s your Mission? Hide the example Lead with clarity so the business grows and the best people want to stay. Be the coach every player wants to play for, and win the right way. Lead a team that delivers under pressure and grows while doing it. Not sure? Answer 3 questions Save my Mission Skip this step",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-01-after.png",
+      "humanSeconds": 54
+    },
+    {
+      "n": 2,
+      "where": "Step 2 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? Pick a date",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "Pick a date"
+      ],
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 390,
+      "words": 90,
+      "taps": 41,
+      "typed": 82,
+      "pickers": 3,
+      "did": [
+        "objective 1: Five-year plan approved by the board (milestone)",
+        "objective 2: New communities launched (number)",
+        "objective 3: Strategy team size (number)"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 9)",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-02-before.png",
+      "screensAfterFilling": 3,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-02-after.png",
+      "humanSeconds": 145
+    },
+    {
+      "n": 3,
+      "where": "Step 3 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Five-year plan approved by the board”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Protect time for deep work Grow my people Lead calmly through change",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Protect time for deep work",
+        "Grow my people",
+        "Lead calmly through change"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 53,
+      "taps": 5,
+      "typed": 42,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "picked the idea \"Lead calmly through change\"",
+        "added Strategy \"Meet every board member before the meeting\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 3 of 11)",
+        "step total changed from 9 to 11"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-03-before.png",
+      "example": "Saved Step 3 of 11 Build your plan BUILD YOUR PLAN How will you achieve “Five-year plan approved by the board”? Hide the example Build a leadership team I can trust Develop players through daily habits Protect time for deep work STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Protect time for deep work Grow my people Lead calmly through change Next Back Skip this step",
+      "ideas": [
+        "Protect time for deep work",
+        "Grow my people",
+        "Lead calmly through change"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-03-after.png",
+      "humanSeconds": 52
+    },
+    {
+      "n": 4,
+      "where": "Step 4 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “New communities launched”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Lead calmly through change Meet every board member before the meeting Need ideas? Pick one, then make it yours. Protect time for deep work Grow my people",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Lead calmly through change",
+        "Meet every board member before the meeting",
+        "Protect time for deep work",
+        "Grow my people"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 65,
+      "taps": 3,
+      "typed": 37,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Make one clear story for each project\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 4 of 12)",
+        "step total changed from 11 to 12"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-04-before.png",
+      "ideas": [
+        "Lead calmly through change",
+        "Meet every board member before the meeting",
+        "Protect time for deep work",
+        "Grow my people"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-04-after.png",
+      "humanSeconds": 52
+    },
+    {
+      "n": 5,
+      "where": "Step 5 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Strategy team size”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Lead calmly through change Meet every board member before the meeting Make one clear story for each project Need ideas? Pick one, then make it yours. Protect time for deep work Grow my people",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Lead calmly through change",
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Protect time for deep work",
+        "Grow my people"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 72,
+      "taps": 3,
+      "typed": 29,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Hire analysts from the region\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 5 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-05-before.png",
+      "ideas": [
+        "Lead calmly through change",
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Protect time for deep work",
+        "Grow my people"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-05-after.png",
+      "humanSeconds": 51
+    },
+    {
+      "n": 6,
+      "where": "Step 6 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do each week to deliver “Lead calmly through change”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Lead calmly through change YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Lead calmly through change",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 9,
+      "typed": 22,
+      "pickers": 2,
+      "did": [
+        "habit \"Board member meetings\" (count) under \"Meet every board member before the meeting\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 6 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-06-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 7,
+      "where": "Step 7 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Sun"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 7 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-07-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 8,
+      "where": "Step 8 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 53,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 8 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-08-before.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 9,
+      "where": "Step 9 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 9 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-09-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 18
+    },
+    {
+      "n": 10,
+      "where": "Step 10 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 56,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 10 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 29
+    },
+    {
+      "n": 11,
+      "where": "Step 11 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which Strategy does it serve? Lead calmly through change",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Lead calmly through change"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 29,
+      "taps": 2,
+      "typed": 52,
+      "pickers": 0,
+      "did": [
+        "typed the first step"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 11 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-11-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-11-after.png",
+      "humanSeconds": 44
+    },
+    {
+      "n": 12,
+      "where": "Step 12 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 28 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Lead calmly through change Serves Five-year plan approved by the board Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 156,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit\" on the summary to go back and look again"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 12 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 28 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Lead calmly through change Serves Five-year plan approved by the board Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Edit",
+      "humanSeconds": 68
+    },
+    {
+      "n": 13,
+      "where": "Step 2 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent Something you get done once, by a date. Tick it off when it’s done. Done by when? 28 Apr 2027 What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? 28 Dec 2027 What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? 28 Aug 2027",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my edit",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients",
+        "e.g. Coaching clients",
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "28 Apr 2027",
+        "28 Dec 2027",
+        "28 Aug 2027"
+      ],
+      "mistakes": [],
+      "screens": 3,
+      "width": 390,
+      "words": 193,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 12)",
+        "sector-specific box example: \"e.g. Coaching clients\"",
+        "sector-specific box example: \"e.g. Coaching clients\"",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-13-before.png",
+      "humanSeconds": 82
+    },
+    {
+      "n": 14,
+      "where": "Step 12 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 28 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Lead calmly through change Serves Five-year plan approved by the board Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 156,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 12 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-14-before.png",
+      "summary": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 28 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Lead calmly through change Serves Five-year plan approved by the board Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Edit",
+      "humanSeconds": 68
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"What 2 to 4 results would show your Mission is moving?\" from the summary"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Help our company grow with a clear strategy that everybody understands. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-99-end.png",
+    "plan": {
+      "text": "My Mission Help our company grow with a clear strategy that everybody understands. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Help our company grow with a clear strategy that everybody understands. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Apr 2027 Five-year plan approved by the board Mark as done Edit this objective Outcome Objective 2 By 28 Dec 2027 New communities launched 0of 2 Edit this objective Outcome Objective 3 By 28 Aug 2027 Strategy team size 2of 5 Edit this objective STRATEGIES Serves 1 Lead calmly through change Serves 1 Meet every board member before the meeting Serves 2 Make one clear story for each project Serves 3 Hire analysts from the region See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Help our company grow with a clear strategy that everybody understands. TUESDAY 8 DECEMBER GOOD MORNING, YUSUF Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-99-home.png"
+    }
+  },
+  "variant": {
+    "examples": true,
+    "ideas": true,
+    "editFromSummary": true
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, YUSUF Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p14-esl-strategy-dubai-390-r2-00-home.png"
+  },
+  "totals": {
+    "screens": 14,
+    "taps": 78,
+    "typedChars": 335,
+    "humanSeconds": 760,
+    "flags": [
+      "Next and Skip together",
+      "step counter shown (Step 1 of 9)",
+      "Back at the foot, not the top",
+      "step counter shown (Step 2 of 9)",
+      "sector-specific box example: \"e.g. Coaching clients\"",
+      "step counter shown (Step 3 of 11)",
+      "step total changed from 9 to 11",
+      "step counter shown (Step 4 of 12)",
+      "step total changed from 11 to 12",
+      "step counter shown (Step 5 of 12)",
+      "step counter shown (Step 6 of 12)",
+      "step counter shown (Step 7 of 12)",
+      "step counter shown (Step 8 of 12)",
+      "step counter shown (Step 9 of 12)",
+      "step counter shown (Step 10 of 12)",
+      "step counter shown (Step 11 of 12)",
+      "step counter shown (Step 12 of 12)",
+      "step counter shown (Step 2 of 12)"
+    ],
+    "finished": true
+  }
+}

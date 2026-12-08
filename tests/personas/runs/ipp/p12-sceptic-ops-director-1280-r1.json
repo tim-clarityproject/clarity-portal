@@ -1,0 +1,519 @@
+{
+  "person": "p12-sceptic-ops-director",
+  "name": "Brian Holcroft",
+  "size": 1280,
+  "run": 1,
+  "startedAt": "2026-12-08T01:32:49.976Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "Step 1 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Lead a business people are proud to work for"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 2,
+      "typed": 59,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "step counter shown (Step 1 of 9)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-01-after.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 2,
+      "where": "Step 2 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 1,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? Pick a date",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "Pick a date"
+      ],
+      "mistakes": [],
+      "screens": 1.4,
+      "width": 1280,
+      "words": 90,
+      "taps": 24,
+      "typed": 38,
+      "pickers": 2,
+      "did": [
+        "objective 1: On-time delivery % (number)",
+        "objective 2: CNC line running (milestone)"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 9)",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-02-before.png",
+      "screensAfterFilling": 2,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-02-after.png",
+      "humanSeconds": 77
+    },
+    {
+      "n": 3,
+      "where": "Step 3 of 10",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “On-time delivery %”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 54,
+      "taps": 3,
+      "typed": 29,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Daily production meeting at 8\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 3 of 10)",
+        "step total changed from 9 to 10"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-03-before.png",
+      "ideas": [
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-03-after.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 4,
+      "where": "Step 4 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “CNC line running”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Daily production meeting at 8 Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Daily production meeting at 8",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 67,
+      "taps": 3,
+      "typed": 32,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Get the supplier to commit dates\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 4 of 11)",
+        "step total changed from 10 to 11"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-04-before.png",
+      "ideas": [
+        "Daily production meeting at 8",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-04-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 5,
+      "where": "Step 5 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do each week to deliver “Daily production meeting at 8”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Daily production meeting at 8 YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Daily production meeting at 8",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 38,
+      "taps": 9,
+      "typed": 24,
+      "pickers": 2,
+      "did": [
+        "habit \"Production meeting held\" (yes_no_days_target) under \"Daily production meeting at 8\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 5 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-05-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-05-after.png",
+      "humanSeconds": 42
+    },
+    {
+      "n": 6,
+      "where": "Step 6 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 28,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 6 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-06-before.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 7,
+      "where": "Step 7 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 1,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 53,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 7 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-07-before.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 8,
+      "where": "Step 8 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 30,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 8 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-08-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 9,
+      "where": "Step 9 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 56,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 9 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-09-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 21
+    },
+    {
+      "n": 10,
+      "where": "Step 10 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which Strategy does it serve? Daily production meeting at 8",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Daily production meeting at 8"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 30,
+      "taps": 2,
+      "typed": 52,
+      "pickers": 0,
+      "did": [
+        "typed the first step"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 10 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-10-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-10-after.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 11,
+      "where": "Step 11 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives On-time delivery % 84 now, target 95, by 28 Sep 2027 CNC line running Milestone, by 28 Apr 2027 Edit Strategies Daily production meeting at 8 Serves On-time delivery % Get the supplier to commit dates Serves CNC line running Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ring Halden Tooling on Monday about the spindle date Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 1280,
+      "words": 113,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 11 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-11-before.png",
+      "summary": "Weeks 12 Outcome Objectives On-time delivery % 84 now, target 95, by 28 Sep 2027 CNC line running Milestone, by 28 Apr 2027 Edit Strategies Daily production meeting at 8 Serves On-time delivery % Get the supplier to commit dates Serves CNC line running Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ring Halden Tooling on Monday about the spindle date Edit",
+      "humanSeconds": 35
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-99-end.png",
+    "plan": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Get parts out the door on time without burning my lads out. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Sep 2027 On-time delivery % 84of 95 Edit this objective Outcome Objective 2 By 28 Apr 2027 CNC line running Mark as done Edit this objective STRATEGIES Serves 1 Daily production meeting at 8 Serves 2 Get the supplier to commit dates See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-99-plan.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD EVENING, BRIAN My Mission Get parts out the door on time without burning my lads out. Start my wind down Not tonight Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-99-home.png"
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD EVENING, BRIAN My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p12-sceptic-ops-director-1280-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 11,
+    "taps": 51,
+    "typedChars": 234,
+    "humanSeconds": 345,
+    "flags": [
+      "Next and Skip together",
+      "step counter shown (Step 1 of 9)",
+      "Back at the foot, not the top",
+      "step counter shown (Step 2 of 9)",
+      "sector-specific box example: \"e.g. Coaching clients\"",
+      "step counter shown (Step 3 of 10)",
+      "step total changed from 9 to 10",
+      "step counter shown (Step 4 of 11)",
+      "step total changed from 10 to 11",
+      "step counter shown (Step 5 of 11)",
+      "step counter shown (Step 6 of 11)",
+      "step counter shown (Step 7 of 11)",
+      "step counter shown (Step 8 of 11)",
+      "step counter shown (Step 9 of 11)",
+      "step counter shown (Step 10 of 11)",
+      "step counter shown (Step 11 of 11)"
+    ],
+    "finished": true
+  }
+}
