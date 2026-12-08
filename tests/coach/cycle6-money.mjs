@@ -204,7 +204,11 @@ try {
       await page.getByRole('checkbox', { name: 'Also take it off what’s owed' }).click();
       await shot(page, `D-refund-open-${tag}`);
       await page.locator('.cc-money-check').getByRole('button', { name: /^Refund AED/ }).click();
-      const notes = await until(async () => { const n = (await rest(`credit_notes?select=*&invoice_id=eq.${inv.id}`)) || []; return n.length >= 2 ? n : null; }, 12000) || [];
+      // Both kept, each with Stripe's id (written a moment after the note itself).
+      const notes = await until(async () => {
+        const n = (await rest(`credit_notes?select=*&invoice_id=eq.${inv.id}`)) || [];
+        return n.length >= 2 && n.find((x) => x.kind === 'lowered')?.stripe_credit_note_id && n.find((x) => x.kind === 'refund')?.stripe_refund_id ? n : null;
+      }, 15000) || (await rest(`credit_notes?select=*&invoice_id=eq.${inv.id}`)) || [];
       const refund = notes.find((n) => n.kind === 'refund');
       const lowered = notes.find((n) => n.kind === 'lowered');
       check(`D ${tag}: a refund and a lowering are kept`, Boolean(refund && lowered), JSON.stringify(notes.map((n) => n.kind)));

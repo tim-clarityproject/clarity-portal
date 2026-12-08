@@ -131,11 +131,17 @@ async function walk(who, width, run) {
     await screen(page, who, width, `Clients ${layout.toLowerCase()}`);
   }
 
-  // B55: Needs you lists Chloe's overdue invoice once its owed reminder is drafted (asked on the page itself).
+  // B55 (cycle 6, changed: NEXT.md 8 Dec 08:35 answer 1): opening Needs you drafts nothing; the scheduled reminders job
+  // drafts the owed reminder (the nightly round, run here on the stand-in), and Needs you then lists what's drafted.
   if (run === 1) {
+    const draftedBefore = (await rest(`invoice_reminders?select=id&coach_id=eq.${coach.id}&sent_at=is.null`))?.length || 0;
     await page.goto(`${APP}/coach/needs-you`); await settle(page, 1500);
+    const draftedOnOpen = (await rest(`invoice_reminders?select=id&coach_id=eq.${coach.id}&sent_at=is.null`))?.length || 0;
+    check(`${tag} B55: opening Needs you drafts nothing`, draftedOnOpen === draftedBefore, `${draftedBefore} then ${draftedOnOpen}`);
+    const job = await (await fetch(`${API}/standin/v1/scheduled`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.access_token}` }, body: JSON.stringify({ reminders: true }) })).json();
     const drafted = await until(async () => (await rest(`invoice_reminders?select=id,stage,invoice_id&coach_id=eq.${coach.id}&sent_at=is.null`))?.length > 0, 8000);
-    check(`${tag} B55: the owed reminder is drafted from Needs you`, Boolean(drafted));
+    check(`${tag} B55: the scheduled job drafts the owed reminder`, job?.ok === true && Boolean(drafted), JSON.stringify({ ok: job?.ok, reminders: job?.reminders }));
+    await page.reload(); await settle(page, 1500);
     await page.waitForTimeout(1200);
     const ny = await until(async () => /Reminder ready for/.test(await text(page)), 8000);
     check(`${tag} B55: Needs you lists the overdue invoice's reminder`, Boolean(ny), (await text(page)).slice(0, 300));

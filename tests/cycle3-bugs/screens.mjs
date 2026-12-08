@@ -159,7 +159,9 @@ try {
       await settle(page, 1200);
       const after = await until(async () => { const t = await textOf(page); return /Refunded £200/.test(t) ? t : null; });
       check(`${tag}: after a reload the page shows "Refunded £200"`, Boolean(after), (await textOf(page)).slice(0, 500));
-      check(`${tag}: and its credit note`, kept && new RegExp(`Credit note ${kept.number}`).test(after || ''));
+      // Read again: the credit note takes Stripe's own number a moment after it's kept (the portal's first).
+      const keptNow = kept ? (await rest('GET', `credit_notes?select=id,number&id=eq.${kept.id}`))[0] : null;
+      check(`${tag}: and its credit note`, keptNow && new RegExp(`Credit note ${keptNow.number}`).test(after || ''), keptNow?.number);
       check(`${tag}: titled part refunded`, /Invoice part refunded/i.test(after || ''));
       check(`${tag}: a settled invoice says nothing about matching a transfer`, !/bank transfer is matched/.test(after || ''));
       await shot(page, `b14-after-reload-${tag}`);
@@ -168,7 +170,10 @@ try {
     const v = toVoid[n];
     await page.goto(`${APP}/coach/invoices/${v.id}`);
     await settle(page);
-    check(`${tag}: a sent invoice says its bank transfer is matched`, await waitText(page, /bank transfer is matched to this invoice/));
+    // Cycle 6 (NEXT.md 8 Dec 08:35): a client's invoice offers card and bank transfer, so it never says a transfer is
+    // matched; only an invoice due by bank transfer (an organisation's) does (tests/coach/cycle6-money.mjs).
+    await waitText(page, /Mark as settled/);
+    check(`${tag}: a client's sent invoice says nothing about matching a transfer`, !/bank transfer is matched/.test(await textOf(page)));
     await page.getByRole('button', { name: /^Void this invoice/ }).first().click();
     await settle(page, 300);
     await page.getByRole('button', { name: 'Void this invoice', exact: true }).last().click();
