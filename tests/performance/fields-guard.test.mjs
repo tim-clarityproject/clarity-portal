@@ -64,10 +64,17 @@ test('the shared parts may use the raw boxes they are built on', () => {
 });
 
 test('an allowlisted file can’t gain a second field like its old one: each line covers only its count', () => {
-  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/sessionParts.jsx');
-  const one = '<TextField label="What time?" type="time" />';
+  const line = ALLOWED.find((a) => a.file === 'src/pages/coach/BookCall.jsx' && a.rule === 'place');
+  const one = '<TextBox lines="one" label="Where is it?" />';
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}</>;`)).problems.length, 0);
   assert.equal(fieldProblems(fieldsIn(line.file, `const A = () => <>${one}${one}</>;`)).problems.length, 1);
+});
+
+test('T4: no time box is allowed anywhere any more (F1 to F3 take TimePick), so a raw time box fails in every file', () => {
+  assert.deepEqual(ALLOWED.filter((a) => a.rule === 'time'), []);
+  for (const file of ['src/pages/coach/calendarPanels.jsx', 'src/pages/coach/sessionParts.jsx', 'src/pages/coach/SessionPage.jsx', 'src/pages/coach/BookCall.jsx']) {
+    assert.equal(fieldProblems(fieldsIn(file, 'const A = () => <TextField label="Starts" type="time" />;')).problems.length, 1, file);
+  }
 });
 
 test('every allowlist line names its FIELDS.md row and its bug, and every exemption its reason', () => {

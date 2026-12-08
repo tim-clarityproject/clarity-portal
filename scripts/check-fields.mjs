@@ -100,12 +100,7 @@ export const EXEMPT = [
  * it's fixed; a line that matches nothing any more fails too (`staleAllowed`), so the list only shrinks.
  */
 export const ALLOWED = [
-  // A time typed into the browser's own time box: pick it from a 15-minute list, as Google Calendar.
-  { file: 'src/pages/coach/calendarPanels.jsx', rule: 'time', match: /^Starts$/, row: 'C-CALENDARPANELS-07', bug: 'B-F1' },
-  { file: 'src/pages/coach/calendarPanels.jsx', rule: 'time', match: /^Ends$/, row: 'C-CALENDARPANELS-08', bug: 'B-F1' },
-  { file: 'src/pages/coach/SessionPage.jsx', rule: 'time', match: /^The new time$/, row: 'C-SESSIONPAGE-06', bug: 'B-F2' },
-  { file: 'src/pages/coach/sessionParts.jsx', rule: 'time', match: /^What time\?$/, row: 'C-SESSIONPARTS-02', bug: 'B-F2' },
-  { file: 'src/pages/coach/BookCall.jsx', rule: 'time', match: /^Starts$/, row: 'C-BOOKCALL-11', bug: 'B-F3' },
+  // A time typed into the browser's own time box: none left (T4, cycle 5: F1 to F3 take TimePick).
   // A date typed into the browser's own date box: the date picker (DatePicker, the MonthGrid picker).
   { file: 'src/pages/coach/WorkshopPage.jsx', rule: 'date', match: /label/, row: 'C-WORKSHOPPAGE-03', bug: 'B-F7' },
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },

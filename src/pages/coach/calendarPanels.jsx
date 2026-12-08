@@ -1,16 +1,16 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SlidePanel, SwitchRow, TextBox, TextField, useIsPhone, useToast,
+  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { newId, rowsOf } from '../../lib/coach/store';
 import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
-  allDayItem, ASSOCIATES_CALENDAR, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveEntry, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
-  quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
+  allDayItem, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
+  quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
 import { MovedInGoogle, useCalSync, useConflictLine } from './calSync';
@@ -21,6 +21,7 @@ import { TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
 import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
 import { possessive } from '../../lib/possessive';
+import { tellLabel } from '../../lib/coach/sessionNotice';
 
 // The calendar's panels (Phase 6a run 3; M11): the quick add beside a new
 // item, one item in its side panel with More options, My calendars, the
@@ -205,8 +206,42 @@ function planFromDraft(d, { entry, cal }) {
   const moved = timesChanged && !d.allDay && !entry.allDay ? moveEntry(entry, { times: when }, ctx) : null;
   if (moved?.problem) return { problem: moved.problem };
   const rest = moved ? moved.save.filter(([t, r]) => !(t === T.items && r.id === i.id)) : [];
-  const item = { ...i, ...patch, ...when, repeat_rule: i.series_id ? null : repeat.rule };
+  // Edit the call always tells (a quiet drag before it, T4, left tell_client false: this move is told again).
+  const item = { ...i, ...patch, ...when, repeat_rule: i.series_id ? null : repeat.rule, ...(i.tell_client === false ? { tell_client: true } : {}) };
   return { plan: asPlan(data, { save: [[T.items, item], ...rest, ...guestsFor(i.id)], remove: gone, words: moved?.words || 'Saved', tell: moved?.tell || null }) };
+}
+
+/**
+ * T4, drag to move: the one step before a dragged call moves, as Cancel the session's (Google Calendar asks whether
+ * to send guests the update): "Move Tuesday 8 December, 10:00 with Sam to 11:30?", "Tell Sam" ticked, then the one
+ * main button. The panel's × keeps the call where it was.
+ */
+function MoveAskPanel({ cal, asking, onClose }) {
+  const shown = useRef(asking);
+  if (asking) shown.current = asking;
+  const a = shown.current;
+  const [tell, setTell] = useState(true);
+  const busy = useRef(false);
+  const head = useRef(null);
+  useEffect(() => { if (asking) { setTell(true); setTimeout(() => head.current?.focus({ preventScroll: true }), 0); } }, [asking]);
+  const go = async () => {
+    if (busy.current || !asking) return;
+    busy.current = true;
+    try { if (await cal.run(asking.plan(tell))) onClose(); } finally { busy.current = false; }
+  };
+  return (
+    <SlidePanel open={Boolean(asking)} onClose={onClose} eyebrow={a?.e?.session || a?.e?.kind === 'client_call' ? 'Coaching session' : (a ? CALL_LABEL[a.e.kind] || null : null)} title={a?.e?.title || 'Move the call'}
+      footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" className="ds-panel-go" onClick={go}>{moveButton(a?.e)}</Button></div>}>
+      {a && (
+        <div className="cc-cancel-step cc-move-step">
+          <h3 ref={head} tabIndex={-1} className="ds-q cc-cancel-q">
+            {moveQuestion({ from: a.e.startsAt, to: a.to, endsAt: a.ends || null, zone: cal.coachZone, name: a.e.title, now: cal.now })}
+          </h3>
+          <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{tellLabel(a.e.title)}</Checkbox></div>
+        </div>
+      )}
+    </SlidePanel>
+  );
 }
 
 /**
@@ -301,8 +336,10 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
       {!d.allDay && (
         <>
           <div className="cc-field cc-two">
-            <TextField label="Starts" type="time" step={300} value={d.from} onChange={(ev) => set({ from: ev.target.value, to: endFollowsStart(d.from, d.to, ev.target.value) ?? d.to })} />
-            <TextField label="Ends" type="time" step={300} value={d.to} onChange={(ev) => set({ to: ev.target.value })} />
+            {/* T4, F1: the one time picker (Google Calendar's 15-minute list; a time typed between quarters, in 5-minute
+                steps, is kept as typed), the end following the start so the item keeps its length. */}
+            <TimePick label="Starts" value={d.from} onChange={(v) => set({ from: v, to: endFollowsStart(d.from, d.to, v) ?? d.to })} />
+            <TimePick label="Ends" value={d.to} onChange={(v) => set({ to: v })} />
           </div>
           {length && !length.problem && <p className="cc-note">{lengthLine(length.minutes)}</p>}
         </>
@@ -492,7 +529,7 @@ export function useCalPanels(cal, { days }) {
     create({ day: today ? cal.todayKey : days[0], fromMin, toMin: null, floating: false });
   };
   const open = (e) => {
-    if (e.type === 'assoc' || e.type === 'busy') { setTheirs(e); return; }
+    if (e.type === 'assoc' || e.type === 'busy' || e.type === 'holiday') { setTheirs(e); return; }
     if (e.kind === 'hold') {
       const option = cal.pollOptions.find((o) => o.id === e.item?.poll_option_id);
       if (option) { navigate(CAL_HOOKS.poll(option.poll_id)); return; }
@@ -511,9 +548,29 @@ export function useCalPanels(cal, { days }) {
     setItem({ key: e.key, day: e.fromDay });
   };
   // An associate's session is theirs, and a busy time from Google is changed in Google (run 8): neither moves from here.
-  const fixedHere = (e) => e.type === 'assoc' || e.type === 'busy';
-  const move = (e, to) => (fixedHere(e) ? false : cal.run(moveEntry(e, to, cal.ctx)));
-  const resize = (e, to) => (fixedHere(e) ? false : cal.run(resizeEntry(e, to, cal.ctx)));
+  const fixedHere = (e) => e.type === 'assoc' || e.type === 'busy' || e.type === 'holiday';
+  // T4, drag to move (Google Calendar): a call the server tells its client about asks first, "Move … with Sam to …?"
+  // with Tell ticked (as Cancel the session), then goes through moveEntry exactly as Edit the call's move does, so the
+  // server's one notice tells the client (095). Anything else moves at once, with Undo.
+  const [asking, setAsking] = useState(null); // { e, plan: (tellClient) => plan, to: Date }
+  const move = (e, to) => {
+    if (fixedHere(e)) return false;
+    if (moveAsks(e, cal.ctx)) {
+      const draft = moveEntry(e, to, cal.ctx);
+      const toAt = draft.save?.find(([t, r]) => t === T.items && r.id === e.item.id)?.[1]?.starts_at;
+      if (!draft.problem && toAt) { setAsking({ e, to: new Date(toAt), plan: (tellClient) => moveEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
+    }
+    return cal.run(moveEntry(e, to, cal.ctx));
+  };
+  const resize = (e, to) => {
+    if (fixedHere(e)) return false;
+    if (moveAsks(e, cal.ctx)) {
+      const draft = resizeEntry(e, to, cal.ctx);
+      const row = draft.save?.find(([t, r]) => t === T.items && r.id === e.item.id)?.[1];
+      if (!draft.problem && row) { setAsking({ e, to: new Date(row.starts_at), ends: new Date(row.ends_at), plan: (tellClient) => resizeEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
+    }
+    return cal.run(resizeEntry(e, to, cal.ctx));
+  };
   const nudge = (e, step) => (fixedHere(e) ? false : cal.run(nudgeEntry(e, step, cal.ctx)));
   const unplace = (e) => cal.run(deleteEntry(e, cal.ctx));
   const tick = (e) => (e.done ? todoActions.untick(e.todo) : todoActions.tick(e.todo));
@@ -536,8 +593,9 @@ export function useCalPanels(cal, { days }) {
         aside={briefItem ? <TextLink onClick={() => { setBriefId(null); setItem(briefItem); }}>Edit the call</TextLink> : null}
         cancel={briefItem ? { onConfirm: (tell) => { const e = entryAt(briefItem); return e ? cal.run(cancelPlan(cal, e, tell)) : false; } } : null} /></Suspense>}
       <TellPanel cal={cal} open={telling && Boolean(cal.tell)} onClose={() => setTelling(false)} />
-      <SlidePanel open={Boolean(theirs)} onClose={() => setTheirs(null)} eyebrow={theirs?.type === 'assoc' ? 'Coaching session' : null} title={theirs?.title || 'A session'}>
-        {theirs && (theirs.type === 'busy' ? busyLines(theirs, cal.coachZone) : associateLines(theirs, cal.coachZone)).map((line) => <p key={line} className="cc-quiet">{line}</p>)}
+      <MoveAskPanel cal={cal} asking={asking} onClose={() => setAsking(null)} />
+      <SlidePanel open={Boolean(theirs)} onClose={() => setTheirs(null)} eyebrow={theirs?.type === 'assoc' ? 'Coaching session' : theirs?.type === 'holiday' ? 'Public holiday' : null} title={theirs?.title || 'A session'}>
+        {theirs && (theirs.type === 'holiday' ? holidayLines(theirs) : theirs.type === 'busy' ? busyLines(theirs, cal.coachZone) : associateLines(theirs, cal.coachZone)).map((line) => <p key={line} className="cc-quiet">{line}</p>)}
       </SlidePanel>
     </>
   );
@@ -585,9 +643,10 @@ export function useSecondZone(cal) {
   const [picked, setPicked] = useState(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const starting = useMemo(() => startingSecondZone({ items: cal.calItems, sessions: cal.sessions, clients: cal.clients, settings: cal.settings, now: cal.now, coachZone: cal.coachZone }), [cal.calItems, cal.sessions, cal.clients, cal.settings, cal.todayKey, cal.coachZone]);
-  return [picked || starting, (zone) => {
+  // M41: a place picked in the zone search comes with its name, shown at the column's head (secondZoneLabel).
+  return [picked || starting, (zone, pick = null) => {
     setPicked(zone);
-    cal.saveSettings({ second_time_zone: zone, calendars: { ...(cal.settings.calendars || {}), second_zone_chosen: true } }, null);
+    cal.saveSettings(secondZonePatch(cal.settings, zone, pick), null);
   }];
 }
 

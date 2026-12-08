@@ -14,6 +14,9 @@ import { ANON_KEY } from '../scale/local-keys.mjs';
 import { restAs, wallIn, addDaysKey, instantIn } from './lib/util.mjs';
 import { pickDay } from './drivers/next/booking.mjs';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 const API = process.env.SCEN_API || 'http://127.0.0.1:55040';
 const APP = process.env.SCEN_APP || 'http://127.0.0.1:5040';
 if (![API, APP].every((u) => /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u))) throw new Error('The local stand-in only.');
@@ -43,7 +46,7 @@ for (const days of [Number(process.argv[2] || 30), Number(process.argv[3] || 200
   await dlg.getByText('Choose my own time').click();
   await dlg.getByRole('button', { name: /^When\?/ }).first().click();
   await pickDay(page, page, day, rec);
-  await dlg.getByLabel('Starts').fill('10:00');
+  await typeTime(dlg.getByLabel('Starts'), '10:00');
   await page.waitForTimeout(500);
   await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click();
   await page.waitForTimeout(2500);

@@ -2,9 +2,8 @@ import { copyText } from '../../lib/copyText';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
 import { dayKeyWords, instantAt, isZone, wallClock } from '../../lib/time/index.js';
-import { TimePick } from './WeekHours';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { useInviteNoticesReady } from '../../lib/coach/inviteReady';
 import {

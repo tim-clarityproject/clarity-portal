@@ -99,8 +99,9 @@ async function pageAs(email, { width, phone, zone = 'Europe/London' }) {
 const settle = (page, ms = 600) => page.waitForLoadState('networkidle').catch(() => {}).then(() => page.waitForTimeout(ms));
 const shot = (page, name) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true }).catch(() => {});
 async function pickTime(page, label, value, phone) {
-  if (phone) { await page.getByLabel(label, { exact: true }).selectOption(value); return; }
-  await page.getByRole('combobox', { name: label }).or(page.getByRole('button', { name: new RegExp(`^${label}`) })).first().click();
+  // T4 (cycle 5): the one time picker, TimePick, on a phone too (the weekly hours' native select is gone).
+  void phone;
+  await page.getByRole('combobox', { name: label, exact: true }).first().click();
   await page.getByRole('option', { name: value, exact: true }).first().click();
 }
 const londonAt = (days, time) => {

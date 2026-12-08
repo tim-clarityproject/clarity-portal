@@ -131,6 +131,40 @@ export function eventSpan(event, coachZone) {
 /** The most pieces one long event is kept as (a read is 92 days: three of 31 days, and one more for its edges). */
 const PIECES_MAX = 4;
 
+// ---------------------------------------------------------------- M41: public holidays from the holiday calendars
+
+/**
+ * A Google holiday calendar ("Holidays in United Kingdom": `en.uk#holiday@group.v.calendar.google.com`), the kind every
+ * Google account can add from "Other calendars". Its days show on the coach's calendar as all-day marks, as Google
+ * Calendar shows them, and never make the coach busy: a bank holiday is still bookable unless the coach is away.
+ */
+export const isHolidayCalendar = (googleId) => /#holiday@group\.v\.calendar\.google\.com$/i.test(String(googleId || ''));
+/** The most holiday marks kept from one calendar (a read is 13 weeks: a country has a few dozen at most). */
+export const HOLIDAYS_PER_CALENDAR = 200;
+
+/**
+ * The all-day marks one holiday calendar's events make: { id, calendar_id, calendar_name, title, first, last } (days
+ * as day keys, on the country's own calendar as Google gives them, whatever zone the coach is in). Cancelled events
+ * and events with no day are left out; a timed event (a holiday calendar has none) is left out too.
+ */
+export function holidayMarksFrom(events, calendar) {
+  const out = [];
+  const seen = new Set();
+  const day = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
+  for (const e of Array.isArray(events) ? events : []) {
+    const eventId = typeof e?.id === 'string' ? e.id : '';
+    const first = day(e?.start?.date);
+    if (!eventId || seen.has(eventId) || e.status === 'cancelled' || !first) continue;
+    const end = day(e?.end?.date);
+    seen.add(eventId);
+    out.push({
+      id: stableId(`gholiday|${calendar.id}|${eventId}`), calendar_id: calendar.id, calendar_name: nameOf(calendar),
+      title: clean(e.summary).slice(0, TITLE_MAX) || 'Holiday', first, last: end && end > first ? addDays(end, -1) : first,
+    });
+  }
+  return out.sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : a.title.localeCompare(b.title))).slice(0, HOLIDAYS_PER_CALENDAR);
+}
+
 /**
  * The busy times one calendar's events make: its title and times only,
  * nothing else of the event (no guests, place, notes or link). Events that
@@ -206,7 +240,7 @@ export function activeBusy(busyTimes = [], calendars = [], coachId = null) {
  * @returns {Promise<{ save: [string, object][], remove: [string, string][], calendars: object[], problem: string|null, reconnect: boolean }>}
  */
 export async function busyOnce({ google, calendars = [], busyTimes = [], coachId, coachZone, now }) {
-  const out = { save: [], remove: [], calendars: calendars || [], problem: null, reconnect: false };
+  const out = { save: [], remove: [], calendars: calendars || [], holidays: null, problem: null, reconnect: false };
   if (!google || typeof google.listCalendars !== 'function' || typeof google.listBusy !== 'function' || !coachId) return out;
   const mineBusy = (busyTimes || []).filter((b) => b && b.coach_id === coachId);
   try {
@@ -219,8 +253,15 @@ export async function busyOnce({ google, calendars = [], busyTimes = [], coachId
     for (const b of mineBusy) if (!live.has(b.calendar_id)) out.remove.push([TG.busy, b.id]);
     const win = busyWindow(now);
     let room = BUSY_MAX;
+    const holidays = [];
     for (const c of plan.rows) {
       const kept = mineBusy.filter((b) => b.calendar_id === c.id);
+      // M41: a holiday calendar switched on gives all-day marks, never busy times.
+      if (isHolidayCalendar(c.google_id) && c.busy_on) {
+        for (const b of kept) out.remove.push([TG.busy, b.id]);
+        holidays.push(...holidayMarksFrom(await google.listBusy({ calendarId: c.google_id, timeMin: win.from.toISOString(), timeMax: win.to.toISOString() }), c));
+        continue;
+      }
       if (c.is_main || !c.busy_on) {
         for (const b of kept) out.remove.push([TG.busy, b.id]);
         continue;
@@ -233,6 +274,7 @@ export async function busyOnce({ google, calendars = [], busyTimes = [], coachId
       for (const r of d.remove) out.remove.push([TG.busy, r.id]);
     }
     for (const r of plan.remove) out.remove.push([TG.calendars, r.id]);
+    out.holidays = holidays;
   } catch (e) {
     // Connected before 059: the account must give the new permission once (run 8's 5).
     out.reconnect = e?.code === 'reconnect';
@@ -257,6 +299,9 @@ export const BUSY_WORDS = Object.freeze({
   reconnect: 'Google Calendar needs you to connect it again before your other calendars can show here.',
   reconnectAction: 'Connect Google Calendar again',
   on: (name) => `${name} shows on your calendar and blocks those times.`,
+  // M41: a holiday calendar's days are marks, never busy.
+  holidayNote: 'Shows its days on your calendar, never as busy',
+  holidayOn: (name) => `${name} shows on your calendar.`,
   offSaved: (name) => `${name} no longer shows or blocks times.`,
 });
 

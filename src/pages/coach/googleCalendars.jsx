@@ -1,6 +1,6 @@
 import { SwitchRow, useToast } from '../../components/design';
 import { removeRow, saveRow } from '../../lib/coach/store';
-import { BUSY_WORDS, TG } from '../../lib/coach/googleBusy';
+import { BUSY_WORDS, isHolidayCalendar, TG } from '../../lib/coach/googleBusy';
 import { useCalSync } from './calSync';
 import { useCoachPortal } from './parts';
 
@@ -29,7 +29,7 @@ export function GoogleCalendarSwitches({ inPanel = false }) {
     try {
       const status = await saveRow(userId, TG.calendars, { ...c, busy_on: on });
       toast.saved({
-        message: status === 'queued' ? 'Will sync' : (on ? BUSY_WORDS.on(c.name) : BUSY_WORDS.offSaved(c.name)),
+        message: status === 'queued' ? 'Will sync' : (on ? (isHolidayCalendar(c.google_id) ? BUSY_WORDS.holidayOn(c.name) : BUSY_WORDS.on(c.name)) : BUSY_WORDS.offSaved(c.name)),
         long: true,
         onUndo: () => saveRow(userId, TG.calendars, before).then(() => sync.soon()).catch(() => {}),
       });
@@ -51,7 +51,7 @@ export function GoogleCalendarSwitches({ inPanel = false }) {
     </div>
   ) : (
     <div key={c.id} className={inPanel ? 'cc-field cc-todo-switch' : undefined}>
-      <SwitchRow label={c.name} note={BUSY_WORDS.note} checked={c.busy_on === true} onChange={(on) => save(c, on)} />
+      <SwitchRow label={c.name} note={isHolidayCalendar(c.google_id) ? BUSY_WORDS.holidayNote : BUSY_WORDS.note} checked={c.busy_on === true} onChange={(on) => save(c, on)} />
     </div>
   ));
 

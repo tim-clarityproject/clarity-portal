@@ -22,6 +22,22 @@ export const STAND_IN_CALENDARS = Object.freeze([
 ]);
 
 /**
+ * M41: Google's own holiday calendars, as an account lists them under "Other calendars" ("Holidays in United Kingdom",
+ * `en.uk#holiday@group.v.calendar.google.com`). The stand-in account has the UK's; `inGoogle.addHolidayCalendar('US')`
+ * adds another. Their events are all-day and free (transparent), as Google's are; the stand-in reads their days from
+ * date-holidays (src/lib/time/holidays.js), so they are real public holidays, made on the device.
+ */
+export const STAND_IN_HOLIDAY_CALENDARS = Object.freeze({
+  GB: Object.freeze({ id: 'en.uk#holiday@group.v.calendar.google.com', summary: 'Holidays in United Kingdom', country: 'GB', region: 'ENG' }),
+  US: Object.freeze({ id: 'en.usa#holiday@group.v.calendar.google.com', summary: 'Holidays in United States', country: 'US' }),
+  IE: Object.freeze({ id: 'en.irish#holiday@group.v.calendar.google.com', summary: 'Holidays in Ireland', country: 'IE' }),
+  AU: Object.freeze({ id: 'en.australian#holiday@group.v.calendar.google.com', summary: 'Holidays in Australia', country: 'AU', region: 'NSW' }),
+  CA: Object.freeze({ id: 'en.canadian#holiday@group.v.calendar.google.com', summary: 'Holidays in Canada', country: 'CA', region: 'ON' }),
+});
+const holidayOf = (id) => Object.values(STAND_IN_HOLIDAY_CALENDARS).find((h) => h.id === id) || null;
+const nextDay = (day) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+
+/**
  * A Google calendar kept on the device.
  * @param {{ now?: () => Date, keep?: { read: () => object|null, write: (state: object) => void } }} [o]
  *   `keep`: where its state lives between page loads (left out: in memory only).
@@ -31,7 +47,7 @@ export function googleStandIn({ now = () => new Date(), keep = null } = {}) {
   const state = kept && typeof kept === 'object' && kept.events ? kept : { rev: 0, next: 1, events: {}, sent: [] };
   // Run 8: the account's other calendars, as Google lists them, and their events. The portal only ever READS these:
   // the adapter has no way to write to them, and every call it is asked is noted (`asked`), so a test can see that.
-  if (!Array.isArray(state.calendars)) state.calendars = STAND_IN_CALENDARS.map((c) => ({ ...c }));
+  if (!Array.isArray(state.calendars)) state.calendars = [...STAND_IN_CALENDARS, STAND_IN_HOLIDAY_CALENDARS.GB].map(({ id, summary, primary }) => ({ id, summary, ...(primary ? { primary } : {}) }));
   if (!state.other || typeof state.other !== 'object') state.other = {};
   if (!Array.isArray(state.asked)) state.asked = [];
   // Kept with the rest (between page loads too), so a test reading the calendar afresh sees every call made.
@@ -107,6 +123,13 @@ export function googleStandIn({ now = () => new Date(), keep = null } = {}) {
       const a = new Date(timeMin).getTime();
       const z = new Date(timeMax).getTime();
       const at = (side) => new Date(side?.dateTime || `${side?.date}T00:00:00Z`).getTime();
+      // M41: a holiday calendar's days, all-day and free, as Google gives them.
+      const holiday = holidayOf(calendarId);
+      if (holiday && Number.isFinite(a) && Number.isFinite(z)) {
+        const { publicHolidaysBetween } = await import('../../time/holidays.js');
+        const days = await publicHolidaysBetween(new Date(a).toISOString().slice(0, 10), new Date(z).toISOString().slice(0, 10), holiday.country, holiday.region);
+        return days.map((h) => ({ id: `${h.day.replace(/-/g, '')}_${holiday.country.toLowerCase()}`, status: 'confirmed', summary: h.name, start: { date: h.day }, end: { date: nextDay(h.day) }, transparency: 'transparent' }));
+      }
       return Object.values(state.other[calendarId] || {}).filter((e) => (!Number.isFinite(a) || at(e.end) > a) && (!Number.isFinite(z) || at(e.start) < z)).map(clone);
     },
     /** Every call the portal made, for a test to read: [{ what: 'list'|'create'|'update'|'delete'|'calendars'|'busy', calendarId }]. */
@@ -160,6 +183,14 @@ export function googleStandIn({ now = () => new Date(), keep = null } = {}) {
         state.calendars.push({ id, summary: String(summary) });
         save();
         return id;
+      },
+      /** M41: one of Google's holiday calendars added to the account ('US', 'IE', 'AU', 'CA'; the UK's is there already). */
+      addHolidayCalendar(country) {
+        const h = STAND_IN_HOLIDAY_CALENDARS[String(country).toUpperCase()];
+        if (!h) throw new Error('That country has no holiday calendar here.');
+        if (!state.calendars.some((c) => c.id === h.id)) state.calendars.push({ id: h.id, summary: h.summary });
+        save();
+        return h.id;
       },
       removeCalendar(id) {
         state.calendars = state.calendars.filter((c) => c.id !== id || c.primary);

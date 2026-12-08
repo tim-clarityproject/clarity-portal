@@ -49,6 +49,9 @@ import { CAL, DAY, ID, seedClock, seedWithCal } from './seed.mjs';
 import { bookStore, guestStandIn } from './book-standin.mjs';
 import { addDays, instantAt, wallClock } from '../../src/lib/time/index.js';
 
+/** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
+const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
+
 export const CAL_BREAK_PARTS = ['b-double', 'b-tabs', 'b-offline', 'b-midnight', 'b-repeat', 'b-forced', 'b-google', 'b-reach', 'b-odd'];
 const TUE = new Date(2026, 10, 17, 9, 0);
 const LON = 'Europe/London';
@@ -260,14 +263,14 @@ PARTS['b-repeat'] = async (role) => {
 
   // ---- "this and following", then the original edited "all", then one of the following deleted
   await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-  await dialog(page).getByLabel('Starts').fill('10:00');
+  await typeTime(dialog(page).getByLabel('Starts'), '10:00');
   await dialog(page).getByRole('radio', { name: 'This and following' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   let all = await items();
   const next = all.find((i) => i.split_from === CAL.training);
   pass(`${tag}: "this and following" cuts the series the day before and starts a new one`, all.find((i) => i.id === CAL.training)?.repeat_rule?.until === D.mon && Boolean(next) && same(next.starts_at, at(D.tue, '10:00')));
   await tile(page, D.mon, 'Training').click(); await settle(page, 700);
-  await dialog(page).getByLabel('Starts').fill('09:30');
+  await typeTime(dialog(page).getByLabel('Starts'), '09:30');
   await dialog(page).getByRole('radio', { name: 'All of them' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   all = await items();
@@ -430,9 +433,9 @@ PARTS['b-odd'] = async (role) => {
       const line = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
       const row = await t.one('coach_cal_items', CAL.admin);
       pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
-      await dialog(page).getByLabel('Starts').fill('14:00'); await settle(page, 200);
+      await typeTime(dialog(page).getByLabel('Starts'), '14:00'); await settle(page, 200);
     }
-    await dialog(page).getByLabel('Starts').fill('14:03'); await settle(page, 250);
+    await typeTime(dialog(page).getByLabel('Starts'), '14:03'); await settle(page, 250);
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 600);
     pass(`${tag}: a time off the 5-minute step is refused calmly`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'Times go in 5-minute steps. Choose the nearest one.');
     await closePanel(page);
@@ -445,7 +448,7 @@ PARTS['b-odd'] = async (role) => {
     const t = await openAt({ role, tag });
     const { page } = t;
     await tile(page, D.wed, 'Admin').click(); await settle(page, 700);
-    await dialog(page).getByLabel('Ends').fill('14:00'); await settle(page, 300);
+    await typeTime(dialog(page).getByLabel('Ends'), '14:00'); await settle(page, 300);
     const said = flat(await dialog(page).textContent());
     await save(page);
     let row = await t.one('coach_cal_items', CAL.admin);
@@ -960,7 +963,7 @@ PARTS['b-double'] = async (role) => {
   await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
   await press(dialog(page), page, 'Choose my own time');
   await pickDate(dialog(page), page, 'Day', D.nextFri);
-  await dialog(page).getByLabel('Starts').fill('14:00'); await settle(page, 400);
+  await typeTime(dialog(page).getByLabel('Starts'), '14:00'); await settle(page, 400);
   await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 1200);
   const priya = store.rows.coach_cal_items.find((i) => i.title === 'Priya Nair' && same(i.starts_at, at(D.nextFri, '14:00')));
   pass(`${tag}: the coach books a client at Fri 14:00 while a guest's page still offers it`, Boolean(priya) && /Fri 27 Nov, 14:00/.test(friWhen), `${Boolean(priya)} ${friWhen} ${await dialog(page).locator('.cc-problem').textContent().catch(() => '')}`);
@@ -978,7 +981,7 @@ PARTS['b-double'] = async (role) => {
   await pick(dialog(page), page, 'Who is it with', 'Sam Okafor');
   await press(dialog(page), page, 'Choose my own time');
   await pickDate(dialog(page), page, 'Day', D.nextFri);
-  await dialog(page).getByLabel('Starts').fill('15:15'); await settle(page, 400);
+  await typeTime(dialog(page).getByLabel('Starts'), '15:15'); await settle(page, 400);
   const itemsBefore = store.rows.coach_cal_items.length;
   await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 1200);
   const refusal = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
@@ -1264,7 +1267,7 @@ PARTS['b-midnight'] = async (role) => {
   pass(`${tag}: a tile resized past the foot of the day carries on into the next day, to a quarter hour, and its toast says the real end`, same(row.starts_at, at(D.wed, '14:00')) && endWall.date === D.thu && endWall.minute % 15 === 0 && endWall.time <= '03:00' && said === `Now 14:00 to ${endWall.time}.`, `${row.ends_at} ${said}`);
   pass(`${tag}: and it is drawn on both days`, (await tiles(page, D.wed, 'Admin').count()) === 1 && (await tiles(page, D.thu, 'Admin').count()) === (endWall.time === '00:00' ? 0 : 1));
   await admin().click(); await settle(page, 700);
-  await dialog(page).getByLabel('Ends').fill('01:30'); await settle(page, 300);
+  await typeTime(dialog(page).getByLabel('Ends'), '01:30'); await settle(page, 300);
   pass(`${tag}: typed to end at 01:30 the panel says how long that is (11 hours 30 minutes)`, /11 hours 30 minutes, in 5-minute steps\./.test(await dialog(page).textContent()));
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   row = await t.one('coach_cal_items', CAL.admin);
@@ -1562,7 +1565,7 @@ PARTS['b-google'] = async (role) => {
   await tile(page, D.wed, 'Ruth Adeyemi').click(); await settle(page, 800);
   const isPanel = (await dialog(page).getByLabel('Starts').count()) === 1;
   pass(`${tag}: a Discovery call opens its own panel`, isPanel && Boolean(ruth));
-  await dialog(page).getByLabel('Starts').fill('13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
+  await typeTime(dialog(page).getByLabel('Starts'), '13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
   await google('move', ruth.id, { dateTime: '2026-11-19T10:00:00', timeZone: LON }, { dateTime: '2026-11-19T10:30:00', timeZone: LON });
   await t.round();
   pass(`${tag}: a call moved in Google while its panel is open: the typing is kept and the panel says so`, (await dialog(page).getByLabel('Starts').inputValue()) === '13:10' && (await dialog(page).getByLabel('Title').inputValue()) === 'Ruth Adeyemi, typed' && (await dialog(page).textContent()).includes('This changed in Google Calendar. Save to keep your version, or close to take the new one.'));
