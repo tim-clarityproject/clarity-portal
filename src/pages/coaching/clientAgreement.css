@@ -98,6 +98,9 @@
 .ui-root .cl-plan-note { margin: 0; font-size: var(--fs-note); line-height: var(--lh-text); color: var(--text-2); }
 .ui-root .cl-plan-act { display: grid; gap: var(--space-1); align-self: end; }
 .ui-root .cl-plan-manage { display: grid; justify-items: start; gap: var(--space-1); margin-top: var(--space-2); }
+/* B51: the renewal day and the 14 days, as two lines together (Apple's subscription page), with room before what follows. */
+.ui-root .cl-plan-facts { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
+.ui-root .cl-plan-facts .cl-say { margin: 0; }
 
 /* The three cards sit side by side only while each card's Choose fits on one line (UI finding 3): the query is in the
    box's own em, so a larger text size, which needs wider cards, puts them one under another as on a phone. 16px in at

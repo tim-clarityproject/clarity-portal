@@ -5,7 +5,8 @@ import { loadActivePlan, ownProfileRow } from './performance/api';
 import { loadMyCoach } from './performance/myCoach';
 import { loadAgreements } from './coaching/agreements';
 import { loadMyBookingInfo, loadMySessions } from './coach/bookingActions';
-import { isPreparing } from './preparingRule.js';
+import { isPreparing, paysOwnPlan } from './preparingRule.js';
+import { loadLevel } from './plans/planClient';
 
 // "A brand-new client" (polish 1): a coaching client whose coach hasn't set anything up yet sees
 // "Your portal is still being prepared." on every page that would be empty, and the menu shows
@@ -24,13 +25,14 @@ export const PREPARING_CACHE = 'portal-preparing';
 
 async function readFacts(userId) {
   const known = (p) => p.then((v) => v, () => undefined);
-  const [coach, plan, agreements, sessions, profile, booking] = await Promise.all([
+  const [coach, plan, agreements, sessions, profile, booking, level] = await Promise.all([
     known(loadMyCoach()),
     known(loadActivePlan(userId)),
     known(loadAgreements(userId)),
     known(loadMySessions()),
     known(ownProfileRow(userId)),
     known(loadMyBookingInfo()),
+    known(loadLevel()),
   ]);
   return {
     hasCoach: coach === undefined ? null : Boolean(coach),
@@ -40,6 +42,9 @@ async function readFacts(userId) {
     hasSessions: sessions === undefined || !sessions.there ? null : sessions.data.length > 0,
     // A running engagement (103): set up by the coach. Before 103 it is left out, so the rule reads as before.
     ...(booking === undefined ? { hasEngagement: null } : booking.there ? { hasEngagement: booking.data?.engaged === true } : {}),
+    // B58: a paying member keeps their paid plan whatever their client set-up state (085's own plan, or 090's account
+    // from before go-live). Not known (before 085, or no answer) reads as before.
+    hasPaidPlan: level === undefined || level === null ? null : paysOwnPlan(level),
     coachName: coach?.firstName || null,
     // The client's own first name, so every page's welcome reads "Welcome, Robin" (requests-b1 15).
     firstName: profile?.first_name || null,

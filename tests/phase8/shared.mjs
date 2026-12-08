@@ -383,9 +383,26 @@ export async function rateTeam(page, { stopAfter = Infinity, people = M10.people
   const at = await until(async () => ((await questionText(page)).startsWith('What will you do first with') ? 'commit' : (await title(page).count()) ? 'results' : null), 15000);
   if (at === 'commit') {
     await page.locator('.ds-guide-body textarea').first().fill(TEAM_COMMIT);
+    // Its day is picked with the one date picker (B46): three days from now.
+    await pickCommitDay(page, 3);
     await pressNext(page);
   }
   await title(page).waitFor({ timeout: 15000 });
+}
+
+/** Picks the day `n` days from today in the step's "Which day?" date picker (B46: the team check's commit day). */
+export async function pickCommitDay(page, n) {
+  const box = page.locator('.ds-guide-body .ds-choice', { hasText: 'Which day?' }).locator('button.ds-date').last();
+  await box.click();
+  await page.waitForTimeout(300);
+  const on = new Date(); on.setDate(on.getDate() + n);
+  const month = on.toLocaleString('en-GB', { month: 'long' });
+  for (let i = 0; i < 3; i += 1) {
+    const day = page.getByRole('button', { name: new RegExp(`\\b${on.getDate()}\\b.*${month}`) }).first();
+    if (await day.count()) { await day.click(); break; }
+    await page.getByRole('button', { name: /Next month/ }).first().click();
+  }
+  await page.waitForTimeout(250);
 }
 
 // ------------------------------------------------------------ M10's Emotional wash

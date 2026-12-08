@@ -299,7 +299,7 @@ function TodoReminders() {
 
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
-  const { userId, notifications, todayKey, partial, sessions = [] } = useCoachPortal();
+  const { userId, notifications, todayKey, partial, sessions = [], agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const sorted = useMemo(() => [...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [notifications]);
@@ -309,7 +309,7 @@ function Bell({ open, onClose }) {
     if (!n.read_at) markRead([n], new Date().toISOString());
     onClose();
     // Where it opens is Today's own rule (follow-up 17, item 6): a session its page, an invoice its page, and so on.
-    const target = eventTarget(n, { sessions });
+    const target = eventTarget(n, { sessions, agreements, leads });
     const to = target?.brief ? `/coach/sessions/${target.brief}` : target?.to;
     if (to) navigate(to);
   };

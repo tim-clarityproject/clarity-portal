@@ -42,10 +42,11 @@ const NO_BODY = new Set([101, 204, 205, 304]);
 // no longer make the role and migration reads sent beside them be forgotten (coach first screen run). Finances' own
 // (058's coach_associate_sessions and 062's associate_month_minutes, both STABLE) likewise: sent with Finances' first
 // screen, they no longer make its table reads be read twice (Phase 6b run 2). 063's coach_first_screen_lean (STABLE, it
-// only asks 060's) likewise (tidy follow-up 4).
+// only asks 060's) likewise (tidy follow-up 4). 095's session_notices_ready (STABLE, `select true`), asked by the
+// calendar sync as the coach portal opens, likewise: it had made a brand-new device's opening looks be asked twice (B53).
 const READ_ONLY_RPCS = new Set(['my_coach', 'my_coach_invites', 'my_session_recaps', 'my_view_asks', 'my_cover_asks',
   'coach_list', 'coach_admin_clients', 'network_page', 'coach_auth_state', 'coach_sessions_start', 'coach_first_screen',
-  'coach_associate_sessions', 'associate_month_minutes', 'coach_first_screen_lean']);
+  'coach_associate_sessions', 'associate_month_minutes', 'coach_first_screen_lean', 'session_notices_ready']);
 
 function readOnlyRpc(method, url) {
   if (method !== 'POST') return false;

@@ -17,6 +17,8 @@ import { FieldPanel } from './Settings';
 import './leads.css';
 import { AgreementButtons } from './agreements/AgreementStart';
 import SendTool from './SendTool';
+import { rowsOf } from '../../lib/coach/store';
+import { leadQuoteState, leadQuoteWords } from '../../lib/coach/leadQuote';
 
 // A lead's own page (M11 seq 77: "A lead", "A lead with emails", "A lead:
 // where they are"): who they are and how to reach them (Email and WhatsApp
@@ -70,6 +72,14 @@ export default function LeadPage() {
   const from = cameFromRow(lead);
   const ready = readiness(lead);
   const names = tagNames(lead);
+  // B44: the lead's quote, while the lead stays a lead; once accepted, Make [name] a client is the page's main button.
+  const lq = leadQuoteState({ lead, agreements: portal.agreements || [], quotes: rowsOf(portal.state, 'agreement_quotes') });
+  const lqWords = leadQuoteWords(lead, lq.state);
+  const quoteOpen = lq.agreement ? (lq.state === 'draft' ? `/coach/agreements/${lq.agreement.id}/edit` : lq.state === 'sent' ? `/coach/agreements/${lq.agreement.id}/sent` : `/coach/agreements/${lq.agreement.id}`) : null;
+  const makeClient = async () => {
+    const ok = await actions.won(lead);
+    if (ok && lead.quote_profile_id) navigate(`/coach/clients/${lead.quote_profile_id}`);
+  };
   const saveText = (key, check, line) => (typed) => {
     const v = clean(typed);
     if (v && check && !check(v)) { actions.say(line); return false; }
@@ -85,7 +95,9 @@ export default function LeadPage() {
           label={[org ? null : lead.organisation, lead.job_title, cold ? 'Cold' : card.stage].filter(Boolean).join(', ')}
           title={lead.name}
           line={leadLine({ first, won, cold })}
-          action={<Button variant="primary" onClick={() => setPanel('call')}>Log a call</Button>}
+          action={lqWords.action && !cold
+            ? <Button variant="primary" onClick={makeClient}>{lqWords.action}</Button>
+            : <Button variant="primary" onClick={() => setPanel('call')}>Log a call</Button>}
         />
         {org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{org.name}</TextLink></div>}
         {contacts.length > 0 && (
@@ -99,9 +111,13 @@ export default function LeadPage() {
         {won && (
           <p className="cc-quiet cc-lead-line"><span>{first} is a client now{card.wonOn ? `, won on ${card.wonOn}` : ''}.</span>{client && <TextLink onClick={() => navigate(`/coach/clients/${client.id}`)}>Open the client’s page</TextLink>}</p>
         )}
+        {lqWords.line && (
+          <p className="cc-quiet cc-lead-line"><span>{lqWords.line}</span>{quoteOpen && <TextLink onClick={() => navigate(quoteOpen)}>{lq.state === 'draft' ? 'Carry on the quote' : lq.state === 'sent' ? 'Open the quote' : 'Open the agreement'}</TextLink>}</p>
+        )}
         <div className="cc-lead-acts">
+          {lqWords.action && !cold && <TextLink onClick={() => setPanel('call')}>Log a call</TextLink>}
           <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
-          {!won && !cold && <TextLink onClick={() => actions.won(lead)}>Mark as won</TextLink>}
+          {!won && !cold && !lqWords.action && <TextLink onClick={() => actions.won(lead)}>Mark as won</TextLink>}
           {!won && <TextLink onClick={() => navigate('/coach/calendar', { state: { link: { forName: lead.name, forEmail: lead.email || '', purpose: 'discovery' } } })}>Booking link</TextLink>}
         </div>
         {!won && !cold && (
@@ -109,8 +125,9 @@ export default function LeadPage() {
             <Row name={card.next.step || 'None yet'} sub={[card.next.when, card.quiet].filter(Boolean).join('. ') || null} />
           </Card>
         )}
-        {/* Phase 6b run 3: Group B's Send a quote (a lead becomes a client first, risk 12). */}
-        <AgreementButtons kind="lead" id={lead.id} name={lead.name} />
+        {/* Phase 6b run 3: Group B's Send a quote. Cycle 6, B44: the lead stays a lead when sent a quote (136); while
+            one is under way its line above leads to it, so nothing new starts here. */}
+        {lq.state === 'none' && <AgreementButtons kind="lead" id={lead.id} name={lead.name} />}
         {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
         <SendTool person={{ kind: 'lead', key: `lead:${lead.id}`, id: lead.id, name: lead.name, email: lead.email || null, organisation: lead.organisation || null }} />
 

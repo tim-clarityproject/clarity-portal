@@ -86,6 +86,7 @@ import '../performance/performance.css';
 import '../toolFocus/draft6.css';
 import './peakMoments.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
+import useCommitTodo from '../toolFocus/useCommitTodo';
 
 // Peak moments (mock-up M18, version 28, approved 11 Nov; Phase 8b part A,
 // with the brief's changes, which win over M18 where they differ):
@@ -574,6 +575,15 @@ function PeakReview() {
   const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '', nextChance: had?.nextChance || '', chanceTime: nextChanceParts(had?.nextChance)?.time || '' }));
   const busy = useRef(false);
   const backTo = location.state?.from || '/welcome';
+  // The next chance becomes a to-do, ticked once a day is picked (B92, NEXT.md 08:35 answer 4; the 19:25 rule), one per
+  // review: kept on the device under the moment and its day, so a reopened review edits the same to-do.
+  const commit = useCommitTodo({
+    tool: 'peak',
+    answers: { ...r, name: own?.name || '' },
+    set: (patch) => setR((x) => ({ ...x, ...patch })),
+    decisionId: id,
+    keyName: `peak:${id}:${day}`,
+  });
 
   if (!moment) {
     return (
@@ -664,6 +674,7 @@ function PeakReview() {
       // working rule 2). An answer typed before the pickers counts as answered until a day is picked over it.
       check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED),
       nextLabel: 'See my review',
+      onNext: commit.onNext,
       render: () => {
         const picked = nextChanceParts(r.nextChance);
         const typedBefore = !picked && r.nextChance.trim() ? r.nextChance.trim() : '';
@@ -672,11 +683,12 @@ function PeakReview() {
             {typedBefore && <p className="ipp-muted peak-chance-before">{`You wrote: ${typedBefore}`}</p>}
             <div className="d6-when-row d6-when-row--two">
               <DatePicker label="Which day?" value={picked?.day || ''} min={todayKey()} onChange={(pickedDay) => setR((x) => ({ ...x, nextChance: nextChanceText(pickedDay, x.chanceTime) }))} />
-              <TimePick label="Time, if it has one" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
+              <TimePick label="Time" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
                 const p = nextChanceParts(x.nextChance);
                 return { ...x, chanceTime, ...(p ? { nextChance: nextChanceText(p.day, chanceTime) } : {}) };
               })} />
             </div>
+            {commit.tick}
           </div>
         );
       },

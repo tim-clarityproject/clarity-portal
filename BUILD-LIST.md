@@ -458,3 +458,17 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | BK1 | Booking never makes people hunt or retry: the day picker greys days with no free time, the month's name jumps to any month (the name, then the month: 2 presses), only free times are offered so a clash can't be picked (Calendly), suggested times stay first. Book a call's month sits under the suggestions ("Or pick a day"; "Choose my own time" is gone), My coaching, the one-click link and the booking pages share `TimePicker` with `FreeMonth` | Book a call, My coaching, one-click, booking pages | built (cycle 6, h4: `booking-hunt` A and C, `booking-without-hunting.test`; booking fast job 0 to 12 of 35, book steps over the best tool 29 to 8, the 8 left: 5 one step over, the kind's drop-down (h3's answer boxes take a step), 3 groups or in person a month or more ahead) |
 | BK2 | "Who calls?" on phone sessions: "You call them" (starting choice) or "They call you" (the coach's mobile from Settings, Your details), as Calendly; the invite and the email say the right one | engagement form, Book a call, My coaching, one-click, server notices, 130 | built (cycle 6, h4: `booking-hunt` B and D, `session-notices.test`, `booking-without-hunting.test`, `supabase/130_who_calls_test.sql`; 130 waits for Tim) |
 
+
+## Cycle 6, helper h9-small-jobs (NEXT.md 08:35 answers 4 and 6; 04:25 answers 6, 7 and 11)
+| # | Decision | Where | Status |
+|---|---|---|---|
+| B92c6 | The peak review's next chance becomes a to-do, "Add to my to-dos" ticked once a day is picked (the 19:25 rule) | Peak moments (`useCommitTodo` tool 'peak', `peakTodoText`) | built (h9: `h9-client` b92, `h9-c6-client.test`) |
+| B100c6 | Give difficult feedback: only the day is required; "Time"; "No script this time." | Give difficult feedback | built (h9: `h9-client` b100) |
+| B46 | The Team check's commit gets its own day, the one date picker, never typed | Team check (`setCommitWhen`) | built (h9: `h9-client` b46; to-do from the commit not made: For Claude) |
+| B37 | Own questions: Enter adds, leaving the row keeps it, "Saved"; never on a pause | My Account › Questions | built (h9: `h9-client` b37) |
+| B51 | Your plan: "Renews on [day], £19/month" and, inside the 14 days, "Full refund until [day]" | Your plan (`renewLine`, `refundUntilLine`) | built (h9: `b51-b58`, `b51-b58-plans.test`) |
+| B58 | A paying member keeps their paid plan whatever their client set-up state | `isPreparing`, `paysOwnPlan` | built (h9: `b51-b58`) |
+| B44 | A lead stays a lead when sent a quote; accepting offers "Make [name] a client" | leads, quotes (136) | built (h9: `b44-lead-quote`, `b44-lead-quote.test`; 136 not run) |
+| B12org | The Stripe import pairs customers with organisations; the map can name one | `scripts/import-stripe-history.mjs` | built (h9: `stripe-history.test`, `tests/stripe-history/run-standin.mjs` organisations phase) |
+| S12b | Workshops: pasted attendees with "Email them the confirmation" ticked; a free place in Needs you with "Give it to [name]"; Cancel before Delete | workshops (135) | built (h9: `workshops-c6`, `workshops-c6.test`; 135 not run) |
+| B53 | Clients on a new device: first screen from one round of requests | coach start-up (`startProbes`, `readShare`) | partly (h9: 2 rounds, not 1: the role must be known first; `clients-first-paint`, `clients-one-round.test`) |

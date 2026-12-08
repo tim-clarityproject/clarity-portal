@@ -11,7 +11,7 @@ import { REVIEW_NEXT } from '../../src/lib/peakMoments/model.js';
 import { COACHING_QUESTIONS } from '../../src/content/coachingQuestions.js';
 import {
   DECIDE_COLOURS, REQUIRED, addPerson, commitMessage, commitPerson, commitText, emptyCheck, question,
-  savedAnswers, checkFrom, setCommit, setRating, setWorking,
+  savedAnswers, checkFrom, setCommit, setCommitWhen, setRating, setWorking,
 } from '../../src/lib/teamCheck/model.js';
 
 test('See an example: two or three different examples at once, never one chosen by role', () => {
@@ -71,7 +71,7 @@ test('Team performance check: what’s working, one commit question naming one p
   c = addPerson(c, { id: 'a', name: 'Priya Shah', role: '' });
   c = addPerson(c, { id: 'b', name: 'Tom Ellis', role: '' });
   assert.equal(question('w', c.people[0]), 'What’s working well with Priya Shah right now?');
-  assert.equal(question('c', c.people[1]), 'What will you do first with Tom Ellis, and when?');
+  assert.equal(question('c', c.people[1]), 'What will you do first with Tom Ellis?');
   c = setWorking(c, 'a', 'She runs the Monday numbers');
   assert.equal(c.people[0].w, 'She runs the Monday numbers');
   // Rated: Priya in Chaotic (autonomy only) is named first by the questions to start with.
@@ -81,11 +81,14 @@ test('Team performance check: what’s working, one commit question naming one p
   assert.equal(commitPerson(c).id, 'a');
   assert.equal(commitMessage(c), REQUIRED.commit);
   c = setCommit(c, 'Ask Priya to explain the plan back to me on Tuesday');
+  // Its day is picked (B46): until then Next says what's missing.
+  assert.equal(commitMessage(c), REQUIRED.commitDay);
+  c = setCommitWhen(c, { on: '2026-12-15' });
   assert.equal(commitMessage(c), null);
   assert.equal(commitText(c), 'Ask Priya to explain the plan back to me on Tuesday');
   const back = checkFrom(savedAnswers(c), false);
   assert.equal(back.people[0].w, 'She runs the Monday numbers');
-  assert.deepEqual(back.commit, { id: 'a', text: 'Ask Priya to explain the plan back to me on Tuesday' });
+  assert.deepEqual(back.commit, { id: 'a', text: 'Ask Priya to explain the plan back to me on Tuesday', on: '2026-12-15' });
   // The answer was about Priya; if the question now names someone else, it starts empty.
   c = setRating(c, 'a', 'a', 5);
   if (commitPerson(c).id !== 'a') assert.equal(commitText(c), '');

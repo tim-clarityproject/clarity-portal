@@ -11,6 +11,7 @@ import { EMPTY_LINE, visible } from '../../../lib/agreements/needsYou';
 import { needsYouItems } from '../../../lib/agreements/duringAgreement';
 import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
 import { orgAskItems } from '../../../lib/coach/orgAsks';
+import { freePlaceItems } from '../../../lib/coach/workshopPlaces';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
 import './needsyou.css';
@@ -98,8 +99,10 @@ export function useNeedsYouItems(todayKey, partial) {
     const errorsRow = p.isOwner ? errorsItem(errors, todayKey) : null;
     // An associate asked the owner to add an organisation that funds their client (cycle 6, C5-4; orgAsks.js).
     const asks = p.isOwner ? orgAskItems({ engagements: rowsOf(p.state, 'engagements'), organisations: p.organisations, coaches: p.coaches, clients: [...rowsOf(p.state, 'client_profiles'), ...(p.admin || []).map((a) => ({ id: a.profile_id, name: a.name }))], myCoachId: p.coach.id, today: todayKey }) : [];
-    return [...visible([...named, ...asks, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
-  }, [errors, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
+    // A workshop's free place with someone waiting (cycle 6, 04:25 answer 6): "Give it to …" in its panel.
+    const places = freePlaceItems({ workshops: p.workshops || [], attendees: rowsOf(p.state, 'workshop_attendees'), now: p.now, today: todayKey });
+    return [...visible([...named, ...asks, ...places, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+  }, [errors, p.workshops, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
 

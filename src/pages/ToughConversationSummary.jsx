@@ -108,7 +108,7 @@ export default function ToughConversationSummary() {
 
         <div className="tc-script">
           <p className="tc-script-sent">
-            {script ? <span className="tc-filled">{script}</span> : <span className="plan-none">You skipped the script.</span>}
+            {script ? <span className="tc-filled">{script}</span> : <span className="plan-none">No script this time.</span>}
           </p>
         </div>
 

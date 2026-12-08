@@ -8,8 +8,21 @@
 // FM1 (7 Dec): a client with a running engagement has been set up by their coach, even with no agreement and nothing
 // booked: Samir, who books when he likes and pays per session, had his session held and was then told "still being
 // prepared", with no way to book his next one. `hasEngagement` (103's my_booking_state) left out reads as before.
-export function isPreparing({ hasCoach, hasPlan, hasAgreement, hasSessions, hasEngagement } = {}) {
-  return hasCoach === true && hasPlan === false && hasAgreement === false && hasSessions === false
+// B58 (04:25 answer 11): a paying member keeps their paid plan whatever their client set-up state, so someone with a
+// plan of their own (or an account from before go-live, 090) is never "being prepared".
+export function isPreparing({ hasCoach, hasPlan, hasAgreement, hasSessions, hasEngagement, hasPaidPlan } = {}) {
+  return hasCoach === true && hasPaidPlan !== true && hasPlan === false && hasAgreement === false && hasSessions === false
     && (hasEngagement === false || hasEngagement === undefined);
 }
 
+
+/**
+ * B58: whether 085's my_portal_level answer shows a plan this person pays for themselves (their own subscription still
+ * giving its level) or an account from before go-live (090's 'existing', every tool for good).
+ */
+export function paysOwnPlan(answer) {
+  if (!answer || typeof answer !== 'object') return false;
+  if (answer.source === 'existing') return true;
+  const own = answer.own && typeof answer.own === 'object' ? answer.own : null;
+  return Boolean(own && own.gives === true && (own.level === 'individual' || own.level === 'executive'));
+}

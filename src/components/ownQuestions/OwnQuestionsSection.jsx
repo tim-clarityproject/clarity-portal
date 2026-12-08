@@ -190,6 +190,25 @@ function QuestionForm({ userId, question, isNew = false, onDelete, onDone }) {
     }
   };
 
+  // A new question follows the list-row pattern (B37, NEXT.md 04:25 answer 11; Todoist, Day One): nothing is kept
+  // while it's typed; Enter adds it, and leaving the row keeps it too, each shown as "Saved". A half-typed question is
+  // never kept on a pause. A saved question's edits still save a moment after typing pauses, as before.
+  const pending = useRef(false);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const keepNew = () => {
+    if (!pending.current) return false;
+    pending.current = false;
+    if (!hasWords(latest.current.wording)) return false;
+    saveQuestion(userId, { ...question, ...latest.current, wording: cleanWording(latest.current.wording).trim() })
+      .then((r) => {
+        if (r === 'full') toastRef.current.show(FULL);
+        else if (r !== 'refused') toastRef.current.show(r === 'queued' ? 'Will sync' : 'Saved');
+      })
+      .catch((e) => toastRef.current.error(friendlyError(e, SAVE_ERROR)));
+    return true;
+  };
+
   const change = (patch) => {
     const next = { ...latest.current, ...patch };
     if (patch.answerType === 'rating' && !next.scale) next.scale = DEFAULT_SCALE;
@@ -197,29 +216,52 @@ function QuestionForm({ userId, question, isNew = false, onDelete, onDone }) {
     latest.current = next;
     setDraft(next);
     clearTimeout(timer.current);
+    timer.current = null;
+    if (isNew) {
+      pending.current = true;
+      return;
+    }
     // A choice saves at once; typing a moment after it pauses.
     if (patch.wording === undefined) send(next);
     else {
       setSave(hasWords(next.wording) ? 'saving' : 'idle');
-      timer.current = setTimeout(() => send(latest.current), SAVE_AFTER_MS);
+      timer.current = setTimeout(() => { timer.current = null; send(latest.current); }, SAVE_AFTER_MS);
     }
   };
 
-  // Leaving the question sends what waits.
+  // Enter adds a new question (and closes its row); on a saved one it sends the edit at once.
+  const enter = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    if (isNew) {
+      keepNew();
+      onDone();
+      return;
+    }
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; send(latest.current); }
+  };
+
+  // Leaving the question sends what waits: a new one is kept ("Saved"), a saved one's last edit goes.
   useEffect(() => () => {
+    if (isNew) { keepNew(); return; }
     if (timer.current) {
       clearTimeout(timer.current);
       if (hasWords(latest.current.wording)) saveQuestion(userId, { ...question, ...latest.current, wording: cleanWording(latest.current.wording).trim() }).catch(() => null);
     }
   }, []);
 
-  // Clicking away closes it (an empty new one is simply not kept).
+  // Clicking or tabbing away closes it (an empty new one is simply not kept).
   useEffect(() => {
-    const away = (e) => {
-      if (formRef.current && !formRef.current.contains(e.target) && !e.target.closest?.('.ds-dropdown-panel, .ds-sheet, [role="listbox"], .ds-toast')) onDone();
-    };
+    const outside = (el) => el && formRef.current && !formRef.current.contains(el) && !el.closest?.('.ds-dropdown-panel, .ds-sheet, [role="listbox"], .ds-toast');
+    const away = (e) => { if (outside(e.target)) onDone(); };
+    const left = (e) => { if (outside(e.relatedTarget)) onDone(); };
+    const form = formRef.current;
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    form?.addEventListener('focusout', left);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      form?.removeEventListener('focusout', left);
+    };
   }, [onDone]);
 
   return (
@@ -232,6 +274,7 @@ function QuestionForm({ userId, question, isNew = false, onDelete, onDone }) {
           maxLength={WORDING_MAX}
           value={draft.wording}
           onChange={(wording) => change({ wording: cleanWording(wording) })}
+          onKeyDown={enter}
           placeholder={exampleFor(question.tool)}
         />
         <p className="oq-hint">{hintFor(question.tool, draft.wording)}</p>

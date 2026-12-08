@@ -209,7 +209,7 @@ async function b91(p, width, run) {
     const need = await problemOf(page);
     check(`${tag} b92: Next without a day asks for one`, need.includes('Pick the day of your next chance to carry on.'), need);
     const day = await pickDay(page, 'Which day?', 9);
-    const time = await pickTime(page, 'Time, if it has one', '07:30');
+    const time = await pickTime(page, 'Time', '07:30');
     check(`${tag} b92: the day and time are picked`, /\d/.test(day) && time === '07:30', `${day} ${time}`);
     await shot(page, `${tag.replace(/ /g, '-')}-2-next-chance`);
     await nextIn(page);
@@ -249,7 +249,7 @@ async function b100(p, width, run) {
     const need = await text(page.locator('.ft-need').first());
     check(`${tag}: Finish without a day asks for one`, need.includes('Pick the day to carry on.'), need.slice(0, 200));
     const day = await pickDay(page, 'Which day?', 2);
-    const time = await pickTime(page, 'Time, if it has one', '14:00');
+    const time = await pickTime(page, 'Time', '14:00');
     await page.getByRole('textbox', { name: /Where, if you know/ }).fill('The film room');
     await shot(page, `${tag.replace(/ /g, '-')}-1-when`);
     check(`${tag}: the day and time are picked`, /\d/.test(day) && time === '14:00', `${day} ${time}`);

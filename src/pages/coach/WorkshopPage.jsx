@@ -5,7 +5,8 @@ import { idFromAddress } from '../../lib/coach/address';
 import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
 import { dayKeyWords, instantAt, isZone, wallClock } from '../../lib/time/index.js';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
-import { useInviteNoticesReady } from '../../lib/coach/inviteReady';
+import { useInviteNoticesReady, usePasteConfirmReady } from '../../lib/coach/inviteReady';
+import { EMAIL_CONFIRMATION, EMAIL_CONFIRMATION_NOTE, pastedRows, waitingInOrder, workshopEndings } from '../../lib/coach/workshopPlaces';
 import {
   ATTENDEES_TOLD, CANCEL_WORKSHOP, CANCELLED_TOAST, cancelWorkshopLine, CONFIRMATION_ROW, joinLinkOf, movedToast, workshopAudience,
 } from '../../lib/coach/inviteNotice';
@@ -36,6 +37,8 @@ export default function WorkshopPage() {
   const workshop = workshops.find((w) => w.id === id) || null;
   const [panel, setPanel] = useState(null);
   const [pasted, setPasted] = useState('');
+  // Luma's import: "Email them the confirmation" starts ticked on the paste step (04:25 answer 6; 135).
+  const [tellPasted, setTellPasted] = useState(true);
   const [question, setQuestion] = useState(null);
   const [problem, setProblem] = useState(null);
   const [followUp, setFollowUp] = useState(null);
@@ -45,6 +48,7 @@ export default function WorkshopPage() {
   const sending = useRef(false);
   // 106: the server emails each registrant (a confirmation, a move, a cancel), so the page says so and offers Cancel.
   const told = useInviteNoticesReady();
+  const confirmKnown = usePasteConfirmReady();
   if (!workshop) {
     return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=workshops')} /><PageOpening title="Workshop" line="This workshop isn’t here any more." /></div></div>;
   }
@@ -55,7 +59,7 @@ export default function WorkshopPage() {
   const past = workshopIsPast(workshop);
   const org = organisations.find((o) => o.id === workshop.organisation_id);
   const registered = attendees.filter((a) => a.status === 'registered');
-  const waiting = attendees.filter((a) => a.status === 'waiting');
+  const waiting = waitingInOrder(attendees);
   const done = async (work, message = 'Saved', onUndo) => {
     try { const status = await work(); toast.saved({ message: status === 'queued' ? 'Will sync' : message, onUndo, long: true }); return true; } catch (error) { toast.error(error?.message || SAVE_PROBLEM); return false; }
   };
@@ -65,6 +69,8 @@ export default function WorkshopPage() {
   const zone = isZone(workshop.time_zone) ? workshop.time_zone : 'Europe/London';
   const cancelled = Boolean(workshop.cancelled_at);
   const audience = workshopAudience(attendees);
+  // Delete never tells nobody silently: while anyone is registered or waiting, only Cancel the workshop (04:25 answer 6).
+  const endings = workshopEndings({ workshop, audience: audience.length, told });
   const openWhen = () => {
     const a = workshop.starts_at ? wallClock(workshop.starts_at, zone) : null;
     const b = workshop.ends_at ? wallClock(workshop.ends_at, zone) : null;
@@ -94,13 +100,9 @@ export default function WorkshopPage() {
   const fresh = preview.people.filter((p) => !have.has(p.email));
   const addAttendees = async () => {
     if (!fresh.length) { setProblem(preview.people.length ? 'Everyone in this list is already here.' : 'Paste names and emails to carry on.'); return; }
-    let places = counts.left;
-    const rows = fresh.slice(0, 2000).map((p) => {
-      const status = places > 0 ? 'registered' : 'waiting';
-      places -= 1;
-      return { id: newId(), workshop_id: workshop.id, name: p.name || null, email: p.email, status, answers: {}, attended: false, source: 'pasted', survey_key: newId(), registered_at: new Date().toISOString() };
-    });
-    if (await done(() => saveRows(userId, rows.map((r) => ['workshop_attendees', r])), `${countWords(rows.length, 'person', 'people')} added`, async () => { for (const r of rows) await removeRow(userId, 'workshop_attendees', r.id).catch(() => {}); })) { setPanel(null); setPasted(''); setProblem(null); }
+    const tick = told && confirmKnown && !past && !cancelled;
+    const rows = pastedRows(fresh, { workshopId: workshop.id, left: counts.left, confirm: !tick || tellPasted, confirmKnown: tick, makeId: newId });
+    if (await done(() => saveRows(userId, rows.map((r) => ['workshop_attendees', r])), `${countWords(rows.length, 'person', 'people')} added`, async () => { for (const r of rows) await removeRow(userId, 'workshop_attendees', r.id).catch(() => {}); })) { setPanel(null); setPasted(''); setProblem(null); if (tick && tellPasted) askNoticesSoon(); }
   };
   const saveQuestion = async () => {
     if (!clean(question.q)) { setProblem('Type the question to carry on.'); return; }
@@ -225,10 +227,10 @@ export default function WorkshopPage() {
           {waiting.length > 0 && <p className="cc-small-label">Waiting list</p>}
           {waiting.map((a) => (
             <Line key={a.id} title={<Addressed>{a.name || a.email}</Addressed>} small={a.name ? <span className="ds-address">{a.email}</span> : null}>
-              <TextLink aria-label={`Give ${a.name || a.email} a place`} onClick={() => done(() => saveRow(userId, 'workshop_attendees', { ...a, status: 'registered' }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>Give a place</TextLink>
+              <TextLink aria-label={`Give ${a.name || a.email} a place`} onClick={() => done(() => saveRow(userId, 'workshop_attendees', { ...a, status: 'registered' }), 'Saved', () => saveRow(userId, 'workshop_attendees', a)).then((ok) => { if (ok && told) askNoticesSoon(); })}>Give a place</TextLink>
             </Line>
           ))}
-          <div className="cc-add"><AddButton onClick={() => { setPasted(''); setProblem(null); setPanel('attendees'); }}>Add attendees</AddButton></div>
+          <div className="cc-add"><AddButton onClick={() => { setPasted(''); setTellPasted(true); setProblem(null); setPanel('attendees'); }}>Add attendees</AddButton></div>
           {!past && <p className="cc-note">Tick people in as they arrive on the day.</p>}
         </Part>
 
@@ -274,8 +276,8 @@ export default function WorkshopPage() {
         </Part>
 
         <div className="cc-acts">
-          {told && !past && !cancelled && <TextLink onClick={() => setPanel('cancel')}>{CANCEL_WORKSHOP}</TextLink>}
-          <TextLink onClick={() => done(async () => { await removeRow(userId, 'workshops', workshop.id); return 'saved'; }, 'Deleted', () => saveRows(userId, [['workshops', workshop], ...attendees.map((a) => ['workshop_attendees', a]), ...materials.map((m) => ['workshop_materials', m])])).then((ok) => { if (ok) navigate('/coach/clients?tab=workshops'); })}>Delete this workshop</TextLink>
+          {endings.cancel && <TextLink onClick={() => setPanel('cancel')}>{CANCEL_WORKSHOP}</TextLink>}
+          {endings.delete && <TextLink onClick={() => done(async () => { await removeRow(userId, 'workshops', workshop.id); return 'saved'; }, 'Deleted', () => saveRows(userId, [['workshops', workshop], ...attendees.map((a) => ['workshop_attendees', a]), ...materials.map((m) => ['workshop_materials', m])])).then((ok) => { if (ok) navigate('/coach/clients?tab=workshops'); })}>Delete this workshop</TextLink>}
         </div>
       </div>
 
@@ -323,7 +325,12 @@ export default function WorkshopPage() {
           <textarea id="cc-attendees" className="cc-paste" rows={8} value={pasted} placeholder="Paste names and emails, e.g. Dan Reid <dan@example.com>" onChange={(e) => { setPasted(e.target.value); setProblem(null); }} />
         </div>
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
-        {told && !past && !cancelled && <p className="cc-note">{ATTENDEES_TOLD}</p>}
+        {told && !past && !cancelled && confirmKnown && (
+          <Checkbox checked={tellPasted} onChange={(on) => setTellPasted(on)}>
+            <span className="cc-tickrow-words">{EMAIL_CONFIRMATION}<small>{EMAIL_CONFIRMATION_NOTE}</small></span>
+          </Checkbox>
+        )}
+        {told && !past && !cancelled && !confirmKnown && <p className="cc-note">{ATTENDEES_TOLD}</p>}
         {pasted.trim() && (
           <p className="cc-quiet" aria-live="polite">
             {[`${countFigure(fresh.length)} to add.`, preview.people.length - fresh.length ? `${countFigure(preview.people.length - fresh.length)} already here.` : null, preview.duplicates ? `${countFigure(preview.duplicates)} twice in this list.` : null, preview.unread.length ? `${countFigure(preview.unread.length)} couldn’t be read.` : null, fresh.length > counts.left ? `${countFigure(Math.max(0, fresh.length - counts.left))} will join the waiting list.` : null].filter(Boolean).join(' ')}

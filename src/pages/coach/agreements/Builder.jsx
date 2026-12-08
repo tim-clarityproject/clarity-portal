@@ -34,6 +34,7 @@ import { builderClosed } from '../../../content/pageLines/coach';
 import { Back, useCoachPortal } from '../parts';
 import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
+import { agreementHome, builderTitle, quoteLeadOf } from '../../../lib/coach/leadQuote';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
 import AgreementRecord from './AgreementRecord';
@@ -135,8 +136,8 @@ function AgreementBuilder({ id, renew }) {
   if (quoteOut) {
     return (
       <div className="cc-page"><div className="cc-col ab-page">
-        <Back to={party.name || 'Back'} onClick={() => navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : '/coach/clients')} />
-        <PageOpening label={party.name} title={draft.version > 1 ? `Version ${draft.version}` : 'New agreement'}
+        <Back to={party.name || 'Back'} onClick={() => navigate(agreementHome(agreement, portal.leads))} />
+        <PageOpening label={party.name} title={builderTitle({ version: draft.version, asQuote: true })}
           line={`This version is out as quote ${quote(quoteOut)}, so it can’t change. Withdraw the quote to edit it.`}
           action={<Button variant="primary" onClick={() => withdrawQuote(saveRow, d.userId, quoteOut)
             .then((status) => (status === 'superseded' ? toast.error(SUPERSEDED_MESSAGE) : toast.saved({ message: 'Quote withdrawn' })))
@@ -270,7 +271,7 @@ function AgreementQuestions({ d }) {
       try {
         await removeRow(d.userId, 'agreement_versions', draft.id);
         await removeRow(d.userId, 'agreements', agreement.id);
-        navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+        navigate(agreementHome(agreement, portal.leads));
         toast.show('Closed. Nothing was answered, so no draft was kept.');
         return;
       } catch { /* kept as a draft, as before */ }
@@ -285,7 +286,7 @@ function AgreementQuestions({ d }) {
       } catch { toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page')); }
       return;
     }
-    navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+    navigate(agreementHome(agreement, portal.leads));
     toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page'));
   };
 
@@ -333,7 +334,7 @@ function AgreementQuestions({ d }) {
     if (!answer2.ok) { setProblem(answer2.message); return; }
     // An agreement sent opens Sent (M28 version 6: Sign and send → "Sent to Sam"); a quote, or one waiting for the owner, the client's page.
     if (!answer2.waiting && sendAs !== 'quote') navigate(`/coach/agreements/${agreement.id}/sent`);
-    else navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+    else navigate(agreementHome(agreement, portal.leads));
     const who = kindOf(t) === 'team' ? 'the sponsor' : first;
     if (answer2.waiting) toast.show(`Signed. It goes to ${who} once your practice’s owner approves it.`);
     else if (sendAs === 'quote') toast.show(answer2.quoteNumber ? `Signed by you and sent to ${first} as quote ${quoteNumber(answer2.quoteNumber)}.` : `Signed by you and sent to ${first} as a quote.`);
@@ -366,7 +367,7 @@ function AgreementQuestions({ d }) {
   // walk of Stage B, item 9: a section label never wraps; M28 v6 lets it wrap at 390).
   const eyebrow = isPhone && group && !last
     ? `${party.name || first} · ${group}`
-    : `${draft.version > 1 ? `Version ${draft.version}` : 'New agreement'} for ${party.name || first}${group && !last ? ` · ${group}` : ''}`;
+    : `${builderTitle({ version: draft.version, asQuote: sendAs === 'quote' })} for ${party.name || first}${group && !last ? ` · ${group}` : ''}`;
   const line = soFar(terms, key, keys, ctx);
   // A long first name would wrap the button's words (words never wrap inside a control): then it's "Sign and send".
   const sendLabel = sendAs === 'quote' ? 'Sign and send the quote' : sendWords({ kind: kindOf(terms), first });
@@ -408,6 +409,7 @@ function AgreementQuestions({ d }) {
             t={terms} keys={keys} ctx={ctx} go={go} agreement={agreement} standardsCount={clauseKeys(terms).length}
             wording={wordingLine(terms, { overrides, standards: d.standards, clientFirst: first })}
             note={note} setNote={(v) => { setNote(v); save(termsRef.current, { personalNote: v }); }}
+            quoteOnly={Boolean(quoteLeadOf(portal.leads, agreement.profile_id))}
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
@@ -908,7 +910,7 @@ function QuoteCard({ t, onTerms, first }) {
 const NOTE_MAX = 1000;
 
 /** "Does this read right?": the plain sentences with Edit (never Change: NEXT.md 8 Dec 04:25 and 08:35), the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   const record = recordLines(t, ctx.first);
@@ -941,7 +943,8 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
       </div>
       {/* Two answers that don't fit a 360px phone side by side as a switch (F5): answer boxes, a row on a laptop and one
           per line on a phone or at large text, so neither is ever cut. */}
-      {canQuote && (
+      {/* B44: a lead's quote goes as a quote (the lead isn't a client yet), so there's nothing to choose. */}
+      {canQuote && !quoteOnly && (
         <InlineChoice label="Send it as" options={[{ value: 'agreement', label: 'An agreement to sign' }, { value: 'quote', label: 'A quote first' }]} value={sendAs} onChange={setSendAs} form="boxes" />
       )}
       {canQuote && sendAs === 'quote' && onTerms && <QuoteCard t={t} onTerms={onTerms} first={ctx.first} />}

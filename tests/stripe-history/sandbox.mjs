@@ -96,3 +96,51 @@ export function standInStripe({ customers = CUSTOMERS, invoices = INVOICES, char
 
 /** The map that pairs Nina's Stripe customer with her portal client. */
 export const MAP = { pairs: { cus_SbxNina03: 'polish-client-08@example.com' }, skip: [] };
+
+// ---------------------------------------------------------------- organisations (B12, 8 Dec 04:25 answer 7)
+// Two organisations' Stripe customers, kept apart from the clients' above so the first runs' counts stay as they were:
+//   Harbour Rowing Ltd   its billing profile's invoices email (finance-harbour-rowing@…): paired with Harbour Rowing,
+//                        two paid invoices (£4,500 each), never with Elena, Marcus or Nina, who row there
+//   Tessaline Partners   under Ellis Grant's own email (he works there): it could be Ellis or Tessaline, so it is never
+//                        guessed; the map names the organisation, and its £6,000 goes on Tessaline Partners
+export const ORG_CUSTOMERS = [
+  { id: 'cus_SbxHarbour05', object: 'customer', email: 'finance-harbour-rowing@example.com', name: 'Harbour Rowing Ltd', created: T('2026-02-01T10:00:00Z') },
+  { id: 'cus_SbxTessa06', object: 'customer', email: 'polish-client-04@example.com', name: 'Tessaline Partners', created: T('2026-02-15T10:00:00Z') },
+];
+
+export const ORG_INVOICES = [
+  inv({ id: 'in_SbxH1', customer: 'cus_SbxHarbour05', number: 'FZ9CD6XV-0092', status: 'paid', total: 450000, amount_paid: 450000, created: T('2026-02-02T10:05:00Z'),
+    due_date: T('2026-03-04T10:05:00Z'), status_transitions: { finalized_at: T('2026-02-02T10:06:00Z'), paid_at: T('2026-02-20T09:00:00Z') },
+    charge: 'ch_SbxH1', payment_intent: 'pi_SbxH1', lines: [['Squad leadership programme, February to April', 450000]] }),
+  inv({ id: 'in_SbxH2', customer: 'cus_SbxHarbour05', number: 'FZ9CD6XV-0096', status: 'paid', total: 450000, amount_paid: 450000, created: T('2026-05-04T10:05:00Z'),
+    due_date: T('2026-06-03T10:05:00Z'), status_transitions: { finalized_at: T('2026-05-04T10:06:00Z'), paid_at: T('2026-05-28T09:00:00Z') },
+    charge: 'ch_SbxH2', payment_intent: 'pi_SbxH2', lines: [['Squad leadership programme, May to July', 450000]] }),
+  inv({ id: 'in_SbxTe1', customer: 'cus_SbxTessa06', number: 'FZ9CD6XV-0093', status: 'paid', total: 600000, amount_paid: 600000, created: T('2026-02-16T10:05:00Z'),
+    due_date: T('2026-03-18T10:05:00Z'), status_transitions: { finalized_at: T('2026-02-16T10:06:00Z'), paid_at: T('2026-03-10T09:00:00Z') },
+    charge: 'ch_SbxTe1', payment_intent: 'pi_SbxTe1', lines: [['Leadership coaching, 2026 cohort, first half', 600000]] }),
+];
+
+export const ORG_CHARGES = [
+  charge({ id: 'ch_SbxH1', customer: 'cus_SbxHarbour05', invoice: 'in_SbxH1', payment_intent: 'pi_SbxH1', amount: 450000, created: T('2026-02-20T09:00:00Z'), balance_transaction: bt(450000, 0),
+    payment_method_details: { type: 'customer_balance' } }),
+  charge({ id: 'ch_SbxH2', customer: 'cus_SbxHarbour05', invoice: 'in_SbxH2', payment_intent: 'pi_SbxH2', amount: 450000, created: T('2026-05-28T09:00:00Z'), balance_transaction: bt(450000, 0),
+    payment_method_details: { type: 'customer_balance' } }),
+  charge({ id: 'ch_SbxTe1', customer: 'cus_SbxTessa06', invoice: 'in_SbxTe1', payment_intent: 'pi_SbxTe1', amount: 600000, created: T('2026-03-10T09:00:00Z'), balance_transaction: bt(600000, 0),
+    payment_method_details: { type: 'customer_balance' } }),
+];
+
+/** The seeded organisations as the import reads them (tests/scale/seed/06-polish-practice.sql), for the unit test. */
+export const ORGANISATIONS = [
+  { id: '5eed0600-0003-4000-8000-000000000002', name: 'Harbour Rowing', legal_name: 'Harbour Rowing Ltd', email: 'finance-harbour-rowing@example.com',
+    emails: ['finance-harbour-rowing@example.com'], billing_profile_id: '5eed0600-0012-4000-8000-000000000002', stripe_customer_id: null },
+  { id: '5eed0600-0003-4000-8000-000000000001', name: 'Tessaline Partners', legal_name: 'Tessaline Partners LP', email: 'invoices-tessaline@example.com',
+    emails: ['invoices-tessaline@example.com', 'polish-contact-2@example.com'], billing_profile_id: '5eed0600-0012-4000-8000-000000000001', stripe_customer_id: null },
+];
+
+/** The map with Tessaline's customer named as the organisation, as well as Nina's pair. */
+export const MAP_ORGS = { pairs: { ...MAP.pairs, cus_SbxTessa06: { organisation: 'Tessaline Partners' } }, skip: [] };
+
+/** The sandbox with the organisations' customers in it too. */
+export const standInStripeWithOrganisations = () => standInStripe({
+  customers: [...CUSTOMERS, ...ORG_CUSTOMERS], invoices: [...INVOICES, ...ORG_INVOICES], charges: [...CHARGES, ...ORG_CHARGES], creditNotes: CREDIT_NOTES,
+});

@@ -809,7 +809,7 @@ export function TodoPanel({ id, onClose }) {
       )}
       {todo.planned_on && (
         <>
-          <div className="cc-field"><TimePick label="Time, if it has one" optional value={timeWords(todo.planned_time)} onChange={saveTime} /></div>
+          <div className="cc-field"><TimePick label="Time" optional value={timeWords(todo.planned_time)} onChange={saveTime} /></div>
           <div className="cc-field cc-todo-switch"><SwitchRow label="After work" note="It sits apart from your working day." checked={Boolean(todo.after_work)} onChange={(on) => change({ after_work: on })} /></div>
         </>
       )}

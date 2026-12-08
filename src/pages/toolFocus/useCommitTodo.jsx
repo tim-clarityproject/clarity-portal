@@ -7,7 +7,7 @@ import { commitStillThere, keepCommit, readCommit } from '../../lib/performance/
 import { newId, waitingFor } from '../../lib/syncQueue';
 import { COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo } from '../../lib/draft6Tools/commitTodo';
 
-// The commit to-do of the Meeting planner, Pre-mortem and Pressure plan (NEXT.md 19:25 item 2; the rules in
+// The commit to-do of the Meeting planner, Pre-mortem, Pressure plan and the peak review (B92) (NEXT.md 19:25 item 2; the rules in
 // src/lib/draft6Tools/commitTodo.js). Saved only through the one shared way (useToolTodo: the sprint page's device
 // copy and the offline queue), its id kept with the plan's answers (`todo`) and on the device (commitKept), so a
 // reopened plan edits or moves the same to-do and never makes a second.
@@ -16,8 +16,9 @@ import { COMMIT_SOURCE, TICK_LABEL, cleanTodo, commitOf, commitStep, wantsTodo }
 //   answers     the tool's answers (`todo` holds the kept to-do)
 //   set         (patch) => the tool's answers changed
 //   decisionId  the plan's own id (the to-do's source_id)
+//   keyName     the device's name for the kept to-do, when one id has several commits (default `${tool}:${decisionId}`)
 // Gives { tick, onNext }: `tick` goes under the commit step's answer, `onNext` is that step's onNext.
-export default function useCommitTodo({ tool, answers, set, decisionId }) {
+export default function useCommitTodo({ tool, answers, set, decisionId, keyName = null }) {
   const userId = useContext(AuthContext)?.user?.id || null;
   const todos = useToolTodo();
   const busy = useRef(false); // one to-do per press (item 58)
@@ -27,7 +28,8 @@ export default function useCommitTodo({ tool, answers, set, decisionId }) {
   const { date } = commitOf(tool, answers);
   const ticked = wantsTodo(kept, date);
   const strategyId = kept?.strategyId && todos.strategies.some((s) => s.value === kept.strategyId) ? kept.strategyId : todos.strategies[0]?.value || null;
-  const commitName = `${tool}:${decisionId}`;
+  // A tool with several commits under one id (a peak moment's reviews, one a day it comes round) names its own.
+  const commitName = keyName || `${tool}:${decisionId}`;
 
   const keep = (patch) => set({ todo: { ...(cleanTodo(answersRef.current.todo) || {}), ...patch } });
 
