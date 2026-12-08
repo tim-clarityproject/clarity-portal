@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast,
+  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { newId, rowsOf } from '../../lib/coach/store';
@@ -9,7 +9,7 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
@@ -17,7 +17,7 @@ import { MovedInGoogle, useCalSync, useConflictLine } from './calSync';
 import { GoogleCalendarSwitches } from './googleCalendars';
 import { CALENDAR_GROUPS } from '../../lib/coach/googleBusy';
 import { CAL_HOOKS, CalGrid, gridPoint, TodosToPlace, useBeside, useCalendar } from './calendarParts';
-import { TodoPanel, useTodoActions } from './todoParts';
+import { CalendarTodoAdd, TodoPanel, useTodoActions } from './todoParts';
 import { CalendarDeepLink, opensWhatHappened, WhatHappened, WhatHappenedPanel } from './calendarWhatHappened';
 import { CANCEL_SESSION, CancelSessionFoot, CancelSessionStep, useCancelStep } from './cancelSession';
 import { possessive } from '../../lib/possessive';
@@ -50,6 +50,16 @@ const asPlan = (data, { save = [], remove = [], words = 'Saved', tell = null }) 
  * laptop; in the side panel from "Add to calendar" and on a phone.
  */
 function QuickAddBody({ cal, slot, onDone, onMore, boxRef }) {
+  // Event or To-do first, as Google Calendar's quick create (cycle 6, h6): one tap makes it a to-do, with To-dos' own
+  // quick add under it (the words read as Todoist reads them, the chips, the slot's day and time standing).
+  const [side, setSide] = useState('event');
+  const choose = (v) => { setSide(v); setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 0); };
+  const sides = <SegmentedControl label="Event or to-do" className="cc-cal-quick-side" options={QUICK_SIDES} value={side} onChange={choose} />;
+  if (side === 'todo') return <>{sides}<CalendarTodoAdd slot={slot} onDone={onDone} boxRef={boxRef} /></>;
+  return <>{sides}<QuickEventBody cal={cal} slot={slot} onDone={onDone} onMore={onMore} boxRef={boxRef} /></>;
+}
+
+function QuickEventBody({ cal, slot, onDone, onMore, boxRef }) {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState(null);
@@ -81,7 +91,7 @@ function QuickAddBody({ cal, slot, onDone, onMore, boxRef }) {
       <TextBox ref={boxRef} lines="one" ariaLabel="Title" placeholder={QUICK_TITLE} value={title} maxLength={200} onChange={(v) => { setTitle(v); setProblem(null); }} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} autoComplete="off" />
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       <p className="cc-cal-quick-when" aria-live="polite">{when}{parsed.repeat_rule ? `, ${calQuickAddChips(parsed).slice(-1)[0].toLowerCase()}` : ''}</p>
-      <div className="cc-field"><Dropdown label="What is it?" options={QUICK_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={chosen} onChange={setKind} /></div>
+      <div className="cc-field"><Dropdown label="What is it?" options={EVENT_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={chosen} onChange={setKind} /></div>
       <div className="cc-cal-quick-go">
         <TextLink onClick={() => onMore(draft())}>More options</TextLink>
         <Button variant="primary" type="submit">{quickSaveLabel(chosen)}</Button>

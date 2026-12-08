@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SearchField, useToast } from '../../components/design';
-import { AddLink, CardHead } from '../../components/design/Blocks';
+import { useNavigate } from 'react-router-dom';
+import { SearchField, SegmentedControl, useToast } from '../../components/design';
+import { AddLink, Card, CardHead, Empty } from '../../components/design/Blocks';
 import { networkPageOf, saveNetworkPerson, useNetworkVersion } from '../../lib/coach/networkData';
 import {
   archivedLink, cellChange, cellLabel, cellTyped, cellWords, cleared, headingLabel, networkProblem, NETWORK_LOAD_PROBLEM, onlyChoices, RATING_CHOICES, rhythmChoices, rowAfter, TABLE_START, TABLE_WORDS, tableColumns,
-  networkPath, tableCount, tableFoot, tableQuery, withOnly, withSort,
+  networkPath, tableCount, tableFoot, tableQuery, withOnly, withSort, CONTACT_KINDS, kindCount, onlyNarrowed, orgsFound, withOrgRows,
 } from '../../lib/coach/network';
 import { Back, EditCell, MenuItem, MenuLabel, PopMenu, TextLink, TICK, useCoachPortal } from './parts';
+import { PersonRow } from './peopleParts';
+import { OrganisationPanel, useOrgFacts } from './OrganisationsTab';
 
 // Network's table (M11 seq 77: "Network: Table", "…changing a rating", "…a
 // column menu", "…the archive"): a spreadsheet in its own box, so its
@@ -21,8 +24,12 @@ import { Back, EditCell, MenuItem, MenuLabel, PopMenu, TextLink, TICK, useCoachP
 
 const SEARCH_WAIT = 250;
 
-export default function NetworkTable({ archived, onArchive, onOpen, onPanel, counts, onState }) {
-  const { userId, settings, networkColumns, todayKey } = useCoachPortal();
+export default function NetworkTable({ archived, onArchive, onOpen, onPanel, counts, onState, kind = 'everyone', onKind }) {
+  const { userId, settings, networkColumns, todayKey, organisations = [] } = useCoachPortal();
+  const navigate = useNavigate();
+  const orgFacts = useOrgFacts();
+  const [addingOrg, setAddingOrg] = useState(false);
+  const openOrg = (id) => navigate(`/coach/organisations/${id}`);
   const toast = useToast();
   const version = useNetworkVersion();
   const [state, setState] = useState(TABLE_START);
@@ -81,6 +88,13 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
   const columns = useMemo(() => tableColumns(networkColumns, settings.crm).shown, [networkColumns, settings.crm]);
   const count = tableCount(page, full);
   const foot = tableFoot(page.rows.length, page.total);
+  // Contacts as one list (CM; 8 Dec 08:35): organisations are rows too, found by the same search, and the Kind filter
+  // narrows to People or Organisations. An organisation's row opens its page.
+  const orgs = useMemo(() => (archived || kind === 'people' ? [] : orgsFound(organisations, full.search)), [archived, kind, organisations, full.search]);
+  const orgOnly = !archived && kind === 'organisations';
+  const merged = useMemo(() => withOrgRows(page.rows, orgs, { sort: full.sort, desc: full.desc, more: page.total > page.rows.length, narrowed: onlyNarrowed(full), archived }), [page.rows, page.total, orgs, full, archived]);
+  const countWords = archived ? count.words : kindCount(kind, count.words, { orgs: onlyNarrowed(full) ? 0 : orgs.length, allOrgs: organisations.length, searched: Boolean(full.search) });
+  const kinds = !archived && onKind ? <SegmentedControl label="Show" className="cc-net-kind" fit options={CONTACT_KINDS.map(([value, label]) => ({ value, label }))} value={kind} onChange={onKind} /> : null;
 
   /** A cell changed: the row is right at once, the change is kept, and Undo puts both back. False keeps the box open. */
   const save = (person, column, value) => {
@@ -112,16 +126,29 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
   return (
     <div className="cc-fade">
       {archived && <Back to={TABLE_WORDS.back} onClick={() => onArchive(false)} />}
+      {kinds}
       <div className="cc-net-ctl">
         <SearchField label={TABLE_WORDS.search} placeholder="Search by name or organisation" value={typed} onChange={setTyped} />
-        <span className="cc-net-count" aria-live="polite">{page.loaded ? count.words : ''}</span>
-        {count.clear && <TextLink onClick={() => { setTyped(''); setState((s) => cleared(s)); }}>{TABLE_WORDS.clear}</TextLink>}
+        <span className="cc-net-count" aria-live="polite">{page.loaded || orgOnly ? countWords : ''}</span>
+        {(count.clear || (orgOnly && full.search)) && <TextLink onClick={() => { setTyped(''); setState((s) => cleared(s)); }}>{TABLE_WORDS.clear}</TextLink>}
       </div>
+      {orgOnly && (
+        <Card label="Organisations" add={<AddLink label="Add an organisation" onClick={() => setAddingOrg(true)} />}>
+          {orgs.length === 0 && <Empty>{full.search ? TABLE_WORDS.noneFound : 'No organisations yet. Add one when an organisation funds someone’s coaching.'}</Empty>}
+          {orgs.length > 0 && (
+            <div className="ds-rows-list cc-fade">
+              {orgs.map((o) => <PersonRow key={o.id} name={o.name} facts={orgFacts.get(o.id) || []} href={`/coach/organisations/${o.id}`} onClick={() => openOrg(o.id)} />)}
+            </div>
+          )}
+        </Card>
+      )}
+      <OrganisationPanel open={addingOrg} onClose={() => setAddingOrg(false)} onSaved={(row) => openOrg(row.id)} />
+      {!orgOnly && (<>
       {/* The list's label with "+ Add" at its right (rule 10): adding someone needs their ratings, so it opens its panel. */}
-      <CardHead label={archived ? 'Archived' : 'Everyone'} add={archived ? undefined : <AddLink label={TABLE_WORDS.add} onClick={() => onPanel('add')} />} />
+      <CardHead label={archived ? 'Archived' : kind === 'people' ? 'People' : 'Everyone'} add={archived ? undefined : <AddLink label={TABLE_WORDS.add} onClick={() => onPanel('add')} />} />
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      {page.loaded && !problem && page.rows.length === 0 && <p className="cc-quiet">{count.clear ? TABLE_WORDS.noneFound : archived ? 'Nobody is archived.' : 'Nobody is in your Network yet. Add someone, or import a spreadsheet.'}</p>}
-      {page.rows.length > 0 && (
+      {page.loaded && !problem && merged.length === 0 && <p className="cc-quiet">{count.clear ? TABLE_WORDS.noneFound : archived ? 'Nobody is archived.' : 'Nobody is in your Network yet. Add someone, or import a spreadsheet.'}</p>}
+      {merged.length > 0 && (
         <div className="cc-net-box" ref={boxRef} tabIndex={0} role="region" aria-label={archived ? 'Network, the archive' : 'Network table'}>
           <table className="cc-table cc-net-table">
             <thead>
@@ -138,7 +165,14 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
               </tr>
             </thead>
             <tbody>
-              {page.rows.map((p) => (
+              {merged.map(({ person: p, org }) => (org ? (
+                <tr key={`org:${org.id}`} data-org-row={org.id}>
+                  {columns.map((c) => (c.fixed
+                    ? <th key={c.key} scope="row" className="cc-net-name"><a href={`/coach/organisations/${org.id}`} className="cc-table-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openOrg(org.id); }}>{org.name}</a><span className="cc-net-kind-tag">Organisation</span></th>
+                    : <td key={c.key} />))}
+                  <td />
+                </tr>
+              ) : (
                 <tr key={p.id}>
                   {columns.map((c) => {
                     if (c.fixed) return <th key={c.key} scope="row" className="cc-net-name"><a href={networkPath({ tab: 'table', archived, person: p.id })} className="cc-table-name" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen(p.id); }}>{p.name}</a></th>;
@@ -155,7 +189,7 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
                   })}
                   <td />
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
         </div>
@@ -186,13 +220,14 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
         {rated && rated.edit === 'rhythm' && rhythmChoices().map((r) => <MenuItem key={String(r.value)} checked={(person.rhythm_months ?? null) === r.value} onClick={() => { setMenu(null); save(person, rated, r.value); }}>{r.label}</MenuItem>)}
       </PopMenu>
 
-      {(foot.showing || foot.more) && (
+      {(foot.showing || foot.more) && !orgOnly && (
         <div className="cc-net-more">
           <span className="cc-net-count">{foot.showing}</span>
           <TextLink onClick={() => setState((s) => ({ ...s, pages: s.pages + 1 }))}>{foot.more}</TextLink>
         </div>
       )}
-      {!archived && (
+      </>)}
+      {!archived && !orgOnly && (
         <>
           <div className="cc-pfoot">
             <TextLink onClick={() => onPanel('import')}>{TABLE_WORDS.importSheet}</TextLink>

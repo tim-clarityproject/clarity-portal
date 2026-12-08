@@ -26,7 +26,9 @@ export const BEST = {
   // note: open, Create credit note, amount, reason (pick), Issue.
   correction: { tool: 'Stripe Dashboard (refund, void, credit note)', refund_full: 3, refund_part: 4, void: 4, credit_note: 6, none: 0 },
   // Todoist's Quick Add: open it (q), type the words (date, time, repeat, p1 and #client all typed inline), Enter.
-  todo: { tool: 'Todoist, Quick Add with natural language', base: 3 },
+  // From the calendar (cycle 6, h6): Google Calendar's quick create holds events and tasks, so a task at a time is
+  // click the slot, Task, the title, Save: 4 (Todoist has no events, so its 3 never makes that choice).
+  todo: { tool: 'Todoist, Quick Add with natural language (from the calendar: Google Calendar, a task at a time)', base: 3, calendar: 4 },
   // Google Calendar's time zone search: type the place, choose it.
   zone: { tool: 'Google Calendar, time zone search', base: 2 },
 };
@@ -62,7 +64,7 @@ export function bestSteps(part, s) {
       return b.base + (due !== 'in_30' ? b.due : 0) + (v(s, 'lines') === 'several' ? b.line : 0) + (pattern === 'split_invoices' ? b.split : 0);
     }
     case 'correction': return BEST.correction[v(s, 'correction') || 'none'];
-    case 'todo': return BEST.todo.base;
+    case 'todo': return v(s, 'from') === 'calendar' ? BEST.todo.calendar : BEST.todo.base;
     case 'zone': return BEST.zone.base;
     default: return null;
   }

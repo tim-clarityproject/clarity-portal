@@ -9,6 +9,9 @@ export function partnerStatusLine(link) {
   if (link?.disabled) return 'This link is switched off.';
   if (link?.status === 'complete') return link.shared === false ? `Finished ${when(link.completed_at)}, kept to themselves.` : `Finished ${when(link.completed_at)}.`;
   if (link?.status === 'in_progress') return 'Started, not finished yet.';
-  return `Sent ${when(link?.created_at)}, not started yet.`;
+  // C5-10 (cycle 6; 132): "Sent" only once the email went; a link made with no email (a preview, or one the partner
+  // copies to send themselves) says so.
+  if (link?.emailed_at) return `Sent ${when(link.emailed_at)}, not started yet.`;
+  return `Link made ${when(link?.created_at)}, not started yet.`;
 }
 

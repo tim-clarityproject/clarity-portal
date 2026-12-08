@@ -15,6 +15,7 @@ import {
 } from '../../lib/coach/day';
 import { deleteTodos, linksToAdd, removePairs, rowsForNew, saveTodos, tickRows, todoLinks } from '../../lib/coach/todoActions';
 import { todoEmailLine } from '../../lib/coach/todoEmail';
+import { todoFromSlot } from '../../lib/coach/calendar';
 import { MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal } from './parts';
 import { PriorityFlag, TodoAddFields, useTodoQuickAdd } from './todoAdd';
 import { HelpLink } from './help';
@@ -508,7 +509,7 @@ function useAddCtx() {
  * Adding with the quick add's state: the button is never greyed out; with no words it says what's missing. Resolves the
  * new to-do, or null. Enter adds and keeps the box open for the next one (follow-up 18, Todoist's quick add).
  */
-function useAddTodo(state, defaults) {
+function useAddTodo(state, defaults, shape = (t) => t) {
   const actions = useTodoActions();
   const busy = useRef(false);
   return async () => {
@@ -517,7 +518,7 @@ function useAddTodo(state, defaults) {
     busy.current = true;
     // The box empties at once, as Todoist's does, so the next one can be typed straight away; it comes back only if
     // the to-do couldn't be kept (the save's own message says why).
-    const was = { text: state.text, picked: state.picked, todo: state.todo };
+    const was = { text: state.text, picked: state.picked, todo: shape(state.todo) };
     state.reset();
     state.box.current?.focus({ preventScroll: true });
     try {
@@ -545,6 +546,26 @@ export function QuickAdd({ defaults, defaultDay = null, onAdded, boxRef }) {
         <HelpLink helpKey="todo-quick-add" explain={QUICK_HELP}>More it understands</HelpLink>
       </div>
       <div className="cc-qadd-go"><Button variant="primary" type="submit">Add to-do</Button></div>
+    </form>
+  );
+}
+
+/**
+ * A to-do from a calendar slot (cycle 6, h6; the Calendar's quick add, its To-do side): To-dos' own quick add, the
+ * words and chips, with the slot's day, time and length standing until another day or time is typed or picked
+ * (`todoFromSlot`). Enter or Save adds it and the quick add closes, as Google Calendar's does.
+ */
+export function CalendarTodoAdd({ slot, onDone, boxRef }) {
+  const ctx = useAddCtx();
+  const state = useTodoQuickAdd({ ctx, defaultDay: slot.day, boxRef });
+  const shape = useCallback((t) => todoFromSlot(t, slot), [slot]);
+  const shown = useMemo(() => ({ ...state, todo: shape(state.todo) }), [state, shape]);
+  const add = useAddTodo(state, {}, shape);
+  const submit = async () => { const todo = await add(); if (todo) onDone?.(todo); };
+  return (
+    <form className="cc-cal-quick-form cc-cal-quick-todo" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <TodoAddFields state={shown} ctx={ctx} onEnter={submit} onEscape={() => {}} />
+      <div className="cc-cal-quick-go cc-cal-quick-go--end"><Button variant="primary" type="submit">Save</Button></div>
     </form>
   );
 }

@@ -624,10 +624,10 @@ export default function ClientPage() {
                   <div className="cc-acts"><Button variant="outline" type="submit">Add my note</Button></div>
                 </form>
               </Fold>
-              <Fold title="To-dos" open={Boolean(folds.todo)} onToggle={() => toggle('todo')} summary={myTodos.length ? openWords(myTodos) : ''}>
+              <Fold title="To-dos" open={Boolean(folds.todo)} onToggle={() => toggle('todo')} summary={myTodos.length ? openWords(myTodos) : ''}
+                add={<AddLink label="Add a to-do" haspopup="dialog" onClick={() => { if (!folds.todo) toggle('todo'); setPanel('todo'); }} />}>
                 {myTodos.length === 0 && <p className="cc-quiet">Your own to-dos for {first} show here.</p>}
                 {myTodos.length > 0 && <TodoList todos={myTodos} view="list" label={`Your to-dos for ${first}`} onOpen={setOpenTodo} />}
-                <div className="cc-fold-add"><AddLink square={false} label="Add a to-do" onClick={() => setPanel('todo')} /></div>
               </Fold>
               <Fold title="Files" eye={<Eye sentence={`You and ${first} can see these.`} shared />} open={Boolean(folds.files)} onToggle={() => toggle('files')} summary={files.length ? countWords(files.length, 'file') : ''}>
                 {files.map((f) => (

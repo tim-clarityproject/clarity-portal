@@ -121,6 +121,8 @@ const SUITES = [
   // CM (NEXT.md 7 Dec 20:30 item 9, 8 Dec 00:35 answer 7; 116): the menu by who people are, Guests' and Network's old
   // addresses, Send a tool from a person, search and Leads' quick add, the real "Email it" (read from the sent file),
   // a contact's link, a migrated guest as a lead, and the associate's, at 1280 and 390.
+  // Cycle 6, h6: a to-do from the calendar's To-do side and a client's To-dos head; Contacts as one list with its Kind filter.
+  { name: 'h6-todos-contacts', file: 'tests/coach/h6-todos-contacts.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'cm-send-tool', file: 'tests/coach/cm-send-tool.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // CW: every one Copy copies the whole message, and the copied link and code open the tool signed out.
   { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

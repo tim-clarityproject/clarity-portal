@@ -1410,6 +1410,26 @@ export const QUICK_KINDS = [
   { value: 'todo', label: 'To-do', kind: null, guests: false },
   { value: 'call', label: 'Client call', kind: 'client_call', guests: true },
 ];
+/** "What is it?" under Event: every kind but the to-do, which has its own side of the switch (cycle 6, h6). */
+export const EVENT_KINDS = QUICK_KINDS.filter((k) => k.value !== 'todo');
+/**
+ * The quick add's two sides, as Google Calendar's "Event | Task" at the top of its quick create (cycle 6, h6): one tap
+ * makes it a to-do, with To-dos' own quick add (Todoist's words and chips) under it.
+ */
+export const QUICK_SIDES = [{ value: 'event', label: 'Event' }, { value: 'todo', label: 'To-do' }];
+
+/**
+ * A to-do added from a calendar slot: the slot's time and length stand while no other day or time was typed or picked
+ * (Todoist's calendar layout fills the date and time from the slot; typed words win). Another day keeps no time.
+ * @param {object} todo what the to-do quick add read (day.js's parseQuickAdd with withPicked)
+ * @param {{ day: string, fromMin: number, toMin?: number }} slot
+ */
+export function todoFromSlot(todo, slot) {
+  if (!todo || !slot || todo.someday || todo.planned_on !== slot.day || todo.planned_time) return todo;
+  const start = Math.min(DAY_MINUTES - DRAG_STEP, Math.max(0, snapMinutes(slot.fromMin)));
+  const length = slot.toMin == null ? null : Math.min(480, Math.max(15, snapMinutes(slot.toMin - slot.fromMin)));
+  return { ...todo, planned_time: hhmm(start), minutes: todo.minutes || length || null, after_work: false };
+}
 export const QUICK_TITLE = 'Add title';
 export const NEEDS_TITLE = 'Type a title to carry on.';
 /** The quick add's button: a client call goes on to Book a call. */
