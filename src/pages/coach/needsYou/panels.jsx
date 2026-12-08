@@ -24,6 +24,8 @@ import { dayIn, daysBetween, dayKeyWords, dayOfInstant, clockOfInstant } from '.
 import { errorMeta, timesWords } from '../../../lib/appErrors/needsYou';
 import { keyOf, loadCoach, newId, removeRow, rowsOf, saveChange, saveRow } from '../../../lib/coach/store';
 import { doneRow } from '../../../lib/agreements/needsYou';
+import { GIVE_NOTE, givenToast } from '../../../lib/coach/workshopPlaces';
+import { askNoticesSoon } from '../../../lib/coach/noticeAsk';
 import { TextLink, useCoachPortal } from '../parts';
 import { MoneyField } from '../agreements/builderParts';
 import { useEngagementDrafts, useEngagementInvoiceReview } from '../engagementInvoices';
@@ -571,7 +573,35 @@ function ErrorsBody({ item, close }) {
   };
 }
 
+// A workshop's free place (cycle 6, 04:25 answer 6): the first person waiting gets it in one press, and 106's trigger
+// sends them the confirmation and the calendar invite (after the page's 15 seconds of Undo). Not now puts it off a day.
+function WorkshopPlaceBody({ item, close }) {
+  const p = useCoachPortal();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { mark } = useNeedsYouActs();
+  const busy = useRef(false);
+  const give = async () => {
+    if (busy.current) return;
+    const a = rowsOf(p.state, 'workshop_attendees').find((x) => x.id === item.data.attendeeId);
+    if (!a || a.status !== 'waiting') { close(); return; }
+    busy.current = true;
+    try {
+      await saveRow(p.userId, 'workshop_attendees', { ...a, status: 'registered' });
+      toast.saved({ message: givenToast(a), long: true, onUndo: () => saveRow(p.userId, 'workshop_attendees', a).catch(() => {}) });
+      askNoticesSoon();
+      close();
+    } catch { toast.error('That didn’t save. Check your connection and try again.'); } finally { busy.current = false; }
+  };
+  return {
+    title: item.title,
+    footer: <Foot left={<TextLink onClick={() => mark(item, { state: 'not_now', until: notNow(item, p.todayKey), message: 'Moved to tomorrow' }).then((ok) => ok && close())}>Not now</TextLink>}><Button variant="primary" onClick={give}>{item.data.give}</Button></Foot>,
+    body: (<><p className="ny-say">{item.line}</p><p className="ny-hint">{GIVE_NOTE}</p><p className="ny-hint"><TextLink onClick={() => { close(); navigate(`/coach/workshops/${item.data.workshopId}`); }}>Open the workshop</TextLink></p></>),
+  };
+}
+
 const BODIES = {
+  workshop_place: WorkshopPlaceBody,
   errors: ErrorsBody,
   delivered: DeliveredBody, engagement_invoice: EngagementInvoiceBody, sign_reminder: SignReminderBody, first_payment: FirstPaymentBody, overdue: OverdueBody, hours: HoursBody,
   approval: ApprovalBody, po: PoBody, renew: RenewBody, price: PriceBody, change: ChangeBody, fx: FxBody,

@@ -11,6 +11,7 @@ import { EMPTY_LINE, visible } from '../../../lib/agreements/needsYou';
 import { needsYouItems, remindersToDraft } from '../../../lib/agreements/duringAgreement';
 import { ask } from '../../../lib/agreements/askClient';
 import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
+import { freePlaceItems } from '../../../lib/coach/workshopPlaces';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
 import './needsyou.css';
@@ -107,8 +108,10 @@ export function useNeedsYouItems(todayKey, partial) {
     // for them, each opening its session to send. They go when sent, so Done and Not now don't apply.
     const summaries = summaryItems({ sessions: p.sessions, clients: p.clients, groups: p.groups, now: p.now, todayKey });
     const errorsRow = p.isOwner ? errorsItem(errors, todayKey) : null;
-    return [...visible([...named, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
-  }, [errors, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
+    // A workshop's free place with someone waiting (cycle 6, 04:25 answer 6): "Give it to …" in its panel.
+    const places = freePlaceItems({ workshops: p.workshops || [], attendees: rowsOf(p.state, 'workshop_attendees'), now: p.now, today: todayKey });
+    return [...visible([...named, ...places, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+  }, [errors, p.workshops, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
 

@@ -19,6 +19,27 @@ export function inviteNoticesReady() {
 /** The answer so far, without asking. */
 export const inviteNoticesKnown = () => known;
 
+// 135: whether a paste's "Email them the confirmation" can be honoured (workshop_attendees.confirm). Asked once a visit
+// and kept, as above; before 135 runs the tick isn't shown and every pasted person is told, as 106 does.
+let pasteAsked = null;
+let pasteKnown = false;
+export function pasteConfirmReady() {
+  if (!pasteAsked) {
+    pasteAsked = Promise.resolve(supabase.rpc('workshop_paste_confirm_ready'))
+      .then(({ data, error }) => { pasteKnown = !error && data === true; if (error) pasteAsked = null; return pasteKnown; }, () => { pasteAsked = null; return false; });
+  }
+  return pasteAsked;
+}
+export function usePasteConfirmReady() {
+  const [ready, setReady] = useState(pasteKnown);
+  useEffect(() => {
+    let live = true;
+    pasteConfirmReady().then((v) => { if (live) setReady(v); });
+    return () => { live = false; };
+  }, []);
+  return ready;
+}
+
 export function useInviteNoticesReady() {
   const [ready, setReady] = useState(known);
   useEffect(() => {
