@@ -7,6 +7,7 @@ import {
 } from '../../../components/design';
 import { ONE_TAP_MS } from '../../../components/design/GuidedTool';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
+import { withdrawQuote } from '../../../lib/coach/withdrawQuote';
 import { checkTerms, kindOf, selfFunded } from '../../../lib/agreements/terms';
 import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency';
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
@@ -136,8 +137,8 @@ function AgreementBuilder({ id, renew }) {
         <Back to={party.name || 'Back'} onClick={() => navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : '/coach/clients')} />
         <PageOpening label={party.name} title={draft.version > 1 ? `Version ${draft.version}` : 'New agreement'}
           line={`This version is out as quote ${quote(quoteOut)}, so it can’t change. Withdraw the quote to edit it.`}
-          action={<Button variant="primary" onClick={() => saveRow(d.userId, 'agreement_quotes', { ...quoteOut, status: 'withdrawn' })
-            .then(() => toast.saved({ message: 'Quote withdrawn', long: true, onUndo: () => saveRow(d.userId, 'agreement_quotes', quoteOut) }))
+          action={<Button variant="primary" onClick={() => withdrawQuote(saveRow, d.userId, quoteOut)
+            .then((status) => (status === 'superseded' ? toast.error(SUPERSEDED_MESSAGE) : toast.saved({ message: 'Quote withdrawn' })))
             .catch(() => toast.error(SAVE_PROBLEM))}>Withdraw the quote</Button>} />
       </div></div>
     );
