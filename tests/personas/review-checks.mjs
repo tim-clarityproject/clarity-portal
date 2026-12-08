@@ -9,6 +9,8 @@
 //          questions) wraps inside its column: it never runs past the screen's edge on a phone.
 //   C7-T2  while the week's debrief is open, Home always offers it: as the one suggestion ("Start my debrief") or in
 //          What needs you ("Your weekly debrief", open until its day), at any hour, as the person in Dubuque saw it.
+//   C7-T10 the Monthly review's "What will you do first, and when?" is answered with a day picked, not typed: the to-do
+//          it makes keeps that day.
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +32,7 @@ const q = (x) => `'${String(x ?? '').replace(/'/g, "''")}'`;
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 
 /** A fresh person (p05, Grace) with Sprint 1 running, Alex's client, signed in at `w`. */
-async function grace(w, run) {
+async function grace(w, run, { firstDone = false, zone = null } = {}) {
   const p = loadPeople().find((x) => x.id.startsWith('p05'));
   const email = await s.makeAccount(p, `chk${run}`);
   await seedPlan(s, email, p, 'running');
@@ -39,12 +41,18 @@ async function grace(w, run) {
     insert into public.client_profiles (coach_id, user_id, name, email, time_zone, country, status, created_at)
       values (md5('standing-coachrow-owner')::uuid, md5(${q(email)})::uuid, ${q(p.name)}, ${q(email)}, ${q(p.timeZone)}, ${q(p.country)}, 'active', now() - interval '20 days');
     set session_replication_role = origin;`);
+  if (firstDone) {
+    // A First check-in finished last month, so this month's is the Monthly review.
+    const d = new Date(); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+    await s.exec(`insert into public.checkins (user_id, kind, month, status, answers, finished_at, created_at, updated_at)
+      values (md5(${q(email)})::uuid, 'first', ${q(last)}, 'finished', '{}'::jsonb, now() - interval '30 days', now() - interval '30 days', now() - interval '30 days');`);
+  }
   const sess = await s.session(email);
-  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, reducedMotion: 'reduce', timezoneId: p.timeZone, locale: 'en-GB' });
+  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, reducedMotion: 'reduce', timezoneId: zone || p.timeZone, locale: 'en-GB' });
   await ctx.addInitScript(({ v }) => { try { if (!localStorage.getItem('clarity-portal-auth')) localStorage.setItem('clarity-portal-auth', v); } catch { /* none */ } }, { v: JSON.stringify(sess) });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
-  return { ctx, page };
+  return { ctx, page, email };
 }
 
 const questionOf = (page) => page.locator('.ds-guide-question').first().innerText().then((t) => t.replace(/\s+/g, ' ').trim()).catch(() => '');
@@ -98,6 +106,56 @@ try {
       }
       await pg.screenshot({ path: join(SHOTS, `t2-home-${w}.png`) });
       await c2.close();
+    }
+    // The morning, where it is morning now (as Dubuque was at 09:40): Home's suggestion is the Daily plan, and the debrief
+    // must be in What needs you.
+    {
+      const hourIn = (z) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+      const zone = ['America/Chicago', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Dubai', 'Asia/Singapore', 'Australia/Sydney', 'Pacific/Auckland']
+        .find((z) => hourIn(z) >= 6 && hourIn(z) <= 10);
+      if (zone) {
+        const { ctx: c4, page: pg } = await grace(w, `t2m-${w}`, { zone });
+        await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1500);
+        const open = /Out of 10, how did week/.test(await questionOf(pg));
+        await pg.goto(`${APP}/welcome`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1800);
+        const words = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
+        if (open && !/Start my debrief/.test(words)) check(`C7-T2 ${w} (morning in ${zone}): Your weekly debrief is in What needs you`, /Your weekly debrief Open until/.test(words), words.slice(0, 400));
+        await pg.screenshot({ path: join(SHOTS, `t2-morning-${w}.png`) });
+        await c4.close();
+      }
+    }
+
+    // ------------------------------------------------------------------ C7-T10
+    {
+      const { ctx: c3, page: pg, email } = await grace(w, `t10-${w}`, { firstDone: true });
+      await pg.goto(`${APP}/monthly-review`, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(1200);
+      await pg.getByRole('button', { name: 'Start my monthly review' }).click();
+      let reached = false;
+      for (let i = 0; i < 40; i += 1) {
+        await pg.waitForTimeout(450);
+        if (/What will you do first, and when/.test(await questionOf(pg))) { reached = true; break; }
+        const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+        const next = pg.locator('.ds-guide-next:visible').first();
+        if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
+      }
+      check(`C7-T10 ${w}: the commit question is reached`, reached);
+      const picker = pg.getByRole('button', { name: 'Pick a date' });
+      check(`C7-T10 ${w}: "…and when?" offers a day to pick`, await picker.count() > 0);
+      if (reached && await picker.count()) {
+        await pg.locator('.ds-guide-col textarea:visible').first().fill('Book my two days off for January');
+        await picker.click(); await pg.waitForTimeout(300);
+        const day = pg.locator('[role=dialog] button:visible:not([disabled])', { hasText: /^(1\d|2\d)$/ }).first();
+        const dayNum = Number((await day.innerText()).trim());
+        await day.click(); await pg.waitForTimeout(300);
+        await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(1200);
+        await pg.screenshot({ path: join(SHOTS, `t10-after-commit-${w}.png`) });
+        const fin = pg.locator('button:visible', { hasText: /^Finish my monthly review$/ });
+        if (await fin.count()) { await fin.click(); await pg.waitForTimeout(1500); }
+        const rows = await s.sql(`select text, planned_on::text as on from public.todos where user_id = md5(${q(email)})::uuid and text = 'Book my two days off for January'`);
+        check(`C7-T10 ${w}: the to-do keeps the day picked`, rows.length === 1 && Number(String(rows[0].on || '').slice(8, 10)) === dayNum, JSON.stringify(rows));
+      }
+      await c3.close();
     }
   }
 } finally {

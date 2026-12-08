@@ -204,6 +204,9 @@ async function walk(p, w, run) {
         if (skipper && k > 0 && TOOL !== 'hc') continue;
         const words = TOOL === 'hc' ? hcWords(a, f, k) : wordsFor(p, a, f, k);
         await b.click(); await b.fill(words); rec.taps += 1; rec.typed += words.length;
+        // A phone's long-writing view (rule 18's focus mode) closes with Done before the next box.
+        const doneBtn = page.getByRole('button', { name: 'Done', exact: true });
+        if (await doneBtn.isVisible().catch(() => false)) { await doneBtn.click(); rec.taps += 1; await page.waitForTimeout(250); }
       }
       if (nb) rec.did.push(`typed ${nb} box${nb > 1 ? 'es' : ''}`);
       const sheetSave = page.locator('[role=dialog] button:visible', { hasText: /^(Save|Done)$/ });
