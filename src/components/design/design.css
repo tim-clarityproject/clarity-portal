@@ -2424,6 +2424,13 @@
   }
 }
 
+/* The page's room for a toast (toastPlace.js): when nothing is free under the toast, a strip in the page's own colour
+   sits behind it while it shows, and what was under it has scrolled up clear. Its place and colour are set inline. */
+.ui-root .ds-toast-strip {
+  position: fixed;
+  z-index: var(--z-toast);
+}
+
 .ui-root .ds-toast {
   pointer-events: auto;
   box-sizing: border-box;
