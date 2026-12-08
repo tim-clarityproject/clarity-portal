@@ -356,7 +356,8 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     const tick = page.getByRole('checkbox', { name: /^Email .+ the credit note$/ });
     if ((await tick.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('credit-note-email-not-ticked', 'Email … the credit note isn’t ticked by default');
     await page.locator('.cc-money-check').getByRole('button', { name: /^Refund/ }).click(); r.step('Refund');
-    const want = part ? 'Invoice part refunded' : 'Invoice refunded';
+    // C6-2 (cycle 7): an invoice still owed on is never "Invoice refunded"; a part payment refunded in full reads part refunded.
+    const want = part || inv.status !== 'paid' ? 'Invoice part refunded' : 'Invoice refunded';
     await until(async () => (await title()) === want, 12000);
     const now = await title();
     const problem = await pageEl.locator('.cc-money-check').innerText().catch(() => '');

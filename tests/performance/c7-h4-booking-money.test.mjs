@@ -43,11 +43,13 @@ test('C6-2: an invoice with money still owed is never titled refunded', () => {
   const notes = (n) => [{ id: 'cn1', invoice_id: 'i1', kind: 'refund', amount_minor: n, currency: 'GBP', number: 'CN-1', created_at: '2026-12-08 10:00:00' }];
   // A part payment of £600 on £1,000, refunded in full: £1,000 owed again (128's owed_back_minor).
   const open = { id: 'i1', status: 'sent', total_minor: 100000, paid_minor: 60000, owed_back_minor: 60000, currency: 'GBP' };
-  assert.equal(invoiceTitle(open, notes(60000)), 'Invoice sent');
-  // Refunded in part, still owed.
-  assert.equal(invoiceTitle({ ...open, owed_back_minor: 20000 }, notes(20000)), 'Invoice sent');
+  assert.equal(invoiceTitle(open, notes(60000)), 'Invoice part refunded');
+  // Refunded in part, still owed (cycle 4's B24 title, kept).
+  assert.equal(invoiceTitle({ ...open, owed_back_minor: 20000 }, notes(20000)), 'Invoice part refunded');
   // Refunded and taken off what's owed too (alsoLower): £400 still owed.
-  assert.equal(invoiceTitle({ ...open, lowered_minor: 60000 }, notes(60000)), 'Invoice sent');
+  assert.equal(invoiceTitle({ ...open, lowered_minor: 60000 }, notes(60000)), 'Invoice part refunded');
+  // Nothing refunded, still owed: sent.
+  assert.equal(invoiceTitle({ ...open, owed_back_minor: 0 }, []), 'Invoice sent');
   // Settled, then refunded: as before.
   const paid = { id: 'i1', status: 'paid', total_minor: 100000, paid_minor: 100000, currency: 'GBP' };
   assert.equal(invoiceTitle(paid, notes(100000)), 'Invoice refunded');

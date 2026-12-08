@@ -362,9 +362,11 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   const save = async () => {
     // B124: a client's engagement is never saved without how they're invoiced (asked beside the question).
     const unasked = profile ? invoicingMissing(draft) : null;
-    if (unasked) { setProblem(unasked); return; }
+    // The line that says what's missing is brought into view (on a phone it sits far above the Save foot).
+    const showProblem = (x) => { setProblem(x); requestAnimationFrame(() => document.querySelector('.ds-panel .cc-problem, [role="dialog"] .cc-problem')?.scrollIntoView?.({ block: 'center', behavior: 'auto' })); };
+    if (unasked) { showProblem(unasked); return; }
     const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
-    if (made.problem) { setProblem(made.problem); return; }
+    if (made.problem) { showProblem(made.problem); return; }
     if (await done(() => saveRows(userId, made.rows), before ? 'Saved' : 'Engagement added', made.undo)) setDraft(null);
   };
   return (
