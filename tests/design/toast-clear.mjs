@@ -168,6 +168,9 @@ const ACTIONS = {
         await dlg.locator('button.ds-btn--primary:visible').last().click();
         await readToast(page, `${tag} Add client`, w, m);
         for (const a of ['Tobias does', 'Per session: books when they like']) { await dlg.locator('button:visible, [role=radio]:visible', { hasText: new RegExp(`^${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first().click().catch(() => {}); await page.waitForTimeout(300); }
+        // B124 (cycle 7): Per session starts invoiced per session, which needs the price of a session.
+        const price = dlg.getByRole('textbox', { name: 'Price of a session' }).first();
+        if (await price.isVisible().catch(() => false)) await price.fill('150');
         await dlg.getByRole('button', { name: 'Done', exact: true }).click();
         await readToast(page, `${tag} Add client, set up and Done`, w, m);
       } },
@@ -178,9 +181,11 @@ const ACTIONS = {
         await readToast(page, `${tag} Copy link`, w, m);
         const about = page.getByRole('button', { name: /^about /i });
         await about.click(); await page.waitForTimeout(600);
-        await page.locator(`#${await about.getAttribute('aria-controls')}`).locator('button', { hasText: /^Edit$/ }).click(); await page.waitForTimeout(500);
-        await page.locator('textarea:visible').last().fill('Two children, Mia and Leo. Training for the Bath half in March.');
-        await page.getByRole('button', { name: /^Save/ }).last().click();
+        // Since cycle 7 (NEXT.md 8 Dec 12:45) About's values are edited where they show: tap Other, type, leave the box.
+        await page.getByRole('button', { name: /^Other, .*\. Edit$/ }).first().click(); await page.waitForTimeout(400);
+        const other = page.getByRole('textbox', { name: 'Other' }).first();
+        await other.fill(`Two children, Mia and Leo. Training for the Bath half in March (${tag}).`);
+        await other.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
         await readToast(page, `${tag} About edited`, w, m);
       } },
       { name: 'calendar', path: '/coach/calendar', act: async (page, tag, w, m) => {

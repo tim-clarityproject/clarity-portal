@@ -80,7 +80,8 @@ async function openEngagement(page, profileId) {
   await page.goto(`${APP}/coach/clients/${profileId}`);
   await page.waitForSelector('.cc-app');
   await settle(page, 1500);
-  const edit = page.locator('.cc-acts').getByRole('button', { name: 'Edit', exact: true });
+  // Since cycle 7 (NEXT.md 8 Dec 12:45) an engagement's values open its form where they show; there's no Edit link.
+  const edit = page.getByRole('button', { name: /\. Edit the engagement$/ });
   const fold = page.getByRole('button', { name: /^Engagement/ }).first();
   if (!(await page.locator('[data-field="invoiced-from"], .cc-eng-invoicing').first().isVisible().catch(() => false)) && !(await edit.first().isVisible().catch(() => false))) await fold.click();
   await settle(page, 400);
@@ -88,8 +89,7 @@ async function openEngagement(page, profileId) {
 /** Edit engagement, how they're invoiced, Save my edit. */
 async function switchOn(page, way) {
   await page.getByRole('button', { name: /^Engagement/ }).first().scrollIntoViewIfNeeded();
-  const foldBody = page.locator('.cc-acts', { has: page.getByRole('button', { name: 'End this engagement' }) });
-  await foldBody.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click();
   await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: way }).click();
   await panel(page).getByRole('button', { name: 'Save my edit' }).click();
   await panel(page).waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
@@ -221,8 +221,7 @@ try {
     const { ctx, page } = await pageAs(OWNER);
     await openEngagement(page, isla.id);
     await page.getByRole('button', { name: /^Engagement/ }).first().scrollIntoViewIfNeeded();
-    const foldBody = page.locator('.cc-acts', { has: page.getByRole('button', { name: 'End this engagement' }) });
-    await foldBody.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click();
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).click();
     const monthBox = panel(page).getByRole('textbox', { name: 'Monthly price' });
     check('C2 billed to the organisation, ongoing coaching asks the Monthly price, empty (a session’s price is never kept as a month’s)', (await monthBox.count()) === 1 && (await monthBox.inputValue()) === '', String(await monthBox.inputValue().catch(() => 'no box')));
