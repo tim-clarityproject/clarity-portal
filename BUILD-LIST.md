@@ -60,7 +60,7 @@ Every run takes the next items from here and updates their status. Follow-up fil
 
 | Id | What | Status |
 |---|---|---|
-| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | fast set run on `next` in cycle 1 (before and after); the full set on `next` still to run (cycle 5, or before any merge) |
+| ST | Scenario generator, runner and the baseline on main (SCENARIOS-baseline.md); drivers for `next` merged (7 Dec evening) | the full set ran on `next` at the start of cycle 5 (c3f2824c: 331 of 1,920; `scenario-runs/full-2026-12-08-0411-next-c3f2824c.md`); fast subset after cycle 5: 87 of 274; the full set again before any merge to main |
 | SR | One runner for the browser suites, each on a fresh stand-in with the seed it needs: in cycle 1 four suites failed on the shared snapshot for want of their own data (bugs7dec/lane1's Samir, plan-offer's accounts, session-notices-e2e, and fu17-setup-invoicing's emails D and E, which pass on the helper's own stand-in). Built: `npm run test:suites` (tests/suites/run-suites.mjs; the stand-in's `/__sql` and `/__exec`, which those suites ask for and stack.mjs never served); pass test `tests/performance/suite-runner.test.mjs`; on next (59e5eb76) all 12 suites, 20 runs, 1,029 checks pass; with cycle 2's three browser tests added, on next after cycle 2's merges: 24 runs, 1,151 checks pass | built (cycle 2) |
 | SW | The full sweep: 156 jobs scored (AUDIT-full-sweep.md) | done; its findings are S1 to S18 below |
 
