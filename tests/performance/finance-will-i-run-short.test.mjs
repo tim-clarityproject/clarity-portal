@@ -169,6 +169,9 @@ test('B126: "so far" is money in, never negative; refunds are their own figure',
   assert.equal(rows.month.inWords, '£413 in · £800 refunded');
   assert.equal(rows.month.percentWords, '8%');
   assert.ok(rows.month.paid >= 0 && rows.year.paid >= 0);
+  // Money's Settled too: money in, with the refund beside it.
+  const money = f.moneyFigures({ period: 'month', today: TODAY, lines });
+  assert.deepEqual([money.moneyIn, money.refunded, money.paid], [41300, 80000, 41300 - 80000]);
   // Today's line reads money in too, never a minus.
   assert.equal(f.todayFinanceLine({ today: TODAY, lines }).paid, '£413');
 });

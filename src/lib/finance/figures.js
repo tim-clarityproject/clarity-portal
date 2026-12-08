@@ -1,4 +1,4 @@
-import { incomeIn, sectorRows } from './income.js';
+import { incomeIn, moneyInIn, refundedIn, sectorRows } from './income.js';
 import { openInvoices, plannedInstalments } from './projected.js';
 import { DEFAULT_YEAR_START_MONTH, financialYear, monthDays, monthKey, monthName, quarterOf } from './year.js';
 
@@ -40,6 +40,9 @@ export function moneyFigures({ period, today, lines, invoices = [], versions = [
   return {
     months,
     paid: incomeIn(lines, months),
+    // B126: Settled shows money in, never a minus, with refunds as their own figure (Stripe's dashboard's way).
+    moneyIn: moneyInIn(lines, months),
+    refunded: refundedIn(lines, months),
     due: sum(dueItems),
     overdue: sum(overdueItems),
     notInvoiced: sum(notInvoicedItems),

@@ -421,7 +421,7 @@ function Money() {
     <>
       <div className="fin-ctl fin-ctl--top"><SegmentedControl label="Period" options={isPhone ? PERIODS_SHORT : PERIODS} value={period} onChange={setPeriod} /></div>
       <FinFigures items={[
-        { label: 'Settled', value: poundsWords(figures.paid), empty: 'Nothing settled yet.' },
+        { label: 'Settled', value: poundsWords(figures.moneyIn), empty: 'Nothing settled yet.', note: figures.refunded > 0 ? `${figures.moneyIn > 0 ? `${poundsWords(figures.moneyIn)} in · ` : ''}${poundsWords(figures.refunded)} refunded` : null },
         { label: 'Due', value: poundsWords(figures.due), empty: 'Nothing due.' },
         { label: 'Overdue', value: poundsWords(figures.overdue), empty: 'Nothing overdue.' },
         { label: 'Not invoiced yet', value: poundsWords(figures.notInvoiced), empty: 'Everything is invoiced.' },

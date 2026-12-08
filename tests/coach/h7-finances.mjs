@@ -242,6 +242,20 @@ try {
       check(`F ${tag}: "This month so far" is never a minus`, !/−£|-£/.test(monthCard), monthCard);
       check(`F ${tag}: refunds are their own figure beside money in`, /(£[\d,]+ in · )?£800 refunded/.test(monthCard), monthCard);
       await shot(page, `F-refunds-${tag}`);
+      await open(page, '/coach/finances/money');
+      const settled = (await page.locator('.fin-fig-card').allInnerTexts()).find((c) => /SETTLED|Settled/i.test(c)) || '';
+      check(`F ${tag}: Money's Settled is money in, never a minus, with the refund beside it`, !/−£|-£/.test(settled) && /£800 refunded/.test(settled), settled);
+      await ctx.close();
+    }
+
+    // ---------------------------------------------------------------- G  the rest of Finances, for FINANCES-CHECK.md
+    {
+      const { ctx, page } = await pageAs(width);
+      for (const tab of ['money', 'invoices', 'other']) {
+        await open(page, `/coach/finances/${tab}`);
+        check(`G ${tag}: the ${tab} tab opens`, (await text(page, '#fin-panel')).length > 40);
+        await shot(page, `G-${tab}-${tag}`);
+      }
       await ctx.close();
     }
   }
