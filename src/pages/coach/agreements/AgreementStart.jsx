@@ -1,3 +1,4 @@
+import { leadFirst } from '../../../lib/coach/leadWho';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Loading, PageOpening, useToast } from '../../../components/design';
@@ -59,7 +60,8 @@ export default function AgreementStart() {
   const organisation = who?.kind === 'org' ? organisations.find((o) => o.id === who.id) || null : null;
   const lead = who?.kind === 'lead' ? leads.find((l) => l.id === who.id) || null : null;
   const name = profile?.name || organisation?.name || lead?.name || '';
-  const first = firstOf(name) || name;
+  // 12:40: a lead is named by its person's first name only when it is a person (leadFirst), never an organisation's first word.
+  const first = lead ? leadFirst(lead, organisations) || name : firstOf(name) || name;
 
   // M28 version 6: "New agreement" opens the questionnaire at its first question, its answers filled in from the first
   // package (the coach changes it at "What are you offering?"). The draft is made at once and kept on the device.
@@ -234,10 +236,11 @@ function LeadQuote({ lead, first }) {
  */
 export function AgreementButtons({ kind, id, name }) {
   const navigate = useNavigate();
-  const { agreements = [], agreementVersions = [] } = useCoachPortal();
+  const { agreements = [], agreementVersions = [], leads = [], organisations = [] } = useCoachPortal();
   const fold = useMemo(() => (kind === 'organisation' ? orgFold({ agreements, versions: agreementVersions, organisationId: id, name }) : null), [kind, agreements, agreementVersions, id, name]);
   if (!id) return null;
-  const first = kind === 'lead' ? firstOf(name) || name : name;
+  const lead = kind === 'lead' ? (leads || []).find((l) => l.id === id) || null : null;
+  const first = lead ? leadFirst(lead, organisations) || name : name;
   const forWho = kind === 'organisation' ? `org:${id}` : `lead:${id}`;
   const v = fold?.version;
   const ended = ['cancelled', 'ended', 'withdrawn'].includes(fold?.agreement?.status);

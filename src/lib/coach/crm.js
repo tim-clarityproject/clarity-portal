@@ -1042,7 +1042,9 @@ export const leadUnmergeDevice = (undo) => [...(undo?.leads || []).map((l) => ['
 export function leadDuplicates(leads, notSame = []) {
   const said = new Set((notSame || []).map((p) => [...p].sort().join('|')));
   const live = (leads || []).filter((l) => !l.merged_into && !l.cold_at);
-  const first = (l) => lower(firstName(l.name)).slice(0, 5);
+  // Only between two people (138): two organisations' titles sharing a word are never "nearly the same name".
+  const pf = (l) => lower(leadPerson(l)?.first || '');
+  const first = (l) => pf(l).slice(0, 5);
   const last = (l) => lower(clean(l.name).split(' ').slice(-1)[0]);
   const pairs = [];
   for (let i = 0; i < live.length; i += 1) {
@@ -1053,7 +1055,7 @@ export function leadDuplicates(leads, notSame = []) {
       const sameEmail = a.email && b.email && lower(a.email) === lower(b.email);
       const sameName = lower(clean(a.name)) === lower(clean(b.name));
       // "Chris Doyle" and "Christopher Doyle": the same last name, and one first name starts the other.
-      const nearName = clean(a.name).includes(' ') && clean(b.name).includes(' ') && last(a) === last(b) && first(a).length >= 3 && (lower(firstName(b.name)).startsWith(lower(firstName(a.name))) || lower(firstName(a.name)).startsWith(lower(firstName(b.name))));
+      const nearName = Boolean(leadPerson(a) && leadPerson(b)) && clean(a.name).includes(' ') && clean(b.name).includes(' ') && last(a) === last(b) && first(a).length >= 3 && (pf(b).startsWith(pf(a)) || pf(a).startsWith(pf(b)));
       if (sameEmail || sameName || nearName) pairs.push({ a, b, line: `${a.name.length <= b.name.length ? a.name : b.name} may be in here twice.` });
     }
   }
