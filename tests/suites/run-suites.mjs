@@ -178,6 +178,16 @@ const SUITES = [
   // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
   // a Discovery call and a group session from Book a call.
   { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
+  // Cycle 5, round 3 (r3-sweep-client): the sweep's client bugs. B102 (an unfinished Outcome Objective stops the step,
+  // never dropped), B91 and B92 (a peak review from What needs you and its Past row; its next chance picked), B100 and
+  // B101 (Give difficult feedback's day and time picked; no filler in its script), B81 (Away and cover's days picked),
+  // B107 (a to-do before the sprint's first day), two test people at 1280 and 390.
+  { name: 'r3-sweep-client', file: 'tests/cycle5/r3-sweep-client.mjs', runs: [
+    { tag: 'plan+peak-1280', env: { SIZES: '1280', PARTS: 'b102,b91' } },
+    { tag: 'plan+peak-390', env: { SIZES: '390', PARTS: 'b102,b91' } },
+    { tag: 'feedback+away+sprint-1280', env: { SIZES: '1280', PARTS: 'b100,b81,b107' } },
+    { tag: 'feedback+away+sprint-390', env: { SIZES: '390', PARTS: 'b100,b81,b107' } },
+  ] },
 ];
 
 if (flag('list')) {
