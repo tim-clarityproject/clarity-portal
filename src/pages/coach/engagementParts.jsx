@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { holdSelection, selectAll } from '../../lib/selectOnFocus';
 import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
 import {
@@ -38,7 +39,8 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
         inputMode="decimal"
         value={shown}
         placeholder={optional ? 'Optional' : 'For example 150'}
-        onFocus={() => setTyping(value != null && Number.isFinite(value) ? String(toMajor(Number(value), currency)) : '')}
+        onFocus={(e) => { setTyping(value != null && Number.isFinite(value) ? String(toMajor(Number(value), currency)) : ''); selectAll(e); }}
+        onMouseUp={holdSelection}
         onBlur={() => setTyping(null)}
         onChange={(e) => {
           const raw = e.target.value;

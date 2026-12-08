@@ -88,7 +88,10 @@ test('Invoice sent’s rows, with their supplier portal and settled', () => {
   ]);
   assert.equal(rows.find((r) => r.label === 'Settled').done, false);
   const paid = d.sentRows({ invoice: { ...invoice, status: 'paid', paid_at: '2026-11-25T12:00:00Z', portal_uploaded_at: '2026-11-25T11:00:00Z' }, profile: { supplier_portal: true }, today: '2026-11-25' });
-  assert.equal(paid.find((r) => r.label === 'Settled').value, 'Today, by bank transfer');
+  // Cycle 5, B70: how it was settled comes from its payment rows only (none here).
+  assert.equal(paid.find((r) => r.label === 'Settled').value, 'Today');
+  const viaBank = d.sentRows({ invoice: { ...invoice, id: 'i9', status: 'paid', paid_at: '2026-11-25T12:00:00Z' }, profile: null, today: '2026-11-25', payments: [{ invoice_id: 'i9', method: 'customer_balance', paid_at: '2026-11-25T12:00:00Z' }] });
+  assert.equal(viaBank.find((r) => r.label === 'Settled').value, 'Today, by bank transfer');
   assert.equal(paid.find((r) => r.label === 'Their supplier portal').value, 'Uploaded');
 });
 

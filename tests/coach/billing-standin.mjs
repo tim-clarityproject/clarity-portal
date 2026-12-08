@@ -92,6 +92,7 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'lower') return { ok: true, ...(await b.lowerOwed(asked.id, asked.amount, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'delete_draft') return { ok: true, ...(await b.deleteDraft(asked.id)) };
+    if (asked.kind === 'draft_reminders') return { ok: true, ...(await b.draftReminders()) };
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }; }
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {

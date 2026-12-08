@@ -604,6 +604,8 @@ export function InvoicePanels({ panel, onClose }) {
         <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')}
           facts={[Number(inv.lowered_minor) > 0 ? `Lowered by ${moneyWords(Number(inv.lowered_minor), inv.currency || 'GBP')}` : null]} />
         {/* Cycle 4, B25: a credit note made before it was settled lowers what's still owed, as Stripe's amount due. */}
+        {/* Cycle 5, B71: part settled, Stripe's Amount paid beside Amount due, as the invoice's page says it. */}
+        {inv.status === 'sent' && Number(inv.paid_minor) > 0 && <FigRow title="Amount paid" value={moneyWords(Number(inv.paid_minor), inv.currency || 'GBP')} />}
         {inv.status === 'sent' && (Number(inv.lowered_minor) > 0 || Number(inv.paid_minor) > 0) && <FigRow title="Amount due" value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />}
         {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />
           : inv.due_on ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}

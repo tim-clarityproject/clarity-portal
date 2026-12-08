@@ -1,5 +1,5 @@
 import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
-import { hasInvoiceNumber, owedMinor, shownInvoiceNumber } from '../billing/money.js';
+import { hasInvoiceNumber, methodsWords, owedMinor, shownInvoiceNumber } from '../billing/money.js';
 import { moneyText } from './currency.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
 import { at80, blockMinutes, used as usedMinutes } from './hours.js';
@@ -230,6 +230,24 @@ export function overdueInNeedsYou(invoice, { reminders = [], pauses = [], coachI
   if (!invoice || invoice.coach_id !== coachId || invoice.status !== 'sent' || !hasInvoiceNumber(invoice) || invoice.voided_at || invoice.waived_at) return false;
   if (!invoice.due_on || !today || invoice.due_on >= payerToday(invoice, today, now) || left(invoice) === 0) return false;
   return Boolean(waitingReminder(invoice, reminders)) && !remindersPaused(invoice, pauses);
+}
+
+/**
+ * The coach's own overdue invoices whose reminder is owed and not drafted yet, as "<invoice id>:<stage>" (cycle 5, B55):
+ * Needs you asks the server to draft them (billing's draft_reminders, the nightly round's own drafting), so an invoice
+ * reaches Needs you the day Finances says "The 3-day reminder is ready to send", never only after the next night's
+ * round, or never on a database the round can't reach. Stage E, item 13 stands: Needs you lists only what's drafted.
+ * Never a paused payer's (the round drafts none for them), an associate's, a voided or settled one.
+ */
+export function remindersToDraft(invoices = [], { reminders = [], pauses = [], coachId, today, now = null } = {}) {
+  const out = [];
+  for (const inv of invoices || []) {
+    if (!inv || inv.coach_id !== coachId || inv.status !== 'sent' || !hasInvoiceNumber(inv) || inv.voided_at || inv.waived_at) continue;
+    if (!inv.due_on || !today || inv.due_on >= payerToday(inv, today, now) || left(inv) === 0 || remindersPaused(inv, pauses)) continue;
+    const owed = owedReminder(inv, reminders, today, now);
+    if (owed) out.push(`${inv.id}:${owed.stage}`);
+  }
+  return out;
 }
 
 /**
@@ -589,25 +607,45 @@ export function overdueWords(invoice, today) {
   return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 }
 
-export function sentRows({ invoice, profile, orgName = '', pages = null, today }) {
+export function sentRows({ invoice, profile, orgName = '', pages = null, today, payments = [] }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
   const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
+  const currency = invoice.currency || 'GBP';
+  const voided = invoice.status === 'void' || Boolean(invoice.voided_at);
+  const total = Number(invoice.total_minor) || 0;
+  const paidMinor = Number(invoice.paid_minor) || 0;
+  const partSettled = invoice.status === 'sent' && paidMinor > 0 && !voided;
+  // Cycle 5, B70: how it was settled, from its own payments (card, bank transfer, Direct Debit, marked as settled);
+  // nothing claimed when no payment says. An organisation's invoice is settled by bank transfer to Stripe's details
+  // (brief item 30), so its Due line names the way; a client's offers card and bank transfer, so names none.
+  const mine = (payments || []).filter((x) => x.invoice_id === invoice.id).sort((a, b) => String(a.paid_at || '').localeCompare(String(b.paid_at || '')));
+  const how = methodsWords(mine);
+  const byOrg = invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
+  const day = (stamp) => (stamp && dayOfStamp(stamp) === today ? 'Today' : stamp ? dayKeyWords(dayOfStamp(stamp), { year: true, today }) : '');
+  const paidWords = invoice.status === 'paid' ? [day(invoice.paid_at) || 'Settled', how].filter(Boolean).join(', ') : '';
   const rows = [
     { label: 'Sent to', value: invoice.payer_email || profile?.invoices_email || '' },
     { label: 'Attached', value: `${file}, one file${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}` },
-    { label: 'Due', value: invoice.due_on ? `${dayKeyWords(invoice.due_on, { year: true, today })}, by bank transfer` : '' },
-    { label: 'Settled', value: invoice.status === 'paid' ? `${invoice.paid_at && dayOfStamp(invoice.paid_at) === today ? 'Today' : invoice.paid_at ? dayKeyWords(dayOfStamp(invoice.paid_at), { year: true, today }) : 'Settled'}, by bank transfer`
-      : invoice.status === 'void' || invoice.voided_at ? 'Voided, nothing is owed' : overdueWords(invoice, today) || 'Not yet', done: invoice.status === 'paid' },
+    { label: 'Due', value: invoice.due_on ? `${dayKeyWords(invoice.due_on, { year: true, today })}${byOrg ? ', by bank transfer' : ''}` : '' },
+    // Cycle 5, B71: a part-settled invoice has no "Settled: Not yet": its Amount paid and Amount due say it (below).
+    ...(partSettled ? [] : [{ label: 'Settled', value: invoice.status === 'paid' ? paidWords
+      : voided ? 'Voided, nothing is owed' : overdueWords(invoice, today) || 'Not yet', done: invoice.status === 'paid' }]),
   ];
-  // Cycle 4, B25: what it's for in all and, once a credit note has lowered it or part is settled, the amount due (what's still owed)
-  // (Stripe's own invoice page shows both). An invoice with no total kept (an older test row) shows neither.
-  const total = Number(invoice.total_minor) || 0;
-  if (total > 0 && invoice.status !== 'void' && !invoice.voided_at) {
-    const currency = invoice.currency || 'GBP';
+  // Cycle 4, B25: what it's for in all and, once a credit note has lowered it or part is settled, the amount due (what's
+  // still owed) (Stripe's own invoice page shows both). An invoice with no total kept (an older test row) shows neither.
+  // Cycle 5, B71: part settled, Stripe's Amount paid (with its day and how) and Amount due (with overdue when it is).
+  if (total > 0 && !voided) {
     const lowered = Number(invoice.lowered_minor) || 0;
-    const at = rows.findIndex((r) => r.label === 'Settled');
+    const at = partSettled ? rows.length : rows.findIndex((r) => r.label === 'Settled');
     const extra = [{ label: 'Amount', value: lowered > 0 ? `${moneyText(total, currency)}, lowered by ${moneyText(lowered, currency)}` : moneyText(total, currency), done: true }];
-    if (invoice.status === 'sent' && (lowered > 0 || Number(invoice.paid_minor) > 0)) extra.push({ label: 'Amount due', value: moneyText(owedMinor(invoice), currency), done: false });
+    if (partSettled) {
+      const last = mine.at(-1)?.paid_at || null;
+      extra.push({ label: 'Amount paid', value: [moneyText(paidMinor, currency), day(last), how].filter(Boolean).join(', '), done: true });
+    }
+    if (invoice.status === 'sent' && (lowered > 0 || paidMinor > 0)) {
+      const late = partSettled ? overdueWords(invoice, today) : null;
+      extra.push({ label: 'Amount due', value: [moneyText(owedMinor(invoice), currency), late].filter(Boolean).join(', '), done: false });
+    }
     rows.splice(at, 0, ...extra);
   }
   if (profile?.supplier_portal) rows.splice(2, 0, { label: 'Their supplier portal', value: invoice.portal_uploaded_at ? 'Uploaded' : 'Upload it there too, reminder in Needs you', done: Boolean(invoice.portal_uploaded_at) });

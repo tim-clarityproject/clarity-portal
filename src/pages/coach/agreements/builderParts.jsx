@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { holdSelection, selectAll } from '../../../lib/selectOnFocus';
 import { AddButton, Button, Dropdown, InlineChoice, SaveStatus, SwitchRow, TextField } from '../../../components/design';
 import { newId, rowNow, rowSent, rowsOf, saveRow } from '../../../lib/coach/store';
 import { guardRows, noteVersions, unguardRows } from '../../../lib/syncQueue';
@@ -325,7 +326,8 @@ export function MoneyBox({ label, value, currency = 'GBP', onChange, onProblem, 
           value={shown}
           aria-invalid={problem ? 'true' : undefined}
           aria-describedby={problem ? errId : undefined}
-          onFocus={() => setTyping(shown)}
+          onFocus={(e) => { setTyping(shown); selectAll(e); }}
+          onMouseUp={holdSelection}
           onBlur={() => {
             // A figure that was kept shows as kept; one that was refused stays as typed, so the line under it makes sense.
             const read = parseMoney(typing, currency, words);

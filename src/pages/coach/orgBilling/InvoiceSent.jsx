@@ -47,9 +47,14 @@ export default function InvoiceSent() {
   const toast = useToast();
   const p = useCoachPortal();
   const busy = useRef(false);
+  const facts = useRef(null);
   const inv = (p.invoices || []).find((i) => i.id === id) || null;
+  // Cycle 5, B72: once a refund, a lowering or a void is done, its card of facts (Amount, Amount paid, Amount due) is
+  // brought to the top of the screen, so on a phone the toast at the foot never covers what changed. On a phone the
+  // facts now come before What you can do (as Stripe's invoice page leads with the amount), so there is room to.
+  const showFacts = () => requestAnimationFrame(() => facts.current?.scrollIntoView?.({ block: 'start', behavior: 'auto' }));
   // Refund and Void: the one shared flow (MoneyBack.jsx; Finances › Invoices' panel draws the same).
-  const { rows: moneyRows, check, acts } = useMoneyBack(inv);
+  const { rows: moneyRows, check, acts } = useMoneyBack(inv, { onDone: showFacts });
   if (!inv) {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the invoice" /></div></div>;
     return <div className="cc-page"><div className="cc-col"><Back to="Today" onClick={() => navigate('/coach')} /><PageHeader title="Invoice" /><p className="cc-quiet">This invoice isn’t here any more.</p></div></div>;
@@ -59,7 +64,7 @@ export default function InvoiceSent() {
   const profile = rowsOf(p.state, 'org_billing_profiles').find((r) => r.organisation_id === inv.organisation_id && r.coach_id === p.coach.id) || null;
   const imported = fromStripe(inv);
   const rows = imported ? stripeHistoryRows({ invoice: inv, creditNotes: p.creditNotes || [], today: p.todayKey })
-    : sentRows({ invoice: inv, profile, orgName: org?.name || '', today: p.todayKey });
+    : sentRows({ invoice: inv, profile, orgName: org?.name || '', today: p.todayKey, payments: rowsOf(p.state, 'payments') });
   const settled = inv.status === 'paid';
   const voided = inv.status === 'void' || Boolean(inv.voided_at);
   const currency = inv.currency || 'GBP';
@@ -114,8 +119,8 @@ export default function InvoiceSent() {
         <Back to={org ? org.name : client ? client.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(inv, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
           action={settled || voided ? null : <Button variant="primary" onClick={markSettled}>Mark as settled</Button>} />
-        <div className="ds-cols ds-cols--needs-first">
-          <div>
+        <div className="ds-cols">
+          <div ref={facts} className="cc-money-facts">
             <Card label="Where it is">
               <Rows label="Where it stands">
                 {rows.map((r) => <FactRow key={r.label} name={r.label} value={r.value} keepYear={r.label === 'Attached'} />)}

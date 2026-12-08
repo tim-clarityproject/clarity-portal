@@ -17,10 +17,12 @@ import { CURRENCY, CURRENCY_LIST } from '../agreements/currency.js';
 
 // Pounds, dollars and euros as run 1 and 2 write them; since Phase 6b run 3 (065) every currency an agreement may be in
 // (src/lib/agreements/currency.js: M28's 15, the ECB's list and the dirham), each with its own minor unit (yen has none).
-// The agreement screens write money through currency.js's moneyText ("US$1,250", as M28 does).
+// The agreement screens write money through currency.js's moneyText ("US$1,250", as M28 does). Cycle 5, B72: every
+// symbol is currency.js's too, so one invoice never reads "$2,000" in one place and "US$1,000" in another; only the
+// names run 1 wrote ("dollars") are kept.
 export const CURRENCIES = Object.freeze({
   ...Object.fromEntries(CURRENCY_LIST.map((c) => [c, { symbol: CURRENCY[c].symbol, name: CURRENCY[c].name, exponent: CURRENCY[c].exponent }])),
-  GBP: { symbol: '£', name: 'pounds', exponent: 2 }, USD: { symbol: '$', name: 'dollars', exponent: 2 }, EUR: { symbol: '€', name: 'euros', exponent: 2 },
+  GBP: { symbol: CURRENCY.GBP.symbol, name: 'pounds', exponent: 2 }, USD: { symbol: CURRENCY.USD.symbol, name: 'dollars', exponent: 2 }, EUR: { symbol: CURRENCY.EUR.symbol, name: 'euros', exponent: 2 },
 });
 export const FIRST_INVOICE_NUMBER = 1201;
 export const TERMS_DAYS = Object.freeze({ person: 14, organisation: 30 });
@@ -30,7 +32,7 @@ export const SETTLE_BY_DAYS = 7;
 
 const currencyOf = (c) => (CURRENCIES[c] ? c : null);
 
-/** "£18,000", "£3,000.50", "$1,250": whole amounts with no pence, others with two places. Negative as "−£450". */
+/** "£18,000", "£3,000.50", "US$1,250": whole amounts with no pence, others with two places. Negative as "−£450". */
 export function moneyWords(minor, currency = 'GBP') {
   const c = currencyOf(currency);
   if (!c || !Number.isFinite(Number(minor))) throw new Error('An amount needs whole minor units and one of the currencies an agreement may be in.');
@@ -41,6 +43,32 @@ export function moneyWords(minor, currency = 'GBP') {
   const rest = abs % per;
   const text = `${CURRENCIES[c].symbol}${whole.toLocaleString('en-GB')}${rest ? `.${String(rest).padStart(CURRENCIES[c].exponent, '0')}` : ''}`;
   return n < 0 ? `−${text}` : text;
+}
+
+/**
+ * How a payment was made, as the invoice page says it after "Settled …," (cycle 5, B70: every invoice said "by bank
+ * transfer"): Stripe's payment method type as kept on the payment row ("card", "customer_balance" for a bank transfer,
+ * "bacs_debit" and the other debits), or the words an older row kept ("Bank transfer"). A payment the coach marked as
+ * settled, with no method, is "marked as settled". Nothing is claimed when it isn't known ('').
+ * @param {{ method?: string|null, added_by_coach?: boolean }|null} payment
+ */
+export function methodWords(payment) {
+  const m = String(payment?.method || '').trim().toLowerCase().replace(/\s+/g, '_');
+  if (m === 'card' || m === 'link' || m === 'apple_pay' || m === 'google_pay') return 'by card';
+  if (m === 'customer_balance' || m === 'bank_transfer') return 'by bank transfer';
+  if (['bacs_debit', 'sepa_debit', 'au_becs_debit', 'acss_debit', 'direct_debit'].includes(m)) return 'by Direct Debit';
+  if (m === 'us_bank_account') return 'from a US bank account';
+  if (payment?.added_by_coach) return 'marked as settled';
+  return '';
+}
+
+/** The ways a set of payments were made, once each: "by card", "by card and bank transfer" (cycle 5, B70). */
+export function methodsWords(payments = []) {
+  const words = [...new Set((payments || []).map(methodWords).filter(Boolean))];
+  if (words.length <= 1) return words[0] || '';
+  // "by card and by bank transfer" reads as "by card and bank transfer".
+  const bare = words.map((w, i) => (i > 0 ? w.replace(/^by /, '') : w));
+  return `${bare.slice(0, -1).join(', ')} and ${bare.at(-1)}`;
 }
 
 /** A rate as Tim writes it: "£750/hr", "£860/month", "£200/session", with no spaces. */
@@ -177,7 +205,7 @@ export function fixedInDollars({ pounds, rate, rateAt }) {
   const at = new Date(rateAt);
   if (Number.isNaN(at.getTime())) throw new Error('The exchange rate needs the moment it was read.');
   const amount = Math.round(pounds * r);
-  return { currency: 'USD', rate: r, rateAt: at.toISOString(), amount, words: `${moneyWords(amount, 'USD')}, at $${r.toFixed(4)} to the pound` };
+  return { currency: 'USD', rate: r, rateAt: at.toISOString(), amount, words: `${moneyWords(amount, 'USD')}, at ${CURRENCIES.USD.symbol}${r.toFixed(4)} to the pound` };
 }
 
 /** The day an invoice becomes 3, 7 or 14 days overdue, in the payer's own time zone (a day key: clock changes can't move it). */

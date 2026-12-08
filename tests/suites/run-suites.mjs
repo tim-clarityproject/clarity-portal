@@ -90,6 +90,8 @@ const SUITES = [
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
   // Cycle 4, B25's run-through (working rule 13): three coaches lower what's owed or refund, at 390 and 1280.
   { name: 'b25-runthrough', file: 'tests/coach/b25-runthrough.mjs', sent: true },
+  // Cycle 5's coach money bugs (B40, B41, B42, B55, B70, B71, B72, B74), two coaches at 1280 and 390.
+  { name: 'cycle5-money', file: 'tests/coach/cycle5-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person

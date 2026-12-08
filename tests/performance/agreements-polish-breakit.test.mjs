@@ -302,7 +302,8 @@ test('dates drop their year only in the current year: last year’s and next yea
   assert.equal(whenWords('2025-12-10', today), 'Wed 10 Dec 2025');
   assert.equal(whenWords('2026-11-10', today), 'Tue 10 Nov');
   const rows = sentRows({ invoice: { number: 1201, due_on: '2027-01-08', status: 'paid', paid_at: '2025-12-10T10:00:00Z', payer_email: 'x@example.invalid' }, profile: null, today });
-  assert.equal(rows.find((r) => r.label === 'Due').value, 'Fri 8 Jan 2027, by bank transfer');
-  assert.equal(rows.find((r) => r.label === 'Settled').value, 'Wed 10 Dec 2025, by bank transfer');
+  // Cycle 5, B70: a client's invoice names no way on its Due line, and no payment row says how it was settled.
+  assert.equal(rows.find((r) => r.label === 'Due').value, 'Fri 8 Jan 2027');
+  assert.equal(rows.find((r) => r.label === 'Settled').value, 'Wed 10 Dec 2025');
   assert.deepEqual(logDays('2027-01-04').map((o) => o.label), ['Mon 4 Jan', 'Fri 1 Jan', 'Thu 31 Dec 2026', 'Wed 30 Dec 2026']);
 });

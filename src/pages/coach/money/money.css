@@ -75,3 +75,6 @@
 .ui-root .cc-money-check [role="group"] { display: flex; flex-direction: column; gap: var(--space-3); }
 .ui-root .cc-money-check [role="group"] > p { margin: 0; }
 .ui-root .cc-money-check-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* Cycle 5, B72: brought to the top after a refund, a lowering or a void, clear of the phone's header. */
+.ui-root .cc-money-facts { scroll-margin-top: var(--space-7); }

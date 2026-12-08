@@ -44,7 +44,7 @@ test('money is written the portal’s way, with rates closed up', () => {
   assert.equal(crm.moneyWords(12.5), '£12.50');
   assert.equal(crm.moneyWords(0), '£0');
   assert.equal(crm.moneyWords(null), '');
-  assert.equal(crm.moneyWords(900, 'USD'), '$900');
+  assert.equal(crm.moneyWords(900, 'USD'), 'US$900');
   assert.equal(crm.rateWords(640, 'month'), '£640/month');
   assert.equal(crm.rateWords(750, 'hour'), '£750/hr');
   assert.equal(crm.rateSpoken(750, 'hour'), '£750 per hour');

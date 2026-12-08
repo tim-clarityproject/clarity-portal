@@ -223,7 +223,7 @@ export const MenuLabel = ({ children }) => <p className="cc-pop-label">{children
  * Enter or leaving the box saves; Escape puts it back.
  * @param {{ kind: 'text'|'number'|'date'|'choice', options?: string[] }} props
  */
-export function EditCell({ label, value, words, kind = 'text', options = [], empty = 'Add', onSave }) {
+export function EditCell({ label, value, words, kind = 'text', options = [], empty = 'Add', money = false, onSave }) {
   const [editing, setEditing] = useState(false);
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState(false);
@@ -234,12 +234,14 @@ export function EditCell({ label, value, words, kind = 'text', options = [], emp
   useLayoutEffect(() => {
     if (!editing || !box.current) return;
     box.current.focus();
+    // A money value is chosen whole, so typing replaces it (cycle 5, B74; Stripe's amount box).
+    if (money) { try { box.current.select(); } catch { /* none */ } return; }
     // The cursor goes to the end; nothing is selected (Tim, 18 Nov).
     if (kind === 'text' || kind === 'number') {
       const end = box.current.value.length;
       try { box.current.setSelectionRange(end, end); } catch { /* a number box has no selection */ }
     }
-  }, [editing, kind]);
+  }, [editing, kind, money]);
 
   const start = () => {
     done.current = false;

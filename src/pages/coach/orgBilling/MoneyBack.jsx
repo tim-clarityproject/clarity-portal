@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, Checkbox, Chevron, ErrorMessage, InlineChoice, TextField, useToast } from '../../../components/design';
+import { selectOnFocus } from '../../../lib/selectOnFocus';
 import { Row } from '../../../components/design/Blocks';
 import { ask } from '../../../lib/agreements/askClient';
 import { oneOffActions } from '../../../lib/agreements/duringAgreement';
@@ -94,7 +95,7 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const check = checking === 'refund' ? (
     <div className="cc-money-check">
       <div role="group" aria-label={`Refund ${number || 'this invoice'}`}>
-        <TextField label="How much should go back?" inputMode="decimal" autoComplete="off" value={typed}
+        <TextField label="How much should go back?" inputMode="decimal" autoComplete="off" value={typed} {...selectOnFocus}
           onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
         <InlineChoice label="Why is it going back?" options={REFUND_REASONS} value={why} onChange={(v) => setWhy(v === why ? null : v)} className="cc-money-why" />
         <p className="cc-quiet">{refundRouteWords({ byBank: acts.byBank, method: acts.method })}</p>
@@ -109,7 +110,7 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   ) : checking === 'lower' ? (
     <div className="cc-money-check">
       <div role="group" aria-label={`Lower what’s owed on ${number || 'this invoice'}`}>
-        <TextField label="How much should come off?" inputMode="decimal" autoComplete="off" value={typed}
+        <TextField label="How much should come off?" inputMode="decimal" autoComplete="off" value={typed} {...selectOnFocus}
           onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
         <InlineChoice label="Why is it coming off?" options={LOWER_REASONS} value={why} onChange={(v) => setWhy(v === why ? null : v)} className="cc-money-why" />
         <p className="cc-quiet">{lowerRouteWords()}</p>

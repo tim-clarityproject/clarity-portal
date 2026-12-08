@@ -42,6 +42,8 @@ export const ASKS = Object.freeze({
     // are listed for the fields run 3 added.
     send: { who: 'coach', body: 'invoiceId, poNumber?', answer: '' },
     send_reminder: { who: 'coach', body: 'reminderId (or invoiceId: the owed reminder, drafted first; Stage D item 15), text?, again?', answer: 'already? | unsure? | settled? | noAddress?' },
+    // Cycle 5, B55: the coach's own overdue reminders owed now, drafted as the nightly round drafts them (never sent).
+    draft_reminders: { who: 'coach', body: '', answer: 'drafted' },
     delivered_invoice: { who: 'coach', body: 'agreementId, sessionIds', answer: 'invoiceId, number, totalMinor, currency' },
     // Follow-up 17, item 3: an invoice drafted from an engagement (New invoice's one-off, with the engagement and the sessions it bills).
     one_off: { who: 'owner', body: 'lines, whatFor, currency, due, send, profileId?, organisationId?, engagementId, sessionIds', answer: 'id, number, status, invoice' },
@@ -124,6 +126,7 @@ export const STAND_INS = Object.freeze({
   billing: {
     send: () => ({}),
     send_reminder: () => ({}),
+    draft_reminders: () => ({ drafted: 0 }),
     one_off: (b) => ({ id: null, number: b.send ? `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}` : null, status: b.send ? 'sent' : 'draft' }),
     delivered_invoice: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
     top_up: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),

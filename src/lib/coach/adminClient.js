@@ -5,7 +5,7 @@
 import { moneyWords, owedMinor } from '../billing/money.js';
 import { dayKeyWords, dayOfInstant } from '../time/index.js';
 import { invoiceNo, invoiceTitle } from './financeData.js';
-import { ENGAGEMENT_KINDS } from './model.js';
+import { countsSessions, ENGAGEMENT_KINDS } from './model.js';
 import { countWords } from './numbers.js';
 
 const AGREEMENT_STATUS = { draft: 'Draft', sent: 'Sent, waiting to be signed', signed: 'Signed', ended: 'Ended', ended_not_renewed: 'Ended, not renewed' };
@@ -16,7 +16,7 @@ export function adminEngagementLines(row) {
   if (!row?.engagement_kind) return [];
   // Its kind is the first row's own title (the section is already called Engagement).
   const out = [{ title: ENGAGEMENT_KINDS.find((k) => k.value === row.engagement_kind)?.label || 'Coaching', value: '' }];
-  if (Number(row.sessions_total) > 0) out.push({ title: 'Sessions', value: `${countWords(Number(row.sessions_held) || 0, 'session', 'sessions')} held of ${Number(row.sessions_total)}` });
+  if (countsSessions(row.engagement_kind) && Number(row.sessions_total) > 0) out.push({ title: 'Sessions', value: `${countWords(Number(row.sessions_held) || 0, 'session', 'sessions')} held of ${Number(row.sessions_total)}` });
   if (Number(row.time_credit_minutes) > 0) out.push({ title: 'Time credit', value: countWords(Math.round(Number(row.time_credit_minutes) / 60), 'hour', 'hours') });
   if (row.ends_on) out.push({ title: 'Ends', value: dayKeyWords(row.ends_on) });
   return out;

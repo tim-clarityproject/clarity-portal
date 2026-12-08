@@ -112,7 +112,7 @@ test('Renewals: the next 90 days with their price, another coach’s client name
   assert.equal(p.RENEWALS_NOTE, 'Each one offers a renewal proposal for you to edit. Clients aren’t told until you send it.');
   // A dollar agreement counts in the total at its own fixed rate.
   const usd = p.renewals({ today, admin: admin.slice(0, 1), coachId: 'tim', agreements, versions: [{ ...versions[1], currency: 'USD', total_minor: 125000, fx_rate: 1.25 }] });
-  assert.deepEqual([usd.rows[0].value, usd.totalMinor], ['$1,250', 100000]);
+  assert.deepEqual([usd.rows[0].value, usd.totalMinor], ['US$1,250', 100000]);
 });
 
 test('Lead reports: pipeline, likely by stage, win rate, time to win, sources and referrers', () => {
