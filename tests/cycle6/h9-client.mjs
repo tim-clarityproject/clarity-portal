@@ -134,7 +134,11 @@ async function b92(p, width, run, untick) {
     await pickDay(page, 'Which day?', 9);
     await tick.waitFor({ timeout: 8000 }).catch(() => {});
     check(`${tag}: "Add to my to-dos" is ticked once the day is picked`, (await tick.count()) === 1 && (await tick.isChecked()));
-    if (untick) await page.locator('label', { hasText: 'Add to my to-dos' }).first().click();
+    if (untick) {
+      await tick.click();
+      await page.waitForTimeout(200);
+      check(`${tag}: and can be unticked`, !(await tick.isChecked()));
+    }
     await shot(page, `${tag}-1-next-chance`);
     await nextIn(page);
     await page.getByRole('button', { name: 'Save my review' }).waitFor();
@@ -179,6 +183,7 @@ async function b100(p, width, run) {
     await dlg.getByRole('button', { name: /^(Save|Save it|Name it|Done|Finish)$/ }).first().click().catch(async () => { await page.keyboard.press('Enter'); });
     await page.waitForURL(/give-difficult-feedback\/summary/, { timeout: 20000 }).catch(() => {});
     check(`${tag}: the day alone finishes it (no place needed)`, /give-difficult-feedback\/summary/.test(page.url()), page.url());
+    await page.locator('.tc-script').waitFor({ timeout: 20000 }).catch(() => {});
     await settle(page, 400);
     const body = await text(page.locator('.plan-page'));
     check(`${tag}: no script reads "No script this time."`, body.includes('No script this time.') && !body.includes('You skipped the script.'), body.slice(0, 300));
