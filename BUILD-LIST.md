@@ -705,3 +705,17 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B171 | (polish) A finished debrief still offers Finish my debrief. | see sweep-slice2-cycle7.md | to do |
 | C7-SW | Sweep slice 2 re-walked, C54's invite route in the stand-in (`standin-auth`, `c54-invite-coach`) | lane 2 | done (h10) |
 | M30 | Per-session engagement end to end (B124, B125 fixed) | lane 2 | re-walked: Right (h4, six walks, c01, c04, p08, p13, p15) |
+
+**Lane 2's findings in cycle 7 (the suites C6-12 put in the runner, and the fast subset):**
+
+| Id | Bug | Where | Status |
+|---|---|---|---|
+| C7-L1 | Home's four starting steps and the menu say "Performance Sprint 1" (M2's label); calm-rules fails a numbered Performance Sprint | Home, menu | to do (b: wording, "Your first Performance Sprint" proposed) |
+| C7-L2 | calm-rules: sprint-review pages and the Emotional wash summary don't open within 20 seconds at 1280 | calm-rules daily, tools | to do (check: app or stale fixture) |
+| C7-L3 | calm-rules build-working-days opens on "What will you do first, and when?" not "Which days do you work?" (Your first sprint on one screen, cycle 6) | calm-rules | to do (test to the decided screen) |
+| C7-L4 | calm-rules health-check and chevrons: serve-build doesn't serve /health-check/*; a guided tool's Back not found | tests | to do (test-side) |
+| C7-L5 | calm-rules peak-add 390 dark: a toast covers the eye's "Only you can see this." | Peak moments | to do |
+| C7-L6 | cal-breakit: the guest form's "Your email", the Starts box in some panels, offline calendar rows, the Los Angeles and Chicago columns, right-to-left titles | calendar | to do (check each: stale or real) |
+| C7-L7 | week-flows poll+open+link: Open for calls' 15-minute gap gives no time; the public booked page shows the brand only | booking | to do (check) |
+| C7-L8 | invoicing-0053 (part refund, CAD, several lines) once sent its credit note email to another scenario's organisation under load; passes alone | scenarios | watch (likely the driver's sent-file read across workers) |
+| C7-L9 | journeys, journeys-week and coach-screens (ui.mjs) need rewriting or splitting before they can run (h6) | tests | to do (test-side) |
