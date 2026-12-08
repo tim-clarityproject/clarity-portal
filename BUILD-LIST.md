@@ -381,10 +381,10 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B62 | The Friday weekly review asks about energy twice | weekly debrief | to do |
 | B63 | A 4-week pause moves the end by 32 days, to a Friday (to check) | `endDate.js` | to do (check) |
 | B64 | Add client's set-up still draws "Step n of 5", a bottom Back and "Skip for now" beside Next (fails the new `tool-frame` check once open) | `ClientPanels.jsx` | to do |
-| B65 | A starting figure below zero is refused silently and the Objective dropped at Start (personas p11, p26) | plan builder | to do |
-| B66 | "Not sure? Answer 3 questions" cuts the Mission at 120 characters mid-phrase | `draftMission` | to do |
-| B67 | Home offers the Monthly review on day one, straight after building the plan (75 of 75 runs) | `homeSuggestion` | to do |
-| B68 | After building, 19 of 26 whose sprint starts next Monday have nothing to do; "Thursday" is filed to next week | sprint start | to do |
+| B65 | A starting figure below zero is refused silently and the Objective dropped at Start (personas p11, p26) | plan builder | built (h1-ipp, cycle 5: tests/performance/ipp-cycle5.test.mjs, tests/ipp/build-plan.mjs cycle5) |
+| B66 | "Not sure? Answer 3 questions" cuts the Mission at 120 characters mid-phrase | `draftMission` | built (h1-ipp, cycle 5: the same tests) |
+| B67 | Home offers the Monthly review on day one, straight after building the plan (75 of 75 runs) | `homeSuggestion` | built (h1-ipp, cycle 5: `monthlyReviewOpen`; the same tests) |
+| B68 | After building, 19 of 26 whose sprint starts next Monday have nothing to do; "Thursday" is filed to next week | sprint start | built (h1-ipp, cycle 5: the day picked, `firstTodoPlace`, Home and Week 1; the same tests) |
 | B69 | The plan page reads "7 of 4" for a lower-is-better objective, progress counted from zero | plan page | to do (scoring method part: for Claude) |
 | B70 | Every invoice page says "Settled …, by bank transfer" whatever the method | `sentRows`, `duringAgreement.js` | to do |
 | B71 | A part-settled invoice's page says "Settled: Not yet" | invoice page | to do |

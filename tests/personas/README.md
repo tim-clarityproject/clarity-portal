@@ -73,6 +73,7 @@ new records' flags and counts with the old ones.
 
 ## What's walked so far
 
+- Build your plan, cycle 5 re-walk (8 Dec, h1-ipp): the same 26 people and 75 runs on the fixes B65 to B68, records in `runs/ipp-c5/`, "After cycle 5" in `reports/PERSONAS-ipp.md`.
 - Build your plan (the Individual Performance Plan): all 26 people, 75 runs, `reports/PERSONAS-ipp.md` (8 Dec, the
   state of `next` at c7b0808c, before the cycle 4 IPP fixes).
 - Not yet: Build your sprint (Start a sprint), the Daily plan, the Daily review, the weekly debrief, the check-ins, the
