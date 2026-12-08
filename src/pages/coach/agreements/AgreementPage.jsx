@@ -8,7 +8,7 @@ import { AGREEMENT_LINES, agreementLine, insideNote } from '../../../content/pag
 import { forCoach, hoursPoints, mainPoints, teamPoints } from '../../../lib/agreements/clauses';
 import { offered } from '../../../lib/agreements/coolingOff';
 import { pausePeople, pauseStage, pauseUndo, sessionsInPause } from '../../../lib/agreements/endDate';
-import { balanceLine } from '../../../lib/agreements/hours';
+import { balanceLine, waitingLine } from '../../../lib/agreements/hours';
 import { hoursWords } from '../../../lib/agreements/currency';
 import { outcomeLabel, rowAction, usedLine } from '../../../lib/agreements/sessionOutcome';
 import { kindOf } from '../../../lib/agreements/terms';
@@ -183,7 +183,7 @@ export default function AgreementPage() {
               <Card label="Block of hours" link={{ children: 'Hours log', onClick: () => navigate(`/coach/agreements/${a.id}/hours`) }}>
                 <Figure value={hoursWords(Math.max(0, Math.round(hours.used)))} unit={`of ${hoursWords(hours.block)} used`} />
                 <div className="ap-meter" role="img" aria-label={balanceLine(hours.used, hours.block)}><i style={{ '--ap-fill': `${hours.block > 0 ? Math.min(100, Math.round((hours.used / hours.block) * 1000) / 10) : 0}%` }} /></div>
-                <p className="ap-note">{hours.used <= hours.block ? `${hoursWords(hours.block - Math.max(0, Math.round(hours.used)))} left.` : balanceLine(hours.used, hours.block)}</p>
+                <p className="ap-note">{hours.used <= hours.block ? `${hoursWords(hours.block - Math.max(0, Math.round(hours.used)))} left.` : balanceLine(hours.used, hours.block)}{hours.waiting ? ` ${waitingLine(hours.waiting, hours.waitingNumber)}` : ''}</p>
               </Card>
             ) : (
               <Card label="Coaching sessions" link={client ? { children: 'Calendar', onClick: () => navigate('/coach/calendar') } : undefined}>

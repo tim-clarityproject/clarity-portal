@@ -117,14 +117,23 @@ export const invoicedAsDelivered = (t) => (kindOf(t) === 'retainer' ? t?.retaine
 
 // ---------------------------------------------------------------- a block of hours
 
-/** The block's state: minutes bought (with each top-up invoiced), used, and the time log newest first. */
+/**
+ * The block's state: minutes bought (the first block, and each top-up once its invoice is SETTLED: cycle 5, B106, as
+ * 125's my_hours counts them for the client), used, and the time log newest first. A top-up drafted or sent and not yet
+ * settled is given apart: `waiting` (its minutes) and `waitingNumber`, so the pages say "Another 13 hours 20 minutes
+ * are added once invoice CLARITY-10762 is settled." and Needs you never drafts a second top-up beside it.
+ */
 export function hoursState({ agreement, terms, entries = [], invoices = [] }) {
   const h = terms?.hours || {};
-  const topUps = (invoices || []).filter((i) => i.agreement_id === agreement?.id && i.kind === 'top_up' && i.status !== 'void').length;
+  const own = (invoices || []).filter((i) => i.agreement_id === agreement?.id && i.kind === 'top_up');
+  const topUps = own.filter((i) => i.status === 'paid').length;
+  const open = own.filter((i) => i.status === 'sent' || i.status === 'draft');
   const block = blockMinutes((Number(h.blockMinor) || 0) * (1 + topUps), h.rateMinor);
+  const waiting = blockMinutes((Number(h.blockMinor) || 0) * open.length, h.rateMinor);
+  const newest = open.filter((i) => i.status === 'sent').sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0] || null;
   const log = (entries || []).filter((e) => agreement?.engagement_id && e.engagement_id === agreement.engagement_id && e.ended_at)
     .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
-  return { block, used: usedMinutes(log), log, topUps };
+  return { block, used: usedMinutes(log), log, topUps, waiting, waitingNumber: newest ? shownInvoiceNumber(newest) : '' };
 }
 
 /** When? on the hours log: today, then the three working days before it (M28: Wed 25 Nov, Tue 24, Mon 23, Fri 20). */
@@ -301,7 +310,8 @@ export function needsYouItems(f) {
     // A block of hours 80% used: the top-up invoice drafted (each top-up starts the count again).
     if (signed && kindOf(t) === 'hours' && t.hours?.tellAt80 !== false) {
       const h = hoursState({ agreement: a, terms: t, entries: f.entries, invoices: f.invoices });
-      if (h.block > 0 && at80(h.used, h.block)) {
+      // Not while a top-up is already sent and waiting to be settled (B106): it adds its block once it is.
+      if (h.block > 0 && !h.waiting && at80(h.used, h.block)) {
         const it = hoursItem({ agreementId: a.id, firstName: firstWord(name), usedMinutes: h.used, blockMinutes: h.block, day: dayOfStamp(h.log[0]?.ended_at) || today, today });
         out.push({ ...it, key: `${it.key}:${h.topUps}` });
       }

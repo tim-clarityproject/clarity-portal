@@ -102,7 +102,7 @@ export default function LeadPage() {
         <div className="cc-lead-acts">
           <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
           {!won && !cold && <TextLink onClick={() => actions.won(lead)}>Mark as won</TextLink>}
-          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: lead.name } })}>Booking link</TextLink>}
+          {!won && <TextLink onClick={() => navigate('/coach/calendar', { state: { link: { forName: lead.name, forEmail: lead.email || '', purpose: 'discovery' } } })}>Booking link</TextLink>}
         </div>
         {!won && !cold && (
           <Card label="Next step" className="cc-lead-nextbox">

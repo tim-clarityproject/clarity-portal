@@ -1353,7 +1353,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const outcome = await send(env, {
         to: o.profile.invoices_email,
         doc: orgInvoiceEmail({ firstName: finance?.name || '', coachFirst: me?.display_first_name || 'Tim', number, amountWords: moneyText(o.total, o.currency),
-          dueWords: dayKeyWords(due, { year: true }), orgName: o.org.name, poNumber: o.poNumber || null, fileName: pdf.fileName }),
+          dueWords: dayKeyWords(due, { year: true }), orgName: o.org.name, poNumber: o.poNumber || null, fileName: pdf.fileName,
+          // B92b: "bank transfer to the details on the invoice" only when the PDF has them; else Stripe's own page.
+          payment: pdf.payment !== false, settleLink: fin?.hosted_invoice_url || null }),
         fromName: senderName(me), replyTo: me?.email || null,
         files: [{ filename: pdf.fileName, content: Buffer.from(pdf.bytes).toString('base64') }],
       });
@@ -1375,10 +1377,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: org } = await server.from('organisations').select('name').eq('id', inv.organisation_id).maybeSingle();
       const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
       const fileName = `Invoice ${shownInvoiceNumber(inv)}, ${org?.name || ''}, ${dayKeyWords(inv.issued_on, { year: true }).replace(/^[A-Z][a-z]{2} /, '')}.pdf`;
+      // B92b: the kept PDF carries Payment details only when it had a bank to show (the organisation's or the business's).
+      const [{ businessDetails }, { hasPaymentDetails }] = await Promise.all([import('../_agreementPdf.js'), import('../../src/lib/pdf/docs/invoice.js')]);
+      const payment = hasPaymentDetails(inv.bank_details, await businessDetails());
       const outcome = await send(env, {
         to: inv.payer_email,
         doc: orgInvoiceEmail({ coachFirst: me?.display_first_name || 'Tim', number: shownInvoiceNumber(inv), amountWords: moneyText(inv.total_minor, inv.currency),
-          dueWords: dayKeyWords(inv.due_on, { year: true }), orgName: org?.name || '', poNumber: inv.po_number, fileName }),
+          dueWords: dayKeyWords(inv.due_on, { year: true }), orgName: org?.name || '', poNumber: inv.po_number, fileName, payment, settleLink: inv.hosted_url || null }),
         fromName: senderName(me), replyTo: me?.email || null,
         files: [{ filename: fileName, content: Buffer.from(await file.arrayBuffer()).toString('base64') }],
       });

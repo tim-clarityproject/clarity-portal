@@ -167,7 +167,7 @@ const docCode = () => Promise.all([
   import('../src/lib/pdf/docs/quote.js'), import('../src/lib/pdf/docs/invoice.js'), import('../src/lib/pdf/docs/creditNote.js'),
   import('../src/lib/pdf/docs/agreement.js'), import('../src/lib/coaching/agreementRules.js'), import('./_pdfAssets.js'), import('../src/lib/pdf/paper.js'),
 ]).then(([q, i, c, a, rules, assets, paper]) => ({
-  quotePdf: q.quotePdf, invoicePdf: i.invoicePdf, creditNotePdf: c.creditNotePdf, agreementPdf: a.agreementPdf, tidyVersion: rules.tidyVersion,
+  quotePdf: q.quotePdf, invoicePdf: i.invoicePdf, hasPaymentDetails: i.hasPaymentDetails, creditNotePdf: c.creditNotePdf, agreementPdf: a.agreementPdf, tidyVersion: rules.tidyVersion,
   makeServerPdf: assets.makeServerPdf, paperFor: paper.paperFor, PAPER: paper.PAPER,
 }));
 
@@ -285,13 +285,15 @@ export async function withEvidence(bytes, evidence = []) {
 
 /** An organisation's invoice: the template's pages with the evidence appended. { bytes, fileName, pages }. */
 export async function invoiceFile(input, evidence = [], zone = 'Europe/London') {
-  const { invoicePdf } = await docCode();
+  const { invoicePdf, hasPaymentDetails } = await docCode();
   const extraPages = await evidencePages(evidence);
-  const made = await pdfFrom(invoicePdf({ ...input, extraPages, business: input.business ?? await businessDetails() }), zone);
+  const business = input.business ?? await businessDetails();
+  const made = await pdfFrom(invoicePdf({ ...input, extraPages, business }), zone);
   const bytes = await withEvidence(made.bytes, evidence);
   const { PDFDocument } = await import('pdf-lib');
   const pages = (await PDFDocument.load(bytes)).getPageCount();
-  return { bytes, fileName: made.fileName, pages };
+  // `payment`: whether it carries Payment details, so its email never points at bank details it hasn't got (B92b).
+  return { bytes, fileName: made.fileName, pages, payment: hasPaymentDetails(input.bank, business) };
 }
 
 /** A credit note's PDF. */

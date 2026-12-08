@@ -7,7 +7,7 @@ import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRow
 import { firstName } from '../../lib/coach/model';
 import {
   anchorZone, BOOK_KINDS, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
-  CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
+  CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
@@ -242,8 +242,9 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
   const startKey = JSON.stringify(start || {});
   useEffect(() => {
     if (!open) return;
-    const p = LINK_PURPOSES[start?.profileId ? 2 : 0];
-    setD({ purpose: p.value, forName: start?.forName || '', callName: '', minutes: BOOKING_LENGTHS.includes(start?.minutes) ? start.minutes : p.minutes, ends: '0', notice: 24, ahead: 4, profileId: start?.profileId || null });
+    // B84: a Discovery call for someone outside (a lead's own link carries their email too), an Extra session for a client.
+    const p = linkPurposeFor(start);
+    setD({ purpose: p.value, forName: start?.forName || '', forEmail: start?.forEmail || '', callName: '', minutes: BOOKING_LENGTHS.includes(start?.minutes) ? start.minutes : p.minutes, ends: '0', notice: 24, ahead: 4, profileId: start?.profileId || null });
     setProblem(null); setMade(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startKey]);
@@ -259,7 +260,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
     if (busy.current) return;
     busy.current = true;
     const link = newLink({
-      id: newId(), key: newId(), coachId: cal.coach.id, purpose: purpose.label, forName: d.forName, callName: d.callName.trim() || purpose.callName, profileId: d.profileId, minutes: d.minutes,
+      id: newId(), key: newId(), coachId: cal.coach.id, purpose: purpose.label, forName: d.forName, forEmail: d.forEmail || null, callName: d.callName.trim() || purpose.callName, profileId: d.profileId, minutes: d.minutes,
       noticeHours: d.notice, aheadWeeks: d.ahead, expiresOn: d.ends === '0' ? null : addDays(cal.todayKey, Number(d.ends)),
     });
     try {
@@ -294,7 +295,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
       ) : (
         <>
           <div className="cc-field"><Dropdown label="What’s it for?" options={LINK_PURPOSES.map((p) => ({ value: p.value, label: p.label }))} value={d.purpose} onChange={(v) => set({ purpose: v, minutes: LINK_PURPOSES.find((p) => p.value === v).minutes })} /></div>
-          <div className="cc-field"><TextBox lines="one" label="Who is it for?" value={d.forName} maxLength={120} onChange={(v) => set({ forName: v, profileId: null })} /></div>
+          <div className="cc-field"><TextBox lines="one" label="Who is it for?" value={d.forName} maxLength={120} onChange={(v) => set({ forName: v, profileId: null, forEmail: v.trim() ? d.forEmail : '' })} /></div>
           <div className="cc-field"><TextBox lines="one" label="Call name" placeholder={purpose.callName} value={d.callName} maxLength={80} onChange={(v) => set({ callName: v })} /></div>
           <div className="cc-field"><InlineChoice label="How long?" options={LENGTHS} value={String(d.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
           <div className="cc-field"><Dropdown label="Ends" options={ENDS} value={d.ends} onChange={(v) => set({ ends: v })} /></div>

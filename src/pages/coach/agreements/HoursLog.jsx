@@ -6,7 +6,7 @@ import { CopyLink } from '../LinksToSend';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { agreementName } from '../../../lib/coach/money';
 import { hoursWords } from '../../../lib/agreements/currency';
-import { balanceLine, balanceNote, blockShort, entryLength, entryMinutes } from '../../../lib/agreements/hours';
+import { balanceLine, balanceNote, blockShort, entryLength, entryMinutes, waitingLine, waitingNote } from '../../../lib/agreements/hours';
 import { hoursState, LOG_MINUTES, logDays, SAY_WHAT, versionInForce } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
@@ -176,7 +176,7 @@ export default function HoursLog() {
             <Card label="Balance">
               <Figure value={entryLength(h.used)} unit={`of ${entryLength(h.block)} used`} />
               <Meter used={h.used} block={h.block} label={balanceLine(h.used, h.block)} />
-              <p className="cc-money-quiet">{balanceNote(h.used, h.block, first)}</p>
+              <p className="cc-money-quiet">{h.waiting ? waitingNote(h.used, h.block, h.waiting, h.waitingNumber) : balanceNote(h.used, h.block, first)}</p>
               <MoreLink className="cc-money-view" onClick={() => setView(true)}>{`See ${first ? `${possessive(first)}` : 'their'} view`}</MoreLink>
               {/* M29: the balance's own link, hours only (073). */}
               {client && <div className="cc-acts"><CopyLink profileId={client.id} kind="hours" target={a.id} label={`Copy the link to ${first ? `${possessive(first)}` : 'their'} hours`} /></div>}
@@ -189,6 +189,7 @@ export default function HoursLog() {
           <p className="ny-hint">{`As ${first} sees it in My Account, Block of hours.`}</p>
           <Meter used={h.used} block={h.block} label={balanceLine(h.used, h.block)} />
           <p className="ny-say">{balanceLine(h.used, h.block)}</p>
+          {h.waiting > 0 && h.waitingNumber && <p className="ny-say">{waitingLine(h.waiting, h.waitingNumber)}</p>}
           <LogList log={h.log} zone={zone} today={p.todayKey} />
         </div>
       </SlidePanel>

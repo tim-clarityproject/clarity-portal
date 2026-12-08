@@ -50,6 +50,13 @@ import { shownInvoiceLine } from '../../billing/invoiceLine.js';
  *   (cycle 4, B25; 111's 'lowered'): each its own row under the subtotal, as Stripe's invoice PDF lists them, and the
  *   amount due less them
  */
+/**
+ * Whether an invoice's PDF carries Payment details (a bank to transfer to): the organisation's own transfer account, else
+ * the business's from Settings, Business. The organisation's invoice email says "by bank transfer to the details on the
+ * invoice" only when it does (cycle 5, B92b).
+ */
+export const hasPaymentDetails = (bank, business) => Boolean((bank && bank.accountNumber) || businessOf(business).bank);
+
 export function invoicePdf({
   number = null, issuedOn, dueOn, termsDays = 30, orgName, legalName = '', contact = '', address = '', email = '', poNumber = null,
   supplierNumber = null, theirReference = null, about = '', lines = [], currency = 'GBP', bank = null, timesheet = null, extraPages = 0,
@@ -87,7 +94,7 @@ export function invoicePdf({
 
   // The bank: the organisation's own transfer account, else the business's (Settings, Business).
   const own = bank && bank.accountNumber ? bank : null;
-  const account = own || biz.bank;
+  const account = own || biz.bank; // hasPaymentDetails above says the same
   const payRef = [ref || 'The invoice number', po].filter(Boolean).join(' / ');
   // No bank details (Settings, Business left empty: clients settle through Stripe, follow-up 14): no Payment details
   // at all, not even a payment reference for a transfer nobody is asked to make.

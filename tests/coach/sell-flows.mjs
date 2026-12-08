@@ -211,7 +211,7 @@ async function run() {
           await g.page.getByLabel('Your email').fill('nell.okoye@example.invalid');
           await g.page.getByLabel('What would you like from the call?').fill('To lead a bigger team without losing the plot.');
           await g.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(g.page, 1200);
-          pass(`${tag}: the guest is booked on the public page`, /You’re booked for/.test(await g.words()), (await g.words()).slice(0, 120));
+          pass(`${tag}: the guest is booked on the public page`, /You’re booked/.test(await g.words()), (await g.words()).slice(0, 120));
           await go(a.page, '/coach/leads'); await settle(a.page, 3500); // the watch asks a moment after the portal opens
           const nell = (await a.rowsNow('coach_leads')).find((l) => l.name === 'Nell Okoye');
           pass(`${tag}: a lead is made by the booking, once, in the first stage, from the Discovery call page`, (await a.rowsNow('coach_leads')).length === leadsBefore + 1 && nell?.stage_id === CRM.stNew && nell.source === 'chemistry_page' && Boolean(nell.booking_id), JSON.stringify(nell && [nell.stage_id === CRM.stNew, nell.source]));

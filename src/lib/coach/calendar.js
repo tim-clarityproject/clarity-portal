@@ -1775,13 +1775,19 @@ export const cutoffMessage = (coachFirst, when) => `Hi ${coachFirst || 'there'},
 
 // ---- single-use links
 
+// Cycle 5, B84: a Discovery call first, as Book a call offers it (item 61, SC6): a link for someone outside starts on it
+// (125 books it as a Discovery call), one for a client on Extra session (linkPurposeFor).
 export const LINK_PURPOSES = [
+  { value: 'discovery', label: 'Discovery call', callName: 'Discovery call', minutes: 30 },
   { value: 'sponsor', label: 'Sponsor call', callName: 'Sponsor call', minutes: 30 },
   { value: 'three', label: 'Three-way', callName: 'Three-way meeting', minutes: 60 },
   { value: 'extra', label: 'Extra session', callName: 'Extra session', minutes: 60 },
   { value: 'net', label: 'Networking', callName: 'Networking call', minutes: 30 },
   { value: 'other', label: 'Other', callName: 'Call', minutes: 30 },
 ];
+
+/** The purpose a new single-use link starts on: Extra session for a client, a Discovery call for anyone else (B84). */
+export const linkPurposeFor = (start) => LINK_PURPOSES.find((p) => p.value === (start?.profileId ? 'extra' : start?.purpose || 'discovery')) || LINK_PURPOSES[0];
 
 /** A single-use link's state: 'open', 'used', 'expired' (its last day has passed on the coach's own calendar) or 'closed' (revoked). */
 export function linkState(link, todayKey) {

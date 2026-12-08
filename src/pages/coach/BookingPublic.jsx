@@ -215,7 +215,7 @@ export function BookingPage() {
   }, [key, ahead]);
   useEffect(() => {
     let live = true;
-    loadBookingPage(key).then((p) => { if (live) { setPage(p); if (p.data?.for_name) setName(p.data.for_name); } }).catch(() => { if (live) setPage({ there: true, data: null, down: true }); });
+    loadBookingPage(key).then((p) => { if (live) { setPage(p); if (p.data?.for_name) setName(p.data.for_name); if (p.data?.for_email) setEmail(p.data.for_email); } }).catch(() => { if (live) setPage({ there: true, data: null, down: true }); });
     return () => { live = false; };
   }, [key]);
   const isOpen = data?.state === 'open';
@@ -234,8 +234,8 @@ export function BookingPage() {
     // "You're booked": a centred short message (sign-in rule 49), its one button and one link.
     return (
       <Frame message>
-        <PageOpening title={BOOKING.bookedTitle} line={`${bookedWhenWords(booked.starts_at, booked.time_zone)}. ${bookedNextLine(emailed)}`} />
-        <span className="ds-sr" role="status">You’re booked for {bookedWhenWords(booked.starts_at, booked.time_zone)}.</span>
+        {/* B85: the time is said once, in the page's line, which screen readers hear as it arrives (no second copy). */}
+        <div role="status"><PageOpening title={BOOKING.bookedTitle} line={`${bookedWhenWords(booked.starts_at, booked.time_zone)}. ${bookedNextLine(emailed)}`} /></div>
         <div className="cc-acts cc-book-after">
           <AddToCalendar uid={booked.guest_key} title={title} startsAt={booked.starts_at} endsAt={booked.ends_at} location={data.place_kind === 'zoom' ? 'Zoom' : ''} />
           <a className="ds-link" href={BOOK_PATHS.mine(booked.guest_key)}>Move or cancel this call</a>

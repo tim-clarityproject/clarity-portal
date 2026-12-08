@@ -181,6 +181,10 @@ const SUITES = [
   // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
   // a Discovery call and a group session from Book a call.
   { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
+  // Cycle 5, round 2 (the sweep's B84 to B86, B92b, B93 to B95, B106; 125): a lead's Discovery call link with nothing
+  // retyped, every link booking told (the emails read from STANDIN_SENT), the booked time said once, Extend's line at
+  // once, the top-up's and reminder's and organisation invoice's emails, and a top-up's hours only once settled (Rhys).
+  { name: 'r2-sweep-coach', file: 'tests/coach/r2-sweep-coach.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

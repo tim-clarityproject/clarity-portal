@@ -24,6 +24,23 @@ const isLink = (v) => /^https:\/\/[^\s<>"]+$/.test(String(v || '').trim());
 /** The calls the server tells about (095's _cal_notice_owned): one time with a time, a client call, a Discovery call or a Connection call. */
 export const NOTICE_KINDS = Object.freeze(['client_call', 'chemistry', 'connection']);
 export const noticeOwned = (item) => Boolean(item) && NOTICE_KINDS.includes(item.kind) && !item.all_day && !item.repeat_rule && !item.series_id && !item.travel_for;
+/**
+ * 125 (cycle 5, B86): the calls booked through a single-use link or a booking page, whatever their kind (a sponsor call,
+ * a three-way, networking), are told by the server too, so the browser's Google and Zoom rounds leave them alone.
+ * @param {object[]} bookings coach_bookings rows   @returns {Set<string>} their calls' ids
+ */
+export const bookedCallIds = (bookings = []) => new Set((bookings || []).filter((b) => b && b.item_id && (b.source === 'link' || b.source === 'page')).map((b) => b.item_id));
+
+/**
+ * What a single-use link's call is called inside a sentence (125, B86): the standard purposes in lower case ("Your
+ * sponsor call with Alex is booked", the capitals rule), a Discovery or Connection call keeping its capital (their two
+ * listed exceptions), and a name the coach typed kept as typed.
+ */
+const LINK_CALL_NAMES = ['Sponsor call', 'Three-way meeting', 'Extra session', 'Networking call', 'Call'];
+export function linkCallWords(name) {
+  const n = clean(name);
+  return LINK_CALL_NAMES.includes(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n;
+}
 
 /** A change the coach makes waits this long before it is told (095: the calendar's Undo), and the portal asks the server just after. */
 export const NOTICE_DELAY_MS = 15000;

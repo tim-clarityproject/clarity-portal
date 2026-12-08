@@ -16,7 +16,7 @@ import { dayIn, dayKeyWords } from '../../../lib/time/index.js';
 import { futureSessionsPlan } from '../../../lib/coach/calendar';
 import { kindOf } from '../../../lib/agreements/terms';
 import { useCalendar } from '../calendarParts';
-import { loadCoach, rowsOf } from '../../../lib/coach/store';
+import { loadCoach, noteRows, rowsOf } from '../../../lib/coach/store';
 import { useCoachPortal } from '../parts';
 import { Problem } from '../needsYou/panels';
 import './agreementPage.css';
@@ -76,6 +76,7 @@ function Pick({ question, options, value, onChange, onNext }) {
 // ---------------------------------------------------------------- each change: its questions, its check and its button
 
 function useExtend({ a, name, end, today, done }) {
+  const { userId } = useCoachPortal();
   const options = end ? extendOptions(end, today) : [];
   const [to, setTo] = useState(options[0]?.value);
   const [problem, setProblem] = useState(null);
@@ -92,7 +93,11 @@ function useExtend({ a, name, end, today, done }) {
     }],
     say: `This only gives ${first} more time, so it applies straight away and ${first} gets an email. The price doesn’t change.`,
     finish: `Extend to ${label}`,
-    go: () => run(() => ask('agreements', 'extend', { agreementId: a.id, endsOn: to }), (ans) => `Extended to ${label}. ${mailedWords(ans, first)}`, setProblem),
+    go: () => run(() => ask('agreements', 'extend', { agreementId: a.id, endsOn: to }), (ans) => {
+      // B93 (cycle 5): the new end is on the page at once, as the server wrote it, never waiting for the next read.
+      noteRows(userId, [['agreements', { ...a, ends_on: ans?.endsOn || to }]]);
+      return `Extended to ${label}. ${mailedWords(ans, first)}`;
+    }, setProblem),
   };
 }
 

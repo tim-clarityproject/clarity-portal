@@ -1099,7 +1099,7 @@ PARTS['b-forced'] = async (role) => {
   const both = await readyToBook(g, { name: 'Haruto Sato', email: 'haruto@example.invalid', time: /^02:00$/ });
   await bookButton(g).click(); await settle(g.page, 1000);
   const made = store.rows.coach_bookings.find((b) => b.name === 'Haruto Sato');
-  pass(`${tag}: chosen with early and late times showing, 02:00 Tokyo time books: Tue 24 Nov there, Mon 23 Nov 17:00 in the UK, and both days are said first`, made?.time_zone === 'Asia/Tokyo' && same(made.starts_at, at(D.nextMon, '17:00')) && /Tue 24 Nov, 02:00 Tokyo time/.test(both) && /Mon 23 Nov, 17:00 UK time/.test(both) && /You’re booked for Tue 24 Nov, 02:00 Tokyo time\./.test(flat(await g.words())), `${both} / ${flat(await g.words()).slice(0, 120)}`);
+  pass(`${tag}: chosen with early and late times showing, 02:00 Tokyo time books: Tue 24 Nov there, Mon 23 Nov 17:00 in the UK, and both days are said first`, made?.time_zone === 'Asia/Tokyo' && same(made.starts_at, at(D.nextMon, '17:00')) && /Tue 24 Nov, 02:00 Tokyo time/.test(both) && /Mon 23 Nov, 17:00 UK time/.test(both) && /You’re booked[\s\S]*Tue 24 Nov, 02:00 Tokyo time\./.test(flat(await g.words())), `${both} / ${flat(await g.words()).slice(0, 120)}`);
   pass(`${tag}: no page error, and no write was tried`, g.errors.length === 0 && store.blocked.length === 0, [...g.errors, ...store.blocked].slice(0, 3).join(' | '));
   await g.ctx.close();
   void role;
