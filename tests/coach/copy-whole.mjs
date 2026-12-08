@@ -10,7 +10,7 @@
 //   2  A Health Check partner (Rowan Pell) sends a Health Check: "Copy link and code" puts "Strategic Alignment Health
 //      Check, from Rowan Pell: <link> Your access code: …" on the clipboard. Signed out, the link and code open its first
 //      question.
-//   3  Settings › Booking › Make a single-use link: Create the link copies "Book your Sponsor call with Alex Morgan:
+//   3  Settings › Booking › Make a single-use link: Create the link copies "Book your Discovery call with Alex Morgan:
 //      <link> It works once.", and Copy link copies the same. Signed out, the link offers times and books once.
 //   4  A client's Links to send (Sam Carter): the invoice's Copy link copies the whole message with Stripe's link; the
 //      agreement's Copy link copies the whole one-click address, which opens his agreement signed out.

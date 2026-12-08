@@ -24,7 +24,8 @@ const lines = (doc) => {
 
 test('3 days overdue: draft-2 word for word, from the coach and signed with their first name', () => {
   const e = lines(invoiceReminderEmail({ ...base, stage: 3 }));
-  assert.equal(e.subject, 'Invoice CLARITY-1243 is now due');
+  // B95 (cycle 5): it says when it was due, as the body does, never "is now due".
+  assert.equal(e.subject, 'Invoice CLARITY-1243 was due on Mon 16 Nov');
   assert.deepEqual(e.body, [
     'Hi Sam,',
     'I hope the coaching is going well.',

@@ -383,7 +383,7 @@ async function run() {
     await a.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(a.page, 1000);
     const booking = store.rows.coach_bookings.find((b) => b.name === 'Grace Liu');
     const item = store.rows.coach_cal_items.find((i) => i.id === booking?.item_id);
-    pass(`${tag}: booking makes the item, the booking and the lead`, /You’re booked for Mon 23 Nov, \d{1,2}:\d{2} am New York time\./.test(await a.words()) && store.rows.coach_cal_items.length === before.items + 1 && store.rows.coach_bookings.length === before.bookings + 1 && store.rows.coach_leads.length === before.leads + 1 && item?.kind === 'chemistry', await a.words());
+    pass(`${tag}: booking makes the item, the booking and the lead`, /You’re booked[\s\S]*Mon 23 Nov, \d{1,2}:\d{2} am New York time\./.test(await a.words()) && store.rows.coach_cal_items.length === before.items + 1 && store.rows.coach_bookings.length === before.bookings + 1 && store.rows.coach_leads.length === before.leads + 1 && item?.kind === 'chemistry', await a.words());
     pass(`${tag}: the booking is anchored to the guest's own zone, on a quarter hour there`, booking?.time_zone === NY && item?.time_zone === NY && onQuarterHour(booking.starts_at, NY));
     pass(`${tag}: the lead is kept for run 4`, store.rows.coach_leads.some((l) => l.booking_id === booking.id && l.source === 'chemistry_page' && l.status === 'new'));
     pass(`${tag}: the page's address becomes the guest's own link`, a.page.url() === `${APP}/book/mine/${booking.guest_key}`);

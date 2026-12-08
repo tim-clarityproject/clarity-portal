@@ -3,7 +3,7 @@ import { CURRENCY_LIST, moneyText } from '../agreements/currency.js';
 import { kindOf, selfFunded } from '../agreements/terms.js';
 import { firstPayment, hasRest, payTitle, restLine } from '../agreements/settling.js';
 import { applies as coolingApplies, bookableFrom, SETTLE_LINE } from '../agreements/coolingOff.js';
-import { balanceLine, entryLength, percentUsed } from '../agreements/hours.js';
+import { balanceLine, entryLength, percentUsed, waitingLine } from '../agreements/hours.js';
 import { quoteNumber } from '../agreements/quote.js';
 import { nameOk } from './agreementRules.js';
 import { UPFRONT_PERCENT, canChoose, choiceOptions } from '../agreements/upfront.js';
@@ -309,6 +309,8 @@ export function hoursView(raw, today) {
     work: text(raw.work),
     share: block > 0 ? Math.min(1, usedM / block) : 0,
     line: balanceLine(usedM, block),
+    // B106 (125): a top-up sent and not yet settled is said apart, never counted in the block before it's settled.
+    waiting: waitingLine(raw.waiting_minutes, typeof raw.waiting_number === 'string' ? raw.waiting_number : ''),
     entries,
   };
 }

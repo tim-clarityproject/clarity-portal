@@ -72,6 +72,13 @@ export function invoiceForWords(inv) {
     const words = invoiceWhatFor(inv);
     if (words) return words;
   }
+  // Cycle 5, B94: a block of hours' top-up is for the hours, never the month ("another block of 13 hours 20 minutes of
+  // coaching", from its one line, hours.js's topUp).
+  if (inv?.kind === 'top_up') {
+    const line = String((Array.isArray(inv.lines) ? inv.lines[0]?.description : '') || '');
+    const hours = /another block of (.+)$/i.exec(line.replace(/\s+/g, ' ').trim())?.[1]?.replace(/[.\s]+$/, '');
+    return hours ? `another block of ${hours} of coaching` : 'another block of coaching hours';
+  }
   return coachingMonth(String(inv?.issued_on || inv?.due_on || '').slice(0, 10));
 }
 

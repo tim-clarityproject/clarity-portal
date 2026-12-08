@@ -377,12 +377,15 @@ export function quoteQuestionEmail({ clientName, number, words, link: href }) {
 // ---------------------------------------------------------------- invoicing organisations (brief items 26 to 30)
 
 /**
- * An organisation's invoice, from the coach's own email with the one PDF attached (brief item 28). No button: it's
- * settled by bank transfer to the details on the invoice, quoting its number.
+ * An organisation's invoice, from the coach's own email with the one PDF attached (brief item 28). No button while the
+ * PDF carries Payment details: it's settled by bank transfer to them, quoting its number. Without them (Settings,
+ * Business has no bank and the organisation no transfer account; cycle 5, B92b) it never points at details that
+ * aren't there: it goes to Stripe's own page for the invoice, where card and bank transfer are offered, or, with no
+ * page, asks them to reply.
  * @param {{ firstName?: string, coachFirst: string, number: string, amountWords: string, dueWords: string, orgName: string,
- *   poNumber?: string|null, fileName: string }} o
+ *   poNumber?: string|null, fileName: string, payment?: boolean, settleLink?: string|null }} o
  */
-export function orgInvoiceEmail({ firstName = '', coachFirst, number, amountWords, dueWords, orgName, poNumber = null, fileName }) {
+export function orgInvoiceEmail({ firstName = '', coachFirst, number, amountWords, dueWords, orgName, poNumber = null, fileName, payment = true, settleLink = null }) {
   const coach = coachLine(coachFirst);
   const inv = oneLine(number);
   if (!INVOICE_NUMBER.test(inv)) throw new Error('An invoice email names its number.');
@@ -395,7 +398,10 @@ export function orgInvoiceEmail({ firstName = '', coachFirst, number, amountWord
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `Invoice ${inv} for ${oneLine(amountWords)} is attached, due by ${oneLine(dueWords)}.` },
       po ? { type: 'text', text: `It quotes purchase order ${po}.` } : null,
-      { type: 'text', text: 'It can be settled by bank transfer to the details on the invoice, quoting the invoice number.' },
+      ...(payment ? [{ type: 'text', text: 'It can be settled by bank transfer to the details on the invoice, quoting the invoice number.' }]
+        : /^https:\/\/[^\s<>"]+$/.test(String(settleLink || '').trim())
+          ? [{ type: 'text', text: 'It can be settled by card or bank transfer on Stripe’s secure page.' }, { type: 'button', label: 'Settle the invoice', href: String(settleLink).trim() }]
+          : [{ type: 'text', text: 'Reply to this email and I’ll send the details for settling it.' }]),
       { type: 'text', text: 'If anything needs changing for your records, just reply.' },
       { type: 'text', text: coach },
     ],

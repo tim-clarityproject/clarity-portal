@@ -86,7 +86,8 @@ export function invoiceReminderEmail({ stage, firstName, number, amountWords, du
   const late = Number.isInteger(daysOverdue) && daysOverdue >= stage ? daysOverdue : stage;
   const words = {
     3: {
-      subject: `Invoice ${inv} is now due`,
+      // B95: it was due already, so the subject says when, as the body does ("is now due" read as due today).
+      subject: `Invoice ${inv} was due on ${oneLine(dueDayWords)}`,
       blocks: [
         { type: 'text', text: 'I hope the coaching is going well.' },
         { type: 'text', text: `Invoice ${inv} for ${amount} was due on ${oneLine(dueDayWords)}.` },

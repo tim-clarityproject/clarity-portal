@@ -110,7 +110,13 @@ export default function Calendar({ side = null }) {
   const [todosOpen, setTodosOpen] = useState(false);
   const [calsOpen, setCalsOpen] = useState(false);
   const panels = useCalPanels(cal, { days: range.days });
-  const [link, setLink] = useState(null); // the single-use link's panel, with what it starts from
+  // The single-use link's panel, with what it starts from; a lead's Booking link opens it straight away (cycle 5, B84:
+  // the lead's name, email and a Discovery call, as Calendly's single-use link for an invitee).
+  const [link, setLink] = useState(() => (location.state?.link && typeof location.state.link === 'object' ? location.state.link : null));
+  const closeLink = () => {
+    setLink(null);
+    if (location.state?.link) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  };
   /** Back to the calendar itself, on a day when one is given. */
   const home = (toDay = null) => {
     const next = new URLSearchParams(location.search);
@@ -215,7 +221,7 @@ export default function Calendar({ side = null }) {
         cal={cal} open={side === 'book'} start={side === 'book' ? location.state : null} fromDay={side === 'book' ? day : null} onClose={(d) => home(d || null)}
         onLink={(start) => { setLink(start); home(); }} onPoll={(start) => navigate(CAL_HOOKS.poll('new'), { state: start })}
       />
-      <LinkPanel cal={cal} open={Boolean(link)} start={link} onClose={() => setLink(null)} />
+      <LinkPanel cal={cal} open={Boolean(link)} start={link} onClose={closeLink} />
     </div>
   );
 }

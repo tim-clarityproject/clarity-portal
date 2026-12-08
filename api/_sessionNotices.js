@@ -27,7 +27,7 @@ import { maySend, oneAddress } from './_guestEmails.js';
 import { canSend, isMissingFunction, supabaseOf } from './_coachEmails.js';
 import { sendAs } from './_routes/coach-agreements.js';
 import { syncMark } from '../src/lib/coach/calendar.js';
-import { calendarLinks, eventDescription, eventTitle, movedSince, noticeJobs, sessionEvent, whatOf, zoomTopic } from '../src/lib/coach/sessionNotice.js';
+import { calendarLinks, eventDescription, eventTitle, linkCallWords, movedSince, noticeJobs, sessionEvent, whatOf, zoomTopic } from '../src/lib/coach/sessionNotice.js';
 import { pollCallReason, sessionNoticeEmail, sessionsCancelledEmail } from '../src/lib/email/emails.js';
 import { sessionIcs } from '../src/lib/oneClick/ics.js';
 import { isZone } from '../src/lib/time/index.js';
@@ -181,14 +181,16 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     const [client, booking, guests] = await Promise.all([
       // Every column, so 104's cc_email (an assistant copied in) comes when it is there and nothing breaks before.
       item.profile_id ? one(server.from('client_profiles').select('*').eq('id', item.profile_id)) : null,
-      one(server.from('coach_bookings').select('name, email, time_zone, guest_key, source, call_type_id, late_cancel').eq('item_id', item.id).order('created_at', { ascending: false }).limit(1)),
+      one(server.from('coach_bookings').select('name, email, time_zone, guest_key, source, call_type_id, link_id, late_cancel').eq('item_id', item.id).order('created_at', { ascending: false }).limit(1)),
       server.from('coach_cal_guests').select('name, email').eq('item_id', item.id).order('position').then((r) => r.data || []),
     ]);
     const callType = booking?.call_type_id ? await one(server.from('coach_call_types').select('name').eq('id', booking.call_type_id)) : null;
+    // 125 (B86): a call booked through a single-use link is named as the link names it ("Sponsor call").
+    const link = !callType && booking?.link_id ? await one(server.from('coach_booking_links').select('call_name, purpose').eq('id', booking.link_id)) : null;
     // 106: a poll's confirmed call tells everyone the poll asked, each on their own clock.
     const poll = await one(server.from('coach_polls').select('id, title').eq('confirmed_item_id', item.id).limit(1));
     const pollPeople = poll ? ((await server.from('coach_poll_people').select('name, email, time_zone').eq('poll_id', poll.id).order('position')).data || []) : [];
-    return { client, booking, guests, callName: callType?.name || '', pollPeople };
+    return { client, booking, guests, callName: callType?.name || linkCallWords(link?.call_name || link?.purpose || ''), pollPeople };
   }
 
   async function email({ coach, people, kind, what, item, was, zoomLink, manageLink, invite, late = false }) {

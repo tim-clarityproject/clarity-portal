@@ -29,6 +29,7 @@ export default function Hours() {
     <>
       <div className="cl-meter" role="img" aria-label={b.line}><i style={{ width: `${Math.round(b.share * 100)}%` }} /></div>
       <p className="cl-say">{b.line}</p>
+      {b.waiting && <p className="cl-say">{b.waiting}</p>}
       <List label="Time logged" className="cl-rows">
         {b.entries.map((e) => <ListRow key={e.key} title={e.title} type={e.meta} date={e.length} />)}
       </List>

@@ -564,6 +564,13 @@ export const EMAIL_EXAMPLES = [
     doc: () => orgInvoiceEmail({ coachFirst: 'Tim', number: 'CLARITY-1251', amountWords: '£1,500', dueWords: 'Fri 25 Dec 2026', orgName: 'Cymru Active', poNumber: '4500918823', fileName: 'Invoice CLARITY-1251, Cymru Active, 25 Nov 2026.pdf' }),
   },
   {
+    key: 'org-invoice-no-bank',
+    name: 'An organisation’s invoice, with no bank details on it',
+    from: 'From Tim (The Clarity Portal, Reply-To Tim), to the finance team at Cymru Active',
+    sends: 'As above, when Settings, Business has no bank details (cycle 5, B92b): Stripe’s own page instead of a transfer.',
+    doc: () => orgInvoiceEmail({ coachFirst: 'Tim', number: 'CLARITY-1252', amountWords: '£1,500', dueWords: 'Fri 25 Dec 2026', orgName: 'Cymru Active', poNumber: null, fileName: 'Invoice CLARITY-1252, Cymru Active, 25 Nov 2026.pdf', payment: false, settleLink: 'https://invoice.stripe.com/i/acct_example/test_example' }),
+  },
+  {
     key: 'leading-ideas-client',
     name: 'Leading Ideas, clients',
     from: 'From The Clarity Project, to Sam',

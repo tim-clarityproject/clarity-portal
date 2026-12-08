@@ -7,7 +7,7 @@ import {
   calendarOfEvent, coachZoneOf, conflictWords, CONNECT_WORDS, MOVED_IN_GOOGLE, removedForSync, restoredForSync, seenMoved, SYNC_AFTER_SAVE_MS, SYNC_EVERY_MS, syncRowOver, syncWait, T,
 } from '../../lib/coach/calendar';
 import { busyOnce, TG } from '../../lib/coach/googleBusy';
-import { noticeOwned } from '../../lib/coach/sessionNotice';
+import { bookedCallIds, noticeOwned } from '../../lib/coach/sessionNotice';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { pollCallIds } from '../../lib/coach/inviteNotice';
 import { inviteNoticesReady } from '../../lib/coach/inviteReady';
@@ -167,7 +167,9 @@ export function CalSync({ children }) {
       // Google event, as live's server does, so the device's stand-in never makes a second meeting of its own.
       // 106: a confirmed poll's call is the server's too (its people get the invite), once the server says so.
       const pollCalls = noticesRef.current && await inviteNoticesReady() ? pollCallIds(mine(T.polls)) : new Set();
-      const owns = noticesRef.current ? (item) => noticeOwned(item) || pollCalls.has(item.id) : () => false;
+      // 125 (B86): a call booked through a link or a booking page is the server's whatever its kind.
+      const booked = noticesRef.current ? bookedCallIds(mine('coach_bookings')) : new Set();
+      const owns = noticesRef.current ? (item) => noticeOwned(item) || pollCalls.has(item.id) || booked.has(item.id) : () => false;
       const res = google
         ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars), owns })
         : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent, owns });

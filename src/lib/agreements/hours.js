@@ -43,6 +43,27 @@ export function balanceNote(usedMinutes, block, first = '') {
   return `${hoursWords(Math.max(0, block - u))} left. At 80% a top-up invoice is drafted in Needs you.`;
 }
 
+/**
+ * A top-up sent and not yet settled, said plainly (cycle 5, B106): its hours join the block only once it's settled.
+ * "Another 13 hours 20 minutes are added once invoice CLARITY-10762 is settled." Empty when nothing waits.
+ */
+export function waitingLine(waitingMinutes, number = '') {
+  const m = Math.max(0, Math.round(Number(waitingMinutes) || 0));
+  if (!m) return '';
+  const inv = String(number || '').trim();
+  return `Another ${hoursWords(m)} ${m === 60 ? 'is' : 'are'} added once ${inv ? `invoice ${inv}` : 'the top-up invoice'} is settled.`;
+}
+
+/**
+ * The quiet line under the balance while a top-up waits to be settled (B106), in place of balanceNote: what's left (or
+ * over), then the waiting hours. "2 hours 40 minutes left. Another 13 hours 20 minutes are added once invoice … is settled."
+ */
+export function waitingNote(usedMinutes, block, waitingMinutes, number = '') {
+  const u = Math.max(0, Math.round(usedMinutes));
+  const first = u > block ? `${hoursWords(u - block)} over the block.` : `${hoursWords(block - u)} left.`;
+  return [first, waitingLine(waitingMinutes, number)].filter(Boolean).join(' ');
+}
+
 /** Whether the block is 80% used or more (the Needs you line). */
 export const at80 = (usedMinutes, block) => block > 0 && usedMinutes / block >= TELL_AT;
 /** The share used, as a whole percentage (M28's "Rhys's block is 80% used"; Draft 10 renames M28's example). */
