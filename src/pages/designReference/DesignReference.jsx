@@ -902,7 +902,7 @@ function ControlsDemo() {
           <Chip key={value} pressed={week === value} onClick={() => setWeek(value)}>{label}</Chip>
         ))}
       </ChipRow>
-      <TextBox label="What needs doing?" who="me" value={todo} onChange={setTodo} placeholder="e.g. Prepare the board pack for Thursday" lines="one" />
+      <TextBox label="What needs doing?" who="me" value={todo} onChange={setTodo} placeholder="e.g. A next step, starting with a verb" lines="one" />
       <ul className="dr-ticks" aria-label="To-dos this week">
         <li><Checkbox checked={ticked.includes('case')} onChange={tick('case')} after={<ImpactTag editing>High impact</ImpactTag>}>Draft the case study</Checkbox></li>
         <li><Checkbox checked={ticked.includes('board')} onChange={tick('board')}>Send the board pack</Checkbox></li>
@@ -976,7 +976,7 @@ function WhoSeesDemo() {
       <ChipRow label="Sharing">
         <Chip pressed={shared} onClick={() => setShared((v) => !v)}>Share my Mission with my coach</Chip>
       </ChipRow>
-      <TextBox label="What went well today?" who="me" value={well} onChange={setWell} placeholder="e.g. I held the line in the board meeting" />
+      <TextBox label="What went well today?" who="me" value={well} onChange={setWell} placeholder="e.g. Something that went the way you wanted" />
       <TextBox label="What’s the team’s one priority this quarter?" who="team" value={team} onChange={setTeam} lines="one" />
     </div>
   );
@@ -1223,7 +1223,7 @@ function PanelsDemo() {
         footer={<Button variant="primary" disabled={!todo.text.trim()} onClick={() => { setPanel(false); setTodo((t) => ({ ...t, text: '' })); toast.saved({ message: 'Added to this week.', onUndo: () => toast.show('Removed.') }); }}>Add to-do</Button>}
       >
         <div className="dr-panel-form">
-          <TextBox ref={box} label="What needs doing?" who="me" value={todo.text} onChange={(text) => setTodo((t) => ({ ...t, text }))} placeholder="e.g. Send the board pack to the chair" />
+          <TextBox ref={box} label="What needs doing?" who="me" value={todo.text} onChange={(text) => setTodo((t) => ({ ...t, text }))} placeholder="e.g. A next step, starting with a verb" />
           <Choice label="Which Strategy does it serve?" options={STRATEGY_OPTIONS} value={todo.strategy} onChange={(strategy) => setTodo((t) => ({ ...t, strategy }))} />
           <Choice label="How much will it help?" options={IMPACT_OPTIONS} value={todo.impact} onChange={(impact) => setTodo((t) => ({ ...t, impact }))} />
           <Choice label="Which week?" options={WEEK_OPTIONS} value={todo.week} onChange={(week) => setTodo((t) => ({ ...t, week }))} />
@@ -1237,7 +1237,7 @@ function PanelsDemo() {
         footer={<Button variant="primary" disabled={!win.text.trim() || win.strategies.length === 0} onClick={() => { setWinPanel(false); setWin((w) => ({ ...w, text: '', strategies: [] })); toast.show('Added to your confidence bank.'); }}>Add my win</Button>}
       >
         <div className="dr-panel-form">
-          <TextBox ref={winBox} label="What did you do?" who="me" value={win.text} onChange={(text) => setWin((w) => ({ ...w, text }))} placeholder="e.g. Closed the renewal with the biggest client" />
+          <TextBox ref={winBox} label="What did you do?" who="me" value={win.text} onChange={(text) => setWin((w) => ({ ...w, text }))} placeholder="e.g. Something you did, and what it led to" />
           <MultiChoice
             label="Which Strategies did it help?"
             hint="Pick all that apply."

@@ -14,7 +14,7 @@ export function CalmFrameDemo() {
       key: 'goal', name: 'Goal', label: 'Goal', question: 'What do you want to achieve?', nudges: ['Make it specific enough to know when you’re there.'],
       example: 'Win the Northfield contract renewal by the end of January.', required: true,
       check: () => (goal.trim() ? null : 'Type your goal to carry on.'),
-      render: () => <TextBox ariaLabel="What do you want to achieve?" value={goal} onChange={setGoal} placeholder="e.g. Cut our time to hire to 30 days by March" />,
+      render: () => <TextBox ariaLabel="What do you want to achieve?" value={goal} onChange={setGoal} placeholder="e.g. A result you want, and by when" />,
     },
     {
       key: 'rows', name: 'Reality', label: 'Reality', question: 'What’s in the way?', nudges: ['Type one constraint in each box.'],

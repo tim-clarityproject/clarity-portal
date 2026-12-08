@@ -45,7 +45,7 @@ const SAVE_AFTER_MS = 600;
 const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
 const FULL = 'Both places are taken now, so delete one to make room.';
 
-export default function OwnQuestionsSection({ userId, role }) {
+export default function OwnQuestionsSection({ userId }) {
   const own = useOwnQuestions(userId);
   const toast = useToast();
   const location = useLocation();
@@ -98,7 +98,6 @@ export default function OwnQuestionsSection({ userId, role }) {
                 <QuestionForm
                   key={q.id}
                   userId={userId}
-                  role={role}
                   question={q}
                   onDelete={() => remove(q)}
                   onDone={() => setOpen(null)}
@@ -131,7 +130,6 @@ export default function OwnQuestionsSection({ userId, role }) {
                 <QuestionForm
                   key={open.id}
                   userId={userId}
-                  role={role}
                   question={{ id: open.id, tool: tool.key, wording: '', answerType: 'written', scale: null }}
                   isNew
                   onDone={() => setOpen(null)}
@@ -149,7 +147,7 @@ export default function OwnQuestionsSection({ userId, role }) {
 }
 
 /** A question opened inside its tool: it saves by itself as it is typed. */
-function QuestionForm({ userId, role, question, isNew = false, onDelete, onDone }) {
+function QuestionForm({ userId, question, isNew = false, onDelete, onDone }) {
   const toast = useToast();
   const [draft, setDraft] = useState(() => ({
     wording: question.wording || '',
@@ -234,7 +232,7 @@ function QuestionForm({ userId, role, question, isNew = false, onDelete, onDone 
           maxLength={WORDING_MAX}
           value={draft.wording}
           onChange={(wording) => change({ wording: cleanWording(wording) })}
-          placeholder={exampleFor(question.tool, role)}
+          placeholder={exampleFor(question.tool)}
         />
         <p className="oq-hint">{hintFor(question.tool, draft.wording)}</p>
       </div>

@@ -350,7 +350,7 @@ function PeakEdit() {
           lines="one"
           maxLength={NAME_MAX}
           value={m.name}
-          placeholder="e.g. Cup final"
+          placeholder="e.g. A few words that name the moment"
           onChange={(name) => change({ name })}
         />
       ),

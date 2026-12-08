@@ -399,7 +399,7 @@ function TravelSetup() {
                     lines="one"
                     maxLength={80}
                     value={x.name}
-                    placeholder="e.g. Keynote at the sales conference"
+                    placeholder="e.g. A few words that name the moment"
                     onChange={(name) => change((f) => ({ extras: f.extras.map((y) => (y.id === x.id ? { ...y, name } : y)) }))}
                   />
                   <IconButton label={`Remove key moment ${i + 1}`} onClick={() => change((f) => ({ extras: f.extras.filter((y) => y.id !== x.id) }))} />

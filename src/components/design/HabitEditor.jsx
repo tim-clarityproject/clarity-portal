@@ -29,7 +29,7 @@ import './design.css';
 // onChange: (patch) => void; a new measure comes as { measure }, and the
 //           page sets its default per (withMeasure in src/lib/performance)
 // onRemove: the 45° crosshair (lists are rows, CLAUDE.md rule 30)
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = 'e.g. Training sessions', nameId }) {
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = 'e.g. Something you’ll do each week', nameId }) {
   const id = useId();
   const nameBox = nameId || `${id}-name`;
   const hint = habitTargetHint(h);

@@ -449,7 +449,7 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
               maxLength={LABEL_MAX}
               value={draft.label}
               onChange={(v) => set({ label: v })}
-              placeholder={SPRINT_LABEL_PLACEHOLDER[role]}
+              placeholder={SPRINT_LABEL_PLACEHOLDER}
             />
             <p className="ds-hint">Optional.</p>
           </div>

@@ -209,7 +209,7 @@ function AddPersonPanel({ open, onClose, onAdd }) {
     >
       <div className="tpc-add-form">
         <TextField ref={nameRef} label="What’s their name?" placeholder="e.g. Sam Carter" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} />
-        <TextField label="What’s their role?" placeholder="e.g. Head of Marketing" autoComplete="off" maxLength={ROLE_MAX} value={role} onChange={(e) => setRole(e.target.value)} onKeyDown={onEnter} />
+        <TextField label="What’s their role?" placeholder="e.g. Their job title" autoComplete="off" maxLength={ROLE_MAX} value={role} onChange={(e) => setRole(e.target.value)} onKeyDown={onEnter} />
         {/* Never a greyed-out button: a calm line says what is needed (M10). */}
         {asked && !name.trim() && <ErrorMessage>{REQUIRED.name}</ErrorMessage>}
       </div>
