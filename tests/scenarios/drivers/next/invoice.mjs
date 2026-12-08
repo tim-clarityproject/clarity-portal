@@ -285,10 +285,11 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     // A part refund is half; a credit note is a part with its reason picked (Stripe's credit note asks the amount and why).
     const part = c === 'refund_part' || c === 'credit_note';
     const amount = part ? Math.round(settled / 2) : settled;
-    if (part) {
-      await page.getByRole('radio', { name: 'Part of it' }).click(); r.step('Part of it');
-      await page.getByLabel('How much?').fill((amount / 100).toFixed(2)); r.step('typed how much');
-    }
+    // Cycle 4, B25a: one amount box filled with all that can go back (Stripe's refund); a part refund types a lower one.
+    const box = page.getByLabel('How much should go back?');
+    const filled = await box.inputValue().catch(() => '');
+    if (filled !== (settled / 100).toFixed(2)) r.wrong('refund-amount-not-filled', `the box held "${filled}", ${money(settled, inv.currency)} can go back`);
+    if (part) { await box.fill((amount / 100).toFixed(2)); r.step('typed how much'); }
     // Stripe's refund counts no reason (benchmarks.md), so a refund picks none; Stripe's credit note counts its reason.
     const reason = c === 'credit_note' ? 'Requested by the client' : null;
     if (reason) { await page.getByRole('radiogroup', { name: /Why is it going back/ }).getByRole('radio', { name: reason }).click(); r.step('why it’s going back'); }
@@ -311,7 +312,9 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
       const row = pageEl.getByText(`Credit note ${note.number}`, { exact: false }).first();
       if (!(await until(async () => row.isVisible().catch(() => false), 5000))) r.wrong('credit-note-not-shown', `Credit note ${note.number} isn't on the invoice`);
     }
-    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /refund|credit/i.test(m.subject || ''));
+    // This invoice's own email: the subject names its number since cycle 4 ("Your refund for invoice CLARITY-0153"), so
+    // another worker's refund on the same stand-in is never taken for it.
+    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /refund|credit/i.test(m.subject || '') && (!number || String(m.subject || '').includes(number) || (m.words || []).join(' ').includes(number)));
     await until(() => mailOf(), 8000);
     const mail = mailOf();
     if (!mail) r.wrong('credit-note-email-not-sent', `nothing to ${tellTo}`);
@@ -329,7 +332,7 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     if ((await title()) !== 'Invoice voided') r.wrong('void-not-made', `"${await title()}" after Void`);
     const [after] = await rest.get(`invoices?id=eq.${inv.id}&select=status,voided_at`).catch(() => []);
     if (after?.status !== 'void') r.wrong('void-not-kept', `status ${after?.status}`);
-    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /cancelled|void/i.test(m.subject || ''));
+    const mailOf = () => (sentFrom(api) || []).slice(before).find((m) => /cancelled|void/i.test(m.subject || '') && (!number || String(m.subject || '').includes(number)));
     await until(() => mailOf(), 8000);
     const mail = mailOf();
     if (!mail) r.wrong('void-email-not-sent', `nothing to ${tellTo}`);

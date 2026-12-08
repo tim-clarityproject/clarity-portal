@@ -101,7 +101,7 @@ test('a refund through Stripe and a credit kept, each with its credit note, neve
   stripe.settle(db.tables.invoices[0].stripe_invoice_id);
   await deliver(db, stripe);
   const refund = await b.refundOrCredit(id, 'refund', 100000, 'Two sessions not used');
-  assert.match(refund.number, /^CLARITY-CN-\d{4}$/);
+  assert.match(refund.number, /^CLARITY-\d+-CN-01$/, 'Stripe’s own credit note number (cycle 4: a credit note in Stripe for every refund)');
   await deliver(db, stripe); // Stripe's charge.refunded for it: still one credit note
   assert.equal(db.tables.credit_notes.length, 1);
   await b.refundOrCredit(id, 'credit', 150000, 'Kept for the next coaching');

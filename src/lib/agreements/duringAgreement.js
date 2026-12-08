@@ -610,22 +610,26 @@ export { selfFunded, dayOfStamp };
  *   refundLeft  what can still go back (settled less every credit note), in its own currency's minor units
  *   byBank      it was settled straight to the coach's bank (Mark as settled), so Stripe can't refund it: the refund is
  *               made from the bank and kept here as a credit note
- *   canRefund   settled, with something left to give back
+ *   canRefund   settled in whole or in part (cycle 4, B24: a part payment on a sent invoice too), with something left
  *   canVoid     sent, nothing of it settled, not voided (Stripe voids only an open invoice nobody has paid into)
  */
 export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
   const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false };
   if (!invoice || invoice.agreement_id || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
   const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id).reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
-  const settled = invoice.status === 'paid' ? (Number(invoice.paid_minor) || Number(invoice.total_minor) || 0) : 0;
+  // Cycle 4, B24: what was actually settled, a part payment on an invoice still sent included (Stripe refunds the
+  // payment it took, whatever is still owed); a voided invoice offers nothing.
+  const voided = invoice.status === 'void' || Boolean(invoice.voided_at);
+  const settled = voided ? 0 : Number(invoice.paid_minor) > 0 ? Number(invoice.paid_minor)
+    : invoice.status === 'paid' ? (Number(invoice.total_minor) || 0) : 0;
   const refundLeft = Math.max(0, settled - back);
   const first = (payments || []).filter((x) => x.invoice_id === invoice.id).sort((a, b) => String(a.paid_at || '').localeCompare(String(b.paid_at || '')))[0] || null;
-  const byBank = Boolean(first ? (first.added_by_coach || !first.stripe_id) : invoice.status === 'paid');
+  const byBank = Boolean(first ? (first.added_by_coach || !first.stripe_id) : settled > 0);
   return {
     refundLeft,
     byBank,
     method: first?.method ?? null, // how it was paid, as kept (refundRouteWords trusts only a bank transfer's)
-    canRefund: invoice.status === 'paid' && refundLeft > 0,
+    canRefund: (invoice.status === 'paid' || invoice.status === 'sent') && refundLeft > 0,
     canVoid: invoice.status === 'sent' && !invoice.voided_at && !(Number(invoice.paid_minor) > 0),
   };
 }

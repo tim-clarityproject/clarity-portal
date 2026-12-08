@@ -250,7 +250,8 @@ export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, 
   const forWhom = organisationLine(coachee);
   return {
     brand: 'portal',
-    subject: `Your refund from ${coach}`,
+    // Approved 7 Dec, 21:25: the invoice's own number (shownInvoiceNumber, as every invoice email names it).
+    subject: `Your refund for invoice ${inv}`,
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `I’ve refunded ${amount} of invoice ${inv} ${where}.` },

@@ -84,7 +84,7 @@ test('the credit note email: what was refunded, to which card, 5 to 10 working d
   const doc = creditNoteEmail({ firstName: 'Noor Haddad', coachFirst: 'Tim', number: 'CLARITY-CN-0007', invoiceNumber: 'CLARITY-0151', amountWords: 'AED 150',
     how: 'card', cardLast4: '4242', reasonLine: reasonForClient('not_held') });
   const words = doc.blocks.map((x) => x.text);
-  assert.equal(doc.subject, 'Your refund from Tim');
+  assert.equal(doc.subject, 'Your refund for invoice CLARITY-0151', 'approved 7 Dec, 21:25: the invoice’s own number');
   assert.deepEqual(words, ['Hi Noor,', 'I’ve refunded AED 150 of invoice CLARITY-0151 to your card ending 4242.', 'It usually shows on your statement in 5 to 10 working days.',
     'It’s for a session that wasn’t held.', 'Credit note CLARITY-CN-0007 is attached for your records.', 'Tim']);
   assert.match(doc.footer.lines[0], /invoice CLARITY-0151 was sent to you/);
@@ -175,12 +175,14 @@ test('Noor in Dubai: part refunded with the tick and a reason, then another void
   sent.length = 0;
   const back = await b.refundOrCredit(block.id, 'refund', 15000, undefined, tellOpts(askedFor({ kind: 'refund', invoiceId: '77777777-7777-4777-8777-777777777777', amount: 15000, reasonCode: 'not_held', tell: true })));
   assert.equal(back.emailed, true, 'the credit note was emailed');
-  assert.match(back.number, /^CLARITY-CN-\d{4}$/);
+  assert.match(back.number, /^CLARITY-\d+-CN-01$/, 'Stripe’s own credit note number');
   const note = db.tables.credit_notes.find((c) => c.invoice_id === block.id);
   assert.equal(note.reason, 'Session not held', 'the coach’s words on the credit note');
-  assert.equal(stripe.state.refunds[0].amount, 15000);
-  assert.equal(stripe.state.refunds[0].reason, null, 'Session not held has no refund reason of Stripe’s; its words ride in the metadata');
-  assert.equal(stripe.state.refunds[0].metadata.why, 'Session not held');
+  // Cycle 4 (NEXT.md 21:25, item 3): paid by the invoice's own charge, so Stripe's credit note refunds it (refund_amount).
+  assert.equal(stripe.state.creditNotes[0].refund_amount, 15000);
+  assert.equal(stripe.state.creditNotes[0].reason, 'order_change', 'Session not held is an order change in Stripe');
+  assert.equal(stripe.state.creditNotes[0].memo, 'Session not held', 'the coach’s words ride as its memo');
+  assert.equal(stripe.state.refunds[0].amount, 15000, 'the credit note made the refund');
   assert.equal(sent.length, 1);
   const mail = sent[0];
   assert.equal(mail.to, 'noor@example.invalid');
@@ -201,7 +203,7 @@ test('Noor in Dubai: part refunded with the tick and a reason, then another void
   const quiet = await b.refundOrCredit(block.id, 'refund', 5000, undefined, { reasonCode: 'duplicate' });
   assert.equal(quiet.emailed, undefined);
   assert.equal(sent.length, 0, 'no tick, no email');
-  assert.equal(stripe.state.refunds[1].reason, 'duplicate');
+  assert.equal(stripe.state.creditNotes[1].reason, 'duplicate');
   // Another, voided with the tick.
   const extra = await one('Extra session', 30000);
   sent.length = 0;

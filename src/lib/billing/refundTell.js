@@ -6,7 +6,7 @@
 //   - whether an invoice is refunded in part or in full (B1: never "Refunded in full" for a part refund), its title;
 //   - the rows a refunded invoice shows ("Refunded £150, Mon 7 Dec" with its CLARITY-CN- number);
 //   - who is told: whoever the invoice went to (the client, or the organisation's billing contact when it pays).
-import { moneyText } from '../agreements/currency.js';
+import { exponent, isCurrency, moneyText } from '../agreements/currency.js';
 
 /** Why it goes back, picked on the refund check (optional). */
 export const REFUND_REASONS = Object.freeze([
@@ -115,9 +115,77 @@ export const tellName = (name, organisation = false) => {
  * @param {{ byBank?: boolean, method?: string|null }} a
  */
 export function refundRouteWords({ byBank = false, method = null } = {}) {
-  if (byBank) return 'It was settled to your bank, so make the refund from there. This keeps a credit note with the invoice.';
-  if (method === 'customer_balance' || method === 'bank_transfer') return 'It was paid by bank transfer, so Stripe sends it back to their bank and keeps a credit note with the invoice.';
-  return 'Stripe sends it back the way it was paid and keeps a credit note with the invoice.';
+  // Cycle 4, R1: the second sentence names no keeper, so it never claims a credit note in Stripe that isn't there.
+  if (byBank) return 'It was settled to your bank, so make the refund from there. A credit note is kept with the invoice.';
+  if (method === 'customer_balance' || method === 'bank_transfer') return 'It was paid by bank transfer, so Stripe sends it back to their bank. A credit note is kept with the invoice.';
+  return 'Stripe sends it back the way it was paid. A credit note is kept with the invoice.';
+}
+
+/** A payment Stripe took by bank transfer (the customer's cash balance), as a payment row keeps its method. */
+export const isBankTransfer = (method) => method === 'customer_balance' || method === 'bank_transfer';
+
+/**
+ * How a refund goes through Stripe so that Stripe keeps a credit note with the invoice too (NEXT.md 21:25, item 3; never
+ * Stripe's credit_amount, which would keep a balance for them):
+ *   'credit_note_refund'       the payment is the invoice's own charge (card and the like): one credit note with
+ *                              refund_amount, and Stripe makes the refund itself
+ *   'refund_then_out_of_band'  a bank transfer, or a separate PaymentIntent: refunded as before, then a credit note with
+ *                              out_of_band_amount recording it
+ *   'refund_only'              a part payment on an invoice still open: refunded only, as a credit note on an open
+ *                              invoice lowers what's owed rather than recording money given back
+ */
+export function refundWay({ invoiceStatus, method = null, ownCharge = false } = {}) {
+  if (invoiceStatus !== 'paid') return 'refund_only';
+  if (isBankTransfer(method)) return 'refund_then_out_of_band';
+  return ownCharge ? 'credit_note_refund' : 'refund_then_out_of_band';
+}
+
+/** The PaymentIntent a Stripe invoice was settled through (2024-06-20's payment_intent, or basil's first invoice payment). */
+export function invoicePaymentIntent(stripeInvoice) {
+  if (!stripeInvoice) return null;
+  const pi = stripeInvoice.payment_intent;
+  if (typeof pi === 'string') return pi;
+  if (pi?.id) return pi.id;
+  const first = stripeInvoice.payments?.data?.find((x) => x?.payment?.payment_intent);
+  const p2 = first?.payment?.payment_intent;
+  return typeof p2 === 'string' ? p2 : p2?.id || null;
+}
+
+/** Stripe's own credit note number ("CLARITY-0153-CN-01"), or null when Stripe gave none the portal can show. */
+export function stripeCreditNoteNumber(note) {
+  const n = String(note?.number || '').trim();
+  return /^[A-Za-z0-9][A-Za-z0-9-]{2,60}$/.test(n) ? n : null;
+}
+
+/**
+ * The refund amount box (cycle 4, B25a; Stripe's own refund: one amount, filled with everything that can go back, a
+ * lower amount making it a part refund). `amountBoxText` fills it ("450.00", "3000" for yen, no separators);
+ * `amountFromBox` reads it back to minor units: null when empty, NaN when it isn't an amount in that currency.
+ */
+const exp = (c) => (isCurrency(c) ? exponent(c) : 2);
+export function amountBoxText(minor, currency = 'GBP') {
+  const e = exp(currency);
+  return (Math.max(0, Number(minor) || 0) / 10 ** e).toFixed(e);
+}
+export function amountFromBox(typed, currency = 'GBP') {
+  const s = String(typed ?? '').replace(/[\s,£€¥$]/g, '').replace(/^[A-Za-z]+/, '').replace(/[A-Za-z]+$/, '');
+  if (!s) return null;
+  const e = exp(currency);
+  const shape = e ? new RegExp(`^\\d+(\\.\\d{1,${e}})?$`) : /^\d+$/;
+  if (!shape.test(s)) return NaN;
+  return Math.round(Number(s) * 10 ** e);
+}
+
+/** What has gone back on an invoice as refunds (a credit kept for later isn't a refund; one made from the bank is). */
+export function refundedMinor(invoice, creditNotes = []) {
+  return notesOf(invoice, creditNotes).filter((c) => c.kind === 'refund' || /bank/i.test(String(c.reason || '')))
+    .reduce((n, c) => n + (Number(c.amount_minor) || 0), 0);
+}
+/** The client's Invoices row's tail (cycle 4, R2, as B1 on the coach's side): "AED 150 refunded", or null. */
+export function refundedWords(invoice, creditNotes = []) {
+  const back = refundedMinor(invoice, creditNotes);
+  if (!(back > 0)) return null;
+  return `${moneyText(back, invoice?.currency || notesOf(invoice, creditNotes)[0]?.currency || 'GBP')} refunded`;
 }
 
 /**

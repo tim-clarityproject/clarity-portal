@@ -127,7 +127,9 @@ can come from it (say so in any report until it's driven):
   organisation's Invoices card, with "Email … the credit note" and "Tell … they don't need to settle this" left ticked.
   The server's own code makes each on the stand-in; the credit note, the invoice's status and the email (to whoever the
   invoice went to, the credit note's PDF attached) are read back. A refund picks no reason, as Stripe's refund counts
-  none. What Finances › Invoices' own panel offers is noted (`invoicesListOffers`), not counted.
+  none. Since cycle 4 the amount is one box filled with all that
+  can go back (a part refund types half), and the email is found by the invoice's number in its subject, so another
+  worker's refund on the same stand-in is never taken for it. What Finances › Invoices' own panel offers is noted (`invoicesListOffers`), not counted.
 - **To-dos** (`todo.mjs`): follow-up 18's words, `p1` to `p4` and `#a lead` included; each row is read back by
   `data-todo-row`, `data-overdue` and `data-fact`.
 - **Time zones** (`zone.mjs`): the client's Time zone is the one search on the client page (the same box as Add

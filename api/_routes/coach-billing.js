@@ -46,7 +46,7 @@ import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
 import { ownSettleNote } from '../../src/lib/coach/events.js';
-import { reasonCode, reasonForClient, reasonWords, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
+import { invoicePaymentIntent, isBankTransfer, reasonCode, reasonForClient, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
@@ -658,10 +658,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const inv = await mine('invoices', invoiceId);
       const { data: notes } = await server.from('credit_notes').select('amount_minor').eq('invoice_id', inv.id);
       const left = inv.paid_minor - (notes || []).reduce((n, c) => n + Number(c.amount_minor), 0);
-      if (inv.status !== 'paid' || amount > left) { const e = new Error('That’s more than was settled on this invoice.'); e.status = 409; throw e; }
+      // Cycle 4, B24: up to what was actually settled, a part payment on an invoice still sent included (Stripe refunds
+      // the payment it took); never a voided one, never more than was settled.
+      const settledSome = inv.status === 'paid' || (inv.status === 'sent' && !inv.voided_at && Number(inv.paid_minor) > 0);
+      if (!settledSome || amount > left) { const e = new Error('That’s more than was settled on this invoice.'); e.status = 409; throw e; }
       let pay = null;
       if (kind === 'refund') {
-        ({ data: pay } = await server.from('payments').select('stripe_id, added_by_coach').eq('invoice_id', inv.id).order('paid_at').limit(1).maybeSingle());
+        ({ data: pay } = await server.from('payments').select('stripe_id, added_by_coach, method').eq('invoice_id', inv.id).order('paid_at').limit(1).maybeSingle());
         if (!pay?.stripe_id || pay.added_by_coach) { const e = new Error('This was settled to your bank, so refund it from there and add it as a credit.'); e.status = 409; throw e; }
       }
       const code = reasonCode(opts.reasonCode);
@@ -679,20 +682,49 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         .insert({ invoice_id: inv.id, coach_id: coach.id, kind, amount_minor: amount, currency: inv.currency, reason: kept }).select('id, number').maybeSingle();
       if (keepError || !note) { const e = new Error('That’s more than was settled on this invoice.'); e.status = 409; throw e; }
       const idem = `${kind}:${note.id}`;
+      // Stripe credit notes for every refund (NEXT.md 21:25, item 3): Stripe keeps a credit note with the invoice as the
+      // portal does, never credit_amount (no balance kept for them). refundTell's refundWay says how: the invoice's own
+      // charge is refunded by the credit note itself (refund_amount); a bank transfer or a separate payment is refunded
+      // as before and the credit note records it (out_of_band_amount); a part payment on an invoice still open is refunded
+      // only, as Stripe's credit note there would lower what's owed instead.
+      let way = null;
+      let stripeNote = null;
       try {
-        const stripeId = kind === 'refund'
-          ? (await stripe.refund({ paymentIntent: pay.stripe_id, amount, reason: stripeRefundReason(code), metadata: { credit_note: note.number || '', why: picked || '' } }, idem)).id
-          : (await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: kept || 'Credit', reason: stripeCreditReason(code), outOfBand: opts.fromBank === true }, idem)).id;
-        await server.from('credit_notes').update({ stripe_id: stripeId }).eq('id', note.id);
+        if (kind === 'refund') {
+          const stripeInv = inv.status === 'paid' && inv.stripe_invoice_id && typeof stripe.retrieve === 'function'
+            ? await stripe.retrieve('invoice', inv.stripe_invoice_id).catch(() => null) : null;
+          way = refundWay({ invoiceStatus: inv.status, method: pay.method, ownCharge: Boolean(stripeInv) && invoicePaymentIntent(stripeInv) === pay.stripe_id });
+          const memo = kept || 'Refund';
+          if (way === 'credit_note_refund') {
+            stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo, reason: stripeCreditReason(code), refundAmount: amount }, idem);
+          } else {
+            const re = await stripe.refund({ paymentIntent: pay.stripe_id, amount, reason: stripeRefundReason(code), metadata: { credit_note: note.number || '', why: picked || '' } }, idem);
+            await server.from('credit_notes').update({ stripe_id: re.id }).eq('id', note.id);
+            // The money has gone back: a credit note Stripe won't make is never a reason to say it didn't.
+            if (way === 'refund_then_out_of_band') {
+              stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo, reason: stripeCreditReason(code), outOfBand: true }, `${idem}:note`).catch(() => null);
+            }
+          }
+        } else {
+          stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: kept || 'Credit', reason: stripeCreditReason(code), outOfBand: opts.fromBank === true }, idem);
+        }
       } catch (err) {
         await server.from('credit_notes').delete().eq('id', note.id);
         throw err;
+      }
+      // Stripe's credit note's id and its own number (CLARITY-0153-CN-01) on the portal's note, so the portal's PDF,
+      // email and rows name the one Stripe keeps; the portal's own number stays if Stripe gives none.
+      if (stripeNote?.id) {
+        const number = stripeCreditNoteNumber(stripeNote);
+        const { error: numberError } = await server.from('credit_notes').update({ stripe_id: stripeNote.id, ...(number ? { number } : {}) }).eq('id', note.id);
+        if (!numberError && number) note.number = number;
+        else if (numberError && number) await server.from('credit_notes').update({ stripe_id: stripeNote.id }).eq('id', note.id);
       }
       const out = { kind, number: note.number || null };
       if (!opts.tell) return out;
       // The money has gone back whatever the email does; the coach is told when it didn't go.
       const emailed = await this._creditNoteEmail(inv, { ...note, kind, amount_minor: amount, currency: inv.currency, reason: kept },
-        { code, paymentIntent: pay?.stripe_id || null }).catch(() => 'failed');
+        { code, paymentIntent: pay?.stripe_id || null, byBankTransfer: isBankTransfer(pay?.method) }).catch(() => 'failed');
       return { ...out, ...tellAnswer(emailed) };
     },
 
@@ -708,12 +740,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * attached, to the client or the organisation's billing contact. 'sent', 'skipped' (not the live site), 'no_address'
      * or 'failed'.
      */
-    async _creditNoteEmail(inv, note, { code = null, paymentIntent = null } = {}) {
+    async _creditNoteEmail(inv, note, { code = null, paymentIntent = null, byBankTransfer = false } = {}) {
       if (!maySend(env) || !canSend(env)) return 'skipped';
       const who = await this._tellWho(inv);
       if (!who.to) return 'no_address';
       const number = shownInvoiceNumber(inv);
-      const byCard = note.kind === 'refund';
+      // A refund of a bank transfer goes back to their bank (cycle 4, R1), never "to the card".
+      const byCard = note.kind === 'refund' && !byBankTransfer;
       const last4 = byCard && paymentIntent && typeof stripe.cardLast4 === 'function' ? await stripe.cardLast4(paymentIntent).catch(() => null) : null;
       const currency = note.currency || inv.currency || 'GBP';
       const { creditNoteEmail } = await import('../../src/lib/email/billingEmails.js');

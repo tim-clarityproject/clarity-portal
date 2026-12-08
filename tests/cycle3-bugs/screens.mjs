@@ -132,8 +132,8 @@ try {
       const words = await textOf(page);
       check(`${tag}: the amount's choice has its question shown`, /How much should go back\?/.test(words));
       check(`${tag}: a bank transfer's refund goes back to their bank, never "card"`, /paid by bank transfer, so Stripe sends it back to their bank/.test(words) && !/to their card/.test(words), words.slice(0, 500));
-      await page.getByRole('radio', { name: 'Part of it' }).click();
-      await page.getByLabel('How much?').fill('200');
+      // Cycle 4, B25a: one amount box, filled with all of it; a lower amount is a part refund.
+      await page.getByLabel('How much should go back?').fill('200');
       await shot(page, `b14-refund-check-${tag}`);
       await page.getByRole('button', { name: 'Refund £200', exact: true }).click();
       const kept = await until(async () => (await rest('GET', `credit_notes?select=id,number,amount_minor&invoice_id=eq.${paid.id}`)).find((c) => c.amount_minor === 20000));

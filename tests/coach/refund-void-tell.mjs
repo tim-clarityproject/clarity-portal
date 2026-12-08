@@ -98,8 +98,10 @@ try {
     await openInvoice(page, paid.id);
     check('A the settled invoice opens as Invoice settled', (await title(page)) === 'Invoice settled', await title(page));
     await page.getByRole('button', { name: /^Refund/ }).first().click();
-    await page.getByRole('radio', { name: 'Part of it' }).click();
-    await page.getByLabel('How much?').fill('150');
+    // Cycle 4, B25a: one amount box, filled with all of it; a lower amount is a part refund.
+    const box = page.getByLabel('How much should go back?');
+    check('A the amount box is filled with all that can go back', (await box.inputValue()) === '900.00', await box.inputValue());
+    await box.fill('150');
     const why = page.getByRole('radiogroup', { name: /Why is it going back/ });
     check('A the check asks why, by picking: four answers', (await why.getByRole('radio').count()) === 4, String(await why.getByRole('radio').count()));
     await why.getByRole('radio', { name: 'Session not held' }).click();
@@ -110,7 +112,8 @@ try {
     await until(async () => (await title(page)) === 'Invoice part refunded', 12000);
     check('A B1: after a part refund the title is Invoice part refunded', (await title(page)) === 'Invoice part refunded', await title(page));
     const note = (await rest(`credit_notes?select=*&invoice_id=eq.${paid.id}`))?.[0];
-    check('A the credit note is kept with the reason picked', note?.reason === 'Session not held' && /^CLARITY-CN-/.test(note?.number || ''), JSON.stringify(note));
+    // Cycle 4: Stripe keeps the credit note too, and its number is the one the portal shows.
+    check('A the credit note is kept with the reason picked, numbered by Stripe', note?.reason === 'Session not held' && /^CLARITY-\d+-CN-\d{2}$/.test(note?.number || ''), JSON.stringify(note));
     const row = page.locator('.cc-money-page').getByText(/^Refunded AED\s?150/).first();
     check('A the invoice shows "Refunded AED 150…" with its day', await row.isVisible().catch(() => false), await page.locator('.cc-money-page').innerText());
     const pageText = await page.locator('.cc-money-page').innerText();
