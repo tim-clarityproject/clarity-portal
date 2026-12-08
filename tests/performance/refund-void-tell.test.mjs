@@ -69,11 +69,11 @@ test('each credit note is a row: "Refunded AED 150, Mon 7 Dec" with its number',
 test('who is told: the client, or the organisation’s billing contact when it pays', () => {
   const noorInv = { id: 'i1', profile_id: 'p-noor', settles_to: 'client', payer_name: 'Noor Haddad', payer_email: 'noor@example.invalid' };
   assert.deepEqual(tellRecipient({ invoice: noorInv, client: { name: 'Noor Haddad', email: 'noor.other@example.invalid' } }),
-    { to: 'noor@example.invalid', name: 'Noor Haddad', toOrganisation: false, coachee: null }, 'the address it went to first');
+    { to: 'noor@example.invalid', name: 'Noor Haddad', greet: 'Noor Haddad', toOrganisation: false, coachee: null }, 'the address it went to first');
   assert.equal(tellRecipient({ invoice: { ...noorInv, payer_email: null }, client: { name: 'Noor Haddad', email: 'noor@example.invalid' } }).to, 'noor@example.invalid', 'else the client’s own');
   const orgInv = { id: 'i2', profile_id: 'p-ellis', organisation_id: 'o-harbour', settles_to: 'organisation', payer_name: 'Priya Shah', payer_email: 'accounts@harbour.example.invalid' };
   const org = tellRecipient({ invoice: orgInv, client: { name: 'Ellis Grant', email: 'ellis@example.invalid' } });
-  assert.deepEqual(org, { to: 'accounts@harbour.example.invalid', name: 'Priya Shah', toOrganisation: true, coachee: 'Ellis Grant' }, 'never the client the organisation funds');
+  assert.deepEqual(org, { to: 'accounts@harbour.example.invalid', name: 'Priya Shah', greet: 'Priya Shah', toOrganisation: true, coachee: 'Ellis Grant' }, 'never the client the organisation funds');
   assert.equal(tellRecipient({ invoice: { ...orgInv, payer_email: null }, client: { email: 'ellis@example.invalid' } }).to, null, 'an organisation’s with no address tells nobody');
   assert.equal(tellName('Noor Haddad'), 'Noor');
   assert.equal(tellName('Harbour Rowing', true), 'Harbour Rowing');
@@ -91,7 +91,9 @@ test('the credit note email: what was refunded, to which card, 5 to 10 working d
   const html = renderEmail(doc);
   assert.ok(JSON.stringify(html).includes('card ending 4242'), 'the one template renders it');
   const unknown = creditNoteEmail({ firstName: 'Noor', coachFirst: 'Tim', number: 'CLARITY-CN-0007', invoiceNumber: 'CLARITY-0151', amountWords: 'AED 150', cardLast4: 'x1' });
-  assert.ok(unknown.blocks.some((x) => x.text === 'I’ve refunded AED 150 of invoice CLARITY-0151 to the card it was settled with.'), 'no last four, no guess');
+  // Cycle 4, B33: no last four from the charge, so no card is named: the email says what the step says.
+  assert.deepEqual(unknown.blocks.map((x) => x.text).slice(1, 3), ['I’ve refunded AED 150 of invoice CLARITY-0151.', 'Stripe sends it back the way it was settled.'], 'no last four, no guess');
+  assert.ok(!JSON.stringify(unknown).includes('card'), 'never a card it may not be');
   const bank = creditNoteEmail({ firstName: 'Priya Shah', coachFirst: 'Tim', number: 'CLARITY-CN-0009', invoiceNumber: 'CLARITY-0152', amountWords: '£300', how: 'bank', coachee: 'Ellis Grant' });
   const bankWords = bank.blocks.map((x) => x.text);
   assert.ok(bankWords.includes('I’ve refunded £300 of invoice CLARITY-0152 by bank transfer.'));

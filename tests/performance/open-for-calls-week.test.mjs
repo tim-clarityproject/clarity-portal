@@ -29,11 +29,12 @@ test('no day on: nothing to show', () => {
   assert.equal(weekHoursLine({ mon: null }, 'Europe/London', DAY), null);
 });
 
-test('the page shows the line with Change, and the same WeekHours editor in a sheet there, never a jump to Settings', () => {
+test('the page shows the line with Edit (never Change, rule 29am), and the same WeekHours editor in a sheet there, never a jump to Settings', () => {
   const page = readFileSync(new URL('../../src/pages/coach/OpenForCalls.jsx', import.meta.url), 'utf8');
   assert.match(page, /weekHoursLine\(/);
   assert.match(page, /import WeekHours\b[^;]*from '\.\/WeekHours'/);
-  assert.match(page, />Change</);
+  assert.match(page, />Edit</);
+  assert.doesNotMatch(page, />Change</);
   assert.match(page, /<SlidePanel[^>]*weekOpen[\s\S]*<WeekHours/);
   assert.doesNotMatch(page, /navigate\('\/coach\/settings/);
 });

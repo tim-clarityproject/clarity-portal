@@ -80,7 +80,7 @@ export function useKeptCoachRow(userId) {
 }
 
 /**
- * @returns {{ loading: boolean, coach: object|null, failed: boolean, isOwner: boolean, userId: string|null, reload: () => void, retry: () => void }}
+ * @returns {{ loading: boolean, coach: object|null, failed: boolean, sure: boolean, isOwner: boolean, userId: string|null, reload: () => void, retry: () => void }}
  * `failed`: no answer twice and none kept on this device, so it isn't known whether this is a coach.
  */
 export function useCoachRole() {
@@ -90,10 +90,13 @@ export function useCoachRole() {
     const kept = userId ? readJson(keyFor(userId)) : null;
     // A kept coach row is used at once; a kept "not a coach" waits for the fresh read, so a coach switched back on is
     // never sent to the clients' Home by an old answer (break-it tester, tidy follow-up 4).
-    if (kept?.coach) return { loading: false, coach: kept.coach };
+    // `sure` (cycle 4, B36): whether this visit's own read has answered. A kept row opens the portal at once, but a
+    // page that only some roles may open waits for `sure` before sending anyone away, so an older answer kept on the
+    // device never turns an owner away from Leads or Finances.
+    if (kept?.coach) return { loading: false, coach: kept.coach, sure: false };
     // A first visit on this device: the answer the app's opening read already has (earlyScreen.js), if it is in.
     const early = userId ? openingRole(userId) : undefined;
-    return early !== undefined ? { loading: false, coach: early } : { loading: true, coach: null };
+    return early !== undefined ? { loading: false, coach: early, sure: true } : { loading: true, coach: null, sure: false };
   });
   const [turn, setTurn] = useState(0);
   useEffect(() => {
@@ -106,16 +109,17 @@ export function useCoachRole() {
     });
     // The connection layer already retries a busy database, so two reads could take ~15 s: after ROLE_GIVE_UP_MS with
     // no answer the calm error shows, and an answer that comes later still opens the portal (functionality tester).
-    const giveUp = setTimeout(() => { if (live) setState((s) => (s.loading ? { loading: false, coach: null, failed: true } : s)); }, ROLE_GIVE_UP_MS);
+    const giveUp = setTimeout(() => { if (live) setState((s) => (s.loading ? { loading: false, coach: null, failed: true, sure: false } : s)); }, ROLE_GIVE_UP_MS);
     loadCoachRole(userId).catch(again).then((coach) => {
       if (!live) return;
       keep(userId, coach);
-      setState({ loading: false, coach });
+      setState({ loading: false, coach, sure: true });
     }).catch(() => {
       // Still no answer (offline, or the database didn't answer): the device's last answer stands. With none, the coach
       // portal says it didn't load, with Try again (`failed`): never "not a coach", which sent a coach to the clients'
       // Home on a first visit (tidy follow-up 4, part 2, item 6).
-      if (live) setState((s) => (s.loading ? { loading: false, coach: null, failed: true } : s));
+      // A kept answer that couldn't be checked stands as sure as it can be: nothing more will come this visit.
+      if (live) setState((s) => (s.loading ? { loading: false, coach: null, failed: true, sure: false } : { ...s, sure: true }));
     });
     return () => { live = false; clearTimeout(timer); clearTimeout(giveUp); };
   }, [userId, turn]);
@@ -125,16 +129,16 @@ export function useCoachRole() {
     const heard = (e) => {
       if (e.key !== keyFor(userId) || !e.newValue) return;
       const kept = readJson(keyFor(userId));
-      if (kept && 'coach' in kept) setState({ loading: false, coach: kept.coach });
+      if (kept && 'coach' in kept) setState({ loading: false, coach: kept.coach, sure: true });
     };
     window.addEventListener('storage', heard);
     return () => window.removeEventListener('storage', heard);
   }, [userId]);
   return {
-    ...state, failed: state.failed === true, isOwner: state.coach?.role === 'owner', userId,
+    ...state, failed: state.failed === true, sure: state.sure === true, isOwner: state.coach?.role === 'owner', userId,
     reload: () => setTurn((n) => n + 1),
     // Try again, from the coach portal's calm error: the turning crosshair while it asks again.
-    retry: () => { setState((s) => (s.failed ? { loading: true, coach: null } : s)); setTurn((n) => n + 1); },
+    retry: () => { setState((s) => (s.failed ? { loading: true, coach: null, sure: false } : s)); setTurn((n) => n + 1); },
   };
 }
 

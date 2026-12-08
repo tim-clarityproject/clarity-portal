@@ -54,8 +54,13 @@ const stripeStandIn = (server) => ({
     return { id: `cn_standin_${randomUUID().slice(0, 12)}`, object: 'credit_note', amount, number, refund_amount: refundAmount || null, out_of_band_amount: !refundAmount && outOfBand ? amount : null,
       refund: refundAmount ? `re_standin_${randomUUID().slice(0, 12)}` : null };
   },
-  // Refund, told (7 Dec): Stripe's test card's last four, so the credit note email names the card.
-  cardLast4: async () => '4242',
+  // Refund, told (7 Dec): Stripe's test card's last four, so the credit note email names the card. As Stripe's own
+  // (the charge's card details), only for a payment taken by card: any other way gives none (cycle 4, B33).
+  cardLast4: async (paymentIntent) => {
+    if (!server) return '4242';
+    const { data: pays } = await server.from('payments').select('method').eq('stripe_id', paymentIntent).limit(1);
+    return pays?.[0]?.method === 'card' ? '4242' : null;
+  },
 });
 /** What Stripe was asked, in order, for a suite to check (this process's only; the stand-in runs in stack.mjs). */
 export const stripeCalls = [];

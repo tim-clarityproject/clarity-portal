@@ -25,13 +25,15 @@ import './engagement.css';
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
 
-export function PriceField({ value, currency, onChange, onCurrency, optional = true }) {
+// The money-with-currency pattern (an amount in its currency's minor units, beside the currency picked): a session's
+// price here, and a lead's value (cycle 4, B32), named by `label`.
+export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price' }) {
   const [typing, setTyping] = useState(null);
   const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
   return (
-    <div className="cc-two cc-price" data-field="price">
+    <div className="cc-two cc-price" data-field={field}>
       <TextField
-        label="Price of a session"
+        label={label}
         inputMode="decimal"
         value={shown}
         placeholder={optional ? 'Optional' : 'For example 150'}

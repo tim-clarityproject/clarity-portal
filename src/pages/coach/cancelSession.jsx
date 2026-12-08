@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox } from '../../components/design';
 import { CANCEL_SESSION, cancelQuestion, tellLabel } from '../../lib/coach/sessionNotice';
-import { TextLink } from './parts';
 
 // "Cancel the session" (follow-up 15, item 7; Tim, 12:59: "i cant delete a call easily"): one confirm step, the same
 // from the session panel's foot and from Edit the call, as Google Calendar's own "Cancel event?":
@@ -30,7 +29,8 @@ export function CancelSessionStep({ step, startsAt, zone, name }) {
   );
 }
 
-/** The step's foot: Back to the panel, then the one main button. */
+/** The step's foot: the one main button. The panel's × is the one way out (cycle 4, NEXT.md 8 Dec 00:35: an × and a
+ *  "Back" were two ways out for one job), as Google Calendar's own "Cancel event?" has one way out beside its button. */
 export function CancelSessionFoot({ step, onCancel }) {
   const busy = useRef(false);
   const go = async () => {
@@ -39,8 +39,7 @@ export function CancelSessionFoot({ step, onCancel }) {
     try { await onCancel(step.tell); } finally { busy.current = false; }
   };
   return (
-    <div className="cc-panel-foot">
-      <TextLink onClick={step.stop}>Back</TextLink>
+    <div className="cc-panel-foot cc-panel-foot--end">
       <Button variant="primary" className="ds-panel-go" onClick={go}>{CANCEL_SESSION}</Button>
     </div>
   );

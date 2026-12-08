@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AddButton, Button, Chip, ChipRow, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { PriceField } from './engagementParts';
+import { toMajor, toMinor } from '../../lib/agreements/currency';
+import { dayKeyWords } from '../../lib/time/index.js';
 import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { logActivity } from '../../lib/coach/actions';
 import { leadMerge, leadUnmerge } from '../../lib/coach/crmData';
@@ -54,7 +57,7 @@ export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
 
 // ---------------------------------------------------------------- Edit details
 export function EditLeadPanel({ lead, onClose }) {
-  const { leadStages } = useCoachPortal();
+  const { leadStages, todayKey } = useCoachPortal();
   const actions = useLeadActions();
   const [f, setF] = useState({});
   const [problem, setProblem] = useState(null);
@@ -62,7 +65,8 @@ export function EditLeadPanel({ lead, onClose }) {
   useEffect(() => {
     if (!lead) return;
     setF({ name: lead.name || '', organisation: lead.organisation || '', job_title: lead.job_title || '', email: lead.email || '', phone: lead.phone || '', stageId: lead.stage_id || null, next_step: lead.next_step || '',
-      next_step_on: lead.next_step_on || '', value: lead.value == null ? '' : String(lead.value), source: LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : 'other', referred_by: lead.referred_by || '', notes: lead.notes || '' });
+      next_step_on: lead.next_step_on || '', next_step_time: lead.next_step_time ? String(lead.next_step_time).slice(0, 5) : '',
+      currency: lead.currency || 'GBP', valueMinor: lead.value == null || lead.value === '' ? null : toMinor(Number(lead.value), lead.currency || 'GBP'), source: LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : 'other', referred_by: lead.referred_by || '', notes: lead.notes || '' });
     setProblem(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -70,7 +74,9 @@ export function EditLeadPanel({ lead, onClose }) {
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
   const save = async () => {
     // Where they came from is kept as it was unless another is chosen (a booking page's lead stays a booking page's).
-    const answer = await actions.details(lead, { ...f, source: f.source === 'other' && !LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : f.source });
+    // The value is kept in its currency's major units, as typed before (moneyFromTyped); PriceField gives minor units.
+    const value = f.valueMinor == null ? '' : Number.isFinite(f.valueMinor) ? String(toMajor(f.valueMinor, f.currency || 'GBP')) : 'not a number';
+    const answer = await actions.details(lead, { ...f, value, source: f.source === 'other' && !LEAD_SOURCES.some(([k]) => k === lead.source) ? lead.source : f.source });
     if (answer?.error) { setProblem(answer); return; }
     if (answer) onClose();
   };
@@ -85,12 +91,22 @@ export function EditLeadPanel({ lead, onClose }) {
       <div className="cc-field"><TextField label="Mobile" type="tel" value={f.phone || ''} maxLength={40} autoComplete="off" onChange={(e) => set({ phone: e.target.value })} /></div>
       {!cold && !lead.won_at && <div className="cc-field"><Dropdown label="Stage" options={leadStages.map((s) => ({ value: s.id, label: s.name }))} value={f.stageId} onChange={(v) => set({ stageId: v })} /></div>}
       {!lead.won_at && (
-        <div className="cc-field cc-two">
-          <TextField label="Next step" value={f.next_step || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next_step: e.target.value })} />
-          <TextField label="Its day" type="date" value={f.next_step_on || ''} onChange={(e) => set({ next_step_on: e.target.value })} />
-        </div>
+        <>
+          <div className="cc-field"><TextField label="Next step" value={f.next_step || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next_step: e.target.value })} /></div>
+          {/* Cycle 4, B32 (Google Calendar's day and time; never typed): the portal's date picker, then TimePick once a
+              day is chosen (the time is kept only with a day), and "No day" to take both off. */}
+          <div className="cc-field cc-two" data-field="next-step-when">
+            <DatePicker label="Its day" value={f.next_step_on || null} min={f.next_step_on && f.next_step_on < todayKey ? f.next_step_on : todayKey} format={(k) => dayKeyWords(k)}
+              onChange={(k) => set({ next_step_on: k })} />
+            {f.next_step_on && <TimePick label="Its time" optional value={f.next_step_time || ''} onChange={(v) => set({ next_step_time: v })} />}
+          </div>
+          {f.next_step_on && <div className="cc-acts"><TextLink onClick={() => set({ next_step_on: '', next_step_time: '' })}>No day</TextLink></div>}
+        </>
       )}
-      <div className="cc-field"><TextField label="Value" inputMode="decimal" value={f.value || ''} placeholder="e.g. 13,500" autoComplete="off" onChange={(e) => set({ value: e.target.value })} />{at('value')}</div>
+      <div className="cc-field">
+        <PriceField label="Value" field="value" value={f.valueMinor ?? null} currency={f.currency || 'GBP'} onChange={(v) => set({ valueMinor: v })} onCurrency={(c) => set({ currency: c })} />
+        {at('value')}
+      </div>
       <div className="cc-field"><Dropdown label="Where they came from" options={LEAD_SOURCES.map(([value, label]) => ({ value, label }))} value={f.source} onChange={(v) => set({ source: v })} /></div>
       {f.source === 'referral' && <div className="cc-field"><TextField label="Who referred them?" value={f.referred_by || ''} maxLength={120} autoComplete="off" onChange={(e) => set({ referred_by: e.target.value })} /></div>}
       <div className="cc-field"><TextBox label="Notes" value={f.notes || ''} maxLength={6000} onChange={(v) => set({ notes: v })} /></div>
@@ -126,7 +142,7 @@ export function LogCallPanel({ lead, onClose }) {
       <div className="cc-field"><TextBox label="How did it go?" value={f.how || ''} maxLength={6000} onChange={(v) => set({ how: v })} /></div>
       <div className="cc-field"><TextField label="What happens next?" value={f.next || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next: e.target.value })} /></div>
       <div className="cc-field"><Dropdown label="When?" options={days.map((d) => ({ value: d.value, label: d.label }))} value={f.when} onChange={(v) => set({ when: v })} /></div>
-      {f.when === 'pick' && <div className="cc-field"><TextField label="The day" type="date" min={todayKey} value={f.day || ''} onChange={(e) => set({ day: e.target.value })} /></div>}
+      {f.when === 'pick' && <div className="cc-field"><DatePicker label="The day" min={todayKey} value={f.day || null} format={(k) => dayKeyWords(k)} onChange={(k) => set({ day: k })} /></div>}
       {!lead.cold_at && !lead.won_at && <div className="cc-field"><Dropdown label="Stage" options={leadStages.map((s) => ({ value: s.id, label: s.name }))} value={f.stageId} onChange={(v) => set({ stageId: v })} /></div>}
       <div className="cc-part ds-section">
         <div className="ds-section-head"><h3 className="ds-section-title">What you learned</h3></div>

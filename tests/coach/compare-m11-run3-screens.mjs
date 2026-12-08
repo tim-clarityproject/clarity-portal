@@ -41,7 +41,7 @@ const NETWORK = ['Networking call', 'Discovery call', 'the prompt names the two 
 const P1_OPEN = 'Polish 1: every page opens the same way (PageOpening: its one grey line and its one main button, “Add a session”) (CLAUDE.md, Polish 1 “Layout”; coach-portal.md rule 49’s Polish 1 note)';
 const P1_BAR = 'Polish 1: the calendar’s bar is the month or week, previous and next, Month and Week as one joined switch, and one “Show” drop-down for the kinds (CalendarBar; rule 17)';
 const P1_FOOT = 'Polish 1 (Tim’s walk, item 26): under the calendar its own switches, then one quiet “Calendar settings” link that opens Add to calendar, Working hours, Set my open times, Offer times by email and My calendars in place';
-const P1_BOOK = 'Polish 1 (Stage A, the booking page): the coach’s full name and the call’s name over one sentence, the one month grid (MonthGrid, rule 17) and the chosen day’s times under it, “Times are in … time.” with Change the time zone, and Continue (coach-portal.md rule 31’s Polish 1 note; migration 066)';
+const P1_BOOK = 'Polish 1 (Stage A, the booking page): the coach’s full name and the call’s name over one sentence, the one month grid (MonthGrid, rule 17) and the chosen day’s times under it, “Times are in … time.” with Edit the time zone, and Continue (coach-portal.md rule 31’s Polish 1 note; migration 066)';
 const TIM = (why) => `left for Tim to decide: ${why}`;
 // Follow-up 16 (Tim, 7 Dec): every time zone is chosen in the one ZoneSearch, its result reading the place, the zone's
 // name, the time there and its offset.
@@ -228,7 +228,7 @@ export const ROWS = [
       [/^(UK|\d\d:00)$/, GRID, null, { say: 'the two time columns' }],
       seeded(/^(Priya Nair|Jordan Reyes|Mia Torres|Marcus Bell|Sam Okafor)$/, 'next week holds the day seed’s sessions, drawn as busy'),
       ['Add open time', 'a row and panel to add a block by keyboard and on a phone, as well as by dragging (builder D’s report; rule 29)'],
-      [/^(No weekly hours yet\.|Change|name: Change your weekly hours for calls)$/, OH, null, { say: 'the weekly hours line and its Change' }],
+      [/^(No weekly hours yet\.|Edit|name: Edit your weekly hours for calls)$/, OH, null, { say: 'the weekly hours line and its Edit' }],
       [/^(Mon|Tue|Wed|Thu|Fri) \d\d$/, 'on a phone Open for calls shows a day at a time, chosen from the week’s days (builder D’s report)', null, { on: 'p', say: 'the week’s days, to choose one' }],
     ],
     moved: [GRID_ORDER] },

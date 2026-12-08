@@ -70,7 +70,7 @@ check('setup: three invoices sent and numbered', [paid, unsettled, orgInv].every
 check('setup: Harbour Rowing’s invoice went to its billing contact', orgInv?.payer_email === BILLING && orgInv?.payer_email !== ellis.email, orgInv?.payer_email);
 // Noor settles the first by card, as Stripe's invoice.paid would record it.
 const at = new Date().toISOString();
-await rest('payments', { method: 'POST', body: { invoice_id: paid.id, coach_id: coach.id, stripe_id: `pi_standin_${paid.id.slice(0, 8)}`, amount_minor: 90000, currency: 'AED', added_by_coach: false, paid_at: at, profile_id: noor.id, payer_name: 'Noor Haddad' } });
+await rest('payments', { method: 'POST', body: { invoice_id: paid.id, coach_id: coach.id, stripe_id: `pi_standin_${paid.id.slice(0, 8)}`, amount_minor: 90000, currency: 'AED', added_by_coach: false, paid_at: at, profile_id: noor.id, payer_name: 'Noor Haddad', method: 'card' } });
 await rest(`invoices?id=eq.${paid.id}`, { method: 'PATCH', body: { status: 'paid', paid_minor: 90000, paid_at: at } });
 writeFileSync(SENT_FILE, '[]');
 

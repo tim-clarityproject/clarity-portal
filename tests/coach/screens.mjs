@@ -738,8 +738,8 @@ export const GROUPS = [
 
 // The booking pages outside the portal (run 3, step 4), signed out: 051's functions are answered by book-standin.mjs from M11's
 // seeded week, on M11's own Tuesday. Nothing reaches the test project, and no email is asked for that would send.
-// Polish 1 (Stage A): the time zone is one line with "Change the time zone", which opens the drop-down.
-const zoneOpen = async (page) => { const l = page.getByRole('button', { name: 'Change the time zone' }); if (await l.count()) { await l.first().click(); await settle(page, 300); } };
+// Polish 1 (Stage A): the time zone is one line with "Edit the time zone", which opens the drop-down.
+const zoneOpen = async (page) => { const l = page.getByRole('button', { name: 'Edit the time zone' }); if (await l.count()) { await l.first().click(); await settle(page, 300); } };
 const bookAt = async (page) => { await zoneOpen(page); await pick(page, 'Your time zone', 'New York'); await settle(page, 300); };
 GROUPS.push({
   name: 'public', roles: ['signed-out'], root: '.ui-root', at: TUE,

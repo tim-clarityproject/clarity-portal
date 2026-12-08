@@ -24,6 +24,12 @@ export const RETIRED = [
   // British style, no full stop after a title (refine loop, 7 Dec, NEXT.md 18:55 item 3): "Dr Tim Dutton", as the
   // email footer and the privacy officer (`PRIVACY_OFFICER` in src/content/legalContact.js) read.
   { re: /(?<![\p{L}\p{N}_-])(Dr|Mr|Mrs|Ms)\.(?=\s|$)/u, word: 'Dr.', use: 'Dr (no full stop)', why: 'British titles take no full stop' },
+  // "Edit", never "Change" (rule 29am; Tim, 11 Nov, and NEXT.md 8 Dec 00:35: one word for one action): a link or button
+  // that opens something to alter it. Caught as a control's words: the string is "Change" or starts with it and has no
+  // full stop (a sentence telling someone to change something, "Change the fee to a smaller one to carry on.", stays).
+  // Change as an answer ("Change it"), a noun ("Change from 6 to 8", "Change asked for") and "Change my password" (the
+  // reference's own words) are allowed; the agreement builder's check screens are in EXCEPTIONS.
+  { re: /^\s*Change(?!\s+(?:it|from|asked|my password)(?![\p{L}]))(?:\s+[^.!?]*)?\s*$/u, word: 'Change', use: 'Edit', why: 'rule 29am: an opener says Edit' },
 ];
 
 /** Real exceptions, each with its reason (`file` from the repo's root; `text` matches the string). */
@@ -35,6 +41,13 @@ export const EXCEPTIONS = [
   // Place data: OurAirports' and GeoNames' own names (an airport or street named for a Dr.), shown as the place is called.
   { file: 'src/lib/time/airportData.js', text: /./, why: 'airport names as OurAirports records them' },
   { file: 'src/lib/time/placeData.js', text: /./, why: 'place names as GeoNames records them' },
+  // Rule 29am's agreed exception (Polish 1, Stage C): the agreement builder's check, Does this read right?, and the other
+  // check screens of the agreement flows say Change at each sentence, as M28 v6 draws it.
+  { file: 'src/pages/coach/agreements/Builder.jsx', text: /^\s*Change\b/, why: 'the agreement builder’s check screen (M28 v6)' },
+  { file: 'src/pages/coach/agreements/agreementPanels.jsx', text: /^\s*Change\b/, why: 'an agreement flow’s check screen (M28 v6)' },
+  // A table's column heading, the difference between two check-ins (a noun, never an opener).
+  { file: 'src/components/wheelOfLife/WheelDelta.jsx', text: /^Change$/, why: 'a column heading: the difference' },
+  { file: 'src/pages/wheelOfLife/WheelResults.jsx', text: /^Change$/, why: 'a column heading: the difference' },
 ];
 
 /** A string that is code's own, never read by a person: no space, or a lower-case column list. */

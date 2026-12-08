@@ -246,7 +246,10 @@ export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, 
   if (!INVOICE_NUMBER.test(inv) || !cn || !amount) throw new Error('A credit note email needs the invoice’s number, the credit note’s and the amount.');
   const coach = coachLine(coachFirst);
   const last4 = /^\d{4}$/.test(String(cardLast4 || '')) ? String(cardLast4) : null;
-  const where = how === 'bank' ? 'by bank transfer' : last4 ? `to your card ending ${last4}` : 'to the card it was settled with';
+  // Cycle 4, B33: the email says what the refund step says. A bank transfer goes back by bank transfer; a card only when
+  // Stripe gave the card's own last four from the charge; otherwise nothing is guessed: Stripe sends it back the way it
+  // was settled (refundRouteWords' "the way it was paid"), never "to the card" for a payment that may not be a card.
+  const where = how === 'bank' ? ' by bank transfer' : last4 ? ` to your card ending ${last4}` : '';
   const forWhom = organisationLine(coachee);
   return {
     brand: 'portal',
@@ -254,7 +257,8 @@ export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, 
     subject: `Your refund for invoice ${inv}`,
     blocks: [
       { type: 'heading', text: greeting(firstName) },
-      { type: 'text', text: `I’ve refunded ${amount} of invoice ${inv} ${where}.` },
+      { type: 'text', text: `I’ve refunded ${amount} of invoice ${inv}${where}.` },
+      how !== 'bank' && !last4 ? { type: 'text', text: 'Stripe sends it back the way it was settled.' } : null,
       how === 'bank' ? null : { type: 'text', text: 'It usually shows on your statement in 5 to 10 working days.' },
       oneLine(reasonLine) ? { type: 'text', text: oneLine(reasonLine) } : null,
       forWhom ? { type: 'text', text: forWhom } : null,

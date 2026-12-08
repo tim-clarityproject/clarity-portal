@@ -177,3 +177,12 @@ export function phoneBarCurrent(pathname, menuOpen = false) {
   return 'more';
 }
 
+/**
+ * What an owner-only coach page does (cycle 4, B36): 'page' for the owner, 'away' (to their own Today) for anyone else
+ * once this visit's read of the role has answered, and 'wait' until it has, so an answer not yet confirmed never sends
+ * the owner away from Leads or Finances.
+ */
+export function ownerRoute({ isOwner = false, sure = false } = {}) {
+  if (isOwner) return 'page';
+  return sure ? 'away' : 'wait';
+}

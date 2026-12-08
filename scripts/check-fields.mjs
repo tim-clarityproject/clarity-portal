@@ -115,8 +115,6 @@ export const ALLOWED = [
   { file: 'src/pages/coach/Settings.jsx', rule: 'date', match: /^Last day$/, count: 2, row: 'C-SETTINGS-05, C-SETTINGS-09', bug: 'B-F8' },
   { file: 'src/pages/coach/OrganisationPage.jsx', rule: 'date', match: /^Renews on, if it does$/, row: 'C-ORGANISATIONPAGE-14', bug: 'B-F9' },
   { file: 'src/pages/coach/OrganisationPage.jsx', rule: 'date', match: /^Expires, if it does$/, row: 'C-ORGANISATIONPAGE-17', bug: 'B-F9' },
-  { file: 'src/pages/coach/LeadPanels.jsx', rule: 'date', match: /^Its day$/, row: 'C-LEADPANELS-13', bug: 'B-F10' },
-  { file: 'src/pages/coach/LeadPanels.jsx', rule: 'date', match: /^The day$/, row: 'C-LEADPANELS-21', bug: 'B-F10' },
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },
   { file: 'src/pages/coach/BoardPage.jsx', rule: 'date', match: /c\.name/, row: 'C-BOARDPAGE-04', bug: 'B-F12' },
   // A day chosen from a drop-down of dates (R3, 7 Dec): the date picker.

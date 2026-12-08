@@ -35,6 +35,16 @@ test('every retired word names the word that replaced it and why', () => {
   for (const r of RETIRED) assert.ok(r.word && r.use && r.why);
 });
 
+test('"Edit", never "Change": an opener saying Change fails; answers, nouns and sentences never do (rule 29am; cycle 4)', () => {
+  for (const text of ['Change', 'Change the time zone', 'Change your weekly hours for calls', 'Change the time', ' Change ', 'Change who can see this']) {
+    assert.deepEqual(found(text), ['Change'], text);
+  }
+  for (const text of ['Edit', 'Edit the time zone', 'Change it', 'Change my password', 'Change from 6 to 8', 'Change asked for',
+    'Change the fee to a smaller one to carry on.', 'Keep it, change it or drop it', 'Changes saved', 'Exchange rate']) {
+    assert.deepEqual(found(text), [], text);
+  }
+});
+
 test('the whole portal: no retired word anywhere a coach or client reads', () => {
   assert.deepEqual(wordsProblems(), []);
 });

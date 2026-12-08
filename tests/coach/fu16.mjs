@@ -234,7 +234,7 @@ try {
     const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844, phone: true });
     await page.goto(`${APP}/book/${key}`);
     await settle(page, 1000);
-    await page.getByRole('button', { name: 'Change the time zone' }).click();
+    await page.getByRole('button', { name: 'Edit the time zone' }).click();
     const box = page.getByRole('combobox', { name: 'Your time zone' });
     await box.click();
     await box.fill('Dubuque');

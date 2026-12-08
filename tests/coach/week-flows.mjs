@@ -84,17 +84,17 @@ const pick = async (scope, page, label, option) => {
   await page.getByRole('option', { name: option, exact: true }).click(); await settle(page, 400);
 };
 // Polish 1 (25 Nov; the example's booking page): the days are a month grid (each free day a button named
-// "Monday 23 November"), the time zone sits behind "Change the time zone", and a chosen time goes on with Continue.
+// "Monday 23 November"), the time zone sits behind "Edit the time zone", and a chosen time goes on with Continue.
 const freeDays = async (page) => (await page.locator('.cc-book-col .ds-cal-day:not([disabled])').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))))
   .map((l) => `${l.slice(0, 3)} ${l.split(' ')[1]}`);
 const dayButton = (page, short) => page.locator('.cc-book-col .ds-cal-day:not([disabled])').filter({ has: page.locator('span', { hasText: new RegExp(`^${short.split(' ')[1]}$`) }) }).first();
 const zoneTo = async (page, city) => {
-  const link = page.getByRole('button', { name: 'Change the time zone', exact: true });
+  const link = page.getByRole('button', { name: 'Edit the time zone', exact: true });
   if (await link.count()) { await link.click(); await settle(page, 300); }
   await pick(page, page, 'Your time zone', city);
 };
 const carryOn = async (page) => { await page.locator('.cc-book-go').first().click(); await settle(page, 500); };
-const backToTimes = async (page) => { const b = page.getByRole('button', { name: 'Change the time', exact: true }); if (await b.count()) { await b.click(); await settle(page, 400); } };
+const backToTimes = async (page) => { const b = page.getByRole('button', { name: 'Edit the time', exact: true }); if (await b.count()) { await b.click(); await settle(page, 400); } };
 const tile = (page, day, text) => page.locator(`[data-cal-day="${day}"] [data-cal-key]`, { hasText: text }).first();
 /** Where a minute of a day is on the grid (the UK column's own hours). */
 const point = (page, day, minutes) => page.evaluate(([d, m]) => {

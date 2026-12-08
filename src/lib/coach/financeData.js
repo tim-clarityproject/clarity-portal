@@ -535,3 +535,12 @@ export function discountFor(d, packages = []) {
 
 /** "15% off", "£500 off". */
 export const discountWords = (d) => (d.percent != null ? `${Number(d.percent)}% off` : `${moneyWords(Number(d.amount_minor))} off`);
+
+/**
+ * A sent invoice's page label (cycle 4, NEXT.md 8 Dec 00:35): the invoice number only, since the Back link above it
+ * already names the client or organisation. The payer's name joins only when Back doesn't name them (Back to Today).
+ */
+export function sentInvoiceLabel({ number = null, who = '', backNamesThem = false } = {}) {
+  const parts = [number || null, backNamesThem ? null : (who || null)].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
