@@ -254,9 +254,8 @@ async function b100(p, width, run) {
     await shot(page, `${tag.replace(/ /g, '-')}-1-when`);
     check(`${tag}: the day and time are picked`, /\d/.test(day) && time === '14:00', `${day} ${time}`);
     await nextIn(page);
-    const dlg = page.getByRole('dialog').last();
-    await dlg.waitFor();
-    await dlg.getByRole('button', { name: /^(Save|Save it|Name it|Done|Finish)$/ }).first().click().catch(async () => { await page.keyboard.press('Enter'); });
+    // B134 (cycle 7): Finish saves at once, named from the answers: no naming panel.
+    check(`${tag} b134: no naming panel after Finish`, (await page.getByRole('dialog', { name: /Name this/ }).count()) === 0);
     await page.waitForURL(/give-difficult-feedback\/summary/);
     await page.locator('.tc-script').waitFor();
     await settle(page, 300);

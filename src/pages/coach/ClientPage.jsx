@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DONT_RECORD, coachFlagWords, coachFlags } from '../../lib/agreements/signingChoices';
 import { useMeaning } from '../../lib/search/useMeaning';
+import { offersPack } from '../../lib/coach/engagementForm';
 import { closeness, MEANING_MIN } from '../../lib/search/closeness';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { quoteLeadOf } from '../../lib/coach/leadQuote';
@@ -709,7 +710,7 @@ export default function ClientPage() {
                       {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
                       {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} />}
                       <div className="cc-acts">
-                        <TextLink onClick={() => setPanel('pack')}>Add session pack</TextLink>
+                        {offersPack(engagement, packs) && <TextLink onClick={() => setPanel('pack')}>Add session pack</TextLink>}
                         <TextLink onClick={() => done(() => saveRow(userId, 'engagements', asKept({ ...engagement, status: 'ended' })), 'Engagement ended', () => saveRow(userId, 'engagements', asKept(engagement)))}>End this engagement</TextLink>
                       </div>
                     </>

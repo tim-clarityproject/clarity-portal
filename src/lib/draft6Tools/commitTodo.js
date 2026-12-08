@@ -20,7 +20,7 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool' });
 
 /**
  * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
@@ -50,7 +50,24 @@ export function commitOf(tool, a = {}) {
     const date = dateKey(m?.[1]);
     return { text: peakTodoText(a), date, time: date ? clock(m?.[2]) : '' };
   }
+  if (tool === 'audit') {
+    // The Time audit (B133, cycle 6): "How specifically will you take action on this?" is the what; with nothing typed,
+    // the activity and what they chose to do about it.
+    const date = dateKey(a.when?.date);
+    return { text: text(a.how).trim() || auditTodoText(a.activity, a.action), date, time: date ? clock(a.when?.time) : '' };
+  }
   return { text: '', date: '', time: '' };
+}
+
+const AUDIT_VERBS = Object.freeze({ Stop: 'Stop', Automate: 'Automate', Delegate: 'Delegate' });
+
+/** The Time audit's to-do when its how is empty: "Delegate “Weekly report”", or the activity alone. */
+export function auditTodoText(activity, action) {
+  const name = quote(activity);
+  if (!name) return '';
+  if (action === 'Defer') return `Do “${name}” later`;
+  const verb = AUDIT_VERBS[action];
+  return verb ? `${verb} “${name}”` : name;
 }
 
 /** Whether the tick is ticked: what the person chose, else ticked once a day is picked. */

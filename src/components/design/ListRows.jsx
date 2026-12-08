@@ -27,6 +27,9 @@ export { moved } from '../../lib/moveInList.js';
 //   label:     the list's name for screen readers
 //   boxLabel:  the new row's box, for screen readers ("New Outcome Objective")
 //   inputId:   the new row's box id, so a page can put the cursor there
+//   addOpens:  once the list has rows, the box waits behind its add (Todoist's "Add task"), so a list never shows an
+//              empty box and an add together (C6-10, cycle 6: every Strategies section showed both); an empty list
+//              still shows its box. The box stays while it has focus, so Enter keeps adding.
 export default function ListRows({
   label,
   items = [],
@@ -42,6 +45,7 @@ export default function ListRows({
   addLabel = 'Add another',
   maxLength,
   inputId,
+  addOpens = false,
   className = '',
 }) {
   const autoId = useId();
@@ -49,11 +53,17 @@ export default function ListRows({
   const hintId = `${autoId}-grip-hint`;
   const [typed, setTyped] = useState('');
   const [dragging, setDragging] = useState(null);
+  const [boxOpen, setBoxOpen] = useState(false);
   const listRef = useRef(null);
   const boxRef = useRef(null);
   const drag = useRef(null);
   const focusGrip = useRef(null);
   const room = items.length < max;
+  const boxShown = !addOpens || items.length === 0 || boxOpen;
+  const openBox = () => {
+    setBoxOpen(true);
+    requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: false }));
+  };
   const grips = Boolean(onMove) && items.length > 1;
 
   // After a keyboard move, focus stays on the moved row's grip.
@@ -72,6 +82,7 @@ export default function ListRows({
     }
     onAdd(maxLength ? Array.from(name).slice(0, maxLength).join('') : name);
     setTyped('');
+    if (keepFocus) setBoxOpen(true);
     // The box stays (until the list is full), so focus and the keyboard stay with it.
     if (keepFocus) requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: true }));
   };
@@ -160,7 +171,7 @@ export default function ListRows({
       )}
       {room ? (
         <>
-          <div className="ds-lrow ds-lrow--new">
+          {boxShown && <div className="ds-lrow ds-lrow--new">
             <span className="ds-lrow-grip-space" aria-hidden="true" />
             <span className="ds-lrow-n" aria-hidden="true">{items.length + 1}</span>
             <TextBox
@@ -174,15 +185,17 @@ export default function ListRows({
               enterKeyHint="next"
               onChange={setTyped}
               /* Words left in the box are never lost: leaving it (the tool’s Next, a chip) adds them as a row. */
-              onBlur={() => commit({ keepFocus: false })}
+              onBlur={() => { const empty = !typed.trim(); commit({ keepFocus: false }); if (empty) setBoxOpen(false); }}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' || e.nativeEvent?.isComposing) return;
                 e.preventDefault();
                 commit();
               }}
             />
-          </div>
-          {items.length > 0 && <AddButton className="ds-lrows-add" onMouseDown={(e) => e.preventDefault()} onClick={() => commit()}>{addLabel}</AddButton>}
+          </div>}
+          {items.length > 0 && !(addOpens && boxShown) && (
+            <AddButton className="ds-lrows-add" onMouseDown={(e) => e.preventDefault()} onClick={() => (boxShown ? commit() : openBox())}>{addLabel}</AddButton>
+          )}
         </>
       ) : maxLine && <p className="ds-hint ds-lrows-max">{maxLine}</p>}
     </div>

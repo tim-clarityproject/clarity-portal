@@ -4,8 +4,8 @@
 //
 //   b92   The peak review's next chance becomes a to-do: "Add to my to-dos" shows ticked once the day is picked, and Next
 //         makes one to-do (source 'peak_moment') on that day; unticked, none is made (NEXT.md 08:35 answer 4).
-//   b100  Give difficult feedback: only the day is needed (no place), and with no script typed the summary says
-//         "No script this time." (08:35 answer 6).
+//   b100  Give difficult feedback: only the day is needed (no place), and with no script typed the summary has no
+//         script band and Edit is its main button (08:35 answer 6; C6-8, cycle 7).
 //   b46   The Team check's commit: "What will you do first with …?" with its own day picked ("Which day?", the one date
 //         picker; Next without one says "Choose a day to carry on."), kept in tool_answers' commit.on (04:25 answer 11).
 //   b37   Your own questions, the list-row pattern: a new question typed and left to pause is not kept; Enter adds it
@@ -178,15 +178,16 @@ async function b100(p, width, run) {
     // No place typed: the day alone finishes it.
     await shot(page, `${tag}-1-day-only`);
     await nextIn(page);
-    const dlg = page.getByRole('dialog').last();
-    await dlg.waitFor();
-    await dlg.getByRole('button', { name: /^(Save|Save it|Name it|Done|Finish)$/ }).first().click().catch(async () => { await page.keyboard.press('Enter'); });
+    // B134 (cycle 7): Finish saves at once, named from the answers: no naming panel.
     await page.waitForURL(/give-difficult-feedback\/summary/, { timeout: 20000 }).catch(() => {});
-    check(`${tag}: the day alone finishes it (no place needed)`, /give-difficult-feedback\/summary/.test(page.url()), page.url());
-    await page.locator('.tc-script').waitFor({ timeout: 20000 }).catch(() => {});
+    check(`${tag}: the day alone finishes it (no place needed, no naming panel)`, /give-difficult-feedback\/summary/.test(page.url()), page.url());
+    await page.locator('.plan-sum').waitFor({ timeout: 20000 }).catch(() => {});
     await settle(page, 400);
     const body = await text(page.locator('.plan-page'));
-    check(`${tag}: no script reads "No script this time."`, body.includes('No script this time.') && !body.includes('You skipped the script.'), body.slice(0, 300));
+    // C6-8 (cycle 7): with no script there is no empty band and no Copy script; Edit is the main button.
+    check(`${tag}: no script: no band, no Copy script, Edit the main button`, (await page.locator('.tc-script').count()) === 0
+      && (await page.getByRole('button', { name: 'Copy script' }).count()) === 0
+      && /ds-btn--primary|ui-btn-primary/.test(await page.getByRole('button', { name: 'Edit', exact: true }).getAttribute('class')) && !body.includes('You skipped the script.'), body.slice(0, 300));
     await shot(page, `${tag}-2-summary`);
     const [row] = await sql(`select form_data->>'whenOn' as d, coalesce(form_data->>'whenWhere', '') as w from public.decisions where user_id = ${q(uid)} and tool_type = 'tough-conversation' order by updated_at desc limit 1`);
     check(`${tag}: the day is kept, the place empty`, row?.d === dayKey(addDays(2)) && row?.w === '', JSON.stringify(row));

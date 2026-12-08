@@ -191,6 +191,16 @@ try {
         const starts = p.getByRole('combobox', { name: 'Starts', exact: true });
         const open = await until(async () => (await starts.getAttribute('aria-expanded').catch(() => null)) === 'true', 4000);
         check(`time ${tag}: the call opens with its Starts picker already open`, Boolean(open));
+        // C6-5 (cycle 7): the open list sits clear of the panel's Save foot, its last row seen, not under the foot.
+        await page.waitForTimeout(300);
+        const clear = await page.evaluate(() => {
+          const list = [...document.querySelectorAll('.ds-tp-list:not([hidden])')].pop();
+          if (!list) return { ok: false, why: 'no list' };
+          const r = list.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + 16, r.bottom - 4);
+          return { ok: Boolean(hit && list.contains(hit)) && r.bottom <= window.innerHeight, bottom: Math.round(r.bottom), over: hit?.className || '' };
+        });
+        check(`time ${tag}: the Starts list is in view, clear of the panel's foot (C6-5)`, clear.ok, JSON.stringify(clear));
         await shot(page, `time-picker-open-${tag}`);
         const want = clock(ms(c.starts_at) + 2 * 3600000);
         await p.getByRole('option', { name: want, exact: true }).click(); steps += 1;
@@ -220,6 +230,10 @@ try {
       check(`book ${tag}: one tap picks Discovery call`, (await group.getByRole('radio', { name: 'Discovery call', exact: true }).getAttribute('aria-checked')) === 'true');
       const wrap = await group.evaluate((g) => [...g.querySelectorAll('.ds-answer')].filter((b) => b.scrollWidth > b.clientWidth + 1).length);
       check(`book ${tag}: no kind's words cut inside its box`, wrap === 0, wrap);
+      // C6-4 (cycle 7): no answer box in Book a call cuts its words ("120 minutes" in How long?), at either width.
+      const cut = await bp.evaluate((pnl) => [...pnl.querySelectorAll('.ds-answer--box')].filter((b) => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
+      const long = await bp.getByRole('radiogroup', { name: /How long/ }).getByRole('radio').allInnerTexts().catch(() => []);
+      check(`book ${tag}: every answer box shows its words whole, "120 minutes" too (C6-4)`, cut.length === 0 && long.some((x) => /120 minutes/.test(x)), `${cut.join(' | ')} / ${long.join(' | ')}`);
       await shot(page, `book-kinds-${tag}`);
       await ctx.close();
     }

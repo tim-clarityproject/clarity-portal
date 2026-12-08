@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -7,8 +7,13 @@ import { clearProgress } from '../lib/saveProgress';
 import { useDraft } from '../lib/drafts';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
-import NameDialog from '../components/ui/NameDialog';
-import { Loading, TextBox, AddButton, IconButton, Choice, Counter, Row, Rows, useToast } from '../components/design';
+import { Loading, TextBox, AddButton, IconButton, Choice, Counter, Row, Rows, useToast, DatePicker, TimePick, todayKey } from '../components/design';
+import { newId } from '../lib/syncQueue';
+import { titleFrom } from '../lib/draft6Tools/shared';
+import { cleanTodo } from '../lib/draft6Tools/commitTodo';
+import { WHEN_LABELS, WHEN_NEEDED } from '../lib/feedback/model';
+import useCommitTodo from './toolFocus/useCommitTodo';
+import './toolFocus/draft6.css';
 
 // The saved values stay as they were; the answers people tap are full
 // sentences in their own voice (rule 29aa, Tim, 9 Nov).
@@ -17,6 +22,8 @@ const ACTIONS = ['Stop', 'Automate', 'Delegate', 'Defer'];
 const ACTION_WORDS = { Stop: 'Stop it', Automate: 'Automate it', Delegate: 'Delegate it', Defer: 'Do it later' };
 const MAX_ACTIVITY = 80;
 const MAX_LONG = 2000;
+// Finish with no activity chosen to act on first (B133: the commit can't be skipped).
+const FIRST_NEEDED = 'Choose the one you’ll act on first to carry on.';
 
 
 let tempIdCounter = 0;
@@ -30,19 +37,25 @@ export default function StopDoingAudit() {
   const location = useLocation();
   const { user } = useContext(AuthContext);
   const [decisionId, setDecisionId] = useState(location.state?.decisionId || null);
+  // The audit's id from the start, so its commit to-do links back to it before the first save (B133).
+  const [auditId] = useState(() => location.state?.decisionId || newId());
 
   const [items, setItems] = useState([{ id: tempId(), activity: '', timePerWeek: '', action: null }]);
   const [firstAction, setFirstAction] = useState('');
   const [actionHow, setActionHow] = useState('');
   const [timeUse, setTimeUse] = useState('');
+  // The commit (B133, cycle 6; Action first rule 2): the day, its time if any, and the to-do it made.
+  const [when, setWhen] = useState({ date: '', time: '' });
+  const [todo, setTodoState] = useState(null);
+  const todoRef = useRef(null);
+  const setTodo = (t) => { todoRef.current = t; setTodoState(t); };
+  const [whenError, setWhenError] = useState('');
   const [isLoading, setIsLoading] = useState(Boolean(location.state?.decisionId));
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [firstActionError, setFirstActionError] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [nameDialogOpen, setNameDialogOpen] = useState(false);
-  // The saved title, so renaming an existing audit starts from its own
-  // name instead of always suggesting "Reclaiming my time" (patch D1).
+  // The saved title, so an audit already named keeps its name (patch D1); a new one is named from its answers (B134).
   const [currentTitle, setCurrentTitle] = useState('');
   const toast = useToast();
 
@@ -51,9 +64,11 @@ export default function StopDoingAudit() {
   const { clear: clearDraft } = useDraft({
     userId: user?.id,
     name: `stop-doing-audit:${location.state?.decisionId || 'new'}`,
-    value: { items, firstAction, actionHow, timeUse },
+    value: { items, firstAction, actionHow, timeUse, when, todo },
     ready: !isLoading,
     onRestore: (v) => {
+      if (v.when && typeof v.when === 'object') setWhen({ date: v.when.date || '', time: v.when.time || '' });
+      if (v.todo) setTodo(cleanTodo(v.todo));
       if (Array.isArray(v.items) && v.items.length) setItems(v.items);
       setFirstAction(v.firstAction ?? '');
       setActionHow(v.actionHow || '');
@@ -98,6 +113,8 @@ export default function StopDoingAudit() {
       }
       setActionHow(formData.actionHow || '');
       setTimeUse(formData.timeUse || '');
+      if (formData.when && typeof formData.when === 'object') setWhen({ date: formData.when.date || '', time: formData.when.time || '' });
+      setTodo(cleanTodo(formData.commitTodo));
       setIsLoading(false);
     })();
     return () => { cancelled = true; };
@@ -127,8 +144,15 @@ export default function StopDoingAudit() {
   const namedItems = items.filter((item) => item.activity.trim());
   const firstActionItem = items.find((item) => item.id === firstAction);
 
+  const commit = useCommitTodo({
+    tool: 'audit',
+    answers: { how: actionHow, activity: firstActionItem?.activity || '', action: firstActionItem?.action || null, when, todo },
+    set: (patch) => { if ('todo' in patch) setTodo(patch.todo); },
+    decisionId: auditId,
+  });
+
   const persist = async (name, status) => {
-    const formData = { items, firstAction, actionHow, timeUse };
+    const formData = { items, firstAction, actionHow, timeUse, when: { date: when.date, time: when.date ? when.time : '' }, commitTodo: cleanTodo(todoRef.current) };
     const payload = {
       form_data: formData,
       title: name,
@@ -155,23 +179,29 @@ export default function StopDoingAudit() {
     }
     const { data, error } = await supabase
       .from('decisions')
-      .insert({ user_id: user.id, tool_type: 'stop_doing_audit', ...payload })
+      .insert({ id: auditId, user_id: user.id, tool_type: 'stop_doing_audit', ...payload })
       .select();
     if (error) throw error;
     if (!data || data.length === 0) throw new Error('Save did not return an audit.');
     return data[0].id;
   };
 
-  const handleFinishConfirmed = async (name) => {
-    setNameDialogOpen(false);
+  // Named from the answers, as the other tools are (B134, cycle 6: no "Name this audit" panel): the activity acted on
+  // first (else the first one named), so the title stays short on a phone.
+  const autoTitle = () => currentTitle || titleFrom((firstActionItem?.activity || namedItems[0]?.activity || '').trim(), 'Reclaiming my time');
+
+  const handleFinishConfirmed = async () => {
+    const name = autoTitle();
     setIsSaving(true);
     setSaveError('');
     try {
+      // The commit's to-do first (made once, edited after), so the saved audit keeps its id.
+      await commit.onNext();
       const savedId = await persist(name, 'completed');
       setDecisionId(savedId);
       clearProgress();
       clearDraft();
-      navigate('/time-audit/summary', { state: { decisionId: savedId, toast: `Saved as ${name}.` } });
+      navigate('/time-audit/summary', { state: { decisionId: savedId, toast: 'Saved.' } });
     } catch (error) {
       console.error('[StopDoingAudit] save failed:', error);
       setSaveError('That didn’t save. Check your connection and try again.');
@@ -182,16 +212,26 @@ export default function StopDoingAudit() {
 
   const handleFinish = () => {
     setFirstActionError('');
+    setWhenError('');
     if (namedItems.length === 0) {
       setSaveError('Name at least one activity first.');
       return;
     }
-    if (firstActionItem && !firstActionItem.action) {
+    // The commit can't be skipped (question rule 34): which one first, what about it, and the day.
+    if (!firstActionItem) {
+      setFirstActionError(FIRST_NEEDED);
+      return;
+    }
+    if (!firstActionItem.action) {
       setFirstActionError('Choose what you will do about it');
       return;
     }
+    if (!when.date) {
+      setWhenError(WHEN_NEEDED);
+      return;
+    }
     setSaveError('');
-    setNameDialogOpen(true);
+    handleFinishConfirmed();
   };
 
   const handleSaveDraft = async () => {
@@ -202,7 +242,7 @@ export default function StopDoingAudit() {
       // the literal "Reclaiming my time" every time, so saving a draft
       // silently renamed an audit the person had named themselves
       // (patch D1, same root cause as the empty name pop-up).
-      const savedId = await persist(currentTitle || 'Reclaiming my time', 'draft');
+      const savedId = await persist(autoTitle(), 'draft');
       setDecisionId(savedId);
       clearDraft();
       toast.show('Draft saved.');
@@ -320,25 +360,26 @@ export default function StopDoingAudit() {
             </div>
 
             <div className="plan-field">
-              <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
+              <TextBox id="tsa-use" label="What will you do with the time instead?" lines="many" placeholder="Type here" value={timeUse} onChange={setTimeUse} maxLength={MAX_LONG} />
             </div>
 
-            <div className="plan-field">
-              <TextBox id="tsa-use" label="What will you do with the time instead?" lines="many" placeholder="Type here" value={timeUse} onChange={setTimeUse} maxLength={MAX_LONG} />
+            {/* The commit, last (B133, cycle 6): what you'll do and when, and the to-do it becomes. */}
+            <div className="plan-field" data-field="ta-commit">
+              <div className="d6-when">
+                <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
+                <div className="d6-when-row d6-when-row--two">
+                  <DatePicker label={WHEN_LABELS.day} value={when.date} min={todayKey()} onChange={(d) => { setWhen((w) => ({ ...w, date: d })); setWhenError(''); }} />
+                  <TimePick label={WHEN_LABELS.time} optional value={when.time} onChange={(t) => setWhen((w) => ({ ...w, time: t }))} />
+                </div>
+                {whenError && <p className="plan-save-error" role="alert">{whenError}</p>}
+                {commit.tick}
+              </div>
             </div>
           </>
         )}
 
       </FormTool>
 
-      <NameDialog
-        open={nameDialogOpen}
-        title="Name this audit"
-        message="Give it a name so you can find it in My plans."
-        suggestedName={currentTitle || 'Reclaiming my time'}
-        onConfirm={handleFinishConfirmed}
-        onCancel={() => setNameDialogOpen(false)}
-      />
 
       <DiscardDialog
         isOpen={discardOpen}

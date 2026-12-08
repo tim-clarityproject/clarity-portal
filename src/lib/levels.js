@@ -122,9 +122,14 @@ export function levelFrom(answer) {
  */
 export const included = (lv) => Boolean(lv?.known) && ['coaching', 'organisation', 'coach', 'existing'].includes(lv.source);
 
-/** "Your coaching includes the Executive plan, so there’s nothing to choose." and its kin. */
-export function includedLine(lv, coachFirst = '') {
+/**
+ * "Your coaching includes the Executive plan, so there’s nothing to choose." and its kin. `agreed` false: the coach
+ * link gives the level but no agreement has been sent yet (C6-7, cycle 6: the line said "Your coaching … includes" while
+ * My Account's Coaching said the agreement shows once the coach sends it), so it says only what is true now.
+ */
+export function includedLine(lv, coachFirst = '', { agreed = true } = {}) {
   const name = nameOf(lv?.level);
+  if (lv?.source === 'coaching' && agreed === false) return `You have the ${name} plan while ${coachFirst || 'your coach'} coaches you, so there’s nothing to choose.`;
   if (lv?.source === 'coaching') return `Your coaching${coachFirst ? ` with ${coachFirst}` : ''} includes the ${name} plan, so there’s nothing to choose.`;
   if (lv?.source === 'organisation') return `Your organisation’s seat includes the ${name} plan, so there’s nothing to choose.`;
   if (lv?.source === 'coach') return 'As a coach you have every tool, so there’s nothing to choose.';

@@ -18,6 +18,41 @@ import './timePick.css';
 // so a busy time can't be picked.
 export const NO_TIME = 'No time';
 
+/** The nearest box that scrolls up and down, or the page's own scroller. */
+function scrollerOf(el) {
+  for (let n = el?.parentElement; n; n = n.parentElement) {
+    const y = getComputedStyle(n).overflowY;
+    if ((y === 'auto' || y === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement || document.documentElement;
+}
+
+/**
+ * Scrolls the list's scroller so the list's foot is in view and not under something drawn over it (a panel's foot, a
+ * phone's action bar), never so far that the box above the list goes out of view at the top.
+ */
+export function showClear(listEl) {
+  if (!listEl || typeof listEl.getBoundingClientRect !== 'function') return;
+  const sc = scrollerOf(listEl);
+  const page = sc === document.scrollingElement || sc === document.documentElement;
+  const view = page ? { top: 0, bottom: window.innerHeight } : sc.getBoundingClientRect();
+  const r = listEl.getBoundingClientRect();
+  // What is drawn over the list's lower part, if anything: its top is where the list must end.
+  let bottom = Math.min(view.bottom, window.innerHeight);
+  const x = r.left + Math.min(16, r.width / 2);
+  for (let y = Math.min(r.bottom, bottom) - 2; y > r.top; y -= 8) {
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || listEl.contains(hit) || hit === listEl) break;
+    bottom = Math.min(bottom, hit.getBoundingClientRect().top);
+  }
+  const need = r.bottom + 8 - bottom;
+  if (need <= 0) return;
+  const box = listEl.previousElementSibling?.getBoundingClientRect?.() || r;
+  const room = box.top - view.top - 8;
+  const by = Math.max(0, Math.min(need, room));
+  if (by > 0) sc.scrollBy({ top: by, behavior: 'auto' });
+}
+
 export default function TimePick({
   label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy, inputRef = null, times = null,
 }) {
@@ -63,6 +98,14 @@ export default function TimePick({
     const el = box && active >= 0 ? box.querySelector(`#${CSS.escape(`${boxId}-o${active}`)}`) : null;
     if (el && (el.offsetTop < box.scrollTop || el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight)) el.scrollIntoView({ block: 'nearest' });
   }, [active, boxId]);
+
+  // The open list is brought into view, clear of anything pinned over it (C6-5, cycle 6: on a phone, the Starts list
+  // opened from a session panel's time ran under the panel's Save foot). Scrolled just enough, as keepPlace does.
+  useEffect(() => {
+    if (!open) return undefined;
+    const frame = requestAnimationFrame(() => showClear(list.current));
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
 
   const placeholderWords = placeholder || (optional ? 'Add a time' : 'Pick a time');
   return (

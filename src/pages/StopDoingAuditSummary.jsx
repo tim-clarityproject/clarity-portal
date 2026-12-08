@@ -10,6 +10,15 @@ import { deleteSavedItemWithUndo } from '../lib/savedItemDelete';
 import { savedItemsChanged } from '../lib/savedItemsChanged';
 import { activityHoursWords, timeAuditLabel } from '../lib/timeAuditWords';
 import { Loading, PageOpening, Button, useToast } from '../components/design';
+import { whenLine } from '../lib/feedback/model';
+import { cleanTodo } from '../lib/draft6Tools/commitTodo';
+
+// Where the commit's to-do went (B133), after the day: "It’s in your to-dos." or "It’s in your backlog.".
+function auditTodoLine(kept) {
+  const t = cleanTodo(kept);
+  if (!t?.id || t.add === false) return '';
+  return t.week == null ? ' It’s in your backlog.' : ' It’s in your to-dos.';
+}
 
 export default function StopDoingAuditSummary() {
   const navigate = useNavigate();
@@ -142,6 +151,13 @@ export default function StopDoingAuditSummary() {
             </div>
           )}
 
+          {/* The commit (B133): the day, and where its to-do went. */}
+          {data.when?.date && (
+            <div className="plan-sum-row" data-field="ta-when">
+              <p className="plan-sum-label">When</p>
+              <p className="plan-sum-value">{`${whenLine({ whenOn: data.when.date, whenTime: data.when.time })}.${auditTodoLine(data.commitTodo)}`}</p>
+            </div>
+          )}
           {data.timeUse && (
             <div className="plan-sum-row">
               <p className="plan-sum-label">What you will do with the time instead</p>

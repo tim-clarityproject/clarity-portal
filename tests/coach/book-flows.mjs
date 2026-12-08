@@ -491,7 +491,8 @@ async function run() {
     pass(`${tag}: the move goes through the database's own function, agreed as late`, Boolean(moved) && /"p_late_ok":true/.test(moved) && held.data.sessions.every((s) => s.starts_at !== soon), moved);
     await section.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 900);
     await section.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300);
-    await section.locator('.coaching-book .ds-btn--outline').first().click(); await settle(page, 1000);
+    // Cycle 6's month (FreeMonth) put its month arrows first among the outlined buttons: the Book button by its words.
+    await section.locator('.coaching-book').getByRole('button', { name: /^Book/ }).last().click(); await settle(page, 1000);
     pass(`${tag}: a session is booked from the coach's free times`, held.data.sessions.length === 3 && (await section.locator('.coaching-session').count()) === 3, String(held.data.sessions.length));
     await section.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400);
     await section.getByRole('button', { name: 'Cancel my session', exact: true }).click(); await settle(page, 1000);

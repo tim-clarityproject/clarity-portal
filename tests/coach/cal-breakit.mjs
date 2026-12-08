@@ -264,14 +264,14 @@ PARTS['b-repeat'] = async (role) => {
 
   // ---- "this and following", then the original edited "all", then one of the following deleted
   await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-  await typeTime(dialog(page).getByLabel('Starts'), '10:00');
+  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '10:00');
   await dialog(page).getByRole('radio', { name: 'This and following' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   let all = await items();
   const next = all.find((i) => i.split_from === CAL.training);
   pass(`${tag}: "this and following" cuts the series the day before and starts a new one`, all.find((i) => i.id === CAL.training)?.repeat_rule?.until === D.mon && Boolean(next) && same(next.starts_at, at(D.tue, '10:00')));
   await tile(page, D.mon, 'Training').click(); await settle(page, 700);
-  await typeTime(dialog(page).getByLabel('Starts'), '09:30');
+  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '09:30');
   await dialog(page).getByRole('radio', { name: 'All of them' }).click(); await settle(page, 300);
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   all = await items();
@@ -428,15 +428,15 @@ PARTS['b-odd'] = async (role) => {
     await t.go('/coach/calendar?view=week');
     await tile(page, D.wed, 'Admin').click(); await settle(page, 700);
     for (const typed of ['24:00', '9', '9.5', '25:99']) {
-      const kept = await dialog(page).getByLabel('Starts').evaluate((el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return el.value; }, typed);
+      const kept = await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).evaluate((el, v) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return el.value; }, typed);
       await settle(page, 250);
       await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 600);
       const line = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
       const row = await t.one('coach_cal_items', CAL.admin);
       pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
-      await typeTime(dialog(page).getByLabel('Starts'), '14:00'); await settle(page, 200);
+      await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '14:00'); await settle(page, 200);
     }
-    await typeTime(dialog(page).getByLabel('Starts'), '14:03'); await settle(page, 250);
+    await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '14:03'); await settle(page, 250);
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 600);
     pass(`${tag}: a time off the 5-minute step is refused calmly`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'Times go in 5-minute steps. Choose the nearest one.');
     await closePanel(page);
@@ -449,7 +449,7 @@ PARTS['b-odd'] = async (role) => {
     const t = await openAt({ role, tag });
     const { page } = t;
     await tile(page, D.wed, 'Admin').click(); await settle(page, 700);
-    await typeTime(dialog(page).getByLabel('Ends'), '14:00'); await settle(page, 300);
+    await typeTime(dialog(page).getByRole('combobox', { name: 'Ends', exact: true }), '14:00'); await settle(page, 300);
     const said = flat(await dialog(page).textContent());
     await save(page);
     let row = await t.one('coach_cal_items', CAL.admin);
@@ -458,7 +458,7 @@ PARTS['b-odd'] = async (role) => {
     pass(`${tag}: an item that ends when it starts is never saved with no length (it is the next day's 14:00, and says so)`, mins === 1440 && /24 hours, in 5-minute steps\./.test(said), `${mins} ${said.slice(0, 120)}`);
     pass(`${tag}: a 24-hour item sits in the all-day row of both its days, never as a tile nobody can read`, (await page.locator('.cc-cal-banner', { hasText: 'Admin' }).count()) === 1 && (await tiles(page, D.wed, 'Admin').count()) === 0 && !(await broke(page)));
     await page.locator('.cc-cal-banner', { hasText: 'Admin' }).click(); await settle(page, 700);
-    pass(`${tag}: and opens again with its own times`, (await dialog(page).getByLabel('Starts').inputValue().catch(() => '')) === '14:00');
+    pass(`${tag}: and opens again with its own times`, (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue().catch(() => '')) === '14:00');
     await closePanel(page);
     await undo(page).catch(() => {});
     await t.go('/coach/calendar?view=week');
@@ -741,7 +741,7 @@ PARTS['b-odd'] = async (role) => {
     const text = flat(await bar.first().textContent().catch(() => ''));
     console.log(`  COUNT odd: with two calls starting at 12:30 the bar reads “${text}”.`);
     pass(`${tag}: one bar, naming one call calmly with its own Join on Zoom`, (await bar.count()) === 1 && /(Sam Okafor|Priya Nair) in 8 minutes/.test(text) && (await bar.getByRole('link', { name: 'Join on Zoom' }).count()) <= 1, text);
-    pass(`${tag}: Today lists both calls at 12:30`, (await page.locator('.cc-today-calls .ds-li', { hasText: 'Sam Okafor' }).count()) >= 1 && (await page.locator('.cc-today-calls .ds-li', { hasText: 'Priya Nair' }).count()) >= 1);
+    pass(`${tag}: Today lists both calls at 12:30`, (await page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Sam Okafor' }).count()) >= 1 && (await page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Priya Nair' }).count()) >= 1);
     await t.go('/coach/calendar?view=day');
     const both = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-cal-key]')].filter((el) => /Sam Okafor|Priya Nair/.test(el.textContent)).map((el) => el.getBoundingClientRect()); return r.length === 2 && (r[0].right <= r[1].left + 1 || r[1].right <= r[0].left + 1); });
     pass(`${tag}: the calendar draws them side by side`, both);
@@ -1263,7 +1263,7 @@ PARTS['b-midnight'] = async (role) => {
   pass(`${tag}: a tile resized past the foot of the day carries on into the next day, to a quarter hour, and its toast says the real end`, same(row.starts_at, at(D.wed, '14:00')) && endWall.date === D.thu && endWall.minute % 15 === 0 && endWall.time <= '03:00' && said === `Now 14:00 to ${endWall.time}.`, `${row.ends_at} ${said}`);
   pass(`${tag}: and it is drawn on both days`, (await tiles(page, D.wed, 'Admin').count()) === 1 && (await tiles(page, D.thu, 'Admin').count()) === (endWall.time === '00:00' ? 0 : 1));
   await admin().click(); await settle(page, 700);
-  await typeTime(dialog(page).getByLabel('Ends'), '01:30'); await settle(page, 300);
+  await typeTime(dialog(page).getByRole('combobox', { name: 'Ends', exact: true }), '01:30'); await settle(page, 300);
   pass(`${tag}: typed to end at 01:30 the panel says how long that is (11 hours 30 minutes)`, /11 hours 30 minutes, in 5-minute steps\./.test(await dialog(page).textContent()));
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
   row = await t.one('coach_cal_items', CAL.admin);
@@ -1559,12 +1559,12 @@ PARTS['b-google'] = async (role) => {
   // ---- a Google change arriving while a call is being edited
   const ruth = await eventOf(CAL.ruth);
   await tile(page, D.wed, 'Ruth Adeyemi').click(); await settle(page, 800);
-  const isPanel = (await dialog(page).getByLabel('Starts').count()) === 1;
+  const isPanel = (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).count()) === 1;
   pass(`${tag}: a Discovery call opens its own panel`, isPanel && Boolean(ruth));
-  await typeTime(dialog(page).getByLabel('Starts'), '13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
+  await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '13:10'); await dialog(page).getByLabel('Title').fill('Ruth Adeyemi, typed'); await settle(page, 300);
   await google('move', ruth.id, { dateTime: '2026-11-19T10:00:00', timeZone: LON }, { dateTime: '2026-11-19T10:30:00', timeZone: LON });
   await t.round();
-  pass(`${tag}: a call moved in Google while its panel is open: the typing is kept and the panel says so`, (await dialog(page).getByLabel('Starts').inputValue()) === '13:10' && (await dialog(page).getByLabel('Title').inputValue()) === 'Ruth Adeyemi, typed' && (await dialog(page).textContent()).includes('This changed in Google Calendar. Save to keep your version, or close to take the new one.'));
+  pass(`${tag}: a call moved in Google while its panel is open: the typing is kept and the panel says so`, (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '13:10' && (await dialog(page).getByLabel('Title').inputValue()) === 'Ruth Adeyemi, typed' && (await dialog(page).textContent()).includes('This changed in Google Calendar. Save to keep your version, or close to take the new one.'));
   pass(`${tag}: and nothing has moved under it, here or for the guest's booking`, same((await t.one('coach_cal_items', CAL.ruth)).starts_at, at(D.wed, '13:00')) && same((await t.rowsNow('coach_bookings')).find((x) => x.id === CAL.bookRuth).starts_at, at(D.wed, '13:00')));
   await t.setClock(new Date(TUE.getTime() + 2 * 60000));
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);

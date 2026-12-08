@@ -226,3 +226,28 @@ test('B74: a money box chooses its whole value on focus, and the click that focu
   assert.match(read('src/pages/coach/engagementParts.jsx'), /selectAll\(e\); \}\}\n\s+onMouseUp=\{holdSelection\}/);
   assert.match(read('src/pages/coach/LeadPage.jsx'), /<EditCell label="Value" money /);
 });
+
+test('C6-3: typing that lands before the late choice is never chosen over (a lead value of 13,500 stays 13,500)', async (t) => {
+  const listeners = {};
+  let selected = 0;
+  const box = {
+    dataset: {},
+    select: () => { selected += 1; },
+    addEventListener: (k, f) => { listeners[k] = f; },
+    removeEventListener: (k) => { delete listeners[k]; },
+  };
+  box.ownerDocument = { activeElement: box };
+  const hadFrame = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (f) => setTimeout(f, 16);
+  t.after(() => { globalThis.requestAnimationFrame = hadFrame; });
+  selectAll({ currentTarget: box });
+  // The first keys arrive before the next frame (a slow machine): the box is not chosen afterwards.
+  listeners.keydown?.();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(selected, 0, 'a key pressed before the frame keeps what was typed');
+  assert.deepEqual(Object.keys(listeners), [], 'its listeners are taken off again');
+  // No typing first: the whole figure is still chosen, as before.
+  selectAll({ currentTarget: box });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(selected, 1);
+});

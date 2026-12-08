@@ -22,6 +22,17 @@ export const KIND_ASKS = Object.freeze([
   { value: 'pro_bono', label: 'Pro bono' },
 ]);
 
+/**
+ * Whether the client page offers "Add session pack" (C6-9, cycle 6: a fixed period offered it): only an engagement
+ * with a set number of sessions has sessions to add to; any other kind that already has a pack keeps the offer, so
+ * an older engagement's packs can still be topped up.
+ */
+export function offersPack(engagement, packs = []) {
+  if (!engagement) return false;
+  if (engagement.kind === 'sessions') return true;
+  return (packs || []).some((p) => p.engagement_id === engagement.id);
+}
+
 /** The questions each kind asks, in the form's order. */
 // Item 61 (cycle 5, 118): every kind says how long its sessions are (with other lengths they may book too) and where
 // they are (Zoom, by phone or in person), so the client books, and the agreement says, exactly what the engagement says.

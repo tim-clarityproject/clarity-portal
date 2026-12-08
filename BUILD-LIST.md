@@ -495,7 +495,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C6-EP1 | Package prices: fixed period package (up front, instalments, deposit); ongoing monthly in advance or arrears; pro bono none (131) | Stripe, HubSpot | `h5-engagement-pricing`, `.test` 9/9 | AC | built (h5: not-drafted cause 32 → 0) |
 | C6-EP2 | Deposits 20, 25, 30, 50% or Other (an amount); 5% up front as Tim's standard; the 10% preset removed | Stripe | same | AC | built (h5) |
 | C6-EP3 | Per session is not a retainer: settled as delivered, no count, no term, 30 days' notice | — | same | AC | built (h5: `per-session-needs-a-term` 10 → 0) |
-| C6-EP4 | Retainer session lengths with the item 61 picker | Google Calendar | unit only | AC | partly (h5: not walked in the browser) |
+| C6-EP4 | Retainer session lengths with the item 61 picker | Google Calendar | unit only | AC | built (c7 h6: walked as Alex at 1280 and 390, Sam books 90 minutes; tests/c7/h6-tools.mjs ep4) |
 | B63c6 | A pause moves the end by exactly its length, no Friday snap | — | `agreements-end-date` | — | built (h5) |
 | C6-TD | The calendar to-do driver written; the calendar's quick add Event / To-do; "#Lead" waits for leads; "#First" only when unique | Google Calendar tasks, Todoist | `calendar-todo-slot.test`, `h6-todos-contacts` | TD | built (h6: fast 27/27, full 217/220 on h6's run) |
 | C6-IPP1 | Build your plan: "Your first sprint" one screen; one Strategies screen by Objective; impact a chip; first step always asked | Apple Settings, Todoist | `build-plan` cycle6 108 + 106 | — | built (h7; 12 people × 2 sizes) |
@@ -529,23 +529,23 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | built (cycle 7, h4: Per session starts on Per session; Save asks beside the question; 140 and the confirm step's "£175 for 60 minutes, invoiced after the session."; suite E and C; migration 140 to run) |
 | B125 | The client menu has no My coaching | client menu | built (cycle 7, h4: My coaching after Home for a coached client; Upcoming's link reads My coaching; suite C) |
 | B126 | Finances' "This month so far" goes below zero after refunds | Finances | to do (b) |
-| B132 | Every saved Emotional wash is "Your wash" | Emotional wash | to do |
-| B133 | The Time audit has no commit step | Time audit | to do (b) |
-| B134 | Feedback and the Time audit open a "Name this…" panel, "My decisions" vs My plans | tools | to do (b) |
+| B132 | Every saved Emotional wash is "Your wash" | Emotional wash | built (c7 h6: by day, time when two share a day; emotional-wash.test, h6-tools wash) |
+| B133 | The Time audit has no commit step | Time audit | built (c7 h6: how, day picked, Add to my to-dos; c7-h6-tools.test, h6-tools audit) |
+| B134 | Feedback and the Time audit open a "Name this…" panel, "My decisions" vs My plans | tools | built (c7 h6: named from answers, no panel; c7-h6-tools.test, h6-tools, r3/h9 suites) |
 | B136 | The partner agreement promises the owner the PDF by email; the owner is told in the portal only | legal | built (cycle 7, h4: the owner is emailed the signed PDF too, the portal note stays; `partner-agreement.test`, suite P through the stand-in's /__partner-agreement) |
 | B137 | `rpc/business_facts` answers 401 for a signed-out guest making a PDF | guest PDF | built (cycle 7, h4: never asked while signed out; the footer's public facts; `c7-h4-booking-money.test`; no browser check of the guest PDF) |
 | C6-1 | "Time, if it has one" still on coach to-dos and other places; StrategyInPlace's "Add my Strategy" (04:25: "Time", "Add a Strategy") | words | built (cycle 6, lead: "Add a Strategy" and "Time"; check-words fails the old forms; `words.test`, `cycle4-small.test`) |
 | C6-2 | Invoice title says "Invoice refunded" while money is still owed | invoice page | built (cycle 7, h4: "Invoice part refunded" while owed; suite O) |
-| C6-3 | cycle4-small b32: a lead's value "13,500" saved as 0, 500 or 3,500 (twice under load) | leads | to do (check) |
-| C6-4 | Answer boxes' 96px minimum cuts long labels ("120 minutes" in Book a call) | answer boxes | to do |
-| C6-5 | On a phone the Starts list opened from the panel's time runs under the panel's Save foot | calendar | to do |
-| C6-6 | The floating Breathe button covers the month's last day (My coaching) and the Daily review row (no-plan Home) at 390 | Breathe | to do |
-| C6-7 | 089's `my_portal_level` tells a client whose coach has sent nothing "includes the Executive plan" | plans | to do |
-| C6-8 | With no script the feedback summary has an empty band and Copy script stays the main button | feedback | to do |
-| C6-9 | Fixed periods offer "Add session pack" on the client page | client page | to do |
-| C6-10 | The Strategies screen's sections show both an empty box and "Add a Strategy" | plan builder | to do |
+| C6-3 | cycle4-small b32: a lead's value "13,500" saved as 0, 500 or 3,500 (twice under load) | leads | built (c7 h6: typing before the late select-all wins; cycle5-money.test C6-3) |
+| C6-4 | Answer boxes' 96px minimum cuts long labels ("120 minutes" in Book a call) | answer boxes | passed (already fixed by cycle 6's --choice-chars; c7 h6 adds the lasting check in c6-calendar-move book) |
+| C6-5 | On a phone the Starts list opened from the panel's time runs under the panel's Save foot | calendar | built (c7 h6: TimePick showClear; c6-calendar-move time) |
+| C6-6 | The floating Breathe button covers the month's last day (My coaching) and the Daily review row (no-plan Home) at 390 | Breathe | partly (c7 h6: the booking month opens above it, h6-tools breathe; Home at rest is ordinary floating-button overlap, for Tim) |
+| C6-7 | 089's `my_portal_level` tells a client whose coach has sent nothing "includes the Executive plan" | plans | built (c7 h6: wording by agreement state, no migration; c7-h6-tools.test) |
+| C6-8 | With no script the feedback summary has an empty band and Copy script stays the main button | feedback | built (c7 h6: no band, Edit main; h9-client b100) |
+| C6-9 | Fixed periods offer "Add session pack" on the client page | client page | built (c7 h6: offersPack; c7-h6-tools.test) |
+| C6-10 | The Strategies screen's sections show both an empty box and "Add a Strategy" | plan builder | built (c7 h6: ListRows addOpens; ipp/build-plan) |
 | C6-11 | `cm-send-tool`'s clean-up check leaves 5 rows (on `next` before this cycle too) | tests | built (cycle 6, h12: cm-send-tool 35/35 at both sizes on the final code, its clean-up check included) |
-| C6-12 | book-flows, week-flows, cal-breakit, coach screens.mjs, journeys, calm-rules not in the runner (edited, not run) | tests | to do (test-side) |
+| C6-12 | book-flows, week-flows, cal-breakit, coach screens.mjs, journeys, calm-rules not in the runner (edited, not run) | tests | partly (c7 h6: in the runner and run; stale parts fixed, the rest listed in h6's hand-back) |
 
 ## Cycle 7, h3 (NEXT.md 8 Dec 12:40 and 12:45)
 

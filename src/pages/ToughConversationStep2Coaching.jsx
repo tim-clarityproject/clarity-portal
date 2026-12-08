@@ -9,12 +9,9 @@ import { COACHING_QUESTIONS } from '../content/coachingQuestions';
 import { copyText } from '../lib/copyText';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
-import NameDialog from '../components/ui/NameDialog';
 import { TextBox, Button, useToast, Checkbox, DatePicker, TimePick, todayKey } from '../components/design';
-import { WHEN_LABELS, WHEN_NEEDED, scriptText } from '../lib/feedback/model';
+import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText } from '../lib/feedback/model';
 import './toolFocus/draft6.css';
-
-const MAX_NAME_LENGTH = 60;
 
 function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
   let cleaned = (text || '').trim();
@@ -27,12 +24,6 @@ function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
     cleaned = cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
   }
   return cleaned;
-}
-
-function suggestNameFrom(observation) {
-  const trimmed = (observation || '').trim();
-  if (!trimmed) return 'New difficult feedback';
-  return trimmed.length > MAX_NAME_LENGTH ? trimmed.slice(0, MAX_NAME_LENGTH) : trimmed;
 }
 
 export default function ToughConversationStep2Coaching() {
@@ -62,7 +53,6 @@ export default function ToughConversationStep2Coaching() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [nameDialog, setNameDialog] = useState(null); // null | 'finish' | 'draft'
   const toast = useToast();
 
   // Typing survives a refresh or a closed tab (Tim, 26 Oct). Nothing is
@@ -123,7 +113,9 @@ export default function ToughConversationStep2Coaching() {
     ));
   };
 
-  const suggestedName = currentTitle || suggestNameFrom(observation);
+  // Named from the answers, as the other tools are (B134, cycle 6: no "Name this decision" panel); a name it already
+  // has stays.
+  const suggestedName = currentTitle || feedbackTitle({ observation });
 
   const persist = async (draft, name) => {
     const payload = {
@@ -153,29 +145,27 @@ export default function ToughConversationStep2Coaching() {
     return data[0].id;
   };
 
-  const handleNameConfirm = async (name) => {
+  const save = async (mode) => {
+    const name = suggestedName;
     if (!user || isSaving) return;
-    const mode = nameDialog;
     setSaveError('');
     setIsSaving(true);
     try {
       const savedId = await persist(mode === 'draft', name);
       setCurrentTitle(name);
-      setNameDialog(null);
       if (mode === 'draft') {
         setDecisionId(savedId);
         clearProgress();
         clearDraft();
-        toast.show(`Draft saved as ${name}.`);
+        toast.show('Draft saved.');
         navigate('/my-plans');
       } else {
         clearProgress();
         clearDraft();
-        navigate('/give-difficult-feedback/summary', { state: { decisionId: savedId, toast: `Saved as ${name}.` } });
+        navigate('/give-difficult-feedback/summary', { state: { decisionId: savedId, toast: 'Saved.' } });
       }
     } catch (error) {
       console.error('[ToughConversationStep2Coaching] save failed:', error);
-      setNameDialog(null);
       setSaveError('That didn’t save. Check your connection and try again.');
     } finally {
       setIsSaving(false);
@@ -210,14 +200,6 @@ export default function ToughConversationStep2Coaching() {
   const whenMissing = !whenOn;
   const dialogs = (
     <>
-      <NameDialog
-        open={nameDialog !== null}
-        title={nameDialog === 'draft' ? 'Name this draft' : 'Name this decision'}
-        message="Give it a name so you can find it in My decisions."
-        suggestedName={suggestedName}
-        onConfirm={handleNameConfirm}
-        onCancel={() => setNameDialog(null)}
-      />
       <DiscardDialog
         isOpen={discardOpen}
         title="Discard this entry?"
@@ -238,13 +220,13 @@ export default function ToughConversationStep2Coaching() {
           question="When and where will you have the conversation?"
           onNext={() => {
             if (whenMissing) { setAskedWhen(true); return; }
-            if (!isSaving) setNameDialog('finish');
+            if (!isSaving) save('finish');
           }}
           nextLabel="Finish"
           need={askedWhen && whenMissing ? WHEN_NEEDED : null}
           onBack={() => setScreen('questions')}
           saveError={saveError}
-          onSaveDraft={() => { if (!isSaving) setNameDialog('draft'); }}
+          onSaveDraft={() => { if (!isSaving) save('draft'); }}
           onDiscard={() => setDiscardOpen(true)}
           closeTo="/interpersonal"
         >
@@ -271,7 +253,7 @@ export default function ToughConversationStep2Coaching() {
         onNext={() => setScreen('when')}
         onBack={handleBack}
         saveError={saveError}
-        onSaveDraft={() => { if (!isSaving) setNameDialog('draft'); }}
+        onSaveDraft={() => { if (!isSaving) save('draft'); }}
         onDiscard={() => setDiscardOpen(true)}
         closeTo="/interpersonal"
       >

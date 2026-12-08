@@ -267,7 +267,17 @@ try {
       await page.keyboard.press('Enter');
       await page.waitForTimeout(150);
       check(`${tag} strategies: a Strategy added with Enter is a row`, JSON.stringify(await rowNames(page)) === JSON.stringify(['Hold a short one-to-one with each person every week']), JSON.stringify(await rowNames(page)));
-      check(`${tag} strategies: "Add a Strategy" under the list it adds to`, await page.locator('.plan-strategy-section').first().getByRole('button', { name: 'Add a Strategy' }).count() === 1);
+      // C6-10: while its box has the keyboard, the section offers no second add; once it's left, the box waits behind
+      // "Add a Strategy" (one add per section, never an empty box and an add together).
+      const sec1 = page.locator('.plan-strategy-section').first();
+      check(`${tag} strategies: while typing, one way to add (the box, no second add)`, await sec1.getByRole('button', { name: 'Add a Strategy' }).count() === 0 && await sec1.locator('.ds-lrow--new').count() === 1);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(150);
+      check(`${tag} strategies: "Add a Strategy" under the list it adds to, and no empty box with it (C6-10)`, await sec1.getByRole('button', { name: 'Add a Strategy' }).count() === 1 && await sec1.locator('.ds-lrow--new').count() === 0);
+      await sec1.getByRole('button', { name: 'Add a Strategy' }).click();
+      await page.waitForTimeout(150);
+      check(`${tag} strategies: "Add a Strategy" opens the section's box with the cursor in it`, await sec1.locator('.ds-lrow--new input:focus, .ds-lrow--new textarea:focus').count() === 1);
+      await page.evaluate(() => document.activeElement?.blur());
       check(`${tag} strategies: no add far from the list (no + in the head)`, await page.locator('.ds-guide-tool .ds-add-sq, .ds-guide-tool [aria-label="Add a Strategy"].ds-addlink').count() === 0);
       await shot(page, `${tag}-strategies-1-added`);
       await designOf(page, tag, 'a Strategies step');
