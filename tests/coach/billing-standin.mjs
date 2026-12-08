@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { askedFor, billing, tellOpts } from '../../api/_routes/coach-billing.js';
+import { askedFor, billing, sendReminder, tellOpts } from '../../api/_routes/coach-billing.js';
 
 export const SENT_FILE = process.env.STANDIN_SENT || join(tmpdir(), 'clarity-standin-sent.json');
 const readSent = () => { try { return JSON.parse(readFileSync(SENT_FILE, 'utf8')); } catch { return []; } };
@@ -93,6 +93,30 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'delete_draft') return { ok: true, ...(await b.deleteDraft(asked.id)) };
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }; }
+    // Cycle 5 (the sweep's C62 and M38): a block of hours' top-up invoice and an invoice reminder, through the server's
+    // own code, so Needs you's Send top-up invoice and Send a reminder can be walked to the email on the stand-in.
+    const run065 = {
+      top_up: () => b.topUp(asked), delivered_invoice: () => b.deliveredInvoice(asked), org_invoice_preview: () => b.orgInvoicePreview(asked),
+      org_invoice_send: () => b.orgInvoiceSend(asked), mark_uploaded: () => b.markUploaded(asked.id),
+    }[asked.kind];
+    if (run065) return { ok: true, ...(await run065()) };
+    if (asked.kind === 'send_reminder') {
+      let reminderId = asked.id;
+      if (asked.owedBy) {
+        const owed = await b.draftOwedReminder(asked.id);
+        if (owed.settled) return { ok: true, sent: false, settled: true };
+        if (!owed.reminderId) return { ok: false, calm: true, message: 'No reminder is due on this invoice yet.' };
+        reminderId = owed.reminderId;
+      }
+      const r = await b.reminderToSend(reminderId, { again: asked.again === true });
+      if (r.noAddress) return { ok: false, calm: true, message: 'This invoice has no email address to send a reminder to, so add one and try again.' };
+      if (!r.reminder) return { ok: true, sent: false, already: Boolean(r.already), settled: Boolean(r.settled) };
+      // The email the server would send, written to the sent file (Resend stood in by `fetcher`).
+      const fetcher = async (_url, init) => { const m = JSON.parse(init.body); writeFileSync(SENT_FILE, JSON.stringify([...readSent(), { to: m.to?.[0] || null, subject: m.subject || null, kind: 'invoice_reminder', words: String(m.text || '').split('\n').filter(Boolean), at: new Date().toISOString() }], null, 1)); return { ok: true, status: 200 }; };
+      const outcome = await sendReminder(env, server, coach, { ...r, reminder: { ...r.reminder, text: asked.text || null } }, { fetcher });
+      if (outcome === 'sent') { await b.reminderSent(r); return { ok: true, sent: true }; }
+      return { ok: false, message: outcome === 'refused' ? 'That reminder didn’t send. Check your connection and try again.' : 'We couldn’t confirm that reminder went. Check before sending again.' };
+    }
     return { ok: false, message: 'not in the local stand-in' };
   } catch (e) {
     // A refusal the server words (e.status) is shown as it is, never taken for a stand-in "done" (askClient's localWrite).
