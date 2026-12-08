@@ -394,7 +394,7 @@ try {
       const label = `${thu.getDate()} ${thu.toLocaleString('en-GB', { month: 'long' })} ${thu.getFullYear()}`;
       if (thu.getMonth() !== new Date().getMonth()) await grid.getByRole('button', { name: /next month/i }).first().click().catch(() => {});
       await tap(page, grid.getByRole('button', { name: new RegExp(`^${label}`) }).first());
-      const time = panel.getByRole('combobox', { name: 'Its time' });
+      const time = panel.getByRole('combobox', { name: 'Time' });
       check(`b32 ${width}: once a day is picked, its time is TimePick`, (await time.count()) === 1 && (await panel.locator('input[type=time]').count()) === 0);
       await tap(page, time);
       await tap(page, page.getByRole('option', { name: '14:30', exact: true }));

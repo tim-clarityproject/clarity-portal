@@ -191,13 +191,13 @@ try {
       await sheet.waitFor();
       await settle(page, 300);
       // Pressed with nothing typed: it says what's missing, under the box.
-      await sheet.getByRole('button', { name: 'Add my Strategy' }).click();
-      check(`new ${at}: Add my Strategy with nothing typed says what's missing`, await sheet.getByText('Type the Strategy to carry on.').isVisible());
+      await sheet.getByRole('button', { name: 'Add a Strategy' }).click();
+      check(`new ${at}: Add a Strategy with nothing typed says what's missing`, await sheet.getByText('Type the Strategy to carry on.').isVisible());
       await sheet.getByRole('textbox', { name: 'What’s the Strategy?' }).fill('Protect theatre recovery time');
       const objective = sheet.getByText('Cancelled lists down to none a month');
       if (await objective.count()) await objective.first().click();
       await shot(page, `new-${at}-2-strategy-sheet`);
-      await sheet.getByRole('button', { name: 'Add my Strategy' }).click();
+      await sheet.getByRole('button', { name: 'Add a Strategy' }).click();
       await until(async () => !(await sheet.isVisible().catch(() => false)), 5000);
       await settle(page, 500);
       check(`new ${at}: back on the habits step, the habit box ready`, /What habits will you work on this sprint\?/.test(await question(page)) && await box(page).isVisible());

@@ -155,7 +155,7 @@ async function walk(p, w, run) {
           const ob = sheet.getByRole('checkbox');
           if (await ob.count()) { await ob.first().click(); rec.taps += 1; }
           await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-strategy-sheet`);
-          await sheet.getByRole('button', { name: 'Add my Strategy' }).click(); rec.taps += 1;
+          await sheet.getByRole('button', { name: 'Add a Strategy' }).click(); rec.taps += 1;
           await page.waitForTimeout(1200);
           rec.afterStrategy = clean(await col.innerText()).slice(0, 600);
         }

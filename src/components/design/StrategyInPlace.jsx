@@ -17,7 +17,7 @@ export const STRATEGY_IN_PLACE = {
   open: 'Add a Strategy',
   question: 'What’s the Strategy?',
   placeholder: 'e.g. Protect time for deep work',
-  save: 'Add my Strategy',
+  save: 'Add a Strategy',
   needed: 'Type the Strategy to carry on.',
 };
 const NAME_MAX = 80; // plan_strategies.name (builder.js NAME_MAX)

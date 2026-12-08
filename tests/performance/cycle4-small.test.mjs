@@ -179,7 +179,7 @@ test('B32: Edit details keeps the next step\'s time with its day, and the value\
   const edit = panels.slice(panels.indexOf('export function EditLeadPanel'), panels.indexOf('export function LogCallPanel'));
   assert.doesNotMatch(edit, /type="date"/, 'never the browser\'s date box');
   assert.match(edit, /<DatePicker label="Its day"/);
-  assert.match(edit, /<TimePick label="Its time" optional/);
+  assert.match(edit, /<TimePick label="Time" optional/);
   assert.match(edit, /<PriceField label="Value" field="value"/);
   const call = panels.slice(panels.indexOf('export function LogCallPanel'), panels.indexOf('export function LeadNotePanel'));
   assert.doesNotMatch(call, /type="date"/, 'Log a call\'s day too');

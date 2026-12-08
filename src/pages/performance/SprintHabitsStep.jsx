@@ -297,7 +297,7 @@ function StrategySheet({ open, objectives, onClose, onSave }) {
       onClose={onClose}
       title="Add a Strategy"
       closeLabel="Back to your habits"
-      footer={<Button variant="primary" onClick={save} disabled={busy}>Add my Strategy</Button>}
+      footer={<Button variant="primary" onClick={save} disabled={busy}>Add a Strategy</Button>}
     >
       <div className="shs-sheet">
         <TextBox

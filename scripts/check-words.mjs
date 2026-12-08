@@ -31,6 +31,10 @@ export const RETIRED = [
   // reference's own words) are allowed. Every check screen says Edit too, the agreement builder's "Does this read right?"
   // and the agreement flows' checks included (NEXT.md 8 Dec 04:25 and 08:35: M28 v6's Change is retired), and a
   // screen reader's "Change: …" label is caught as well as the button's words.
+  // One name per action (NEXT.md 8 Dec 00:07, 04:25 answer 12 and 08:35 answer 6): "Add a Strategy", never "Add my
+  // Strategy"; a time's label is "Time", never "Its time" or "Time, if it has one".
+  { re: /^\s*Add my Strategy\s*$/u, word: 'Add my Strategy', use: 'Add a Strategy', why: 'one name per action (04:25, 08:35)' },
+  { re: /^\s*(Its time|Time, if it has one)\s*$/u, word: 'Its time', use: 'Time', why: 'the label is "Time" (04:25 answer 12)' },
   { re: /^\s*Change(?!\s+(?:it|from|asked|my password)(?![\p{L}]))(?::?\s+[^.!?]*|:)?\s*$/u, word: 'Change', use: 'Edit', why: 'rule 29am: an opener says Edit' },
 ];
 
