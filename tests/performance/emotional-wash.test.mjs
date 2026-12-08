@@ -10,7 +10,8 @@ import {
   withOtherRows, withStory, withTodo, wordsOf,
 } from '../../src/lib/emotionalWash/model.js';
 import { HUBS, PIN_GROUPS, TOOLS, areaOf as menuAreaOf } from '../../src/lib/navigation.js';
-import { planRows, recentRows } from '../../src/lib/savedItems.js';
+import { nameWashes, planRows, recentRows } from '../../src/lib/savedItems.js';
+import { formatClockTime } from '../../src/lib/dateFormatter.js';
 import { carryOnItems } from '../../src/lib/carryOn.js';
 import { emotionalWashPdf } from '../../src/lib/pdf/docs/emotionalWash.js';
 import { repeatsItsAnswer } from './second-lines.test.mjs';
@@ -327,11 +328,29 @@ test('My plans lists a wash by a name that is never what was typed, and no hub�
     { id: 'w2', tool: 'emotional_wash', title: washTitle(), status: 'draft', createdAt: '2026-11-14T10:00:00.000Z', updatedAt: '2026-11-14T10:10:00.000Z', finishedAt: null },
   ] };
   const rows = planRows(data, '2026-11-14');
+  // B132: named by their day, never what was typed; two on one day carry their times (the device's clock).
+  const at = (iso) => formatClockTime(new Date(iso));
   assert.deepEqual(rows.map((r) => [r.title, r.typeLabel, r.area, r.isDraft, r.to.path, r.to.state.checkId]).sort(), [
-    ['Your wash', 'Emotional wash', 'personal', false, '/emotional-wash', 'w1'],
-    ['Your wash', 'Emotional wash', 'personal', true, '/emotional-wash', 'w2'],
+    [`Today’s wash, ${at('2026-11-14T09:10:00.000Z')}`, 'Emotional wash', 'personal', false, '/emotional-wash', 'w1'],
+    [`Today’s wash, ${at('2026-11-14T10:10:00.000Z')}`, 'Emotional wash', 'personal', true, '/emotional-wash', 'w2'],
   ].sort());
   assert.deepEqual(recentRows(rows, 'personal'), []);
+});
+
+test('B132: each saved wash can be told apart in My plans: by its day, then its time when a day has two', () => {
+  const row = (id, iso) => ({ id, tool: 'emotional_wash', title: 'Your wash', status: 'completed', createdAt: iso, updatedAt: iso, finishedAt: iso });
+  const today = '2026-12-08';
+  const local = (d, h) => new Date(2026, 11, d, h, 5).toISOString();
+  const rows = planRows({ decisions: [], toolAnswers: [row('a', local(8, 9)), row('b', local(7, 20)), row('c', local(4, 8)), row('d', local(4, 18))] }, today);
+  const by = Object.fromEntries(rows.map((r) => [r.dbId, r.title]));
+  assert.equal(by.a, 'Today’s wash');
+  assert.equal(by.b, 'Yesterday’s wash');
+  assert.equal(by.c, 'Friday’s wash, 08:05');
+  assert.equal(by.d, 'Friday’s wash, 18:05');
+  assert.equal(new Set(Object.values(by)).size, 4);
+  // Never a word of what was typed: the saved title stays the private "Your wash".
+  assert.ok(Object.values(by).every((t) => /’s wash/.test(t)));
+  assert.equal(nameWashes([{ tool: 'journal', title: 'x', date: local(8, 9) }], today)[0].title, 'x');
 });
 
 test('Home’s "Carry on where you left off" offers an unfinished wash by the tool’s name only', () => {

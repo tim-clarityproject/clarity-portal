@@ -534,6 +534,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
               placeholder={PLAN_PLACEHOLDERS.strategy}
               maxLength={NAME_MAX}
               addLabel="Add a Strategy"
+              // One add per section (C6-10): a section with Strategies shows "Add a Strategy", which opens its box.
+              addOpens
               onAdd={(name) => addStrategy(o?.id || null, name)}
               onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
               onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((x) => x.id), from, to) }))}

@@ -1,4 +1,4 @@
-import { getLocalDateKey, parseDbTimestamp, formatSavedDate } from './dateFormatter';
+import { getLocalDateKey, parseDbTimestamp, formatSavedDate, formatClockTime } from './dateFormatter';
 import { STANDARD_AREAS, areaName } from './wheelOfLife';
 import { CHECKIN_ROUTE, checkinMonth, checkinPath, checkinTitle } from './performance/checkin';
 
@@ -234,6 +234,24 @@ function decisionRow(d, reviews, today) {
   });
 }
 
+/**
+ * Emotional washes are named by their day, as the Daily plan is (B132, cycle 6: four rows all read "Your wash"):
+ * "Today’s wash", "Yesterday’s wash", "Monday’s wash", with the time when two share a day ("Today’s wash, 14:05").
+ * Never what was typed (emotional-wash.md rule 9: a wash is private); display only, the saved title is unchanged.
+ */
+export function nameWashes(rows, today = getLocalDateKey()) {
+  const washes = rows.filter((r) => r.tool === 'emotional_wash' && r.date);
+  const dayOf = (r) => getLocalDateKey(parseDbTimestamp(r.date));
+  const perDay = new Map();
+  washes.forEach((r) => perDay.set(dayOf(r), (perDay.get(dayOf(r)) || 0) + 1));
+  washes.forEach((r) => {
+    const day = dayOf(r);
+    const name = dayName(day, today, 'wash');
+    r.title = perDay.get(day) > 1 ? `${name}, ${formatClockTime(parseDbTimestamp(r.date))}` : name;
+  });
+  return rows;
+}
+
 /** The Health Check's versions: "Version 3" for a team's third, oldest first. */
 function numberHealthChecks(rows) {
   const byTeam = new Map();
@@ -365,6 +383,7 @@ export function planRows(data, today = getLocalDateKey()) {
     }));
   });
 
+  nameWashes(out, today);
   return out;
 }
 

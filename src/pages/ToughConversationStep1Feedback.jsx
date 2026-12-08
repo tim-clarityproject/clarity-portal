@@ -7,10 +7,8 @@ import { clearProgress } from '../lib/saveProgress';
 import { useDraft } from '../lib/drafts';
 import FormTool, { FormField } from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
-import NameDialog from '../components/ui/NameDialog';
 import { TextBox, useToast } from '../components/design';
-
-const MAX_NAME_LENGTH = 60;
+import { feedbackTitle } from '../lib/feedback/model';
 
 function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
   let cleaned = (text || '').trim();
@@ -23,12 +21,6 @@ function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
     cleaned = cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
   }
   return cleaned;
-}
-
-function suggestNameFrom(observation) {
-  const trimmed = (observation || '').trim();
-  if (!trimmed) return 'New difficult feedback';
-  return trimmed.length > MAX_NAME_LENGTH ? trimmed.slice(0, MAX_NAME_LENGTH) : trimmed;
 }
 
 export default function ToughConversationStep1Feedback() {
@@ -56,7 +48,6 @@ export default function ToughConversationStep1Feedback() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [nameDialog, setNameDialog] = useState(null); // null | 'draft'
   const toast = useToast();
 
   // Typing survives a refresh or a closed tab (Tim, 26 Oct). Nothing is
@@ -80,7 +71,8 @@ export default function ToughConversationStep1Feedback() {
   const displayImpact = cleanPhrase(impact, ['the impact of that is', 'the impact is', 'impact:', 'impacts:'], true);
   const displayNeed = cleanPhrase(need, ['so, what i need from you is', 'what i need is', 'what i need', 'i need you'], true);
 
-  const suggestedName = currentTitle || suggestNameFrom(observation);
+  // Named from the answers, as the other tools are (B134, cycle 6: no naming panel); a name it already has stays.
+  const suggestedName = currentTitle || feedbackTitle({ observation });
 
   const persistDraft = async (name) => {
     const payload = {
@@ -110,7 +102,8 @@ export default function ToughConversationStep1Feedback() {
     return data[0].id;
   };
 
-  const handleSaveDraftConfirm = async (name) => {
+  const handleSaveDraft = async () => {
+    const name = suggestedName;
     if (!user || isSaving) return;
     setSaveError('');
     setIsSaving(true);
@@ -118,14 +111,12 @@ export default function ToughConversationStep1Feedback() {
       const savedId = await persistDraft(name);
       setDecisionId(savedId);
       setCurrentTitle(name);
-      setNameDialog(null);
       clearProgress();
       clearDraft();
-      toast.show(`Draft saved as ${name}.`);
+      toast.show('Draft saved.');
       navigate('/my-plans');
     } catch (error) {
       console.error('[ToughConversationStep1Feedback] draft save failed:', error);
-      setNameDialog(null);
       setSaveError('That didn’t save. Check your connection and try again.');
     } finally {
       setIsSaving(false);
@@ -167,20 +158,12 @@ export default function ToughConversationStep1Feedback() {
           question="What would success look like for you?"
           onNext={() => setScreen('script')}
           saveError={saveError}
-          onSaveDraft={() => { if (!isSaving) setNameDialog('draft'); }}
+          onSaveDraft={() => { if (!isSaving) handleSaveDraft(); }}
           onDiscard={() => setDiscardOpen(true)}
           closeTo="/interpersonal"
         >
           <TextBox id="tc-success" lines="many" focusMode ariaLabel="What would success look like for you?" value={success} onChange={setSuccess} />
         </FormTool>
-        <NameDialog
-          open={nameDialog === 'draft'}
-          title="Name this draft"
-          message="Give it a name so you can find it in My decisions."
-          suggestedName={suggestedName}
-          onConfirm={handleSaveDraftConfirm}
-          onCancel={() => setNameDialog(null)}
-        />
         <DiscardDialog
           isOpen={discardOpen}
           title="Discard this entry?"
@@ -202,7 +185,7 @@ export default function ToughConversationStep1Feedback() {
         onNext={() => { if (!isSaving) goContinue(); }}
         onBack={() => setScreen('success')}
         saveError={saveError}
-        onSaveDraft={() => { if (!isSaving) setNameDialog('draft'); }}
+        onSaveDraft={() => { if (!isSaving) handleSaveDraft(); }}
         onDiscard={() => setDiscardOpen(true)}
         closeTo="/interpersonal"
       >
@@ -228,14 +211,6 @@ export default function ToughConversationStep1Feedback() {
         </div>
       </FormTool>
 
-      <NameDialog
-        open={nameDialog === 'draft'}
-        title="Name this draft"
-        message="Give it a name so you can find it in My decisions."
-        suggestedName={suggestedName}
-        onConfirm={handleSaveDraftConfirm}
-        onCancel={() => setNameDialog(null)}
-      />
 
       <DiscardDialog
         isOpen={discardOpen}

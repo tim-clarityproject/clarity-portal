@@ -106,11 +106,12 @@ export default function ToughConversationSummary() {
           <PageOpening label={madeOn ? `Give difficult feedback, ${madeOn}` : 'Give difficult feedback'} title={conversation.title || 'Give difficult feedback'} line={B3_LINES.feedbackSummary} />
         </div>
 
-        <div className="tc-script">
-          <p className="tc-script-sent">
-            {script ? <span className="tc-filled">{script}</span> : <span className="plan-none">No script this time.</span>}
-          </p>
-        </div>
+        {/* With no script there's no band at all (C6-8, cycle 6: an empty band and a Copy script with nothing to copy). */}
+        {script && (
+          <div className="tc-script" data-field="tc-script">
+            <p className="tc-script-sent"><span className="tc-filled">{script}</span></p>
+          </div>
+        )}
 
         <div className="plan-sum">
           {/* Stage D, Draft 11: the first question and the commit, where they were answered (older ones have neither). */}
@@ -148,11 +149,14 @@ export default function ToughConversationSummary() {
         </div>
 
         <div className="plan-actions">
-          <Button variant="primary" onClick={copyScript}>
-            {copied ? 'Copied' : 'Copy script'}
-          </Button>
+          {script && (
+            <Button variant="primary" onClick={copyScript}>
+              {copied ? 'Copied' : 'Copy script'}
+            </Button>
+          )}
+          {/* With no script, Edit is the one main button: writing the script is what's left to do (C6-8). */}
           <Button
-            variant="outline"
+            variant={script ? 'outline' : 'primary'}
             onClick={() => navigate('/give-difficult-feedback', { state: { decisionId: conversation.id, ...data, problemTitle: conversation.title } })}
           >
             Edit

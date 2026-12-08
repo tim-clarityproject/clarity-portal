@@ -11,6 +11,8 @@ import { TOOLS } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { askPlan, loadFirstPaid, usePortalLevel } from '../../lib/plans/planClient';
 import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine } from '../../lib/levels';
+import { useAgreements } from '../coaching/agreementData';
+import { currentAgreement } from '../../lib/coaching/agreementRules';
 import '../coaching/coaching.css';
 import '../coaching/clientAgreement.css';
 
@@ -36,6 +38,9 @@ export default function Plan() {
   const location = useLocation();
   const coach = useCoach();
   const lv = usePortalLevel(userId);
+  // Whether the coaching has an agreement sent or signed (C6-7): read only for a coached client, the device's copy first.
+  const agreements = useAgreements(lv.source === 'coaching' ? userId : null);
+  const agreed = agreements.loading && !agreements.data?.agreements?.length ? true : Boolean(currentAgreement(agreements.data?.agreements));
   const own = lv.own;
   const [often, setOften] = useState(own?.interval === 'year' ? 'year' : 'month');
   const [busy, setBusy] = useState(null);
@@ -147,7 +152,7 @@ export default function Plan() {
         <div className="plan-page ipp-page coaching-page cl-page">
           {backRow}
           <PageHeader title={PLAN_WORDS.title} />
-          <p className="cl-say">{includedLine(lv, lv.source === 'coaching' ? coach?.firstName : '')}</p>
+          <p className="cl-say">{includedLine(lv, lv.source === 'coaching' ? coach?.firstName : '', { agreed })}</p>
           {/* A plan of their own from before still takes money: never paying twice, so it can be cancelled here (the
               break-it tester). */}
           {stillOn && (

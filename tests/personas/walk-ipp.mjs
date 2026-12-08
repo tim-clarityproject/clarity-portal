@@ -389,7 +389,10 @@ async function walk(p, w, run) {
           for (let si = 0; si < sectionsHere; si += 1) {
             const listFor = lists[si] || [];
             for (const name of listFor) {
-              const box = col.locator('.plan-strategy-section').nth(si).locator('.ds-lrow--new input, .ds-lrow--new textarea').first();
+              const section = col.locator('.plan-strategy-section').nth(si);
+              // C6-10: a section that already has Strategies opens its box from "Add a Strategy".
+              if (!(await section.locator('.ds-lrow--new').count())) { await section.getByRole('button', { name: 'Add a Strategy', exact: true }).click(); rec.taps += 1; }
+              const box = section.locator('.ds-lrow--new input, .ds-lrow--new textarea').first();
               await typeInto(box, name, rec);
               await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(250);
               added += 1; allStrategies.push(name);

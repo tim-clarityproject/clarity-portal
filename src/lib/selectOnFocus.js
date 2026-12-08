@@ -9,7 +9,17 @@ export function selectAll(e) {
   const box = e?.currentTarget;
   if (!box || typeof box.select !== 'function') return;
   box.dataset.selectHold = '1';
-  const pick = () => { try { if (box.ownerDocument?.activeElement === box) box.select(); } catch { /* a box with no selection */ } };
+  // Typing that lands before the choice is made wins (C6-3, cycle 6: under load "13500" typed straight after the tap
+  // saved 500 or 3,500, as the late choice picked the first figures typed and the next ones replaced them).
+  let typed = false;
+  const onTyped = () => { typed = true; };
+  const listen = typeof box.addEventListener === 'function';
+  if (listen) { box.addEventListener('input', onTyped); box.addEventListener('keydown', onTyped); }
+  const pick = () => {
+    if (listen) { box.removeEventListener('input', onTyped); box.removeEventListener('keydown', onTyped); }
+    if (typed) return;
+    try { if (box.ownerDocument?.activeElement === box) box.select(); } catch { /* a box with no selection */ }
+  };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(pick); else pick();
   setTimeout(() => { delete box.dataset.selectHold; }, HOLD_MS);
 }

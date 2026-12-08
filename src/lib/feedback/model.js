@@ -64,10 +64,19 @@ export const feedbackForm = (f) => {
 /** Back from decisions.form_data. */
 export const feedbackFrom = (form) => tidyFeedback(form);
 
-/** The saved item's name, as the signed-in page suggests it: the observation's first 60 characters. */
+/**
+ * The saved item's name, from the answers (B134, cycle 6: no "Name this decision" panel): the observation, at most 60
+ * characters cut at a whole word with "…" (B130), never half an emoji; "New difficult feedback" with none.
+ */
 export function feedbackTitle(f) {
   const t = String(f?.observation || '').replace(/\s+/g, ' ').trim();
-  return t ? Array.from(t).slice(0, NAME_MAX).join('') : 'New difficult feedback'; // whole characters, never half an emoji
+  if (!t) return 'New difficult feedback';
+  const chars = Array.from(t);
+  if (chars.length <= NAME_MAX) return t;
+  const room = chars.slice(0, NAME_MAX - 1).join('');
+  const space = room.lastIndexOf(' ');
+  const kept = (space >= Math.floor(room.length / 2) ? room.slice(0, space) : room).trimEnd().replace(/[\s,;:—–-]+$/, '');
+  return `${kept}…`;
 }
 
 // The script's three parts without the words its own sentence already says ("I've noticed…").

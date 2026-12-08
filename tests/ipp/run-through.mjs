@@ -102,6 +102,9 @@ try {
             const mine = p.strategies[k];
             const pick = page.locator('.plan-pick').first();
             if (mine) {
+              // C6-10: the first section's box waits behind "Add a Strategy" once it has a Strategy.
+              const first = page.locator('.plan-strategy-section').first();
+              if (!(await first.locator('[id^=plan-strategy-new-]').count())) await first.getByRole('button', { name: 'Add a Strategy', exact: true }).click();
               await page.locator('[id^=plan-strategy-new-]').first().fill(mine);
               await page.locator('[id^=plan-strategy-new-]').first().press('Enter');
               did = `added "${mine}"`;
