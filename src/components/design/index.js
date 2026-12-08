@@ -24,7 +24,7 @@ export { default as LineIcon, LINE_ICONS } from './LineIcon';
 export { default as Section } from './Section';
 export { Stat, StatGroup, Bar } from './Stat';
 export { List, ListRow } from './ListRow';
-export { LoggingRow, LoggingWeekRow, NumberField, Stepper } from './LoggingRow';
+export { LoggingRow, LoggingWeekRow, NumberField, SignLink, Stepper } from './LoggingRow';
 export { Tile, HubCard, TileGrid, ToggleTile } from './Tile';
 export { HubTile, HubGrid, HubGroup, HubAnchor, HubRecent, HubTeams, PinPanel } from './HubTile';
 export { DesktopMenu, PhoneBar, TileMenu, MenuPins, MenuActions } from './Navigation';

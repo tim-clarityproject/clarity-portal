@@ -332,6 +332,9 @@ try {
   await page.locator('.ds-guide-next').click();
   pass('build: Next with nothing typed says what’s missing', (await page.getByText('Type what you’ll do to carry on.').count()) === 1 && (await heading(page)) === 'What will you do first, and when?');
   await page.locator('.ds-guide-body textarea').first().fill(FIRST_STEP);
+  // Its day is picked (cycle 5, B68).
+  await page.locator('.ds-guide-body button.ds-date').first().click();
+  await page.locator('.ds-cal-grid button[aria-label$=", today"]').first().click();
   pass('build: the commit asks which Strategy, with more than one', (await page.getByText('Which Strategy does it serve?').count()) > 0);
   await next(page);
 

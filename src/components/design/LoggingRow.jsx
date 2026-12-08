@@ -5,6 +5,8 @@ import Chevron from './Chevron';
 import { Bar } from './Stat';
 import ChartTips from './ChartTips';
 import { pushLayer } from './layers';
+import { Button } from './Button';
+import { flipSign } from '../../lib/performance/builder';
 import './design.css';
 
 // "12,000" (or "1,250.5") typed or pasted into a box that takes decimals:
@@ -22,29 +24,51 @@ export function dropGrouping(text) {
 // pasted in whole numbers ("12,000") are accepted and dropped.
 // size 'box': as tall and wide as a text box, for a form's figure boxes
 // ("Where are you now?" in Build your plan).
-export function NumberField({ value, onChange, unit, label, decimals = false, maxDigits = 7, size, ...rest }) {
+// negative: a figure may be below zero (an Outcome Objective's "-40" basis points; B65, cycle 5): a leading minus is
+// taken (the true minus and a phone's dashes become "-"). A phone's number keypad has no minus, so the box that
+// takes one has SignLink under it.
+export function NumberField({ value, onChange, unit, label, decimals = false, maxDigits = 7, size, negative = false, ...rest }) {
   return (
     <label className={`ds-num${size === 'box' ? ' ds-num--box' : ''}`}>
       <input
         className="ds-num-input"
         type="text"
         inputMode={decimals ? 'decimal' : 'numeric'}
-        pattern={decimals ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
+        pattern={`${negative ? '-?' : ''}${decimals ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}`}
         autoComplete="off"
         enterKeyHint="done"
         aria-label={label}
         value={value}
         onChange={(e) => {
           let next = e.target.value.trim();
+          let sign = '';
+          if (negative && /^[-−–—]/.test(next)) { sign = '-'; next = next.slice(1).trim(); }
           if (!decimals) next = next.replace(/[,\s]/g, '');
           else next = dropGrouping(next.replace(/\s/g, ''));
           const allowed = decimals ? /^[0-9]*[.,]?[0-9]*$/ : /^[0-9]*$/;
-          if (allowed.test(next) && next.replace(/[.,]/, '').length <= maxDigits) onChange(next);
+          if (allowed.test(next) && next.replace(/[.,]/, '').length <= maxDigits) onChange(`${sign}${next}`);
         }}
         {...rest}
       />
       {unit && <span className="ds-num-unit" aria-hidden="true">{unit}</span>}
     </label>
+  );
+}
+
+
+// Under a NumberField that takes a minus (B65, cycle 5): a phone's number keypad has no minus key, so a quiet link
+// turns the figure's sign over, as a calculator's +/− key does. Shown on touch screens only (a keyboard has the key).
+export function SignLink({ value, onChange, name }) {
+  const below = String(value ?? '').trim().startsWith('-');
+  return (
+    <Button
+      variant="text"
+      className="ds-num-sign"
+      aria-label={below ? `Make ${name} above zero` : `Make ${name} below zero`}
+      onClick={() => onChange(flipSign(value))}
+    >
+      {below ? 'Make it above zero' : 'Make it below zero'}
+    </Button>
   );
 }
 

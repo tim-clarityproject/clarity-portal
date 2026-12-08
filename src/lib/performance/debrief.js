@@ -199,6 +199,10 @@ export function debriefObjectives(d, { sprintId, week, day }) {
       objective,
       unit: row.kind === 'rating' ? null : unitWord(row.unit),
       decimals: row.kind !== 'rating',
+      // A figure may be below zero (B65, cycle 5): a number objective takes a minus, and one that starts or aims
+      // below zero also offers "Make it below zero" on a phone, whose number keypad has no minus.
+      negative: row.kind === 'number',
+      belowZero: row.kind === 'number' && (Number(row.start_value) < 0 || Number(row.target_value) < 0),
       before,
       lastLine: before == null ? 'Not set yet' : `Last week ${objectiveFigure(objective, before)}`,
       figureId: mine?.id || null,

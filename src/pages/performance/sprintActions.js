@@ -158,10 +158,19 @@ export function useSprintActions({ userId, data, setData, view, today }) {
   /** A to-do ticked done today, or not done, with "Done. 3 of 4 this week." and Undo (M1). */
   const toggleTodo = async (todo, done) => {
     const doneOn = done ? today : null;
-    changeRows((d) => ({ todos: d.todos.map((t) => (t.id === todo.id ? { ...t, done_on: doneOn } : t)) }));
+    // A Backlog to-do planned for today (Build your plan's first step before its sprint starts; B68) is ticked on Home
+    // too: it is in the Backlog's rows, not the sprint's.
+    const backlog = !(data?.todos || []).some((t) => t.id === todo.id) && (data?.backlogTodos || []).some((t) => t.id === todo.id);
+    const list = backlog ? 'backlogTodos' : 'todos';
+    const mark = (on) => changeRows((d) => ({ [list]: (d[list] || []).map((t) => (t.id === todo.id ? { ...t, done_on: on } : t)) }));
+    mark(doneOn);
     const ok = await sent(() => saveTodoDone(userId, todo.id, doneOn));
     if (!ok) {
-      changeRows((d) => ({ todos: d.todos.map((t) => (t.id === todo.id ? { ...t, done_on: done ? null : today } : t)) }));
+      mark(done ? null : today);
+      return;
+    }
+    if (done && backlog) {
+      toast.saved({ message: 'Done.', onUndo: () => { mark(null); sent(() => saveTodoDone(userId, todo.id, null)); } });
       return;
     }
     if (done) {

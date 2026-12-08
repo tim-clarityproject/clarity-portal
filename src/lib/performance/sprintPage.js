@@ -260,6 +260,18 @@ export function backlogTodos(d, strategyName = new Map((d.strategies?.length ? d
     .map((t) => ({ id: t.id, text: t.text, strategyName: strategyName.get(t.strategy_id) || '', kind: 'todo', plannedWeek: null, impact: t.impact ?? 2, backlog: true, plannedOn: t.planned_on || null, plannedTime: t.planned_time || null }));
 }
 
+/**
+ * Backlog to-dos the person planned for `today` (planned_on, 107), for Home's Today while no sprint is running (B68,
+ * cycle 5: Build your plan's first step, picked for a day before the first sprint starts, waits in the Backlog with its
+ * day, and shows on Home on that day; rule 31's Backlog stays off Home otherwise). Done today ones stay, ticked.
+ */
+export function backlogForToday(d, today) {
+  const names = new Map((d.strategies?.length ? d.strategies : d.planStrategies || []).map((s) => [s.id, s.name]));
+  return (d.backlogTodos || [])
+    .filter((t) => !t.deleted_at && t.sprint_id == null && t.planned_on === today && (!t.done_on || t.done_on === today))
+    .map((t) => ({ id: t.id, text: t.text, strategyName: names.get(t.strategy_id) || '', done: Boolean(t.done_on), time: t.planned_time || null, row: t }));
+}
+
 /** Where a new to-do can go from a tool (M10 WHERE; Tim, 13 Nov, 10:42). */
 export const TODO_WHERE = { week: 'week', backlog: 'backlog', none: 'none' };
 export const BACKLOG_LINE = 'It waits there until you plan it into a week.';

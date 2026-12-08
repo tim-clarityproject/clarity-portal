@@ -6067,6 +6067,20 @@
   width: 100%;
 }
 
+/* "Make it below zero" under a figure box that takes a minus (B65): touch screens only, whose number keypad has no
+   minus key; a keyboard types it. */
+.ui-root .ds-num-sign {
+  display: none;
+  margin-top: var(--space-2);
+  align-self: flex-start;
+}
+
+@media (pointer: coarse) {
+  .ui-root .ds-num-sign {
+    display: inline-flex;
+  }
+}
+
 /* One Outcome Objective or habit being written (M6 .card, .hcard). */
 .ui-root .ds-objed,
 .ui-root .ds-habed {

@@ -85,6 +85,7 @@ import {
   recoveryView,
   splitHabits,
   sprintPageView,
+  backlogForToday,
   todayItems,
   weeklyFoldLine,
   backToday,
@@ -286,7 +287,11 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
 
   const recovery = openRecovery(d.recoveries || []);
   const coach = day.coach?.firstName || null;
-  const checkin = checkins.data ? checkinPrompt({ hasCoach: Boolean(coach), coachName: coach, checkins: checkins.data, today }) : null;
+  // The monthly review waits for a month to review (B67, cycle 5): a month after the plan was made, or after the
+  // account's first day while there's no plan.
+  const sinceStamp = day.plan?.createdAt || d.plan?.created_at || user?.created_at || null;
+  const since = sinceStamp ? getLocalDateKey(parseDbTimestamp(sinceStamp)) : null;
+  const checkin = checkins.data ? checkinPrompt({ hasCoach: Boolean(coach), coachName: coach, checkins: checkins.data, today, since }) : null;
   // Someone with a Mission from before (the older plan's, or the newest earlier version's after 084) has one: Home never
   // asks for it again or shows My Mission as Next (follow-up 14, item 4).
   const earlierMission = earlierRows(earlierLoad.data?.earlier)[0]?.mission || '';
@@ -375,6 +380,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // Shown once the day is planned, or as soon as a to-do joins today some other way (Quick Add under Today; Q5).
   const items = running && (dayPlanned || (day.dayTodos || []).length > 0) ? todayItems({ picks, top, sprintView: view, todos: d.todos || [], strategies: d.strategies || [] }) : [];
   const { daily, weekly } = splitHabits(d, view);
+  const plannedToday = running ? [] : backlogForToday(d, today);
 
   // Carry on: half-finished tools on this device, except the one suggested now.
   const carry = useMemo(
@@ -608,6 +614,15 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
               onToggle={(done) => actions.tickWeekly(x.habit, done)}
             />
           )))}
+        </TodoList>
+      )}
+      {/* Before the first sprint starts, a to-do planned for today waits in the Backlog with its day (Build your plan's
+          first step; B68, cycle 5) and is done from here. */}
+      {!running && plannedToday.length > 0 && (
+        <TodoList label="Today’s to-dos" className="home-todos">
+          {plannedToday.map((x) => (
+            <TodoRow key={x.id} text={x.text} strategyName={x.strategyName} done={x.done} onToggle={(done) => actions.toggleTodo(x.row, done)} />
+          ))}
         </TodoList>
       )}
     </Card>

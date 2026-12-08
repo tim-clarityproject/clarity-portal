@@ -25,6 +25,7 @@ import {
   WhoSees,
   clearGuideDraft,
   dayLabel,
+  dayTimeWords,
   nextMondayKey,
   useToast,
   LoadError,
@@ -51,6 +52,7 @@ import {
   applySave,
   draftFromRows,
   draftMission,
+  missionTooLong,
   emptyHabit,
   emptyObjective,
   hasHabitStep,
@@ -60,6 +62,7 @@ import {
   namedObjectives,
   objectiveComplete,
   objectiveDateChip,
+  objectiveMissingLine,
   objectiveSummary,
   objectiveTargetChip,
   removeObjective,
@@ -79,7 +82,7 @@ import {
 import { keepSprintSetup } from '../../lib/performance/sprintSetup';
 import usePlanSaves from './usePlanSaves';
 import CommitTodo from './CommitTodo';
-import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { COMMIT_NEEDED, FIRST_DAY_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import { MISSION_EXAMPLE, PLAN_PLACEHOLDERS, STRATEGY_EXAMPLES, exampleRole } from '../../content/planBuilder';
 import useRoleWords from '../../lib/useRoleWords';
 import { ObjectiveDateSheet, ObjectiveSheet, ObjectiveTargetSheet, StrategySheet } from './PlanListParts';
@@ -301,8 +304,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         }
         await keepVersion(true);
         const commit = commitTodo(draftRef.current.firstStep, draftRef.current.firstStepStrategy, savableRows(draftRef.current, today).strategies);
-        // The commit answer rides with the first sprint, as a to-do in its week 1 (Stage D, Draft 11).
-        const setup = { ...sprintSetupFrom(draftRef.current.sprint, fixedStandard), firstTodo: commit ? { ...commit, createdOn: today } : null };
+        // The commit answer rides with the first sprint, as a to-do for the day picked (B68: the Backlog with its day when that's before the sprint starts).
+        const setup = { ...sprintSetupFrom(draftRef.current.sprint, fixedStandard), firstTodo: commit ? { ...commit, createdOn: today, plannedOn: draftRef.current.firstStepOn || null, plannedTime: draftRef.current.firstStepOn ? draftRef.current.firstStepTime || null : null } : null };
         keepSprintSetup(userId, setup);
         forget();
         navigate('/performance-sprint/start', { replace: true, state: { sprintSetup: setup, toast: 'Saved' } });
@@ -423,6 +426,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     question: 'What’s your Mission?',
     example: MISSION_EXAMPLE,
     nextLabel: 'Save my Mission',
+    // A drafted Mission longer than the plan keeps is shown whole, and shortened by the person, never cut (B66).
+    check: () => missionTooLong(draft.mission),
     // The eye beside the question (rule 29d, Tim, 5 Nov).
     eye: guest ? guest.eye : <WhoSees {...missionWho} />,
     render: () => (
@@ -629,7 +634,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     question: PLAN_FIRST_QUESTION,
     required: true,
     eye: guest ? undefined : <WhoSees audience="me" />,
-    check: () => ((draft.firstStep || '').trim() ? null : COMMIT_NEEDED),
+    check: () => ((draft.firstStep || '').trim() ? (!guest && !draft.firstStepOn ? FIRST_DAY_NEEDED : null) : COMMIT_NEEDED),
     render: () => (
       <CommitTodo
         question={PLAN_FIRST_QUESTION}
@@ -638,6 +643,11 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         strategies={rows.strategies}
         strategyId={firstStrategy}
         onStrategy={(id) => set({ firstStepStrategy: id })}
+        // The day is picked (B68, cycle 5): the to-do goes where that day is, this week before the sprint starts.
+        date={draft.firstStepOn || ''}
+        onDate={guest ? undefined : (firstStepOn) => set({ firstStepOn })}
+        time={draft.firstStepTime || ''}
+        onTime={guest ? undefined : (firstStepTime) => set({ firstStepTime })}
       />
     ),
   };
@@ -660,6 +670,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   const readyRows = () => {
     const complete = draft.objectives.filter(objectiveComplete);
     const unfinished = draft.objectives.filter((o) => !objectiveComplete(o) && ((o.name || '').trim() || o.start || o.target || o.date)).length;
+    const missing = draft.objectives.map((o) => ({ id: o.id, line: objectiveMissingLine(o) })).filter((m) => m.line);
     const nameOf = new Map(rows.objectives.map((o) => [o.id, o.name]));
     const habitStrategies = new Set(rows.habits.map((h) => h.strategyId));
     const out = [
@@ -676,9 +687,11 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
                 <small>{objectiveSummary(o)}</small>
               </span>
             ))}
-            {unfinished > 0 && (
+            {/* Each one named, with what it still needs (B65, cycle 5), so it is never dropped without a word. */}
+            {missing.map((m) => <small key={m.id} className="plan-sum-note">{m.line}</small>)}
+            {unfinished > missing.length && (
               <small className="plan-sum-note">
-                {unfinished === 1 ? 'One objective isn’t finished, so it isn’t saved yet.' : `${unfinished} objectives aren’t finished, so they aren’t saved yet.`}
+                {unfinished - missing.length === 1 ? 'One objective isn’t finished, so it isn’t saved yet.' : `${unfinished - missing.length} objectives aren’t finished, so they aren’t saved yet.`}
               </small>
             )}
           </span>
@@ -712,7 +725,9 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         { label: 'Starts', editName: 'the start date', step: stepAt('start'), value: sprint.start === today ? `Today, ${dayLabel(sprint.start)}` : dayLabel(sprint.start) },
         { label: 'Performance standard', step: stepAt('standard'), value: std != null ? `${std}%` : '' },
       );
-      if (rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() });
+      if (rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() ? (
+        <span className="plan-sum-list"><span className="plan-sum-item"><span>{draft.firstStep.trim()}</span>{draft.firstStepOn && <small>{dayTimeWords(draft.firstStepOn, draft.firstStepTime || '')}</small>}</span></span>
+      ) : '' });
     }
     if (guest && rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() });
     return out;
