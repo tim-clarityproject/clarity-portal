@@ -95,14 +95,18 @@ test('B124: Per session starts on Per session; the other kinds ask at Save; pro 
   // A way the coach picked that suits the kind is kept.
   assert.equal(keepPriceUnit({ ...fresh, invoicing: 'monthly' }, { kind: PER_SESSION_KIND }).invoicing, undefined);
   // An engagement saved before with no way reads Per session for a client who books when they like.
-  assert.equal(draftOf({ id: 'e2', kind: 'pay_as_you_go', invoicing: null, price_minor: 17500, currency: 'GBP' }, {}).invoicing, 'per_session');
+  const old = draftOf({ id: 'e2', kind: 'pay_as_you_go', invoicing: null, price_minor: 17500, currency: 'GBP' }, {});
+  assert.equal(old.invoicing, 'per_session');
+  assert.equal(old.invoicingDefault, true, 'the form’s own start, let go for a client billed by their agreement');
+  assert.match(src('src/pages/coach/engagementParts.jsx'), /billedElsewhere && draft\.invoicingDefault && draft\.invoicing === 'per_session' && draft\.price == null \? \{ \.\.\.draft, invoicing: null \}/);
   assert.equal(draftOf({ id: 'e3', kind: 'sessions', invoicing: null }, {}).invoicing, null);
   // Save asks, in one line beside the question.
   assert.deepEqual(invoicingMissing({ ...fresh, kind: 'ongoing', invoicing: null }), { at: 'invoicing', line: 'Choose how they’re invoiced to carry on.' });
   assert.equal(invoicingMissing({ ...fresh, kind: 'ongoing', invoicing: 'monthly' }), null);
   assert.equal(invoicingMissing({ ...fresh, kind: 'pro_bono', invoicing: null }), null);
   const parts = src('src/pages/coach/engagementParts.jsx');
-  assert.match(parts, /const unasked = profile \? invoicingMissing\(draft\) : null;/);
+  assert.match(parts, /const unasked = profile && !billedElsewhere \? invoicingMissing\(draft\) : null;/);
+  assert.match(parts, /agreementBills\(agreementsNow, profile\.id\)/, 'a client billed by their own signed agreement isn’t asked');
   assert.match(src('src/pages/coach/ClientPanels.jsx'), /'invoicing' in c && !c\.invoicingDefault/);
 });
 

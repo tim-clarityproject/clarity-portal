@@ -104,6 +104,7 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     fundedText: e.organisation_id ? null : e.funded_by || null,
     // B124: a client who books when they like is invoiced per session unless the coach picked another way.
     invoicing: e.invoicing || (e.kind === PER_SESSION_KIND ? 'per_session' : null),
+    ...(!e.invoicing && e.kind === PER_SESSION_KIND ? { invoicingDefault: true } : {}),
     // 114: a split's organisation share, and what each way of invoicing asks.
     split: e.split_percent == null ? null : Number(e.split_percent),
     instalments: e.instalments == null ? null : Number(e.instalments),

@@ -226,7 +226,10 @@ if (part(1) || part(2) || part(3)) {
       const side = page.locator('.ds-frame-side');
       pass('frame menu: the menu column is in view on a laptop, with no Menu button', await side.isVisible() && (await menuButton(page).count()) === 0);
       const groups = await side.locator('.ds-mgroup').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('.ds-mi')].map((a) => a.textContent.trim())));
-      pass('frame menu: Home, then Dashboard, Plan, Reset, Review, then Interpersonal and Strategic, in groups', JSON.stringify(groups) === JSON.stringify([['Home'], ['Dashboard', 'Plan', 'Reset', 'Review'], ['Interpersonal', 'Strategic']]), JSON.stringify(groups));
+      // B125 (cycle 7): a coached client has My coaching straight after Home; someone with no coach doesn't.
+      const rest = [['Dashboard', 'Plan', 'Reset', 'Review'], ['Interpersonal', 'Strategic']];
+      pass('frame menu: Home (and My coaching for a coached client), then Dashboard, Plan, Reset, Review, then Interpersonal and Strategic, in groups',
+        [JSON.stringify([['Home'], ...rest]), JSON.stringify([['Home', 'My coaching'], ...rest])].includes(JSON.stringify(groups)), JSON.stringify(groups));
       const foot = (await side.locator('.ds-mfoot .ds-mi, .ds-mfoot .ds-mlegal').allInnerTexts()).map((t) => t.trim());
       pass('frame menu: Breathe, My Account, Sign out and Privacy at the foot', JSON.stringify(foot) === JSON.stringify(['Breathe', 'My Account', 'Sign out', 'Privacy']), foot.join(', '));
       pass('frame menu: Sign out is a real button, the rest are links', (await side.locator('button.ds-mi--out').count()) === 1 && (await side.locator('.ds-mgroup .ds-mi').evaluateAll((as) => as.every((a) => a.tagName === 'A' && a.getAttribute('href')))));

@@ -163,6 +163,8 @@ try {
       const panel = page.getByRole('dialog', { name: 'Add engagement' });
       await panel.waitFor();
       await panel.getByRole('radio', { name: 'Per session: books when they like' }).click();
+      // B124 (cycle 7): Per session starts on Per session invoicing, which needs the price of a session.
+      await panel.getByRole('textbox', { name: 'Price of a session' }).fill('175');
       await panel.getByRole('radio', { name: '60 min' }).click();
       await panel.getByRole('radio', { name: 'By phone' }).click();
       const who = panel.getByRole('radiogroup', { name: 'Who calls?' });
