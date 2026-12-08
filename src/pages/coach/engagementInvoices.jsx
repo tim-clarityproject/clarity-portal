@@ -3,7 +3,7 @@ import { Button, Checkbox, DatePicker, InlineChoice, SlidePanel, useToast } from
 import { Row, Rows } from '../../components/design/Blocks';
 import { ask } from '../../lib/agreements/askClient';
 import { moneyText } from '../../lib/agreements/currency';
-import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, stripePaidWords } from '../../lib/coach/engagementInvoice';
+import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, SESSION_WAYS, stripePaidWords } from '../../lib/coach/engagementInvoice';
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf, saveRow } from '../../lib/coach/store';
@@ -161,7 +161,8 @@ function useEngagementSave() {
 function InvoicedFrom({ engagement }) {
   const p = useCoachPortal();
   const save = useEngagementSave();
-  if (!engagement.invoiced_from) return null;
+  // A package or a month in advance bills no held session, so its first day to draft from means nothing (114).
+  if (!engagement.invoiced_from || !SESSION_WAYS.includes(engagement.invoicing)) return null;
   const day = String(engagement.invoiced_from).slice(0, 10);
   const words = (k) => dayKeyWords(k, { year: true, today: p.todayKey });
   return (

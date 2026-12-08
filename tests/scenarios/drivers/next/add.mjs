@@ -153,7 +153,9 @@ export default async function add({ page, s, rec, app, rest, state }) {
   await dlg.locator('[data-step="pays"]').waitFor();
   const funderName = v.payer === 'sponsor' ? f.sponsor : f.organisation;
   if (withOrg) {
-    await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click(); rec.step('An organisation');
+    // A shared cost (114): Who pays? Both, the organisation's share 50% by default (half each, the scenario's split).
+    if (v.payer === 'split') { await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click(); rec.step('Both'); }
+    else { await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click(); rec.step('An organisation'); }
     const box = dlg.locator('[data-field="organisation"] input[role="combobox"]');
     await box.waitFor();
     // Who pays starts as where they work: picked again only when another organisation funds (a sponsor).
@@ -161,7 +163,6 @@ export default async function add({ page, s, rec, app, rest, state }) {
     // Its billing email, where its record has none: the invoices for this coaching go there (HubSpot's company record).
     const billing = dlg.locator('[data-field="billing-email"] input');
     if (await billing.count()) { await billing.fill(`accounts.s${f.n}@example.com`); rec.step('typed the billing email'); }
-    if (v.payer === 'split') rec.workaround('no-split-funding', `${f.organisation} and ${p.name} share the cost; who pays takes one`);
   }
   state.funder = ['organisation', 'split', 'sponsor'].includes(v.payer) ? funderName : null;
   await press(page, 'next', rec, 'Next');

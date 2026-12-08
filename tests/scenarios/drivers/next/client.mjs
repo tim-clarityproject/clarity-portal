@@ -30,8 +30,14 @@ async function organisationId(rest, userId, name, api, billingEmail = null) {
 }
 
 // The invoicing set's billing patterns the engagement form offers (engagementInvoice.js's INVOICING).
-export const DRAFTED = { upfront_full: 'up_front', monthly_arrears: 'monthly', per_session_after: 'per_session', org_billed: 'organisation' };
-const KIND_FOR = { up_front: 'sessions', monthly: 'ongoing', per_session: 'pay_as_you_go', organisation: 'ongoing' };
+// Cycle 5, F17.3 (114): instalments, a deposit then the rest, each month in advance, and split invoices (monthly, half
+// each to the organisation and the client) are the engagement's own too.
+export const DRAFTED = {
+  upfront_full: 'up_front', monthly_arrears: 'monthly', per_session_after: 'per_session', org_billed: 'organisation',
+  instalments: 'instalments', deposit_then_rest: 'deposit', monthly_advance: 'monthly_advance', split_invoices: 'monthly',
+};
+const KIND_FOR = { up_front: 'sessions', monthly: 'ongoing', per_session: 'pay_as_you_go', organisation: 'ongoing', instalments: 'sessions', deposit: 'sessions', monthly_advance: 'ongoing' };
+const inAMonth = () => { const d = new Date(`${today()}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
 
 /** The sessions held that a monthly, per-session or organisation invoice bills (today, before now), as the coach marked them. */
@@ -71,17 +77,19 @@ export default async function client({ s, rest, coachId, state, api }) {
   if (s.job === 'invoicing' && DRAFTED[v.pattern]) {
     const invoicing = DRAFTED[v.pattern];
     // Who funds it: the organisation (or the sponsor, an organisation of its own) for an organisation or sponsor payer.
-    const funder = v.payer === 'sponsor' ? await organisationId(rest, coachId, f.sponsor, api, billing(f.sponsor)) : ['organisation'].includes(v.payer) ? org : null;
-    state.funderName = v.payer === 'sponsor' ? f.sponsor : v.payer === 'organisation' ? f.organisation : null;
+    const funder = v.payer === 'sponsor' ? await organisationId(rest, coachId, f.sponsor, api, billing(f.sponsor)) : ['organisation', 'split'].includes(v.payer) ? org : null;
+    state.funderName = v.payer === 'sponsor' ? f.sponsor : ['organisation', 'split'].includes(v.payer) ? f.organisation : null;
     state.funderEmail = state.funderName ? billing(state.funderName) : null;
     const kind = KIND_FOR[invoicing];
     const [e] = await rest.post('engagements', {
       id: randomUUID(), coach_id: coach.id, profile_id: row.id, kind, sessions_total: kind === 'sessions' ? 10 : null, default_minutes: 60,
       every_weeks: kind === 'ongoing' ? 2 : null, starts_on: today(), price_minor: f.money.sessionPrice * 100, currency: f.money.currency, invoicing,
       organisation_id: funder, funded_by: funder ? state.funderName : null, status: 'active',
+      ...(invoicing === 'instalments' ? { instalments: 3 } : {}), ...(invoicing === 'deposit' ? { deposit_percent: 30, rest_due_on: inAMonth() } : {}),
+      ...(invoicing === 'monthly_advance' ? { sessions_a_month: 3 } : {}), ...(v.payer === 'split' ? { split_percent: 50 } : {}),
     });
     state.engagement = e;
-    if (invoicing !== 'up_front') state.held = await heldSessions(rest, { coachId: coach.id, profileId: row.id, n: invoicing !== 'per_session' && v.lines === 'several' ? 2 : 1 });
+    if (['monthly', 'per_session', 'organisation'].includes(invoicing)) state.held = await heldSessions(rest, { coachId: coach.id, profileId: row.id, n: invoicing !== 'per_session' && v.lines === 'several' ? 2 : 1 });
   }
 }
 export { coachOf, organisationId };
