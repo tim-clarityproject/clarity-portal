@@ -675,7 +675,7 @@ export async function runDay({ browser, report, parts }) {
     const dayRow = async () => (await t.rowsNow('coach_days')).find((d) => d.day === TODAY) || null;
     pass(`${tag}: in the evening the one offer is Close my day`, /Close my day/.test(await offer(page)));
     await take(page);
-    pass(`${tag}: Close the day starts with what got done`, /Step 1 of 3/.test(await dialog(page).innerText()) && /What got done/i.test(await dialog(page).innerText()));
+    pass(`${tag}: Close the day starts with what got done`, !/Step \d+ of \d+/.test(await dialog(page).innerText()) && /What got done/i.test(await dialog(page).innerText()));
     await press(page, 'Next');
     const left = await dialog(page).locator('.cc-today-still').count();
     await press(page, 'Move them to tomorrow');
@@ -683,7 +683,7 @@ export async function runDay({ browser, report, parts }) {
     const work = (await t.rowsNow('coach_todos')).filter((r) => [DAY.t1, DAY.t9, DAY.t10, DAY.t2, DAY.t3, DAY.t11].includes(r.id));
     pass(`${tag}: Move them to tomorrow moves what is left, and says how many`, left === 6 && (await toast(page)) === '6 moved to tomorrow' && work.every((r) => r.planned_on === TOMORROW), `${left} left; ${await toast(page)}`);
     await press(page, 'Next');
-    pass(`${tag}: it ends with tomorrow at a glance`, /Step 3 of 3/.test(await dialog(page).innerText()) && /Tomorrow at a glance/i.test(await dialog(page).innerText()));
+    pass(`${tag}: it ends with tomorrow at a glance`, (await dialog(page).locator('[role=progressbar]').getAttribute('aria-valuenow')) === '100' && /Tomorrow at a glance/i.test(await dialog(page).innerText()));
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 800);
     pass(`${tag}: Close the day says “Day closed”, and the day is kept as closed with what was moved`, (await toast(page)) === 'Day closed' && Boolean((await dayRow())?.closed_at) && (await dayRow())?.shutdown?.moved === 6, `${await toast(page)} ${JSON.stringify(await dayRow()).slice(0, 120)}`);
     pass(`${tag}: a closed day offers nothing more`, (await offer(page)) === '');

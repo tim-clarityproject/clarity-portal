@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MoreLink, SaveStatus, ToolFrame } from '../../components/design';
 import { ONE_TAP_MS } from '../../components/design/GuidedTool';
+import { stepSkip } from '../../components/design/stepFrame';
 import { STEP_PREFIX, openStepIndex } from '../../components/design/guideDraft';
 import { pushLayer } from '../../components/design/layers';
 import { readJson, writeJson } from '../../lib/deviceStore';
@@ -8,10 +9,11 @@ import { examplesOf } from '../../components/design/examples.js';
 import { ErrorMessage } from '../../components/design';
 
 // A guided tool in focus mode (Polish 1, rule 21; example-pages-25nov.html "Tool: Plan my day"),
-// built on A1's ToolFrame: × on the left saves and goes back, "Step 2 of 7" on the right, the
-// progress line, the step's question at 20px with its eye, Next, Back and Skip this step at the
-// foot, and the summary last with Finish. The Daily plan is the first tool on it; every tool
-// rebuilt in Stage B follows the same pattern.
+// built on A1's ToolFrame: the top row has Back and the tool's name at the left, Saving and Saved
+// and × (saves and goes back) at the right (NEXT.md 8 Dec 00:00, item 3; rule 29o); the progress
+// line (no step count; full on the last step); the step's question at 20px with its eye; Next at
+// the foot, with Skip this step only where Next would be blocked (the step's check still has
+// something to say) or there is no Next (a one-tap answer); and the summary last with Finish.
 //
 // It keeps GuidedTool's behaviour, so the tool's own code is unchanged: the step (and the steps
 // skipped, and an edit open from the summary) is kept on the device under the same key
@@ -150,6 +152,9 @@ export default function StepFrame({ name, toolName, steps, draftKey, initialStep
   const nudges = (step.nudges || []).filter(Boolean);
   const examples = examplesOf(step.example);
   const hasNext = !(step.oneTap && !last);
+  // Skip only where Next would be blocked or isn't there (NEXT.md 8 Dec 00:00, item 3): a step that can be left empty
+  // has Next alone, which simply moves on. A `required` step (the commit question) never has it.
+  const skipRule = stepSkip({ hasNext, blocked: hasNext && Boolean(step.check?.()), allowed: !last && !step.required });
   return (
     <ToolFrame
       step={i + 1}
@@ -164,11 +169,12 @@ export default function StepFrame({ name, toolName, steps, draftKey, initialStep
       onNext={hasNext ? next : undefined}
       nextLabel={changing ? 'Save my edit' : last ? finishLabel : 'Next'}
       onBack={i > 0 || changing ? back : undefined}
-      onSkip={!last && !step.required ? skip : undefined}
+      onSkip={skipRule.show ? skip : undefined}
       skipLabel={step.skipLabel || 'Skip this step'}
+      skipWhy={skipRule.why === 'blocked' ? 'blocked' : undefined}
       last={last}
-      // Saving, Saved and Will sync sit beside "Step 2 of 7", out of the step's own flow.
-      stepWords={<span className="sf-steps">{saveState && <SaveStatus state={saveState} />}<span>{last ? 'Done' : `Step ${i + 1} of ${steps.length}`}</span></span>}
+      // Saving, Saved and Will sync sit before ×, out of the step's own flow.
+      aside={saveState ? <span className="sf-steps"><SaveStatus state={saveState} /></span> : null}
       className="sf-tool"
     >
       {examples.length > 0 && (

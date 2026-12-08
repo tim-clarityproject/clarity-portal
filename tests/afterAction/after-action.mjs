@@ -65,7 +65,7 @@ try {
   await page.locator('.ds-guide-question').first().waitFor({ timeout: 20000 });
   check('it opens at its own address', new URL(page.url()).pathname === '/after-action-review', page.url());
   check('it opens on what you\'re looking back on', (await question()) === 'What are you looking back on?');
-  check('"Step 1 of 11"', (await where()) === 'Step 1 of 11', await where());
+  check('no step count drawn (step 1; NEXT.md 8 Dec 00:00, item 3)', (await where()) === '', await where());
   // The drop-down offers the peak moment.
   await page.locator('.ds-dd-box, [aria-haspopup="listbox"]').first().click();
   await page.getByRole('option', { name: 'Something else' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -87,7 +87,7 @@ try {
   await next(); // skipped
   check('then the scaling, out of 10', (await question()) === 'Out of 10, how did you perform?');
   check('... in ten answer boxes, no Next', await page.getByRole('radio', { name: '10', exact: true }).count() === 1 && await page.locator('.ds-guide-next').count() === 0);
-  check('"Step 5 of 11"', (await where()) === 'Step 5 of 11', await where());
+  check('no step count drawn (step 5; NEXT.md 8 Dec 00:00, item 3)', (await where()) === '', await where());
   await page.getByRole('radio', { name: '7', exact: true }).click();
   await page.waitForTimeout(900);
   check('one tap moves on to "Why not a 6?"', (await question()) === 'Why not a 6?', await question());
@@ -96,7 +96,7 @@ try {
   check('then "What would have made it an 8?"', (await question()) === 'What would have made it an 8?', await question());
   await next();
   check('then the line', (await question()) === 'Where were you, above or below the line?');
-  check('"Step 8 of 11"', (await where()) === 'Step 8 of 11', await where());
+  check('no step count drawn (step 8; NEXT.md 8 Dec 00:00, item 3)', (await where()) === '', await where());
   check('the five positions in their own voice', await page.getByRole('radio', { name: 'I was well below the line' }).count() === 1);
   check('the line has its ⓘ, named for what it explains', await page.getByRole('button', { name: 'What’s above and below the line?' }).count() === 1);
   await page.getByRole('radio', { name: 'I was above the line' }).click();
@@ -206,7 +206,7 @@ try {
   await page.getByRole('radio', { name: '1', exact: true }).click();
   await page.waitForTimeout(900);
   check('after a 1 the next question is "What would have made it a 2?"', (await question()) === 'What would have made it a 2?', await question());
-  check('... as "Step 7 of 11"', (await where()) === 'Step 7 of 11', await where());
+  check('... as no step count drawn (step 7; NEXT.md 8 Dec 00:00, item 3)', (await where()) === '', await where());
   // Closed part-way: kept as a draft, and Home offers to carry on.
   await page.getByRole('button', { name: 'Close and save my place' }).click();
   await page.waitForTimeout(1500);
@@ -257,7 +257,7 @@ try {
   await page.waitForTimeout(1200);
   check('a reload on a follow-up comes back to it', (await question()) === 'Why not a 9?', await question());
   await next();
-  check('... then straight to the line, "Step 8 of 11"', (await question()) === 'Where were you, above or below the line?' && (await where()) === 'Step 8 of 11', `${await question()} ${await where()}`);
+  check('... then straight to the line, no step count drawn (step 8; NEXT.md 8 Dec 00:00, item 3)', (await question()) === 'Where were you, above or below the line?' && (await where()) === '', `${await question()} ${await where()}`);
   await page.locator('.ds-guide-back, .ds-tool-back').first().click();
   await page.waitForTimeout(700);
   check('Back from the line goes to "Why not a 9?"', (await question()) === 'Why not a 9?', await question());

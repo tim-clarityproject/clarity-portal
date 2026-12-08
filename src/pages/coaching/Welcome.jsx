@@ -61,13 +61,13 @@ export default function Welcome() {
     toast.show(TOOL_CLOSED);
     leaveTool(navigate, toolDepth({ state }));
   };
-  const done = { step: 1, steps: 1, last: true, stepWords: FLOW.doneSteps, onClose: close };
+  const done = { step: 1, steps: 1, last: true, onClose: close };
 
   if (!version) {
     if (loading) return <div className="ui-root plan-builder-wait"><Loading label="Loading" /></div>;
     return (
       <div className="cl-flow">
-        <ToolFrame {...done} stepWords=" " question={FLOW.agreementLabel} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
+        <ToolFrame {...done} question={FLOW.agreementLabel} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
           <LoadError>{error ? 'This page didn’t load. Check your connection and try again.' : 'This agreement isn’t here any more.'}</LoadError>
         </ToolFrame>
       </div>
@@ -77,7 +77,7 @@ export default function Welcome() {
   if (ended && version.signedAt) {
     return (
       <div className="cl-flow">
-        <ToolFrame {...done} stepWords=" " question={FLOW.agreementLabel} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
+        <ToolFrame {...done} question={FLOW.agreementLabel} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
           <p className="cl-say" role="status">{endedLine(ended, coachFirst)}</p>
         </ToolFrame>
       </div>

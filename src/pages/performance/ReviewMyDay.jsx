@@ -633,7 +633,7 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
   // none at all for someone who hasn't added one.
   const own = useOwnToolSteps(userId, 'daily_review', { date });
 
-  const steps = [
+  const allSteps = [
     {
       key: 'do',
       name: 'Do',
@@ -907,6 +907,10 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
       },
     },
   ];
+  // With no plan yet there are no to-dos or Strategies to choose: those steps don't show at all, never a screen that
+  // only says "Build your plan" (NEXT.md 8 Dec 00:00, items 1 and 6: no dead-end steps). Build my plan stays on Home
+  // and the Plan hub.
+  const steps = allSteps.filter((s) => !(view && !view.hasPlan && ['do', 'strategies'].includes(s.key)));
 
   // One eye per screen, beside its question (5e rules 10 and 29d): never a
   // second one in the body.

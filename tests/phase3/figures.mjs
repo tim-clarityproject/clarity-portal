@@ -174,8 +174,8 @@ async function nextOnce() {
 // The last step: GuidedTool's progress at 100, or ToolFrame's "Done" in place of "Step n of m".
 async function atLast() {
   if (await page.locator('.ds-guide-pct').count()) return Number(await page.locator('.ds-guide-pct').first().getAttribute('aria-valuenow')) >= 100;
-  // (Saving, Saved or Will sync may sit before it: StepFrame's stepWords.)
-  return /Done$/.test(((await page.locator('.ds-tool-step').first().textContent().catch(() => '')) || '').trim());
+  // ToolFrame's line is a progressbar too (NEXT.md 8 Dec 00:00, item 3: no "Done" or step count).
+  return Number(await page.locator('.ds-tool-prog').first().getAttribute('aria-valuenow').catch(() => 0)) >= 100;
 }
 // The commit question each tool ends on can't be skipped (Stage D, docs/rules/tool-questions.md): answered here.
 const COMMIT = 'Plan the week on Sunday evening';

@@ -6,6 +6,7 @@ import { useFocusMode } from './Frame';
 import { pushLayer } from './layers';
 import useIsPhone from './useIsPhone';
 import { titleWithAside } from './keepWords';
+import { progressWidth, progressWords } from './stepFrame';
 import './blocks.css';
 
 // The 25 Nov design reference's blocks (design-reference-25nov.html "Blocks",
@@ -620,43 +621,77 @@ export function CalendarBar({ title, onPrev, onNext, onToday, view, onView, filt
 /* ------------------------------------------------------------------ the tool frame: focus mode (rule 21) */
 
 /**
- * Inside a tool the menu goes: a bar with × on the left (named "Close and
- * save my place") and "Step 2 of 3" on the right, the progress line under it,
- * the tool in one column. Steps change with a short settle (a fade and an 8px
- * rise). Next, Back and Skip this step at the foot: one row on a laptop,
- * stacked and centred on a phone (Back and Skip as words only). The last step
- * is a summary with Finish (`last`).
+ * Inside a tool the menu goes. The top row (NEXT.md 8 Dec 00:00, item 3; rule 29o): Back as a chevron at the top
+ * left beside the tool's name, and × ("Close and save my place") at the top right, with Saving and Saved before it
+ * (`aside`). No "Step 2 of 3": the progress line under the row shows how far along, only ever moves forward, and is
+ * full on the last step; screen readers hear it as a progress bar ("40% done"). Steps change with a short settle (a
+ * fade and an 8px rise). The foot holds Next (Finish on the last step) and, only where Next would be blocked or isn't
+ * there, the step's quiet skip: never Back (it's at the top), and never Next and Skip on a step that can be left
+ * empty (the caller passes `onSkip` only where it's needed, and says why with `skipWhy`).
  *
- * step, steps: numbers (1-based). `name`: the tool's name, small and grey over
- * the question. `question`: the step's 20px question. `onClose`: × (save where
- * they are, then go back; the page says "Saved. Pick up where you left off
- * from Home."). `onNext`, `nextLabel` (Next; Finish on the last step),
- * `onBack`, `onSkip`, `nextDisabled`. `onNextTooSoon`: called instead of
- * `onNext` when Next is pressed inside the guard after a move, so a step that
- * checks its answers still says what's missing on a fast first press, and
- * never acts on it (the client's Sign step; Tim, 3 Dec, Part 4).
+ * step, steps: numbers (1-based). `toolName`: the tool's name, in the top row and the page's one h1 (for screen
+ * readers). `name`: a small grey line over the question (a group's or stage's name); without `toolName` it is the
+ * row's name instead. `question`: the step's 20px question. `onClose`: × (save where they are, then go back).
+ * `onNext`, `nextLabel` (Next; Finish on the last step), `onBack`, `onSkip`, `skipLabel`.
+ * `skipWhy`: why a skip shows beside Next: 'blocked' (Next won't move on yet: the answer is still missing) or 'leave'
+ * (a different job: "Do this later" leaves the tool); the design check's `tool-frame` fails Next and a skip without it.
+ * `onNextTooSoon`: called instead of `onNext` when Next is pressed inside the guard after a move, so a step that
+ * checks its answers still says what's missing on a fast first press, and never acts on it (the client's Sign step;
+ * Tim, 3 Dec, Part 4).
  */
 const TOOL_TAP_GUARD_MS = 400; // as GuidedTool's NEXT_GUARD_MS
 
-export function ToolFrame({ step, steps, name, toolName, sub, question, eye, hint, onClose, closeLabel = 'Close and save my place', onNext, onNextTooSoon, nextLabel, onBack, onSkip, skipLabel = 'Skip this step', last = false, stepWords, children, className = '' }) {
+export { progressWidth, progressWords };
+
+/**
+ * The tool's top row, shared by ToolFrame and GuidedTool: Back (a chevron, "Back" to screen readers) and the tool's
+ * name at the left, `aside` (Saving, Saved) and × at the right. A tool of more than one step keeps Back's place on its
+ * first step, so the name never moves between steps (experience rule 45).
+ */
+export function ToolTopRow({ name, onBack, backSlot = false, aside = null, onClose, closeLabel = 'Close and save my place', className = '' }) {
+  return (
+    <div className={`ds-tool-bar ${className}`.trim()}>
+      <div className="ds-tool-lead">
+        {onBack ? (
+          // ds-tool-back and ds-guide-back: the names Back had at the foot, kept so older suites still find it.
+          <button type="button" className="ds-tool-backtop ds-tool-back ds-guide-back" aria-label="Back" onClick={onBack}><Chevron direction="left" /></button>
+        ) : backSlot ? <span className="ds-tool-backtop ds-tool-backtop--none" aria-hidden="true" /> : null}
+        {name ? <span className="ds-tool-name ds-guide-name" aria-hidden="true">{name}</span> : null}
+      </div>
+      <div className="ds-tool-end">
+        {aside}
+        {onClose && <button type="button" className="ds-tool-x ds-guide-close" aria-label={closeLabel} title="Close" onClick={onClose}><span className="ds-x" aria-hidden="true" /></button>}
+      </div>
+    </div>
+  );
+}
+
+export function ToolFrame({ step, steps, name, toolName, sub, question, eye, hint, onClose, closeLabel = 'Close and save my place', onNext, onNextTooSoon, nextLabel, onBack, onSkip, skipLabel = 'Skip this step', skipWhy, last = false, aside = null, children, className = '' }) {
   useFocusMode(true);
-  const pct = last ? 100 : Math.min(100, ((step - 1) / Math.max(1, steps)) * 100 + Math.max(8, 100 / Math.max(1, steps) / 3));
+  const shown = useRef(null);
+  const pct = progressWidth({ step, steps, last, prev: shown.current });
+  useEffect(() => { shown.current = { step, width: pct }; });
   const headingRef = useRef(null);
   // A second tap this soon after a move is ignored (GuidedTool's NEXT_GUARD_MS), so a double or triple tap on Next
   // moves one step only and never skips the next question (the break-it tester; Stage D final checks).
   const movedAt = useRef(0);
   useEffect(() => { movedAt.current = Date.now(); headingRef.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [step]);
   const guarded = (fn, tooSoon = null) => (fn ? (e) => { if (Date.now() - movedAt.current < TOOL_TAP_GUARD_MS) { tooSoon?.(e); return; } fn(e); } : fn);
+  // The row's name is the tool's; a group's or stage's name stays over the question, only when it says something new.
+  const rowName = toolName || name;
+  const eyebrow = toolName && name && name !== toolName ? name : null;
+  const skipShown = Boolean(onSkip) && !last;
   return (
     <div className={`ds-tool ${className}`.trim()}>
-      <div className="ds-tool-bar">
-        <button type="button" className="ds-tool-x" aria-label={closeLabel} title="Close" onClick={onClose}><span className="ds-x" aria-hidden="true" /></button>
-        <span className="ds-tool-step">{stepWords || (last ? 'Done' : `Step ${step} of ${steps}`)}</span>
-      </div>
+      <ToolTopRow name={rowName} onBack={guarded(onBack)} backSlot={steps > 1} aside={aside} onClose={onClose} closeLabel={closeLabel} />
       {/* A one-screen tool (the Journal) has no progress line: there is nothing to go through (UI tester P17). */}
-      {(steps > 1 || last) && <div className="ds-tool-prog" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>}
+      {(steps > 1 || last) && (
+        <div className="ds-tool-prog" role="progressbar" aria-label={rowName ? `${rowName}: progress` : 'Progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-valuetext={progressWords(pct)}>
+          <i style={{ width: `${pct}%` }} />
+        </div>
+      )}
       <div className="ds-tool-step-body" key={step}>
-        {name && <div className="ds-open-label">{name}</div>}
+        {eyebrow && <div className="ds-open-label">{eyebrow}</div>}
         {/* A line under the group's name (M28 v6 .sofar: "So far: …"), 13px grey, sentence case (Polish 1, Stage C). */}
         {sub && <p className="ds-tool-sub">{sub}</p>}
         {/* `eye`: who can see this, 12px after the question's last word on its line (rule 29d; UI tester P17). */}
@@ -670,11 +705,10 @@ export function ToolFrame({ step, steps, name, toolName, sub, question, eye, hin
         {hint && <p className="ds-tool-hint">{hint}</p>}
         {children}
       </div>
-      {(onNext || onBack || onSkip) && (
+      {(onNext || skipShown) && (
         <div className="ds-tool-foot">
-          {onNext && <button type="button" className="ds-btn ds-btn--primary" onClick={guarded(onNext, onNextTooSoon)}>{nextLabel || (last ? 'Finish' : 'Next')}</button>}
-          {onBack && <MoreLink back onClick={guarded(onBack)} className="ds-tool-back">Back</MoreLink>}
-          {onSkip && !last && <button type="button" className="ds-more ds-more--bare ds-tool-skip" onClick={guarded(onSkip)}>{skipLabel}</button>}
+          {onNext && <button type="button" className="ds-btn ds-btn--primary ds-tool-next" onClick={guarded(onNext, onNextTooSoon)}>{nextLabel || (last ? 'Finish' : 'Next')}</button>}
+          {skipShown && <button type="button" className="ds-more ds-more--bare ds-tool-skip" data-skip={onNext ? (skipWhy || 'unsaid') : 'no-next'} onClick={guarded(onSkip)}>{skipLabel}</button>}
         </div>
       )}
     </div>

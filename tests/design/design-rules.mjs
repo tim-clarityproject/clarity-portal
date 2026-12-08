@@ -105,6 +105,14 @@
 //   tick-line       a tick box that starts a list's row (coach and client to-dos, checklists, picks) with its centre more
 //                   than 1px from the centre of its words' first line (item 1). The result also lists every offset (`ticks`).
 //
+// The step frame (NEXT.md 8 Dec 00:00, item 3, and 00:35, answer 6):
+//   tool-frame      a step counter drawn anywhere ("Step 6 of 11", "Question 2 of 5": the progress line shows how far
+//                   along); a Back at the foot of a tool (the tool's own foot, or a stepped panel's: Back is the chevron
+//                   at the top left beside the tool's name, rule 29o); or Next and a skip ("Skip this step", "Skip",
+//                   "Leave it out", "Skip for now") together in one foot on a step that can be left empty. A skip beside
+//                   Next passes only when the frame says Next is blocked (data-skip="blocked": the step's check still has
+//                   something to say) or that it does another job (data-skip="leave": "Do this later" leaves the tool).
+//
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
 export function designProblems({ phone = false, scale = 1, route = null, tools = null, toolNames = null } = {}) {
@@ -1272,6 +1280,36 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       const label = `"${(first.parent.textContent || '').trim().slice(0, 30)}"`;
       ticks.push({ label, off: Math.round(off * 100) / 100 });
       if (Math.abs(off) > 1) say('tick-line', `the tick box beside ${label} is ${Math.abs(off).toFixed(1)}px ${off > 0 ? 'below' : 'above'} the middle of its first line`);
+    }
+  }
+
+  // tool-frame (NEXT.md 8 Dec 00:00, item 3; 00:35, answer 6): no step counter, no Back at a tool's foot, and never Next
+  // and a skip together on a step that can be left empty. Self-contained: it reads the page's own words and the frames'
+  // own marks (data-skip).
+  {
+    const COUNTER = /^(?:step|question)\s+\d+\s+of\s+\d+\b/i;
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('svg, script, style, noscript, template')) continue;
+      const own = textNodesOf(el).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+      if (!own || !COUNTER.test(own) || !vis(el)) continue;
+      say('tool-frame', `a step counter "${own.slice(0, 36)}" (the progress line shows how far along)`);
+    }
+    const FEET = '.ds-tool-foot, .ds-guide-foot, .ds-dialog-foot';
+    const SKIP = /^(?:skip(?: this step| this one| for now)?|leave it out)$/i;
+    for (const foot of document.querySelectorAll(FEET)) {
+      if (!vis(foot)) continue;
+      const dialog = foot.closest('.ds-dialog');
+      const tool = foot.closest('.ds-tool, .ds-guide') || (dialog && dialog.querySelector('.ds-tool-prog, [role=progressbar]') ? dialog : null);
+      if (!tool) continue;
+      const acts = [...foot.querySelectorAll('button, a[href]')].filter(vis);
+      for (const b of acts) if (/^back$/i.test(words(b))) say('tool-frame', 'Back at the foot of a tool (it is the chevron at the top left, beside the tool\'s name)');
+      const next = acts.filter((b) => b.matches('.ds-btn--primary, .ds-guide-next, .ds-tool-next, .ds-panel-go'));
+      if (!next.length) continue;
+      for (const b of acts) {
+        if (next.includes(b)) continue;
+        const skipLike = b.matches('.ds-tool-skip, .ds-guide-skip, [data-action=skip]') || SKIP.test(words(b));
+        if (skipLike && !['blocked', 'leave'].includes(b.dataset.skip)) say('tool-frame', `Next and ${name(b)} together on a step that can be left empty (Next simply moves on there)`);
+      }
     }
   }
 

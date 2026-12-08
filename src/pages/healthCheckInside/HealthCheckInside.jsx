@@ -770,8 +770,8 @@ function Version({ store, start, team }) {
           editOn={edit}
           // M7b version 52.2's look for the questions, in the portal's own focus mode (outside.css).
           toolClass="hc-in-tool"
+          // No Back on the first question: it would do what × does (one action per name, NEXT.md 8 Dec 00:00, item 3).
           onClose={close}
-          onBack={close}
         />
         <GuidePanel open={panel === 'guide'} onClose={() => setPanel(null)} onWatched={() => {}} />
       </div>

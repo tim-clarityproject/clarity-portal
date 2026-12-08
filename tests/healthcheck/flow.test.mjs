@@ -55,7 +55,10 @@ test('the % complete counts each CSF and reaches 100 only on the results', () =>
   const d = draft(() => ({}));
   assert.equal(percent(at('objective'), d), 0);
   assert.ok(percent(at('contrib', { pi: 0, fi: 1 }), d) > percent(at('contrib', { pi: 0, fi: 0 }), d));
-  assert.ok(percent(at('resource', { pi: 1 }), d) < 100);
+  // The last question is full (NEXT.md 8 Dec 00:35, answer 6), the one before it not yet.
+  const lastQ = sequence(d).filter((s) => s.screen !== 'results').pop();
+  assert.equal(percent(lastQ, d), 100);
+  assert.ok(percent(at('contrib', { pi: 0, fi: 0 }), d) < 100);
   assert.equal(percent(at('results'), d), 100);
 });
 

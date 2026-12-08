@@ -729,7 +729,7 @@ function TravelPlanPage() {
 
   return (
     <div className="ui-root plan-builder-wait">
-      <GuidedTool name={TOOL_NAME} steps={[step]} progress="percent" calm onClose={leave} onBack={leave} />
+      <GuidedTool name={TOOL_NAME} steps={[step]} progress="percent" calm onClose={leave} />
       {panel && (panel.kind === 'out' || panel.kind === 'home') && (
         <FlightPanel
           title={panel.kind === 'out' ? 'Flight out' : 'Flight home'}

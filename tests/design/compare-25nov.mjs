@@ -158,7 +158,7 @@ const PAGES = [
   ] },
   { id: 'daily plan', mock: 'tool', who: 'client', route: '/daily-plan', wait: '.ds-tool-q', column: ['.pg[data-page=tool]', '.ds-tool'], parts: [
     ['close', '#t-close', '.ds-tool-x', ['w', 'h']],
-    ['step words', '#t-step', '.ds-tool-step', ['size', 'colour']],
+    // 'step words' (#t-step, "Step 2 of 3") is gone from the portal since NEXT.md 8 Dec 00:00, item 3: the progress line shows it.
     ['progress', '.pg[data-page=tool] .prog', '.ds-tool-prog', ['x', 'w', 'h']],
     ['eyebrow', '.tstep:not([hidden]) .eyebrow', '.ds-tool-step-body .ds-open-label', ['x', 'gap', ...STYLE]],
     ['question', '.tstep:not([hidden]) h1.q', '.ds-tool-q', ['x', 'gap', 'size', 'weight', 'colour', 'font']],

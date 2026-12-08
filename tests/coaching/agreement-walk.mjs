@@ -70,7 +70,8 @@ async function open(width, mode) {
 const still = (page) => page.addStyleTag({ content: '* { transition: none !important; animation-duration: 0s !important; }' }).catch(() => {});
 const go = async (page, path) => { await page.goto(APP + path, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {}); await page.waitForTimeout(600); await still(page); };
 const body = (page) => page.evaluate(() => document.body.innerText);
-const stepWords = (page) => page.locator('.ds-tool-step').first().textContent().catch(() => '');
+// No step count since NEXT.md 8 Dec 00:00, item 3: the progress line's value (Read 11, Sign 56, Settle 100 of 3 steps).
+const stepWords = (page) => page.locator('.ds-tool-prog').first().getAttribute('aria-valuenow').catch(() => '');
 const question = (page) => page.locator('.ds-tool-q').first().textContent().catch(() => '');
 const next = (page) => page.locator('.ds-tool-foot .ds-btn--primary').first();
 const need = (page) => page.locator('.cl-signstep .ds-error, .cl-signstep [role=alert]').first().textContent({ timeout: 3000 }).catch(() => '');
@@ -87,7 +88,7 @@ async function readAndCheck(width, mode) {
   const tag = `${width} ${mode}`;
   const { ctx, page, errors } = await open(width, mode);
   await go(page, `/coaching/agreement/${DRAWN}`);
-  pass(`read ${tag}: Step 1 of 3`, /Step 1 of 3/.test(await stepWords(page)), await stepWords(page));
+  pass(`read ${tag}: the line at 11% (step 1 of 3)`, /^11$/.test(await stepWords(page)), await stepWords(page));
   pass(`read ${tag}: the title`, /Your coaching agreement/.test(await question(page)));
   pass(`read ${tag}: focus mode hides the menu column`, !(await page.locator('.ds-frame-side').first().isVisible().catch(() => false)));
   const text = await body(page);
@@ -116,7 +117,7 @@ async function readAndCheck(width, mode) {
   await page.waitForTimeout(400);
 
   // The sign step.
-  pass(`sign step ${tag}: Step 2 of 3`, /Step 2 of 3/.test(await stepWords(page)), await stepWords(page));
+  pass(`sign step ${tag}: the line at 56% (step 2 of 3)`, /^56$/.test(await stepWords(page)), await stepWords(page));
   pass(`sign step ${tag}: the question is Sign`, (await question(page)).trim() === 'Sign');
   const name = page.getByLabel('Your full name');
   pass(`sign step ${tag}: the name from the agreement`, (await name.inputValue()) === 'Sam Carter', await name.inputValue());
@@ -139,7 +140,7 @@ async function readAndCheck(width, mode) {
   pass(`sign step ${tag}: Type it instead closes it`, !(await page.locator('canvas.cl-sig-canvas').isVisible().catch(() => false)));
   await page.locator('.ds-tool-back').first().click();
   await page.waitForTimeout(300);
-  pass(`sign step ${tag}: Back goes to Read`, /Step 1 of 3/.test(await stepWords(page)));
+  pass(`sign step ${tag}: Back goes to Read`, /^11$/.test(await stepWords(page)));
   pass(`${tag}: no page errors`, errors.length === 0, errors.join(' / '));
   await ctx.close();
 }
@@ -162,7 +163,7 @@ async function signDrawn(width, mode) {
   await page.waitForTimeout(1200);
   await still(page);
   pass('sign (drawn): Signed leads to Settle', /\/coaching\/agreement\/[^/]+\/settle$/.test(new URL(page.url()).pathname), page.url());
-  pass('settle: Step 3 of 3', /Step 3 of 3/.test(await stepWords(page)), await stepWords(page));
+  pass('settle: the line at 100% (step 3 of 3)', /^100$/.test(await stepWords(page)), await stepWords(page));
   const t = await body(page);
   pass('settle: the amount, today', /today/.test(t));
   pass('settle: How would you like to settle?', /How would you like to settle\?/.test(t));

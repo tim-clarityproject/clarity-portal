@@ -68,7 +68,7 @@ export default function SignSend() {
   return (
     <div className="ab-q-page">
       <ToolFrame
-        step={2} steps={2} stepWords="Sign" last
+        step={2} steps={2} last
         name={`${draft.version > 1 ? `Version ${draft.version}` : 'New agreement'} for ${party.name || first}`}
         question="Sign and send"
         hint={sendAs === 'quote' ? `You sign first, then ${first} gets an email from you with the quote to read and accept.`

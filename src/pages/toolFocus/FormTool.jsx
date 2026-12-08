@@ -5,9 +5,9 @@ import './formTool.css';
 
 // The older form tools (Pre-mortem, Give difficult feedback, Meeting planner,
 // Time audit, Pressure plan, the Journal) in focus mode (Polish 1, rule 21;
-// B3, Stage B): A1's ToolFrame gives × ("Close and save my place") at the
-// left, "Step n of m" at the right, the progress line, the tool's name as the
-// small grey eyebrow, the 20px question, and Next and Back at the foot. Under
+// B3, Stage B): A1's ToolFrame gives Back and the tool's name at the top
+// left and × ("Close and save my place") at the top right (NEXT.md 8 Dec
+// 00:00, item 3), the progress line, the 20px question, and Next at the foot. Under
 // the foot sit the tool's quiet links: Save as draft and Discard. The tool's
 // own data, saving and steps are unchanged: each step is still its own
 // address, and what's typed is kept on the device as before (useDraft).
@@ -46,8 +46,6 @@ export default function FormTool({
         onNext={onNext}
         nextLabel={nextLabel}
         onBack={onBack}
-        // A one-screen tool has no "Step 1 of 1".
-        stepWords={steps ? undefined : <span aria-hidden="true" />}
         className={`ft-tool${wide ? ' ft-tool--wide' : ''}`}
       >
         {children}

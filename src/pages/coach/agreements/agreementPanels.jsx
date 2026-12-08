@@ -398,12 +398,13 @@ function Flow({ useFlow, facts, onClose }) {
     if (toCheck) setToCheck(false);
   };
   const back = at > 0 ? () => { setNeed(null); setToCheck(false); setAt(at - 1); } : undefined;
-  const skip = step?.skip ? () => { setNeed(null); setAt(toCheck ? steps.length : at + 1); setToCheck(false); } : undefined;
+  // "Leave it out" only while Next would be blocked (NEXT.md 8 Dec 00:00, item 3): a step that can be left empty has Next alone.
+  const skip = step?.skip && step.need?.() ? () => { setNeed(null); setAt(toCheck ? steps.length : at + 1); setToCheck(false); } : undefined;
   const name = facts.name ? `${flow.name}, ${facts.name}` : flow.name;
 
   if (flow.empty) {
     return (
-      <ToolFrame step={1} steps={1} name={name} question={flow.name} onClose={onClose} closeLabel="Close" stepWords={<span aria-hidden="true" />} className="ap-flow">
+      <ToolFrame step={1} steps={1} name={name} question={flow.name} onClose={onClose} closeLabel="Close" className="ap-flow">
         <p className="ap-flow-say">{flow.empty}</p>
       </ToolFrame>
     );
@@ -422,9 +423,9 @@ function Flow({ useFlow, facts, onClose }) {
       onBack={back}
       onSkip={skip}
       skipLabel="Leave it out"
+      skipWhy="blocked"
       last={last}
-      // A change with no questions is its check alone: no "Step 1 of 1" and no progress line (ToolFrame).
-      stepWords={total > 1 ? `Step ${at + 1} of ${total}` : <span aria-hidden="true" />}
+      // A change with no questions is its check alone: no progress line (ToolFrame).
       className={total > 1 ? 'ap-flow' : 'ap-flow ap-flow--one'}
     >
       {!last && step.body(next)}

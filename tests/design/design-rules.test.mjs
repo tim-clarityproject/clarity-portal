@@ -894,3 +894,63 @@ test('tick-line: a tick at the end of its row (a habit in Log today) is not a le
   assert.deepEqual(r.problems.filter((p) => p.startsWith('tick-line')), []);
   assert.equal(r.ticks.length, 0);
 });
+
+// The step frame (NEXT.md 8 Dec 00:00, item 3; 00:35, answer 6): no step counter, Back at the top, and Next alone on a
+// step that can be left empty. The fixtures are drawn as ToolFrame, GuidedTool and a stepped panel draw them.
+const TOP = '<div class="ds-tool-bar"><div class="ds-tool-lead"><button type="button" class="ds-tool-backtop" aria-label="Back"><span class="ds-chevron ds-chevron--left" aria-hidden="true"></span></button><span class="ds-tool-name" aria-hidden="true">Daily plan</span></div><div class="ds-tool-end"><button type="button" class="ds-tool-x" aria-label="Close and save my place"><span class="ds-x" aria-hidden="true"></span></button></div></div>';
+const PROG = '<div class="ds-tool-prog" role="progressbar" aria-label="Daily plan: progress" aria-valuenow="40" aria-valuetext="40% done"><i style="width:40%"></i></div>';
+const tool = (foot, bar = TOP) => `<div class="ds-tool">${bar}${PROG}<div class="ds-tool-step-body"><h2 class="ds-q ds-tool-q">What would make today a good day?</h2></div><div class="ds-tool-foot">${foot}</div></div>`;
+const NEXT = '<button type="button" class="ds-btn ds-btn--primary ds-tool-next">Next</button>';
+
+test('tool-frame: the new frame passes: Back and the name at the top, the progress line, Next alone, laptop and phone', async () => {
+  for (const phone of [false, true]) {
+    const r = await check(tool(NEXT), { phone });
+    assert.deepEqual(r.problems.filter((p) => p.startsWith('tool-frame')), [], all(r));
+    // A one-tap step: no Next, so its skip stands alone.
+    const one = await check(tool('<button type="button" class="ds-more ds-more--bare ds-tool-skip" data-skip="no-next">Skip this step</button>'), { phone });
+    assert.ok(!has(one, 'tool-frame'), all(one));
+    // Next would be blocked (the step's check still has something to say), or the quiet word does another job.
+    for (const why of ['blocked', 'leave']) {
+      const ok = await check(tool(`${NEXT}<button type="button" class="ds-more ds-more--bare ds-tool-skip" data-skip="${why}">${why === 'leave' ? 'Do this later' : 'Skip this step'}</button>`), { phone });
+      assert.ok(!has(ok, 'tool-frame'), `${why}: ${all(ok)}`);
+    }
+  }
+});
+
+test('tool-frame: "Step 6 of 11" and "Question 2 of 5" fail wherever they are drawn; hidden ones and ordinary words pass', async () => {
+  const bar = '<div class="ds-tool-bar"><button type="button" class="ds-tool-x" aria-label="Close and save my place"><span class="ds-x"></span></button><span class="ds-tool-step">Step 6 of 11</span></div>';
+  let r = await check(tool(NEXT, bar));
+  assert.match(all(r), /tool-frame: a step counter "Step 6 of 11"/);
+  r = await check('<div class="ds-dialog-titles"><p class="ds-dialog-eyebrow">Question 2 of 5</p><h2>Add client</h2></div>');
+  assert.match(all(r), /tool-frame: a step counter "Question 2 of 5"/);
+  r = await check('<p class="cc-today-step"><span>Step 1 of 3</span><span>~3 minutes</span></p>');
+  assert.match(all(r), /tool-frame: a step counter "Step 1 of 3"/);
+  r = await check('<span class="ds-sr">Step 1 of 3</span><p>Take one step at a time.</p><p>Project 2 of 7 is next.</p>');
+  assert.ok(!has(r, 'tool-frame'), all(r));
+});
+
+test('tool-frame: Back at a tool\'s foot fails, in the tool and in a stepped panel; "Back to results" and a page\'s own Back pass', async () => {
+  let r = await check(tool(`${NEXT}<button type="button" class="ds-more ds-tool-back"><span>Back</span></button>`));
+  assert.match(all(r), /tool-frame: Back at the foot of a tool/);
+  r = await check('<div class="ds-guide"><div class="ds-tool ds-guide-tool"><div class="ds-tool-foot ds-guide-foot"><button type="button" class="ds-btn ds-btn--primary ds-guide-next">Next</button><button type="button" class="ds-more ds-guide-back">Back</button></div></div></div>');
+  assert.match(all(r), /tool-frame: Back at the foot of a tool/);
+  r = await check(`<div class="ds-dialog" role="dialog">${PROG}<div class="ds-dialog-body"><p>Pick today’s to-dos.</p></div><div class="ds-dialog-foot"><button type="button" class="ds-link">Back</button><button type="button" class="ds-btn ds-btn--primary ds-panel-go">Next</button></div></div>`);
+  assert.match(all(r), /tool-frame: Back at the foot of a tool/);
+  r = await check(tool(`${NEXT}<button type="button" class="ds-btn ds-btn--text">Back to results</button>`));
+  assert.ok(!has(r, 'tool-frame'), all(r));
+  r = await check('<main><a class="ds-more" href="#">Back</a><div class="ds-dialog-foot"><button class="ds-link">Back</button><button class="ds-btn ds-btn--primary">Save</button></div></main>');
+  assert.ok(!has(r, 'tool-frame'), all(r));
+});
+
+test('tool-frame: Next with "Skip this step", "Skip", "Leave it out" or "Skip for now" on a step that can be left empty fails, on a phone too', async () => {
+  for (const phone of [false, true]) {
+    for (const words of ['Skip this step', 'Skip', 'Leave it out']) {
+      const r = await check(tool(`${NEXT}<button type="button" class="ds-more ds-more--bare ds-tool-skip">${words}</button>`), { phone });
+      assert.match(all(r), new RegExp(`tool-frame: Next and "${words}" together on a step that can be left empty`), `${words}: ${all(r)}`);
+    }
+    const unsaid = await check(tool(`${NEXT}<button type="button" class="ds-more ds-more--bare ds-tool-skip" data-skip="unsaid">Skip this step</button>`), { phone });
+    assert.ok(has(unsaid, 'tool-frame'), all(unsaid));
+    const panel = await check(`<div class="ds-dialog" role="dialog">${PROG}<div class="ds-dialog-body"><p>Where are they?</p></div><div class="ds-dialog-foot"><button type="button" class="ds-link" data-action="skip">Skip for now</button><button type="button" class="ds-btn ds-btn--primary">Next</button></div></div>`, { phone });
+    assert.match(all(panel), /tool-frame: Next and "Skip for now" together/);
+  }
+});
