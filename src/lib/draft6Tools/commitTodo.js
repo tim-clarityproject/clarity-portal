@@ -20,7 +20,20 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment' });
+
+/**
+ * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
+ * moment's name, so the to-do always says what to use at the next chance.
+ */
+export function peakTodoText(a = {}) {
+  const lesson = quote(a.lesson, 120);
+  if (lesson) return lesson;
+  const kept = quote(a.kept, 120);
+  if (kept) return `Use again: ${kept}`;
+  const name = quote(a.name);
+  return name ? `Use what I learnt from “${name}”` : 'Use what I learnt from my peak moment';
+}
 
 /** The commit answer as a to-do's words, day and time (optional; R3, 7 Dec): { text, date, time }. */
 export function commitOf(tool, a = {}) {
@@ -30,6 +43,12 @@ export function commitOf(tool, a = {}) {
     // "When will you rehearse your routine?" asks only when: the to-do says what.
     const moment = quote(a.moment);
     return { text: moment ? `Rehearse my routine for “${moment}”` : 'Rehearse my routine', date: dateKey(a.rehearse?.date), time: dateKey(a.rehearse?.date) ? clock(a.rehearse?.time) : '' };
+  }
+  if (tool === 'peak') {
+    // next_chance keeps "YYYY-MM-DD" or "YYYY-MM-DD HH:MM" (B92, cycle 5); an older typed answer has no day.
+    const m = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?$/.exec(text(a.nextChance).trim());
+    const date = dateKey(m?.[1]);
+    return { text: peakTodoText(a), date, time: date ? clock(m?.[2]) : '' };
   }
   return { text: '', date: '', time: '' };
 }

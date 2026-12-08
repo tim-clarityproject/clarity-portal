@@ -36,7 +36,7 @@ export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime,
       {onText && <TextBox lines="many" ariaLabel={question} value={text} onChange={onText} />}
       <div className={`d6-when-row${onTime ? ' d6-when-row--two' : ''}`}>
         <DatePicker label={dayLabel} value={date || ''} onChange={onDate} min={todayKey()} />
-        {onTime && <TimePick label={timeLabel || (timeOptional ? 'Time, if it has one' : 'What time?')} optional={timeOptional} value={time || ''} onChange={onTime} />}
+        {onTime && <TimePick label={timeLabel || (timeOptional ? 'Time' : 'What time?')} optional={timeOptional} value={time || ''} onChange={onTime} />}
       </div>
       {after}
     </div>

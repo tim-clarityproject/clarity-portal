@@ -4,6 +4,7 @@ import {
   Button,
   ChartTable,
   Choice,
+  DatePicker,
   ErrorMessage,
   GuidedTool,
   NameRows,
@@ -15,11 +16,14 @@ import {
   StepBars,
   TextBox,
   TextField,
+  TimePick,
   ToolTodoPanel,
   WhoSees,
+  todayKey,
   useCoach,
   useToast,
 } from '../../components/design';
+import '../toolFocus/draft6.css';
 import { newId } from '../../lib/syncQueue';
 import {
   NAME_MAX,
@@ -44,7 +48,9 @@ import {
   commitMessage,
   commitPerson,
   commitText,
+  commitWhen,
   setCommit,
+  setCommitWhen,
   setWorking,
   ratingSteps,
   removePerson,
@@ -322,13 +328,20 @@ export default function TeamCheckTool({
       percent: Math.round(((4 * people.length) / (4 * people.length + 1)) * 100),
       required: true,
       check: () => commitMessage(check),
+      // What, then its own day picked with the one date picker and an optional time, never typed (B46).
       render: () => (
-        <TextBox
-          ariaLabel={question('c', commitPerson(check))}
-          maxLength={COMMIT_MAX}
-          value={commitText(check)}
-          onChange={(words) => onCheck((c) => setCommit(c, words))}
-        />
+        <div className="d6-when">
+          <TextBox
+            ariaLabel={question('c', commitPerson(check))}
+            maxLength={COMMIT_MAX}
+            value={commitText(check)}
+            onChange={(words) => onCheck((c) => setCommit(c, words))}
+          />
+          <div className="d6-when-row d6-when-row--two">
+            <DatePicker label="Which day?" value={commitWhen(check).on} min={todayKey()} onChange={(on) => onCheck((c) => setCommitWhen(c, { on }))} />
+            <TimePick label="Time" optional value={commitWhen(check).time} onChange={(time) => onCheck((c) => setCommitWhen(c, { time }))} />
+          </div>
+        </div>
       ),
     }] : []),
     {

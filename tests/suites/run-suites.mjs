@@ -195,6 +195,18 @@ const SUITES = [
     { tag: 'feedback+away+sprint-1280', env: { SIZES: '1280', PARTS: 'b100,b81,b107' } },
     { tag: 'feedback+away+sprint-390', env: { SIZES: '390', PARTS: 'b100,b81,b107' } },
   ] },
+  // Cycle 6, h9-small-jobs: B92 (the peak review's next chance a to-do, ticked once a day is picked), B100 (the day
+  // alone finishes Give difficult feedback; "No script this time."), B46 (the Team check commit's day picked), B37 (own
+  // questions: Enter adds, leaving keeps, never on a pause), two test people at 1280 and 390.
+  { name: 'h9-client', file: 'tests/cycle6/h9-client.mjs', runs: [
+    { tag: '1280', env: { SIZES: '1280' } },
+    { tag: '390', env: { SIZES: '390' } },
+  ] },
+  // Cycle 6, h9-small-jobs: workshops (04:25 answer 6; 135): pasted attendees with Email them the confirmation ticked,
+  // a free place in Needs you with Give it to [name], Cancel before Delete.
+  { name: 'workshops-c6', file: 'tests/coach/workshops-c6.mjs', sent: true },
+  // B53: coach Clients on a brand-new device with every request held 1.2 s draws its first names after two rounds.
+  { name: 'clients-first-paint', file: 'tests/coach/clients-first-paint.mjs' },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
   // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
   // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.
