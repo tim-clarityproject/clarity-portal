@@ -1,4 +1,4 @@
-import { Choice, GuidedSummary, GuidedTool, MultiChoice, TextBox, dayLabel } from '../components/design';
+import { Choice, GuidedSummary, GuidedTool, MultiChoice, TextBox, dayTimeWords } from '../components/design';
 import DecisionFlow from './toolFocus/DecisionFlow';
 import { BoxAndWhen, ListAnswer, PairRows } from './toolFocus/Draft6Parts';
 import useRoleWords from '../lib/useRoleWords';
@@ -118,6 +118,8 @@ function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, on
           onText={(t) => set({ before: { ...a.before, text: t } })}
           date={a.before.date}
           onDate={(date) => set({ before: { ...a.before, date } })}
+          time={a.before.time}
+          onTime={(time) => set({ before: { ...a.before, time } })}
           after={commit.tick}
         />
       ),
@@ -183,7 +185,7 @@ function summaryRows(a) {
       key: 'before',
       step: 'before',
       label: 'Before the meeting',
-      lines: [{ text: a.before.text.trim() || NOT_YET, sub: a.before.date ? dayLabel(a.before.date) : undefined }],
+      lines: [{ text: a.before.text.trim() || NOT_YET, sub: a.before.date ? dayTimeWords(a.before.date, a.before.time) : undefined }],
     },
   );
   return rows;

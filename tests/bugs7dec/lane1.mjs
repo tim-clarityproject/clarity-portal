@@ -251,11 +251,16 @@ try {
         const q = (await page.locator('h2:visible, .ds-guide-q:visible, legend:visible').allInnerTexts().catch(() => [])).join(' / ').slice(0, 120);
         if (process.env.DEBUG) console.log(`    step ${i}: ${q}`);
         if (onStep && (await onStep(page))) continue;
-        const boxes = page.locator('textarea:visible, input[type=text]:visible, input:not([type]):visible');
+        // The one time picker (TimePick, cycle 4) is a text box too: it is given a time, never words.
+        const boxes = page.locator('textarea:visible, input[type=text]:visible:not(.ds-tp-box), input:not([type]):visible');
         for (let k = 0; k < await boxes.count(); k += 1) { const b = boxes.nth(k); if (!(await b.inputValue().catch(() => 'x')) && !(await b.isDisabled().catch(() => true))) await b.fill(`${words} ${k + 1}`).catch(() => {}); }
         if (await page.getByRole('button', { name: /Pick a date/ }).count()) await pickDate(page).catch(() => {});
-        const clock = page.locator('input[type=time]:visible');
-        for (let k = 0; k < await clock.count(); k += 1) { if (!(await clock.nth(k).inputValue().catch(() => 'x'))) await clock.nth(k).fill('07:30').catch(() => {}); }
+        const clock = page.locator('input[type=time]:visible, input.ds-tp-box:visible');
+        for (let k = 0; k < await clock.count(); k += 1) {
+          if (await clock.nth(k).inputValue().catch(() => 'x')) continue;
+          await clock.nth(k).fill('07:30').catch(() => {});
+          if (await clock.nth(k).evaluate((el) => el.classList.contains('ds-tp-box')).catch(() => false)) await clock.nth(k).press('Enter').catch(() => {});
+        }
         const groups = page.locator('[role=radiogroup]:visible');
         for (let g = 0; g < await groups.count(); g += 1) { const grp = groups.nth(g); if (!(await grp.locator('[aria-checked=true]').count())) await grp.getByRole('radio').first().click().catch(() => {}); }
         const next = page.getByRole('button', { name: /^(Next|Finish my wash|Save my review|Save my plan|Save my pre-mortem|See my plan|Finish)$/ }).last();

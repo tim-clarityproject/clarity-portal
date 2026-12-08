@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   QuickAdd as SharedQuickAdd,
-  AddButton, Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, SlidePanel, SwitchRow, TextBox, TextField, useIsPhone, useToast,
+  AddButton, Button, Chip, ChipRow, DatePicker, Dropdown, IconButton, SlidePanel, SwitchRow, TextBox, TimePick, useIsPhone, useToast,
   useTabStrip,
 } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
@@ -564,7 +564,14 @@ export function TodoQuickAdd({ open, onClose, defaults, defaultDay = null }) {
   const close = useCallback(() => { reset(); closeRef.current?.(); }, [reset]);
   useEffect(() => {
     if (!open) return undefined;
-    const t = setTimeout(() => state.box.current?.focus(), 60);
+    // The words box takes the cursor as it opens, unless the person is already in another part of it (a chip's time
+    // picker clicked within the first moments would otherwise lose its list: cycle 4, T4).
+    const t = setTimeout(() => {
+      const el = state.box.current;
+      const active = document.activeElement;
+      if (el && active && active !== el && el.closest('.ds-qa')?.contains(active)) return;
+      el?.focus();
+    }, 60);
     return () => clearTimeout(t);
   }, [open, state.box]);
   const add = useAddTodo(state, defaults);
@@ -692,14 +699,12 @@ export function TodoPanel({ id, onClose }) {
 
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
-  const [time, setTime] = useState('');
   const [problem, setProblem] = useState(null);
   const todoId = todo?.id || null;
   const [picking, setPicking] = useState(null); // 'when' | 'due' while the calendar is asked for
   useEffect(() => { setProblem(null); setPicking(null); }, [todoId]);
   useEffect(() => { setTitle(todo?.title || ''); }, [todoId, todo?.title]);
   useEffect(() => { setNotes(todo?.notes || ''); }, [todoId, todo?.notes]);
-  useEffect(() => { setTime(timeWords(todo?.planned_time)); }, [todoId, todo?.planned_time]);
 
   if (!todo) return <SlidePanel open={false} onClose={onClose} title="To-do" />;
   const links = todoLinks(rowsOf(state, 'coach_tag_links'), todo.id);
@@ -711,10 +716,8 @@ export function TodoPanel({ id, onClose }) {
     setTitle(words);
   };
   const saveNotes = () => { const words = cut(notes, 4000); if (words !== (todo.notes || '')) change({ notes: words.trim() ? words : null }); };
-  const saveTime = () => {
-    const next = /^\d{2}:\d{2}$/.test(time) ? time : null;
-    if (next !== (timeWords(todo.planned_time) || null)) change({ planned_time: next });
-  };
+  // The one time picker (doc item 4, F5): picked from a 15-minute list or typed as people type it, saved when taken.
+  const saveTime = (next) => { if ((next || null) !== (timeWords(todo.planned_time) || null)) change({ planned_time: next || null }); };
 
   // "After work, today" puts it in After work; any other day from the menu takes it out (the switch below still sets it for a later day).
   const setWhen = (k, how) => change(k ? { ...moveToDay(todo, k), ...(how ? { after_work: Boolean(how.afterWork) } : todo.after_work && k === todayKey ? { after_work: false } : {}) } : { ...moveToSomeday(todo), after_work: false });
@@ -769,7 +772,7 @@ export function TodoPanel({ id, onClose }) {
       )}
       {todo.planned_on && (
         <>
-          <div className="cc-field"><TextField label="Time, if it has one" type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} onBlur={saveTime} /></div>
+          <div className="cc-field"><TimePick label="Time, if it has one" optional value={timeWords(todo.planned_time)} onChange={saveTime} /></div>
           <div className="cc-field cc-todo-switch"><SwitchRow label="After work" note="It sits apart from your working day." checked={Boolean(todo.after_work)} onChange={(on) => change({ after_work: on })} /></div>
         </>
       )}

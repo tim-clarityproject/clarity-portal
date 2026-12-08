@@ -128,7 +128,7 @@ test('Pre-mortem: saved as version 6, with the older fields kept for its review'
   const back = PM.fromForm(form, makeId);
   assert.equal(back.plan, 'Launch by March');
   assert.equal(back.warn[cash.id], 'Two late invoices');
-  assert.deepEqual(back.first, { text: 'Call the bank', date: '2026-12-01' });
+  assert.deepEqual(back.first, { text: 'Call the bank', date: '2026-12-01', time: '' });
   assert.equal(PM.titleOf(a), 'Launch by March');
   assert.ok(PM.hasAnswers(a));
   assert.ok(!PM.hasAnswers(PM.emptyAnswers()));

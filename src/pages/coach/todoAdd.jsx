@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DatePicker, Dropdown, SearchField } from '../../components/design';
+import { DatePicker, SearchField, TimePick } from '../../components/design';
 import { dayWords } from '../../lib/coach/model';
 import {
   dateChipWords, dateChoices, dueWords, estimateWords, NO_PRIORITY, parseQuickAdd, PRIORITIES, priorityWords, quickAddMarks, reminderClock, REMINDERS,
@@ -24,10 +24,6 @@ export function PriorityFlag({ priority, className = '' }) {
     </svg>
   );
 }
-
-// Every quarter hour of the day, for the time (rule: never type what could be picked; 15-minute pickers).
-const QUARTERS = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
-const NO_TIME = 'none';
 
 /** The words of each chip, from what will be added. */
 function chipWords(todo, { todayKey, clients, leads, lists }) {
@@ -182,13 +178,8 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
             <DatePicker label="Another day" value={todo.planned_on || ''} min={todayKey} format={(k) => dayWords(k, todayKey)} onChange={(k) => { setPickDay(false); set('date', k, ['date']); }} />
           ) : <button type="button" className="ds-more ds-more--bare cc-qa-another" onClick={() => setPickDay(true)}>Another day</button>}
           <div className="cc-qa-time">
-            <Dropdown
-              label="Time"
-              className="cc-qa-time-dd"
-              options={[{ value: NO_TIME, label: 'No time' }, ...QUARTERS.map((q) => ({ value: q, label: q }))]}
-              value={todo.planned_time || NO_TIME}
-              onChange={(v) => set('time', v === NO_TIME ? null : v, ['time'])}
-            />
+            {/* The one time picker (doc item 4): the same as the to-do's panel and every other time. */}
+            <TimePick label="Time" optional className="cc-qa-time-dd" value={todo.planned_time || ''} onChange={(v) => set('time', v || null, ['time'])} />
           </div>
         </div>
       )}

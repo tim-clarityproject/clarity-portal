@@ -32,8 +32,8 @@ Severity: **stops a job**, **slows it**, or **polish**. Each row's fields are ma
 | F2 | The new time; What time? (C-SESSIONPAGE-06, C-SESSIONPARTS-02) | Coach session page › Move; session parts (`SessionPage.jsx:409`, `sessionParts.jsx:121`) | 1: time typed | `TimePick`, with the client's own zone shown beside it | slows it |
 | F3 | Starts, own time (C-BOOKCALL-11) | Coach Book a call › "Another time" (`BookCall.jsx:170`) | 1: time typed | `TimePick` | slows it |
 | F4 | Day, Starts, Ends (C-CLIENTPANELS-22 to -24) | Coach Clients › Add workshop (`ClientPanels.jsx:643`) | 1: date and times typed | `DatePicker` and two `TimePick`s | slows it |
-| F5 | Time, if it has one (C-TODOPARTS-07) | Coach To-dos › a to-do's panel (`todoParts.jsx:772`) | 1: time typed (quick add's chips pick it, the panel doesn't) | `TimePick`, the same as quick add's Date chip | slows it |
-| F6 | The commit's time (P-DRAFT6PARTS-03) | Client Draft 6 tools' commit step (`Draft6Parts.jsx:35`) | 1: time typed | `TimePick` | slows it |
+| F5 | Time, if it has one (C-TODOPARTS-07) | Coach To-dos › a to-do's panel (`todoParts.jsx:772`) | 1: time typed (quick add's chips pick it, the panel doesn't) | `TimePick`, the same as quick add's Date chip | slows it (fixed in cycle 4: `TimePick`) |
+| F6 | The commit's time (P-DRAFT6PARTS-03) | Client Draft 6 tools' commit step (`Draft6Parts.jsx:35`) | 1: time typed | `TimePick` | slows it (fixed in cycle 4: `TimePick`, and the to-do keeps it, 105) |
 | F7 | A workshop's date (C-WORKSHOPPAGE-03) | Coach workshop page, edit in place (`WorkshopPage.jsx:147`) | 1: date typed | `CalendarPopover` from the row | slows it |
 | F8 | First day, Last day (C-SETTINGS-04, -05, -08, -09) | Coach Settings › Away, and Add cover (`Settings.jsx:200`, `:257`) | 1: dates typed | `DatePicker` with a range (Google Calendar's out of office) | slows it |
 | F9 | Renews on; Expires (C-ORGANISATIONPAGE-14, -17) | Coach organisation page › a deal, a document (`OrganisationPage.jsx:390`, `:427`) | 1: dates typed | `DatePicker` | polish |
@@ -59,6 +59,7 @@ Severity: **stops a job**, **slows it**, or **polish**. Each row's fields are ma
 | F29 | Past clients | Coach Clients › Past (`PastClients.jsx`) | 4: newest ending first only, no search or paging | Sort and search as Clients; Show more past 50 | polish |
 | F30 | Guests | Coach Guests (`Guests.jsx`) | 4: newest first only, no search or paging | Search by name and tool; Show more past 50 | polish |
 | F31 | Billing address; Address (C-ORGBILLING-02, C-ORGANISATIONSTAB-04) | Coach organisation billing and record | 1: an address in one box; its country isn't picked, and Stripe takes the country as a pick for tax | Stripe's address shape: lines, city, postcode, and the country picked | polish |
+| F32 | When?; Day (C-HOURSLOG-01, P-TRAVELPLAN-07, -12) | Coach block of hours' log; client Travel and jet lag plan's key moments | 1: a day chosen from a drop-down of dates (check-fields learnt this in R3, 7 Dec) | `DatePicker` with its min and max | polish |
 
 ## Fixed lists a coach picks from
 
@@ -664,7 +665,7 @@ Each table is one page or part, with its route where the router names it. **Hold
 
 | Id | Label | Holds | Component | Best-tool pattern | Limit | Verdict |
 |---|---|---|---|---|---|---|
-| C-HOURSLOG-01 | When? | choice (length, frequency, currency or when) | Dropdown (:131) | Google Calendar and Calendly: pick a length, repeat or currency |  | **Pass**: picked, nothing typed |
+| C-HOURSLOG-01 | When? | date (a drop-down of dates) | Dropdown (:131) | Google Calendar: the date picker |  | **Fail**: a day chosen from a drop-down of dates, not the date picker (F32) |
 | C-HOURSLOG-02 | How long? | choice (length, frequency, currency or when) | Dropdown (:132) | Google Calendar and Calendly: pick a length, repeat or currency |  | **Pass**: picked, nothing typed |
 | C-HOURSLOG-03 | What was it for? · What was it for? | short text | input (:155) | Notion: a one-line box |  | **Pass**: words only the person can write |
 
@@ -920,7 +921,7 @@ Each table is one page or part, with its route where the router names it. **Hold
 | C-TODOPARTS-04 | When I’ll do it | date (picked) | DayChoice (:757) | Google Calendar: the date picker |  | **Pass**: picked, nothing typed |
 | C-TODOPARTS-05 | Deadline | date (picked) | DayChoice (:758) | Google Calendar: the date picker |  | **Pass**: picked, nothing typed |
 | C-TODOPARTS-06 | {picking === 'when' ? 'Which day will you do it?' : 'Which day is the deadline?' | date (picked) | DatePicker (:762) | Google Calendar: the date picker |  | **Pass**: picked, nothing typed |
-| C-TODOPARTS-07 | Time, if it has one | time (typed) | TextField (:772) | Google Calendar: a 15-minute time list (TimePick) |  | **Fail**: a time typed into the browser’s time box, not picked (F5) |
+| C-TODOPARTS-07 | Time, if it has one | time (picked) | TimePick (:768) | Google Calendar: a 15-minute time list (TimePick) |  | **Pass**: picked from the one time picker, or typed as people type it (F5, fixed in cycle 4) |
 | C-TODOPARTS-08 | After work | tick or switch | SwitchRow (:773) | Apple Settings: a switch or tick |  | **Pass**: picked, nothing typed |
 | C-TODOPARTS-09 | List | choice | Dropdown (:778) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | C-TODOPARTS-10 | Heading | choice | Dropdown (:782) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
@@ -1418,7 +1419,7 @@ Each table is one page or part, with its route where the router names it. **Hold
 |---|---|---|---|---|---|---|
 | P-DRAFT6PARTS-01 | {question} | free text | TextBox (:32) | Notion: a growing text box with its limit shown near the end |  | **Pass**: words only the person can write |
 | P-DRAFT6PARTS-02 | {dayLabel} | date (picked) | DatePicker (:34) | Google Calendar: the date picker |  | **Pass**: picked, nothing typed |
-| P-DRAFT6PARTS-03 | {timeLabel} | time (typed) | TextField (:35) | Google Calendar: a 15-minute time list (TimePick) |  | **Fail**: a time typed into the browser’s time box, not picked (F6) |
+| P-DRAFT6PARTS-03 | Time, if it has one; What time? | time (picked) | TimePick (:39) | Google Calendar: a 15-minute time list (TimePick) |  | **Pass**: picked from the one time picker, optional but the Pressure plan's (F6 and R3, fixed in cycle 4) |
 | P-DRAFT6PARTS-04 | {f.label} | free text | TextBox (:55) | Notion: a growing text box with its limit shown near the end |  | **Pass**: words only the person can write |
 
 #### TravelPlan, `src/pages/travelPlan/TravelPlan.jsx`
@@ -1431,12 +1432,12 @@ Each table is one page or part, with its route where the router names it. **Hold
 | P-TRAVELPLAN-04 | {landsLabel} | date and time (typed) | TextField (:234) | Google Calendar: date picker then time list |  | **Fail**: a date and time typed together (F11) |
 | P-TRAVELPLAN-05 | {`What do you need to be sharpest for in ${city}?`} | choice | MultiChoice (:378) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | P-TRAVELPLAN-06 | Name · e.g. Keynote at the sales conference | name | TextBox (:390) | HubSpot: a name box | set | **Pass**: words only the person can write |
-| P-TRAVELPLAN-07 | Day | choice | Dropdown (:401) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
+| P-TRAVELPLAN-07 | Day | date (a drop-down of dates) | Dropdown (:401) | Google Calendar: the date picker |  | **Fail**: a day chosen from a drop-down of dates, not the date picker (F32) |
 | P-TRAVELPLAN-08 | Start time | choice | Dropdown (:402) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | P-TRAVELPLAN-09 | Bedtime | choice | Dropdown (:469) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | P-TRAVELPLAN-10 | Wake time | choice | Dropdown (:470) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | P-TRAVELPLAN-11 | Start time | choice | Dropdown (:810) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
-| P-TRAVELPLAN-12 | Day | choice | Dropdown (:817) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
+| P-TRAVELPLAN-12 | Day | date (a drop-down of dates) | Dropdown (:817) | Google Calendar: the date picker |  | **Fail**: a day chosen from a drop-down of dates, not the date picker (F32) |
 | P-TRAVELPLAN-13 | Start time | choice | Dropdown (:818) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 
 #### WheelAreas, `src/pages/wheelOfLife/WheelAreas.jsx`

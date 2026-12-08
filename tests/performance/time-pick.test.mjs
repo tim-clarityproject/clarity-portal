@@ -1,0 +1,54 @@
+// The one time picker's rules (doc item 4; BUILD-LIST T4 and F1 to F6): src/components/design/clockTimes.js, which
+// TimePick.jsx draws as Google Calendar's time box. The browser half is tests/coach/time-pick.mjs.
+//
+// Run with npm run test:performance.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { QUARTER_TIMES, cleanTime, clockText, leaveWith, minutesOf, nearestIndex, parseTyped, startIndex } from '../../src/components/design/clockTimes.js';
+
+test('the list is every quarter hour of the day, 00:00 to 23:45', () => {
+  assert.equal(QUARTER_TIMES.length, 96);
+  assert.equal(QUARTER_TIMES[0], '00:00');
+  assert.equal(QUARTER_TIMES[37], '09:15');
+  assert.equal(QUARTER_TIMES[95], '23:45');
+});
+
+test('a time is taken as people type it', () => {
+  const cases = {
+    9: '09:00', '09': '09:00', 14: '14:00', 930: '09:30', '0930': '09:30', 1415: '14:15', '14:15': '14:15', '14.15': '14:15',
+    '9:05': '09:05', 145: '01:45', '2pm': '14:00', '2 pm': '14:00', '2:30 pm': '14:30', '2.30PM': '14:30', '12am': '00:00',
+    '12pm': '12:00', '9a': '09:00', '11p': '23:00', noon: '12:00', midnight: '00:00', ' 7 ': '07:00', 0: '00:00', '23:59': '23:59',
+  };
+  for (const [typed, want] of Object.entries(cases)) assert.equal(parseTyped(typed), want, `"${typed}"`);
+});
+
+test('what can’t be a time is refused, never rolled on', () => {
+  for (const typed of ['', '24', '25:00', '960', '13pm', '0am', '9:5', '9:60', 'nine', 'pm', '12345', '-1', '1:2:3']) assert.equal(parseTyped(typed), null, `"${typed}"`);
+});
+
+test('the list opens at the chosen time, else the next quarter hour from now', () => {
+  assert.equal(nearestIndex('09:30'), 38);
+  assert.equal(nearestIndex('09:31'), 39);
+  assert.equal(nearestIndex('23:59'), 95);
+  assert.equal(nearestIndex(''), -1);
+  assert.equal(startIndex('14:00'), 56);
+  assert.equal(startIndex('', new Date(2026, 11, 7, 10, 7)), 41); // 10:15
+  assert.equal(startIndex('', new Date(2026, 11, 7, 23, 50)), 95);
+});
+
+test('a time column’s seconds are read, and the box shows 24-hour times', () => {
+  assert.equal(minutesOf('09:30:00'), 570);
+  assert.equal(cleanTime('09:30:00'), '09:30');
+  assert.equal(cleanTime('nonsense'), '');
+  assert.equal(clockText('07:05'), '07:05');
+  assert.equal(clockText('19:45:00'), '19:45');
+  assert.equal(clockText(''), '');
+});
+
+test('leaving the box keeps a typed time, takes off an emptied optional one, and puts back what can’t be read', () => {
+  assert.equal(leaveWith(null, '10:00'), '10:00');
+  assert.equal(leaveWith('930', '10:00'), '09:30');
+  assert.equal(leaveWith('', '10:00', { optional: true }), '');
+  assert.equal(leaveWith('', '10:00'), '10:00');
+  assert.equal(leaveWith('half nine', '10:00', { optional: true }), '10:00');
+});

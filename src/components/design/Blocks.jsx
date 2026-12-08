@@ -318,9 +318,14 @@ export function QuickAdd({ open, onClose, onAdd, placeholder = 'What do you need
   useEffect(() => {
     if (!open) { setName(''); return undefined; }
     const remove = pushLayer(() => onClose?.());
-    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: !phone }), 60);
+    // The words box takes the cursor, unless the person is already in another part of the quick add.
+    const t = setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && document.getElementById(boxId)?.contains(active)) return;
+      inputRef.current?.focus({ preventScroll: !phone });
+    }, 60);
     return () => { clearTimeout(t); remove(); };
-  }, [open, onClose, phone]);
+  }, [open, onClose, phone, boxId]);
   if (!open) return null;
   const add = async () => {
     const v = name.trim();

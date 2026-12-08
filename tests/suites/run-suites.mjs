@@ -29,8 +29,9 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-const API_PORT = 54440;
-const APP_PORT = 4357;
+// SUITES_API_PORT and SUITES_APP_PORT move both, for a helper with ports of its own (cycle 4's brief).
+const API_PORT = Number(process.env.SUITES_API_PORT || 54440);
+const APP_PORT = Number(process.env.SUITES_APP_PORT || 4357);
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -73,6 +74,8 @@ const SUITES = [
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
+  // Cycle 4: the one time picker (T4, F5, F6) and R3, a planner's commit to-do with its day and time.
+  { name: 'time-pick', file: 'tests/coach/time-pick.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

@@ -1,4 +1,4 @@
-import { GuidedSummary, GuidedTool, MultiChoice, TextBox, dayLabel } from '../components/design';
+import { GuidedSummary, GuidedTool, MultiChoice, TextBox, dayTimeWords } from '../components/design';
 import DecisionFlow from './toolFocus/DecisionFlow';
 import { BoxAndWhen, ListAnswer } from './toolFocus/Draft6Parts';
 import { filled, quote } from '../lib/draft6Tools/shared';
@@ -107,6 +107,8 @@ function PreMortemTool({ answers: a, onAnswers, draftKey, initialStep, onClose, 
           onText={(t) => set({ first: { ...a.first, text: t } })}
           date={a.first.date}
           onDate={(date) => set({ first: { ...a.first, date } })}
+          time={a.first.time}
+          onTime={(time) => set({ first: { ...a.first, time } })}
           after={commit.tick}
         />
       ),
@@ -156,7 +158,7 @@ function summaryRows(a, top) {
       key: 'first',
       step: 'first',
       label: 'Your first step',
-      lines: [{ text: a.first.text.trim() || NOT_YET, sub: a.first.date ? dayLabel(a.first.date) : undefined }],
+      lines: [{ text: a.first.text.trim() || NOT_YET, sub: a.first.date ? dayTimeWords(a.first.date, a.first.time) : undefined }],
     },
   ];
 }

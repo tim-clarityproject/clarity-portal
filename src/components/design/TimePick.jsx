@@ -1,0 +1,138 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import FieldLabel from './FieldLabel';
+import { QUARTER_TIMES, clockText, cleanTime, leaveWith, nearestIndex, parseTyped, startIndex } from './clockTimes';
+import './timePick.css';
+
+// The one time picker (doc item 4; BUILD-LIST T4, F1 to F6), Google Calendar's time box: the box shows the time on the
+// 24-hour clock (formatClockTime, through clockText), and opens a list of times every 15 minutes, scrolled to the time
+// chosen (or the next quarter hour from now). Typing moves the list and is taken as typed ("9", "930", "14:15",
+// "2pm"; a time between quarters, 14:10, is kept as typed, as Google keeps it). Up and Down move, Enter takes,
+// Escape puts back what was there, Tab or leaving the box takes what was typed. Every row is at least 44px; the box is
+// the shared field, 56px (52 on a phone). The list sits in the page's flow under the box, as ZoneSearch's does, so a
+// panel or a phone's screen never cuts it off. The rules are clockTimes.js's (tests/performance/time-pick.test.mjs).
+//
+// value: 'HH:MM' ('' for none; '09:30:00' as Postgres returns it is read too); onChange('HH:MM' or '').
+// optional: the time can be left out: the list starts with "No time", and an emptied box takes it off.
+export const NO_TIME = 'No time';
+
+export default function TimePick({
+  label, value = '', onChange, optional = false, id, placeholder, className = '', disabled = false, describedBy,
+}) {
+  const autoId = useId();
+  const boxId = id || autoId;
+  const listId = `${boxId}-list`;
+  const chosen = cleanTime(value);
+  const rows = optional ? ['', ...QUARTER_TIMES] : QUARTER_TIMES;
+  const offset = optional ? 1 : 0;
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState(null); // null: showing the chosen time
+  const [active, setActive] = useState(-1);
+  const [jump, setJump] = useState(0); // asks the list to bring the active row to its top
+  const input = useRef(null);
+  const list = useRef(null);
+  const taken = useRef(false); // a row was just taken: the blur that follows changes nothing
+
+  const rowOf = (t) => { const i = nearestIndex(t); return i < 0 ? -1 : i + offset; };
+  const openList = () => {
+    setOpen(true);
+    setActive(chosen ? rowOf(chosen) : startIndex('') + offset);
+    setJump((n) => n + 1);
+  };
+  const close = () => { setOpen(false); setTyped(null); };
+  const take = (t) => {
+    taken.current = true;
+    const next = cleanTime(t);
+    if (next !== chosen) onChange?.(next);
+    close();
+  };
+
+  // The active row at the list's top on opening and on typing (as Google scrolls its list), in view when moved by keys.
+  useLayoutEffect(() => {
+    const box = list.current;
+    const el = box && active >= 0 ? box.querySelector(`#${CSS.escape(`${boxId}-o${active}`)}`) : null;
+    if (el) box.scrollTop = Math.max(0, el.offsetTop - (optional && active > 0 ? el.offsetHeight : 0));
+  }, [jump]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const box = list.current;
+    const el = box && active >= 0 ? box.querySelector(`#${CSS.escape(`${boxId}-o${active}`)}`) : null;
+    if (el && (el.offsetTop < box.scrollTop || el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight)) el.scrollIntoView({ block: 'nearest' });
+  }, [active, boxId]);
+
+  const placeholderWords = placeholder || (optional ? 'Add a time' : 'Pick a time');
+  return (
+    <div className={`ds-tp ${className}`.trim()}>
+      <FieldLabel label={label} htmlFor={boxId} />
+      <input
+        ref={input}
+        id={boxId}
+        type="text"
+        role="combobox"
+        className="ds-field ds-tp-box"
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        disabled={disabled}
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-describedby={describedBy}
+        aria-activedescendant={open && active >= 0 ? `${boxId}-o${active}` : undefined}
+        placeholder={placeholderWords}
+        value={typed ?? clockText(chosen)}
+        data-time={chosen || ''}
+        onFocus={(e) => { taken.current = false; if (!open) openList(); e.currentTarget.select(); }}
+        onClick={() => { if (!open) { taken.current = false; openList(); } }}
+        onBlur={() => { if (!taken.current && (open || typed != null)) take(leaveWith(typed, chosen, { optional })); else close(); }}
+        onChange={(e) => {
+          const words = e.target.value;
+          taken.current = false;
+          setTyped(words);
+          if (!open) setOpen(true);
+          const t = parseTyped(words);
+          if (t) { setActive(rowOf(t)); setJump((n) => n + 1); }
+          else if (!words.trim() && optional) { setActive(0); setJump((n) => n + 1); }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            taken.current = false;
+            if (!open) { openList(); return; }
+            const next = Math.max(0, Math.min(rows.length - 1, (active < 0 ? 0 : active + (e.key === 'ArrowDown' ? 1 : -1))));
+            setActive(next);
+            setTyped(rows[next] ? clockText(rows[next]) : '');
+          } else if (e.key === 'Enter') {
+            if (!open && typed == null) return;
+            e.preventDefault();
+            // A time typed between quarters is kept as typed; otherwise the row the keys or the typing reached.
+            const exact = typed != null ? parseTyped(typed) : null;
+            if (exact && nearestIndex(exact) + offset === active) take(exact);
+            else if (active >= 0) take(rows[active]);
+            else take(leaveWith(typed, chosen, { optional }));
+          } else if (e.key === 'Escape') {
+            if (!open && typed == null) return;
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          }
+        }}
+      />
+      <div ref={list} className="ds-tp-list" id={listId} role="listbox" aria-label={label ? `Times for ${String(label).replace(/\?$/, '').toLowerCase()}` : 'Times'} hidden={!open}>
+        {open && rows.map((t, i) => (
+          <div
+            key={t || 'none'}
+            id={`${boxId}-o${i}`}
+            role="option"
+            aria-selected={i === active}
+            data-value={t}
+            className={`ds-tp-option${i === active ? ' ds-tp-option--on' : ''}${t && t === chosen ? ' ds-tp-option--chosen' : ''}${t ? '' : ' ds-tp-option--none'}`}
+            // Taken before the box loses focus.
+            onMouseDown={(e) => { e.preventDefault(); take(t); input.current?.blur(); }}
+            onMouseMove={() => { if (i !== active) setActive(i); }}
+          >
+            {t ? clockText(t) : NO_TIME}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

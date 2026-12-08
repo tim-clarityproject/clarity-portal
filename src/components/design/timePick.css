@@ -1,0 +1,33 @@
+/* The one time picker (TimePick.jsx; doc item 4, Google Calendar's time box). Tokens only. The box is the shared
+   field (56px, 52 on a phone, through .ds-field); the list sits in the page's flow under it, as the place search's
+   does, so it is never cut off by a panel or a phone's screen, and scrolls past six rows of 44px. */
+.ui-root .ds-tp { min-width: 0; }
+.ui-root .ds-tp-box { width: 100%; font-variant-numeric: tabular-nums lining-nums; }
+.ui-root .ds-tp-list:not([hidden]) {
+  position: relative;
+  margin-top: var(--space-2);
+  max-height: var(--time-list-max);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-input);
+  background: var(--card);
+}
+.ui-root .ds-tp-option {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-px18);
+  border-bottom: var(--line-w) solid var(--line-soft);
+  font-size: var(--fs-option);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.ui-root .ds-tp-option:last-child { border-bottom: 0; }
+.ui-root .ds-tp-option--none { color: var(--text-2); }
+.ui-root .ds-tp-option--on { background: var(--raised); }
+@media (forced-colors: active) {
+  .ui-root .ds-tp-option--on { outline: var(--line-w) solid CanvasText; outline-offset: calc(-1 * var(--line-w)); }
+}

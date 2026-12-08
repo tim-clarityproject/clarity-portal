@@ -172,6 +172,7 @@ function PressurePlanTool({ answers: a, onAnswers, draftKey, initialStep, onClos
           onDate={(date) => set({ rehearse: { ...a.rehearse, date } })}
           time={a.rehearse.time}
           onTime={(time) => set({ rehearse: { ...a.rehearse, time } })}
+          timeOptional={false}
           after={commit.tick}
         />
       ),

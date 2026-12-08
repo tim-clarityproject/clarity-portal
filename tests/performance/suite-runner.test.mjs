@@ -29,8 +29,9 @@ test('the stand-in answers /__sql and /__exec', () => {
 
 test('the runner keeps to its own ports and never a hosted target', () => {
   const src = readFileSync(join(ROOT, 'tests/suites/run-suites.mjs'), 'utf8');
-  assert.match(src, /API_PORT = 54440/);
-  assert.match(src, /APP_PORT = 4357/);
+  // 54440 and 4357 unless a helper gives its own (SUITES_API_PORT, SUITES_APP_PORT; cycle 4).
+  assert.match(src, /API_PORT = Number\(process\.env\.SUITES_API_PORT \|\| 54440\)/);
+  assert.match(src, /APP_PORT = Number\(process\.env\.SUITES_APP_PORT \|\| 4357\)/);
   assert.match(src, /delete env\.HOSTED/);
   assert.match(src, /delete e\.VERCEL_ENV/);
 });

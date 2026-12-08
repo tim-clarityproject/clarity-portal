@@ -2,9 +2,11 @@
 // Stops the build, and tests/performance/fields-guard.test.mjs fails, when a field asks someone to type what they
 // could pick (CLAUDE.md, "Never make someone type what they could pick"; working rule 2):
 //
-//   time       a raw `type="time"` box (on an <input> or a TextField). Use a time picker (`TimePick` in
-//              src/pages/coach/WeekHours.jsx: 15-minute steps, as Google Calendar).
-//   date       a raw `type="date"` box. Use the date picker (`DatePicker` / `CalendarPopover`, the `MonthGrid picker`).
+//   time       a raw `type="time"` box (on an <input> or a TextField). Use the one time picker (`TimePick` in
+//              src/components/design: a 15-minute list and typed times, as Google Calendar).
+//   date       a raw `type="date"` box, or a drop-down of dates (a `<select>` or `Dropdown` whose options are days:
+//              ISO days, or days written by a date helper; R3, 7 Dec: the planners' "Which day?" was read as one). Use
+//              the date picker (`DatePicker` / `CalendarPopover`, the `MonthGrid picker`).
 //   datetime   a raw `type="datetime-local"` box. A date picker and a time picker.
 //   place      a free-text box whose label, name or placeholder says place, city, town, airport, time zone or zone.
 //              Use `ZoneSearch` (src/components/design/ZoneSearch.jsx, over src/lib/time/placeSearch.js).
@@ -60,6 +62,7 @@ export const SHARED = [
   'src/components/design/TextBox.jsx',
   'src/components/design/Calendar.jsx',
   'src/components/design/ZoneSearch.jsx',
+  'src/components/design/TimePick.jsx',
   'src/components/design/SearchField.jsx',
   'src/pages/coach/WeekHours.jsx',
   // The design gallery shows the shared parts on their own (development and previews only).
@@ -87,6 +90,7 @@ export const EXEMPT = [
   { file: 'src/pages/coach/PartnerApp.jsx', match: /^Which organisation is it for\?$/, why: 'a Health Check partner keeps no organisation records; the name labels the link' },
   { file: 'src/pages/coach/financeParts.jsx', match: /Search clients and organisations/, why: 'WhoPicker’s own search box: it is the search-and-pick' },
   { file: 'src/pages/performance/PlanBuilder.jsx', match: /^Who do you serve\?$/, why: 'a Mission question, answered in the person’s own words' },
+  { file: 'src/pages/coach/FinancesMore.jsx', match: /^From when\?$/, why: 'two fixed days to choose between (the next 1 January or a year on), never any day of the calendar' },
 ];
 
 /**
@@ -104,8 +108,6 @@ export const ALLOWED = [
   { file: 'src/pages/coach/BookCall.jsx', rule: 'time', match: /^Starts$/, row: 'C-BOOKCALL-11', bug: 'B-F3' },
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'time', match: /^Starts$/, row: 'C-CLIENTPANELS-23', bug: 'B-F4' },
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'time', match: /^Ends$/, row: 'C-CLIENTPANELS-24', bug: 'B-F4' },
-  { file: 'src/pages/coach/todoParts.jsx', rule: 'time', match: /^Time, if it has one$/, row: 'C-TODOPARTS-07', bug: 'B-F5' },
-  { file: 'src/pages/toolFocus/Draft6Parts.jsx', rule: 'time', match: /timeLabel/, row: 'P-DRAFT6PARTS-03', bug: 'B-F6' },
   // A date typed into the browser's own date box: the date picker (DatePicker, the MonthGrid picker).
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'date', match: /^Day$/, row: 'C-CLIENTPANELS-22', bug: 'B-F4' },
   { file: 'src/pages/coach/WorkshopPage.jsx', rule: 'date', match: /label/, row: 'C-WORKSHOPPAGE-03', bug: 'B-F7' },
@@ -117,6 +119,9 @@ export const ALLOWED = [
   { file: 'src/pages/coach/LeadPanels.jsx', rule: 'date', match: /^The day$/, row: 'C-LEADPANELS-21', bug: 'B-F10' },
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },
   { file: 'src/pages/coach/BoardPage.jsx', rule: 'date', match: /c\.name/, row: 'C-BOARDPAGE-04', bug: 'B-F12' },
+  // A day chosen from a drop-down of dates (R3, 7 Dec): the date picker.
+  { file: 'src/pages/coach/agreements/HoursLog.jsx', rule: 'date', match: /^When\?$/, row: 'C-HOURSLOG-01', bug: 'B-F32' },
+  { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'date', match: /^Day$/, count: 2, row: 'P-TRAVELPLAN-07, P-TRAVELPLAN-12', bug: 'B-F32' },
   // A date and time typed together: the date picker and a time list.
   { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'datetime', match: /^Leaves$/, row: 'P-TRAVELPLAN-03', bug: 'B-F11' },
   { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'datetime', match: /landsLabel/, row: 'P-TRAVELPLAN-04', bug: 'B-F11' },
@@ -181,8 +186,12 @@ export function fieldsIn(file, src) {
     return [];
   }
   const found = [];
+  const inside = new Map(); // a drop-down's opening element -> the source of what it offers
   const walk = (node) => {
     if (!node || typeof node.type !== 'string') return;
+    if (node.type === 'JSXElement' && DROP_DOWNS.has(nameOf(node.openingElement?.name))) {
+      inside.set(node.openingElement.start, src.slice(node.openingElement.start, node.end));
+    }
     if (node.type === 'JSXOpeningElement') {
       const element = nameOf(node.name);
       if (FIELD_ELEMENTS.has(element)) {
@@ -191,7 +200,8 @@ export function fieldsIn(file, src) {
           if (a.type === 'JSXAttribute') attrs[nameOf(a.name)] = valueOf(a, src);
         }
         // An <input> that is a tick box, a radio or a hidden file chooser is its own kind.
-        found.push({ file, line: lineAt(src, node.start), element, attrs });
+        const offers = DROP_DOWNS.has(element) ? inside.get(node.start) || src.slice(node.start, node.end) : null;
+        found.push({ file, line: lineAt(src, node.start), element, attrs, ...(offers ? { offers } : {}) });
       }
     }
     for (const key of Object.keys(node)) {
@@ -207,8 +217,17 @@ export function fieldsIn(file, src) {
 
 const isShared = (file) => SHARED.some((s) => (s.endsWith('/') ? file.startsWith(s) : file === s));
 
+/** Drop-downs: a list of dates in one is a raw date box (R3). */
+export const DROP_DOWNS = new Set(['select', 'Dropdown']);
+/** What says a drop-down offers dates: an ISO day, or a day written by one of the portal's date helpers. */
+export const DATE_OFFERS = /['"`]\d{4}-\d{2}-\d{2}['"`]|\b(dayLabel|dayWords|dayKeyWords|fullDateLabel|formatDate|formatDayMonth\w*|formatDocDate|toLocaleDateString|dateWords|dayTimeWords|addDays|nextMondayKey)\s*\(|\b(dateOptions|DATE_OPTIONS|dayOptions)\b/;
+
+/** Whether a drop-down offers dates (a `<select>`'s options, or a `Dropdown`'s `options`). */
+export const offersDates = (field) => DROP_DOWNS.has(field.element) && typeof field.offers === 'string' && DATE_OFFERS.test(field.offers);
+
 /** The rule a field breaks, if any: 'time', 'date', 'datetime', 'place', 'currency', 'person' or null. */
 export function ruleBroken(field) {
+  if (offersDates(field)) return 'date';
   const type = typeof field.attrs.type === 'string' ? field.attrs.type : '';
   if (type === 'time') return 'time';
   if (type === 'date') return 'date';
@@ -266,7 +285,7 @@ export function fieldProblems(fields = allFields()) {
 
 export const ADVICE = {
   time: 'pick a time from a time picker (TimePick), never type it into the browser\'s time box.',
-  date: 'pick a date from the date picker (DatePicker or CalendarPopover, the MonthGrid picker).',
+  date: 'pick a date from the date picker (DatePicker or CalendarPopover, the MonthGrid picker), never type it or choose it from a drop-down of dates.',
   datetime: 'pick the day from the date picker and the time from a time picker.',
   place: 'pick a place or time zone with ZoneSearch.',
   currency: 'pick a currency from choices.',

@@ -49,11 +49,11 @@ export default function useCommitTodo({ tool, answers, set, decisionId }) {
     const t = commitTodo(now.text, had0?.strategyId || strategyId, todos.strategies);
     // The to-do it made: the plan's answers, else this device's copy (a reload before the plan was saved).
     const device = readCommit(userId, commitName);
-    const had = had0?.id ? had0 : device ? { ...(had0 || {}), ...device, date: had0?.date || '', week: had0?.week ?? null } : had0;
+    const had = had0?.id ? had0 : device ? { ...(had0 || {}), ...device, date: had0?.date || '', time: had0?.time || '', week: had0?.week ?? null } : had0;
     const waiting = Boolean(had?.id && waitingFor(userId, 'todos', had.id));
     const live = commitStillThere(todos.rows, had, { waiting });
     const row = had?.id ? (todos.rows || []).find((r) => r.id === had.id) || null : null;
-    const step = commitStep({ wanted: t ? { ...t, date: now.date } : null, add, had, live, row, target: todos.weekFor(now.date) });
+    const step = commitStep({ wanted: t ? { ...t, date: now.date, time: now.time } : null, add, had, live, row, target: todos.weekFor(now.date) });
     if (step.kind === 'none') return;
     busy.current = true;
     try {
@@ -67,7 +67,8 @@ export default function useCommitTodo({ tool, answers, set, decisionId }) {
         if (step.words) gone = await todos.edit(had.id, t);
         if (!gone) {
           const week = step.move ? todos.moveFor(had.id, now.date) : had.week;
-          keep({ id: had.id, text: t.text, strategyId: t.strategyId, date: now.date, week: week ?? null });
+          if (step.when) todos.setWhen(had.id, { on: now.date, time: now.time });
+          keep({ id: had.id, text: t.text, strategyId: t.strategyId, date: now.date, time: now.time, week: week ?? null });
           keepCommit(userId, commitName, { id: had.id, text: t.text, strategyId: t.strategyId });
           return;
         }
@@ -76,7 +77,7 @@ export default function useCommitTodo({ tool, answers, set, decisionId }) {
       const id = newId();
       const week = todos.weekFor(now.date);
       // Kept before it is sent, so a quick Save my plan carries its id.
-      keep({ add: true, id, text: t.text, strategyId: t.strategyId, date: now.date, week: week ?? null });
+      keep({ add: true, id, text: t.text, strategyId: t.strategyId, date: now.date, time: now.time, week: week ?? null });
       keepCommit(userId, commitName, { id, text: t.text, strategyId: t.strategyId });
       const made = await todos.add({
         id,
@@ -84,6 +85,7 @@ export default function useCommitTodo({ tool, answers, set, decisionId }) {
         strategyId: t.strategyId,
         where: TODO_WHERE.week,
         when: now.date,
+        time: now.time || null,
         source: COMMIT_SOURCE[tool],
         sourceId: decisionId,
         onUndone: () => keep({ add: false, id: null, week: null }),
