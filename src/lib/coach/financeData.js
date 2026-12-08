@@ -399,7 +399,8 @@ export const OVERDUE_LINES = 3;
 // to send" counts what Needs you lists as well as the drafts kept in Finances; with any there, Check and send opens Needs you.
 export function needsYouRows({ cash = null, invoices = [], deadlines = [], today, names = {}, targetsToCheck = false, associatesToPay = [], reminders = [], nowMs = Date.now(), coachId = null, now = null, draftedInNeedsYou = 0 }) {
   const rows = [];
-  if (cash?.needsYou) rows.push({ key: 'cash', title: cash.needsYou, link: 'View the forecast', to: '/coach/finances/cash-flow' });
+  // The calm warning (11:05 item 4), never from an empty forecast (cashflow.js's `known`), opening Close the gap.
+  if (cash?.needsYou) rows.push({ key: 'cash', title: cash.needsYou, link: 'Close the gap', to: '/coach/finances/cash-flow?gap=1', open: 'gap' });
   // A reminder that may have gone: never sent again by itself; the coach checks, then presses Send again.
   // Only the owner's own: an associate's is theirs to check and send again, from their Today (functionality tester).
   for (const r of unsureReminders(reminders, nowMs).filter((x) => !coachId || x.coach_id === coachId)) {

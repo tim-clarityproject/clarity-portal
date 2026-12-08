@@ -11,6 +11,15 @@ export const OUTGOING_GROUPS = Object.freeze(['Associates', 'Software', 'Marketi
 /** The order Recurring outgoings lists its groups in (M11 C6): Your pay first, then Associates, then the rest. */
 export const OUTGOING_LIST_ORDER = Object.freeze(['Your pay', 'Associates', 'Insurance and professional fees', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Tax']);
 const STEP = { month: 1, quarter: 3, year: 12 };
+
+// Business or Me (NEXT.md 8 Dec 11:05 item 5; migration 146): every outgoing is either the business's own cost or one
+// of Tim's own costs the business pays ("Me (paid by the business)": his small salary, his rent and the like). The cash
+// forecast counts both; profit, and so the tax pot, counts Business only. Before 146 has run there is no paid_by, and
+// the old "Your pay" group reads as Me, so nothing he entered there is ever counted as a business cost.
+export const PAID_BY = Object.freeze(['business', 'me']);
+export const PAID_BY_WORDS = Object.freeze({ business: 'Business', me: 'Me (paid by the business)' });
+/** Who an outgoing is for: 'business' or 'me'. */
+export const paidByOf = (o) => (o?.paid_by === 'me' || o?.paid_by === 'business' ? o.paid_by : (o?.group_name === 'Your pay' ? 'me' : 'business'));
 const PER_MONTH = { month: 1, quarter: 3, year: 12 };
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -60,18 +69,21 @@ export const stillRunning = (o, today) => o.every !== 'once' && (!o.ends_on || o
  */
 export function outgoingRows({ outgoings, today, associates = [] }) {
   const groups = new Map();
-  const add = (group, name, monthly) => {
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push({ name, monthly });
+  const add = (paidBy, group, name, monthly) => {
+    const key = `${paidBy}#${group}`;
+    if (!groups.has(key)) groups.set(key, { paidBy, group, items: [] });
+    groups.get(key).items.push({ name, monthly });
   };
-  for (const a of associates || []) if (a.monthlyMinor > 0) add('Associates', a.name, a.monthlyMinor);
-  for (const o of outgoings || []) if (stillRunning(o, today)) add(o.group_name || 'Other', o.name, monthlyAverage(o));
-  const order = (g) => { const i = OUTGOING_LIST_ORDER.indexOf(g); return i < 0 ? OUTGOING_LIST_ORDER.length : i; };
-  const rows = [...groups.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([group, items]) => {
+  for (const a of associates || []) if (a.monthlyMinor > 0) add('business', 'Associates', a.name, a.monthlyMinor);
+  for (const o of outgoings || []) if (stillRunning(o, today)) add(paidByOf(o), o.group_name || 'Other', o.name, monthlyAverage(o));
+  const order = (g) => { const i = OUTGOING_LIST_ORDER.indexOf(g.group); return (g.paidBy === 'me' ? 100 : 0) + (i < 0 ? OUTGOING_LIST_ORDER.length : i); };
+  // The business's own groups first, in M11's order, then Tim's own costs the business pays (11:05 item 5).
+  const rows = [...groups.values()].sort((a, b) => order(a) - order(b)).map(({ paidBy, group, items }) => {
     const sorted = [...items].sort((a, b) => b.monthly - a.monthly);
-    return { group, names: sorted.map((i) => i.name).join(', '), monthly: sorted.reduce((a, i) => a + i.monthly, 0), items: sorted };
+    return { group, paidBy, names: sorted.map((i) => i.name).join(', '), monthly: sorted.reduce((a, i) => a + i.monthly, 0), items: sorted };
   });
-  return { rows, total: rows.reduce((a, r) => a + r.monthly, 0) };
+  const sum = (who) => rows.filter((r) => r.paidBy === who).reduce((a, r) => a + r.monthly, 0);
+  return { rows, total: rows.reduce((a, r) => a + r.monthly, 0), businessTotal: sum('business'), meTotal: sum('me') };
 }
 
 /** "Keep cash above", until Tim sets it: 2 months of outgoings, to the nearest £100 (£1,810 a month → £3,600). */
@@ -79,13 +91,13 @@ export const keepAboveDefault = (monthlyOut) => toNearestHundredPounds(2 * month
 
 /**
  * Every cost out between two days from the outgoings (recurring and one-off).
- * @returns {{ day: string, amount: number, name: string, group: string|null, kind: 'outgoing'|'one_off' }[]}
+ * @returns {{ day: string, amount: number, name: string, group: string|null, kind: 'outgoing'|'one_off', paidBy: 'business'|'me' }[]}
  */
 export function costsBetween(outgoings, from, to) {
   const out = [];
   for (const o of outgoings || []) {
     for (const d of occurrences(o, from, to)) {
-      out.push({ day: d, amount: Number(o.amount_minor), name: o.name, group: o.group_name ?? null, kind: o.every === 'once' ? 'one_off' : 'outgoing', id: o.id ?? null, receipt: o.receipt_name ?? null });
+      out.push({ day: d, amount: Number(o.amount_minor), name: o.name, group: o.group_name ?? null, kind: o.every === 'once' ? 'one_off' : 'outgoing', id: o.id ?? null, receipt: o.receipt_name ?? null, paidBy: paidByOf(o) });
     }
   }
   return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));

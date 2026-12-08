@@ -1,5 +1,5 @@
 import { poundsWords, percentOf } from './words.js';
-import { incomeIn } from './income.js';
+import { incomeIn, moneyInIn, refundedIn } from './income.js';
 import { addMonths, financialYear, monthKey, monthName, quarterOf, workingDaysLeft, workingDaysWords, yearStarting, DEFAULT_YEAR_START_MONTH } from './year.js';
 
 // Targets (Phase 6b run 2, step 2): one target a month (finance targets' month 'YYYY-MM-01' and target_minor), set each
@@ -132,18 +132,25 @@ export function targetRows({ today, lines, targets, minimumMinor = 0, associateP
   const q = quarterOf(month, startMonth);
   const fy = financialYear(today, startMonth);
   const row = (label, months, extra = {}) => {
-    const paid = incomeIn(lines, months);
+    // B126 (NEXT.md 8 Dec 11:22): "so far" against a target is money in, never net of refunds, so it's never negative;
+    // what was refunded is its own figure ("£413 in · £800 refunded", as Stripe's dashboard shows them), and the net is
+    // Cash flow's.
+    const paid = moneyInIn(lines, months);
+    const refunded = refundedIn(lines, months);
+    const net = incomeIn(lines, months);
     const target = targetFor(targets, months);
     const percent = percentOf(paid, target);
     // No bare zeros (the Part 5 UI tester): "None of £14,000 yet", never "£0 of £14,000".
     return { label, paid, target, figure: target > 0 ? (paid > 0 ? `${poundsWords(paid)} of ${poundsWords(target)}` : `None of ${poundsWords(target)} yet`) : poundsWords(paid),
-      percent, percentWords: percent == null ? '' : `${percent}%`, detail: '', minimum: '', ...extra(paid, target) };
+      percent, percentWords: percent == null ? '' : `${percent}%`, detail: '', minimum: '', refunded, net,
+      inWords: refunded > 0 ? (paid > 0 ? `${poundsWords(paid)} in · ${poundsWords(refunded)} refunded` : `${poundsWords(refunded)} refunded`) : '', ...extra(paid, target, net) };
   };
   const days = workingDaysWords(workingDaysLeft(today));
   return {
-    month: row('This month', [month], (paid, target) => ({
+    month: row('This month', [month], (paid, target, net) => ({
       detail: target > 0 && paid > target ? `${poundsWords(paid - target)} over, with ${days.charAt(0).toLowerCase()}${days.slice(1)}` : days,
-      minimum: minimumWords(paid - associatePayMinor, minimumMinor),
+      // The minimum is what's left to stand still on, so refunds come off it (the net).
+      minimum: minimumWords(net - associatePayMinor, minimumMinor),
     })),
     quarter: row(q.words, q.months, () => ({})),
     year: row(`This year, from 1 ${monthName(fy.months[0])}`, fy.months, () => ({})),

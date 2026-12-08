@@ -12,8 +12,10 @@ import { moneyWords, rateWords } from '../../lib/billing/money';
 import {
   addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, OUTGOING_GROUPS, poundsWords,
   proBono, sameEveryMonth, sameEveryMonthSums, sectorsFor, shareWords, stripeFees, targetRows, targetsByMonth, targetsShown, outgoingRows, threeMonthAverage, yearExport,
-  EXPORT_COLUMNS, yearStartWords, hoursWords, bankCheckDue, newYearCheckDue, newYearCopyRows, targetsToSave, waitingForPounds,
+  EXPORT_COLUMNS, yearStartWords, hoursWords, bankCheckDue, newYearCheckDue, newYearCopyRows, targetsToSave, waitingForPounds, securedAhead, PAID_BY_WORDS, paidByOf,
 } from '../../lib/finance/index.js';
+import { instantAt, shownZone } from '../../lib/time/index.js';
+import { CashWarningLine, CloseGapPanel } from './closeGap';
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import {
@@ -165,6 +167,7 @@ function Overview() {
   const renew = renewalsLine(renewals({ today: todayKey, admin: fin.admin, coachId: fin.coach.id, engagements: rowsOf(fin.state, 'engagements'),
     agreements: fin.agreements, versions: fin.agreementVersions, orgDeals: fin.orgDeals, organisations: fin.organisations }));
   const repeatingMonthly = model.repeating.reduce((a, r) => a + r.amount_minor, 0);
+  const secured = securedAhead({ today: todayKey, invoices: fin.invoices || [], versions: model.versions, agreements: model.agreements, monthlyOut: model.cash.goingOut });
   const sectorOptions = [{ value: 'all', label: 'All income' }, ...sectors.map((s) => ({ value: s, label: s }))];
   const month = rows.month;
   const year = rows.year;
@@ -179,9 +182,11 @@ function Overview() {
       <FinFigures items={[
         // Each label stays on one line at every width (Tim's walk of Stage B, item 9): short words, the month and year
         // being the page's own.
-        { label: 'This month so far', value: poundsWords(month.paid), unit: ofWords(month.paid, month.target), bar: month.paid && month.target ? Math.min(1, month.paid / month.target) : null, empty: 'Nothing settled yet this month.' },
-        { label: 'This year so far', value: poundsWords(year.paid), unit: ofWords(year.paid, year.target), bar: year.paid && year.target ? Math.min(1, year.paid / year.target) : null, empty: 'Nothing settled yet this year.' },
-        { label: 'Cash in 6 months', value: poundsWords(model.cash6.end), empty: 'Nothing in hand by then on what’s known.' },
+        // B126 (11:22): money in, never net of refunds, with the refunds beside it ("£413 in · £800 refunded").
+        { label: 'This month so far', value: poundsWords(month.paid), unit: ofWords(month.paid, month.target), bar: month.paid && month.target ? Math.min(1, month.paid / month.target) : null, empty: 'Nothing settled yet this month.', note: month.inWords },
+        { label: 'This year so far', value: poundsWords(year.paid), unit: ofWords(year.paid, year.target), bar: year.paid && year.target ? Math.min(1, year.paid / year.target) : null, empty: 'Nothing settled yet this year.', note: year.inWords },
+        // Secured ahead (11:05 item 3): where Tim looks first, to nudge him towards longer agreements.
+        securedFigure(secured, todayKey),
       ]} />
 
       {/* Nothing in or due this year yet: a sentence and one next step (rule 16), never an empty chart with its lines. */}
@@ -231,9 +236,17 @@ function Overview() {
       </FinPart>
 
       <TargetsPanel open={panel?.kind === 'targets'} onClose={() => setPanel(null)} />
-      {panel && panel.kind !== 'targets' && <InvoicePanels panel={panel} onClose={() => setPanel(null)} />}
+      <CloseGapPanel open={panel?.kind === 'gap'} onClose={() => setPanel(null)} />
+      {panel && panel.kind !== 'targets' && panel.kind !== 'gap' && <InvoicePanels panel={panel} onClose={() => setPanel(null)} />}
     </>
   );
+}
+
+/** Secured ahead's figure (11:05 item 3): "4.5 months" of outgoings, "Covered to Mon 26 Apr."; a sentence when none. */
+function securedFigure(secured, todayKey) {
+  if (!secured.months) return { label: 'Secured ahead', value: '', empty: secured.note };
+  const [n, ...unit] = secured.monthsWords.split(' ');
+  return { label: 'Secured ahead', value: n, unit: unit.join(' '), note: `Signed agreements cover your outgoings to ${dayWordsFrom(secured.until, todayKey)}.` };
 }
 
 /**
@@ -408,7 +421,7 @@ function Money() {
     <>
       <div className="fin-ctl fin-ctl--top"><SegmentedControl label="Period" options={isPhone ? PERIODS_SHORT : PERIODS} value={period} onChange={setPeriod} /></div>
       <FinFigures items={[
-        { label: 'Settled', value: poundsWords(figures.paid), empty: 'Nothing settled yet.' },
+        { label: 'Settled', value: poundsWords(figures.moneyIn), empty: 'Nothing settled yet.', note: figures.refunded > 0 ? `${figures.moneyIn > 0 ? `${poundsWords(figures.moneyIn)} in · ` : ''}${poundsWords(figures.refunded)} refunded` : null },
         { label: 'Due', value: poundsWords(figures.due), empty: 'Nothing due.' },
         { label: 'Overdue', value: poundsWords(figures.overdue), empty: 'Nothing overdue.' },
         { label: 'Not invoiced yet', value: poundsWords(figures.notInvoiced), empty: 'Everything is invoiced.' },
@@ -563,33 +576,44 @@ function CashFlow() {
   // Likely deals come from the leads, which aren't here while only Finances' first screen is (rule 49).
   const { partial } = useCoachPortal();
   const fin = useFinance({ includeLikely: likely && !partial });
+  const navigate = useNavigate();
   const { model, todayKey, userId, settings, outgoings, outgoingGroups } = fin;
   const [params, setParams] = useSearchParams();
-  const [panel, setPanel] = useState(() => (params.get('bank') === '1' ? { kind: 'bank' } : null));
-  useEffect(() => { if (params.get('bank')) setParams({}, { replace: true }); }, [params, setParams]);
+  const [panel, setPanel] = useState(() => (params.get('bank') === '1' ? { kind: 'bank' } : params.get('gap') === '1' ? { kind: 'gap' } : params.get('add') === 'cost' ? { kind: 'oneoff' } : null));
+  useEffect(() => { if (params.get('bank') || params.get('gap') || params.get('add')) setParams({}, { replace: true }); }, [params, setParams]);
   const cash = model.cash;
   // Each associate at their 3-month average, from the same read of their sessions as the forecast (useFinance).
   const monthly = (model.associates || []).map((a) => ({ name: a.name, monthlyMinor: threeMonthAverage({ coachId: a.coach_id, rateMinor: a.hourly_rate_minor, sessions: associateSessionsForForecast(fin.associateSessions, Date.now()), month: monthKey(todayKey), noShowsPaid: settings.no_shows_paid, monthMinutes: model.monthMinutes }) }));
   const list = outgoingRows({ outgoings, today: todayKey, associates: monthly });
+  const businessRows = list.rows.filter((r) => r.paidBy !== 'me');
+  const meRows = list.rows.filter((r) => r.paidBy === 'me');
   const fy = financialYear(todayKey, model.startMonth);
   const oneOffs = (outgoings || []).filter((o) => o.every === 'once' && o.starts_on >= fy.start).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const secured = securedAhead({ today: todayKey, invoices: fin.invoices || [], versions: model.versions, agreements: model.agreements, monthlyOut: cash.goingOut });
   const toast = useToast();
   // Only how far ahead, onto the settings as they are now; refused (and said) when another device changed them since.
   const setMonths = (v) => saveChange(userId, 'finance_settings', { coach_id: settings.coach_id }, { cash_months: Number(v) })
     .then((status) => { if (status === 'superseded') toast.error(SUPERSEDED_MESSAGE); }).catch(() => {});
   const groups = (outgoingGroups || []).length ? outgoingGroups.map((g) => g.name) : [...OUTGOING_GROUPS];
   const keepWords = settings.keep_above_minor == null ? 'About 2 months of outgoings' : 'The level you set';
+  const noBalance = settings.bank_balance_minor == null && !settings.bank_checked_at;
   if (fin.waiting) return <FirstWait />;
   return (
     <>
       <FinFigures items={[
-        { label: 'Cash now', value: poundsWords(cash.cashNow), empty: 'No cash in hand yet.' },
-        { label: cash.endLabel, value: poundsWords(cash.end), empty: 'Nothing in hand by then on what’s known.' },
+        // Cash now (11:05 item 1): the one starting figure with its day, then every settlement in and outgoing since.
+        { label: 'Cash now', value: noBalance ? '' : poundsWords(cash.cashNow), empty: 'Your bank balance isn’t added yet.',
+          note: settings.bank_checked_at ? `From your balance on ${dayWordsFrom(dayOfInstant(settings.bank_checked_at), todayKey)}.` : null },
+        securedFigure(secured, todayKey),
         { label: 'Going out each month', value: poundsWords(cash.goingOut), empty: 'Nothing going out each month.' },
-        { label: 'Lowest point', value: poundsWords(cash.lowest.cash), unit: cash.lowest.words },
+        // The lowest point only from a forecast that knows enough (10:45 item 1): never an alarming figure from nothing.
+        cash.known ? { label: 'Lowest point', value: poundsWords(cash.lowest.cash), unit: cash.lowest.words } : { label: 'Lowest point', value: '', empty: 'Not known yet.' },
       ]} />
 
       <FinPart title="Cash at the end of each month">
+        {/* An empty forecast says what's missing, with the one step to add it (10:45 item 1). */}
+        {cash.missing && <Empty className="fin-missing" action={noBalance ? { children: 'Add your bank balance', onClick: () => setPanel({ kind: 'bank' }) } : { children: 'Add an invoice', onClick: () => navigate('/coach/finances/invoices') }}>{cash.missing}</Empty>}
+        <CashWarningLine warning={cash.warning} onOpen={() => setPanel({ kind: 'gap' })} />
         <div className="fin-ctl">
           <SegmentedControl label="How far ahead" options={HORIZON_OPTIONS} value={String(fin.months)} onChange={setMonths} />
           <TextLink aria-pressed={likely} onClick={() => setLikely((v) => !v)}>{likely ? 'Leave out likely deals' : 'Include likely deals'}</TextLink>
@@ -600,35 +624,46 @@ function CashFlow() {
           {cash.rows.map((r) => (
             <div key={r.month} className="fin-trow" role="row">
               <span role="rowheader"><b>{r.label}</b>{r.belowWords && <small>{r.belowWords}</small>}</span>
-              <span role="cell">{poundsWords(r.in)}</span>
+              {/* What's coming in, marked as 11:05 item 2 asks: the part a signed agreement secures under the figure. */}
+              <span role="cell">{poundsWords(r.in)}{r.inSecured > 0 && <small className="fin-in-secured">{r.inSecured === r.in ? 'Secured' : `${poundsWords(r.inSecured)} secured`}</small>}</span>
               <span role="cell" className="fin-quiet-fig">{poundsWords(r.out)}</span>
               <span role="cell">{poundsWords(r.cash)}</span>
             </div>
           ))}
         </div>
         {cash.notInPounds > 0 && <p className="cc-note">Money in other currencies is left out until it lands in pounds.</p>}
-      </FinPart>
-
-      <FinPart title="Recurring outgoings" aside={monthlyWords(list.total)} add={<AddLink label="Add a recurring outgoing" expanded={panel?.kind === 'outgoing'} onClick={() => setPanel({ kind: 'outgoing' })} />}>
-        {list.rows.map((r) => <FigRow key={r.group} title={r.group} facts={[r.names]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group })} label={`${r.group}, ${monthlyWords(r.monthly)}`} />)}
+        <p className="cc-note">Money in comes only from invoices and signed agreements. Secured is what a signed agreement still has to come.</p>
       </FinPart>
 
       <FinPart title="One-off costs" add={<AddLink label="Add a one-off cost" expanded={panel?.kind === 'oneoff' && !panel.id} onClick={() => setPanel({ kind: 'oneoff' })} />}>
         {oneOffs.length === 0 && <p className="cc-quiet fin-none">No one-off costs this year.</p>}
-        {oneOffs.map((o) => <FigRow key={o.id} title={o.name} facts={[dayWordsFrom(o.starts_on, todayKey), o.group_name]} value={poundsWords(o.amount_minor)} onClick={() => setPanel({ kind: 'oneoff', id: o.id })} label={`Edit ${o.name}`} />)}
+        {oneOffs.map((o) => <FigRow key={o.id} title={o.name} facts={[dayWordsFrom(o.starts_on, todayKey), o.group_name, paidByOf(o) === 'me' ? 'Me' : null]} value={poundsWords(o.amount_minor)} onClick={() => setPanel({ kind: 'oneoff', id: o.id })} label={`Edit ${o.name}`} />)}
+      </FinPart>
+
+      <FinPart title="Recurring outgoings" aside={monthlyWords(list.businessTotal)} add={<AddLink label="Add a recurring outgoing" expanded={panel?.kind === 'outgoing' && !panel.id && !panel.me} onClick={() => setPanel({ kind: 'outgoing' })} />}>
+        {businessRows.length === 0 && <p className="cc-quiet fin-none">No business outgoings yet.</p>}
+        {businessRows.map((r) => <FigRow key={`b:${r.group}`} title={r.group} facts={[r.names]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'business' })} label={`${r.group}, ${monthlyWords(r.monthly)}`} />)}
+      </FinPart>
+
+      {/* Me (paid by the business), 11:05 item 5: Tim's own costs the business pays. The forecast counts them; profit doesn't. */}
+      <FinPart title={PAID_BY_WORDS.me} aside={meRows.length ? monthlyWords(list.meTotal) : null} add={<AddLink label="Add one of your own costs" expanded={panel?.kind === 'outgoing' && !panel.id && Boolean(panel.me)} onClick={() => setPanel({ kind: 'outgoing', me: true })} />}>
+        {meRows.length === 0 && <p className="cc-quiet fin-none">None of your own costs yet, such as your salary or rent.</p>}
+        {meRows.map((r) => <FigRow key={`m:${r.group}`} title={r.group} facts={[r.names]} value={monthlyWords(r.monthly)} onClick={() => setPanel({ kind: 'group', group: r.group, paidBy: 'me' })} label={`${r.group}, ${monthlyWords(r.monthly)}`} />)}
+        <p className="cc-note">The cash forecast counts these. Profit, and what’s set aside for tax, counts business costs only. Your accountant confirms how you take it.</p>
       </FinPart>
 
       <FinPart title="Settings">
-        <FigRow title="Tax pot" facts={['Set aside so far, paid out on each tax date']} value={poundsWords(cash.taxPotNow || 0)} onClick={() => setPanel({ kind: 'settings' })} />
-        <FigRow title="Your bank balance" facts={[settings.bank_checked_at ? `Checked ${dayWordsFrom(dayOfInstant(settings.bank_checked_at), todayKey)}` : 'Not checked yet']} value={settings.bank_balance_minor == null ? '' : poundsWords(settings.bank_balance_minor)} onClick={() => setPanel({ kind: 'bank' })} />
-        <FigRow title="Set aside for tax" facts={['Of profit, each month']} value={`${Number(settings.tax_share_percent)}%`} onClick={() => setPanel({ kind: 'settings' })} />
+        <FigRow title="Tax pot" facts={['An estimate, set aside from profit and paid out on each tax date']} value={poundsWords(cash.taxPotNow || 0)} onClick={() => setPanel({ kind: 'settings' })} />
+        <FigRow title="Your bank balance" facts={[settings.bank_checked_at ? `On ${dayWordsFrom(dayOfInstant(settings.bank_checked_at), todayKey)}` : 'Not added yet']} value={settings.bank_balance_minor == null ? '' : poundsWords(settings.bank_balance_minor)} onClick={() => setPanel({ kind: 'bank' })} />
+        <FigRow title="Set aside for tax" facts={['Of profit, each month, an estimate']} value={`${Number(settings.tax_share_percent)}%`} onClick={() => setPanel({ kind: 'settings' })} />
         <FigRow title="Keep cash above" facts={[keepWords]} value={poundsWords(cash.keepAbove)} onClick={() => setPanel({ kind: 'settings' })} />
       </FinPart>
 
-      <GroupPanel panel={panel?.kind === 'group' ? panel : null} rows={list.rows} onClose={() => setPanel(null)} onOpen={(id) => setPanel({ kind: 'outgoing', id, back: panel })} onAdd={() => setPanel({ kind: 'outgoing', group: panel.group })} />
+      <GroupPanel panel={panel?.kind === 'group' ? panel : null} rows={list.rows} onClose={() => setPanel(null)} onOpen={(id) => setPanel({ kind: 'outgoing', id, back: panel })} onAdd={() => setPanel({ kind: 'outgoing', group: panel.group, me: panel.paidBy === 'me' })} />
       <OutgoingPanel panel={panel?.kind === 'outgoing' || panel?.kind === 'oneoff' ? panel : null} groups={groups} onClose={() => setPanel(null)} />
       <BankBalancePanel open={panel?.kind === 'bank'} onClose={() => setPanel(null)} />
       <CashSettingsPanel open={panel?.kind === 'settings'} onClose={() => setPanel(null)} keepAbove={cash.keepAbove} />
+      <CloseGapPanel open={panel?.kind === 'gap'} onClose={() => setPanel(null)} />
     </>
   );
 }
@@ -637,8 +672,9 @@ function CashFlow() {
 function GroupPanel({ panel, rows, onClose, onOpen, onAdd }) {
   const { outgoings, todayKey } = useCoachPortal();
   if (!panel) return null;
-  const row = rows.find((r) => r.group === panel.group);
-  const mine = (outgoings || []).filter((o) => o.every !== 'once' && (o.group_name || 'Other') === panel.group && (!o.ends_on || o.ends_on >= todayKey));
+  const paidBy = panel.paidBy || 'business';
+  const row = rows.find((r) => r.group === panel.group && (r.paidBy || 'business') === paidBy);
+  const mine = (outgoings || []).filter((o) => o.every !== 'once' && (o.group_name || 'Other') === panel.group && paidByOf(o) === paidBy && (!o.ends_on || o.ends_on >= todayKey));
   return (
     <SlidePanel open onClose={onClose} title={panel.group} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={onClose}>Done</Button></div>}>
       {(row?.items || []).map((it) => {
@@ -661,8 +697,8 @@ function OutgoingPanel({ panel, groups, onClose }) {
   useEffect(() => {
     if (!panel) { setForm(null); return; }
     const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
-    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, file: null }
-      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, file: null });
+    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
+      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;
@@ -670,12 +706,16 @@ function OutgoingPanel({ panel, groups, onClose }) {
     const amount = poundsFromTyped(form.amount);
     if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
     if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
+    if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
     let receipt = before?.receipt_path || null;
     if (form.file) {
       try { receipt = await uploadReceipt(userId, form.file); } catch (error) { setProblem(error.message); return; }
     }
     const row = { ...(before || {}), id: before?.id || newId(), coach_id: coach.id, name: form.name.trim().slice(0, 120), group_name: form.group, amount_minor: amount, currency: 'GBP',
-      every: once ? 'once' : form.every, starts_on: form.day, ends_on: before?.ends_on ?? null, receipt_path: receipt };
+      every: once ? 'once' : form.every, starts_on: form.day, ends_on: once ? null : (form.ends || null), receipt_path: receipt };
+    // Business or Me (146): sent once the column is known to be there (a row read back has it), or when it's Me; before
+    // 146 a Business outgoing saves as it always did, and the "Your pay" group reads as Me.
+    if (form.paidBy === 'me' || (outgoings || []).some((o) => 'paid_by' in o)) row.paid_by = form.paidBy;
     const ok = await done(() => saveRow(userId, 'finance_outgoings', row), 'Saved.', () => (before ? saveRow(userId, 'finance_outgoings', before) : removeRow(userId, 'finance_outgoings', row.id)));
     if (ok) onClose();
   };
@@ -687,14 +727,18 @@ function OutgoingPanel({ panel, groups, onClose }) {
   return (
     <SlidePanel open onClose={onClose} title={title} draftKey={`fin-outgoing:${before?.id || (once ? 'new-once' : 'new')}`}
       footer={<div className="cc-panel-foot">{before ? <TextLink onClick={remove}>Delete</TextLink> : <TextLink onClick={onClose}>Cancel</TextLink>}<Button variant="primary" onClick={save}>{before ? 'Save my edit' : once ? 'Add cost' : 'Add outgoing'}</Button></div>}>
-      <div className="cc-field"><TextField label="What is it?" value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
+      {/* A one-off in a few taps on a phone (11:05 item 6): the amount first, today already picked, Business by default. */}
       <div className="cc-field cc-two">
         <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
         {once ? <DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} />
           : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
       </div>
+      <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} onChange={(v) => setForm({ ...form, group: v })} /></div>
+      <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
+      {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}
+      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} /></div>}
       {once && <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />}
       {once && !form.file && before?.receipt_path && <p className="cc-note">A receipt is attached.</p>}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
@@ -708,19 +752,23 @@ function BankBalancePanel({ open, onClose }) {
   const done = useDone();
   const settings = settingsOf(financeSettings, coach.id);
   const [typed, setTyped] = useState('');
+  const [day, setDay] = useState(todayKey);
   const [problem, setProblem] = useState(null);
   const basedOn = useRef(null); // the settings' version as the panel opened
-  useEffect(() => { if (open) { setTyped(typedPounds(settings.bank_balance_minor)); setProblem(null); basedOn.current = financeSettings?.updated_at ?? null; } }, [open]);
+  useEffect(() => { if (open) { setTyped(typedPounds(settings.bank_balance_minor)); setDay(todayKey); setProblem(null); basedOn.current = financeSettings?.updated_at ?? null; } }, [open]);
   const save = async () => {
     const t = String(typed).trim();
     const minus = t.startsWith('-') || t.startsWith('−');
     const minor = poundsFromTyped(t.replace(/^[-−]/, ''), { allowZero: true });
     if (minor == null) { setProblem(amountProblem(t.replace(/^[-−]/, ''), '4,200', { allowZero: true }) === TOO_MUCH ? TOO_MUCH : 'Type the balance as an amount, such as 4,200.'); return; }
     const balance = minus ? -minor : minor;
-    const check = { id: newId(), coach_id: coach.id, balance_minor: balance, checked_on: todayKey };
+    // Cash now's starting figure with its day (11:05 item 1): today's is as of now; an earlier day's is as of that day's
+    // end on Tim's clock, so everything settled and paid out after it is counted from there.
+    const on = day && day < todayKey ? day : todayKey;
+    const check = { id: newId(), coach_id: coach.id, balance_minor: balance, checked_on: on };
     // Only the balance and when it was checked, onto the settings as they are now; nothing if they changed elsewhere since.
     const key = { coach_id: coach.id };
-    const change = { bank_balance_minor: balance, bank_checked_at: new Date().toISOString() };
+    const change = { bank_balance_minor: balance, bank_checked_at: on === todayKey ? new Date().toISOString() : instantAt(on, '23:59', shownZone()).toISOString() };
     const was = settingsOf(rowNow(userId, 'finance_settings', key), coach.id);
     const ok = await done(async () => {
       const status = await saveChange(userId, 'finance_settings', key, change, { basedOn: basedOn.current });
@@ -733,7 +781,9 @@ function BankBalancePanel({ open, onClose }) {
   return (
     <SlidePanel open={open} onClose={onClose} title="Your bank balance" draftKey="fin-bank-balance"
       footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Cancel</TextLink><Button variant="primary" onClick={save}>Save</Button></div>}>
-      <div className="cc-field"><TextField label="What’s in your business account today?" inputMode="decimal" value={typed} placeholder="£" autoComplete="off" onChange={(e) => { setTyped(e.target.value); setProblem(null); }} /></div>
+      <div className="cc-field"><TextField label={day === todayKey ? 'What’s in your business account today?' : 'What was in your business account?'} inputMode="decimal" value={typed} placeholder="£" autoComplete="off" onChange={(e) => { setTyped(e.target.value); setProblem(null); }} /></div>
+      <div className="cc-field"><DatePicker label="On which day?" value={day} min="2000-01-01" max={todayKey} onChange={(d) => setDay(d && d > todayKey ? todayKey : d)} /></div>
+      <p className="cc-note">From then on, every payment in and every outgoing on its day is counted for you. Edit it at any time.</p>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>
   );

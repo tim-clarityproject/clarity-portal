@@ -374,7 +374,7 @@ if (said['tue page'] != null) report.pass('Tuesday: no separate summary line and
 // The test's finance switch went when Finances became real (59a002bf): the stand-in holds no invoices or targets, so the
 // card shows the month's figure from the real model ("£0", "Settled so far."); its shape is what's checked here.
 // Never a bare £0 (Tim's walk, item 9): a month with nothing settled yet says so in words.
-if (said['tue page'] != null) report.pass('Tuesday: the owner’s This month card shows the month’s figure (or "Nothing settled yet this month.") and the Finances link (polish 1)', (/THIS MONTH\s*(\n|.)*?£[1-9][\d,]*/i.test(said['tue page']) && /Settled so far\.|overdue|Cash dips/i.test(said['tue page'])) || /THIS MONTH\s*Nothing settled yet this month\./i.test(said['tue page']), (said['tue page'].match(/THIS MONTH[\s\S]{0,80}/i) || [''])[0]);
+if (said['tue page'] != null) report.pass('Tuesday: the owner’s This month card shows the month’s figure (or "Nothing settled yet this month.") and the Finances link (polish 1)', (/THIS MONTH\s*(\n|.)*?£[1-9][\d,]*/i.test(said['tue page']) && /Settled so far\.|overdue|Cash dips|Cash drops/i.test(said['tue page'])) || /THIS MONTH\s*Nothing settled yet this month\./i.test(said['tue page']), (said['tue page'].match(/THIS MONTH[\s\S]{0,80}/i) || [''])[0]);
 has('tue page', 'Plan my day', 'Tuesday morning offers Plan my day');
 has('tue page', '11 of 15', 'Tuesday: capacity reads 11 of 15');
 has('tue page', 'Board meeting', 'Tuesday: the pressure forecast shows a shared work moment');

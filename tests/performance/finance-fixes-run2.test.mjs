@@ -293,11 +293,14 @@ test('10. Today’s line and Needs you name the same low-cash month: the chosen 
   const rows = {
     financeSettings: { cash_months: 3, bank_balance_minor: 1000000, bank_checked_at: '2026-11-24T07:00:00Z', keep_above_minor: 200000, tax_share_percent: 0 },
     outgoings: [{ name: 'Salary', group_name: 'Your pay', amount_minor: 300000, every: 'month', starts_on: '2026-01-28' }],
+    // £1 expected in (a draft), so the forecast knows enough to warn (11:05 item 4).
+    invoices: [{ id: 'i', status: 'draft', total_minor: 100, paid_minor: 0, currency: 'GBP', due_on: '2026-12-01' }],
   };
   const model = financeModel(rows, { today: TODAY, months: 3, nowMs: NOW_MS });
-  assert.equal(model.line.urgent, 'Cash dips in February');
-  assert.equal(needsYouRows({ cash: model.cashChosen, today: TODAY })[0].title, 'Cash dips to −£2,000 in February.');
-  assert.match(model.cash6.needsYou, /May/, 'the 6-month figure alone would have named another month');
+  assert.equal(model.line.urgent, 'Cash drops £3,999 below your £2,000 in February');
+  assert.equal(needsYouRows({ cash: model.cashChosen, today: TODAY })[0].title, 'Cash drops £3,999 below your £2,000 in February.');
+  // The warning looks at the next 3 months whatever the horizon, so the 6-month figure names the same month.
+  assert.equal(model.cash6.needsYou, model.cashChosen.needsYou);
   const likely = financeModel(rows, { today: TODAY, months: 3, nowMs: NOW_MS, includeLikely: true });
   assert.equal(likely.cashChosen.needsYou, model.cashChosen.needsYou);
 });

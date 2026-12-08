@@ -104,6 +104,12 @@ const counted = (l) => l.pounds != null;
 /** Pounds in the given months (refunds taken off), pending lines left out. */
 export const incomeIn = (lines, months) => (lines || []).filter(inMonths(months)).filter(counted).reduce((a, l) => a + l.pounds, 0);
 
+/** Money in during the given months: payments only, refunds not taken off (B126: the target bar uses money in). */
+export const moneyInIn = (lines, months) => (lines || []).filter(inMonths(months)).filter(counted).filter((l) => l.kind !== 'refund').reduce((a, l) => a + l.pounds, 0);
+
+/** Pounds refunded during the given months, as a positive figure (B126: "£413 in · £800 refunded"). */
+export const refundedIn = (lines, months) => -(lines || []).filter(inMonths(months)).filter(counted).filter((l) => l.kind === 'refund').reduce((a, l) => a + l.pounds, 0);
+
 /** Pounds between two days, both included. */
 export const incomeBetween = (lines, from, to) => (lines || []).filter((l) => l.day >= from && l.day <= to).filter(counted).reduce((a, l) => a + l.pounds, 0);
 

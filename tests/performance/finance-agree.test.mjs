@@ -55,6 +55,8 @@ test('the associate’s own Today, their statement and Settings, Coaches give th
 test('Today’s Finances line and Overview’s Needs you read one cash flow, associates’ pay included', () => {
   const rows = {
     financeSettings: { bank_balance_minor: 400000, bank_checked_at: '2026-11-20T10:00:00Z', keep_above_minor: 300000, cash_months: 6 },
+    // Something expected in, so the forecast knows enough to warn (11:05 item 4: never from an empty forecast).
+    invoices: [{ id: 'i-draft', status: 'draft', total_minor: 10000, paid_minor: 0, currency: 'GBP', due_on: '2026-12-20' }],
     coaches: [{ id: 'assoc-1', role: 'coach', hourly_rate: 100, display_name: 'Maya Collins' }],
     // Maya's booked sessions ahead: her pay goes out the month after each.
     associateSessions: Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, coach_id: 'assoc-1', starts_at: `2026-12-${String((i % 28) + 1).padStart(2, '0')}T10:00:00Z`, minutes: 60 })),
@@ -62,7 +64,7 @@ test('Today’s Finances line and Overview’s Needs you read one cash flow, ass
   const model = d.financeModel(rows, { today: TODAY, months: 6, nowMs: NOW });
   const needs = d.needsYouRows({ cash: model.cash6, invoices: [], deadlines: [], today: TODAY });
   assert.ok(model.line.urgent, 'cash dips once Maya’s pay is counted');
-  const month = model.line.urgent.replace('Cash dips in ', '');
+  const month = model.line.urgent.replace(/^Cash drops .* in /, '');
   assert.equal(needs[0].key, 'cash');
   assert.match(needs[0].title, new RegExp(`in ${month}\\.$`));
   // Without her sessions the forecast doesn't see her pay: the reason Today must read them the way Finances does.
@@ -86,9 +88,11 @@ test('a draft’s due day: the agreement’s day, or its terms until it’s sent
   assert.deepEqual(g.waiting.map((r) => r.when), ['Due Tue 1 Dec', 'Due 30 days after it’s sent']);
 });
 
-test('Recurring outgoings in M11’s order: Your pay, Associates, Insurance, Training, Marketing, Software, then the rest', () => {
+test('Recurring outgoings in M11’s order: Associates, Insurance, Training, Marketing, Software, the rest, then Me (Your pay reads as Me before 146)', () => {
   const o = (name, group) => ({ name, group_name: group, amount_minor: 1000, every: 'month', starts_on: '2026-01-01' });
   const list = f.outgoingRows({ today: TODAY, associates: [{ name: 'Maya Collins', monthlyMinor: 40000 }],
     outgoings: [o('Zoom', 'Software'), o('Ads', 'Marketing'), o('Trains', 'Travel'), o('Salary', 'Your pay'), o('Supervision', 'Training and supervision'), o('Accountant', 'Insurance and professional fees'), o('Gifts', 'Other')] });
-  assert.deepEqual(list.rows.map((r) => r.group), ['Your pay', 'Associates', 'Insurance and professional fees', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Other']);
+  assert.deepEqual(list.rows.map((r) => r.group), ['Associates', 'Insurance and professional fees', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Other', 'Your pay']);
+  assert.equal(list.rows.at(-1).paidBy, 'me');
+  assert.deepEqual([list.businessTotal, list.meTotal, list.total], [40000 + 6000, 1000, 40000 + 7000]);
 });

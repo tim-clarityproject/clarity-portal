@@ -127,8 +127,9 @@
 .ui-root .fin-dot:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
 .ui-root .fin-cash-x { position: relative; height: var(--space-5); margin: var(--space-3) calc(var(--fin-chart-label-w) + var(--space-1)) 0 var(--space-1); font-size: var(--fs-note); color: var(--text-2); }
 .ui-root .fin-cash-x span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.ui-root .fin-cash-x span:first-child { transform: none; }
-.ui-root .fin-cash-x span:last-child { transform: translateX(-100%); }
+.ui-root .fin-cash-x span.fin-x-first { transform: none; }
+.ui-root .fin-cash-x span.fin-x-last { transform: translateX(-100%); }
+.ui-root .fin-cash-x span[hidden] { display: none; }
 
 /* The forecast's table: the month, then In, Out and Cash in lined-up columns (rule 20: no squashing). */
 .ui-root .fin-table { margin-top: var(--space-4); }
@@ -201,13 +202,15 @@
   .ui-root .fin-chart-x, .ui-root .fin-chart--labelled + .fin-chart-x { gap: var(--fin-chart-gap-phone); padding-right: 0; }
   .ui-root .fin-sector { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: var(--space-2); }
   .ui-root .fin-sector .fin-track { grid-column: 1 / -1; order: 3; }
-  .ui-root .fin-trow { grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: var(--space-3); }
+  /* On a phone the month stands on its own line over its three figures (rule 20: stack, never squash a word). */
+  .ui-root .fin-trow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
+  .ui-root .fin-trow > span[role="rowheader"] { grid-column: 1 / -1; }
+  .ui-root .fin-trow--head > span:first-child { display: none; }
   .ui-root .fin-price-row.ds-li { grid-template-columns: minmax(0, 1fr) auto; }
   .ui-root .fin-price-row .fin-price { grid-column: 2; }
   .ui-root .fin-months { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* On a phone every other month is labelled, counting back from the last (M11's phone: Today, Nov, Jan, Mar, May), and
      the rest of this month, right beside Today, isn't. */
-  .ui-root .fin-cash-x span:nth-last-child(even):not(:first-child), .ui-root .fin-cash-x span:nth-child(2) { display: none; }
   .ui-root .fin-search { grid-template-columns: minmax(0, 1fr); }
   .ui-root .fin-foot-btn .ds-btn { width: 100%; }
 }
@@ -308,3 +311,15 @@
 /* Cycle 5, B40: where the coach stands against VAT's £90,000, one plain sentence in the text colour (a fact, not a
    mistake: never coral; not good: never mint). */
 .ui-root .fin-vat-line { margin: var(--space-3) 0 0; font-size: var(--fs-text); line-height: var(--lh-text); color: var(--text); }
+
+/* The calm warning (NEXT.md 8 Dec 11:05 item 4): one line in the text colour, never red, opening Close the gap. */
+.ui-root .fin-warn { display: flex; align-items: center; width: 100%; min-height: var(--tap-min); margin: 0; padding: var(--space-2) 0; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-text); text-align: left; cursor: pointer; }
+.ui-root .fin-warn:hover .fin-warn-words, .ui-root .fin-warn:focus-visible .fin-warn-words { text-decoration: underline; text-underline-offset: var(--cc-underline-gap); }
+.ui-root .fin-warn:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
+.ui-root .fin-warn-chev { margin-left: var(--space-2); }
+.ui-root .fin-fig-note { margin: var(--space-2) 0 0; }
+.ui-root .fin-missing { margin: 0 0 var(--space-4); }
+.ui-root .fin-in-secured { display: block; color: var(--text-2); font-size: var(--fs-note); }
+.ui-root .fin-gap-line { margin: 0 0 var(--space-4); color: var(--text); }
+.ui-root .fin-gap-part { margin-top: var(--space-5); }
+.ui-root .fin-gap-label { margin-bottom: var(--space-2); }

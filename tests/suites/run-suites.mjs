@@ -99,6 +99,8 @@ const SUITES = [
   // sessions, DE Edit on every draft, Skip this invoice and Delete draft freeing its sessions; 1280 and 390.
   { name: 'cycle5-money-needs', file: 'tests/coach/cycle5-money-needs.mjs', sent: true },
   // Cycle 6 (h2-money): the settled page, Mark as settled settled on the server (127), the money checks, B89 and B55.
+  // Cycle 7, h7: "Will I run short?" (NEXT.md 8 Dec 10:45, 11:05, B126).
+  { name: 'h7-finances', file: 'tests/coach/h7-finances.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'cycle6-money', file: 'tests/coach/cycle6-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'jordan', env: { SIZES: '1280', PERSONA: '2' } }] },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },

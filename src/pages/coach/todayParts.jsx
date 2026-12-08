@@ -13,6 +13,7 @@ import {
   whenWords, leadCalls, reviewAsksEnergy,
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
+import { CashWarningLine, CloseGapPanel } from './closeGap';
 import { PriorityFlag } from './todoAdd';
 import { TodoQuickAdd } from './todoParts';
 import { Eye, InlineLink, Line, TextLink, useCoachPortal } from './parts';
@@ -86,7 +87,11 @@ export function TodayFinances() {
 export function ThisMonthCard() {
   const navigate = useNavigate();
   const { model } = useFinance();
-  const line = model.line;
+  // The calm warning has its own line under the figure (11:05 item 4), opening Close the gap, so the note keeps to
+  // overdue invoices.
+  const warning = model.cashChosen?.warning || null;
+  const [gapOpen, setGapOpen] = useState(false);
+  const line = warning && model.line.urgent === warning.words ? { ...model.line, urgent: model.line.overdue || null } : model.line;
   const nothingYet = /^£0(\.00)?$/.test(String(line.paid || '').trim());
   return (
     <Card label={COACH_TODAY.monthLabel} className="cc-part cc-today-month">
@@ -95,7 +100,9 @@ export function ThisMonthCard() {
       {nothingYet ? <p className="cc-today-month-none">{COACH_TODAY.monthNone}</p>
         : <div aria-hidden="true"><Figure value={line.paid} unit={line.target ? `of ${line.target}` : undefined} /></div>}
       {(!nothingYet || line.urgent) && <p className="cc-today-month-note">{nothingYet ? monthNote(line.urgent).replace(/^Settled so far\. /, '') : monthNote(line.urgent)}</p>}
+      <CashWarningLine warning={warning} onOpen={() => setGapOpen(true)} className="cc-today-warn" />
       <MoreLink onClick={() => navigate('/coach/finances/cash-flow')}>{COACH_TODAY.monthLink}</MoreLink>
+      <CloseGapPanel open={gapOpen} onClose={() => setGapOpen(false)} />
     </Card>
   );
 }

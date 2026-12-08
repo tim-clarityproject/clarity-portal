@@ -49,7 +49,7 @@ export function plannedInstalments({ versions = [], invoices = [], today = null,
     const due = addDays(p.day, p.termsDays);
     const day = today && due < today ? today : due;
     out.push({ kind: 'instalment', agreement_id: v.agreement_id, n: p.n, of: p.of, draft_on: p.day, due_on: due, day, month: monthKey(day),
-      amount_minor: p.amount, currency, pounds: toPounds(p.amount, currency, fx),
+      amount_minor: p.amount, currency, pounds: toPounds(p.amount, currency, fx), secured: true,
       sector: v.sector ?? v.terms?.sector ?? null, profile_id: v.profile_id ?? null, organisation_id: v.organisation_id ?? null });
   };
   // 065's agreements: one schedule each, from all their signed versions (a superseded one is an amendment's first).
@@ -103,8 +103,8 @@ export function openInvoices({ invoices = [], today, rates = {} }) {
     const overdue = i.status === 'sent' && due < today;
     const day = due < today ? today : due;
     out.push({ kind: overdue ? 'overdue' : i.status, id: i.id, number: i.stripe_number ?? i.number ?? null, day, due_on: due, month: monthKey(day),
-      amount_minor: left, currency: i.currency || 'GBP', pounds: toPounds(left, i.currency, rates.USD),
-      sector: i.sector ?? null, profile_id: i.profile_id ?? null, organisation_id: i.organisation_id ?? null });
+      amount_minor: left, currency: i.currency || 'GBP', pounds: toPounds(left, i.currency, rates.USD), secured: Boolean(i.agreement_id),
+      agreement_id: i.agreement_id ?? null, sector: i.sector ?? null, profile_id: i.profile_id ?? null, organisation_id: i.organisation_id ?? null });
   }
   return out;
 }
@@ -117,7 +117,7 @@ export function repeatingIncome({ repeating = [], today, untilMonth }) {
     for (const r of repeating || []) {
       if ((r.per ?? 'month') !== 'month' || !(Number(r.amount_minor) > 0)) continue;
       out.push({ kind: 'repeating', name: r.name, day: `${m}-01`, month: m, amount_minor: Number(r.amount_minor), currency: 'GBP',
-        pounds: Number(r.amount_minor), sector: r.sector ?? null });
+        pounds: Number(r.amount_minor), secured: false, sector: r.sector ?? null });
     }
   }
   return out;
@@ -162,4 +162,30 @@ export function expectedIncome({ today, untilMonth, invoices = [], versions = []
     ...plannedInstalments({ versions, invoices, today, zone, agreements, until: untilMonth ? `${monthKey(untilMonth)}-31` : null }),
     ...repeatingIncome({ repeating, today, untilMonth }),
   ];
+}
+
+/**
+ * "Secured ahead" (NEXT.md 8 Dec 11:05 item 3): how many months of outgoings the signed agreements cover, and the day
+ * the cover runs out, to nudge towards longer agreements. Secured is every signed agreement's instalment still to come,
+ * until each agreement ends or for the next 12 months, whichever is sooner (invoiced or not: a drafted or sent invoice for an agreement's instalment, not yet overdue,
+ * counts once), in pounds; months are that over "Going out each month" (Business and Me alike, as cash pays both). An
+ * overdue invoice is money to chase, not cover, so it's left out, as the forecast leaves it out.
+ * @param {{ today: string, invoices?: object[], versions?: object[], agreements?: object[]|null, monthlyOut: number, rates?: object, zone?: string }} a
+ * @returns {{ securedMinor: number, months: number|null, monthsWords: string, until: string|null, note: string }}
+ *   months to one decimal place (null with nothing going out); until the day the cover runs out ('YYYY-MM-DD')
+ */
+export function securedAhead({ today, invoices = [], versions = [], agreements = null, monthlyOut = 0, rates = {}, zone }) {
+  // At most the next 12 months: a rolling retainer has no end of its own, and would otherwise read as years of cover.
+  const until = addDays(today, 365);
+  const items = [
+    ...openInvoices({ invoices, today, rates }).filter((i) => i.kind !== 'overdue' && i.secured),
+    ...plannedInstalments({ versions, invoices, today, zone, agreements, until }),
+  ];
+  const securedMinor = items.reduce((a, i) => a + (i.pounds || 0), 0);
+  if (!(securedMinor > 0)) return { securedMinor: 0, months: null, monthsWords: '', until: null, note: 'No signed agreements ahead yet.' };
+  if (!(monthlyOut > 0)) return { securedMinor, months: null, monthsWords: '', until: null, note: 'Add your outgoings to see how long it covers.' };
+  const months = Math.floor((securedMinor / monthlyOut) * 10) / 10;
+  const runsOut = addDays(today, Math.floor((securedMinor / monthlyOut) * 30.44));
+  const monthsWords = months === 1 ? '1 month' : `${months.toLocaleString('en-GB', { maximumFractionDigits: 1 })} months`;
+  return { securedMinor, months, monthsWords, until: runsOut, note: '' };
 }

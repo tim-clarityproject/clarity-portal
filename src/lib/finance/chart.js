@@ -87,3 +87,51 @@ export function incomeChart({ today, lines, expected = [], targets = [], minimum
     toggle: showProjected ? 'Hide projected income' : 'Show projected income',
   };
 }
+
+// ---------------------------------------------------------------- the cash chart's month labels (10:45 item 4)
+
+/** About how wide a 13px DM Sans label is, in pixels: generous, so two labels never touch. */
+const LABEL_PX_PER_CHAR = 7.2;
+const LABEL_GAP_PX = 6;
+
+/**
+ * Where a label of the cash chart's bottom row sits, as finances.css places it: the first starts at its point, the last
+ * ends at its point, every other is centred on its point.
+ * @returns {{ left: number, right: number }} pixels from the row's left edge
+ */
+export function cashLabelBox(label, i, count, width) {
+  const w = String(label).length * LABEL_PX_PER_CHAR;
+  const x = count > 1 ? (i / (count - 1)) * width : 0;
+  if (i === 0) return { left: x, right: x + w };
+  if (i === count - 1) return { left: x - w, right: x };
+  return { left: x - w / 2, right: x + w / 2 };
+}
+
+/**
+ * Which of the cash chart's labels show at a width (10:45 item 4: "Today" sat on "Dec", and the last "Nov" on "Dec"):
+ * Today and the last month always, then every label that clears the one before it by 6px, from the left; the last one
+ * wins over any it would touch. Every point keeps its pop-up, so a hidden label hides no figure.
+ * @param {string[]} labels
+ * @param {number} width the row's width in pixels
+ * @returns {boolean[]}
+ */
+export function cashAxisLabels(labels, width) {
+  const n = labels.length;
+  const shown = labels.map(() => false);
+  if (!n) return shown;
+  const box = (i) => cashLabelBox(labels[i], i, n, width);
+  shown[0] = true;
+  let last = 0;
+  for (let i = 1; i < n - 1; i += 1) {
+    if (box(i).left >= box(last).right + LABEL_GAP_PX) { shown[i] = true; last = i; }
+  }
+  if (n > 1) {
+    shown[n - 1] = true;
+    for (let i = n - 2; i > 0; i -= 1) {
+      if (!shown[i]) continue;
+      if (box(n - 1).left >= box(i).right + LABEL_GAP_PX) break;
+      shown[i] = false;
+    }
+  }
+  return shown;
+}

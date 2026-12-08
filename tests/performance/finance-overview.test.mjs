@@ -125,7 +125,7 @@ test('the cash flow, 6 months: every row, Keep cash above £3,600, the lowest po
     ['February', 2100, 3280, 5240, ''],
     ['March', 1700, 3310, 3630, ''],
     ['April', 1500, 1810, 3320, 'Below £3,600'],
-    ['May', 1500, 1810, 3010, 'Below £3,600'],
+    ['May', 1500, 1810, 3010, ''], // "Below" once, on the first month of a run that dips (10:45 item 5)
   ]);
   assert.equal(cf.rows[0].readout, 'End of November (so far), £4,940, in £1,900, out £1,160');
   assert.equal(cf.rows.at(-1).readout, 'End of May, £3,010, in £1,500, out £1,810');
@@ -133,19 +133,20 @@ test('the cash flow, 6 months: every row, Keep cash above £3,600, the lowest po
   assert.equal(f.poundsWords(cf.keepAbove), '£3,600');
   assert.deepEqual([cf.endLabel, f.poundsWords(cf.end)], ['In 6 months', '£3,010']);
   assert.deepEqual([f.poundsWords(cf.lowest.cash), cf.lowest.words], ['£3,010', 'May']);
-  assert.equal(cf.needsYou, 'Cash dips to £3,010 in May.');
-  assert.equal(cf.todayShort, 'Cash dips in May');
+  // The dip is 5 months away, past the warning's 3 (11:05 item 4): no warning yet.
+  assert.equal(cf.needsYou, null);
+  assert.equal(cf.todayShort, null);
   const list = f.outgoingRows({ outgoings, today: TODAY });
   assert.equal(list.rows.find((r) => r.group === 'Software').names, 'Kit, Hosting for the portal, Fathom, Google Workspace, Zoom');
   assert.equal(rateWords(list.rows.find((r) => r.group === 'Software').monthly, 'month'), '£95/month');
 });
 
 test('Today’s Finances line: this month against its target, low cash first, then overdue', () => {
-  const cf = f.cashFlow({ today: TODAY, months: 6, settings, lines, outgoings, invoices, versions });
+  const cf = f.cashFlow({ today: TODAY, months: 6, settings: { ...settings, keep_above_minor: 600000 }, lines, outgoings, invoices, versions });
   const line = f.todayFinanceLine({ today: TODAY, lines, targets, cashShort: cf.todayShort, overdueCount: f.overdueCount(invoices, TODAY) });
   assert.equal(line.figure, 'November £2,300 of £5,000');
-  assert.equal(line.urgent, 'Cash dips in May');
-  assert.equal(line.aria, 'Finances. November £2,300 of £5,000. Cash dips in May.');
+  assert.equal(line.urgent, 'Cash drops £1,060 below your £6,000 in November');
+  assert.equal(line.aria, 'Finances. November £2,300 of £5,000. Cash drops £1,060 below your £6,000 in November.');
   const calm = f.todayFinanceLine({ today: TODAY, lines, targets, cashShort: null, overdueCount: f.overdueCount(invoices, TODAY) });
   assert.equal(calm.text, 'November £2,300 of £5,000 · 1 overdue');
   assert.equal(f.todayFinanceLine({ today: TODAY, lines, targets: [], overdueCount: 0 }).text, 'November £2,300');

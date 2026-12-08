@@ -12,6 +12,7 @@ export * from './chart.js';
 export * from './associates.js';
 export * from './outgoings.js';
 export * from './cashflow.js';
+export * from './closeGap.js';
 export * from './today.js';
 export * from './pricing.js';
 export * from './vat.js';

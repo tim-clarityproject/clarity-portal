@@ -1,4 +1,4 @@
-import { incomeIn } from './income.js';
+import { moneyInIn } from './income.js';
 import { owedMinor } from '../billing/money.js';
 import { targetFor } from './targets.js';
 import { monthKey, monthName } from './year.js';
@@ -16,7 +16,8 @@ import { poundsWords } from './words.js';
  */
 export function todayFinanceLine({ today, lines, targets = [], cashShort = null, overdueCount = 0 }) {
   const month = monthKey(today);
-  const paid = incomeIn(lines, [month]);
+  // Money in, never net of refunds, so it's never a minus (B126).
+  const paid = moneyInIn(lines, [month]);
   const target = targetFor(targets, [month]);
   const figure = `${monthName(month)} ${poundsWords(paid)}${target > 0 ? ` of ${poundsWords(target)}` : ''}`;
   const urgent = cashShort || (overdueCount > 0 ? `${overdueCount} overdue` : null);
@@ -26,6 +27,8 @@ export function todayFinanceLine({ today, lines, targets = [], cashShort = null,
     paid: poundsWords(paid),
     target: target > 0 ? poundsWords(target) : null,
     urgent,
+    // Overdue alone, for a card that shows the cash warning on its own line (Today's This month card, 11:05 item 4).
+    overdue: overdueCount > 0 ? `${overdueCount} overdue` : null,
     text: urgent ? `${figure} · ${urgent}` : figure,
     aria: `Finances. ${figure}.${urgent ? ` ${urgent.charAt(0).toUpperCase()}${urgent.slice(1)}.` : ''}`,
   };
