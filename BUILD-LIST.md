@@ -365,15 +365,15 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 
 | Id | Bug | Where | Status |
 |---|---|---|---|
-| B40 | The VAT card: £115,831 against the £90,000 threshold, bar full and mint, "Not registered", no warning that registration is due | `FinancesMore.jsx:262` | to do |
+| B40 | The VAT card: £115,831 against the £90,000 threshold, bar full and mint, "Not registered", no warning that registration is due | `FinancesMore.jsx:262` | built |
 | B41 | Finances › Money's This month / quarter / year are three stacked boxes on a laptop where a joined switch fits | Finances | to do |
-| B42 | Per-session and ongoing clients read "0 of 0 to go", skewing "Fewest sessions to go first" | `sessionsLeft`, `model.js` | to do |
+| B42 | Per-session and ongoing clients read "0 of 0 to go", skewing "Fewest sessions to go first" | `sessionsLeft`, `model.js` | built |
 | B45 | The progress line stalls on some steps and stops at 92 or 96 (walked before IPP3 merged: recheck) | guided tools | to do (recheck) |
 | B47 | The Team check's Add to-do is a dead end without Strategies; the commit is lost | team check | to do |
 | B48 | No plan: the Daily plan has 2 and the Daily review 3 steps that ask nothing (walked before IPP3 merged, which removes them: recheck) | Daily plan, Daily review | to do (recheck) |
 | B50 | Words typed under the way-of-being question with no rating showed as "Skipped" (seen once) | Daily review | to do |
 | B54 | An invite says "Sent" when the email didn't go | coach invites | to do |
-| B55 | An overdue invoice with its reminder ready isn't on Needs you | Needs you | to do |
+| B55 | An overdue invoice with its reminder ready isn't on Needs you | Needs you | built |
 | B56 | Small slips on Settings › Notifications | Settings | to do |
 | B57 | Download my data makes 30 refused requests | export | to do |
 | B59 | "Lucerne" lists Lucena (Philippines) first | `placeSearch.js` | to do |
@@ -386,11 +386,11 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B67 | Home offers the Monthly review on day one, straight after building the plan (75 of 75 runs) | `homeSuggestion` | to do |
 | B68 | After building, 19 of 26 whose sprint starts next Monday have nothing to do; "Thursday" is filed to next week | sprint start | to do |
 | B69 | The plan page reads "7 of 4" for a lower-is-better objective, progress counted from zero | plan page | to do (scoring method part: for Claude) |
-| B70 | Every invoice page says "Settled …, by bank transfer" whatever the method | `sentRows`, `duringAgreement.js` | to do |
-| B71 | A part-settled invoice's page says "Settled: Not yet" | invoice page | to do |
-| B72 | At 390 the toast covers the new Amount due rows; the organisation panel shows "$2,000" where the page shows "US$1,000"; the lead page "$13,500" against the box's "US$13,500" | invoices, leads | to do |
+| B70 | Every invoice page says "Settled …, by bank transfer" whatever the method | `sentRows`, `duringAgreement.js` | built |
+| B71 | A part-settled invoice's page says "Settled: Not yet" | invoice page | built |
+| B72 | At 390 the toast covers the new Amount due rows; the organisation panel shows "$2,000" where the page shows "US$1,000"; the lead page "$13,500" against the box's "US$13,500" | invoices, leads | built |
 | B73 | The agreement page says "not signed" three times; the reminder line still says "in 3 days" after 3 days; the run-out line promises "reopen it in one step" with no such step | agreement page (B38's part) | to do |
-| B74 | The value box opens with the cursor after "10480", so typing appends | money box | to do |
+| B74 | The value box opens with the cursor after "10480", so typing appends | money box | built |
 | B75 | Long tool names cut on a phone ("WEEKLY PERFORMANCE DE…") in the new top row | `ToolFrame` | to do |
 | B76 | The Daily review builds "How <your typed answer> were you today?" from the client's own words (sweep B49) | Daily review | to do (wording for Claude) |
 | B77 | Date boxes left in `ClientPanels.jsx:643`, `OrganisationPage.jsx`, the block of hours' "When?", the travel plan's two Day boxes (F32) and Leaves/Lands (F11) | FIELDS.md | to do |

@@ -50,7 +50,8 @@ export default function InvoiceSent() {
   const facts = useRef(null);
   const inv = (p.invoices || []).find((i) => i.id === id) || null;
   // Cycle 5, B72: once a refund, a lowering or a void is done, its card of facts (Amount, Amount paid, Amount due) is
-  // brought to the top of the screen, so on a phone the toast at the foot never covers what changed.
+  // brought to the top of the screen, so on a phone the toast at the foot never covers what changed. On a phone the
+  // facts now come before What you can do (as Stripe's invoice page leads with the amount), so there is room to.
   const showFacts = () => requestAnimationFrame(() => facts.current?.scrollIntoView?.({ block: 'start', behavior: 'auto' }));
   // Refund and Void: the one shared flow (MoneyBack.jsx; Finances › Invoices' panel draws the same).
   const { rows: moneyRows, check, acts } = useMoneyBack(inv, { onDone: showFacts });
@@ -118,7 +119,7 @@ export default function InvoiceSent() {
         <Back to={org ? org.name : client ? client.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(inv, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
           action={settled || voided ? null : <Button variant="primary" onClick={markSettled}>Mark as settled</Button>} />
-        <div className="ds-cols ds-cols--needs-first">
+        <div className="ds-cols">
           <div ref={facts} className="cc-money-facts">
             <Card label="Where it is">
               <Rows label="Where it stands">
