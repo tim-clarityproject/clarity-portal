@@ -6,6 +6,10 @@
 
 import { parseDbTimestamp } from '../dateFormatter';
 
+/** "Start from my last plan" (follow-up 14, item 4): in place of Build my plan for someone with earlier versions and no current plan. */
+export const START_FROM_LAST = 'Start from my last plan';
+export const FROM_LAST_ADDRESS = '/performance-plan/build?from=last';
+
 const text = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const figure = (n) => (n == null ? '' : Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 }));
@@ -77,10 +81,55 @@ export function earlierView(snapshot) {
 const cut = (s, max = 140) => { const c = Array.from(s); return c.length > max ? `${c.slice(0, max - 1).join('').trimEnd()}…` : s; };
 
 export function earlierRows(versions) {
-  return (Array.isArray(versions) ? versions : [])
+  const rows = (Array.isArray(versions) ? versions : [])
     // The list's own light rows (mission, title), or whole versions (a snapshot with oldPlan).
     .filter((v) => v && (isEarlier(v.snapshot) || 'mission' in v || 'title' in v))
     .map((v) => ({ id: v.id, major: v.major, minor: v.minor, kind: v.kind, at: v.created_at,
-      mission: cut(text(v.snapshot?.mission ?? v.mission) || text(v.snapshot?.oldPlan?.title ?? v.title)) }))
-    .sort((a, b) => (b.at ? parseDbTimestamp(b.at).getTime() : 0) - (a.at ? parseDbTimestamp(a.at).getTime() : 0));
+      mission: cut(text(v.snapshot?.mission ?? v.mission) || text(v.snapshot?.oldPlan?.title ?? v.title)) }));
+  const numbers = earlierNumbers(rows);
+  return rows.map((r) => ({ ...r, ...numbers.get(r.id), label: `Version ${numbers.get(r.id).major}.${numbers.get(r.id).minor}` }))
+    .sort((a, b) => timeOf(b) - timeOf(a));
+}
+
+const timeOf = (v) => (v.at ? parseDbTimestamp(v.at).getTime() : 0);
+
+/**
+ * The earlier versions' numbers, in date order (follow-up 14, item 4; Tim, 7 Dec): 084 kept each old version's own
+ * number, and where two collided gave the next free one, so on Tim's account Version 1.5 (24 Sep, the oldest) sat below
+ * 1.0. Shown instead: the oldest is 1.0, a major change starts the next whole number, a minor one the next point, so
+ * newer is always higher. Display only: the stored numbers stay as 084 kept them. Map of id to { major, minor }.
+ */
+export function earlierNumbers(rows) {
+  const out = new Map();
+  let major = 0; let minor = 0;
+  [...rows].sort((a, b) => timeOf(a) - timeOf(b) || String(a.id).localeCompare(String(b.id))).forEach((v, i) => {
+    if (i === 0 || v.kind === 'major') { major += 1; minor = 0; } else minor += 1;
+    out.set(v.id, { major, minor });
+  });
+  return out;
+}
+
+/**
+ * The plan builder's start from the newest earlier version (follow-up 14, item 4: "Start from my last plan"), to check
+ * and confirm: its Mission, its Strategies with their descriptions, and each old action as a weekly yes-or-no habit of
+ * its Strategy (an old plan had no Outcome Objectives, so none come across). `newId` makes each new row's id.
+ * @returns {{ mission: string, strategies: object[], habits: object[] }|null}
+ */
+export function draftFromEarlier(snapshot, newId) {
+  if (!isEarlier(snapshot)) return null;
+  const old = snapshot.oldPlan;
+  const snap = old.snapshot && typeof old.snapshot === 'object' ? old.snapshot : {};
+  const source = Array.isArray(snap.strategies) && snap.strategies.length ? snap.strategies : (Array.isArray(snapshot.strategies) ? snapshot.strategies : []);
+  const strategies = [];
+  const habits = [];
+  for (const s of source) {
+    if (!s || typeof s !== 'object' || !text(s.name)) continue;
+    const id = newId();
+    strategies.push({ id, name: Array.from(text(s.name)).slice(0, 80).join(''), description: text(s.description) || null, objectiveIds: [] });
+    for (const t of Array.isArray(s.tactics) ? s.tactics : []) {
+      if (!t || typeof t !== 'object' || !text(t.action)) continue;
+      habits.push({ id: newId(), strategyId: id, name: Array.from(text(t.action)).slice(0, 80).join(''), measure: 'yes_no_weekly', target: '', unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null });
+    }
+  }
+  return { mission: Array.from(text(snapshot.mission) || text(old.title)).slice(0, 120).join(''), strategies, habits };
 }

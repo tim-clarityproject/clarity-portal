@@ -76,3 +76,52 @@ test('the conversion: a dry run that writes nothing, then the conversion, the ow
   assert.match(sql, /continue when exists \(select 1 from public.plan_versions where plan_id = v_plan and snapshot #>> '\{oldPlan,versionId\}' = v.id::text\)/);
   assert.match(sql, /record_migration\(84, '084_old_plans_to_versions'\)/);
 });
+
+// Follow-up 14, item 4 (Tim, 7 Dec): earlier versions numbered in date order, and "Start from my last plan".
+test('earlier versions are numbered in date order, newest first, never 1.5 below 1.0', async () => {
+  const { earlierRows } = await import('../../src/lib/performance/earlierPlan.js');
+  const rows = earlierRows([
+    { id: 'a', major: 1, minor: 5, kind: 'major', created_at: '2025-09-24T10:00:00', mission: 'Oldest' },
+    { id: 'b', major: 1, minor: 0, kind: 'major', created_at: '2025-10-02T10:00:00', mission: 'Second' },
+    { id: 'c', major: 1, minor: 1, kind: 'minor', created_at: '2025-11-01T10:00:00', mission: 'Third' },
+    { id: 'd', major: 2, minor: 0, kind: 'major', created_at: '2026-01-05T10:00:00', mission: 'Newest' },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.id, r.label]), [['d', 'Version 3.0'], ['c', 'Version 2.1'], ['b', 'Version 2.0'], ['a', 'Version 1.0']]);
+  assert.deepEqual(rows.map((r) => r.id), ['d', 'c', 'b', 'a'], 'newest first');
+  assert.equal(rows.at(-1).label, 'Version 1.0', 'the oldest is 1.0');
+  const nums = rows.map((r) => r.major * 1000 + r.minor);
+  assert.deepEqual(nums, [...nums].sort((x, y) => y - x), 'newer is always higher');
+});
+
+test('Start from my last plan fills the builder from the newest earlier version: Mission, Strategies, actions as habits', async () => {
+  const { draftFromEarlier, START_FROM_LAST, FROM_LAST_ADDRESS } = await import('../../src/lib/performance/earlierPlan.js');
+  assert.equal(START_FROM_LAST, 'Start from my last plan');
+  assert.equal(FROM_LAST_ADDRESS, '/performance-plan/build?from=last');
+  let n = 0;
+  const d = draftFromEarlier({
+    mission: 'Lead a calm, ambitious team',
+    strategies: [{ name: 'Protect deep work' }],
+    oldPlan: { title: 'My plan', snapshot: { strategies: [
+      { name: 'Protect deep work', description: 'Mornings are for thinking', tactics: [{ action: 'Block 2 mornings', type: 'checkbox' }, { action: 'Read 12 books', type: 'measurable', target_value: 12 }] },
+      { name: '', tactics: [{ action: 'Orphan' }] },
+    ] } },
+  }, () => `id${n++}`);
+  assert.equal(d.mission, 'Lead a calm, ambitious team');
+  assert.deepEqual(d.strategies, [{ id: 'id0', name: 'Protect deep work', description: 'Mornings are for thinking', objectiveIds: [] }]);
+  assert.deepEqual(d.habits.map((h) => [h.name, h.strategyId, h.measure]), [['Block 2 mornings', 'id0', 'yes_no_weekly'], ['Read 12 books', 'id0', 'yes_no_weekly']]);
+  const { habitComplete } = await import('../../src/lib/performance/builder.js');
+  assert.ok(d.habits.every(habitComplete), 'each habit is ready to save as it is');
+  assert.equal(draftFromEarlier({ mission: 'x' }, () => 'z'), null, 'only an earlier version');
+});
+
+test('Home: Start from my last plan in place of Build my plan, and a Mission from before is never asked for again', async () => {
+  const { homeSuggestion, planSteps, quietLines } = await import('../../src/lib/performance/home.js');
+  const base = { person: 'new', hasCoach: false, today: '2026-12-07', hour: 10, minute: 0, windDown: { dismissed: [] } };
+  assert.equal(homeSuggestion(base).action.label, 'Build my plan');
+  const from = homeSuggestion({ ...base, fromLast: true });
+  assert.deepEqual(from.action, { label: 'Start from my last plan', to: '/performance-plan/build?from=last' });
+  const steps = planSteps({ mission: 'Lead a calm team' });
+  assert.equal(steps.find((s) => s.key === 'mission').state, 'done');
+  assert.equal(steps.find((s) => s.state === 'next').key, 'objectives', 'My Mission is not Next');
+  assert.equal(quietLines({ person: 'new', hasCoach: false, mission: 'Lead a calm team', joinedDaysAgo: 40 }).some((q) => q.key === 'mission'), false);
+});

@@ -31,7 +31,7 @@ import {
   titleWithAside,
 } from '../../components/design';
 import { usePlanPage, usePlanVersions } from '../../lib/performance/hooks';
-import { earlierRows } from '../../lib/performance/earlierPlan';
+import { FROM_LAST_ADDRESS, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
 import { loadPlanEditor, saveMilestoneReached, saveSharing } from '../../lib/performance/api';
 import { readCache, writeCache } from '../../lib/pageCache';
 import { isNetworkError } from '../../lib/connection';
@@ -245,7 +245,10 @@ export default function PerformancePlan() {
           <div className="ipp-gap">
             <EmptyState
               question="Ready to build your Individual Performance Plan?"
-              action={{ label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }}
+              // Someone with earlier versions and no current plan starts from their newest one (follow-up 14, item 4).
+              action={hasEarlier
+                ? { label: START_FROM_LAST, onClick: () => navigate(FROM_LAST_ADDRESS) }
+                : { label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }}
             />
             {hasEarlier && <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/history#earlier')}>See your earlier versions</MoreLink></div>}
           </div>

@@ -7,7 +7,7 @@ import { EmptyState, List, ListRow, Loading, LoadError, PageOpening, Section } f
 import { usePlanVersions } from '../../lib/performance/hooks';
 import { VERSION_KIND_LABEL, versionLabel } from '../../lib/performance';
 import { dayAndTime } from './planDates';
-import { earlierRows } from '../../lib/performance/earlierPlan';
+import { FROM_LAST_ADDRESS, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
 import './performance.css';
 import { B1_LINES } from '../../content/pageLines/client';
 import '../../pages/hubs/clientPage.css';
@@ -38,8 +38,8 @@ export default function PlanHistory() {
         {earlier.map((v) => (
           <ListRow
             key={v.id}
-            title={v.mission || versionLabel(v)}
-            type={versionLabel(v)}
+            title={v.mission || v.label}
+            type={v.label}
             date={dayAndTime(v.at)}
             onClick={() => navigate(`/performance-plan/history/earlier/${v.id}`)}
           />
@@ -62,7 +62,9 @@ export default function PlanHistory() {
         ) : !data?.plan ? (
           <>
             <div className="ipp-gap">
-              <EmptyState question="Ready to build your Individual Performance Plan?" action={{ label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }} />
+              <EmptyState question="Ready to build your Individual Performance Plan?" action={earlier.length
+                ? { label: START_FROM_LAST, onClick: () => navigate(FROM_LAST_ADDRESS) }
+                : { label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }} />
             </div>
             {earlierList}
           </>

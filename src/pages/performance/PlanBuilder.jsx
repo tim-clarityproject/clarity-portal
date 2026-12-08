@@ -34,9 +34,12 @@ import { isNetworkError } from '../../lib/connection';
 import { newId } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
 import {
+  loadEarlierVersion,
   loadPlanEditor,
+  loadPlanVersions,
   saveSharing,
 } from '../../lib/performance/api';
+import { draftFromEarlier, earlierRows } from '../../lib/performance/earlierPlan';
 import {
   MAX_OBJECTIVES,
   MISSION_MAX,
@@ -118,10 +121,21 @@ export default function PlanBuilder({ editing = false }) {
   useEffect(() => {
     if (!userId) return undefined;
     let live = true;
-    loadPlanEditor(userId).then((data) => {
+    // "Start from my last plan" (follow-up 14, item 4): the newest earlier version, read whole, fills a new plan's
+    // builder to check and confirm. Never over a plan already being built (its own rows win).
+    const fromLast = new URLSearchParams(search).get('from') === 'last';
+    const lastPlan = async (data) => {
+      if (!fromLast || (data.plan && data.latestVersion) || (data.strategies || []).length || (data.objectives || []).length) return null;
+      const { earlier } = await loadPlanVersions(userId).catch(() => ({ earlier: [] }));
+      const newest = earlierRows(earlier)[0];
+      const whole = newest ? await loadEarlierVersion(userId, newest.id).catch(() => null) : null;
+      return whole ? draftFromEarlier(whole.snapshot, newId) : null;
+    };
+    loadPlanEditor(userId).then(async (data) => {
+      const start = await lastPlan(data);
       if (!live) return;
       writeCache(userId, CACHE, data);
-      setState({ data, error: null });
+      setState({ data, start, error: null });
     }).catch((error) => {
       if (!live) return;
       const cached = isNetworkError(error) ? readCache(userId, CACHE) : null;
@@ -146,13 +160,13 @@ export default function PlanBuilder({ editing = false }) {
   const mode = state.data.plan && state.data.latestVersion ? 'edit' : 'build';
   if (mode === 'edit' && !editing) return <Navigate to={`/performance-plan/edit${search}`} replace />;
   if (mode === 'build' && editing) return <Navigate to={`/performance-plan/build${search}`} replace />;
-  return <PlanTool key={`${userId}-${mode}`} userId={userId} data={state.data} mode={mode} />;
+  return <PlanTool key={`${userId}-${mode}`} userId={userId} data={state.data} mode={mode} start={mode === 'build' ? state.start : null} />;
 }
 
 // `guest`: a guest building their plan through a coach's link (the Friday pack, part 3): the plan only (Mission,
 // objectives, Strategies, habits and the first step), no sprint, their own eye on the first screen and the summary.
 //   { send(op, planId), recordVersion(plan, v), eye, draftKey, initialStep, onClose(), onFinish({ rows, firstStep }) }
-export function PlanTool({ userId, data, mode, guest = null }) {
+export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -172,6 +186,15 @@ export function PlanTool({ userId, data, mode, guest = null }) {
   // (the live portal's) to start from, if there was one.
   const [initial] = useState(() => {
     const d = draftFromRows(data, { planId: newId(), sprint: startingSprint(nextMondayKey(today)) });
+    // From the newest earlier version (follow-up 14, item 4): its Mission, Strategies and their actions as habits.
+    if (building && start) {
+      if (!d.mission && start.mission) d.mission = start.mission;
+      if (!d.strategies.length && start.strategies.length) {
+        d.strategies = start.strategies;
+        d.habits = start.habits;
+        d.habitStrategy = start.strategies[0].id;
+      }
+    }
     if (building && !d.objectives.length) d.objectives = [emptyObjective(newId())];
     if (building && !d.mission && oldMission) d.mission = String(oldMission).slice(0, MISSION_MAX);
     // A guest's plan reopened: its first step comes back from its latest version (src/lib/guest/plan.js).
