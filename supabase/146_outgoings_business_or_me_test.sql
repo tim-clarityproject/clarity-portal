@@ -41,11 +41,11 @@ begin
   insert into public.finance_outgoings (id, coach_id, name, group_name, amount_minor, every, starts_on, paid_by)
     values (rent, c.id, 'Flat rent', 'Your pay', 120000, 'month', date '2026-12-01', 'me');
   insert into public.finance_outgoings (id, coach_id, name, group_name, amount_minor, every, starts_on, receipt_path)
-    values (zoom, c.id, 'Conference ticket', 'Training and supervision', 45000, 'once', date '2027-01-20', 'receipts/ticket.jpg');
+    values (zoom, c.id, 'Conference ticket', 'Training and supervision', 45000, 'once', date '2027-01-20', owner_user::text || '/finances/receipts/' || gen_random_uuid()::text || '-ticket.jpg');
   select paid_by into got from public.finance_outgoings where id = rent;
   if got.paid_by is distinct from 'me' then f := f || format('b rent read back as %s', got.paid_by); end if;
   select paid_by, receipt_path into got from public.finance_outgoings where id = zoom;
-  if got.paid_by is distinct from 'business' or got.receipt_path is distinct from 'receipts/ticket.jpg' then f := f || 'b one-off default or receipt'; end if;
+  if got.paid_by is distinct from 'business' or got.receipt_path not like '%-ticket.jpg' then f := f || 'b one-off default or receipt'; end if;
   update public.finance_outgoings set paid_by = 'business' where id = rent;
   select paid_by into got from public.finance_outgoings where id = rent;
   if got.paid_by is distinct from 'business' then f := f || 'b the owner could not set it back to business'; end if;

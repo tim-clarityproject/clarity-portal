@@ -167,7 +167,7 @@ export function expectedIncome({ today, untilMonth, invoices = [], versions = []
 /**
  * "Secured ahead" (NEXT.md 8 Dec 11:05 item 3): how many months of outgoings the signed agreements cover, and the day
  * the cover runs out, to nudge towards longer agreements. Secured is every signed agreement's instalment still to come,
- * until each agreement ends (invoiced or not: a drafted or sent invoice for an agreement's instalment, not yet overdue,
+ * until each agreement ends or for the next 12 months, whichever is sooner (invoiced or not: a drafted or sent invoice for an agreement's instalment, not yet overdue,
  * counts once), in pounds; months are that over "Going out each month" (Business and Me alike, as cash pays both). An
  * overdue invoice is money to chase, not cover, so it's left out, as the forecast leaves it out.
  * @param {{ today: string, invoices?: object[], versions?: object[], agreements?: object[]|null, monthlyOut: number, rates?: object, zone?: string }} a
@@ -175,7 +175,8 @@ export function expectedIncome({ today, untilMonth, invoices = [], versions = []
  *   months to one decimal place (null with nothing going out); until the day the cover runs out ('YYYY-MM-DD')
  */
 export function securedAhead({ today, invoices = [], versions = [], agreements = null, monthlyOut = 0, rates = {}, zone }) {
-  const until = addDays(today, 365 * 6);
+  // At most the next 12 months: a rolling retainer has no end of its own, and would otherwise read as years of cover.
+  const until = addDays(today, 365);
   const items = [
     ...openInvoices({ invoices, today, rates }).filter((i) => i.kind !== 'overdue' && i.secured),
     ...plannedInstalments({ versions, invoices, today, zone, agreements, until }),
