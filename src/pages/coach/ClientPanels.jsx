@@ -254,12 +254,14 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   // Done always finishes (NEXT.md 8 Dec 00:35 and 08:35: "Skip for now" went, one action per name, the same footer on
   // every path). The coaching step is all optional (F17.2), so Done keeps whatever is complete:
   //   - nothing answered on it: the client stays as step 1 saved them (an organisation picked for who pays is kept);
-  //   - the engagement complete but no way of invoicing picked: the engagement is kept without one;
+  //   - the engagement complete and the way of invoicing only the one started for them (B29's "Billed to the
+  //     organisation"), with no price typed: the engagement is kept without one, as nothing about it was picked;
   //   - something answered but not finished (a kind's own field, the organisation's name): Done says what's missing
   //     under it, as every button pressed too early does, so nothing the coach picked is dropped quietly. × still leaves.
   const finishSetUp = ({ agreement = false } = {}) => {
     const kindOk = !blockedAt('kind') && !blockedAt('pays');
-    if (kindOk && blockedAt('invoicing') && !agreement) { saveAll({ ...eng, invoicing: null }, true); return; }
+    const invoicingUntouched = !eng.invoicingPicked && eng.price == null;
+    if (kindOk && blockedAt('invoicing') && invoicingUntouched && !agreement) { saveAll({ ...eng, invoicing: null }, true); return; }
     if (!kindOk && !touched && !agreement) { saveAll(eng, false); return; }
     saveAll(eng, true, { agreement });
   };
@@ -325,7 +327,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
           <>
             <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setOrgTyped} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
             <KindFields draft={eng} set={setE} problem={problem} phone={saved?.mobile || ''} />
-            <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={setE} problem={problem} />
+            <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={(c) => setE('invoicing' in c ? { ...c, invoicingPicked: true } : c)} problem={problem} />
           </>
         )}
         {step > 0 && <p className="cc-note">{`You can do this later from ${possessiveOf(first)} page. Nothing is sent to ${first}.`}</p>}

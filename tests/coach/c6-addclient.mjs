@@ -305,13 +305,17 @@ async function askPart(width) {
     await page.waitForSelector('.cc-app');
     await settle(page, 1500);
     const title = `Maya asked you to add “${a.club}”`;
+    // Listed as a row, or already open as the chosen item (the page shows its first item's detail above the rest and
+    // leaves it out of the list).
     const row = page.locator('.ds-li-name').filter({ hasText: title }).first();
+    const detail = page.locator('.ny-detail').filter({ hasText: title }).first();
+    const either = async (ms) => until(async () => (await row.isVisible().catch(() => false)) || (await detail.isVisible().catch(() => false)), ms);
     // The owner's read of every coach's engagements comes after the first screen: given room, and one reload.
-    let seen = await row.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
-    if (!seen) { await page.reload(); await page.waitForSelector('.cc-app'); seen = await row.waitFor({ timeout: 20000 }).then(() => true).catch(() => false); }
+    let seen = await either(20000);
+    if (!seen) { await page.reload(); await page.waitForSelector('.cc-app'); seen = await either(20000); }
     check(`ask ${width}: Alex's Needs you lists "${title}"`, seen, (await page.locator('main').innerText().catch(() => '')).slice(0, 500));
     if (!seen) { await shot(page, `ask-${width}-not-seen`); return; }
-    await row.click();
+    if (!(await detail.isVisible().catch(() => false))) await row.click();
     const add = page.locator('.ny-detail, .ds-modal--shown .ds-dialog').filter({ hasText: title }).locator('[data-action="add-org"]').first();
     await add.waitFor({ timeout: 8000 });
     const addWords = (await add.innerText()).trim();
@@ -328,7 +332,7 @@ async function askPart(width) {
     const prof2 = await client(a.email);
     check(`ask ${width}: and her client's profile names it`, prof2?.organisation_id === org?.id);
     await settle(page, 800);
-    check(`ask ${width}: the row has gone from Needs you`, !(await page.locator('.ds-li-name').filter({ hasText: title }).count()));
+    check(`ask ${width}: the row has gone from Needs you`, !(await page.locator('.ds-li-name, .ny-detail').filter({ hasText: title }).count()));
     note(`ask ${width} (Alex): Needs you › "${title}" › Add “…”: made, linked by 126, the row gone`);
   } finally { await ctx.close(); }
 }
