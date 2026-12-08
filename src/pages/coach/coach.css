@@ -560,6 +560,17 @@ body:has(> #root .ui-root.cc-app) {
   .ui-root .cc-cell:hover { background: var(--raised); }
 }
 .ui-root .cc-cell:focus-visible { background: var(--raised); outline: var(--focus-w) solid var(--coral-text); outline-offset: calc(-1 * var(--space-px2)); }
+/* Click the thing to edit the thing (NEXT.md 8 Dec 12:45): a value's hover adds a faint underline on a laptop; the
+   record's title is its own box in place, the title's own size, so nothing moves (EditTitle in parts.jsx). */
+@media (hover: hover) {
+  .ui-root .cc-cell:hover { text-decoration: underline; text-decoration-color: var(--field-line); text-underline-offset: 0.2em; }
+  .ui-root .cc-title-edit:hover { text-decoration: underline; text-decoration-color: var(--field-line); text-decoration-thickness: var(--line-w); text-underline-offset: 0.18em; }
+}
+.ui-root .cc-title-edit { all: unset; cursor: text; display: inline; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; overflow-wrap: anywhere; border-radius: var(--radius-btn); }
+.ui-root .cc-title-edit:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
+.ui-root .cc-title-input { box-sizing: border-box; display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: inset 0 calc(-1 * var(--line-w)) 0 var(--field-line); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; line-height: inherit; outline: 0; }
+.ui-root .cc-title-input:focus { box-shadow: inset 0 calc(-1 * var(--line-w)) 0 var(--text-2); }
+.ui-root .cc-cell-input--long { min-height: calc(3 * var(--tap-min)); padding: var(--space-2); line-height: var(--lh-row); resize: vertical; }
 .ui-root .cc-cell-input { box-sizing: border-box; width: 100%; min-height: var(--tap-min); background: var(--card); border: var(--line-w) solid var(--field-line); border-radius: var(--radius-btn); color: var(--text); font-family: var(--font-body); font-size: var(--fs-input); padding: 0 var(--space-2); outline: 0; }
 .ui-root .cc-cell-input:focus-visible { border-color: var(--text-2); }
 .ui-root .cc-cell-input:focus:not(:focus-visible) { border-color: var(--text-2); }

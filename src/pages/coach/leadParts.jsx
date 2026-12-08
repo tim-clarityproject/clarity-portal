@@ -1,11 +1,12 @@
 import { wonFromQuoteToast } from '../../lib/coach/leadQuote';
 import { useEffect, useMemo, useRef } from 'react';
+import { splitPerson, withTitle } from '../../lib/coach/leadWho';
 import { useToast } from '../../components/design';
 import { coachState, forgetRows, keyOf, loadCoach, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { leadStagesStart, leadUnsettle } from '../../lib/coach/crmData';
 import { fieldFromTyped, fieldValue } from '../../lib/coach/model';
 import {
-  alreadyRan, automationsSaid, claimed, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
+  alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
   isRefusal, NEEDS_AMOUNT, newLead, openLeads, referrerOf, runAutomations, stageEvent, stageMove, stageOf, startStages, warmPlan, withFirstStage, withNextStep, wonEvent, wonPlan,
 } from '../../lib/coach/crm';
 import { networkPageOf } from '../../lib/coach/networkData';
@@ -164,8 +165,48 @@ export function useLeadActions() {
   /** A lead saved with something changed on it (a next step typed over, a value), with Undo. */
   const saveLead = (before, after, message = 'Saved') => act({ pairs: [['coach_leads', after]], message, undo: () => saveRow(userId, 'coach_leads', before) });
 
+  /** A lead deleted from its page's More (12:40 item 4), with its timeline; Undo puts both back. */
+  const remove = async (lead) => {
+    if (busy.current) return false;
+    busy.current = true;
+    const lines = rowsOf(coachState(userId), 'coach_lead_events').filter((e) => e.lead_id === lead.id);
+    try {
+      await removeRow(userId, 'coach_leads', lead.id);
+      forgetRows(userId, lines.map((e) => ['coach_lead_events', e.id]));
+      toast.saved({
+        message: 'Deleted', long: true,
+        onUndo: async () => { try { await saveRows(userId, [['coach_leads', lead], ...lines.map((e) => ['coach_lead_events', e])]); } catch (e) { problem(e); } },
+      });
+      return true;
+    } catch (e) { problem(e); return false; } finally { busy.current = false; }
+  };
+
   return {
-    won, moveStage, saveLead,
+    won, moveStage, saveLead, remove,
+    /** The title typed over in place (12:40 item 2): Enter or away saves, with Undo. Empty is refused, said calmly. */
+    title: (lead, typed) => {
+      const t = String(typed || '').replace(/\s+/g, ' ').trim();
+      if (!t) { toast.show('Type a name to carry on.'); return false; }
+      saveLead(lead, withTitle(lead, t));
+      return true;
+    },
+    /** The lead's person typed over in place (138): "Jane Okafor" is first and last; blank takes the person away. */
+    person: (lead, typed) => { saveLead(lead, { ...lead, ...splitPerson(typed) }); return true; },
+    /** The lead's organisation picked in place: one of the owner's, a new one made now, or the words alone (an associate's). */
+    organisation: async (lead, pick, organisations = []) => {
+      if (pick?.id) { const o = organisations.find((x) => x.id === pick.id); return saveLead(lead, { ...lead, organisation_id: pick.id, organisation: o?.name || lead.organisation || null }); }
+      const name = String(pick?.newName || pick?.ask || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!name) return saveLead(lead, { ...lead, organisation_id: null, organisation: null });
+      if (pick?.newName && isOwner) {
+        const same = organisations.find((o) => o.name.toLowerCase() === name.toLowerCase());
+        const row = same || { id: newId(), name, created_by: userId };
+        if (!same) { try { await saveRow(userId, 'organisations', row); } catch (e) { problem(e); return false; } }
+        return saveLead(lead, { ...lead, organisation_id: row.id, organisation: name });
+      }
+      return saveLead(lead, { ...lead, organisation_id: null, organisation: name });
+    },
+    /** The stage beside the lead's own in pipeline order, for the stage bar's arrow keys. */
+    openStages: () => stagesInOrder(stages).filter((st) => !st.is_won),
     /** One calm line, said as the page's other messages are. */
     say: (line) => toast.show(line),
     /** A next step typed over in the table (blank clears it and its day). */
@@ -194,9 +235,16 @@ export function useLeadActions() {
     /** Add lead. Resolves the new lead's id, or `{ error, at }`. */
     add: async (typed) => {
       const id = newId();
-      const made = newLead({ id, coachId: coach.id, stages, name: typed.name, email: typed.email, organisation: typed.organisation, source: typed.source, referredBy: typed.referredBy });
+      const made = newLead({ id, coachId: coach.id, stages, name: typed.name, email: typed.email, organisation: typed.organisation, source: typed.source, referredBy: typed.referredBy, extra: typed.extra || {} });
       if (made.error) return { error: made.error, at: made.error.includes('email') ? 'email' : 'name' };
-      const org = made.lead.organisation ? organisations.find((o) => o.name.toLowerCase() === made.lead.organisation.toLowerCase()) || null : null;
+      // 12:40 item 3: "Add “…” as an organisation" makes the owner's organisation now (an associate keeps the words).
+      let madeOrg = null;
+      if (typed.newOrganisation && isOwner && !organisations.some((o) => o.name.toLowerCase() === String(typed.newOrganisation).toLowerCase())) {
+        madeOrg = { id: newId(), name: String(typed.newOrganisation).slice(0, 120), created_by: userId };
+        try { await saveRow(userId, 'organisations', madeOrg); } catch (e) { problem(e); return false; }
+      }
+      const org = madeOrg || (made.lead.organisation_id ? organisations.find((o) => o.id === made.lead.organisation_id) || null : null)
+        || (made.lead.organisation ? organisations.find((o) => o.name.toLowerCase() === made.lead.organisation.toLowerCase()) || null : null);
       const lead = { ...made.lead, organisation_id: org?.id ?? null, referred_by_person: made.lead.referred_by ? await referrerIn(made.lead.referred_by) : null };
       const line = lead.referred_by ? leadEvent({ id: newId(), lead, kind: 'referred', ...stamp(), title: `Referred by ${lead.referred_by}`, data: { by: lead.referred_by } }) : null;
       const ok = await act({
@@ -261,4 +309,38 @@ export function useLeadActions() {
       return act({ pairs: [['coach_leads', plan.lead], ['coach_lead_events', plan.event]], message: plan.toast, undo: async () => { await saveRow(userId, 'coach_leads', lead); await drop('coach_lead_events', plan.event.id); } });
     },
   };
+}
+
+/**
+ * A lead's stage in one tap (B109; Pipedrive's deal stage bar): the open stages in pipeline order as one row of steps,
+ * the ones reached filled in the text colour, the stage the lead is in named above. Pressing another step moves the
+ * lead there at once (Saved, with Undo). Won isn't a step: Mark as won is in the page's More, as it makes a client.
+ * On a narrow column the steps keep no words (the stage is named above them); each still says its name to a screen
+ * reader and on hover.
+ */
+export function StageBar({ lead, stages, first, onMove }) {
+  const open = stagesInOrder(stages).filter((st) => !st.is_won);
+  if (open.length < 2) return null;
+  const at = Math.max(0, open.findIndex((st) => st.id === lead.stage_id));
+  return (
+    <div className="cc-stagebar">
+      <p className="cc-stagebar-head"><span className="cc-stagebar-label">Stage</span><span className="cc-stagebar-now">{open[at].name}</span></p>
+      <div className="cc-stagebar-steps" role="group" aria-label={`Stage, ${open[at].name}`}>
+        {open.map((st, i) => (
+          <button
+            key={st.id}
+            type="button"
+            className={`cc-stagebar-step${i <= at ? ' is-reached' : ''}${i === at ? ' is-now' : ''}`}
+            aria-pressed={i === at}
+            aria-label={i === at ? `${st.name}, where ${first} is now` : `Move to ${st.name}`}
+            title={st.name}
+            onClick={() => { if (i !== at) onMove(st); }}
+          >
+            <span className="cc-stagebar-mark" aria-hidden="true" />
+            <span className="cc-stagebar-name" aria-hidden="true">{st.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

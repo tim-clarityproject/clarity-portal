@@ -121,3 +121,29 @@
 @media (max-width: 600px) {
   .ui-root .cc-lboard .cc-board-cards { gap: var(--card-gap); }
 }
+
+/* A lead's stage in one tap (cycle 7, B109; Pipedrive's stage bar): equal steps, reached ones in the text colour, never
+   coral or mint; each step a 44px tap area; the names under the marks only while the column has room for them. */
+.ui-root .cc-stagebar { container-type: inline-size; margin-top: var(--space-3); }
+.ui-root .cc-stagebar-head { display: flex; gap: var(--space-2); align-items: baseline; margin: 0 0 var(--space-1); font-size: var(--fs-meta); color: var(--text-2); }
+.ui-root .cc-stagebar-label { letter-spacing: var(--ls-section-title); text-transform: uppercase; }
+.ui-root .cc-stagebar-now { color: var(--text); }
+.ui-root .cc-stagebar-steps { display: flex; gap: var(--space-1); }
+.ui-root .cc-stagebar-step { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; min-height: var(--tap-min); display: flex; flex-direction: column; justify-content: center; gap: var(--space-1); cursor: pointer; border-radius: var(--radius-btn); }
+.ui-root .cc-stagebar-mark { display: block; height: var(--space-px6); border-radius: var(--space-px2); background: var(--switch-off); transition: background-color var(--dur-fast) var(--ease); }
+.ui-root .cc-stagebar-step.is-reached .cc-stagebar-mark { background: var(--switch-on); }
+.ui-root .cc-stagebar-name { display: none; font-size: var(--fs-meta); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-root .cc-stagebar-step.is-now .cc-stagebar-name { color: var(--text); }
+@media (hover: hover) {
+  .ui-root .cc-stagebar-step:not(.is-now):hover .cc-stagebar-mark { background: var(--text-2); }
+}
+.ui-root .cc-stagebar-step:focus-visible { outline: var(--focus-w) solid var(--coral-text); outline-offset: var(--space-px2); }
+@container (min-width: 520px) {
+  .ui-root .cc-stagebar-name { display: block; }
+  .ui-root .cc-stagebar-head { display: none; }
+}
+@media (forced-colors: active) {
+  .ui-root .cc-stagebar-mark { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .ui-root .cc-stagebar-step.is-reached .cc-stagebar-mark { background: CanvasText; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-root .cc-stagebar-mark { transition: none; } }

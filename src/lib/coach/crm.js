@@ -15,6 +15,7 @@ import { addDays, CHANGED_ELSEWHERE_CODE, clean, IMPORT_FILE_MAX, cut, dayWords,
 import { dueOn, mobileForLinks, monthsOn, typedDay } from './network.js';
 import { stableId } from './googleBusy.js';
 import { countFigure } from './numbers.js';
+import { leadFirst, leadPerson, personFromTitle, splitPerson, withTitle } from './leadWho.js';
 import { CURRENCY, CURRENCY_LIST } from '../agreements/currency.js';
 import { shownCallName, shownCallWords } from '../callNames.js';
 import { clockOfInstant, dayOfInstant as shownDayOf } from '../time/index.js';
@@ -323,7 +324,7 @@ export function readiness(lead) {
 /** Whether any discovery note has been written (a card says how ready a lead is only once one has). */
 export const hasDiscovery = (lead) => QUALIFY.some((q) => clean(lead?.[q.key]));
 /** "Where Amy is". */
-export const whereTitle = (lead) => `Where ${firstName(lead?.name) || 'this lead'} is`;
+export const whereTitle = (lead, organisations = []) => `Where ${leadFirst(lead, organisations) || 'this lead'} is`;
 /** The rows under it: each thing, and what is known. */
 export const discoveryRows = (lead) => QUALIFY.map((q) => ({ key: q.key, label: q.label, question: q.question, value: clean(lead?.[q.key]), words: clean(lead?.[q.key]) || NOT_KNOWN, known: Boolean(clean(lead?.[q.key])) }));
 /** The notes as typed in "What you learned", ready to save on the lead (each up to 600 characters; blank is empty). */
@@ -346,7 +347,7 @@ export function leadCard(lead, { stages = [], events = [], todayKey } = {}) {
   const next = won ? { step: '', when: '', overdue: false, line: '' } : nextStepWords(lead, todayKey);
   const ready = !won && hasDiscovery(lead) ? readiness(lead) : null;
   return {
-    id: lead.id, name: lead.name, sub: clean(lead.organisation) || clean(lead.job_title) || '',
+    id: lead.id, name: lead.name, sub: (lower(clean(lead.organisation)) !== lower(clean(lead.name)) && clean(lead.organisation)) || clean(lead.job_title) || '',
     stageId: lead.stage_id, stage: stageName(stages, lead.stage_id), won,
     value: leadValue(lead), valueWords: lead.value != null && lead.value !== '' ? moneyWords(lead.value, lead.currency || 'GBP') : '',
     opened: won ? '' : openedWords(proposalOpens(events, lead.id)),
@@ -516,12 +517,15 @@ export function newLead({ id, coachId, stages = [], name, email = '', organisati
   const e = lower(clean(email));
   if (e && !isEmail(e)) return { error: LEAD_NEEDS_EMAIL };
   const by = source === 'referral' ? cut(clean(referredBy), 120) : '';
+  // 138 (12:40): the lead's person. Given by Add lead's "Who?"; for anything else that makes a lead (a contact, an
+  // email, an import), worked out from the name as 138's insert trigger does, so the device and the database agree.
+  const person = has(extra, 'first_name') ? {} : personFromTitle({ name: n, organisation: clean(organisation), job_title: extra.job_title }) || { first_name: null, last_name: null };
   return { lead: {
     id, coach_id: coachId, name: n, email: e || null, source: has(SOURCE_WORDS, source) ? source : 'manual', call_type_key: null, booking_id: null, time_zone: null, answers: {}, status: 'new', notes: null,
     stage_id: firstStage(stages)?.id ?? null, organisation: cut(clean(organisation), 120) || null, organisation_id: null, job_title: null, phone: null, value: null, currency: 'GBP',
     next_step: null, next_step_on: null, next_step_time: null, referred_by: by || null, referred_by_person: by ? referredByPerson : null, network_person_id: null, last_contact_on: null,
     want_outcome: null, want_pain: null, who_decides: null, who_funds: null, decide_when: null, won_at: null, won_profile_id: null, cold_at: null, cold_reason: null, cold_check_on: null, merged_into: null,
-    ...extra,
+    ...person, ...extra,
   } };
 }
 
@@ -532,7 +536,7 @@ export function newLead({ id, coachId, stages = [], name, email = '', organisati
  */
 export function leadFromNetwork(person, { id, eventId, coachId, stages = [], nowIso, todayKey }) {
   const made = newLead({ id, coachId, stages, name: person.name, email: person.email || '', organisation: person.organisation || '', source: 'network',
-    extra: { organisation_id: person.organisation_id ?? null, phone: person.phone ?? null, job_title: null, network_person_id: person.id, last_contact_on: person.last_spoke_on ?? null } });
+    extra: { organisation_id: person.organisation_id ?? null, phone: person.phone ?? null, job_title: null, network_person_id: person.id, ...splitPerson(person.name), last_contact_on: person.last_spoke_on ?? null } });
   if (made.error) return made;
   return { lead: made.lead, event: leadEvent({ id: eventId, lead: made.lead, kind: 'network', nowIso, todayKey, title: 'Added from your contacts', detail: null, data: { network_person_id: person.id } }), toast: MOVED_TO_LEADS(person) };
 }
@@ -713,20 +717,20 @@ export function carriedTimeline(events, leads, profileId) {
 export function wonPlan(lead, { stages = [], profileId, eventId, dealId = null, nowIso, todayKey, existingProfile = null }) {
   const won = wonStage(stages);
   if (!won) return { error: 'Won isn’t one of your stages yet. Open Edit stages, then try again.' };
-  if (lead.won_at) return { error: `${firstName(lead.name) || 'This lead'} is already a client.` };
+  if (lead.won_at) return { error: `${leadFirst(lead) || 'This lead'} is already a client.` };
   const clientId = existingProfile?.id || profileId;
   const profile = existingProfile ? null : {
-    id: profileId, coach_id: lead.coach_id, user_id: null, name: lead.name, email: lead.email || null, mobile: mobileForLinks(lead.phone) || null, organisation_id: lead.organisation_id || null, job_title: lead.job_title || null,
+    id: profileId, coach_id: lead.coach_id, user_id: null, name: leadPerson(lead)?.full || lead.name, email: lead.email || null, mobile: mobileForLinks(lead.phone) || null, organisation_id: lead.organisation_id || null, job_title: lead.job_title || null,
     city: null, time_zone: lead.time_zone || null, frequent_traveller: false, referred_by: lead.referred_by || null, status: 'active', stage: 'starting', getting_started: {}, last_contact_on: lead.last_contact_on || null,
     invited_at: null, ended_on: null, merged_into: null,
   };
-  const agreementDraft = { lead_id: lead.id, profile_id: clientId, organisation_id: lead.organisation_id || null, name: `Coaching for ${firstName(lead.name) || lead.name}`, value: lead.value ?? null, currency: lead.currency || 'GBP', status: 'draft' };
+  const agreementDraft = { lead_id: lead.id, profile_id: clientId, organisation_id: lead.organisation_id || null, name: `Coaching for ${leadFirst(lead) || lead.name}`, value: lead.value ?? null, currency: lead.currency || 'GBP', status: 'draft' };
   const deal = lead.organisation_id && dealId ? { id: dealId, organisation_id: lead.organisation_id, name: agreementDraft.name, kind: 'agreement', status: 'draft', value: lead.value ?? null, currency: agreementDraft.currency, per: 'once', detail: null, starts_on: null, renews_on: null, opens: 0, lead_id: lead.id } : null;
   const next = { ...lead, stage_id: won.id, won_at: nowIso, won_profile_id: clientId, next_step: null, next_step_on: null, next_step_time: null };
   return {
     lead: next, profile, agreementDraft, deal,
     event: leadEvent({ id: eventId, lead, kind: 'won', nowIso, todayKey, title: 'Won', detail: lead.value ? `${moneyWords(lead.value, lead.currency || 'GBP')}.` : null, data: { profile_id: clientId, from: lead.stage_id || null } }),
-    toast: `Won. ${firstName(lead.name) || 'This lead'} is now a client, with an agreement ready to fill in.`,
+    toast: `Won. ${leadFirst(lead) || 'This lead'} is now a client, with an agreement ready to fill in.`,
     undo: { lead, removeProfile: profile ? profile.id : null, removeEvent: eventId, removeDeal: deal ? deal.id : null },
   };
 }
@@ -755,7 +759,7 @@ export function coldPlan(lead, typed, { eventId, todoId, nowIso, todayKey }) {
   if (reason[0] === 'else' && !own) return { error: 'Type what happened to carry on.' };
   const words = `${own || reason[1]}${/[.!?]$/.test(own || reason[1]) ? '' : '.'}`;
   const checkOn = CHECK_MONTHS[typed.check] ? monthsOn(todayKey, CHECK_MONTHS[typed.check]) : null;
-  const first = firstName(lead.name) || 'This lead';
+  const first = leadFirst(lead) || 'This lead';
   const todo = checkOn ? leadTodo({ id: todoId, lead, title: `Check in with ${lead.name}`, plannedOn: checkOn }) : null;
   return {
     lead: { ...lead, cold_at: nowIso, cold_reason: words, cold_check_on: checkOn, next_step: null, next_step_on: null, next_step_time: null },
@@ -772,7 +776,7 @@ export function warmPlan(lead, { eventId, nowIso, todayKey, stages = [] }) {
   return {
     lead: { ...lead, cold_at: null, cold_reason: null, cold_check_on: null, stage_id: stage?.id ?? lead.stage_id },
     event: leadEvent({ id: eventId, lead, kind: 'warm', nowIso, todayKey, title: 'Back in the pipeline', detail: null, data: {} }),
-    toast: `${firstName(lead.name) || 'This lead'} is back in ${stage?.name || 'the pipeline'}.`,
+    toast: `${leadFirst(lead) || 'This lead'} is back in ${stage?.name || 'the pipeline'}.`,
     undo: { lead, removeEvent: eventId },
   };
 }
@@ -1988,7 +1992,7 @@ export function leadDetailsPatch(lead, typed = {}, { organisations = [] } = {}) 
   const currency = CURRENCY_LIST.includes(String(typed.currency || '')) ? typed.currency : (lead.currency || 'GBP');
   return {
     lead: {
-      ...lead, name, email: email || null, organisation, organisation_id: sameOrg ? lead.organisation_id ?? org?.id ?? null : org?.id ?? null, job_title: cut(clean(typed.job_title), 120) || null,
+      ...withTitle(lead, name), email: email || null, organisation, organisation_id: sameOrg ? lead.organisation_id ?? org?.id ?? null : org?.id ?? null, job_title: cut(clean(typed.job_title), 120) || null,
       phone: cut(clean(typed.phone), 40) || null, value, currency, source, referred_by: by, referred_by_person: by && by === clean(lead.referred_by) ? lead.referred_by_person ?? null : null,
       next_step: stepped.next_step, next_step_on: on, next_step_time: time,
       notes: has(typed, 'notes') ? cut(String(typed.notes || '').trim(), 6000) || null : lead.notes ?? null,
