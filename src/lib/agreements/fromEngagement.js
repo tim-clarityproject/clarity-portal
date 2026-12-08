@@ -188,6 +188,8 @@ export function nearestTerm(starts, ends) {
 }
 
 const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
+/** A per-session agreement's name (SU), unless the coach gives it another. */
+export const PER_SESSION_NAME = 'Coaching, session by session';
 /** The minutes an older sessions line says ("Up to 2 a month, 60 minutes each": 60), else 60. */
 const perSessionFrom = (t) => Number(/(\d+) minutes/.exec(String(t.retainer?.sessions || ''))?.[1]) || 60;
 /** An engagement's place (118) as an agreement's: 'zoom', 'inperson' or 'phone'. */
@@ -202,7 +204,10 @@ export function withCarriedShape(t) {
   if (c.place && k !== 'oneoff' && k !== 'hours') t = { ...t, place: c.place };
   if (k === 'retainer' && c.perSession) {
     const retainer = { ...(t.retainer || {}), perSession: true, invoice: 'delivered', sessions: perSessionLine(c.minutes || perSessionFrom(t)) };
-    return withCarriedPrice({ ...t, retainer, offerUpfront: false, fullTerm: false, endsOn: null });
+    // Named for what it is, never a monthly retainer package's name (the run-through: "Leadership Sounding Board" read
+    // as a retainer); a name the coach typed is kept.
+    const coaching = !t.coaching || /Sounding Board|retainer/i.test(t.coaching) ? PER_SESSION_NAME : t.coaching;
+    return withCarriedPrice({ ...t, coaching, retainer, offerUpfront: false, fullTerm: false, endsOn: null });
   }
   if (k === 'retainer') {
     let next = t;

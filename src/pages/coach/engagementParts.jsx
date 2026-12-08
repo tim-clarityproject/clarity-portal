@@ -30,7 +30,7 @@ const MONEY_CURRENCIES = CURRENCY_LIST.map((c) => ({ value: c, label: c }));
 
 // The money-with-currency pattern (an amount in its currency's minor units, beside the currency picked): a session's
 // price here, and a lead's value (cycle 4, B32), named by `label`.
-export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price' }) {
+export function PriceField({ value, currency, onChange, onCurrency, optional = true, label = 'Price of a session', field = 'price', currencyShown = true }) {
   const [typing, setTyping] = useState(null);
   const shown = typing ?? (value != null && Number.isFinite(value) ? moneyText(Number(value), currency) : '');
   return (
@@ -50,7 +50,8 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
           onChange(raw.trim() === '' ? null : Number.isFinite(n) ? toMinor(n, currency) : NaN);
         }}
       />
-      <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>
+      {/* A second amount in the same engagement (a deposit, 131) is in its price's currency: no second picker. */}
+      {currencyShown && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
     </div>
   );
 }
@@ -232,8 +233,8 @@ export function InvoicingFields({ draft, set, problem }) {
             {/* Other (131): an amount, in the engagement's own currency, so no deposit is impossible. */}
             {depositOther && (
               <div className="cc-field" data-field="deposit-amount">
-                <PriceField label="Deposit amount" field="deposit-minor" value={draft.depositMinor || null} currency={draft.currency || 'GBP'} optional={false}
-                  onChange={(v) => set({ depositMinor: v == null ? 0 : v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />
+                <PriceField label={`Deposit amount, in ${draft.currency || 'GBP'}`} field="deposit-minor" value={draft.depositMinor || null} currency={draft.currency || 'GBP'} optional={false}
+                  currencyShown={false} onChange={(v) => set({ depositMinor: v == null ? 0 : v })} />
               </div>
             )}
             {problemLine(problem, 'deposit')}

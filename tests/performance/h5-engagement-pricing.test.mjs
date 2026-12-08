@@ -148,6 +148,7 @@ test('4. a per-session client’s agreement: no count, no term, settled as deliv
   const e = { id: 'ps', profile_id: 'p1', kind: 'pay_as_you_go', status: 'active', currency: 'GBP', price_minor: 18000, invoicing: 'per_session', default_minutes: 90, place_kind: 'zoom', starts_on: '2027-01-04' };
   const t = fe.carryInto(q.asQuestionnaire({ ...blankTerms('retainer'), startsOn: '2027-01-04', clientFirst: 'Imogen' }), { engagement: e, profile: london });
   assert.equal(isPerSession(t), true);
+  assert.equal(t.coaching, fe.PER_SESSION_NAME, 'named for what it is, never a monthly retainer package');
   assert.equal(t.retainer.sessions, 'Booked when you like, 90 minutes each');
   assert.equal(t.retainer.feeMinor, 18000);
   assert.deepEqual(checkTerms(t), []);
