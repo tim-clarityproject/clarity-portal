@@ -51,6 +51,21 @@ test('a paying member from before go-live (B58) keeps the full portal, coach lin
   assert.equal(isPreparing({ ...linkedNothingSent, madeBeforeGoLive: true }), false);
 });
 
+test('next\'s B58 and FM1 keep their decisions beside the cut-off', async () => {
+  const rule = await import('../../src/lib/preparingRule.js');
+  if (typeof rule.paysOwnPlan !== 'function') return; // main has neither (the hotfix branch)
+  // B58: a paying member made after go-live is never "being prepared" either.
+  assert.equal(isPreparing({ ...linkedNothingSent, madeBeforeGoLive: false, hasPaidPlan: true }), false);
+  assert.equal(rule.paysOwnPlan({ level: 'individual', source: 'self', own: { level: 'individual', gives: true } }), true);
+  // 090's 'existing' never reaches a coached client (my_portal_level keeps 'coaching'), which is why the cut-off is read
+  // from the account itself: the answer a linked client gets reads as not paying, and the cut-off still lets them in.
+  assert.equal(rule.paysOwnPlan({ level: 'executive', source: 'coaching', coached: true, own: null }), false);
+  assert.equal(isPreparing({ ...linkedNothingSent, hasPaidPlan: false, hasEngagement: false, madeBeforeGoLive: true }), false);
+  assert.equal(isPreparing({ ...linkedNothingSent, hasPaidPlan: false, hasEngagement: false, madeBeforeGoLive: false }), true);
+  // FM1: a running engagement is set up.
+  assert.equal(isPreparing({ ...linkedNothingSent, hasEngagement: true, madeBeforeGoLive: false }), false);
+});
+
 test('the hook reads the creation time from the signed-in user, never from the device\'s cached facts', () => {
   const src = readFileSync(new URL('../../src/lib/clientPreparing.js', import.meta.url), 'utf8');
   assert.match(src, /madeBeforeGoLive\(user\.created_at\)/);
