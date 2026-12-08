@@ -180,3 +180,5 @@
   content: "\00a0·\00a0";
   content: "\00a0·\00a0" / "";
 }
+/* The weekly habits' sentence inside Home's This week fold (cycle 6): 13px grey, over the rows. */
+.ui-root .home-fold-sentence { margin: 0 0 var(--space-2); font-size: var(--fs-small); color: var(--text-2); }

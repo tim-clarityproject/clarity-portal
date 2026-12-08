@@ -5,6 +5,7 @@
 // version's page show. Tested in tests/performance/earlier-plan.test.mjs.
 
 import { parseDbTimestamp } from '../dateFormatter';
+import { quickMeasure } from './sprintStart';
 
 /** "Start from my last plan" (follow-up 14, item 4): in place of Build my plan for someone with earlier versions and no current plan. */
 export const START_FROM_LAST = 'Start from my last plan';
@@ -114,7 +115,8 @@ export function earlierNumbers(rows) {
 /**
  * The plan builder's start from the newest earlier version (follow-up 14, item 4: "Start from my last plan"), to check
  * and confirm: its Mission, its Strategies with their descriptions, and each old action as a weekly yes-or-no habit of
- * its Strategy (an old plan had no Outcome Objectives, so none come across). `newId` makes each new row's id.
+ * its Strategy (an old plan had no Outcome Objectives, so none come across), keeping a count where it had one
+ * (convertedMeasure). `newId` makes each new row's id.
  * @returns {{ mission: string, strategies: object[], habits: object[] }|null}
  */
 export function draftFromEarlier(snapshot, newId) {
@@ -130,8 +132,29 @@ export function draftFromEarlier(snapshot, newId) {
     strategies.push({ id, name: Array.from(text(s.name)).slice(0, 80).join(''), description: text(s.description) || null, objectiveIds: [] });
     for (const t of Array.isArray(s.tactics) ? s.tactics : []) {
       if (!t || typeof t !== 'object' || !text(t.action)) continue;
-      habits.push({ id: newId(), strategyId: id, name: Array.from(text(t.action)).slice(0, 80).join(''), measure: 'yes_no_weekly', target: '', unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null });
+      habits.push({ id: newId(), strategyId: id, name: Array.from(text(t.action)).slice(0, 80).join(''), ...convertedMeasure(t), unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null });
     }
   }
   return { mission: Array.from(text(snapshot.mission) || text(old.title)).slice(0, 120).join(''), strategies, habits };
+}
+
+/**
+ * How an old action is measured as a habit (cycle 6, NEXT.md 8 Dec 08:35 answer 4: "converted plans' counted habits
+ * keep their count"; 5 test people's converted plans arrived all "Once a week", Faisal's "2 a week" among them). Read
+ * as a habit typed in Start a sprint is read (quickMeasure): its own words, then a measured action's target with its
+ * unit ("2" and "days a week": 2 a week; "Two client calls a week": 2 a week; "every Friday": once a week). An old
+ * target with no week in its words is the old plan's total ("Read 12 books"), never a count a week, so that and
+ * anything else stays a weekly yes or no, 084's rule.
+ * @returns {{ measure: string, target: string }}
+ */
+export function convertedMeasure(action) {
+  const name = text(action?.action);
+  const said = quickMeasure(name);
+  if (said.measure === 'count' || said.measure === 'yes_no_weekly') return said;
+  const target = num(action?.target_value);
+  if (action?.type === 'measurable' && target != null && Number.isInteger(target)) {
+    const withUnit = quickMeasure(`${target} ${text(action.unit)}`);
+    if (withUnit.measure === 'count' || withUnit.measure === 'yes_no_weekly') return withUnit;
+  }
+  return { measure: 'yes_no_weekly', target: '' };
 }

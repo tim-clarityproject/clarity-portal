@@ -86,7 +86,10 @@
       "Clinic build check with the owner"
     ],
     "dayOne": "Ask the ER director for last month's flow data by Wednesday",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "One owner for the clinic build"
+    ]
   },
   "dailyPlan": {
     "hours": 6.5,

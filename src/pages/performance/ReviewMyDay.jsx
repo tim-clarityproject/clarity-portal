@@ -3,10 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import {
-  AddLink,
-  CardHead,
   PageOpening,
-  AddWinPanel,
+  NotePanel,
   Button,
   EndScreen,
   GuidedSummary,
@@ -49,8 +47,6 @@ import {
   loadReviewWhich,
   saveHabitLog,
   saveTodoDone,
-  saveWin,
-  setWinDeleted,
 } from '../../lib/performance/api';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
 import {
@@ -106,8 +102,8 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 //   Numbers     "What are today’s numbers?" the habits logged a day at a
 //               time, into the sprint's habit logs; one sentence for the
 //               weekly habits
-//   Went well   "What went well today?" with Add an unplanned win (saved to
-//               wins, and by the database to Confidence Bank)
+//   Went well   "What went well today?", one box (cycle 6: the second ask, an unplanned
+//               win, has gone; wins already saved today still read on the summary)
 //   Differently "What will you do differently tomorrow?"
 //   Strategies  "Which of your Strategies moved today?" Low, Medium or High
 //               inside each, with the morning's reminder
@@ -146,7 +142,6 @@ const stepKey = (userId, date) => `day-review-${userId}-${date}`;
 // One tap moves on: chosen at once, the next screen after 150ms (rule 21, the guided tools' ONE_TAP_MS).
 const ADVANCE_MS = ONE_TAP_MS;
 const localKey = (userId, date) => deviceKey('day-review-local', userId, date);
-const emptyWin = (day) => ({ text: '', strategyIds: [], impact: 2, day });
 const toText = (v) => (v == null ? '' : String(v));
 const parseTyped = (text) => {
   const t = (text || '').replace(',', '.');
@@ -290,8 +285,6 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
   const [answers, setAnswers] = useState(() => reviewAnswersFromRow(data.dayReview));
   const [save, setSave] = useState('idle');
   const [showWeek, setShowWeek] = useState(false);
-  const [panel, setPanel] = useState(false);
-  const [winForm, setWinForm] = useState(() => emptyWin(date));
   const [typed, setTyped] = useState({});
 
   const reviewId = useRef(data.dayReview?.id || null);
@@ -328,13 +321,6 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
       // A rating the column wouldn't take (a damaged draft) is no rating: it shows no word and saves nothing.
       setAnswers((a) => ({ ...a, ...d, rating: wayRatingSaved(d.rating ?? a.rating) }));
     },
-  });
-  const { clear: clearWinDraft } = useDraft({
-    userId,
-    name: `${draftName(date)}:win`,
-    value: panel ? winForm : null,
-    ready: true,
-    onRestore: (d) => { if (d?.text) { setWinForm(d); setPanel(true); } },
   });
 
   // ------------------------------------------------------------ saving
@@ -554,37 +540,6 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
     });
   };
 
-  const addWin = async (form) => {
-    const id = newId();
-    const strategyIds = [...form.strategyIds];
-    const row = { id, what: form.text.trim(), local_date: form.day, impact: form.impact, deleted_at: null };
-    setData((d) => ({
-      ...d,
-      wins: [...(d.wins || []), row],
-      winLinks: [...(d.winLinks || []), ...strategyIds.map((s) => ({ win_id: id, strategy_id: s }))],
-    }));
-    setLocal((l) => ({ ...l, wins: [...(l.wins || []), id] }));
-    setPanel(false);
-    setWinForm(emptyWin(date));
-    clearWinDraft();
-    // The database saves every win to Confidence Bank too (wins_to_evidence).
-    const ok = await sent(() => saveWin(userId, { id, what: row.what, date: row.local_date, impact: row.impact, strategyIds }));
-    if (!ok) {
-      setData((d) => ({ ...d, wins: (d.wins || []).filter((w) => w.id !== id) }));
-      setWinForm(form);
-      setPanel(true);
-      return;
-    }
-    const names = view.strategies.filter((s) => strategyIds.includes(s.value));
-    toast.saved({
-      message: `Win added to ${names.length === 1 ? names[0].label : `${names.length} Strategies`} and your confidence bank.`,
-      onUndo: () => {
-        setData((d) => ({ ...d, wins: (d.wins || []).filter((w) => w.id !== id) }));
-        sent(() => setWinDeleted(userId, id, new Date().toISOString()));
-      },
-    });
-  };
-
   // ------------------------------------------------------------ the steps
 
   // The eye sits beside each screen's question (GuidedTool's eye), not in its body.
@@ -640,7 +595,12 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
       key: 'do',
       name: 'Do',
       question: planned ? 'Which of today’s to‑dos did you do?' : 'Which of this week’s to‑dos did you do today?',
-      render: () => (!view.hasPlan ? noPlan : (
+      // With no plan this step shows only when the morning listed to-dos (cycle 6, 04:25 answer 9): just those, to tick.
+      render: () => (!view.hasPlan ? (
+        <div className="day-narrow">
+          <TodoList label="Today’s to-dos" className="rev-list">{view.today.map((item) => row(item, 'today'))}</TodoList>
+        </div>
+      ) : (
         <div className="day-narrow">
           {eye}
           {planned && <TodoList label="Today’s to-dos" className="rev-list">{view.today.map((item) => row(item, 'today'))}</TodoList>}
@@ -703,6 +663,8 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
         </div>
       ) : (
         <div className="day-stack">
+          {/* Their own words in the soft panel under the fixed question (B76 / B49; 04:25 answer 11, Step 3's pattern). */}
+          <NotePanel className="rev-way-note" label="How you wanted to be today">{way}</NotePanel>
           <div>
             {/* The five words, never 1 to 10 (Tim, 10 Nov, 23:22): a word saves 2, 4, 6, 8 or 10, and an older figure shows as its word. */}
             <Choice
@@ -714,7 +676,7 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
               form="rows"
             />
           </div>
-          <TextBox label={whereQuestion(way)} maxLength={WHERE_MAX} value={answers.where} onChange={(where) => change({ where })} />
+          <TextBox label={whereQuestion()} maxLength={WHERE_MAX} value={answers.where} onChange={(where) => change({ where })} />
           {!view.way && <Button variant="text" className="rev-way-change" onClick={() => chooseWay('')}>Choose another way of being</Button>}
         </div>
       )),
@@ -774,23 +736,8 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
       render: () => (
         <div>
           <TextBox ariaLabel="What went well today?" maxLength={REVIEW_TEXT_MAX} value={answers.wentWell} onChange={(wentWell) => change({ wentWell })} />
-          {view.strategies.length > 0 && (
-            <div className="rev-wins">
-              {/* "+ Add" at the right of the list's label (Polish 1, rule 10): it opens the win panel. */}
-              <CardHead
-                label="Unplanned wins"
-                as="h3"
-                add={<AddLink label="Add an unplanned win" haspopup="dialog" onClick={() => { setWinForm((f) => (f.text ? f : emptyWin(date))); setPanel(true); }} />}
-              />
-              {view.wins.length > 0 ? (
-                <TodoList label="Unplanned wins" className="rev-list">
-                  {view.wins.map((w) => (
-                    <TodoRow key={w.id} win text={w.text} strategyName={w.strategyName} winTag={`Unplanned win, ${w.day}`} />
-                  ))}
-                </TodoList>
-              ) : <p className="day-quiet-line">What else helped you perform today?</p>}
-            </div>
-          )}
+          {/* One box (cycle 6, NEXT.md 8 Dec 08:35 answer 4): the second ask, Unplanned wins, has gone ("Two questions
+              for the same thing", Ewan and Brian). Wins already added today still read on the summary. */}
         </div>
       ),
     },
@@ -1021,16 +968,6 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
         initialStep={view.finished || (pinned && date < today) ? 'summary' : undefined}
         onClose={close}
         onFinish={finish}
-      />
-      <AddWinPanel
-        open={panel}
-        onClose={() => setPanel(false)}
-        form={{ ...winForm, day: winForm.day ?? date }}
-        onFormChange={setWinForm}
-        strategies={view.strategies}
-        days={view.winDays.map((d) => ({ ...d, label: d.value === date ? 'Today' : d.label }))}
-        onAdd={addWin}
-        draftKey={`${draftName(date)}:win`}
       />
     </div>
   );

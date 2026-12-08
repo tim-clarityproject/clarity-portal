@@ -88,7 +88,10 @@
       "Lineout session with the forwards coach"
     ],
     "dayOne": "Ring the owner Wednesday and book lunch",
-    "dayOneS": 2
+    "dayOneS": 2,
+    "newHabitStrategies": [
+      "Fix the set piece"
+    ]
   },
   "dailyPlan": {
     "hours": 6.5,

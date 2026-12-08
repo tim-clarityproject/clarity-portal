@@ -99,7 +99,10 @@
       "Ice bath after hard sessions"
     ],
     "dayOne": "Set phone to sleep mode at 21:30 tonight",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Nail recovery between blocks"
+    ]
   },
   "dailyPlan": {
     "hours": 8,

@@ -98,7 +98,10 @@
       "Leadership group check-in Mondays"
     ],
     "dayOne": "Meet the leadership group after Tuesday training",
-    "dayOneS": 3
+    "dayOneS": 3,
+    "newHabitStrategies": [
+      "Leadership group of senior players"
+    ]
   },
   "dailyPlan": {
     "hours": 7,

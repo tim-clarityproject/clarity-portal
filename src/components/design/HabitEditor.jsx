@@ -47,7 +47,8 @@ const STEPPED = {
 
 // impactAsChip (cycle 6; NEXT.md 8 Dec 04:25 answer 1, 08:35 answer 8): "How much impact?" isn't asked; the habit
 //           shows a chip, Medium to start, that opens the three in a sheet (Build your plan's habits).
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false, impactAsChip = false }) {
+// only: 'measure' draws just how it's measured and its target (Start a sprint's measure chip, cycle 6).
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false, impactAsChip = false, only = null }) {
   const id = useId();
   const [impactOpen, setImpactOpen] = useState(false);
   const nameBox = nameId || `${id}-name`;
@@ -55,6 +56,7 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
   const suffix = targetSuffix(h);
   return (
     <div className="ds-habed">
+      {only !== 'measure' && (<>
       <FieldLabel label="What will you do?" htmlFor={nameBox} />
       <div className="ds-objed-head">
         <TextBox
@@ -67,6 +69,7 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
         />
         {onRemove && <IconButton label="Remove this habit" onClick={onRemove} />}
       </div>
+      </>)}
       <Dropdown
         label="How will you measure it?"
         options={HABIT_MEASURES.map((m) => ({ value: m.value, label: m.label, hint: m.hint }))}
@@ -141,7 +144,7 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
             )}
           </div>
         )}
-        {impactAsChip ? (
+        {only === 'measure' ? null : impactAsChip ? (
           <div className="ds-habed-impact ds-lrow-chips">
             <RowChip set label={`${impactChip(h.impact)}. Edit how much impact it has`} onClick={() => setImpactOpen(true)}>{impactChip(h.impact)}</RowChip>
             <Sheet

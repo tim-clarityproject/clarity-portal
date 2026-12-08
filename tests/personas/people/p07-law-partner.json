@@ -93,7 +93,10 @@
       "Lunch with one client GC each fortnight"
     ],
     "dayOne": "Ask Priya on Monday to lead the Harrowgate disclosure, with a one-page brief",
-    "dayOneS": 2
+    "dayOneS": 2,
+    "newHabitStrategies": [
+      "Originate from existing clients"
+    ]
   },
   "dailyPlan": {
     "hours": 6.5,

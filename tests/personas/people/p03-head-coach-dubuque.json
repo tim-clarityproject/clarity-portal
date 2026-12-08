@@ -95,7 +95,10 @@
       "Text one player a win each day"
     ],
     "dayOne": "Sit down with Coach Reyes Tuesday after practice about running the press",
-    "dayOneS": 3
+    "dayOneS": 3,
+    "newHabitStrategies": [
+      "Make every practice count"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

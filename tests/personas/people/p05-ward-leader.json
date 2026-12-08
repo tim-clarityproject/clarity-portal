@@ -92,7 +92,10 @@
       "Leave on time twice a week"
     ],
     "dayOne": "Ask the bank office on Thursday for our ward's regulars list",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Proper return-to-work chats"
+    ]
   },
   "dailyPlan": {
     "hours": 5,

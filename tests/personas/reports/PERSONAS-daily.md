@@ -171,3 +171,75 @@ Screenshots: `~/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/<person>-
 - The sleep counter: start at last night's answer.
 - The risk's answer: quote it as typed rather than lower-casing its first letter ("Slack").
 - With no plan, Home offers neither the Daily plan nor the Daily review.
+
+## After cycle 6 (8 Dec 2026, helper h8-sprint-daily)
+
+NEXT.md 8 Dec 08:35 answer 4, 04:25 answers 9, 11 (B76 / B49) and 12, and B99, built on `next` (7e31e8ef) and walked by
+the same 26 people with the same walker (tests/personas/walk-day.mjs, three additions: with no plan it lists the
+person's own week's to-dos by typing and Enter; in run 2 it gives the first chosen to-do a time with the Time chip; it
+records the review's panel and the boxes on "What went well"). Local stand-in only, muted, fresh account per run.
+Screenshots: `~/Downloads/clarity-phase-6a/cycle6-shots/h8-sprint-daily/daily/` (and `checks/`). The lasting browser
+checks are tests/personas/cycle6-checks.mjs (`persona-cycle6`, 109 checks) and tests/personas/day-checks.mjs (48).
+
+**Coverage (exact):** all 26 people, runs 1 and 2: 52 days (104 tool walks; 26 phone, 26 laptop), all finished, none
+stuck; 5 days with no plan (p18 both runs, p09, p12 and p25 run 2). After the review's no-plan fix (below), p09, p12
+and p25 run 2 were walked again: 55 days in all. Run 1 straight through; run 2 with See an example, Quick add, a time
+on the first to-do, Edit from the summary, and the time-poor, ADHD and low people leaving the rating unpicked.
+
+**Before and after (cycle 5's 52 kept days against these 52):**
+
+| | Cycle 5 | Cycle 6 |
+|---|---|---|
+| Daily plan, run 1 / run 2: screens, taps, minutes | 6.9, 22.8, ~2.8 / 7.7, 25.0, ~3.3 | 7.0, 22.3, ~2.8 / 7.9, 27.8 (3 of them the time), ~3.5 |
+| Daily review, run 1 / run 2 | 8.3, 16.0, ~3.2 / 8.0, 17.5, ~3.1 | 8.3, 16.0, ~3.2 / 8.1, 17.6, ~3.2 |
+| Got into the Daily plan from Home | 47 of 52 (every no-plan day typed the address) | 52 of 52 (no plan: Home's Today card, "Daily plan ~3 minutes") |
+| No plan: today's to-dos listed | none possible | p09, p12 and p25 listed theirs by typing and Enter (5 to-dos), saved with no Strategy on today; Home's Today showed them with the time; the review asked which were done (after the fix) |
+| The review's way-of-being question | "How <their words> were you today?" (4 of 26 read oddly) | "How well did you live this today?" for all 52, their words in the panel under it ("How you wanted to be today / Decisive") |
+| "What went well today?" | a box and a second ask, Unplanned wins | one box, 52 of 52 |
+| Weekly habits in the day's list | no label (Margaret, Kofi: "a habit or a to-do?") | a small "Habit" beside the Strategy wherever one was offered (up to 2 a list) |
+| The risk's answer on the summary | lower-cased ("slack off until 11") | quoted as typed: If it happens, “Slack off until 11” |
+| A time on a to-do (B99) | none | 25 of 25 run-2 days with a to-do: "10:00" from the Time chip's list in 2 taps, saved as today 10:00, on the summary and on Home |
+| Sleep counter | starts at the target's middle (Grace, Hannah, Rhiannon: 6 taps to say 5 hours) | starts at the last answer this past week (Grace's 5 hours read back as 5 in the lasting check); a fresh account still starts at the middle, so the walk's average is 5.3 taps (6.0 before) |
+| Weekly habits' sentence | only on the review's Log today, which no longer shows for weekly-only sprints | in Home's This week fold, over the rows |
+
+**Found and fixed during the walk (re-walked):**
+- **The review's to-dos step with no plan was a dead end.** p09, p12 and p25 listed to-dos in the morning; the
+  evening's "Which of today's to-dos did you do?" said "Your to-dos and Strategies come from your plan. Build your
+  plan, and they show here." Now it lists them to tick (ticked ones saved as done), and with nothing listed the step
+  doesn't show. Lasting checks in both test files.
+- **Words left in the no-plan box were added on leaving it, which moved Next from under the press** (tests/tools/step-frame.mjs,
+  Elena at 390, stuck on "What will you do today?"). Now Enter adds, and Next adds what's still in the box.
+
+**Screens, in order of confusion now:**
+1. **What will you do today?** (40 seconds). The "Habit" label answers Margaret's and Kofi's question. The "Time" chip
+   under every chosen to-do is busy on a phone with several chosen (Hugo: "a Time box under each one"); it's quiet grey and
+   optional. With no plan the screen is a box: Callum "Book six one-to-ones", Enter, "Ask my manager for feedback",
+   Enter, and both are numbered with "Most important" on the first.
+2. **How well did you live this today?** (29 seconds). Hannah: "That's kinder. It's my word in the box, not a test."
+   Brian: "Fine." Nobody read it oddly.
+3. **What's most likely to knock today off course?** as before; Kofi's "Slack" is now his app on the summary.
+4. **What went well today?** one box, 21 seconds; Ewan's and Brian's "two questions for the same thing" has gone.
+5. **How did you sleep last night?** starts where they were last night from the second day on.
+
+**Usefulness (1 to 5, plan / review):** p01 4/4, p02 Kofi 4/4 ("Slack" right), p03 4/5, p04 Ewan 3/4 (one box now),
+p05 Grace 4/4, p06 5/5, p07 Hugo 3/4 (Time chips busy), p08 4/4, p09 Callum 4/4 (with no plan, the day still worked and
+the evening asked about his two), p10 5/5, p11 4/4, p12 Brian 2/3 (no plan in run 2: listed "Halden spindle date",
+"at least I can put the one thing down"), p13 Marcus 4/4, p14 4/4, p15 4/4, p16 Ollie 4/4 (gave his pitch a time),
+p17 Hannah 3/4 (the question reads kinder), p18 Imogen 3/4 (nothing to list; the screen asks nothing she has to answer
+and Next goes on), p19 4/4, p20 4/4, p21 4/4, p22 4/5, p23 4/4, p24 4/4, p25 Rhiannon 4/4 (got in from Home with no
+plan; "Talk to Jess" at 10:00 on Home), p26 4/4.
+
+**Motivation, after:**
+1. **Coming back:** with no plan Home now offers the Daily plan and the Daily review, and the day's own to-dos are on
+   Home after the plan, so there's a reason to open it again that evening. Rhiannon: "It's on my home screen with the
+   time. That's what I'd use."
+2. **Feeling judged:** the fixed question with their own words in the panel removed the four odd questions; Hannah's
+   "How kind to myself were you today?" is now "How well did you live this today?" over "kind to myself".
+3. **Autonomy:** their words are kept as typed (the risk), and their way of being is quoted, not rebuilt.
+4. **Effort against value:** one box for what went well; a time is two taps and optional; the sleep counter starts
+   near their own night. The Time chips add visual weight to a long list.
+5. **Competence:** the summary shows the numbered to-dos with their times; the review's "2 of 2 done" for no-plan days.
+6. **Relatedness:** "Only you" on every screen, as before.
+
+**For Claude (from this walk):** the Time chip shows under every chosen to-do; Todoist shows the time only once set, with
+the chip in the add form. Keep, or show "Time" only on the first chosen row and on a row being added?

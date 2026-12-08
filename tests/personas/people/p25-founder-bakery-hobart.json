@@ -77,7 +77,10 @@
       "Training shift with Jess"
     ],
     "dayOne": "Ask Jess on Friday if she wants the head baker job",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Train a head baker"
+    ]
   },
   "dailyPlan": {
     "hours": 5,

@@ -90,7 +90,10 @@
       "Walk the Doncaster yard on Fridays"
     ],
     "dayOne": "Book Monday 9:00 with the FD to agree the empty-miles target",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Cut empty running miles"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

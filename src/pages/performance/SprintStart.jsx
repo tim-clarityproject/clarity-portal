@@ -56,6 +56,9 @@ import {
   sprintStandard,
   sprintWeeks,
   startingSprint,
+  strategyMissing,
+  suggestedStart,
+  addedHabitLine,
   withPickedMeasure,
 } from '../../lib/performance';
 import {
@@ -354,7 +357,8 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
   const [initial] = useState(() => {
     const handover = readSprintSetup(userId);
     const monday = nextMondayKey(today);
-    const answers = handover ? sprintAnswersFrom(handover, monday) : startingSprint(monday);
+    // Today from Monday to Wednesday, next Monday from Thursday (suggestedStart; cycle 6).
+    const answers = handover ? sprintAnswersFrom(handover, monday) : startingSprint(suggestedStart(today, earliest));
     return {
       planId: data.plan.id,
       number,
@@ -407,8 +411,8 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
     const edit = patch.measure ? withPickedMeasure({ ...had, ...patch }, patch.measure) : { ...had, ...patch };
     return { carry: { ...d.carry, [src.key]: { choice: 'change', edit } } };
   });
-  const addTo = strategies.some((s) => s.id === draft.addTo) ? draft.addTo : strategies[0]?.id;
   const dayOneStrategy = strategies.some((s) => s.id === draft.dayOneStrategy) ? draft.dayOneStrategy : strategies[0]?.id || null;
+  const [chipOpen, setChipOpen] = useState(null); // { id, chip } of the row whose chip shows its choices
   const addHabit = (h) => set((d) => ({ added: [...d.added, h] }));
   const changeAdded = (id, patch) => set((d) => ({
     added: d.added.map((h) => (h.id === id ? (patch.measure ? withPickedMeasure({ ...h, ...patch }, patch.measure) : { ...h, ...patch }) : h)),
@@ -485,6 +489,11 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
       name: 'Habits',
       label: 'Habits',
       question: 'What habits will you work on this sprint?',
+      // Next waits while a new habit has no Strategy picked (more than one Strategy: picked on the row, never a default),
+      // and its Strategy chip opens; the step itself can be left empty, so there's nothing to skip (cycle 6).
+      required: true,
+      check: () => strategyMissing(draft.added, strategies)?.message || null,
+      onRefused: () => { const m = strategyMissing(draftRef.current.added, strategies); if (m) setChipOpen({ id: m.id, chip: 'strategy' }); },
       // The eye beside the question (rule 29d, Tim, 5 Nov).
       eye: <WhoSees audience="me" />,
       render: () => (
@@ -499,16 +508,18 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
           onAdd={addHabit}
           onChangeAdded={changeAdded}
           onRemoveAdded={removeAdded}
-          listStrategy={addTo}
-          onListStrategy={(addTo) => set({ addTo })}
           onAddStrategy={addStrategy}
+          chipOpen={chipOpen}
+          onChipOpen={setChipOpen}
         />
       ),
     },
     // Peak moments (M18; Phase 8b): which moments in this sprint need you
     // at your best. It can be skipped. Add opens Add a peak moment and
     // comes back here (the sprint's answers and this step are kept).
-    {
+    // Only when a peak moment falls in this sprint (cycle 6, NEXT.md 8 Dec 08:35 answer 4: 51 of 51 test people saw an
+    // empty screen here, and the low ones felt behind for it). Peak moments has its own tile for adding one.
+    ...(peakInSprint.length ? [{
       key: 'peak',
       percent: 88,
       name: 'Peak moments',
@@ -525,7 +536,7 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
           )}
         </div>
       ),
-    },
+    }] : []),
     // The commit question (Stage D, Draft 11): it can't be skipped, and the
     // answer is a to-do in the sprint's first week, for the Strategy chosen.
     ...(strategies.length ? [{
@@ -565,7 +576,7 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
     <span className="plan-sum-list">
       <span>{habitCountWords(chosen.habits.length)}</span>
       {chosen.habits.filter((h) => !h.habitId).map((h) => (
-        <small key={`${h.strategyId}-${h.name}`} className="plan-sum-note">{`${h.name} is for this sprint only.`}</small>
+        <small key={`${h.strategyId}-${h.name}`} className="plan-sum-note">{addedHabitLine(h.name)}</small>
       ))}
       {habitNotes.map((n) => <small key={n} className="plan-sum-note">{n}</small>)}
     </span>

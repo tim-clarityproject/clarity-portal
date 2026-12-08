@@ -419,7 +419,8 @@ export function todayItems({ picks = [], top = null, sprintView, todos = [], str
     if (kind === 'todo') {
       const t = byTodo.get(id);
       if (!t) continue;
-      out.push({ key, kind, id, text: t.text, strategyName: names.get(t.strategy_id) || '', done: Boolean(t.done_on), top: key === top, row: t });
+      // Its time on today, when the Daily plan gave it one (B99, cycle 6).
+      out.push({ key, kind, id, text: t.text, strategyName: names.get(t.strategy_id) || '', done: Boolean(t.done_on), top: key === top, row: t, time: t.planned_time || null });
     } else if (kind === 'habit') {
       const h = habits.get(id);
       if (!h) continue;

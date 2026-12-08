@@ -207,9 +207,9 @@ test('the morning’s reminder names both Strategies of the day; the follow-up n
 });
 
 test('the way of being question, and the summary’s words', () => {
-  assert.equal(wayQuestion('Calm under pressure'), 'How calm under pressure were you today?');
+  assert.equal(wayQuestion('Calm under pressure'), 'How well did you live this today?');
   assert.equal(wayQuestion('  '), 'How was today?');
-  assert.equal(wayQuestion('CEO-level calm.'), 'How CEO-level calm were you today?');
+  assert.equal(wayQuestion('CEO-level calm.'), 'How well did you live this today?');
   assert.equal(howYouWere('Calm under pressure', 7), 'Calm under pressure, Very good');
   assert.equal(howYouWere('Calm under pressure', 8), 'Calm under pressure, Very good');
   assert.equal(howYouWere('', 6), 'Today, Good');

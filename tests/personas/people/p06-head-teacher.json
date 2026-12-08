@@ -92,7 +92,10 @@
       "Drop-in to one phonics lesson"
     ],
     "dayOne": "Tell SLT on Monday that reading is our one priority this half term",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Coach teachers on phonics"
+    ]
   },
   "dailyPlan": {
     "hours": 7,

@@ -12,6 +12,7 @@
 //   running       the whole plan and Sprint 1 running since last week's Monday (this is week 2), the week's to-dos
 //                 from `dailyPlan.weekTodos`, and the working days from `ipp.days`
 import { randomUUID } from 'node:crypto';
+import { convertedMeasure } from '../../../src/lib/performance/earlierPlan.js';
 
 const q = (s) => (s == null ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
 const num = (n) => (n == null || n === '' ? 'null' : Number(n));
@@ -23,6 +24,12 @@ export function localDays(timeZone, now = new Date()) {
   const add = (key, n) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
   const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
   return { today, monday: add(today, -weekday), add };
+}
+
+function convertedColumns(h) {
+  const old = h.measure === 'count' ? { action: h.name, type: 'measurable', target_value: h.target ?? 3, unit: 'a week' } : { action: h.name, type: 'checkbox' };
+  const m = convertedMeasure(old);
+  return m.measure === 'count' ? { measure: 'count', unit: null, target: Number(m.target), target_per: 'week' } : { measure: 'yes_no_weekly' };
 }
 
 function habitColumns(h) {
@@ -81,7 +88,9 @@ export async function seedPlan(s, email, p, state) {
   if (strategies.length) {
     for (const h of ipp.habits || []) {
       const st = strategies[h.s] || strategies[0];
-      const c = state === 'converted' ? { measure: 'yes_no_weekly' } : habitColumns(h);
+      // A converted plan's habits come through "Start from my last plan" (draftFromEarlier): a counted old action keeps
+      // its count (cycle 6, convertedMeasure), anything else is a weekly yes or no.
+      const c = state === 'converted' ? convertedColumns(h) : habitColumns(h);
       const id = randomUUID();
       habits.push({ id, strategy: st.id, name: h.name, c });
       sql.push(`insert into public.habits (id, plan_id, strategy_id, user_id, name, ${COLS.join(', ')}, impact, sort_order)

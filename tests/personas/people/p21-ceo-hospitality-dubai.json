@@ -84,7 +84,10 @@
       "Call one board member each week"
     ],
     "dayOne": "Call the headhunter on Monday about board members",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Keep the board close"
+    ]
   },
   "dailyPlan": {
     "hours": 6,
