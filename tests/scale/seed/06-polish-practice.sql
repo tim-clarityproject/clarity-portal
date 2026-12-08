@@ -55,7 +55,7 @@ insert into auth.users (id, email, aud, role, email_confirmed_at, created_at, up
   ('5eed0600-0001-4000-8000-000000000019', 'polish-client-25@example.com', 'authenticated', 'authenticated', polish_seed.ts('2026-01-23 10:00'), polish_seed.ts('2026-01-23 10:00'), now(), '{"provider":"email"}', '{}'),
   ('5eed0600-0001-4000-8000-00000000001a', 'polish-client-26@example.com', 'authenticated', 'authenticated', polish_seed.ts('2026-01-02 10:00'), polish_seed.ts('2026-01-02 10:00'), now(), '{"provider":"email"}', '{}'),
   ('5eed0600-0001-4000-8000-00000000001b', 'polish-client-27@example.com', 'authenticated', 'authenticated', polish_seed.ts('2025-11-28 10:00'), polish_seed.ts('2025-11-28 10:00'), now(), '{"provider":"email"}', '{}'),
-  ('5eed0600-0001-4000-8000-00000000001c', 'local-new-client@example.com', 'authenticated', 'authenticated', polish_seed.ts('2026-11-24 10:00'), polish_seed.ts('2026-11-24 10:00'), now(), '{"provider":"email"}', '{}');
+  ('5eed0600-0001-4000-8000-00000000001c', 'local-new-client@example.com', 'authenticated', 'authenticated', polish_seed.ts('2026-11-25 00:05'), polish_seed.ts('2026-11-25 00:05'), now(), '{"provider":"email"}', '{}');
 
 insert into public.profiles (id, first_name, last_name, email, terms_accepted, created_at, updated_at) values
   ('5eed0600-0001-4000-8000-000000000003', 'Priya', 'Shah', 'polish-client-03@example.com', true, polish_seed.ts('2026-06-26 10:00'), now()),

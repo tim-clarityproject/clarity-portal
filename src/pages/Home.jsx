@@ -754,7 +754,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
           )}
           {person === 'new' && !onFree && (
             <Card label="Your plan" className="home-plan">
-              {coach && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
+              {/* Someone with a plan from before (the hotfix of 8 Dec) isn't told they'll build one in a first session. */}
+              {coach && !suggestionInput.fromLast && <p className="home-card-line">You’ll build your plan with your coach in your first session.</p>}
               <PlanSteps steps={steps} />
               {/* M2: Start on my own (coaching clients), then How the system fits together. */}
               <div className="home-links">

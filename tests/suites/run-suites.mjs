@@ -232,6 +232,9 @@ const SUITES = [
   { name: 'clients-first-paint', file: 'tests/coach/clients-first-paint.mjs' },
   // B51 and B58: Your plan's "Renews on …" and "Full refund until …"; a paying member is never "still being prepared".
   { name: 'b51-b58', file: 'tests/plans/b51-b58.mjs' },
+  // The hotfix of 8 Dec (NEXT.md 13:00): an account from before go-live is never "still being prepared"; a converted plan's
+  // newest version shows as the plan with Start from my last plan; a brand-new client still sees the preparing page.
+  { name: 'existing-clients', file: 'tests/hotfix/existing-clients.mjs' },
   // B44 (136): a lead stays a lead when sent a quote; once accepted, "Make [name] a client" in one press.
   { name: 'b44-lead-quote', file: 'tests/coach/b44-lead-quote.mjs' },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every

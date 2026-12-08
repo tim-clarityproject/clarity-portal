@@ -58,7 +58,7 @@ const db = await PGlite.create({ loadDataDir: new Blob([readFileSync(snapshot)])
 const people = new Map();
 {
   const r = await db.query(`
-    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role,
+    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role, u.created_at,
            (a.user_id is not null) as has_code, a.factor_id
       from auth.users u
       left join public.coaches c on c.user_id = u.id and c.active
@@ -73,7 +73,7 @@ async function personOf(email) {
   if (people.has(key)) return people.get(key);
   if (!key) return undefined;
   const r = await db.query(`
-    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role,
+    select u.id, lower(u.email) as email, coalesce(c.role, '') as coach_role, u.created_at,
            (a.user_id is not null) as has_code, a.factor_id
       from auth.users u
       left join public.coaches c on c.user_id = u.id and c.active
@@ -111,11 +111,14 @@ pgrst.on('exit', (code) => { console.log(`postgrest stopped (${code})`); });
 
 // ---- the stand-in for GoTrue ----
 const sessions = new Map(); // refresh token -> { email, aal, sid }
+const isoOf = (v) => { if (!v) return null; const d = v instanceof Date ? v : new Date(String(v).replace(' ', 'T')); return Number.isFinite(d.getTime()) ? d.toISOString() : null; };
 function userFor(p) {
   const factors = p.has_code ? [{ id: p.factor_id || randomUUID(), friendly_name: 'Authenticator', factor_type: 'totp', status: 'verified', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }] : [];
   return { id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z', confirmed_at: '2026-01-01T00:00:00Z',
     phone: '', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], factors,
-    created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
+    // The account's own creation time, as GoTrue gives it (the hotfix of 8 Dec: an account made before go-live is never
+    // "being prepared", read from the session's user), so a seeded brand-new client is new and a seeded old one is old.
+    created_at: isoOf(p.created_at) || '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date().toISOString(), is_anonymous: false };
 }
 export function sessionFor(p, aal = p.has_code ? 'aal2' : 'aal1', sid = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
