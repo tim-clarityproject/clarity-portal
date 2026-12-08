@@ -297,6 +297,7 @@ const BookingPage = lazy(() => loadWithReload(() => import('./pages/coach/Bookin
 const BookingMine = lazy(() => loadWithReload(() => import('./pages/coach/BookingPublic').then((m) => ({ default: m.BookingMine }))));
 const PollVote = lazy(() => loadWithReload(() => import('./pages/coach/BookingPublic').then((m) => ({ default: m.PollVote }))));
 const WorkshopSurvey = lazy(() => loadWithReload(() => import('./pages/coach/WorkshopPublic').then((m) => ({ default: m.WorkshopSurvey }))));
+const WorkshopPlace = lazy(() => loadWithReload(() => import('./pages/coach/WorkshopPublic').then((m) => ({ default: m.WorkshopPlace }))));
 const WheelStart = lazy(() => loadWithReload(() => import('./pages/wheelOfLife/WheelStart')));
 const WheelAreas = lazy(() => loadWithReload(() => import('./pages/wheelOfLife/WheelAreas')));
 const WheelCheckIn = lazy(() => loadWithReload(() => import('./pages/wheelOfLife/WheelCheckIn')));
@@ -632,6 +633,7 @@ function AppContent() {
         {/* A workshop's registration page and its survey (M11): no account
             needed, by the page's or the person's own key (migration 049). */}
         <Route path="/workshop/survey/:key" element={lazyPage(WorkshopSurvey)} />
+        <Route path="/workshop/place/:key" element={lazyPage(WorkshopPlace)} />
         <Route path="/workshop/:key" element={lazyPage(WorkshopRegister)} />
 
         {/* Booking (M11's booking pages; migration 051): no account needed,

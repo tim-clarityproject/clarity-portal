@@ -29,8 +29,9 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-const API_PORT = 54440;
-const APP_PORT = 4357;
+// A helper lane gives its own (SUITES_API_PORT, SUITES_APP_PORT), so two runners never share a port.
+const API_PORT = Number(process.env.SUITES_API_PORT) || 54440;
+const APP_PORT = Number(process.env.SUITES_APP_PORT) || 4357;
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -73,6 +74,9 @@ const SUITES = [
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
+  // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
+  // their link and confirming sends the invite. Read back from STANDIN_SENT through the stand-in's POST /__notices.
+  { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

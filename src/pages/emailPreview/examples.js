@@ -9,6 +9,7 @@ import {
   confirmEmailEmail, resetPasswordEmail, changeEmailEmail, inviteEmail, guestPlanCopyEmail,
   workshopTomorrowEmail, workshopInOneHourEmail, workshopFollowUpEmail, sessionRecapEmail, clientInviteEmail, bookingConfirmedEmail, callTomorrowEmail, callInOneHourEmail,
   groupSessionTomorrowEmail, groupSessionInOneHourEmail, healthCheckLinkEmail, partnerAgreementSignedEmail, partnerAgreementSignedForOwnerEmail, sessionBookedEmail, sessionMovedEmail, sessionCancelledEmail, sessionNoticeEmail,
+  workshopNoticeEmail, pollAskedEmail,
 } from '../../lib/email/emails.js';
 import {
   invoiceReminderEmail, agreementReadyEmail, agreementChangeAskedEmail, agreementSignedEmail, sponsorAgreementEmail, creditNoteEmail, invoiceVoidedEmail,
@@ -182,6 +183,34 @@ export const EMAIL_EXAMPLES = [
     from: 'From the portal’s no-reply address, named as the coach, to the client',
     sends: 'Sent only from the live site, unless the coach unticked “Tell Sam”.',
     doc: () => sessionNoticeEmail({ kind: 'cancelled', coach: 'Tim', at: instantAt('2026-12-08', '10:00', 'Europe/London'), zone: 'Europe/London', invite: 'google', manageLink: `${PORTAL}/coaching` }),
+  },
+  {
+    key: 'workshop-registered',
+    name: 'A workshop registration, confirmed (S12, 106)',
+    from: 'From the portal’s no-reply address, named as the coach, to the person registered',
+    sends: 'Sent only from the live site by api/_inviteNotices.js, once a registration (or a place given from the waiting list), in the reader’s own zone, with the .ics invite attached.',
+    doc: () => workshopNoticeEmail({ kind: 'registered', title: 'Leading under pressure', at: instantAt('2026-12-17', '09:30', 'Europe/London'), endsAt: instantAt('2026-12-17', '12:30', 'Europe/London'), zone: 'America/New_York', joinLink: ZOOM, calendarLinks: { google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Leading+under+pressure', outlook: 'https://outlook.live.com/calendar/0/action/compose?subject=Leading+under+pressure' }, invite: 'attached', cancelLink: `${PORTAL}/workshop/place/3f1c0a52-7b1e-4c0a-9a57-2d0f6b1c8e11` }),
+  },
+  {
+    key: 'workshop-moved',
+    name: 'A workshop moved (S12, 106)',
+    from: 'From the portal’s no-reply address, named as the coach, to everyone registered or waiting',
+    sends: 'Sent only from the live site, once a move to a time they haven’t been told yet.',
+    doc: () => workshopNoticeEmail({ kind: 'moved', title: 'Leading under pressure', at: instantAt('2026-12-18', '14:00', 'Europe/London'), endsAt: instantAt('2026-12-18', '17:00', 'Europe/London'), was: instantAt('2026-12-17', '09:30', 'Europe/London'), zone: 'Europe/London', place: 'Leeds office', invite: 'attached', cancelLink: `${PORTAL}/workshop/place/3f1c0a52-7b1e-4c0a-9a57-2d0f6b1c8e11` }),
+  },
+  {
+    key: 'workshop-cancelled',
+    name: 'A workshop cancelled (S12, 106)',
+    from: 'From the portal’s no-reply address, named as the coach, to everyone registered or waiting',
+    sends: 'Sent only from the live site when the coach cancels the workshop, with the calendar’s own cancellation for people with a place.',
+    doc: () => workshopNoticeEmail({ kind: 'cancelled', title: 'Leading under pressure', at: instantAt('2026-12-17', '09:30', 'Europe/London'), endsAt: instantAt('2026-12-17', '12:30', 'Europe/London'), zone: 'Europe/London', invite: 'attached' }),
+  },
+  {
+    key: 'poll-asked',
+    name: 'A poll asks for times (S12, 106)',
+    from: 'From the portal’s no-reply address, named as the coach, to each person asked',
+    sends: 'Sent only from the live site by api/_inviteNotices.js, once a person, with their own link. Confirming a time sends the invite as a session notice.',
+    doc: () => pollAskedEmail({ name: 'Mia Hartley', coach: 'Tim', coachFull: 'Dr Tim Dutton', title: 'Board prep', starts: [instantAt('2026-12-14', '15:00', 'Europe/London'), instantAt('2026-12-15', '15:00', 'Europe/London')], minutes: 60, zone: 'America/New_York', link: `${PORTAL}/poll/3f1c0a52-7b1e-4c0a-9a57-2d0f6b1c8e11` }),
   },
   {
     key: 'booking-moved',

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { BoldCrosshair, Button, InlineChoice, PageOpening, TextBox, TextField } from '../../components/design';
-import { answerWorkshopSurvey, loadWorkshopPage, loadWorkshopSurvey, registerForWorkshop } from '../../lib/coach/actions';
+import { answerWorkshopSurvey, leaveWorkshop, loadWorkshopPage, loadWorkshopPlace, loadWorkshopSurvey, registerForWorkshop } from '../../lib/coach/actions';
 import { clean, isEmail } from '../../lib/coach/model';
 import { workshopWhen } from './workshopWords';
 import { deviceZone } from '../../lib/time';
@@ -49,16 +49,19 @@ export function WorkshopRegister() {
 
   if (page === undefined) return <Frame message><div role="status" aria-label="Loading" /></Frame>;
   if (!page) return <Frame message><PageOpening title="Workshop" /><p className="cc-quiet">{NOT_OPEN}</p></Frame>;
-  const meta = [workshopWhen(page, { withZone: true, readerZone: deviceZone() }), [page.organisation, page.place].filter(Boolean).join(', ')];
+  // 106: an online workshop's link is never on the open page (Luma): it says Online, and the link goes to people registered.
+  const meta = [workshopWhen(page, { withZone: true, readerZone: deviceZone() }), [page.organisation, page.online ? 'Online' : page.place].filter(Boolean).join(', ')];
   if (result) {
+    const told = page.emails === true; // 106: the server emails the details and the calendar invite
     const line = {
-      registered: 'You have a place. See you there.',
-      waiting: 'It’s full, so you’re on the waiting list. You’ll hear if a place opens.',
+      registered: told ? 'You have a place. We’ve emailed you the details and a calendar invite.' : 'You have a place. See you there.',
+      waiting: told ? 'It’s full, so you’re on the waiting list. We’ve emailed you, and you’ll hear if a place opens.' : 'It’s full, so you’re on the waiting list. You’ll hear if a place opens.',
       already_registered: 'You already have a place with that email.',
       already_waiting: 'You’re already on the waiting list with that email.',
     }[result];
     return <Frame message><PageOpening label={meta.filter(Boolean).join(', ')} title={page.title} /><p className="cc-quiet" role="status">{line}</p></Frame>;
   }
+  if (page.cancelled) return <Frame message><PageOpening label={meta.filter(Boolean).join(', ')} title={page.title} /><p className="cc-quiet">This workshop is cancelled.</p></Frame>;
   if (!page.open) return <Frame message><PageOpening label={meta.filter(Boolean).join(', ')} title={page.title} /><p className="cc-quiet">Registration isn’t open at the moment.</p></Frame>;
 
   const questions = Array.isArray(page.questions) ? page.questions : [];
@@ -72,7 +75,7 @@ export function WorkshopRegister() {
     busy.current = true;
     try {
       const given = Object.fromEntries(questions.map((x) => [x.q, clean(answers[x.id]).slice(0, 2000)]).filter(([, v]) => v));
-      const status = await registerForWorkshop(key, clean(name), clean(email).toLowerCase(), given);
+      const status = await registerForWorkshop(key, clean(name), clean(email).toLowerCase(), given, { zone: deviceZone(), withZone: page.emails === true });
       if (['registered', 'waiting', 'already_registered', 'already_waiting'].includes(status)) setResult(status);
       else if (status === 'email') setProblem({ at: 'email', line: 'That email doesn’t look right. Check it and try again.' });
       else if (status === 'name') setProblem({ at: 'name', line: 'Type your name to carry on.' });
@@ -152,6 +155,52 @@ export function WorkshopSurvey() {
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
         <div className="cc-acts"><Button variant="primary" type="submit">Send my answers</Button></div>
       </form>
+    </Frame>
+  );
+}
+
+// A registrant's own place (106; FC11): "Cancel my place" (or "Leave the waiting list") from their confirmation email,
+// by their own key. One press and one line, as Luma's: the coach is told in the portal, and can give the place to
+// someone waiting.
+export function WorkshopPlace() {
+  const { key } = useParams();
+  const [place, setPlace] = useState(undefined);
+  const [left, setLeft] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const busy = useRef(false);
+  useEffect(() => {
+    let live = true;
+    loadWorkshopPlace(key).then((p) => { if (live) setPlace(p || null); }).catch(() => { if (live) setPlace(null); });
+    return () => { live = false; };
+  }, [key]);
+  useEffect(() => { document.title = place?.title ? `${place.title}, The Clarity Project` : 'The Clarity Project'; }, [place]);
+  if (place === undefined) return <Frame message><div role="status" aria-label="Loading" /></Frame>;
+  if (!place) return <Frame message><PageOpening title="Workshop" /><p className="cc-quiet">{NOT_OPEN}</p></Frame>;
+  const label = workshopWhen(place, { withZone: true, readerZone: deviceZone() });
+  const waiting = place.status === 'waiting';
+  const said = left || place.status === 'cancelled'
+    ? (waiting ? 'You’re off the waiting list.' : 'Your place is cancelled. Thank you for letting us know.')
+    : place.cancelled ? 'This workshop is cancelled.'
+      : place.past ? 'This workshop has already started.' : null;
+  if (said) return <Frame message><PageOpening label={label} title={place.title} /><p className="cc-quiet" role="status">{said}</p></Frame>;
+  const leave = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const answer = await leaveWorkshop(key);
+      if (answer === 'left' || answer === 'already') setLeft(true);
+      else if (answer === 'past') setPlace({ ...place, past: true });
+      else setProblem('That didn’t go through. Try again in a moment.');
+    } catch {
+      setProblem(navigator.onLine === false ? NO_CONNECTION : 'That didn’t go through. Try again in a moment.');
+    } finally { busy.current = false; }
+  };
+  return (
+    <Frame message>
+      <PageOpening label={label} title={place.title} />
+      <p className="cc-quiet">{waiting ? 'You’re on the waiting list.' : 'You have a place.'}</p>
+      {problem && <p className="cc-problem" role="alert">{problem}</p>}
+      <div className="cc-acts"><Button variant="primary" onClick={leave}>{waiting ? 'Leave the waiting list' : 'Cancel my place'}</Button></div>
     </Frame>
   );
 }

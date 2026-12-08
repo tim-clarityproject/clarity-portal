@@ -313,8 +313,27 @@ export async function loadWorkshopPage(key) {
   return data;
 }
 
-export async function registerForWorkshop(key, name, email, answers) {
-  const { data, error } = await supabase.rpc('workshop_register', { p_key: key, p_name: name, p_email: email, p_answers: answers });
+/**
+ * Register on a workshop's public page. `zone`: the registrant's own (their device's), so their confirmation reads their
+ * clock (106's 5-argument form; `withZone`: the page says 106 is there, otherwise 049's form).
+ */
+export async function registerForWorkshop(key, name, email, answers, { zone = null, withZone = false } = {}) {
+  const args = { p_key: key, p_name: name, p_email: email, p_answers: answers };
+  const { data, error } = await supabase.rpc('workshop_register', withZone && zone ? { ...args, p_time_zone: zone } : args);
+  if (error) throw refuse(error);
+  return data;
+}
+
+/** A registrant's own place, by their own key (106): null when there is no such place. */
+export async function loadWorkshopPlace(key) {
+  const { data, error } = await supabase.rpc('workshop_place', { p_key: key });
+  if (error) throw refuse(error);
+  return data;
+}
+
+/** Cancel my place (106): 'left' | 'already' | 'past' | 'not_found'. */
+export async function leaveWorkshop(key) {
+  const { data, error } = await supabase.rpc('workshop_leave', { p_key: key });
   if (error) throw refuse(error);
   return data;
 }

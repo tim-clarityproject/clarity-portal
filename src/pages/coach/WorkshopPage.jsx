@@ -2,7 +2,14 @@ import { copyText } from '../../lib/copyText';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddButton, Addressed, Button, Checkbox, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { dayKeyWords, instantAt, isZone, wallClock } from '../../lib/time/index.js';
+import { TimePick } from './WeekHours';
+import { askNoticesSoon } from '../../lib/coach/noticeAsk';
+import { useInviteNoticesReady } from '../../lib/coach/inviteReady';
+import {
+  ATTENDEES_TOLD, CANCEL_WORKSHOP, CANCELLED_TOAST, cancelWorkshopLine, CONFIRMATION_ROW, joinLinkOf, movedToast, workshopAudience,
+} from '../../lib/coach/inviteNotice';
 import { workshopLine } from '../../content/pageLines/coach';
 import { supabase } from '../../lib/supabase';
 import { coachReadyNow, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -34,8 +41,11 @@ export default function WorkshopPage() {
   const [problem, setProblem] = useState(null);
   const [followUp, setFollowUp] = useState(null);
   const [all, setAll] = useState(false);
+  const [when, setWhen] = useState(null);
   const fileRef = useRef(null);
   const sending = useRef(false);
+  // 106: the server emails each registrant (a confirmation, a move, a cancel), so the page says so and offers Cancel.
+  const told = useInviteNoticesReady();
   if (!workshop) {
     return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=workshops')} /><PageOpening title="Workshop" line="This workshop isn’t here any more." /></div></div>;
   }
@@ -52,6 +62,32 @@ export default function WorkshopPage() {
   };
   const save = (change, message) => done(() => saveRow(userId, 'workshops', { ...workshop, ...change }), message, () => saveRow(userId, 'workshops', workshop));
   const pageAddress = `${window.location.origin}/workshop/${workshop.page_key}`;
+  // The day and times, edited in the workshop's own zone, picked (Google Calendar's pattern); a cancel, with one check.
+  const zone = isZone(workshop.time_zone) ? workshop.time_zone : 'Europe/London';
+  const cancelled = Boolean(workshop.cancelled_at);
+  const audience = workshopAudience(attendees);
+  const openWhen = () => {
+    const a = workshop.starts_at ? wallClock(workshop.starts_at, zone) : null;
+    const b = workshop.ends_at ? wallClock(workshop.ends_at, zone) : null;
+    setWhen({ day: a?.date || '', from: a?.time || '09:30', to: b?.time || '12:30' });
+    setProblem(null);
+    setPanel('when');
+  };
+  const saveWhen = async () => {
+    if (!when.day) { setProblem('Choose its day to carry on.'); return; }
+    if (when.to <= when.from) { setProblem('The end time comes after the start.'); return; }
+    const starts = instantAt(when.day, when.from, zone);
+    if (starts.getTime() <= Date.now()) { setProblem('Choose a time that’s still to come.'); return; }
+    const change = { starts_at: starts.toISOString(), ends_at: instantAt(when.day, when.to, zone).toISOString() };
+    if (change.starts_at === new Date(workshop.starts_at).toISOString() && change.ends_at === new Date(workshop.ends_at).toISOString()) { setPanel(null); return; }
+    const ok = await done(() => saveRow(userId, 'workshops', { ...workshop, ...change }), told ? movedToast(audience.length) : 'Saved', () => saveRow(userId, 'workshops', workshop));
+    if (ok) { setPanel(null); if (told) askNoticesSoon(); }
+  };
+  const cancelWorkshop = async () => {
+    const ok = await done(() => saveRow(userId, 'workshops', { ...workshop, cancelled_at: new Date().toISOString(), registration_open: false, remind_day_before: false, remind_hour_before: false }),
+      audience.length ? CANCELLED_TOAST : 'Cancelled', () => saveRow(userId, 'workshops', workshop));
+    if (ok) { setPanel(null); askNoticesSoon(); }
+  };
   const copy = async (text, said) => { if (await copyText(text)) toast.show(said); else { toast.show('That didn’t copy. Select the address and copy it yourself.'); } };
 
   const preview = parsePeople(pasted);
@@ -116,7 +152,8 @@ export default function WorkshopPage() {
     <div className="cc-page">
       <div className="cc-col">
         <Back onClick={() => navigate('/coach/clients?tab=workshops')} />
-        <PageOpening label={workshopWhen(workshop, { readerZone: settings.time_zone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: workshop.place, past })} />
+        <PageOpening label={workshopWhen(workshop, { readerZone: settings.time_zone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: joinLinkOf(workshop.place) ? null : workshop.place, past })} />
+        {cancelled && <p className="cc-quiet" role="status">This workshop is cancelled.</p>}
         <StatGroup className="cc-stats">
           {past
             ? <Stat label="Came" value={`${counts.came} of ${counts.registered}`} bar={counts.registered ? counts.came / counts.registered : 0} />
@@ -126,8 +163,11 @@ export default function WorkshopPage() {
           {past && average && <Stat label="Average rating" value={`${average} of 5`} />}
         </StatGroup>
 
-        {!past && (
+        {!past && !cancelled && (
           <Part title="Registration">
+            <Line title="Day and time" small={workshopWhen(workshop, { readerZone: settings.time_zone })}>
+              <TextLink aria-label="Edit the day and time" onClick={openWhen}>Edit</TextLink>
+            </Line>
             <SwitchRow label="Registration page" note={workshop.registration_open ? 'Open: anyone with the link can register.' : 'Closed: the page says registration isn’t open.'} checked={workshop.registration_open === true} onChange={(on) => save({ registration_open: on }, on ? 'Registration is open' : 'Registration is closed')} />
             <div className="cc-acts">
               <TextLink onClick={() => copy(pageAddress, 'Link copied')}>Copy the page’s link</TextLink>
@@ -157,7 +197,7 @@ export default function WorkshopPage() {
           </Part>
         )}
 
-        {!past && (
+        {!past && !cancelled && (
           <Part title="Reminders">
             <SwitchRow label="Email the day before" checked={workshop.remind_day_before === true} onChange={(on) => save({ remind_day_before: on })} />
             <SwitchRow label="Email 1 hour before" checked={workshop.remind_hour_before === true} onChange={(on) => save({ remind_hour_before: on })} />
@@ -165,6 +205,7 @@ export default function WorkshopPage() {
         )}
 
         <Part title="Emails">
+          {told && !past && !cancelled && <Line title={CONFIRMATION_ROW.label} small={CONFIRMATION_ROW.words} />}
           {emails.map((row) => (
             <Line key={row.kind} title={row.label} small={row.words}>
               {row.button ? <Button variant="outline" className="cc-line-btn" onClick={() => askFollowUp(row)}>Send the follow-up</Button> : <span className={`cc-line-state${row.sent ? ' cc-line-state--good' : ''}`}>{row.sent ? 'Sent' : ''}</span>}
@@ -234,6 +275,7 @@ export default function WorkshopPage() {
         </Part>
 
         <div className="cc-acts">
+          {told && !past && !cancelled && <TextLink onClick={() => setPanel('cancel')}>{CANCEL_WORKSHOP}</TextLink>}
           <TextLink onClick={() => done(async () => { await removeRow(userId, 'workshops', workshop.id); return 'saved'; }, 'Deleted', () => saveRows(userId, [['workshops', workshop], ...attendees.map((a) => ['workshop_attendees', a]), ...materials.map((m) => ['workshop_materials', m])])).then((ok) => { if (ok) navigate('/coach/clients?tab=workshops'); })}>Delete this workshop</TextLink>
         </div>
       </div>
@@ -248,12 +290,41 @@ export default function WorkshopPage() {
         <div className="cc-soft"><span className="cc-soft-label">What each person gets</span><p>{workshop.follow_up || 'Thank you for coming.'}</p></div>
       </SlidePanel>
 
+      <SlidePanel
+        open={panel === 'when' && Boolean(when)}
+        onClose={() => setPanel(null)}
+        title="Edit the day and time"
+        footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={saveWhen}>Save</Button></div>}
+      >
+        {when && (
+          <>
+            <div className="cc-field"><DatePicker label="Day" value={when.day} min={wallClock(new Date(), zone).date} format={(k) => dayKeyWords(k)} onChange={(k) => { setWhen({ ...when, day: k }); setProblem(null); }} /></div>
+            <div className="cc-field cc-two">
+              <TimePick label="Starts" value={when.from} onChange={(v) => { setWhen({ ...when, from: v }); setProblem(null); }} />
+              <TimePick label="Ends" value={when.to} onChange={(v) => { setWhen({ ...when, to: v }); setProblem(null); }} />
+            </div>
+            {told && audience.length > 0 && <p className="cc-note">{`${audience.length === 1 ? 'The person registered or waiting gets' : `The ${audience.length} people registered or waiting get`} the new time by email, and their calendar invite moves.`}</p>}
+            {problem && <p className="cc-problem" role="alert">{problem}</p>}
+          </>
+        )}
+      </SlidePanel>
+
+      <SlidePanel
+        open={panel === 'cancel'}
+        onClose={() => setPanel(null)}
+        title={`Cancel ${workshop.title}?`}
+        footer={<div className="cc-panel-foot"><TextLink onClick={() => setPanel(null)}>Not now</TextLink><Button variant="primary" onClick={cancelWorkshop}>{CANCEL_WORKSHOP}</Button></div>}
+      >
+        <p className="cc-quiet">{cancelWorkshopLine(audience.length)}</p>
+      </SlidePanel>
+
       <SlidePanel draftKey={`workshop-attendees:${id}`} open={panel === 'attendees'} onClose={() => setPanel(null)} title="Add attendees" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={addAttendees}>{fresh.length ? `Add ${fresh.length} ${fresh.length === 1 ? 'person' : 'people'}` : 'Add attendees'}</Button></div>}>
         <div className="cc-field">
           <label className="cc-field-label" htmlFor="cc-attendees">Who’s invited?</label>
           <textarea id="cc-attendees" className="cc-paste" rows={8} value={pasted} placeholder="Paste names and emails, e.g. Dan Reid <dan@example.com>" onChange={(e) => { setPasted(e.target.value); setProblem(null); }} />
         </div>
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
+        {told && !past && !cancelled && <p className="cc-note">{ATTENDEES_TOLD}</p>}
         {pasted.trim() && (
           <p className="cc-quiet" aria-live="polite">
             {[`${countFigure(fresh.length)} to add.`, preview.people.length - fresh.length ? `${countFigure(preview.people.length - fresh.length)} already here.` : null, preview.duplicates ? `${countFigure(preview.duplicates)} twice in this list.` : null, preview.unread.length ? `${countFigure(preview.unread.length)} couldn’t be read.` : null, fresh.length > counts.left ? `${countFigure(Math.max(0, fresh.length - counts.left))} will join the waiting list.` : null].filter(Boolean).join(' ')}
