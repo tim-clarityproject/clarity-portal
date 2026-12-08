@@ -149,7 +149,7 @@ test('B20: the coach’s own Mark as settled is told as theirs', () => {
 
 test('B20: the refund amount has its label, and the Mission’s button reads Save my Mission', () => {
   // Cycle 4, B25a: one amount box, filled with all that can go back (MoneyBack.jsx, shared by the invoice page and Finances).
-  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /<TextField label="How much should go back\?"/);
+  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /<AmountBox label="How much should go back\?" currency=\{currency\}/);
   const mission = read('src/components/PersonalGoalModal.jsx');
   assert.match(mission, /'Save my Mission'/);
   assert.doesNotMatch(mission, /: 'Save'\}/);

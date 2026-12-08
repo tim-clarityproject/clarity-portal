@@ -81,9 +81,9 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
   const sent = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   // The search's meaning (077's search-embed) turns words into numbers inside Supabase and sends nothing to anyone.
-  // B55 (cycle 5): Needs you asks the server to draft an owed reminder (`draft_reminders`); that drafts, never sends.
-  const drafting = (r) => /"kind"\s*:\s*"draft_reminders"/.test(r.postData() || '');
-  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url()) && !/functions\/v1\/search-embed/.test(r.url()) && !drafting(r)) sent.push(r.url()); });
+  // B55 (cycle 6, changed): opening a page never makes anything, so no page asks to draft a reminder either; the
+  // scheduled job drafts them. Every ask a page makes on its own counts here.
+  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url()) && !/functions\/v1\/search-embed/.test(r.url())) sent.push(r.url()); });
   const db = await standIn(page, { role: 'owner', db: 'there', rows: seedRows(), admin: ADMIN_ROWS() });
   await open(page, '/coach');
   const me = await accountId(page);

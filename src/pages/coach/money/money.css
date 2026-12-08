@@ -78,3 +78,16 @@
 
 /* Cycle 5, B72: brought to the top after a refund, a lowering or a void, clear of the phone's header. */
 .ui-root .cc-money-facts { scroll-margin-top: var(--space-7); }
+
+/* Cycle 6 (04:25's small things): a money check's amount box shows its currency before the figure, as builder.css's
+   .ab-money does; the box keeps the field's own height and edge. */
+.ui-root .ds-field.cc-amount { display: flex; align-items: center; gap: var(--space-px6); cursor: text; }
+.ui-root .ds-field.cc-amount:focus-within { border-color: var(--text-2); }
+.ui-root .cc-amount-cur { color: var(--text-2); flex: none; }
+.ui-root .cc-amount input { all: unset; flex: 1 1 auto; min-width: 0; font: inherit; color: var(--text); caret-color: var(--text); }
+.ui-root .cc-amount input:not(#_) { min-height: 0 !important; height: auto; padding: 0 !important; border: 0 !important; background: none; }
+.ui-root .ds-field.cc-amount:not(#_) { padding-block: 0 !important; }
+/* A check's own sub-part (cycle 6): what's owed again with its tick, or "That's all of it" with Void's tell, held together. */
+.ui-root .cc-money-sub { display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-root .cc-money-sub--tight { gap: var(--space-2); }
+.ui-root .cc-money-sub > p { margin: 0; }

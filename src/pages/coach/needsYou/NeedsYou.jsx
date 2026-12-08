@@ -5,11 +5,10 @@ import { summaryItems } from '../../../lib/coach/day';
 import { Card, Loading, Row, Rows } from '../../../components/design';
 import { supabase } from '../../../lib/supabase';
 import { coachZoneOf } from '../../../lib/coach/calendar';
-import { loadCoach, rowsOf } from '../../../lib/coach/store';
+import { rowsOf } from '../../../lib/coach/store';
 import { deviceZone } from '../../../lib/time/index.js';
 import { EMPTY_LINE, visible } from '../../../lib/agreements/needsYou';
-import { needsYouItems, remindersToDraft } from '../../../lib/agreements/duringAgreement';
-import { ask } from '../../../lib/agreements/askClient';
+import { needsYouItems } from '../../../lib/agreements/duringAgreement';
 import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
@@ -24,9 +23,6 @@ import './needsyou.css';
 // (Send again) and an overdue invoice with no reminder waiting. An overdue invoice whose reminder is drafted and
 // waiting for Send is here instead, never in both (duringAgreement.overdueInNeedsYou; the lead's line in Today.jsx).
 // While only the first screen is here the section waits on its own crosshair: never a 0 or "nothing" (coach rule 49).
-
-// The owed reminders already asked to be drafted while this page is open (B55), so each is asked once.
-const ASKED_TO_DRAFT = new Set();
 
 const NyTitle = (props) => <h2 {...props} id="ny-title" />;
 
@@ -74,17 +70,9 @@ export function useNeedsYouItems(todayKey, partial) {
     return () => { live = false; };
   }, [foreign, partial]);
 
-  // Cycle 5, B55: an overdue invoice whose reminder is owed and not drafted yet (the nightly round hasn't run since, or
-  // can't reach the database) is drafted now on the server, as the round would, so it is in Needs you the day Finances
-  // says it's ready to send. Each invoice's stage is asked once per page load; nothing is sent.
-  const toDraft = partial ? [] : remindersToDraft(p.invoices, { reminders: p.invoiceReminders, pauses: p.reminderPauses, coachId: p.coach.id, today: todayKey, now: p.now });
-  const draftKey = toDraft.filter((k) => !ASKED_TO_DRAFT.has(k)).join('|');
-  useEffect(() => {
-    if (!draftKey) return;
-    for (const k of draftKey.split('|')) ASKED_TO_DRAFT.add(k);
-    ask('billing', 'draft_reminders', {}).then((answer) => { if (answer?.ok && Number(answer.drafted) > 0) loadCoach(p.userId, { again: true }).catch(() => {}); }).catch(() => {});
-  }, [draftKey, p.userId]);
-
+  // B55 (cycle 6; NEXT.md 8 Dec 08:35 answer 1, changed): opening Needs you never makes anything. Owed reminders are
+  // drafted by the scheduled reminders job (the nightly round, as for overdue invoices), and Needs you lists what's
+  // drafted (Stage E, item 13). Nothing is sent without Send.
   const items = useMemo(() => {
     if (partial) return [];
     const all = needsYouItems({

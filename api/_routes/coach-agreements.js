@@ -762,7 +762,7 @@ export function agreementsApi({ db, server, coach, env = {}, origin = 'https://p
           first = { ...cn, number: done.number, invoiceNumber: shownInvoiceNumber(inv) || null };
         }
       }
-      if (cancelId) await server.from('agreement_cancellations').update({ credit_note_id: first?.id || null, stripe_refund_id: first?.stripe_id || null }).eq('id', cancelId);
+      if (cancelId) await server.from('agreement_cancellations').update({ credit_note_id: first?.id || null, stripe_refund_id: first?.stripe_refund_id || first?.stripe_id || null }).eq('id', cancelId);
       // Anything still open is voided, so nothing more is asked for.
       for (const inv of (invs || []).filter((i) => (i.status === 'draft' || i.status === 'sent') && i.coach_id === coach.id)) {
         if (inv.stripe_invoice_id && stripe?.void) await stripe.void(inv.stripe_invoice_id).catch(() => {});

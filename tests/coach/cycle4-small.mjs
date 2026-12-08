@@ -245,7 +245,7 @@ try {
     const mail = await mailAfter(before, /refund/i);
     const words = (mail?.words || []).join(' ');
     check(`b33 ${width}: the email names no card`, Boolean(mail) && !/card/i.test(words), words);
-    check(`b33 ${width}: ... and says what the step says`, /I’ve refunded £300(\.00)? of invoice [A-Z]+-\d+\. Stripe sends it back the way it was settled\./.test(words), words);
+    check(`b33 ${width}: ... and says what the step says`, /I’ve refunded £300(\.00)? of invoice [A-Z]+-\d+\. Stripe sends it back the way it was paid\./.test(words), words);
     await ctx.close();
   }
 

@@ -27,7 +27,7 @@ const LOCAL_WRITES = {
   'billing.one_off': (b) => (b.engagementId ? ['billing', { ...b, kind: 'one_off' }] : null),
   // A one-off invoice's Refund and Void (FM10): the server's own code on the stand-in, Stripe stood in (billing-standin.mjs).
   // Refund and Void, told (7 Dec): the reason picked, the tick to tell them and a refund from the bank go along.
-  'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, kind: 'refund' }]
+  'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, alsoLower: b.alsoLower, kind: 'refund' }]
     : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'refund' }]),
   'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, sessions: b.sessions, kind: 'void' }],
   // Cycle 5: Mark as settled (22a) and Skip this invoice (DE) through the server's own code on the stand-in.
@@ -38,9 +38,11 @@ const LOCAL_WRITES = {
   // A draft's own page (cycle 2, B5): Send, Edit and Delete draft through the server's own code on the stand-in.
   'billing.send': (b) => (b.draftPage ? ['billing', { invoiceId: b.invoiceId, kind: 'send' }] : null),
   'billing.delete_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'delete_draft' }],
-  // Cycle 5, B55: the owed overdue reminders drafted through the server's own code on the stand-in.
-  'billing.draft_reminders': () => ['billing', { kind: 'draft_reminders' }],
+  // Cycle 6, 22a on the server (127): Undo inside the 12 seconds clears the pending mark.
+  'billing.settle_undo': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'settle_undo' }],
   'billing.edit_draft': (b) => ['billing', { ...b, kind: 'edit_draft' }],
+  // B89 (cycle 6): an organisation's invoice sent through the server's own code on the stand-in (its prices and currency).
+  'billing.org_invoice_send': (b) => (b.organisationId ? ['billing', { ...b, kind: 'org_invoice_send' }] : null),
   'billing.credit': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, fromBank: b.fromBank, kind: 'credit' }]
     : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'credit' }]),
 };

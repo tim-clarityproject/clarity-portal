@@ -2,10 +2,12 @@
 // as paid outside of Stripe": one check, the day it was settled (today to start with, picked on the date picker, never
 // typed), the way it came (Bank transfer, Cash, Cheque, Other), then Undo.
 //
-// Stripe can't take a "paid outside Stripe" back once it's marked, so Undo works as Gmail's Undo send does: the page
-// shows it settled at once, and the server is asked only once the Undo has had its time (`settleLater`). Undo inside
-// that time asks nothing, so Stripe and the portal never differ. Moving to another page in the portal doesn't stop it;
-// hiding or closing the tab sends it straight away.
+// Stripe can't take a "paid outside Stripe" back once it's marked, so Undo works as Gmail's Undo send does, on the
+// server (cycle 6; migration 127; NEXT.md 8 Dec 08:35 answer 1): Mark as settled keeps a pending mark at once
+// (invoices.settle_pending, with its moment 12 seconds on in settle_due_at), the page reads it as settled on the day
+// and way picked, and Undo inside the 12 seconds clears it (billing's settle_undo). Stripe is asked only by the server
+// once the time has passed (api/_routes/billing-settle.js, from 127's pg_cron job), so closing the tab still settles it,
+// and Stripe and the portal never differ.
 import { addDays, instantAt, isZone } from '../time/index.js';
 
 /** The four ways, as the check offers them; the value is kept on the payment (payments.method). */
@@ -61,61 +63,32 @@ export function settledToast({ dayWords, method }) {
   return `Marked as settled: ${dayWords}${way ? `, ${way}` : ''}.`;
 }
 
-/** How long the Undo has before the server is asked: the long Undo toast's time and a little more. */
+/**
+ * How long the Undo has before the server settles it (127): the long Undo toast's time and a little more. The server
+ * keeps the mark's moment (invoices.settle_due_at) and settles it then.
+ */
 export const SETTLE_UNDO_MS = 12000;
 
-const waiting = new Map(); // invoice id -> { timer, run, detail }
-const listeners = new Set();
-const tell = () => { for (const f of [...listeners]) { try { f(); } catch { /* a page's own trouble */ } } };
+/**
+ * A pending Mark as settled on an invoice row (127's settle_pending, while settle_due_at is set): { day, way, paidAt,
+ * dueAt }, read as settled on that day and way until the server settles it; null when nothing waits.
+ */
+export function pendingSettle(invoice, { today = null, now = new Date() } = {}) {
+  const p = invoice?.settle_pending;
+  if (!p || typeof p !== 'object' || !invoice.settle_due_at || invoice.status !== 'sent') return null;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(p.paid_on || '')) ? p.paid_on : today;
+  const way = SETTLE_WAY_VALUES.includes(p.method) ? p.method : 'bank_transfer';
+  const paidAt = day ? paidAtFor(day, { zone: p.zone, today: today || day, now: p.asked_at ? new Date(p.asked_at) : now }) : null;
+  return { day, way, paidAt, dueAt: invoice.settle_due_at };
+}
 
 /**
- * Settle later: `run` (the server's ask) goes after `ms` unless Undo cancels it first. Answers { cancel, now }:
- * `cancel()` is true when nothing had been asked yet (Undo worked); `now()` asks at once.
+ * The invoice row as every coach page shows it: settled on the pending mark's day and way while it waits (127), with
+ * `settling` ({ day, way, dueAt }) so the invoice's own page knows nothing more can be done with it until it's settled.
  */
-export function settleLater(invoiceId, run, { ms = SETTLE_UNDO_MS, detail = null, timers = globalThis } = {}) {
-  const before = waiting.get(invoiceId);
-  if (before) timers.clearTimeout(before.timer);
-  const go = () => {
-    const w = waiting.get(invoiceId);
-    if (!w || w.run !== run) return;
-    waiting.delete(invoiceId);
-    tell();
-    try { Promise.resolve(run()).catch(() => {}); } catch { /* answered by run itself */ }
-  };
-  const timer = timers.setTimeout(go, ms);
-  waiting.set(invoiceId, { timer, run, detail });
-  tell();
-  return {
-    cancel: () => {
-      const w = waiting.get(invoiceId);
-      if (!w || w.run !== run) return false;
-      timers.clearTimeout(w.timer);
-      waiting.delete(invoiceId);
-      tell();
-      return true;
-    },
-    now: go,
-  };
-}
-
-/** What's waiting for an invoice (its day and way), or null. */
-export const settleWaiting = (invoiceId) => waiting.get(invoiceId)?.detail || null;
-
-/** Heard whenever something starts or stops waiting. Answers the way to stop listening. */
-export function onSettleWaiting(f) { listeners.add(f); return () => listeners.delete(f); }
-
-/** Everything waiting goes now (the tab is hidden or closing). */
-export function settleAllNow() {
-  for (const [, w] of [...waiting]) {
-    clearTimeout(w.timer);
-  }
-  const all = [...waiting.values()];
-  waiting.clear();
-  tell();
-  for (const w of all) { try { Promise.resolve(w.run()).catch(() => {}); } catch { /* answered by run */ } }
-}
-
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined') {
-  window.addEventListener('pagehide', settleAllNow);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') settleAllNow(); });
+export function shownWithPending(invoice, opts = {}) {
+  const w = pendingSettle(invoice, opts);
+  if (!w) return invoice;
+  const owed = Math.max(0, (Number(invoice.total_minor) || 0) - (Number(invoice.paid_minor) || 0) - (Number(invoice.lowered_minor) || 0) + (Number(invoice.owed_back_minor) || 0));
+  return { ...invoice, status: 'paid', paid_at: w.paidAt, paid_minor: (Number(invoice.paid_minor) || 0) + owed, settling: { day: w.day, way: w.way, dueAt: w.dueAt } };
 }

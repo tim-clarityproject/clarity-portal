@@ -33,7 +33,7 @@ export function fakeDb(seed = {}) {
       if (op === 'lt') return r[k] != null && String(r[k]) < v;
       return String(r[k]) === v;
     };
-    const match = (r) => where.every(([k, v, how]) => (how === 'or' ? v.split(',').some((p) => orPart(r, p)) : how === 'is' ? (r[k] ?? null) === v : how === 'lt' ? r[k] != null && r[k] < v : how === 'in' ? v.includes(r[k]) : r[k] === v));
+    const match = (r) => where.every(([k, v, how]) => (how === 'or' ? v.split(',').some((p) => orPart(r, p)) : how === 'is' ? (r[k] ?? null) === v : how === 'lt' ? r[k] != null && r[k] < v : how === 'gt' ? r[k] != null && r[k] > v : how === 'lte' ? r[k] != null && r[k] <= v : how === 'notnull' ? (r[k] ?? null) !== null : how === 'in' ? v.includes(r[k]) : r[k] === v));
     const run = () => {
       let out;
       if (op === 'insert' || op === 'upsert') {
@@ -48,7 +48,7 @@ export function fakeDb(seed = {}) {
             const lowered = row.kind === 'lowered';
             const before = rows.filter((c) => c.invoice_id === row.invoice_id && (c.kind === 'lowered') === lowered).reduce((n, c) => n + Number(c.amount_minor), 0);
             if (lowered) {
-              const room = Number(inv?.total_minor || 0) - Number(inv?.paid_minor || 0);
+              const room = Number(inv?.total_minor || 0) - Number(inv?.paid_minor || 0) + Number(inv?.owed_back_minor || 0); // 128
               if (inv?.status !== 'sent' || inv?.voided_at || before + Number(row.amount_minor) > room) return { data: null, error: { code: '23514', message: 'more than is still owed' } };
             } else if (before + Number(row.amount_minor) > Number(inv?.paid_minor || 0)) return { data: null, error: { code: '23514', message: 'more than was settled' } };
           }
@@ -75,6 +75,10 @@ export function fakeDb(seed = {}) {
       eq(k, v) { where.push([k, v]); return b; },
       is(k, v) { where.push([k, v, 'is']); return b; },
       lt(k, v) { where.push([k, v, 'lt']); return b; },
+      gt(k, v) { where.push([k, v, 'gt']); return b; },
+      lte(k, v) { where.push([k, v, 'lte']); return b; },
+      // Only not(k, 'is', null), as 127's pending marks ask it.
+      not(k, how, v) { if (how === 'is' && v === null) where.push([k, null, 'notnull']); return b; },
       in(k, v) { where.push([k, v, 'in']); return b; },
       or(expr) { where.push([null, expr, 'or']); return b; },
       order(k) { order = k; return b; },

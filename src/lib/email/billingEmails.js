@@ -84,13 +84,16 @@ export function invoiceReminderEmail({ stage, firstName, number, amountWords, du
   const org = forWhom ? { type: 'text', text: forWhom } : null;
   // The true count, never fewer days than the stage itself (a reminder drafted late says how late it really is).
   const late = Number.isInteger(daysOverdue) && daysOverdue >= stage ? daysOverdue : stage;
+  // Only after the due day does it say "was due on"; on the day itself it's "is now due".
+  const dueToday = daysOverdue === 0;
   const words = {
     3: {
-      // B95: it was due already, so the subject says when, as the body does ("is now due" read as due today).
-      subject: `Invoice ${inv} was due on ${oneLine(dueDayWords)}`,
+      // B95: it was due already, so the subject says when, as the body does ("is now due" read as due today). On the due
+      // day itself (a reminder sent early, daysOverdue 0) it keeps the approved "is now due" (NEXT.md 8 Dec 08:35, answer 6).
+      subject: dueToday ? `Invoice ${inv} is now due` : `Invoice ${inv} was due on ${oneLine(dueDayWords)}`,
       blocks: [
         { type: 'text', text: 'I hope the coaching is going well.' },
-        { type: 'text', text: `Invoice ${inv} for ${amount} was due on ${oneLine(dueDayWords)}.` },
+        { type: 'text', text: dueToday ? `Invoice ${inv} for ${amount} is now due.` : `Invoice ${inv} for ${amount} was due on ${oneLine(dueDayWords)}.` },
         org,
         { type: 'text', text: `You can ${settle} it here in a couple of minutes.` },
         button,
@@ -259,7 +262,8 @@ export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, 
     blocks: [
       { type: 'heading', text: greeting(firstName) },
       { type: 'text', text: `I’ve refunded ${amount} of invoice ${inv}${where}.` },
-      how !== 'bank' && !last4 ? { type: 'text', text: 'Stripe sends it back the way it was settled.' } : null,
+      // NEXT.md 8 Dec 04:25 answer 12: the approved "the way it was paid", as the refund step says it.
+      how !== 'bank' && !last4 ? { type: 'text', text: 'Stripe sends it back the way it was paid.' } : null,
       how === 'bank' ? null : { type: 'text', text: 'It usually shows on your statement in 5 to 10 working days.' },
       oneLine(reasonLine) ? { type: 'text', text: oneLine(reasonLine) } : null,
       forWhom ? { type: 'text', text: forWhom } : null,

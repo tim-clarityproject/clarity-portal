@@ -215,6 +215,11 @@ async function standIn(req, res, path) {
   }
   // Follow-up 17, item 3: an invoice drafted from an engagement goes through the real server code (coach-billing.js),
   // with Stripe and the email stood in (tests/coach/billing-standin.mjs), so its rows are the server's own.
+  // B55 (cycle 6): the nightly round's overdue reminders, drafted on demand for a suite (the scheduler's job, never a page).
+  if (path === '/scheduled') {
+    const { scheduledOnStandIn } = await import('../coach/billing-standin.mjs');
+    return send(res, 200, { ok: true, ...(await scheduledOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, reminders: body.reminders === true })) });
+  }
   if (path === '/billing') {
     const { billingOnStandIn } = await import('../coach/billing-standin.mjs');
     const answer = await billingOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, sub: c.sub, body });
@@ -435,7 +440,7 @@ const router = createServer(async (req, res) => {
     entry.status = 500;
   } finally {
     entry.ms = Math.round((performance.now() - started) * 10) / 10;
-    if (!url.pathname.startsWith('/__')) stats.push(entry);
+    if (!url.pathname.startsWith('/__') && !req.headers['x-standin-job']) stats.push(entry);
   }
 });
 router.listen(PORT, '127.0.0.1');
@@ -452,6 +457,23 @@ for (let i = 0; i < 240; i += 1) {
 }
 console.log(`stand-in API ready on http://localhost:${PORT}, ${Math.round((Date.now() - t0) / 1000)} s`);
 if (process.env.SCALE_PRINT_ANON) console.log(`anon key (local stand-in only): ${ANON_KEY}`);
+
+// The scheduler's billing job on the stand-in (cycle 6, 22a on the server; 127): every 2 seconds, the pending Mark as
+// settled marks whose 12 seconds have passed are settled through the server's own round (billing-standin.mjs's
+// scheduledOnStandIn; pg_cron asks it every 10 seconds on Supabase), so a tab closed inside the 12 seconds still settles.
+// Its own requests carry x-standin-job and are left out of the request stats. STANDIN_JOBS=0 turns it off.
+if (process.env.STANDIN_JOBS !== '0') {
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const { scheduledOnStandIn } = await import('../coach/billing-standin.mjs');
+      await scheduledOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE });
+    } catch { /* a database before 127: nothing waits */ } finally { running = false; }
+  }, 2000);
+  timer.unref?.();
+}
 
 async function stop() {
   try { pgrst.kill('SIGTERM'); } catch { /* gone */ }

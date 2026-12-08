@@ -1,4 +1,4 @@
-// The three scheduled routes refuse anyone but the scheduler plainly (Tim, 25 Nov 2026): with no CRON_SECRET header,
+// The four scheduled routes (billing-settle since 127) refuse anyone but the scheduler plainly (Tim, 25 Nov 2026): with no CRON_SECRET header,
 // a wrong one, or CRON_SECRET unset or too short on the server, the answer is 401 { error: 'not_allowed' } on every
 // deployment (production, preview, development, a developer's machine), never a body with `sent` in it ({"sent":0} in a
 // browser read as if the job had run). After the right secret each route behaves as before. Each is called through the
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import scheduled from '../../api/scheduled.js';
 
 const SECRET = 'invented-cron-secret-0123456789';
-const ROUTES = ['coach-reminders', 'workshop-emails', 'billing-nightly'];
+const ROUTES = ['coach-reminders', 'workshop-emails', 'billing-nightly', 'billing-settle'];
 const DEPLOYMENTS = ['production', 'preview', 'development', undefined];
 const CLEARED = ['VERCEL', 'VERCEL_ENV', 'CRON_SECRET', 'RESEND_API_KEY', 'COACH_EMAIL_FROM', 'GUEST_EMAIL_FROM', 'ALIGNMENT_EMAIL_FROM',
   'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'STRIPE_SECRET_KEY'];

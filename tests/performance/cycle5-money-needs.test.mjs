@@ -15,7 +15,7 @@ import { askedFor, billing } from '../../api/_routes/coach-billing.js';
 import { handleEvent } from '../../api/stripe-webhook.js';
 import { stripeStandIn } from '../../src/lib/billing/stripe.js';
 import { oneOffActions, sentRows } from '../../src/lib/agreements/duringAgreement.js';
-import { SETTLE_WAYS, paidAtFor, settleDayProblem, settleLater, settleWaiting, settleWayWords, settledToast } from '../../src/lib/billing/settleByHand.js';
+import { SETTLE_UNDO_MS, SETTLE_WAYS, paidAtFor, pendingSettle, settleDayProblem, settleWayWords, settledToast, shownWithPending } from '../../src/lib/billing/settleByHand.js';
 import { VOID_SESSION_CHOICES, voidSessionsLine } from '../../src/lib/billing/refundTell.js';
 import { cleanEditLines, editLinesShape } from '../../src/lib/billing/invoiceLines.js';
 import { draftForm, draftLockedBy, draftPageFacts, editLinesFor, lockedWords, typedInvoiceLines } from '../../src/lib/coach/financeData.js';
@@ -48,25 +48,6 @@ test('22a: the day is picked, never after today and never before the invoice wen
   assert.equal(paidAtFor('2026-12-08', { zone: 'Europe/London', today: '2026-12-08', now }), now.toISOString(), 'today: the moment it was marked');
   assert.equal(paidAtFor('2026-12-04', { zone: 'Europe/London', today: '2026-12-08', now }), '2026-12-04T12:00:00.000Z', 'another day: midday on the coach’s clock');
   assert.equal(paidAtFor('2026-12-04', { zone: 'America/Chicago', today: '2026-12-08', now }), '2026-12-04T18:00:00.000Z');
-});
-
-test('22a: Undo asks nothing of the server; without Undo it is asked once, after the wait', async () => {
-  const pending = [];
-  const timers = { setTimeout: (f, ms) => { pending.push({ f, ms }); return pending.length; }, clearTimeout: (n) => { if (pending[n - 1]) pending[n - 1].f = null; } };
-  let asked = 0;
-  const one = settleLater('inv-undo', () => { asked += 1; }, { timers, detail: { day: '2026-12-08', way: 'cash' } });
-  assert.deepEqual(settleWaiting('inv-undo'), { day: '2026-12-08', way: 'cash' });
-  assert.equal(one.cancel(), true, 'Undo inside the wait worked');
-  assert.equal(settleWaiting('inv-undo'), null);
-  for (const p of pending) p.f?.();
-  assert.equal(asked, 0, 'nothing went to the server');
-  const two = settleLater('inv-go', () => { asked += 1; }, { timers, ms: 12000 });
-  assert.equal(pending.at(-1).ms, 12000);
-  pending.at(-1).f();
-  assert.equal(asked, 1);
-  assert.equal(two.cancel(), false, 'Undo after it went says it can’t be taken back');
-  two.now();
-  assert.equal(asked, 1, 'never asked twice');
 });
 
 test('22a: the server takes the day and the way; nothing else, and nothing typed', () => {
@@ -144,6 +125,91 @@ test('22a: no day and no way given (an older caller) is today, by bank transfer'
   const pay = w.db.tables.payments.find((p) => p.invoice_id === inv.id);
   assert.equal(pay.method, 'bank_transfer');
   assert.equal(pay.paid_at, '2026-12-08T10:00:00.000Z');
+});
+
+// ---------------------------------------------------------------- 22a on the server (cycle 6; 127; NEXT.md 8 Dec 08:35)
+
+test('22a on the server: Mark as settled keeps a pending mark at once; Stripe is asked only after the 12 seconds', async () => {
+  const w = world();
+  const inv = await w.sentOne(15000);
+  const calls = () => w.stripe.state.calls?.length ?? null;
+  const before = JSON.stringify(w.db.tables.payments);
+  const answer = await w.b.markSettled(inv.id, null, { paidOn: '2026-12-08', method: 'cash', zone: 'Europe/London' });
+  assert.equal(answer.status, 'pending');
+  assert.equal(answer.dueAt, new Date(w.now.value.getTime() + SETTLE_UNDO_MS).toISOString(), '12 seconds on');
+  const row = w.db.tables.invoices.find((i) => i.id === inv.id);
+  assert.equal(row.status, 'sent', 'not settled yet');
+  assert.deepEqual({ ...row.settle_pending, asked_at: undefined }, { paid_on: '2026-12-08', method: 'cash', zone: 'Europe/London', asked_at: undefined });
+  assert.equal(JSON.stringify(w.db.tables.payments), before, 'no payment yet');
+  // A second press while it waits answers the one waiting.
+  assert.equal((await w.b.markSettled(inv.id, null, { paidOn: '2026-12-08', method: 'cheque' })).dueAt, answer.dueAt);
+  // Inside the 12 seconds the scheduled round settles nothing.
+  w.now.value = new Date(w.now.value.getTime() + 11000);
+  assert.deepEqual(await w.b.settleDue(), { settled: 0 });
+  // After them it does: the tab may be long closed.
+  w.now.value = new Date(w.now.value.getTime() + 2000);
+  assert.deepEqual(await w.b.settleDue(), { settled: 1 });
+  const after = w.db.tables.invoices.find((i) => i.id === inv.id);
+  assert.equal(after.status, 'paid');
+  assert.equal(after.settle_pending, null);
+  assert.equal(after.settle_due_at, null);
+  const pay = w.db.tables.payments.find((p) => p.invoice_id === inv.id && p.added_by_coach);
+  assert.equal(pay.method, 'cash');
+  assert.deepEqual(await w.b.settleDue(), { settled: 0 }, 'never twice');
+  void calls;
+});
+
+test('22a on the server: Undo inside the 12 seconds clears the mark; after them it is too late', async () => {
+  const w = world();
+  const inv = await w.sentOne(15000);
+  await w.b.markSettled(inv.id, null, { paidOn: '2026-12-08', method: 'cheque', zone: 'Europe/London' });
+  w.now.value = new Date(w.now.value.getTime() + 5000);
+  assert.deepEqual(await w.b.undoSettle(inv.id), { undone: true });
+  const row = w.db.tables.invoices.find((i) => i.id === inv.id);
+  assert.equal(row.status, 'sent');
+  assert.equal(row.settle_due_at, null);
+  w.now.value = new Date(w.now.value.getTime() + 60000);
+  assert.deepEqual(await w.b.settleDue(), { settled: 0 }, 'nothing left to settle');
+  assert.equal(w.db.tables.invoices.find((i) => i.id === inv.id).status, 'sent');
+  assert.equal(w.db.tables.payments.filter((p) => p.invoice_id === inv.id && p.added_by_coach).length, 0, 'no payment');
+  // Pressed again, left alone: Undo after the moment answers too late, and the round settles it.
+  await w.b.markSettled(inv.id, null, { paidOn: '2026-12-08', method: 'cheque', zone: 'Europe/London' });
+  w.now.value = new Date(w.now.value.getTime() + 13000);
+  assert.deepEqual(await w.b.undoSettle(inv.id), { undone: false, settled: true });
+  await w.b.settleDue();
+  assert.equal(w.db.tables.invoices.find((i) => i.id === inv.id).status, 'paid');
+});
+
+test('22a on the server: while a mark waits, Void and Lower what’s owed wait for it; the scheduled route settles every coach’s', async () => {
+  const w = world();
+  const inv = await w.sentOne(15000);
+  await w.b.markSettled(inv.id, null, {});
+  await assert.rejects(w.b.voidInvoice(inv.id, { tell: false }), /being marked as settled/);
+  await assert.rejects(w.b.lowerOwed(inv.id, 1000, {}), /being marked as settled/);
+  const { settlePendingRound } = await import('../../api/_routes/billing-settle.js');
+  w.now.value = new Date(w.now.value.getTime() + 13000);
+  const round = await settlePendingRound({ server: w.db, stripe: w.stripe, now: () => w.now.value });
+  assert.deepEqual(round, { settled: 1, problems: 0 });
+  assert.equal(w.db.tables.invoices.find((i) => i.id === inv.id).status, 'paid');
+});
+
+test('22a: every coach page reads a pending mark as settled on its day and way', () => {
+  const inv = { id: 'p1', status: 'sent', total_minor: 30000, paid_minor: 0, settle_due_at: '2026-12-08T10:00:12Z',
+    settle_pending: { paid_on: '2026-12-04', method: 'cheque', zone: 'Europe/London', asked_at: '2026-12-08T10:00:00Z' } };
+  assert.deepEqual(pendingSettle(inv, { today: '2026-12-08' }), { day: '2026-12-04', way: 'cheque', paidAt: '2026-12-04T12:00:00.000Z', dueAt: '2026-12-08T10:00:12Z' });
+  const shown = shownWithPending(inv, { today: '2026-12-08' });
+  assert.equal(shown.status, 'paid');
+  assert.equal(shown.paid_minor, 30000);
+  assert.deepEqual(shown.settling, { day: '2026-12-04', way: 'cheque', dueAt: '2026-12-08T10:00:12Z' });
+  assert.equal(shownWithPending({ ...inv, settle_pending: null, settle_due_at: null }).status, 'sent');
+  const rows = sentRows({ invoice: shown, profile: null, orgName: '', today: '2026-12-08', method: 'cheque' });
+  assert.deepEqual(rows.filter((r) => /Settled/.test(r.label)).map((r) => r.value), ['Fri 4 Dec, by cheque'], '"Settled" once, with its day and way');
+  assert.match(read('src/pages/coach/CoachApp.jsx'), /invoices: all\('invoices', \(rows\) => rows\.map\(\(r\) => shownWithPending\(r\)\)/);
+  const page = read('src/pages/coach/orgBilling/InvoiceSent.jsx');
+  assert.match(page, /ask\('billing', 'paid_by_hand'/);
+  assert.match(page, /ask\('billing', 'settle_undo'/);
+  assert.doesNotMatch(page, /settleLater|pagehide|visibilitychange/, 'nothing waits in the tab');
+  assert.doesNotMatch(read('src/lib/billing/settleByHand.js'), /addEventListener\('pagehide'/);
 });
 
 test('22b: an agreement’s invoice can be voided; it asks what happens to its sessions first', () => {
@@ -299,7 +365,7 @@ test('the pages ask through the agreements’ ask, so the stand-in runs the serv
   for (const k of ['paid_by_hand', 'skip_draft']) assert.match(client, new RegExp(`'billing\\.${k}'`));
   assert.match(client, /'billing\.void': \(b\) => \['billing', \{ invoiceId: b\.invoiceId, tell: b\.tell, sessions: b\.sessions/);
   const page = read('src/pages/coach/orgBilling/InvoiceSent.jsx');
-  assert.match(page, /settleLater\(/);
+  assert.match(page, /ask\('billing', 'paid_by_hand'/);
   assert.match(page, /<DatePicker label="When was it settled\?"/);
   assert.doesNotMatch(page, /coachBilling\(/, 'Mark as settled goes through the one ask');
   const draftPage = read('src/pages/coach/orgBilling/InvoicePage.jsx');

@@ -42,8 +42,6 @@ export const ASKS = Object.freeze({
     // are listed for the fields run 3 added.
     send: { who: 'coach', body: 'invoiceId, poNumber?', answer: '' },
     send_reminder: { who: 'coach', body: 'reminderId (or invoiceId: the owed reminder, drafted first; Stage D item 15), text?, again?', answer: 'already? | unsure? | settled? | noAddress?' },
-    // Cycle 5, B55: the coach's own overdue reminders owed now, drafted as the nightly round drafts them (never sent).
-    draft_reminders: { who: 'coach', body: '', answer: 'drafted' },
     delivered_invoice: { who: 'coach', body: 'agreementId, sessionIds', answer: 'invoiceId, number, totalMinor, currency' },
     // Follow-up 17, item 3: an invoice drafted from an engagement (New invoice's one-off, with the engagement and the sessions it bills).
     one_off: { who: 'owner', body: 'lines, whatFor, currency, due, send, profileId?, organisationId?, engagementId, sessionIds', answer: 'id, number, status, invoice' },
@@ -62,7 +60,9 @@ export const ASKS = Object.freeze({
     // FM10 (7 Dec): Void a sent one-off invoice nobody has settled any of (Stripe's void).
     void: { who: 'coach', body: 'invoiceId, tell?, sessions? (again|let_go: an agreement\'s or one drawn from sessions; cycle 5, 22b)', answer: 'status, invoice, emailed?, noEmail?, notLive?' },
     // Cycle 5, 22a: Mark as settled (Stripe's "paid outside of Stripe"), the day picked and the way.
-    paid_by_hand: { who: 'coach', body: 'invoiceId, paidOn?, method? (bank_transfer|cash|cheque|other), zone?, landedMinor?', answer: 'status, invoice' },
+    paid_by_hand: { who: 'coach', body: 'invoiceId, paidOn?, method? (bank_transfer|cash|cheque|other), zone?, landedMinor?', answer: 'status (pending|paid), dueAt, invoice' },
+    // Cycle 6, 22a on the server (127): Undo inside the 12 seconds.
+    settle_undo: { who: 'coach', body: 'invoiceId', answer: 'undone, settled?, invoice' },
     // Cycle 5, DE: a signed schedule's draft skipped (never drafted again).
     skip_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
@@ -130,7 +130,6 @@ export const STAND_INS = Object.freeze({
   billing: {
     send: () => ({}),
     send_reminder: () => ({}),
-    draft_reminders: () => ({ drafted: 0 }),
     one_off: (b) => ({ id: null, number: b.send ? `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}` : null, status: b.send ? 'sent' : 'draft' }),
     delivered_invoice: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
     top_up: () => ({ invoiceId: null, number: `PRACTICE-${String((standNumber += 1)).padStart(4, '0')}`, totalMinor: 0, currency: 'GBP' }),
@@ -143,7 +142,8 @@ export const STAND_INS = Object.freeze({
     credit: () => ({ kind: 'credit', number: null }),
     lower: () => ({ kind: 'lowered', number: null }),
     void: () => ({ status: 'void' }),
-    paid_by_hand: () => ({ status: 'paid' }),
+    paid_by_hand: () => ({ status: 'pending' }),
+    settle_undo: () => ({ undone: true }),
     skip_draft: () => ({ status: 'skipped' }),
     delete_draft: () => ({ status: 'deleted' }),
     edit_draft: () => ({ status: 'draft' }),

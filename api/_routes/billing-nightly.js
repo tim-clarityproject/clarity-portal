@@ -40,6 +40,8 @@ export async function nightlyRound({ server, stripe, now = () => new Date(), tel
   const { data: coaches } = await server.from('coaches').select('id, role, active').eq('active', true);
   for (const coach of (coaches || []).filter((c) => c.role !== 'partner')) {
     const b = billing({ server, stripe, coach, now });
+    // 127: a Mark as settled whose Undo time has passed and that the 10-second job hasn't settled yet.
+    try { out.settled = (out.settled || 0) + (await b.settleDue()).settled; } catch { out.problems += 1; }
     const { data: agreements } = await server.from('agreements').select('id').eq('coach_id', coach.id).eq('status', 'signed');
     for (const a of agreements || []) {
       try { out.invoices += (await b.draft(a.id)).drafted; } catch { out.problems += 1; }
