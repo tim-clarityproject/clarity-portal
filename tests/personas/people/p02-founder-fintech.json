@@ -91,5 +91,43 @@
     "firstStep": "Email the three warmest VCs a data-room link today"
   },
   "email": "persona-p02-founder-fintech@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "Seed close",
+    "start": "today",
+    "standard": "80%",
+    "newHabits": [
+      "Demo to one accountancy firm"
+    ],
+    "dayOne": "Email the three warmest VCs a data-room link today",
+    "dayOneS": 1
+  },
+  "dailyPlan": {
+    "hours": 5.5,
+    "quality": "Poor",
+    "grateful": "Ama staying late to fix the onboarding bug",
+    "way": "Focused",
+    "weekTodos": [
+      "Data room: upload the cohort numbers",
+      "Call Hartwell & Co about the channel pilot",
+      "Interview the ops hire Jide recommended"
+    ],
+    "pick": 3,
+    "add": "Reply to Northgate Ventures",
+    "risk": "Slack pulls me into product all morning",
+    "response": "Slack off until 11"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Fair",
+    "where": "Kept the investor call to 30 minutes",
+    "wentWell": "Hartwell said yes to a pilot",
+    "differently": "Do the data room before the team stand-up",
+    "tomorrow": [
+      "Northgate follow-up",
+      "Pilot terms to Hartwell"
+    ],
+    "onMind": "Runway is 7 months"
+  }
 }

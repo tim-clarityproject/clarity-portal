@@ -82,5 +82,42 @@
     "firstStep": "Write a one-page trade checklist before Monday's open"
   },
   "email": "persona-p11-portfolio-manager-dubai@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Rebuild after the drawdown",
+    "start": "next",
+    "standard": "90%",
+    "newHabits": [
+      "Review one losing trade each Friday"
+    ],
+    "dayOne": "Write a one-page trade checklist before Monday's open",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Analyst caught the FX error",
+    "way": "Disciplined",
+    "weekTodos": [
+      "Thesis for the Egyptian bank position",
+      "Sector lesson with the analyst",
+      "Risk call with the CIO"
+    ],
+    "pick": 2,
+    "add": "Reply to the Abu Dhabi client",
+    "risk": "A bad open and I chase it",
+    "response": "No trades for an hour after a 1% loss"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Waited the full hour after the open",
+    "wentWell": "Thesis done before trading",
+    "differently": "Write the thesis the night before",
+    "tomorrow": [
+      "CIO risk call"
+    ],
+    "onMind": "The drawdown"
+  }
 }

@@ -74,5 +74,43 @@
     "firstStep": "Put six one-to-ones in the diary for next week"
   },
   "email": "persona-p09-new-manager@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "First quarter as a manager",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Write down one thing I let go each day"
+    ],
+    "dayOne": "Put six one-to-ones in the diary for next week",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Aileen showing me the reporting",
+    "way": "Calm",
+    "weekTodos": [
+      "Book six one-to-ones",
+      "Ask my manager for feedback",
+      "Read the payments exceptions report"
+    ],
+    "pick": 2,
+    "add": "Reply to the audit query",
+    "risk": "I jump in on a tricky case again",
+    "response": "Ask who on the team could take it"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Fair",
+    "where": "Gave a case back to Ross",
+    "wentWell": "Two one-to-ones booked and confirmed",
+    "differently": "Ask the question before giving the answer",
+    "tomorrow": [
+      "Feedback chat with Linda",
+      "Exceptions report"
+    ],
+    "onMind": "Am I doing this right?"
+  }
 }

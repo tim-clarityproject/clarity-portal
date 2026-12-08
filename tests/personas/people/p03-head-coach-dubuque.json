@@ -85,5 +85,43 @@
     "firstStep": "Sit down with Coach Reyes Tuesday after practice about running the press"
   },
   "email": "persona-p03-head-coach-dubuque@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "Conference play",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Text one player a win each day"
+    ],
+    "dayOne": "Sit down with Coach Reyes Tuesday after practice about running the press",
+    "dayOneS": 3
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Kayla taking the charge late in the game",
+    "way": "Steady",
+    "weekTodos": [
+      "Film session with the guards",
+      "Study hall check with the academic adviser",
+      "Press install plan with Coach Reyes"
+    ],
+    "pick": 2,
+    "add": "Call recruit in Cedar Rapids",
+    "risk": "I replay the loss all day",
+    "response": "Film once at 7, then it is done"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Very good",
+    "where": "Stayed calm when practice went sloppy",
+    "wentWell": "Guards owned the film session",
+    "differently": "Give Reyes the whistle for the press segment",
+    "tomorrow": [
+      "Recruit call at 8",
+      "Walk-through for Thursday"
+    ],
+    "onMind": "Kayla's ankle"
+  }
 }

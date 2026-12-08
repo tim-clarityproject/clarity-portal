@@ -98,6 +98,25 @@ test('a habit typed and Enter pressed is whole at once: yes or no on 5 days, med
   assert.equal(Array.from(quickHabit('n4', 'x'.repeat(200), 's1').name).length, 80);
 });
 
+test('a habit typed in one line is measured as its own words say (the persona walks of 8 Dec)', () => {
+  const m = (words) => { const h = quickHabit('n', words, 's1'); assert.ok(habitComplete(h), words); return [h.measure, h.target]; };
+  // A number of times a week counts them; the step's own hint, "3 training sessions a week", included.
+  assert.deepEqual(m('3 training sessions a week'), ['count', '3']);
+  assert.deepEqual(m('Leave on time twice a week'), ['count', '2']);
+  // Once a week, weekly, a fortnight, or on a named day: yes or no once a week.
+  assert.deepEqual(m('One retainer pitch a week'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Night shift visit once a week'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Call one board member each week'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Pipeline review every Friday'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Walk the Doncaster yard on Fridays'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Leadership group check-in Mondays'), ['yes_no_weekly', '']);
+  assert.deepEqual(m('Lunch with one client GC each fortnight'), ['yes_no_weekly', '']);
+  // Anything else: yes or no each day, aiming for 5 days, as before.
+  assert.deepEqual(m('Sleep 8 hours on travel days'), ['yes_no_days_target', '5']);
+  assert.deepEqual(m('Write 300 words on my niche'), ['yes_no_days_target', '5']);
+  assert.deepEqual(m('Text one player a win each day'), ['yes_no_days_target', '5']);
+});
+
 test('a row’s chips: the Strategy only when there are several, the measure with its target, the impact', () => {
   const h = quickHabit('n1', 'Calls', 's2');
   assert.deepEqual(habitChips(h, [st('s1')]), ['5 days a week', 'Medium impact']);

@@ -67,5 +67,39 @@
     "firstStep": "Tell the CEO on Monday the audit needs a temp"
   },
   "email": "persona-p17-stressed-finance-cardiff@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "Audit",
+    "start": "next",
+    "standard": "75%",
+    "newHabits": [],
+    "dayOne": "Tell the CEO on Monday the audit needs a temp",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 5,
+    "quality": "Poor",
+    "grateful": "My sister's call last night",
+    "way": "Kind to myself",
+    "weekTodos": [
+      "Ask the CEO about a temp",
+      "Audit request list"
+    ],
+    "pick": 1,
+    "add": "",
+    "risk": "I try to do the audit pack alone",
+    "response": "Ask the CEO before 10"
+  },
+  "dailyReview": {
+    "done": 0,
+    "rating": null,
+    "where": "I asked for help once",
+    "wentWell": "I asked for help",
+    "differently": "Leave by 6",
+    "tomorrow": [
+      "Audit list"
+    ],
+    "onMind": "Feeling behind"
+  }
 }

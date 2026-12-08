@@ -74,6 +74,8 @@ import {
   sleepWords,
   splitPlanSave,
   isDayKey,
+  askedRows,
+  dayStepsAsked,
 } from '../../lib/performance';
 import { leadUpOn, noteLeadUp, peakTodoSource, recentLeadUps, usePeakMoments } from '../../lib/peakMoments/store';
 import { LEAD_UP_MAX, countdownLine, leadUpFor, leadUpQuestion, leadUpSuggestions, onBreak } from '../../lib/peakMoments/model';
@@ -959,7 +961,9 @@ function PlanFlow({ userId, date, today, loaded }) {
               emptyWord="Skipped"
               addWhenEmpty
               onChange={tool.go}
-              rows={[
+              // A row whose question isn't asked (no plan: the to-dos and Strategies) isn't shown either, never
+              // "Skipped" with an Add that opens nothing (the persona walks of 8 Dec, B48).
+              rows={askedRows([
                 { label: 'Sleep', value: sleepWords(answers), step: stepIndex('sleep') },
                 ...(askPeak ? [{ label: leadUp.moment.name, editName: `what you’ll do for ${leadUp.moment.name}`, value: peakText.trim(), step: stepIndex('peak') }] : []),
                 { label: 'Gratitude', value: answers.grateful.trim(), step: stepIndex('gratitude') },
@@ -977,7 +981,7 @@ function PlanFlow({ userId, date, today, loaded }) {
                 },
                 { label: 'Strategies of the day', value: view.dayStrategies.map((id) => strategyName.get(id)), step: stepIndex('strategy') },
                 { label: 'Biggest risk', value: answers.risk.trim(), sub: ifItHappens(answers.response), step: stepIndex('risk') },
-              ]}
+              ])}
             />
             {view.score && (
               <div className="day-score">
@@ -993,13 +997,14 @@ function PlanFlow({ userId, date, today, loaded }) {
   // With no plan yet there are no to-dos or Strategies to choose: those steps don't show at all, never a screen that
   // only says "Build your plan" (NEXT.md 8 Dec 00:00, items 1 and 6: no dead-end steps). Build my plan stays on Home
   // and the Plan hub.
-  const steps = allSteps.filter((s) => !(view && !view.hasPlan && ['do', 'strategy'].includes(s.key)));
+  const steps = dayStepsAsked(allSteps, view);
 
   // One eye per screen, beside its question (5e rules 10 and 29d): never a
   // second one in the body.
   for (const s of steps) if (!s.plain && !s.bare) s.eye = screenEye;
 
-  const backTo = location.state?.from || '/performance-sprint';
+  // With no sprint running the sprint page only says so, so Finish and × go Home (B52, the persona walks of 8 Dec).
+  const backTo = location.state?.from || (view?.running ? '/performance-sprint' : '/welcome');
   const [anyway, setAnyway] = useState(false);
 
   // Finish: newest choice wins for the day's to-dos as for its answers (syncQueue's newestWins): what the database

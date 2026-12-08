@@ -69,5 +69,39 @@
     "firstStep": "Block Thursday ride-along in Kansas City"
   },
   "email": "persona-p13-time-poor-vp-us@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "80%",
+    "newHabits": [],
+    "dayOne": "Block Thursday ride-along in Kansas City",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 5.5,
+    "quality": "Fair",
+    "grateful": "Kids' game Saturday",
+    "way": "Present",
+    "weekTodos": [
+      "Ride-along in Kansas City",
+      "Forecast call"
+    ],
+    "pick": 1,
+    "add": "",
+    "risk": "",
+    "response": ""
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": null,
+    "where": "Left at 6 for once",
+    "wentWell": "KC rep closed",
+    "differently": "",
+    "tomorrow": [
+      "Forecast"
+    ],
+    "onMind": ""
+  }
 }

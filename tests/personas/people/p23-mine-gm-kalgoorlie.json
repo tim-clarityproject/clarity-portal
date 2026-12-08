@@ -70,5 +70,41 @@
     "firstStep": "Join the night pre-start at the pit tomorrow"
   },
   "email": "persona-p23-mine-gm-kalgoorlie@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Roster fix",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Night shift visit once a week"
+    ],
+    "dayOne": "Join the night pre-start at the pit tomorrow",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 5.5,
+    "quality": "Fair",
+    "grateful": "No injuries this week",
+    "way": "Visible",
+    "weekTodos": [
+      "Night pre-start at the pit",
+      "Fatigue data with the roster team"
+    ],
+    "pick": 2,
+    "add": "Reply to Perth office",
+    "risk": "Stuck in Perth calls all day",
+    "response": "Calls after 2pm only"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Two crew visits",
+    "wentWell": "Crew raised the shift change problem",
+    "differently": "Sleep before night visits",
+    "tomorrow": [
+      "Roster meeting"
+    ],
+    "onMind": ""
+  }
 }

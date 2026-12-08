@@ -67,5 +67,41 @@
     "firstStep": "Agree release train with product on Monday standup"
   },
   "email": "persona-p15-esl-eng-manager-london@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Incident review within 48 hours"
+    ],
+    "dayOne": "Agree release train with product on Monday standup",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 7,
+    "quality": "Good",
+    "grateful": "Quiet on-call night",
+    "way": "Patient",
+    "weekTodos": [
+      "Release train with product",
+      "Blameless review for incident 412"
+    ],
+    "pick": 2,
+    "add": "Review Piotr's design doc",
+    "risk": "Release slips again",
+    "response": "Cut scope, not the date"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Did not blame in the review",
+    "wentWell": "Product agreed weekly releases",
+    "differently": "Write the incident summary same day",
+    "tomorrow": [
+      "Design doc review"
+    ],
+    "onMind": ""
+  }
 }

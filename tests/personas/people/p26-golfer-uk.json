@@ -71,5 +71,41 @@
     "firstStep": "Book two hours on the putting green with Ray on Monday"
   },
   "email": "persona-p26-golfer-uk@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "Asian swing",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Sleep 8 hours on travel days"
+    ],
+    "dayOne": "Book two hours on the putting green with Ray on Monday",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 7.5,
+    "quality": "Good",
+    "grateful": "Making the cut",
+    "way": "Patient",
+    "weekTodos": [
+      "Putting session with Ray",
+      "Book flights for the swing"
+    ],
+    "pick": 2,
+    "add": "Sponsor post",
+    "risk": "Three-putts get in my head",
+    "response": "Same routine on every putt"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Good",
+    "where": "Same routine on the 18th",
+    "wentWell": "Holed out well inside 6 feet",
+    "differently": "Warm up 10 minutes longer",
+    "tomorrow": [
+      "Flights"
+    ],
+    "onMind": "Money list"
+  }
 }

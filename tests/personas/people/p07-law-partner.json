@@ -83,5 +83,42 @@
     "firstStep": "Ask Priya on Monday to lead the Harrowgate disclosure, with a one-page brief"
   },
   "email": "persona-p07-law-partner@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "90%",
+    "newHabits": [
+      "Lunch with one client GC each fortnight"
+    ],
+    "dayOne": "Ask Priya on Monday to lead the Harrowgate disclosure, with a one-page brief",
+    "dayOneS": 2
+  },
+  "dailyPlan": {
+    "hours": 6.5,
+    "quality": "Fair",
+    "grateful": "A quiet hour on the train",
+    "way": "Patient",
+    "weekTodos": [
+      "Harrowgate brief for Priya",
+      "Call the GC at Lysander Shipping",
+      "Associate review notes"
+    ],
+    "pick": 2,
+    "add": "Fee estimate for the Corbel matter",
+    "risk": "I rewrite Priya's draft myself",
+    "response": "Comments only, in the margin"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Left Priya's draft alone apart from comments",
+    "wentWell": "Lysander asked us to pitch",
+    "differently": "Book client calls before 10",
+    "tomorrow": [
+      "Pitch outline for Lysander"
+    ],
+    "onMind": ""
+  }
 }

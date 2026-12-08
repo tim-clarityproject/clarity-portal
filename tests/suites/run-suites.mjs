@@ -142,6 +142,9 @@ const SUITES = [
     { tag: 'extra-1280', env: { SIZES: '1280', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
     { tag: 'extra-390', env: { SIZES: '390', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
   ] },
+  // Cycle 5: the test people's walks of Start a sprint, the Daily plan and the Daily review (B45, B48, B50, B52, "1 time
+  // a week"): the walkers drive p18, p09, p13, p01 and p14 at their own sizes and the checks read their records.
+  { name: 'persona-day', file: 'tests/personas/day-checks.mjs' },
   { name: 'compare-m11', file: 'tests/coach/compare-m11.mjs', runs: [
     { tag: 'run1', env: { RUN: '1' } },
     { tag: 'run3', env: { RUN: '3' } },

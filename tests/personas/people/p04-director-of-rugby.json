@@ -78,5 +78,42 @@
     "firstStep": "Ring the owner Wednesday and book lunch"
   },
   "email": "persona-p04-director-of-rugby@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Lineout session with the forwards coach"
+    ],
+    "dayOne": "Ring the owner Wednesday and book lunch",
+    "dayOneS": 2
+  },
+  "dailyPlan": {
+    "hours": 6.5,
+    "quality": "Good",
+    "grateful": "Physios getting Tane back early",
+    "way": "Calm",
+    "weekTodos": [
+      "Set-piece review with the forwards coach",
+      "Pick two academy lads for the cup game",
+      "Lunch with the owner"
+    ],
+    "pick": 2,
+    "add": "Reply to the press officer",
+    "risk": "Another bad result in the papers",
+    "response": "Do the press call before training, then switch off"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Fair",
+    "where": "Did not bite in the press call",
+    "wentWell": "Lineout hit 9 of 10 in training",
+    "differently": "Tell the academy lads on Monday, not Thursday",
+    "tomorrow": [
+      "Team selection meeting"
+    ],
+    "onMind": ""
+  }
 }

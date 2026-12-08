@@ -67,5 +67,41 @@
     "firstStep": "Ask Jess on Friday if she wants the head baker job"
   },
   "email": "persona-p25-founder-bakery-hobart@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "80%",
+    "newHabits": [
+      "Training shift with Jess"
+    ],
+    "dayOne": "Ask Jess on Friday if she wants the head baker job",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 5,
+    "quality": "Fair",
+    "grateful": "Sold out of sourdough",
+    "way": "Calm",
+    "weekTodos": [
+      "Talk to Jess",
+      "Broker call about Sandy Bay"
+    ],
+    "pick": 2,
+    "add": "Flour order",
+    "risk": "Oven breaks again",
+    "response": "Ring the engineer first thing"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Let Jess run the morning bake",
+    "wentWell": "Jess said yes",
+    "differently": "Call the broker before 9",
+    "tomorrow": [
+      "Broker call"
+    ],
+    "onMind": ""
+  }
 }

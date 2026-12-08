@@ -80,5 +80,43 @@
     "firstStep": "Book Monday 9:00 with the FD to agree the empty-miles target"
   },
   "email": "persona-p01-ceo-logistics@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Q1 margin push",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Walk the Doncaster yard on Fridays"
+    ],
+    "dayOne": "Book Monday 9:00 with the FD to agree the empty-miles target",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Dev closing the Kellner contract without me",
+    "way": "Decisive",
+    "weekTodos": [
+      "Agree empty-miles target with the FD",
+      "Shortlist for the ops director role",
+      "Read the Northern Rail tender draft"
+    ],
+    "pick": 2,
+    "add": "Call Sarah at Northern Rail about the site visit",
+    "risk": "The board chair rings and eats the morning",
+    "response": "Take the call at 12:30, not before"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Said no to re-pricing Kellner in the room",
+    "wentWell": "FD agreed the empty-miles number by 10",
+    "differently": "Read the tender before email, not after",
+    "tomorrow": [
+      "Send the tender comments to Sarah",
+      "Ops director shortlist call"
+    ],
+    "onMind": "Whether Dev is ready for more"
+  }
 }

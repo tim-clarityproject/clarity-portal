@@ -52,5 +52,39 @@
     "firstStep": "Ask two partners for coffee about what they see in me"
   },
   "email": "persona-p18-no-clear-goals-brisbane@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Finding my next move",
+    "start": "next",
+    "standard": "85%",
+    "strategy": "Have twenty conversations before deciding",
+    "newHabits": [
+      "Coffee with someone outside consulting"
+    ],
+    "dayOne": "Ask two partners for coffee about what they see in me",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 7.5,
+    "quality": "Good",
+    "grateful": "A slow Sunday walk by the river",
+    "way": "Open",
+    "weekTodos": [],
+    "pick": 0,
+    "add": "",
+    "risk": "I bury myself in client work again",
+    "response": "Book one conversation before opening email"
+  },
+  "dailyReview": {
+    "done": 0,
+    "rating": "Fair",
+    "where": "I asked Priya what she sees in me",
+    "wentWell": "The coffee with Priya",
+    "differently": "Write down what energised me",
+    "tomorrow": [
+      "Message a second partner"
+    ],
+    "onMind": "Maybe health is the thread"
+  }
 }

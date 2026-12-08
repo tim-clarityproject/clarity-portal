@@ -70,7 +70,9 @@ import {
   dayReviewView,
   freshenReviewCopy,
   habitTickValue,
-  howYouWere,
+  askedRows,
+  dayStepsAsked,
+  howYouShowedUp,
   localToday,
   movedLines,
   movedQuestion,
@@ -858,16 +860,18 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
               emptyWord="Skipped"
               addWhenEmpty
               onChange={tool.go}
-              rows={[
+              rows={askedRows([
                 // Plain, full labels (Tim, 5 Nov, 10:41).
                 { label: 'What you got done', value: view.todoLine, good: view.todoPlus, step: stepIndex('do') },
-                { label: 'How you showed up', value: howYouWere(way, answers.rating), sub: answers.where.trim(), step: stepIndex('be') },
+                // Words typed under the question with no word picked are kept and shown, never "Skipped" (B50).
+                { label: 'How you showed up', value: howYouShowedUp(way, answers.rating, answers.where), sub: answers.where.trim(), step: stepIndex('be') },
                 { label: 'What went well', value: answers.wentWell.trim() || view.winsLine, good: answers.wentWell.trim() ? view.winsLine : null, step: stepIndex('well') },
                 { label: 'What you’d do differently', value: answers.differently.trim(), step: stepIndex('differently') },
                 { label: 'How today aligned with your Strategies', value: movedLines(view.moved, view.strategies), step: stepIndex('strategies') },
                 { label: 'Priorities for tomorrow', value: tomorrow.map((t, i) => `${i + 1}. ${t}`), step: stepIndex('tomorrow') },
                 { label: 'Anything else on your mind', value: answers.onMind.trim(), step: stepIndex('tomorrow') },
-              ]}
+                // A row whose question isn't asked (no plan: the to-dos and Strategies) isn't shown (B48).
+              ])}
             />
             {view.score && (
               <div className="day-score">
@@ -910,7 +914,9 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
   // With no plan yet there are no to-dos or Strategies to choose: those steps don't show at all, never a screen that
   // only says "Build your plan" (NEXT.md 8 Dec 00:00, items 1 and 6: no dead-end steps). Build my plan stays on Home
   // and the Plan hub.
-  const steps = allSteps.filter((s) => !(view && !view.hasPlan && ['do', 'strategies'].includes(s.key)));
+  // Log today with nothing to log a day at a time (no sprint, or only weekly habits) asks nothing either, so it doesn't
+  // show (B48, the persona walks of 8 Dec): weekly habits are logged in the sprint whenever they happen.
+  const steps = dayStepsAsked(allSteps, view);
 
   // One eye per screen, beside its question (5e rules 10 and 29d): never a
   // second one in the body.
