@@ -1760,3 +1760,25 @@
 .ui-root .deb-commitments-head .ds-label { margin: 0; }
 .ui-root .deb-commitments-line { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-small); color: var(--text-2); }
 .ui-root .deb-commitment-name { margin: 0; min-width: 0; flex: 1 1 14em; font-size: var(--fs-body); color: var(--text); overflow-wrap: anywhere; }
+
+/* Build your plan's list rows (PlanListParts.jsx): the sheets a row's chips and name open. */
+.ui-root .plan-sheet-foot {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ui-root .plan-sheet-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-root .plan-sheet-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-root .plan-sheet-cal {
+  margin-top: var(--space-4);
+}

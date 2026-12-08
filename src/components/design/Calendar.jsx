@@ -55,7 +55,7 @@ function weeksOf(key) {
 }
 
 // min and max ('YYYY-MM-DD', optional): days outside them are greyed out.
-function CalendarGrid({ value, min, max, onPick, focusRef }) {
+export function CalendarGrid({ value, min, max, onPick, focusRef }) {
   const today = todayKey();
   const clamp = (key) => {
     if (key < min) return min;

@@ -7,6 +7,7 @@ import { NumberField } from './LoggingRow';
 import TextBox from './TextBox';
 import { todayKey } from './dates';
 import { NAME_MAX, OBJECTIVE_KINDS, OBJECTIVE_RATING_OPTIONS, ratingOption, shortDate } from '../../lib/performance';
+import { PLAN_PLACEHOLDERS } from '../../content/planBuilder';
 import './design.css';
 
 // One Outcome Objective being written (M6 objCard): what result will be
@@ -26,7 +27,8 @@ export default function ObjectiveEditor({
   onChange,
   onRemove,
   startLabel = 'Where are you now?',
-  placeholder = 'e.g. A result you can count, with a target and a date',
+  // The same for everyone, never a sector's words (Tim, 7 Dec 23:41; content/planBuilder.js PLAN_PLACEHOLDERS).
+  placeholder = PLAN_PLACEHOLDERS.objective,
   nameId,
 }) {
   const id = useId();

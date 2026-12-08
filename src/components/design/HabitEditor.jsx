@@ -16,6 +16,7 @@ import {
   typedNumber,
   targetSuffix,
 } from '../../lib/performance';
+import { PLAN_PLACEHOLDERS } from '../../content/planBuilder';
 import './design.css';
 
 // One habit being written (M6 hcard): what they'll do, how it's measured
@@ -40,7 +41,7 @@ const STEPPED = {
   yes_no_days_limit: [0, 7, 2],
 };
 
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = 'e.g. Something you’ll do each week', nameId, pickTarget = false }) {
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false }) {
   const id = useId();
   const nameBox = nameId || `${id}-name`;
   const hint = habitTargetHint(h);

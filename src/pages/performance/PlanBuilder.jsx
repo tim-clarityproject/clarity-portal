@@ -12,10 +12,11 @@ import {
   GuidedSummary,
   GuidedTool,
   HabitEditor,
-  IconButton,
+  ListRows,
   Loading,
   MultiChoice,
-  ObjectiveEditor,
+  RowChip,
+  movedInList,
   SprintDial,
   SprintLengthChoice,
   SprintStartChoice,
@@ -52,14 +53,18 @@ import {
   draftMission,
   emptyHabit,
   emptyObjective,
+  hasHabitStep,
   habitsQuestion,
   habitsWords,
   localToday,
   namedObjectives,
   objectiveComplete,
+  objectiveDateChip,
   objectiveSummary,
+  objectiveTargetChip,
   removeObjective,
   removeStrategyFrom,
+  reorderWithin,
   savableRows,
   servesNames,
   sprintSetupFrom,
@@ -67,7 +72,6 @@ import {
   sprintWeeks,
   startingSprint,
   switchIsOn,
-  unusedIdeas,
   versionLabel,
   withMeasure,
   workingDaysWords,
@@ -76,7 +80,9 @@ import { keepSprintSetup } from '../../lib/performance/sprintSetup';
 import usePlanSaves from './usePlanSaves';
 import CommitTodo from './CommitTodo';
 import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
-import { MISSION_EXAMPLE, MISSION_PLACEHOLDER, STRATEGY_IDEAS, exampleRole } from '../../content/planBuilder';
+import { MISSION_EXAMPLE, PLAN_PLACEHOLDERS, STRATEGY_EXAMPLES, exampleRole } from '../../content/planBuilder';
+import useRoleWords from '../../lib/useRoleWords';
+import { ObjectiveDateSheet, ObjectiveSheet, ObjectiveTargetSheet, StrategySheet } from './PlanListParts';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 
@@ -175,7 +181,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   const building = mode === 'build';
   const today = localToday();
   const role = exampleRole(data.personSettings?.describes_you);
-  const ideas = STRATEGY_IDEAS[role];
+  const { fill: roleFill } = useRoleWords();
   const fixedStandard = data.fixedStandard ?? null;
   const coachName = data.coach?.firstName || null;
   const params = new URLSearchParams(location.search);
@@ -195,7 +201,10 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         d.habitStrategy = start.strategies[0].id;
       }
     }
-    if (building && !d.objectives.length) d.objectives = [emptyObjective(newId())];
+    // Objectives and Strategies are list rows (NEXT.md 8 Dec, 00:05): a row exists once it has a name, and a new one
+    // starts in the box at the list's foot, so no empty row is made up front (an old draft's unnamed one is dropped).
+    d.objectives = d.objectives.filter((o) => (o.name || '').trim());
+    d.strategies = d.strategies.filter((s) => (s.name || '').trim());
     if (building && !d.mission && oldMission) d.mission = String(oldMission).slice(0, MISSION_MAX);
     // A guest's plan reopened: its first step comes back from its latest version (src/lib/guest/plan.js).
     if (guest?.firstStep && !d.firstStep) d.firstStep = guest.firstStep;
@@ -216,7 +225,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     onRestore: (d) => {
       if (!d || !Array.isArray(d.objectives)) return;
       if (data.plan && d.planId !== data.plan.id) return;
-      setDraft({ ...initial, ...d });
+      const named = (list) => (Array.isArray(list) ? list.filter((x) => (x.name || '').trim()) : list);
+      setDraft({ ...initial, ...d, objectives: named(d.objectives), strategies: named(d.strategies) || initial.strategies });
     },
   });
 
@@ -332,22 +342,60 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     habits: d.habits.map((h) => (h.id === id ? (patch.measure ? withMeasure({ ...h, ...patch }, patch.measure) : { ...h, ...patch }) : h)),
   }));
 
-  // Deleting happens straight away, with "Deleted" and Undo (writing rule 14).
+  // Deleting happens straight away, with "Deleted" and Undo (writing rule 14). `restore` is the draft to put back, or a
+  // function of the draft as it is when Undo is pressed (the list rows: a copy taken before the delete had landed in
+  // draftRef doubled the row).
   const removeWithUndo = (next, restore) => {
     setDraft(next);
     toast.saved({ message: 'Deleted', onUndo: () => setDraft(restore) });
   };
 
-  const addObjective = () => {
-    const o = emptyObjective(newId());
-    set((d) => ({ objectives: [...d.objectives, o] }));
-    focusSoon(`plan-objective-${o.id}`);
+  // ------------------------------------------------------------ the list rows (NEXT.md 8 Dec, 00:05)
+  // Objectives and Strategies are added as rows: type, Enter, the next row ready. A row's chips open their pickers and
+  // its name the whole thing in a side panel, with Delete and Undo.
+  const [opened, setOpened] = useState(null); // { kind: 'objective'|'target'|'date'|'strategy', id, objectiveId }
+  const closeOpened = () => setOpened(null);
+  const openedObjective = opened && opened.kind !== 'strategy' ? draft.objectives.find((o) => o.id === opened.id) || null : null;
+  const openedStrategy = opened?.kind === 'strategy' ? draft.strategies.find((x) => x.id === opened.id) || null : null;
+
+  const addObjective = (name) => set((d) => ({
+    objectives: [...d.objectives.filter((o) => (o.name || '').trim()), { ...emptyObjective(newId()), name }],
+  }));
+
+  const deleteObjective = (o) => {
+    const before = draftRef.current;
+    const i = before.objectives.findIndex((x) => x.id === o.id);
+    setOpened(null);
+    // Undo works from the draft as it is then, so nothing typed since is lost and the row comes back in its place.
+    removeWithUndo(removeObjective(before, o.id), (cur) => (cur.objectives.some((x) => x.id === o.id) ? cur : {
+      ...cur,
+      objectives: [...cur.objectives.slice(0, i), before.objectives[i], ...cur.objectives.slice(i)],
+      strategies: cur.strategies.map((s) => {
+        const had = before.strategies.find((x) => x.id === s.id)?.objectiveIds.includes(o.id);
+        return had && !s.objectiveIds.includes(o.id) ? { ...s, objectiveIds: [...s.objectiveIds, o.id] } : s;
+      }),
+    }));
   };
 
-  const addStrategy = (objectiveId, name = '') => {
+  const addStrategy = (objectiveId, name) => {
     const s = { id: newId(), name, description: null, objectiveIds: objectiveId ? [objectiveId] : [] };
     set((d) => ({ strategies: [...d.strategies, s], habitStrategy: d.habitStrategy || s.id }));
-    focusSoon(`plan-strategy-${s.id}`);
+  };
+
+  const deleteStrategy = (s, objectiveId) => {
+    const before = draftRef.current;
+    const next = removeStrategyFrom(before, s.id, objectiveId);
+    const gone = !next.strategies.some((x) => x.id === s.id);
+    const at = before.strategies.findIndex((x) => x.id === s.id);
+    setOpened(null);
+    removeWithUndo(next, (cur) => (gone
+      ? (cur.strategies.some((x) => x.id === s.id) ? cur : {
+        ...cur,
+        strategies: [...cur.strategies.slice(0, at), before.strategies[at], ...cur.strategies.slice(at)],
+        habits: [...cur.habits, ...before.habits.filter((h) => h.strategyId === s.id && !cur.habits.some((x) => x.id === h.id))],
+        habitStrategy: cur.habitStrategy || s.id,
+      })
+      : { ...cur, strategies: cur.strategies.map((x) => (x.id === s.id ? before.strategies[at] : x)) }));
   };
 
   const serveToo = (strategyId, objectiveId) => set((d) => ({
@@ -384,7 +432,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
           value={draft.mission}
           maxLength={MISSION_MAX}
           onChange={(mission) => set({ mission })}
-          placeholder={MISSION_PLACEHOLDER[role]}
+          placeholder={PLAN_PLACEHOLDERS.mission}
         />
         {draft.help?.open ? (
           <div className="plan-help-card">
@@ -408,6 +456,19 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     ),
   };
 
+  const objectiveChips = (o) => {
+    const target = objectiveTargetChip(o);
+    const date = objectiveDateChip(o, today);
+    return (
+      <>
+        {o.kind !== 'milestone' && (
+          <RowChip set={target.set} label={`${target.words}, ${o.name.trim()}’s target`} onClick={() => setOpened({ kind: 'target', id: o.id })}>{target.words}</RowChip>
+        )}
+        <RowChip set={date.set} label={`${date.words}, ${o.name.trim()}’s date`} onClick={() => setOpened({ kind: 'date', id: o.id })}>{date.words}</RowChip>
+      </>
+    );
+  };
+
   const objectivesStep = {
     key: 'objectives',
     name: 'Objectives',
@@ -415,97 +476,59 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     tip: { key: 'performance-plan-saves', text: 'Everything saves as you go.' },
     eye: guest ? undefined : <WhoSees {...progressWho} />,
     render: () => (
-      <div>
-        {/* "+ Add" at the right of the list's label (Polish 1, rule 10). */}
-        <CardHead label="Your objectives" as="h3" add={draft.objectives.length < MAX_OBJECTIVES ? <AddLink label="Add an objective" onClick={addObjective} /> : null} />
-        {draft.objectives.map((o, i) => (
-          <ObjectiveEditor
-            key={o.id}
-            nameId={`plan-objective-${o.id}`}
-            objective={o}
-            startLabel={o.saved && !building ? 'Where did you start?' : 'Where are you now?'}
-            onChange={(patch) => changeObjective(o.id, patch)}
-            onRemove={() => {
-              const before = draft;
-              removeWithUndo(removeObjective(draft, o.id), {
-                ...draftRef.current,
-                objectives: [...draftRef.current.objectives.slice(0, i), o, ...draftRef.current.objectives.slice(i)],
-                strategies: draftRef.current.strategies.map((s) => {
-                  const had = before.strategies.find((x) => x.id === s.id)?.objectiveIds.includes(o.id);
-                  return had && !s.objectiveIds.includes(o.id) ? { ...s, objectiveIds: [...s.objectiveIds, o.id] } : s;
-                }),
-              });
-            }}
-          />
-        ))}
-      </div>
+      <ListRows
+        label="Your Outcome Objectives"
+        items={named.map((o) => ({ id: o.id, name: o.name.trim() }))}
+        itemLabel={(n) => `Outcome Objective ${n}`}
+        boxLabel="New Outcome Objective"
+        inputId="plan-objective-new"
+        placeholder={PLAN_PLACEHOLDERS.objective}
+        maxLength={NAME_MAX}
+        max={MAX_OBJECTIVES}
+        maxLine="2 to 4 works best."
+        onAdd={addObjective}
+        onOpen={(item) => setOpened({ kind: 'objective', id: item.id })}
+        onMove={(from, to) => set((d) => ({ objectives: movedInList(d.objectives.filter((o) => (o.name || '').trim()), from, to) }))}
+        chips={(item) => objectiveChips(named.find((o) => o.id === item.id))}
+      />
     ),
   };
 
-  const strategyRows = (list, objectiveId) => (
-    <div className="plan-srows">
-      {list.map((s, j) => (
-        <div key={s.id} className="plan-srow">
-          <span className="plan-srow-n" aria-hidden="true">{j + 1}</span>
-          <TextBox
-            id={`plan-strategy-${s.id}`}
-            lines="one"
-            ariaLabel={`Strategy ${j + 1}`}
-            maxLength={NAME_MAX}
-            value={s.name}
-            onChange={(name) => changeStrategy(s.id, { name })}
-            placeholder={`e.g. ${ideas[1]}`}
-          />
-          <IconButton
-            label="Remove this Strategy"
-            onClick={() => {
-              const before = draftRef.current;
-              const next = removeStrategyFrom(before, s.id, objectiveId);
-              const gone = !next.strategies.some((x) => x.id === s.id);
-              removeWithUndo(next, gone
-                ? {
-                  ...draftRef.current,
-                  strategies: [...draftRef.current.strategies.slice(0, before.strategies.indexOf(s)), s, ...draftRef.current.strategies.slice(before.strategies.indexOf(s))],
-                  habits: [...draftRef.current.habits, ...before.habits.filter((h) => h.strategyId === s.id)],
-                }
-                : { ...draftRef.current, strategies: draftRef.current.strategies.map((x) => (x.id === s.id ? s : x)) });
-            }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-
   const strategyStep = (o, k) => {
-    const mine = o ? draft.strategies.filter((s) => s.objectiveIds.includes(o.id)) : draft.strategies;
+    const mine = (o ? draft.strategies.filter((s) => s.objectiveIds.includes(o.id)) : draft.strategies).filter((s) => (s.name || '').trim());
     const others = o ? draft.strategies.filter((s) => !s.objectiveIds.includes(o.id) && (s.name || '').trim()) : [];
-    const fresh = unusedIdeas(draft, ideas);
     return {
       key: o ? `strategies-${o.id}` : 'strategies',
       name: o ? o.name.trim() : 'Strategies',
-      // Stage D, Draft 11: their own objective quoted back.
-      question: o ? `How will you achieve “${o.name.trim()}”?` : 'How will you achieve your objectives?',
+      // A short question, with the Outcome Objective in the soft panel under it (NEXT.md 8 Dec 00:00, item 4: a long
+      // name quoted in the heading wrapped badly on a phone).
+      question: o ? 'How will you achieve this?' : 'How will you achieve your objectives?',
+      statement: o ? o.name.trim() : undefined,
       eye: guest ? undefined : <WhoSees {...progressWho} />,
-      // Nothing under the question but "See an example", with three different examples together (Stage D question
-      // rules; the UI tester's question 5); what a Strategy is sits behind the ⓘ on the first, a term a client may not know.
-      example: [STRATEGY_IDEAS.ceo[0], STRATEGY_IDEAS.coach[0], STRATEGY_IDEAS.leader[0]],
+      // Nothing under the question but "See an example", three different examples together in the person's own words
+      // (item 5: the fixed "Need ideas?" picks fitted neither every role nor the Objective); what a Strategy is sits
+      // behind the ⓘ on the first, a term a client may not know.
+      example: STRATEGY_EXAMPLES.map((x) => roleFill(x)),
       info: k === 0 ? 'Strategies are medium to long-term approaches to achieving your objectives.' : undefined,
       render: () => (
         <div>
-          <CardHead label={o ? 'Strategies for this objective' : 'Your Strategies'} as="h3" add={<AddLink label="Add a Strategy" onClick={() => addStrategy(o?.id || null)} />} />
-          {strategyRows(mine, o?.id || null)}
+          <ListRows
+            label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}
+            items={mine.map((s) => ({ id: s.id, name: s.name.trim() }))}
+            itemLabel={(n) => `Strategy ${n}`}
+            boxLabel="New Strategy"
+            inputId={`plan-strategy-new-${o?.id || 'all'}`}
+            placeholder={PLAN_PLACEHOLDERS.strategy}
+            maxLength={NAME_MAX}
+            addLabel="Add a Strategy"
+            onAdd={(name) => addStrategy(o?.id || null, name)}
+            onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
+            onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((s) => s.id), from, to) }))}
+          />
           {others.length > 0 && (
             <div className="plan-picks">
-              <FieldLabel label="Which of your other Strategies help this too?" />
+              <FieldLabel label={mine.length ? 'Which of your other Strategies help this too?' : 'Which of your Strategies help this?'} />
               {others.map((s) => <Button key={s.id} className="plan-pick" onClick={() => serveToo(s.id, o.id)}>{s.name.trim()}</Button>)}
-            </div>
-          )}
-          {fresh.length > 0 && (
-            <div className="plan-picks">
-              {/* M6's "Need ideas? Pick one, then make it yours." as two lines: one sentence per line (writing rule 49). */}
-              <FieldLabel label="Need ideas?" />
-              <p className="plan-muted plan-picks-nudge">Pick one, then make it yours.</p>
-              {fresh.map((idea) => <Button key={idea} className="plan-pick" onClick={() => addStrategy(o?.id || null, idea)}>{idea}</Button>)}
             </div>
           )}
         </div>
@@ -522,14 +545,6 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     // of the drop-down's label row.
     eye: guest ? undefined : <WhoSees audience="me" />,
     render: () => {
-      if (!habitStrategyId) {
-        return (
-          <div className="plan-muted-lines">
-            <p className="plan-muted">Add a Strategy first.</p>
-            <p className="plan-muted">Its habits go here.</p>
-          </div>
-        );
-      }
       const list = draft.habits.filter((h) => h.strategyId === habitStrategyId);
       return (
         <div>
@@ -551,7 +566,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
                   const at = draftRef.current.habits.indexOf(h);
                   removeWithUndo(
                     { ...draftRef.current, habits: draftRef.current.habits.filter((x) => x.id !== h.id) },
-                    { ...draftRef.current, habits: [...draftRef.current.habits.slice(0, at), h, ...draftRef.current.habits.slice(at)] },
+                    (cur) => (cur.habits.some((x) => x.id === h.id) ? cur : { ...cur, habits: [...cur.habits.slice(0, at), h, ...cur.habits.slice(at)] }),
                   );
                 }}
               />
@@ -631,7 +646,9 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     missionStep,
     objectivesStep,
     ...(named.length ? named.map((o, k) => strategyStep(o, k)) : [strategyStep(null, 0)]),
-    habitsStep,
+    // No habits step until there's a Strategy to give habits to (NEXT.md 8 Dec 00:00, item 1: a step that only says
+    // "Add a Strategy first" was a dead end). It is skipped quietly; Ready's Habits row opens the Strategies then.
+    ...(hasHabitStep(draft) ? [habitsStep] : []),
     // A guest builds the plan only: no working days and no sprint (the Friday pack, part 3).
     ...(building && !guest ? [daysStep, ...sprintSteps] : []),
     ...(building && rows.strategies.length ? [firstStep] : []),
@@ -684,7 +701,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
           </span>
         ) : '',
       },
-      { label: 'Habits', step: stepAt('habits'), value: habitsWords(rows.habits.length, habitStrategies.size) },
+      { label: 'Habits', step: steps.some((s) => s.key === 'habits') ? stepAt('habits') : Math.max(0, firstStrategyStep), value: habitsWords(rows.habits.length, habitStrategies.size) },
     ];
     if (building && !guest) {
       const weeks = sprintWeeks(sprint);
@@ -744,6 +761,36 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         initialStep={run === 0 ? (guest ? guest.initialStep : initialStep) : undefined}
         onClose={close}
         onFinish={finish}
+      />
+      {/* What a list row's chips and name open (PlanListParts.jsx). */}
+      <ObjectiveTargetSheet
+        objective={opened?.kind === 'target' ? openedObjective : null}
+        open={opened?.kind === 'target' && Boolean(openedObjective)}
+        startLabel={openedObjective?.saved && !building ? 'Where did you start?' : 'Where are you now?'}
+        onClose={closeOpened}
+        onChange={(patch) => changeObjective(opened.id, patch)}
+      />
+      <ObjectiveDateSheet
+        objective={opened?.kind === 'date' ? openedObjective : null}
+        open={opened?.kind === 'date' && Boolean(openedObjective)}
+        onClose={closeOpened}
+        onChange={(patch) => changeObjective(opened.id, patch)}
+      />
+      <ObjectiveSheet
+        objective={opened?.kind === 'objective' ? openedObjective : null}
+        open={opened?.kind === 'objective' && Boolean(openedObjective)}
+        startLabel={openedObjective?.saved && !building ? 'Where did you start?' : 'Where are you now?'}
+        onClose={closeOpened}
+        onChange={(patch) => changeObjective(opened.id, patch)}
+        onDelete={() => deleteObjective(openedObjective)}
+      />
+      <StrategySheet
+        strategy={opened?.kind === 'strategy' ? openedStrategy : null}
+        open={opened?.kind === 'strategy' && Boolean(openedStrategy)}
+        servesOthers={Boolean(opened?.objectiveId && openedStrategy && openedStrategy.objectiveIds.some((id) => id !== opened.objectiveId))}
+        onClose={closeOpened}
+        onChange={(patch) => changeStrategy(opened.id, patch)}
+        onDelete={() => deleteStrategy(openedStrategy, opened.objectiveId)}
       />
     </div>
   );

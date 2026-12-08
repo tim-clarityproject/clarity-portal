@@ -19,6 +19,7 @@ import { endWithIcon, titleWithAside } from './keepWords';
 import useInfoToggle from './useInfoToggle';
 import { inSentence } from '../../lib/performance/words.js';
 import { examplesOf } from './examples.js';
+import StatementPanel from './StatementPanel';
 import './design.css';
 
 // The guided-step component: every tool people work through in order,
@@ -52,6 +53,8 @@ import './design.css';
 //   info,                 one line of why behind the "i" (optional)
 //   question | title,     the heading: a question, or a short Nekst title
 //   nudges: [],           one or two short lines under it
+//   statement,            words the question is about, in the soft statement panel straight under it (rule 51; the
+//                         plan's "How will you achieve this?" with its Outcome Objective, NEXT.md 8 Dec 00:00 item 4)
 //   example,              text, or 2 or 3 as an array (or { ceo, coach, leader }), all shown
 //   tip: { key, text },   a one-off tip
 //   nudgeInfo: { label, text } an "i" at the end of the last nudge,
@@ -238,6 +241,7 @@ function StepHead({ step, headingRef, positionId, name, titled = false }) {
             word so it is never on its own line (Tim, 5 Nov, 11:09). */}
         {titleWithAside(step.title || step.question, step.eye)}
       </Heading>
+      {step.statement && <StatementPanel>{step.statement}</StatementPanel>}
       {step.nudges?.map((line, n) => (
         <p key={line} className="ds-guide-nudge">
           {/* The ⓘ wrapped with the nudge's last word, never on a line of its own (tidy pass item 1). */}

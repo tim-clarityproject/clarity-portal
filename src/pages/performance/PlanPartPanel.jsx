@@ -26,7 +26,7 @@ import {
   versionLabel,
   withMeasure,
 } from '../../lib/performance';
-import { MISSION_PLACEHOLDER, exampleRole } from '../../content/planBuilder';
+import { PLAN_PLACEHOLDERS } from '../../content/planBuilder';
 import usePlanSaves from './usePlanSaves';
 
 // Change one part of the plan without the whole flow (Tim's preview check,
@@ -88,7 +88,6 @@ export default function PlanPartPanel({ userId, part, data, start, onDone }) {
 function PartEditor({ userId, part, open, data, start, onDone, onGone }) {
   const toast = useToast();
   const today = localToday();
-  const role = exampleRole(data.personSettings?.describes_you);
   const coachName = data.coach?.firstName || null;
   // From what the last panel saved when the page's copy is older (offline).
   const [initial] = useState(() => start?.draft || draftFromRows(data, { planId: data.plan.id }));
@@ -203,7 +202,7 @@ function PartEditor({ userId, part, open, data, start, onDone, onGone }) {
           value={draft.mission}
           maxLength={MISSION_MAX}
           onChange={(mission) => setDraft((d) => ({ ...d, mission }))}
-          placeholder={MISSION_PLACEHOLDER[role]}
+          placeholder={PLAN_PLACEHOLDERS.mission}
         />
       </>
     );
