@@ -68,7 +68,7 @@ test('Cancel the pause: before it starts, the pause goes and the end goes back e
   const u = pauseUndo({ how: 'cancel', paused: P, today: '2026-11-30', end: MOVED });
   assert.deepEqual([u.ok, u.clear, u.end], [true, true, ORIG]);
   assert.equal(u.line, 'The end date goes back to Fri 26 Mar 2027.');
-  // A pause of whole days that aren't whole weeks (Wed to Wed) still comes back to its Friday.
+  // A pause of whole days that aren't whole weeks (Wed to Wed) comes back exactly too (B63: no Friday either way).
   const w = { from: '2026-12-09', to: '2026-12-16' };
   assert.equal(endBeforePause(pauseMove('2027-07-02', w.from, w.to).end, w.from, w.to), '2027-07-02');
   // A signed end that isn't a Friday comes back as it was.
@@ -86,7 +86,7 @@ test('End the pause today: today is its last day, coaching starts again tomorrow
   const u = pauseUndo({ how: 'today', paused: P, today: '2026-12-16', end: MOVED });
   assert.deepEqual([u.ok, u.clear, u.to], [true, false, '2026-12-16']);
   assert.equal(u.end, pauseMove(ORIG, P.from, '2026-12-16').end, 'as if the pause had been to today all along');
-  assert.match(u.line, /^Coaching starts again tomorrow, so the end date moves to Fri 9 Apr 2027\.$/);
+  assert.match(u.line, /^Coaching starts again tomorrow, so the end date moves to Mon 5 Apr 2027\.$/);
   // Ended on a Friday: coaching starts again on Monday.
   const fri = pauseUndo({ how: 'today', paused: P, today: '2026-12-18', end: MOVED });
   assert.match(fri.line, /^Coaching starts again on Mon 21 Dec,/);
