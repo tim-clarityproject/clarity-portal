@@ -160,7 +160,7 @@ export default function SignAgreement() {
     if (loading) return <div className="ui-root plan-builder-wait"><Loading label="Loading your agreement" /></div>;
     return (
       <div className="cl-flow">
-        <ToolFrame step={1} steps={1} last stepWords=" " question={AGREEMENT_TITLE} onClose={close} onNext={() => navigate('/coaching', { replace: true })} nextLabel="Open My coaching">
+        <ToolFrame step={1} steps={1} last question={AGREEMENT_TITLE} onClose={close} onNext={() => navigate('/coaching', { replace: true })} nextLabel="Open My coaching">
           <p className="cl-say" role="status">{error ? 'The page didn’t load. Check your connection and try again.' : NOT_HERE}</p>
         </ToolFrame>
       </div>
@@ -194,7 +194,7 @@ export default function SignAgreement() {
     const early = nowEnd.endingOn ? earlyEndLine({ endingOn: nowEnd.endingOn, endingBy: version.now?.ending_by, coachFirst, today, thisYear: Number(today.slice(0, 4)) }) : null;
     return (
       <div className="cl-flow">
-        <ToolFrame step={steps} steps={steps} last stepWords={FLOW.signedSteps} name={eyebrow} question={AGREEMENT_TITLE} onClose={close}>
+        <ToolFrame step={steps} steps={steps} last name={eyebrow} question={AGREEMENT_TITLE} onClose={close}>
           <div className="cl-stack" role="status">
             {/* "Signed" once, as the status at the top (Stage E UI tester, item 16): when, and who has a copy, in one line. */}
             <p className="cl-say">{signedCopyLine(version.signedAt, coachFirst, today)}</p>

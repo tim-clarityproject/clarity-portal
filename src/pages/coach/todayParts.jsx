@@ -373,12 +373,14 @@ export function useDayRows() {
 // ---------------------------------------------------------------- the stepped panel
 
 /**
- * A side panel with steps (full screen on a phone): "Step 1 of 3" and the
- * time under the title, one question a step, Back and Next at the foot and
- * the last step's own button. Nothing is ever greyed out.
+ * A side panel with steps (full screen on a phone): Back as a chevron beside
+ * the title and the progress line under it (no "Step 1 of 3"; NEXT.md 8 Dec
+ * 00:00, item 3; rule 29o), one question a step, Next or the last step's own
+ * button at the foot. Nothing is ever greyed out. `time` is kept for callers
+ * but no longer drawn inside the tool (rule 26a: no time once it's open).
  * @param {{ steps: { title: string, nudge?: string, body: any, aside?: any }[], last: string, onFinish: () => void }} props
  */
-function StepPanel({ open, onClose, title, time, steps, step, setStep, last, onFinish, titleAside, wide = false }) {
+function StepPanel({ open, onClose, title, steps, step, setStep, last, onFinish, titleAside, wide = false }) {
   const headRef = useRef(null);
   const moved = useRef(false);
   const at = Math.min(step, steps.length - 1);
@@ -398,14 +400,15 @@ function StepPanel({ open, onClose, title, time, steps, step, setStep, last, onF
       titleAside={titleAside}
       wide={wide}
       className="cc-today-flow"
+      onBack={at > 0 ? () => setStep(at - 1) : null}
+      progress={steps.length > 1 ? (isLast ? 100 : Math.max(8, (at / (steps.length - 1)) * 100)) : null}
       footer={(
         <div className="cc-panel-foot cc-today-foot">
-          {at > 0 ? <TextLink onClick={() => setStep(at - 1)}>Back</TextLink> : <span />}
+          <span />
           <Button variant="primary" className="ds-panel-go" onClick={() => (isLast ? onFinish() : setStep(at + 1))}>{isLast ? last : 'Next'}</Button>
         </div>
       )}
     >
-      <p className="cc-today-step"><span>Step {at + 1} of {steps.length}</span><span>{time}</span></p>
       <h3 className="cc-today-q" tabIndex={-1} ref={headRef}>{current.title}{current.aside}</h3>
       {current.nudge && <p className="cc-today-nudge">{current.nudge}</p>}
       <div className="cc-today-stepbody" key={at}>{current.body}</div>

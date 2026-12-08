@@ -1056,11 +1056,75 @@
   max-width: var(--tool-max);
 }
 
+/* The top row (NEXT.md 8 Dec 00:00, item 3; rule 29o): Back's chevron and the tool's name at the left, Saving and Saved
+   and × at the right. Back's chevron stands on the content's left edge, 10px before the name (--back-gap, rule 29t),
+   its 44px tap area invisible round it; ×'s ink ends on the content's right edge. */
 .ui-root .ds-tool-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
   margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+}
+
+.ui-root .ds-tool-lead {
+  display: flex;
+  align-items: center;
+  /* 10px from the chevron's ink to the name's first letter (rule 29t: the ink stops 3.2px inside its square). */
+  gap: calc(var(--back-gap) - var(--chev-right-inset));
+  min-width: 0;
+}
+
+.ui-root .ds-tool-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.ui-root .ds-tool-backtop {
+  all: unset;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--arrow-size);
+  height: var(--tap-min);
+  color: var(--text);
+  cursor: pointer;
+  isolation: isolate;
+}
+
+/* The invisible 44 by 44 tap area, centred on the chevron (behind it, so hover's fill never covers it). */
+.ui-root .ds-tool-backtop::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(50% - var(--tap-min) / 2);
+  width: var(--tap-min);
+  height: var(--tap-min);
+}
+
+.ui-root .ds-tool-backtop--none { cursor: default; }
+.ui-root .ds-tool-backtop--none::after { content: none; }
+
+.ui-root .ds-tool-backtop:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--radius-control); }
+
+/* The tool's name: 13px grey spaced capitals, one line ending in "…" (the eyebrow it replaces). */
+.ui-root .ds-tool-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-meta);
+  line-height: 1.55;
+  letter-spacing: var(--ls-section-title);
+  text-transform: uppercase;
+  color: var(--text-2);
 }
 
 .ui-root .ds-tool-x {
@@ -1068,9 +1132,10 @@
   cursor: pointer;
   display: grid;
   place-items: center;
+  flex: none;
   width: var(--tap-min);
   height: var(--tap-min);
-  margin-left: calc(-1 * var(--space-3));
+  margin-right: calc(-1 * var(--space-3));
   color: var(--text);
 }
 
@@ -1102,6 +1167,10 @@
    mode takes away, so they keep the system's text colour. The date picker's chosen day takes the system's highlight
    and today's ring an outline (that mode drops shadows). */
 @media (forced-colors: active) {
+  .ui-root .ds-tool-backtop .ds-chevron {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
   .ui-root .ds-x::before,
   .ui-root .ds-x::after {
     forced-color-adjust: none;
@@ -1202,11 +1271,6 @@
   }
   .ui-root .ds-tool-foot .ds-btn { width: 100%; }
   .ui-root .ds-tool-foot .ds-more { justify-content: center; }
-  /* Words stacked under each other share one centre (rule 11): Back is words only here. */
-  .ui-root .ds-tool-foot .ds-chevron { display: none; }
-  /* Back's chevron stands in its word's line since Stage D (MoreLink's beside="words"): the line goes too, or its
-     12px and the gap after it push the word 9.4px right of the shared centre (the Health Check restyle, Step 6). */
-  .ui-root .ds-tool-foot .ds-chevron-line:has(.ds-chevron) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

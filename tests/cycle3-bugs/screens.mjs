@@ -7,7 +7,7 @@
 //   B14  a £200 part refund of Samir Patel's one-off shows its refund and credit note after a reload; the refund step
 //        never says "card" for a bank transfer; a voided invoice never says its bank transfer is matched
 //   B17  Book a call opened from a day suggests times from that day, and Choose my own time opens on it
-//   B18  the Life balance review's "Step n of m" keeps one total from the first rating to the last question
+//   B18  (moot since 8 Dec: no step count) the Life balance review's progress line only moves forward and ends full
 // (B15 and B20 are proved by tests/performance/cycle3-bugs.test.mjs.)
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:55100 APP_URL=http://127.0.0.1:4401 node --import ./tests/scores/register.mjs tests/cycle3-bugs/screens.mjs
@@ -188,39 +188,39 @@ try {
     await ctx.close();
 
     // ---------------------------------------------------------------- B18
-    console.log('B18: the Life balance review keeps one step total');
+    // B18 is moot since NEXT.md 8 Dec 00:00, item 3 (00:35, answer 6): no step count is drawn. What's held now: the
+    // progress line only moves forward through the review and is full on the last screen, whichever questions show.
+    console.log('B18: the Life balance review\'s progress line only moves forward and ends full');
     const c = await pageAs(CLIENT, width);
     await c.page.goto(`${APP}/life-balance-review/check-in`);
     await settle(c.page);
-    const stepWords = async () => (await c.page.locator('.ds-tool-step').first().innerText().catch(() => '')).trim();
+    const lineNow = async () => Number(await c.page.locator('.ds-tool-prog[role=progressbar]').first().getAttribute('aria-valuenow').catch(() => null));
     const seen = [];
+    let counters = 0;
     for (let k = 0; k < 30; k += 1) {
-      const s = await stepWords();
-      if (!s || s === 'Done') break;
-      seen.push(s);
+      const q = await c.page.locator('h2').first().innerText().catch(() => '');
+      const w = await lineNow();
+      if (!Number.isFinite(w)) break;
+      seen.push(w);
+      if (/^(step|question) \d+ of \d+/im.test(await c.page.locator('.ds-tool-bar').first().innerText().catch(() => ''))) counters += 1;
+      if (w === 100) break;
       const choice = c.page.locator('.ds-answer, [role=radio]').filter({ hasText: /^(Fair)$/ }).first();
       if (await choice.count()) { await choice.click(); await c.page.waitForTimeout(600); continue; }
       const row = c.page.locator('.ds-answer, [role=radio], [role=option]').first();
-      const q = await c.page.locator('h2').first().innerText().catch(() => '');
       if (/going best|matters most/.test(q) && await row.count()) { await row.click(); await c.page.waitForTimeout(600); continue; }
       if (/What will you do first/.test(q)) { await c.page.locator('textarea').first().fill('Book a long walk on Saturday morning'); }
       if (k === 0 || seen.length === 13) await shot(c.page, `b18-step-${seen.length}-${tag}`);
-      const next = c.page.getByRole('button', { name: /^(Next|Skip this step)$/ }).first();
-      if (/What will you do first/.test(q)) { await c.page.getByRole('button', { name: 'Next', exact: true }).first().click(); }
-      else if (await c.page.getByRole('button', { name: 'Skip this step' }).count()) {
-        // Type an answer on the two area questions, so they count as seen.
-        const ta = c.page.locator('textarea').first();
-        if (await ta.count()) await ta.fill('A steady routine');
-        await c.page.getByRole('button', { name: 'Next', exact: true }).first().click();
-      } else await next.click();
+      // Type an answer on the area questions, so they count as seen; Next moves on (no Skip beside it any more).
+      const ta = c.page.locator('textarea').first();
+      if (await ta.count() && !(await ta.inputValue().catch(() => 'x'))) await ta.fill('A steady routine');
+      await c.page.getByRole('button', { name: /^(Next|Save my review)$/ }).first().click();
       await c.page.waitForTimeout(500);
     }
-    const totals = new Set(seen.map((s) => (/of (\d+)/.exec(s) || [])[1]));
-    const numbers = seen.map((s) => Number((/Step (\d+)/.exec(s) || [])[1]));
-    check(`${tag}: it went through the questions`, seen.length >= 10, seen.join(' | '));
-    check(`${tag}: one total from start to finish`, totals.size === 1, [...totals].join(','));
-    check(`${tag}: the step only goes up`, numbers.every((x, i) => i === 0 || x > numbers[i - 1]), numbers.join(','));
-    check(`${tag}: the area to lift's questions were asked`, seen.length >= 13, String(seen.length));
+    check(`${tag}: it went through the questions`, seen.length >= 10, seen.join(','));
+    check(`${tag}: no step count is drawn`, counters === 0, String(counters));
+    check(`${tag}: the progress line only moves forward`, seen.every((x, i) => i === 0 || x >= seen[i - 1]), seen.join(','));
+    check(`${tag}: the last screen's line is full`, seen[seen.length - 1] === 100, seen.join(','));
+    check(`${tag}: the area to lift's questions were asked`, seen.length >= 12, String(seen.length));
     await shot(c.page, `b18-last-${tag}`);
     await c.ctx.close();
   }

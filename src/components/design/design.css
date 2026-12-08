@@ -2658,6 +2658,14 @@
   padding-left: var(--space-3);
 }
 
+/* A panel with steps (Modal's onBack and progress; NEXT.md 8 Dec 00:00, item 3): Back's chevron before the title, on the
+   title's first line, the title taking the room between it and ×; the progress line under the head at the body's sides. */
+.ui-root .ds-dialog-back { align-self: center; margin-right: calc(var(--back-gap) - var(--space-3)); }
+.ui-root .ds-dialog-back ~ .ds-dialog-title,
+.ui-root .ds-dialog-back ~ .ds-dialog-titles { flex: 1; min-width: 0; }
+.ui-root .ds-dialog-prog { flex: none; margin: 0 var(--space-4) var(--space-4); }
+.ui-root .ds-dialog--phone .ds-dialog-prog { margin-left: var(--space-3); margin-right: var(--space-3); }
+
 .ui-root .ds-dialog--phone .ds-dialog-body,
 .ui-root .ds-dialog--phone .ds-dialog-foot {
   padding-left: var(--space-3);
@@ -3522,11 +3530,12 @@
    "Tool: Plan my day"; blocks.css .ds-tool*): on a laptop the portal's
    rounded panel with the page background round it and no menu, the tool's
    560px column in the panel's middle 720px, 40px from the top; on a phone
-   edge to edge, 20px in. The bar holds × ("Close and save my place") at the
-   left and "Step 2 of 3" at the right, the 2px progress line sits 40px over
-   the question's block, the question is 20px DM Sans, and Next, Back and
-   Skip this step sit at the foot: one row on a laptop, stacked and centred
-   on a phone. The whole layer scrolls as one page. */
+   edge to edge, 20px in. The top row (ToolTopRow, blocks.css; NEXT.md 8 Dec
+   00:00, item 3) holds Back and the tool's name at the left and × ("Close and
+   save my place") at the right, the 2px progress line sits 40px over the
+   question's block, the question is 20px DM Sans, and Next (with Skip this
+   step only where Next would be blocked) sits at the foot: one row on a
+   laptop, stacked and centred on a phone. The whole layer scrolls as one page. */
 
 .ui-root .ds-guide {
   container: guide / inline-size;
@@ -3613,7 +3622,7 @@
   }
 }
 
-/* The bar keeps Saving and Saved beside "Step 2 of 3". */
+/* The top row keeps Saving and Saved before ×. */
 .ui-root .ds-guide-where {
   display: inline-flex;
   align-items: center;
@@ -11510,6 +11519,7 @@
 @media (hover: hover) {
   .ui-root .ds-check-box:not([aria-checked='true']):hover > span { border-color: var(--text); }
   .ui-root .ds-tool-x:hover { background: var(--raised); border-radius: var(--radius-control); }
+  .ui-root .ds-tool-backtop:not(.ds-tool-backtop--none):hover::after { background: var(--raised); border-radius: var(--radius-control); }
   .ui-root .ds-chip:hover { border-color: var(--text-2); }
   /* A to-do's words open it, but they aren't a link: no underline (follow-up 18, item 1); the pointer says
      it opens. */

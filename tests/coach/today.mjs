@@ -378,12 +378,13 @@ has('tue page', 'Board meeting', 'Tuesday: the pressure forecast shows a shared 
 has('tue over', '4 hours 30 minutes', 'the over-full panel gives the calls’ time');
 has('tue move', 'That fits your day.', 'Choose what to move starts with enough ticked');
 has('tue move-none', 'Tick what to move to carry on.', 'Choose what to move is never greyed out');
-has('tue plan-1', 'Step 1 of 3', 'Plan my day counts its steps');
+// The progress line in place of "Step 1 of 3" (NEXT.md 8 Dec 00:00, item 3).
+if (said['tue plan-1'] != null) report.pass('Plan my day draws no step count', !/step \d+ of \d+/i.test(said['tue plan-1']));
 has('tue plan-3', 'To-dos to place', 'Plan my day’s last step lists what to place');
 has('eve page', 'Close my day', 'the evening offers Close my day (the main button, Tim’s walk, item 23)');
 has('eve close-3', 'Tomorrow at a glance', 'Close the day ends with tomorrow');
 has('fri page', 'Rate my energy', 'Friday afternoon offers Rate my energy');
-has('fri review-1', 'Step 1 of 5', 'the Weekly review counts its steps');
+if (said['fri review-1'] != null) report.pass('the Weekly review draws no step count', !/step \d+ of \d+/i.test(said['fri review-1']));
 has('fri review-4', '15 calls, the busiest on Tuesday and Thursday.', 'the Weekly review gives next week’s shape');
 has('cap page', '17 of 15', 'a week over capacity reads 17 of 15');
 has('cap page', '2 over', 'a week over capacity says how far');

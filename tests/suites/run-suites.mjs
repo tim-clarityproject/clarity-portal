@@ -135,6 +135,13 @@ const SUITES = [
   // to follow-ups 14 to 18 (cycle 4 found 64 unlisted differences at owner 1440 alone, and screens.mjs' chooseTwo and
   // today-attention-all no longer open their screens); add its four runs back then:
   //   { tag: 'run2-owner-1440', env: { RUN: '2', ROLES: 'owner', SIZES: '1440' } }, and owner 400, associate 1440 and 400.
+  // The step frame on every guided tool (NEXT.md 8 Dec 00:00, items 3 and 6): three test people through the Daily plan,
+  // Daily review, weekly debrief, Get unstuck and the Health Check at both sizes, and every other guided tool as Sam.
+  { name: 'step-frame', file: 'tests/tools/step-frame.mjs', runs: [
+    ...['1280', '390'].flatMap((size) => ['sam', 'jordan', 'elena'].map((who) => ({ tag: `${size}-${who}`, env: { SIZES: size, PEOPLE: who } }))),
+    { tag: 'extra-1280', env: { SIZES: '1280', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
+    { tag: 'extra-390', env: { SIZES: '390', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
+  ] },
   { name: 'compare-m11', file: 'tests/coach/compare-m11.mjs', runs: [
     { tag: 'run1', env: { RUN: '1' } },
     { tag: 'run3', env: { RUN: '3' } },

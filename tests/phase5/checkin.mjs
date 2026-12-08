@@ -673,8 +673,9 @@ if (part('C') && !others?.length) {
     await page.locator('.ds-guide-example-link').click();
     pass('G1: See an example opens three different examples (question rule 10)', (await page.locator('.ds-guide-examples li').count()) === 3);
     pass('G1: the eye says You and Tim can see this', /you and tim can see this/i.test((await page.locator('.ds-guide-page .ds-page-aside [aria-label]').first().getAttribute('aria-label').catch(() => '')) || ''));
-    // Stage D, Q2 (question rule 34): every question but the commit one can be skipped, so the questions say Skip this step.
-    pass('first: Skip this step on the questions (Stage D, Q2)', (await text(page, '.ds-guide-skip')) === 'Skip this step');
+    // Every question but the commit one can be left empty, and Next simply moves on there: no Skip beside it
+    // (NEXT.md 8 Dec 00:00, item 3, replacing Stage D, Q2's Skip this step on each question).
+    pass('first: Next alone on a question that can be left empty', (await page.locator('.ds-guide-skip').count()) === 0);
     await page.locator('.ds-guide-body textarea').first().fill('I’d lead the board calmly through the merger.');
     await nextStep(page);
     await page.locator('.ds-guide-body textarea').first().fill('A new role in January.');

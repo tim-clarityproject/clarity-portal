@@ -130,7 +130,8 @@ export function isLast(step, draft, reached) {
 // Check, inside and outside. It was the step's place in the whole sequence, so the Projects list (before any
 // project was named) read 75% and the first project's question then dropped back to about half as the
 // sequence grew. Now the four list steps hold fixed shares (0, 10, 20, 30%) whatever the counts, and every
-// project question shares 40% to 100% in order, so naming projects or Success Factors never pulls it back.
+// project question shares 40% to 100% in order, so naming projects or Success Factors never pulls it back. The last
+// project question is at 100% (NEXT.md 8 Dec 00:35, answer 6: full on the last step).
 export const LIST_SHARE = 10;
 export const PROJECTS_FROM = 40;
 export function percent(step, draft) {
@@ -138,7 +139,10 @@ export function percent(step, draft) {
   if (LIST_SCREENS.includes(step.screen)) return LIST_SCREENS.indexOf(step.screen) * LIST_SHARE;
   const rest = sequence(draft).filter((s) => PROJECT_SCREENS.includes(s.screen));
   const i = Math.max(0, indexOf(rest, step));
-  return PROJECTS_FROM + Math.floor(((100 - PROJECTS_FROM) * i) / Math.max(1, rest.length));
+  // The last question is full, whichever questions show (NEXT.md 8 Dec 00:35, answer 6): the project questions share
+  // 40% to 100%, the last of them at 100.
+  if (rest.length > 1 && i >= rest.length - 1) return 100;
+  return PROJECTS_FROM + Math.floor(((100 - PROJECTS_FROM) * i) / Math.max(1, rest.length - 1));
 }
 
 /** The JSON saved as current_step (the database limits it to 2 KB). */

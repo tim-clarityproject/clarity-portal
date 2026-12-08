@@ -377,7 +377,6 @@ function AgreementQuestions({ d }) {
       <ToolFrame
         step={index + 1}
         steps={keys.length - 1}
-        stepWords={last ? 'Check' : `Question ${index + 1} of ${keys.length - 1}`}
         name={eyebrow}
         sub={line || '\u00a0'}
         question={words.question}
@@ -988,7 +987,7 @@ function PackageBuilder({ pkg }) {
   return (
     <div className="ab-q-page">
       <ToolFrame
-        step={index + 1} steps={keys.length} stepWords={`Question ${index + 1} of ${keys.length}`}
+        step={index + 1} steps={keys.length}
         name={`${name || pkg.name}${group ? ` · ${group}` : ''}`}
         question={words.question} hint={words.hint}
         onClose={async () => { await sendNow(); back(); toast.show('Saved. Your package is up to date.'); }}

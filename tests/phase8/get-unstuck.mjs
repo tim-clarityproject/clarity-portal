@@ -67,7 +67,8 @@ async function signedIn(browser, width) {
   pass(`${tag}: opens on the goal`, (await questionText(page)).startsWith('What do you want to achieve?'));
   pass(`${tag}: the stage name is above the question`, (await page.locator('.ds-guide-label').textContent()).trim() === 'Goal');
   // Focus mode (Polish 1, rule 21; B3): × at the top left saves and closes, "Step 1 of 7" at the right, the tool's name over the question as its eyebrow when it has no stage name; no Back on the first step.
-  pass(`${tag}: × at the top left, “Step 1 of 7” at the right, no Back on the first step`, (await page.locator('.ds-guide-close[aria-label="Close and save my place"]').count()) === 1 && /^Step 1 of \d+$/.test((await page.locator('.ds-guide-where').innerText()).trim()) && (await page.locator('.ds-guide-back').count()) === 0);
+  // The step frame (NEXT.md 8 Dec 00:00, item 3): the name at the top left, × at the top right, no step count.
+  pass(`${tag}: the name at the top left, × at the top right, no step count, no Back on the first step`, (await page.locator('.ds-guide-close[aria-label="Close and save my place"]').count()) === 1 && !/step \d/i.test(await page.locator('.ds-tool-bar').innerText()) && (await page.locator('.ds-guide-back').count()) === 0);
   // Polish 1, Stage C (UI tester P15): step 1 already shows at least 8% filled.
   pass(`${tag}: the % bar starts at 8`, Number(await page.locator('.ds-guide-pct').getAttribute('aria-valuenow')) >= 8);
   const eyeLabel = await page.locator('.ds-guide-question .ds-who').getAttribute('aria-label');

@@ -259,8 +259,8 @@ async function playThrough(page, tag, { deep = false } = {}) {
   await openPlan(page);
   // 1. Sleep
   pass(`${tag}: opens on Sleep, with no time on the first screen (10 Nov)`, (await heading(page)) === 'How did you sleep last night?' && !/~\d+ minutes/.test(await page.locator('.ds-tool').innerText()));
-  // Focus mode (Polish 1, rule 21): the progress line and "Step 1 of 8" in the bar.
-  pass(`${tag}: the progress line and Step 1 of n`, await page.locator('.ds-tool-prog').isVisible() && /^Step 1 of \d+$/.test((await page.locator('.ds-tool-step').innerText()).trim().split('\n').pop()));
+  // The step frame (NEXT.md 8 Dec 00:00, item 3): the progress line, and the tool's name in the top row, no step count.
+  pass(`${tag}: the progress line and the name, no step count`, await page.locator('.ds-tool-prog').isVisible() && (await page.locator('.ds-tool-name').innerText()).trim().toLowerCase() === 'daily plan' && !/step \d/i.test(await page.locator('.ds-tool-bar').innerText()));
   pass(`${tag}: How many hours? and How well?`, (await page.getByText('How many hours?', { exact: true }).count()) > 0 && (await page.getByText('How well?', { exact: true }).count()) > 0);
   await checkScreen(page, `${tag} sleep`);
   await shot(page, `${tag}-1-sleep`);

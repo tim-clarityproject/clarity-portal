@@ -463,9 +463,10 @@ part('new', async ({ browser, w, mode, tag }) => {
     const name = `“${PR[pi].t}”`;
     for (let fi = 0; fi < 2; fi += 1) {
       pass(`${tag}, new: contribution names the project and the Success Factor`, await onQuestion(page, `How much does ${name} contribute to “${CSF[fi]}”?`), await questionText(page));
-      // M7b 52.2: "Project n of 2" at the top right (GuidedTool's whereWords), "Success Factor n of 2" above the question.
-      const counter = `${await page.locator('.ds-guide-where > span[aria-hidden]').innerText()} ${await page.locator('.ds-guide-label').innerText()}`.replace(/\s+/g, ' ');
-      pass(`${tag}, contribution: the counters read “Project ${pi + 1} of 2” and “Success Factor ${fi + 1} of 2”`, counter.toLowerCase().includes(`project ${pi + 1} of 2`) && counter.toLowerCase().includes(`success factor ${fi + 1} of 2`), counter);
+      // "Success Factor n of 2" above the question; "Project n of 2" is said to screen readers only since NEXT.md 8 Dec
+      // 00:00, item 3 (× is at the top right now, and the progress line shows how far along).
+      const counter = `${await page.locator('.ds-guide-page').first().evaluate((el) => document.getElementById(el.querySelector('[aria-describedby]')?.getAttribute('aria-describedby'))?.textContent || '')} ${await page.locator('.ds-guide-label').innerText()}`.replace(/\s+/g, ' ');
+      pass(`${tag}, contribution: the counters read “Project ${pi + 1} of 2” (to screen readers) and “Success Factor ${fi + 1} of 2”`, counter.toLowerCase().includes(`project ${pi + 1} of 2`) && counter.toLowerCase().includes(`success factor ${fi + 1} of 2`), counter);
       if (pi === 0 && fi === 0) {
         const words = await page.evaluate(() => [...document.querySelectorAll('.ds-answer')].map((a) => a.innerText.replace(/\s+/g, ' ').trim()));
         pass(`${tag}, contribution: four answers, each with its meaning`, words.length === 4 && words[0].startsWith('None It doesn’t move this Success Factor.') && words[3].startsWith('High This Success Factor would be hard to achieve without it.'), JSON.stringify(words));

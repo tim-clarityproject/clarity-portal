@@ -88,7 +88,7 @@ const ONE = [
   ['begin', '.bnote .btn, .bnote .ghost', '.hc-out-begin .ds-btn', null],
   ['begin time', '.bnote small', '.hc-out-begin .ds-btn-note-text', null],
   ['close', '.tbar .xclose', '.ds-guide-close', '.ds-guide-close'],
-  ['step words', '.tbar .sm', '.ds-guide-where > span[aria-hidden]:not(:empty)', '.ds-guide-where > span[aria-hidden]:not(:empty)'],
+  // 'step words' (M7b's .tbar .sm, "Step n of 4" and "Project n of 7") is gone since NEXT.md 8 Dec 00:00, item 3.
   ['progress', '.prog', '.ds-guide-pct-track', '.ds-guide-pct-track'],
   ['eyebrow', '.eyebrow', '.ds-guide-label', '.ds-guide-label'],
   ['nudge', '.nudge', '.ds-guide-nudge', '.ds-guide-nudge'],
@@ -100,7 +100,7 @@ const ONE = [
   ['month box', '.dts .dd', '.hc-dates .ds-dd', '.hc-dates .ds-dd'],
   ['exact date', '.dts + .lk, [data-a="exact"]', '.hc-exact .ds-link', '.hc-exact .ds-link'],
   ['next', '.stepfoot .btn', '.ds-guide-next', '.ds-guide-next'],
-  ['foot back', '.stepfoot .lk', '.ds-guide-back', '.ds-guide-back'],
+  // 'foot back' (M7b's .stepfoot .lk): Back is the chevron at the top left since NEXT.md 8 Dec 00:00, item 3 (rule 29o).
   ['meta', '.meta', '.hc-meta--open', '.ds-open-line .hc-meta'],
   ['pdf', '.act .btn', '.hc-out-act .ds-btn', '.ds-open-act .ds-btn'],
   ['headline', '.headl', '.hc-headl', '.hc-headl'],

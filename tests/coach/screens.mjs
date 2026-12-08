@@ -154,7 +154,7 @@ const openOver = async (page) => { await page.locator('.cc-today-over .cc-inline
 /** The Weekly review, from Friday's offer: the week's energy is rated first when it hasn't been. */
 const openReview = async (page) => {
   await take(page);
-  if (await page.locator('[role=dialog]').filter({ hasText: 'How was your energy this week?' }).count() && !(await page.locator('[role=dialog]').filter({ hasText: 'Step 1 of 5' }).count())) {
+  if (await page.locator('[role=dialog]').filter({ hasText: 'How was your energy this week?' }).count() && !(await page.locator('[role=dialog]').filter({ hasText: 'How was your energy this week?' }).locator('[role=progressbar][aria-valuenow="8"]').count())) {
     await page.getByRole('radio', { name: 'Good', exact: true }).click(); await settle(page, 1000);
     await take(page);
   }

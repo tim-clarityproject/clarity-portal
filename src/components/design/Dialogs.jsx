@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
+import Chevron from './Chevron';
 import { pushLayer } from './layers';
 import { pushPanelEntry } from './panelHistory';
 import { isPhoneWidth, lockPage, openerOf, returnFocus, trapTab, unlockPage } from './pageLock';
@@ -52,7 +53,11 @@ const DOUBLE_CLICK_MS = 400;
 // `eyebrow`: the small spaced-capitals label says what the panel is ("Coaching session", "Client"), and the title is
 // the name itself in DM Sans at 20px, sentence case, as a page's own headings are ("December 2026"), with `sub` (its
 // time line) under it. A name is never drawn in the label's style (tests/performance/panel-names.test.mjs).
-function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, sub = null, children, footer, initialFocusRef, closeLabel = 'Close', wide = false, className = '', draftKey = null }) {
+//
+// `onBack`: a panel with steps (the coach's Plan my day, Close the day and Weekly review) has Back as a chevron at the
+// top left beside its title, never a Back link at its foot (rule 29o; NEXT.md 8 Dec 00:00, item 3). `progress`: its
+// progress line (0 to 100) under the head, in place of "Step 2 of 3".
+function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, sub = null, children, footer, initialFocusRef, closeLabel = 'Close', wide = false, className = '', draftKey = null, onBack = null, progress = null }) {
   const ms = kind === 'panel' ? PANEL_MS : POPUP_MS;
   const titleId = useId();
   const scope = useThemeScope();
@@ -242,6 +247,7 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
         {((kind === 'sheet' || kind === 'drop') || (kind === 'panel' && rise)) && phoneForm && <span className="ds-sheet-grab" aria-hidden="true" />}
         <div className="ds-dialog-head">
           {/* titleAside: the panel's eye, beside its title (rule 29d). */}
+          {onBack && <button type="button" className="ds-tool-backtop ds-dialog-back" aria-label="Back" onClick={onBack}><Chevron direction="left" /></button>}
           {eyebrow ? (
             <div className="ds-dialog-titles">
               <p className="ds-dialog-eyebrow">{eyebrow}</p>
@@ -251,6 +257,11 @@ function Modal({ kind, open, onClose, title, titleAside = null, eyebrow = null, 
           ) : <h2 id={titleId} className="ds-dialog-title">{title}{titleAside && <span className="ds-page-aside">{titleAside}</span>}</h2>}
           <IconButton label={closeLabel} onClick={() => dismissRef.current()} />
         </div>
+        {progress != null && (
+          <div className="ds-tool-prog ds-dialog-prog" role="progressbar" aria-label={typeof title === 'string' ? `${title}: progress` : 'Progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} aria-valuetext={`${Math.round(progress)}% done`}>
+            <i style={{ width: `${progress}%` }} />
+          </div>
+        )}
         <DismissContext.Provider value={dismissPanel}>
           <div ref={bodyRef} className="ds-dialog-body">{children}</div>
           {footer && <div className="ds-dialog-foot">{footer}</div>}

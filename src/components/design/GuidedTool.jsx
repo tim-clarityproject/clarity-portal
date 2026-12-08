@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { toastReaches } from './toastAbove';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
-import { MoreLink } from './Blocks';
+import { ToolTopRow } from './Blocks';
+import { progressWords, stepSkip } from './stepFrame';
 import InfoIcon from './InfoIcon';
 import { ExplainInfo } from './Explain';
 import InfoPop from './InfoPop';
@@ -30,13 +31,19 @@ import './design.css';
 // "Tool: Plan my day"). Still a full-screen layer over the page, it draws
 // the frame itself: on a laptop the portal's rounded panel with no menu and
 // the tool's 560px column in its middle 720px, 40px from the top; on a
-// phone edge to edge, 20px in. The bar holds × ("Close and save my place",
-// onClose saves and goes back) at the left and "Step n of m" with Saving
-// and Saved at the right; the 2px progress line; a small grey eyebrow (the
-// step's stage name, or the tool's name); the question in DM Sans 20px
-// (a step's `title` too: no Nekst inside a tool); its grey lines; then the
-// step. Next, Back and Skip this step at the foot: one row on a laptop,
-// stacked and centred on a phone. Steps settle in (a fade and an 8px rise).
+// phone edge to edge, 20px in. The top row (NEXT.md 8 Dec 00:00, item 3;
+// rule 29o; ToolTopRow, shared with ToolFrame): Back as a chevron and the
+// tool's name at the left, Saving and Saved and × ("Close and save my
+// place", onClose saves and goes back) at the right. No "Step n of m": the
+// 2px progress line shows how far along, only ever moves forward on a move
+// on, and is full on the last step. Then a small grey eyebrow (the step's
+// stage name, where it has one); the question in DM Sans 20px (a step's
+// `title` too: no Nekst inside a tool); its grey lines; then the step.
+// The foot holds Next and, only where Next would be blocked (the step's
+// check still has something to say) or there is no Next (a one-tap
+// answer), the quiet skip: never Next and Skip on a step that can be left
+// empty, and never Back (it's at the top). One row on a laptop, stacked and
+// centred on a phone. Steps settle in (a fade and an 8px rise).
 // Keyboard and screen readers: focus moves to the new question on each
 // step, which also says where you are; Enter in a text box never moves on;
 // Escape closes open help, panels and drop-downs before the tool.
@@ -99,10 +106,11 @@ import './design.css';
 //   percent:   the % bar's own figure, where the steps aren't equal parts
 //              (three questions for each person on a list);
 //   noProgress: no % bar on this step (a results page with its own title);
-//   place:     { n, of }, the step's own "Step n of m" where the screens grow as answers come in (the Emotional
-//              wash counts its nine kinds of screen, so the total stays steady: Stage D, P3); the line follows it;
-//   whereWords: the step's own words at the bar's right in place of "Step n of m" (the Health Check's "Project 2 of 7",
-//              M7b version 52.2; the Health Check restyle, 29 Nov), said to screen readers as the step count is;
+//   place:     { n, of }, the step's own place where the screens grow as answers come in (the Emotional wash counts
+//              its nine kinds of screen, so the total stays steady: Stage D, P3); the progress line follows it (no
+//              step count is drawn: NEXT.md 8 Dec 00:00, item 3);
+//   whereWords: the step's own words (the Health Check's "Project 2 of 7", M7b version 52.2), said to screen readers
+//              with how far along; no longer drawn at the bar's right, where × now is;
 //   footAside: a quiet link at the bottom bar's left, where Skip would be
 //              ("Download my PDF" beside "Add to-do");
 //   onward:    () => the key of the step Next goes to from here, or null
@@ -191,7 +199,7 @@ function Tip({ tip, onClosed }) {
   );
 }
 
-function StepHead({ step, headingRef, positionId, name, titled = false }) {
+function StepHead({ step, headingRef, positionId }) {
   // The "i" opens as every "i" does (useInfoToggle), and Escape closes open help first.
   const { open: infoOpen, buttonRef: infoButtonRef, panelRef: infoPanelRef, buttonProps: infoProps } = useInfoToggle();
   const { open: nudgeOpen, buttonRef: nudgeButtonRef, panelRef: nudgePanelRef, buttonProps: nudgeProps } = useInfoToggle();
@@ -203,15 +211,15 @@ function StepHead({ step, headingRef, positionId, name, titled = false }) {
   const examples = examplesOf(step.example);
   const example = examples.length > 0;
   const Heading = 'h2';
-  // The small grey line over the question (the example's eyebrow, Polish 1):
-  // the step's own stage name where it has one ("Goal"), else the tool's name.
-  const eyebrow = step.label || name;
+  // The small grey line over the question (the example's eyebrow, Polish 1): the step's own stage name where it has
+  // one ("Goal"). The tool's name is in the top row now (NEXT.md 8 Dec 00:00, item 3), so it isn't said twice.
+  const eyebrow = step.label || null;
 
   return (
     <>
       {(eyebrow || step.info) && (
-        <div className={`ds-guide-label${step.label ? '' : ' ds-guide-name'}`}>
-          {eyebrow && <span aria-hidden={titled && !step.label ? 'true' : undefined}>{eyebrow}</span>}
+        <div className="ds-guide-label">
+          {eyebrow && <span>{eyebrow}</span>}
           {step.info?.explain && <ExplainInfo explain={step.info.explain} helpKey={step.info.helpKey} label="Why we ask" className="ds-guide-i" />}
           {step.info && !step.info.explain && (
             <button
@@ -371,6 +379,8 @@ export default function GuidedTool({
   const onCloseRef = useRef(onClose);
   const onBackRef = useRef(onBack);
   const positionId = useId();
+  // The progress line as last drawn ({ i, width }), so a move on never shows less (NEXT.md 8 Dec 00:35, answer 6).
+  const shownLine = useRef(null);
   useEffect(() => {
     onCloseRef.current = onClose;
     onBackRef.current = onBack;
@@ -581,13 +591,12 @@ export default function GuidedTool({
   const stepPercent = steps.length > 1 ? Math.round((i / (steps.length - 1)) * 100) : 100;
   // One question opened from the summary: the plan is whole, so the bar is full (M9).
   const percent = calm && returnTo != null && returnTo !== i ? 100 : (Number.isFinite(step.percent) ? step.percent : stepPercent);
+  // The step's own words (the Health Check's "Project 2 of 7") are said to screen readers with where they are; nothing
+  // draws a step count any more (NEXT.md 8 Dec 00:00, item 3).
   const whereWords = typeof step.whereWords === 'string' && step.whereWords ? step.whereWords : null;
-  const positionText = progress === 'percent'
-    ? `${percent}% complete`
-    : `${whereWords || `Step ${position + 1} of ${countOf}`}: ${step.name}`;
 
   // A titled step (a screen, not a question) has no Skip unless it says so (`skippable`: the Daily review's Log today).
-  const showSkip = !(step.required || (step.title && !last && !step.skippable) || (last && !step.skippable));
+  const skipAllowed = !(step.required || (step.title && !last && !step.skippable) || (last && !step.skippable));
   const previous = steps[i - 1];
   const changing = returnTo != null && returnTo !== i;
   // Back shows on a change from a summary too, even on the first question:
@@ -599,6 +608,15 @@ export default function GuidedTool({
   // A one-answer screen moves on by itself, so it has no Next (rule 21).
   const ownFoot = Object.prototype.hasOwnProperty.call(step, 'foot');
   const hasNext = ownFoot ? Boolean(step.foot) : !(step.oneTap && !last);
+  // Skip only where Next would be blocked or isn't there (NEXT.md 8 Dec 00:00, item 3): a one-tap answer (no Next), a
+  // step whose check still has something to say (Next won't move on yet), or a quiet word that does another job (the
+  // First check-in's "Do this later" leaves the tool). A step that can be left empty has Next alone: it simply moves on.
+  const { show: showSkip, why: skipWhy } = stepSkip({
+    hasNext,
+    blocked: hasNext && !ownFoot && Boolean(step.check?.()),
+    leaves: !(step.skipMoves ?? skipMoves),
+    allowed: skipAllowed,
+  });
   changingRef.current = changing;
   backToSummaryRef.current = () => { if (!editOn()) savedEdit(); };
   // tool.go(to, { fromSummary: true }) opens one question from a summary
@@ -641,24 +659,29 @@ export default function GuidedTool({
     headingRef,
   };
 
-  // Where you are (Polish 1, rule 21): "Step 2 of 3" at the bar's right and
-  // the 2px progress line under it. A tool with uneven parts (progress
-  // 'percent') fills the line by the step's own percent.
+  // Where you are: the 2px progress line under the top row, never "Step 2 of 3" (NEXT.md 8 Dec 00:00, item 3). A tool
+  // with uneven parts (progress 'percent') fills the line by the step's own percent.
   // Step 1 already shows a short filled start (the example's Plan my day: a third of a step's share; UI tester P15),
   // as ToolFrame's line does (at least 8%, the example's first step); each later step adds its share, and the last fills it.
+  // The last step is full whichever questions showed (NEXT.md 8 Dec 00:35, answer 6), and a move on (or answers that add
+  // steps ahead) never shows less than before: only Back shows an earlier step's share.
   const firstShare = Math.max(8, 100 / Math.max(1, steps.length) / 3);
-  const lineWidth = last ? 100 : progress === 'percent' ? Math.max(firstShare, percent)
-    : place ? Math.min(100, (position / Math.max(1, countOf)) * 100 + firstShare) : Math.min(100, (i / Math.max(1, steps.length)) * 100 + firstShare);
-  const stepWords = step.noProgress ? '' : (whereWords || `Step ${position + 1} of ${countOf}`);
+  const rawWidth = last ? 100 : progress === 'percent' ? Math.max(firstShare, percent)
+    // From the first share to full in even steps (stepFrame.js's progressWidth).
+    : Math.min(100, firstShare + ((place ? position : i) / Math.max(1, (place ? countOf : steps.length) - 1)) * (100 - firstShare));
+  const before = shownLine.current;
+  const lineWidth = before && i >= before.i && direction !== 'back' && rawWidth < before.width ? before.width : rawWidth;
+  shownLine.current = { i, width: lineWidth };
+  const positionText = `${progressWords(lineWidth)}${whereWords ? `, ${whereWords}` : ''}${step.name ? `: ${step.name}` : ''}`;
   const progressLine = (
     <div
-      id={progress === 'percent' ? positionId : undefined}
       className="ds-guide-pct"
       role="progressbar"
       aria-valuenow={Math.round(lineWidth)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={progress === 'percent' ? `${percent}% complete` : positionText}
+      aria-valuetext={progressWords(lineWidth)}
+      aria-label={name ? `${name}: progress` : 'Progress'}
     >
       <span className="ds-guide-pct-track"><span style={{ width: `${lineWidth}%` }} /></span>
     </div>
@@ -683,12 +706,12 @@ export default function GuidedTool({
   const editHasMore = changing && step.editNext && step.thenEdit
     && steps.some((s, j) => s.key === step.thenEdit && j !== i && j !== returnTo);
 
-  // In focus mode Back is at the foot (rule 21).
+  // Back is at the top left, beside the tool's name (rule 29o; NEXT.md 8 Dec 00:00, item 3).
   const backShown = !step.plain && showBack;
   const nextWords = editHasMore ? step.editNext : changing ? 'Save my edit' : (step.nextLabel || (last ? finishLabel : 'Next'));
   // "Skip this step" (rule 21): a tool's older plain "Skip" reads the same.
   const skipWords = ((w) => (w === 'Skip' ? 'Skip this step' : w))(step.skipLabel || skipLabel);
-  const footShown = !step.bare && !step.plain && (ownFoot ? Boolean(step.foot) || backShown : (hasNext || backShown || showSkip || step.footAside));
+  const footShown = !step.bare && !step.plain && (ownFoot ? Boolean(step.foot) : (hasNext || showSkip || step.footAside));
 
   // Steps settle in (a fade and an 8px rise, rule 21), forward or back alike.
   const motion = direction === 'none' ? '' : ' ds-guide-page--next';
@@ -713,33 +736,38 @@ export default function GuidedTool({
             <div className={`ds-tool ds-guide-tool${step.wide || step.top || step.noProgress ? ' ds-guide-tool--wide' : ''}`}>
               {step.top && <div className="ds-guide-top">{step.top}</div>}
               {!step.bare && !step.top && (
-                <div className="ds-tool-bar ds-guide-bar">
-                  {/* × saves where they are and goes back (rule 21): the tool's onClose does both. */}
-                  <button type="button" className="ds-tool-x ds-guide-close" aria-label="Close and save my place" title="Close" onClick={() => onCloseRef.current?.()}>
-                    <span className="ds-x" aria-hidden="true" />
-                  </button>
-                  <span className="ds-tool-step ds-guide-where">
-                    {!step.plain && <SaveStatus state={saveState} />}
-                    {!step.plain && stepWords && <span aria-hidden="true">{stepWords}</span>}
-                    {/* A plain step's own corner (Sleep wind down's "4:54 left"; NEXT-BREATHE-TOOLS.md point 7). */}
-                    {step.plain && step.where}
-                  </span>
-                </div>
+                // × saves where they are and goes back (rule 21): the tool's onClose does both. Back's place is kept on
+                // the first step so the name never moves.
+                <ToolTopRow
+                  className="ds-guide-bar"
+                  name={name}
+                  onBack={backShown ? goBack : undefined}
+                  backSlot={steps.length > 1 && !step.plain}
+                  onClose={() => onCloseRef.current?.()}
+                  aside={(
+                    <span className="ds-guide-where">
+                      {!step.plain && <SaveStatus state={saveState} />}
+                      {/* A plain step's own corner (Sleep wind down's "4:54 left"; NEXT-BREATHE-TOOLS.md point 7). */}
+                      {step.plain && step.where}
+                    </span>
+                  )}
+                />
               )}
-              {!step.bare && !step.plain && !step.noProgress && !step.top && progressLine}
+              {/* A summary that ends a tool of several steps shows the line full, whichever questions came before it
+                  (NEXT.md 8 Dec 00:35, answer 6); a results page of its own (`top`) and a one-page tool keep none. */}
+              {!step.bare && !step.plain && (!step.noProgress || (last && steps.length > 1)) && !step.top && progressLine}
               {/* The tool's title is the page's one level-1 heading (follow-up 7, part 4; the design check's one-h1),
                   for screen readers only, so nothing drawn changes: the question under it stays the h2, and the eyebrow
                   that repeats the name is hidden from them (StepHead). */}
               {fullscreen && name && <h1 className="ds-sr ds-guide-h1">{name}</h1>}
               {/* Said once for screen readers; the line itself names a percent. */}
-              {!step.plain && progress !== 'percent' && <span id={positionId} className="ds-sr">{step.noProgress ? name : positionText}</span>}
-              {!step.plain && progress === 'percent' && (step.noProgress || step.top) && <span id={positionId} className="ds-sr">{name}</span>}
+              {!step.plain && <span id={positionId} className="ds-sr">{step.noProgress || step.top ? name : positionText}</span>}
               <div key={step.key} className={`ds-guide-page${motion}`}>
                 {step.bare || step.plain ? (
                   step.render(tool)
                 ) : (
                   <>
-                    <StepHead step={step} headingRef={headingRef} positionId={positionId} name={name} titled={fullscreen} />
+                    <StepHead step={step} headingRef={headingRef} positionId={positionId} />
                     <div className="ds-guide-body">{step.render(tool)}</div>
                     {/* Never a greyed-out button: a calm line says what is needed (M9). */}
                     {problem && (
@@ -751,9 +779,8 @@ export default function GuidedTool({
                   </>
                 )}
               </div>
-              {/* The foot (rule 21): Next, Back and Skip this step in one row on a
-                  laptop, stacked and centred on a phone (rule 11). A screen that
-                  moves straight on has no Next; its Back and Skip stay here. */}
+              {/* The foot (rule 21): Next, and Skip only where Next would be blocked or isn't there, in one row on a
+                  laptop, stacked and centred on a phone (rule 11). Back is at the top. */}
               {footShown && (
                 <div className={`ds-tool-foot ds-guide-foot${hasNext ? '' : ' ds-guide-foot--quiet'}`}>
                   {ownFoot ? (step.foot && <div className="ds-guide-foot-own">{step.foot}</div>) : (
@@ -763,11 +790,8 @@ export default function GuidedTool({
                       </button>
                     )
                   )}
-                  {backShown && (
-                    <MoreLink back onClick={goBack} className="ds-tool-back ds-guide-back">Back</MoreLink>
-                  )}
                   {!ownFoot && showSkip && !step.footAside && (
-                    <button type="button" className="ds-more ds-more--bare ds-tool-skip ds-guide-skip" onClick={skip}>{skipWords}</button>
+                    <button type="button" className="ds-more ds-more--bare ds-tool-skip ds-guide-skip" data-skip={skipWhy} onClick={skip}>{skipWords}</button>
                   )}
                   {!ownFoot && step.footAside && <div className="ds-guide-foot-aside">{step.footAside}</div>}
                 </div>

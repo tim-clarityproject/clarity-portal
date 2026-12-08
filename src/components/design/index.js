@@ -133,6 +133,6 @@ export { default as useHiddenHelp } from './useHiddenHelp';
 export { default as SignaturePad, SavedSignature, signatureImage } from './SignaturePad';
 export { default as LockedTile } from './LockedTile';
 // The 25 Nov design reference's blocks and frame (polish 1): COMPONENTS.md in the run's notes.
-export { PageOpening, MissionLine, useTabStrip, Card, CardHead, Label, MoreLink, InlineLink, Row, Rows, Addressed, LongWords, Figure, bareFigure, Empty, AddLink, QuickAdd, Counter, NumberBox, ControlRow, SectionTabs, MonthGrid, CalendarBar, ToolFrame, monthDays, monthTitle, dayTitle } from './Blocks';
+export { PageOpening, MissionLine, useTabStrip, Card, CardHead, Label, MoreLink, InlineLink, Row, Rows, Addressed, LongWords, Figure, bareFigure, Empty, AddLink, QuickAdd, Counter, NumberBox, ControlRow, SectionTabs, MonthGrid, CalendarBar, ToolFrame, ToolTopRow, progressWidth, progressWords, monthDays, monthTitle, dayTitle } from './Blocks';
 export { default as PortalFrame, FrameMenu, MenuButton, useFrame, useFocusMode } from './Frame';
 export { default as RecentLink } from './RecentLink';

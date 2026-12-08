@@ -120,7 +120,7 @@ export default function Settle() {
     if (loading) return <div className="ui-root plan-builder-wait"><Loading label="Loading" /></div>;
     return (
       <div className="cl-flow">
-        <ToolFrame step={1} steps={1} last stepWords=" " question={FLOW.agreementLabel} onClose={close} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
+        <ToolFrame step={1} steps={1} last question={FLOW.agreementLabel} onClose={close} onNext={() => navigate('/coaching')} nextLabel="Open My coaching">
           <p className="cl-say" role="status">{error ? LOAD_PROBLEM : 'This agreement isn’t here any more.'}</p>
         </ToolFrame>
       </div>
@@ -150,7 +150,7 @@ export default function Settle() {
   if (bacs) {
     return (
       <div className="cl-flow" ref={rootRef}>
-        <ToolFrame {...frame} question={BACS.title} onNext={settle} nextLabel={BACS.button} onSkip={() => navigate(welcome, { replace: true, state: { toolDepth: depth } })} skipLabel={BACS.later}>
+        <ToolFrame {...frame} question={BACS.title} onNext={settle} nextLabel={BACS.button} onSkip={() => navigate(welcome, { replace: true, state: { toolDepth: depth } })} skipLabel={BACS.later} skipWhy="leave">
           <div className="cl-stack">
             <p className="cl-say">{BACS.line}</p>
             {view.rest && <p className="cl-hint">{view.rest}</p>}

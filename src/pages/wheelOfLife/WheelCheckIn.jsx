@@ -301,8 +301,8 @@ function CheckIn({ userId, areas, checkins }) {
     );
   }
 
-  // Focus mode (Polish 1, rule 21): × at the top left, "Step n of m", the progress line, the question at 20px;
-  // a one-tap screen has no Next (its Back, and Skip this step where it can be skipped, in the foot).
+  // Focus mode (Polish 1, rule 21; NEXT.md 8 Dec 00:00, item 3): Back and the name at the top left, × at the top right,
+  // the progress line, the question at 20px; a one-tap screen has no Next (Skip this step in the foot where it can be skipped).
   return (
     <div className="ui-root plan-builder-wait sf-page">
       <ToolFrame
@@ -316,7 +316,9 @@ function CheckIn({ userId, areas, checkins }) {
         onNext={oneTap ? undefined : next}
         nextLabel={last ? (busy ? 'Saving' : 'Save my review') : undefined}
         onBack={i > 0 ? () => go(i - 1) : undefined}
-        onSkip={skippable ? () => go(i + 1) : undefined}
+        // Skip only on a one-tap screen (no Next); a typed answer that can be left empty has Next alone, which moves on
+        // (NEXT.md 8 Dec 00:00, item 3).
+        onSkip={skippable && oneTap ? () => go(i + 1) : undefined}
         last={last}
         className="sf-tool wol-tool"
       >

@@ -289,15 +289,16 @@ if (part(2)) {
     await page.getByRole('heading', { name: 'What’s on your mind for tomorrow?' }).waitFor({ timeout: 20000 });
     pass('wind-down: Home’s button opens /sleep-wind-down', new URL(page.url()).pathname === '/sleep-wind-down');
     pass('wind-down: the nudges', (await page.locator('.ds-guide-nudge').allInnerTexts()).join('|') === 'Write a few quick lines, then let them go.|They’ll wait for you in tomorrow’s daily plan.');
-    // Focus mode (Polish 1, Stage B, rule 29o's note): "Step 1 of 3" at the top right and the progress line, no "0%" words.
-    pass('wind-down: "Step 1 of 3" and the progress line', (await page.locator('.ds-guide-where').innerText()).trim() === 'Step 1 of 3' && (await page.locator('.ds-guide-pct').count()) === 1, await page.locator('.ds-guide-where').innerText());
+    // The step frame (NEXT.md 8 Dec 00:00, item 3): the tool's name at the top, the progress line, no step count.
+    pass('wind-down: the name, the progress line and no step count', (await page.locator('.ds-tool-name').innerText()).trim().toLowerCase() === 'sleep wind down' && (await page.locator('.ds-guide-pct').count()) === 1 && !/step \d/i.test(await page.locator('.ds-tool-bar').innerText()), await page.locator('.ds-tool-bar').innerText());
     // The eye alone, its words for screen readers (rules of 5 Nov).
     pass('wind-down: the eye says Only you', ((await page.locator('.ds-guide .ds-who').first().getAttribute('aria-label')) || '').includes('Only you'), await page.locator('.ds-guide .ds-who').first().getAttribute('aria-label').catch(() => 'no eye'));
     await page.getByRole('button', { name: 'Why write it down' }).click();
     // One short line since Tim's rule of 16 Nov, 23:31.
     pass('wind-down: Why write it down opens its reason, one short line', (await page.locator('.ds-infopop:visible').innerText()).trim() === 'People who write tomorrow’s to-do list fall asleep faster.', await page.locator('.ds-infopop:visible').innerText());
     await page.keyboard.press('Escape');
-    pass('wind-down: Skip and Next', (await page.locator('.ds-guide-skip').count()) === 1 && (await page.locator('.ds-guide-next').innerText()).trim().toLowerCase() === 'next');
+    // A step that can be left empty has Next alone (NEXT.md 8 Dec 00:00, item 3).
+    pass('wind-down: Next alone, no Skip beside it', (await page.locator('.ds-guide-skip').count()) === 0 && (await page.locator('.ds-guide-next').innerText()).trim().toLowerCase() === 'next');
     pass('wind-down: thoughts typed save on the device (Saved)', Boolean(await typeThoughts(page, THOUGHTS)));
     pass('wind-down: one numbered row each, with a remove crosshair', (await page.locator('.ds-rowlist-n').allInnerTexts()).join() === '1,2,3' && (await page.locator('.ds-rowlist-remove').count()) === 3);
     // 300 characters at most.
