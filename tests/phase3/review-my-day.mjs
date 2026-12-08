@@ -20,7 +20,7 @@
 // Evidence row; the sprint page and its score match src/lib/scores; a
 // refresh mid-step restores the draft and the step; the next day's Plan my
 // day lists the three things for tomorrow (the clock moved on a day); and
-// a review just after midnight is for the day before. The seed is put
+// a review just after midnight is the evening's own (the app's day). The seed is put
 // back on the real today at the end.
 import { accountsText, TEST_HOST as TARGET_HOST } from '../target.mjs';
 import { chromium } from 'playwright';
@@ -510,7 +510,8 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
     try {
       await open(late.page, '/daily-review');
       const name = (await late.page.locator('.ds-guide-name').textContent()).trim();
-      pass('just after midnight: the review is the day before\'s, its date in the top bar', /^Daily review, Thu \d+ \w+$/.test(name), name);
+      // The app's day (Tim, 8 Dec 2026: 04:00 to 03:59 London): 00:30 on Friday is still Thursday, so it is today's review.
+      pass('just after midnight: the review is the evening\'s own, with no date in the top bar (the app\'s day)', name === 'Daily review', name);
       await next(late.page);
       pass('just after midnight: it asks about the day before\'s way of being', (await heading(late.page)) === 'How patient were you today?', await heading(late.page));
       await late.page.getByRole('radio', { name: 'Good', exact: true }).click();
@@ -518,11 +519,12 @@ for (const [width, mode] of sizes.filter(([w, m]) => !only || only.includes(`${w
       pass('just after midnight: the answer is saved on the day before', Boolean(saved));
       const none = (await db.from('day_reviews').select('id').eq('user_id', me).eq('local_date', friday)).data;
       pass('just after midnight: nothing is saved on the new day', none.length === 0);
-      // Once the day before is reviewed, just after midnight is the new day.
+      // With Thursday reviewed, 00:30 on Friday is still Thursday (the app's day): it opens Thursday's review again and
+      // nothing starts on Friday (before 8 Dec it started Friday's). tests/app-day/home.mjs walks the rest.
       await db.from('day_reviews').update({ status: 'finished', finished_at: `${thursday}T23:50:00Z` }).eq('user_id', me).eq('local_date', thursday);
-      await late.page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('day-review-which')).forEach((k) => localStorage.removeItem(k)));
       await open(late.page, '/daily-review');
-      pass('just after midnight, with the day before reviewed: the review is the new day\'s', (await late.page.locator('.ds-guide-name').textContent()).trim() === 'Daily review');
+      pass('just after midnight, with the day before reviewed: still the day before\'s, nothing on the new day', (await late.page.locator('.ds-guide-name').textContent()).trim() === 'Daily review'
+        && ((await db.from('day_reviews').select('id').eq('user_id', me).eq('local_date', friday)).data || []).length === 0);
       await shot(late.page, 'after-midnight');
     } catch (e) {
       pass('a review just after midnight', false, e.message);
