@@ -4,12 +4,13 @@
 // Daily plan's view. Run with npm run test:performance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   awayOf, chartDayLabels, dayLine, extrasProblem, planKey, stepTime, flightLine, flightProblem, homeProblem, inputFor, keyMomentsFor, momentsInTrip, pastAfterEdit, planFor,
   readoutLines, seenOf, shortSpan, spanWords, stepsShown, tickKey, tidyPlan, travelOffer, travelToday, whyFor, whyShort, zoneNote,
 } from '../../src/lib/travel/model.js';
 import { loadPlaces, searchPlaces } from '../../src/lib/time/placeSearch.js';
-import { tidyState } from '../../src/lib/travel/model.js';
+import { joinWhen, tidyState, whenParts } from '../../src/lib/travel/model.js';
 
 const L = 'Europe/London';
 const NY = 'America/New_York';
@@ -246,4 +247,30 @@ test('a trip with no time difference explains itself without "0 hours" (break-it
   const why = JSON.stringify(whyShort(plan, false));
   assert.doesNotMatch(why, /0 hours|Staying on/);
   assert.match(why, /No time difference/);
+});
+
+// B77 (cycle 5; F11): Leaves and Lands are a day from the date picker and a time from the time picker, never typed.
+test('B77: a flight’s Leaves and Lands are two picks, joined only once both are there', () => {
+  assert.deepEqual(whenParts('2026-12-10T08:15'), ['2026-12-10', '08:15']);
+  assert.deepEqual(whenParts('2026-12-10T'), ['2026-12-10', '']);
+  assert.deepEqual(whenParts('T08:15'), ['', '08:15']);
+  assert.deepEqual(whenParts(''), ['', '']);
+  assert.deepEqual(whenParts('nonsense'), ['', '']);
+  assert.equal(joinWhen('2026-12-10', '08:15'), '2026-12-10T08:15');
+  assert.equal(joinWhen('2026-12-10', ''), '2026-12-10T');
+  assert.equal(joinWhen('', '08:15'), 'T08:15');
+  assert.equal(joinWhen('', ''), '');
+  const LON = { key: 'LHR', code: 'LHR', name: 'Heathrow (LHR)', city: 'London', zone: 'Europe/London' };
+  const SIN = { key: 'SIN', code: 'SIN', name: 'Changi (SIN)', city: 'Singapore', zone: 'Asia/Singapore' };
+  // Half picked still needs its other half, said calmly (never "That time doesn't exist").
+  assert.equal(flightProblem({ from: LON, to: SIN, leaves: joinWhen('2026-12-10', ''), lands: '' }), 'Choose when it leaves to carry on.');
+  assert.equal(flightProblem({ from: LON, to: SIN, leaves: joinWhen('2026-12-10', '09:30'), lands: joinWhen('2026-12-11', '') }), 'Choose when it lands to carry on.');
+  assert.equal(flightProblem({ from: LON, to: SIN, leaves: joinWhen('2026-12-10', '09:30'), lands: joinWhen('2026-12-11', '07:30') }), null);
+  const src = readFileSync(new URL('../../src/pages/travelPlan/TravelPlan.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /datetime-local/, 'no date-and-time typed into a box');
+  assert.match(src, /<DatePicker label="Leaves"/);
+  assert.match(src, /<TimePick label="Leaves at, local time"/);
+  assert.match(src, /<DatePicker label="Lands"/);
+  assert.match(src, /<TimePick label="Lands at, local time"/);
+  assert.doesNotMatch(src, /<Dropdown label="Day"/, 'a key moment’s day is picked from the date picker');
 });

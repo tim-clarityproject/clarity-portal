@@ -14,6 +14,7 @@ import {
   useToolTodo,
 } from '../../components/design';
 import { useStartChat } from '../../components/coach/startChat';
+import StrategyInPlace from '../../components/design/StrategyInPlace';
 import { newId } from '../../lib/syncQueue';
 import { needsConnection } from '../../lib/friendlyError';
 import {
@@ -75,7 +76,6 @@ import './emotionalWash.css';
 // question but "See an example" on the other thoughts, and the chosen word
 // under "How strong is it right now?" (Draft 7).
 
-const NO_STRATEGY = ['Every to-do serves one of your Strategies.', 'Your plan has no Strategies yet, so there’s nothing to add this to.'];
 
 // The summary with the one screen that can't be skipped still open (a wash
 // carried on from another device, or a thought to act on added since): that
@@ -418,7 +418,10 @@ export default function EmotionalWashTool({
                 )}
               </>
             ) : (
-              !todo.loading && (todo.ready ? NO_STRATEGY : [needsConnection('Adding a to-do')]).map((words) => <p key={words} className="ds-follow-note">{words}</p>)
+              // No Strategy yet: "Add a Strategy" in place, never a dead end (B47, cycle 5, as every tool's to-do panel).
+              !todo.loading && (todo.ready
+                ? <StrategyInPlace onAdd={todo.addStrategy} onAdded={(s) => onWash((w) => setThought(w, th.id, { strategyId: s.value }))} />
+                : <p className="ds-follow-note">{needsConnection('Adding a to-do')}</p>)
             )}
           </div>
         ),

@@ -1,5 +1,6 @@
 // Screen driver: Add client, as `next` draws it (8b38a746; follow-up 17, item 2, on follow-up 16's parts): Clients ›
-// Add a client › Quick add › "Add their details too" opens one guided panel, a question at a time ("Step 2 of 5"):
+// Add a client › Quick add › "Add their details too" opens one guided panel, a question at a time, in the step frame (B64: the progress line, Back at the top left, Skip
+// for now only where Next would be blocked; the driver presses Next and Done by their data-action, as before):
 //   1 who    name, email and mobile; Add client saves them at once
 //   2 where  the time zone search (ZoneSearch: any city, state, country, abbreviation or zone name) and Frequent traveller
 //   3 pays   themselves, or an organisation picked from a search or made in place with its billing contact

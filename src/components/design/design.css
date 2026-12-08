@@ -6713,6 +6713,23 @@
   color: var(--label);
 }
 
+/* "Add a Strategy" in place (B47, cycle 5; StrategyInPlace.jsx): its line, then the button or the box with its own. */
+.ui-root .ds-strategy-in-place,
+.ui-root .ds-strategy-in-place-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.ui-root .ds-strategy-in-place .ds-panel-note { margin: 0; }
+.ui-root .ds-strategy-in-place > .ds-label-row { margin: 0; }
+.ui-root .ds-strategy-in-place > .ds-label-row + .ds-panel-note { margin-top: calc(-1 * var(--space-2)); }
+.ui-root .ds-strategy-in-place-form { justify-items: stretch; }
+.ui-root .ds-strategy-in-place-form > .ds-btn { justify-self: start; }
+
+/* A date that may be left out (DatePicker's clearLabel; B77, cycle 5): the quiet link under its box. */
+.ui-root .ds-date-clear { margin-top: var(--space-1); }
+
 .ui-root .ds-panel-lead p {
   margin: 0;
   font-size: var(--fs-note);

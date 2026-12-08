@@ -106,23 +106,12 @@ export const ALLOWED = [
   { file: 'src/pages/coach/SessionPage.jsx', rule: 'time', match: /^The new time$/, row: 'C-SESSIONPAGE-06', bug: 'B-F2' },
   { file: 'src/pages/coach/sessionParts.jsx', rule: 'time', match: /^What time\?$/, row: 'C-SESSIONPARTS-02', bug: 'B-F2' },
   { file: 'src/pages/coach/BookCall.jsx', rule: 'time', match: /^Starts$/, row: 'C-BOOKCALL-11', bug: 'B-F3' },
-  { file: 'src/pages/coach/ClientPanels.jsx', rule: 'time', match: /^Starts$/, row: 'C-CLIENTPANELS-23', bug: 'B-F4' },
-  { file: 'src/pages/coach/ClientPanels.jsx', rule: 'time', match: /^Ends$/, row: 'C-CLIENTPANELS-24', bug: 'B-F4' },
   // A date typed into the browser's own date box: the date picker (DatePicker, the MonthGrid picker).
-  { file: 'src/pages/coach/ClientPanels.jsx', rule: 'date', match: /^Day$/, row: 'C-CLIENTPANELS-22', bug: 'B-F4' },
   { file: 'src/pages/coach/WorkshopPage.jsx', rule: 'date', match: /label/, row: 'C-WORKSHOPPAGE-03', bug: 'B-F7' },
   { file: 'src/pages/coach/Settings.jsx', rule: 'date', match: /^First day$/, count: 2, row: 'C-SETTINGS-04, C-SETTINGS-08', bug: 'B-F8' },
   { file: 'src/pages/coach/Settings.jsx', rule: 'date', match: /^Last day$/, count: 2, row: 'C-SETTINGS-05, C-SETTINGS-09', bug: 'B-F8' },
-  { file: 'src/pages/coach/OrganisationPage.jsx', rule: 'date', match: /^Renews on, if it does$/, row: 'C-ORGANISATIONPAGE-14', bug: 'B-F9' },
-  { file: 'src/pages/coach/OrganisationPage.jsx', rule: 'date', match: /^Expires, if it does$/, row: 'C-ORGANISATIONPAGE-17', bug: 'B-F9' },
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },
   { file: 'src/pages/coach/BoardPage.jsx', rule: 'date', match: /c\.name/, row: 'C-BOARDPAGE-04', bug: 'B-F12' },
-  // A day chosen from a drop-down of dates (R3, 7 Dec): the date picker.
-  { file: 'src/pages/coach/agreements/HoursLog.jsx', rule: 'date', match: /^When\?$/, row: 'C-HOURSLOG-01', bug: 'B-F32' },
-  { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'date', match: /^Day$/, count: 2, row: 'P-TRAVELPLAN-07, P-TRAVELPLAN-12', bug: 'B-F32' },
-  // A date and time typed together: the date picker and a time list.
-  { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'datetime', match: /^Leaves$/, row: 'P-TRAVELPLAN-03', bug: 'B-F11' },
-  { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'datetime', match: /landsLabel/, row: 'P-TRAVELPLAN-04', bug: 'B-F11' },
   // A place typed with nothing to pick from.
   { file: 'src/pages/coach/BookCall.jsx', rule: 'place', match: /^Where is it\?$/, row: 'C-BOOKCALL-06', bug: 'B-F13' },
   { file: 'src/pages/coach/calendarPanels.jsx', rule: 'place', match: /^Location$/, row: 'C-CALENDARPANELS-17', bug: 'B-F13' },

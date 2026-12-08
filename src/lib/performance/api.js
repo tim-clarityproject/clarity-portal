@@ -17,7 +17,7 @@ import { supabase } from '../supabase';
 import { loadMyCoach } from './myCoach';
 import { deviceZone } from '../time/index.js';
 import { newId, noteVersions, saveOrQueue } from '../syncQueue';
-import { nextVersion, planChangeKind } from './versions';
+import { nextVersion, planChangeKind, planSnapshot } from './versions';
 import { pickDebriefWeek } from './debrief';
 import { CHECKIN_EXTRA_COLS, REVIEW_EXTRA_COLS, extrasReady, isMissingColumn } from './answerExtras';
 import { noteScaling } from './debriefScaling';
@@ -578,6 +578,37 @@ export async function recordPlanVersion(userId, plan, { before, after, note = nu
     });
   }
   return { kind, ...v };
+}
+
+/**
+ * "Add a Strategy" in place, from a tool's to-do panel (B47, cycle 5; NEXT.md 8 Dec 00:07's pattern): a to-do serves a
+ * Strategy (todos.strategy_id is required), so a person with none adds one where they are and their next step is kept.
+ * Saved as the plan saves one: to the active plan, or, with no plan yet, to a new plan still being built (no version,
+ * no Mission: Home still says "Build my plan", and the builder opens with this Strategy in it). A plan that has a
+ * version records the change as Edit my plan does (versions.js). Online only (it reads the plan first).
+ * @returns {Promise<{ plan: object, strategy: object, madePlan: boolean }>}
+ */
+export async function addStrategyInPlace(userId, name) {
+  const words = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!userId || !words) throw new Error('A Strategy needs its words.');
+  const ed = await loadPlanEditor(userId);
+  let plan = ed.plan;
+  const madePlan = !plan;
+  if (!plan) {
+    const made = savePlan(userId, { mission: null });
+    await made.save;
+    plan = { id: made.id, mission: null, major: null, minor: null, status: 'active' };
+  }
+  const strategies = ed.strategies || [];
+  const sortOrder = strategies.length;
+  const saved = saveStrategy(userId, plan.id, { name: words, description: null, sortOrder });
+  await saved.save;
+  const strategy = { id: saved.id, plan_id: plan.id, name: words, description: null, sort_order: sortOrder, archived_at: null };
+  if (ed.latestVersion) {
+    const snap = (list) => planSnapshot({ mission: plan.mission, objectives: ed.objectives || [], strategies: list, links: ed.links || [], habits: ed.habits || [] });
+    await recordPlanVersion(userId, plan, { before: ed.latestVersion.snapshot || snap(strategies), after: snap([...strategies, strategy]) });
+  }
+  return { plan, strategy, madePlan };
 }
 
 /**

@@ -4,7 +4,7 @@
 // agreement's questionnaire to its check and Sign and send (its place question now the one time zone search). For the
 // sets that don't add the client in the browser, the client page's Add engagement panel holds the same parts.
 // Records what can't be said truthfully, and checks what was kept and what the page asks the server to send.
-import { pickFrom, press, searchZone, setupPanel } from './add.mjs';
+import { pickFrom, press, searchZone, setupPanel, stepOf } from './add.mjs';
 import { esc, until } from '../../lib/util.mjs';
 import { pickDay } from './booking.mjs';
 
@@ -113,6 +113,14 @@ async function engagement(ctx) {
     await kindFields({ ...ctx, scope });
     if (state.kind === 'pay_as_you_go') await price({ ...ctx, scope });
     await press(page, 'next', rec, 'Next');
+    // B64 (cycle 5, the step frame): Next on the kind's step says what's missing there and stays (it used to move on and
+    // send the coach back from Done), so a refusal is read here, as the one at Done is below.
+    if ((await stepOf(page)) === 'kind') {
+      const problem = await scope.locator('.cc-problem').first().innerText().catch(() => '');
+      rec.wrong('engagement-refused', problem || 'Next stayed on the kind’s step');
+      await page.keyboard.press('Escape');
+      return;
+    }
     await scope.locator('[data-step="invoicing"]').waitFor();
     await invoicingFields({ ...ctx, scope });
     // Cycle 4 (NEXT.md 8 Dec 00:35, answer 1): the last step offers Make their agreement beside Done; a scenario with an

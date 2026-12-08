@@ -142,6 +142,15 @@ const SUITES = [
     { tag: 'extra-1280', env: { SIZES: '1280', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
     { tag: 'extra-390', env: { SIZES: '390', PEOPLE: 'sam', TOOLS: 'none', EXTRA: '1' } },
   ] },
+  // Cycle 5, helper h5: B47 (the Team check's Add to-do with no Strategy: Add a Strategy in place, the next step kept),
+  // B75 (a long tool name never cut on a phone), B64 (Add client's set-up in the step frame) and B77 (dates and times
+  // picked: Add workshop, an organisation's renewal, the travel plan's Leaves and Lands), at 1280 and 390, three test
+  // people from tests/personas and Alex Morgan.
+  { name: 'h5-tool-bugs', file: 'tests/cycle5/h5-tool-bugs.mjs', runs: [
+    { tag: 'b47+b75-1280', env: { SIZES: '1280', PARTS: 'b47,b75' } },
+    { tag: 'b47+b75-390', env: { SIZES: '390', PARTS: 'b47,b75' } },
+    { tag: 'b64+b77', env: { PARTS: 'b64,b77' } },
+  ] },
   { name: 'compare-m11', file: 'tests/coach/compare-m11.mjs', runs: [
     { tag: 'run1', env: { RUN: '1' } },
     { tag: 'run3', env: { RUN: '3' } },

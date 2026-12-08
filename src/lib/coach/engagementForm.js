@@ -109,6 +109,27 @@ export function draftProblem(d, { orgName = '' } = {}) {
   return null;
 }
 
+// The kind's own fields, where a problem keeps the set-up's kind step from moving on (draftProblem's `at`).
+const KIND_FIELDS = ['sessions', 'every', 'minutes', 'starts', 'ends'];
+/**
+ * Whether a step of Add client's set-up would block its Next (B64, cycle 5; stepFrame.js stepSkip's `blocked`): its own
+ * check still has something to say, so "Skip for now" shows beside Next (and does the step's own skip). Who pays
+ * ('pays'): an organisation chosen but not named. The kind ('kind'): one of its own fields missing or wrong. How they're
+ * invoiced ('invoicing'): a way chosen that still needs its price, unless there's no engagement. Where they are
+ * ('where') never blocks: an empty zone is kept as none. `newOrg`: the organisation being made in place ({ name }).
+ */
+export function setupBlocked(key, { eng, newOrg = null, noEngagement = false } = {}) {
+  if (!eng) return false;
+  const orgName = String(newOrg?.name || '').trim();
+  if (key === 'pays') return eng.funder === 'org' && !eng.orgId && !orgName;
+  if (key !== 'kind' && key !== 'invoicing') return false;
+  if (key === 'invoicing' && noEngagement) return false;
+  const wrong = draftProblem(eng, { orgName });
+  if (!wrong) return false;
+  const kindsOwn = KIND_FIELDS.includes(wrong.at) || (wrong.at === 'price' && asks(eng.kind, 'price'));
+  return key === 'kind' ? kindsOwn : !kindsOwn && wrong.at !== 'org';
+}
+
 /**
  * The engagement row to save. A question this kind asks takes the form's answer; one it doesn't ask keeps what the
  * engagement held before (an edit), or nothing (a new one; the usual length then stays the database's 60). `org` is

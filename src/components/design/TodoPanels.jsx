@@ -5,6 +5,7 @@ import MultiChoice from './MultiChoice';
 import TextBox from './TextBox';
 import { SlidePanel, useDismissPanel } from './Dialogs';
 import { ErrorMessage } from './Status';
+import StrategyInPlace from './StrategyInPlace';
 import { IMPACT_OPTIONS, helpQuestion, moveQuestion } from './impact';
 import { BACKLOG_LINE, BACKLOG_VALUE, TODO_WHERE } from '../../lib/performance/sprintPage';
 import './design.css';
@@ -74,7 +75,9 @@ export function TodoWhere({ value, onChange, options, label = 'Where should it g
 /** Presses of Add to-do closer together than this are one press (FK3; ToolFrame's TOOL_TAP_GUARD_MS). */
 const ADD_GUARD_MS = 400;
 
-export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, weeks, onAdd, todayNote, where, notice, draftKey = null }) {
+// onAddStrategy: a tool's panel with no Strategy yet (B47, cycle 5): in place of the drop-down, one line and "Add a
+// Strategy" in place (StrategyInPlace); saved, it is chosen, and the to-do typed above stays. Never a dead end.
+export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, weeks, onAdd, todayNote, where, notice, draftKey = null, onAddStrategy = null }) {
   const box = useRef(null);
   const set = (patch) => onFormChange({ ...form, ...patch });
   const today = Boolean(todayNote);
@@ -134,9 +137,11 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
             {needs && !form.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
           </div>
           <div>
-            {tool
-              ? <Dropdown label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
-              : <Choice label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} form="rows" />}
+            {tool && !strategies.length && onAddStrategy
+              ? <StrategyInPlace label="Which Strategy does it serve?" onAdd={onAddStrategy} onAdded={(s) => set({ strategyId: s.value })} />
+              : tool
+                ? <Dropdown label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} placeholder="Choose a Strategy" />
+                : <Choice label="Which Strategy does it serve?" options={strategies} value={form.strategyId} onChange={(strategyId) => set({ strategyId })} form="rows" />}
             {needs && !form.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
           </div>
           <div>

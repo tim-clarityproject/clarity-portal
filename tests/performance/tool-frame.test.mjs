@@ -78,9 +78,8 @@ test('no step counter in the source: "Step ${…} of", "Step {…} of", "Questio
       if (COUNTERS.some((re) => re.test(line))) found.push(`${relative(ROOT, file)}:${n + 1}: ${line.trim().slice(0, 100)}`);
     });
   }
-  // Add client's set-up (ClientPanels.jsx) belongs to SU this cycle: listed in the report, not changed here.
-  const known = found.filter((f) => !f.startsWith('src/pages/coach/ClientPanels.jsx'));
-  assert.deepEqual(known, [], known.join('\n'));
+  // Add client's set-up (ClientPanels.jsx) follows the frame too since B64 (cycle 5): no file is left out.
+  assert.deepEqual(found, [], found.join('\n'));
 });
 
 test('the frames draw no Back at the foot and no step counter at the top', () => {

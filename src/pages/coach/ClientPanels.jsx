@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Chip, ChipRow, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, useToast } from '../../components/design';
-import { deviceZone, instantAt, zonePlace } from '../../lib/time';
+import { Button, Chip, ChipRow, DatePicker, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, TimePick, useToast } from '../../components/design';
+import { dayKeyWords, deviceZone, instantAt, zonePlace } from '../../lib/time';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -13,7 +13,8 @@ import {
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import { TextLink, useCoachPortal } from './parts';
 import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG, usePayerCurrency } from './engagementParts';
-import { asks, fundable } from '../../lib/coach/engagementForm';
+import { asks, draftProblem, fundable, setupBlocked } from '../../lib/coach/engagementForm';
+import { progressWidth, stepSkip } from '../../components/design/stepFrame';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
 import OrganisationPick from './OrganisationPick';
@@ -94,7 +95,7 @@ export function useQuickAddClient() {
 }
 
 // Add a client as a short guided set-up (follow-up 17, item 2; Tim, 7 Dec 2026; the Stripe and HubSpot new-customer
-// pattern): one panel, one question at a time, "Step 2 of 5" above it:
+// pattern): one panel, one question at a time, in the step frame (B64, cycle 5: the progress line, Back at the top left):
 //   1 Who are they?            name and email (and a mobile, who coaches them, tags, who referred them): Add client
 //                              saves them straight away, so nothing is lost if the panel closes after it;
 //   2 Where are they?          the time zone search (follow-up 16) and Frequent traveller;
@@ -102,8 +103,10 @@ export function useQuickAddClient() {
 //   4 What kind of engagement? the engagement form's own fields for that kind (follow-up 16, the same parts);
 //   5 How are they invoiced?   a package up front, monthly, per session or billed to the organisation, with the
 //                              price of a session (engagementInvoice.js drafts every invoice from it); then Done.
-// Every step after the first can be skipped ("Skip for now"): each is on the client's page later (Details for the zone,
-// Engagement for the rest). Nothing is sent to the client: inviting them stays its own action on their page.
+// Every step after the first can be left: Next moves on with what's there, and where Next would be blocked (an
+// organisation chosen but not named, the kind's own fields, a way of invoicing that needs its price) "Skip for now"
+// shows beside it (setupBlocked). Each is on the client's page later (Details for the zone, Engagement for the rest).
+// Nothing is sent to the client: inviting them stays its own action on their page.
 // Inputs carry data-step and data-field, so a scenario runner can drive the set-up by name.
 export const SETUP_STEPS = Object.freeze([
   { key: 'who', title: 'Who are they?' },
@@ -261,7 +264,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     if (k === 'pays' && eng.funder === 'org' && !eng.orgId && !clean(newOrg.name)) { setProblem({ at: 'org', line: 'Choose the organisation to carry on.' }); return; }
     // B30 (cycle 4): the price starts in the payer's own currency (a club in Iowa, US dollars) until one is picked.
     if (k === 'pays' && !eng.currencyPicked) { const c = payerOf(eng, saved, newOrg); if (c) setEng((v) => ({ ...v, currency: c })); }
-    if (k === 'kind') { setNoEngagement(false); toStep(stepOf('invoicing')); return; }
+    // Next on the kind's step says what's missing there (its Skip for now shows beside it), rather than at Done.
+    if (k === 'kind') {
+      const wrong = setupBlocked('kind', { eng, newOrg, noEngagement: false }) ? draftProblem(eng, { orgName: newOrg.name }) : null;
+      if (wrong) { setProblem(wrong); return; }
+      setNoEngagement(false); toStep(stepOf('invoicing')); return;
+    }
     if (k === 'invoicing') { saveAll(eng, !noEngagement); return; }
     toStep(step + 1);
   };
@@ -275,8 +283,16 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   };
 
   const at = (key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
-  const skipLink = step > 0 ? <TextLink data-action="skip" onClick={skip}>Skip for now</TextLink> : <span />;
-  const backLink = step > 1 ? <TextLink data-action="back" onClick={() => toStep(step - 1)}>Back</TextLink> : null;
+  // B64 (cycle 5): the step frame (IPP3; stepFrame.js): no "Step n of 5", the progress line only forward and full on the
+  // last step, Back the chevron at the top left (from the third step: the client is saved at the first), and "Skip for
+  // now" only where Next would be blocked (the step's check still has something to say), never beside a Next that
+  // simply moves on.
+  const blocked = setupBlocked(k, { eng, newOrg, noEngagement });
+  const skipShown = step > 0 && stepSkip({ hasNext: true, blocked }).show;
+  const skipLink = skipShown ? <TextLink data-action="skip" data-skip="blocked" onClick={skip}>Skip for now</TextLink> : <span />;
+  const shown = useRef(null);
+  const pct = progressWidth({ step: step + 1, steps: SETUP_STEPS.length, prev: shown.current });
+  useEffect(() => { shown.current = { step: step + 1, width: pct }; });
   const primary = step === 0
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
     : needsAgreement
@@ -287,11 +303,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     <SlidePanel
       open={open}
       onClose={finish}
-      eyebrow={`Step ${step + 1} of ${SETUP_STEPS.length}`}
       title={step === 0 ? 'Add client' : `Setting up ${first}`}
+      onBack={step > 1 ? () => toStep(step - 1) : null}
+      progress={pct}
       draftKey={step === 0 ? 'client:new' : null}
       className="cc-setup"
-      footer={<div className="cc-panel-foot cc-setup-foot">{skipLink}<span className="cc-setup-acts">{backLink}{primary}</span></div>}
+      footer={<div className="cc-panel-foot cc-setup-foot">{skipLink}<span className="cc-setup-acts">{primary}</span></div>}
     >
       <div data-step={k} className="cc-setup-step">
         {step === 0 && (
@@ -686,10 +703,11 @@ export function AddWorkshopPanel({ open, onClose, onAdded }) {
     <SlidePanel open={open} onClose={onClose} title="Add workshop" draftKey="workshop:new" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>Add workshop</Button></div>}>
       <div className="cc-field"><TextField label="Title" value={f.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></div>
       <div className="cc-field"><OrganisationChoice value={f.org} onChange={(v) => set({ org: v })} newName={f.orgName} onNewName={(v) => set({ orgName: v })} /></div>
-      <div className="cc-field"><TextField label="Day" type="date" value={f.day} min={todayKey} onChange={(e) => set({ day: e.target.value })} /></div>
+      {/* B77 (cycle 5): the day from the one date picker and the times from the one time picker, as Google Calendar. */}
+      <div className="cc-field"><DatePicker label="Day" value={f.day} min={todayKey} placeholder="Choose a day" format={(k) => dayKeyWords(k)} onChange={(k) => set({ day: k })} /></div>
       <div className="cc-field cc-two">
-        <TextField label="Starts" type="time" value={f.from} onChange={(e) => set({ from: e.target.value })} />
-        <TextField label="Ends" type="time" value={f.to} onChange={(e) => set({ to: e.target.value })} />
+        <TimePick label="Starts" value={f.from} onChange={(v) => set({ from: v })} />
+        <TimePick label="Ends" value={f.to} onChange={(v) => set({ to: v })} />
       </div>
       <div className="cc-field"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
       <div className="cc-field"><TextField label="Place" value={f.place} maxLength={120} placeholder="e.g. In person, Leeds" onChange={(e) => set({ place: e.target.value })} /></div>

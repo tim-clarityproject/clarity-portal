@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Dropdown, Loading, PageHeader, SlidePanel, useToast } from '../../../components/design';
+import { DatePicker, Dropdown, Loading, PageHeader, SlidePanel, useToast } from '../../../components/design';
 import { AddLink, Card, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../../components/design/Blocks';
 import { CopyLink } from '../LinksToSend';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
@@ -10,7 +10,7 @@ import { balanceLine, balanceNote, blockShort, entryLength, entryMinutes } from 
 import { hoursState, LOG_MINUTES, logDays, SAY_WHAT, versionInForce } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
-import { dayIn, dayKeyWords, deviceZone, instantAt, wallClock } from '../../../lib/time/index.js';
+import { addDays, dayIn, dayKeyWords, deviceZone, instantAt, wallClock } from '../../../lib/time/index.js';
 import { Back, MenuItem, PopMenu, useCoachPortal } from '../parts';
 import { Meter, Problem } from '../needsYou/panels';
 import '../needsYou/needsyou.css';
@@ -125,11 +125,13 @@ export default function HoursLog() {
       toast.saved({ message: 'Deleted', long: true, onUndo: () => saveRow(p.userId, 'time_entries', e).catch(() => {}) });
     } catch { toast.error('That didn’t delete. Check your connection and try again.'); }
   };
-  const dayOptions = editing && !days.some((d) => d.value === day) ? [...days, { value: day, label: dayKeyWords(day, { year: true, today: p.todayKey }) }] : days;
   const minuteOptions = (LOG_MINUTES.includes(minutes) ? LOG_MINUTES : [...LOG_MINUTES, minutes].sort((x, y) => x - y)).map((m) => ({ value: m, label: hoursWords(m) }));
+  // B77 (cycle 5): the day from the one date picker (today first, any day back to a year ago, never ahead), as
+  // Toggl and Harvest pick a past day; it was a drop-down of the last four working days.
+  const earliest = [day, addDays(p.todayKey, -366)].filter(Boolean).sort()[0];
   const whenAndHowLong = (
     <div className="cc-money-qa-two">
-      <Dropdown label="When?" options={dayOptions} value={day} onChange={setDay} />
+      <DatePicker label="When?" value={day} min={earliest} max={p.todayKey} format={(k) => dayKeyWords(k, { year: true, today: p.todayKey })} onChange={(k) => { if (k) setDay(k); }} />
       <Dropdown label="How long?" options={minuteOptions} value={minutes} onChange={setMinutes} />
     </div>
   );
