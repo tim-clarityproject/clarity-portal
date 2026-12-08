@@ -76,6 +76,9 @@ const PEOPLE_ADDED = [
   [/^name: .+\. Influence \d+ out of 10, trust \d+ out of 10\.( Choose to see who\.)? Open$/, OUTOF, null, { say: '“Dana Whitfield, Keep close. Influence 9 out of 10, trust 8 out of 10. Open”' }],
 ];
 const PEOPLE_MOVED = [seeded(/./, 'the people are the seed’s, so they stand in the seed’s own order', { quiet: true, say: 'the order of the seed’s people' })];
+// Cycle 6 (h6): Contacts is one list of people and organisations, with Everyone and Organisations to narrow it and the
+// count above it ("18 people and 4 organisations"; network.js).
+const CONTACTS_ONE_LIST = [/^(Everyone|Organisations|\d+ people and \d+ organisations)$/, 'cycle 6 (h6): Contacts is one list of people and organisations, with Everyone and Organisations to narrow it and its count above it', null, { maybe: true, say: 'Everyone, Organisations, 18 people and 4 organisations' }];
 const net = (row) => ({ ...OWNER, ...row, changes: [...(row.changes || []), ...PEOPLE], added: [...(row.added || []), ...PEOPLE_ADDED], moved: [...(row.moved || []), ...PEOPLE_MOVED] });
 
 // The leads' calls: the calendar seed's (run 3), a day from M11's.
@@ -266,10 +269,10 @@ const ALL_ROWS = [
     added: [seeded(/^(9|name: Network, 9 due a catch-up)$/, 'nine of the seed’s people are due a catch-up', { maybe: true, say: 'Network, 9' }), seeded(/^(Admin|Business)$/, 'the seed’s to-do lists', { maybe: true })] },
   // ---- Network
   net({ name: 'Network: Actions', m11: 'kit', built: 'net-actions', }),
-  net({ name: 'Network: Table', m11: 'ntable', built: 'net-table' }),
-  net({ name: 'Network: Table, changing a rating', m11: 'nedit', built: 'net-table-rating' }),
-  net({ name: 'Network: Table, a column menu', m11: 'ncolm', built: 'net-table-colmenu' }),
-  net({ name: 'Network: Table, Keep close only', m11: 'netfocus', built: 'net-table-focus' }),
+  net({ name: 'Network: Table', m11: 'ntable', built: 'net-table', added: [CONTACTS_ONE_LIST] }),
+  net({ name: 'Network: Table, changing a rating', m11: 'nedit', built: 'net-table-rating', added: [CONTACTS_ONE_LIST] }),
+  net({ name: 'Network: Table, a column menu', m11: 'ncolm', built: 'net-table-colmenu', added: [CONTACTS_ONE_LIST] }),
+  net({ name: 'Network: Table, Keep close only', m11: 'netfocus', built: 'net-table-focus', added: [CONTACTS_ONE_LIST] }),
   net({ name: 'Network: Import a spreadsheet', m11: 'nimport', part: 'sheet', built: 'net-import-empty', added: [['Or paste rows copied from a spreadsheet', 'the prompt: import from a spreadsheet, the same pattern as Leads’ import, which takes pasted rows (builder E’s report)'], ['Add people', 'the panel’s button says what it will do once rows are read (“Add 1 person”); before that, “Add people”']] }),
   net({ name: 'Network: Ready to archive?', m11: 'narcp', part: 'sheet', built: 'net-ready' }),
   net({ name: 'Network: the archive', m11: 'narchv', built: 'net-archive' }),

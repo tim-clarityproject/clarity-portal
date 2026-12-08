@@ -3,7 +3,7 @@ import { planName } from '../levels.js';
 import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
-import { kindOf, PLACES, selfFunded } from './terms.js';
+import { isPerSession, kindOf, perSessionMinutes, PLACES, selfFunded } from './terms.js';
 import { blockMinutes } from './hours.js';
 import { DIRECT_DEBIT_ON, SETTLE_WAYS } from '../billing/directDebit.js';
 
@@ -112,7 +112,9 @@ export const STANDARD = {
         ],
       };
     }
-    const first = k === 'retainer'
+    const first = isPerSession(t)
+      ? P(`You book coaching sessions when you like, ${perSessionMinutes(t)} minutes each, ${where(t)}, for as long as this agreement runs.`)
+      : k === 'retainer'
       ? P(`You have ${lowerFirst(t.retainer?.sessions || '')}, ${where(t)}, for as long as this agreement runs.`)
       : P(`You have ${sessionsText(t)}.`);
     return {
@@ -153,7 +155,9 @@ export const STANDARD = {
         P(`Your investment is ${investmentWords(t, choice)}.`),
         P(`Invoices come from Stripe and are due within ${due(t)} days. You can settle each one by ${SETTLE_WAYS}${DIRECT_DEBIT_ON ? ', and instalments can be by Direct Debit' : ''}.`),
         // "The full" where this one payment is all of it; "The first" only where more follows (P7).
-        P(`The ${hasRest(t, choice) ? 'first' : 'full'} ${moneyText(firstPayment(t, choice), c)} is settled when you sign, to confirm your place.`),
+        // Per session (SU): nothing is settled when they sign, unless an extra was ticked.
+        ...(isPerSession(t) && !(firstPayment(t, choice) > 0) ? [P('Nothing is settled when you sign. Each coaching session is invoiced after it’s held.')]
+          : [P(`The ${hasRest(t, choice) ? 'first' : 'full'} ${moneyText(firstPayment(t, choice), c)} is settled when you sign, to confirm your place.`)]),
         ...(k === 'hours' ? [P(`That is ${hoursWords(blockMinutes(t.hours?.blockMinor, t.hours?.rateMinor))} at ${rateText(Number(t.hours?.rateMinor) || 0, 'hour', c)}.`)] : []),
         ...(t.expenses !== false ? [P('Travel and other agreed expenses, if any, are invoiced at cost.')] : []),
         P('If an invoice is unsettled 14 days after it’s due, your coach may pause new coaching sessions until it’s settled, always after talking to you first.',
@@ -248,7 +252,11 @@ export const STANDARD = {
 
   ending: (t) => {
     const k = kindOf(t);
-    const first = k === 'retainer'
+    const first = isPerSession(t)
+      // Per session (SU, Claude 8 Dec 04:25): no term and no count; either side ends it with notice.
+      ? P('This agreement has no fixed term. Either of you can end it with 30 days’ notice in writing.',
+        'You book coaching sessions as you need them, and you only invest in the ones you have.')
+      : k === 'retainer'
       ? P('This agreement runs in 6-month terms, and renews for another 6 months unless either of you says otherwise at least 30 days before a term ends.')
       : t.fullTerm
         // The commitment and the first-month break point say the same thing (Claude's call, 1 Dec): one exception, said here.
@@ -263,7 +271,7 @@ export const STANDARD = {
         // The first-month break point (M29's quote, Tim, 30 Nov 14:13): either side can stop after the first month, and
         // the client only invests in that month. Coaching sessions and a retainer; never a one-off piece of work, a
         // block of hours or a team's programme. Said without money for a client their organisation funds.
-        ...(k === 'sessions' || k === 'retainer' ? [breakPoint(t)] : []),
+        ...((k === 'sessions' || k === 'retainer') && !isPerSession(t) ? [breakPoint(t)] : []),
         // Polish 1, Stage C (M28 version 6's "What happens after the six months?"): only "It renews" changes the wording.
         ...(k === 'sessions' && t.after === 'renew' ? [P(`It then renews for another ${termMonths(t)} months, unless either of you says otherwise at least 30 days before it ends.`)] : []),
         ...(k === 'sessions' ? [P('Coaching sessions not used by the end date expire, unless you agree an extension with your coach.',

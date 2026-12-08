@@ -1,17 +1,18 @@
 // SU, the set-up carries (cycle 3 C-setup, finished in cycle 4; Claude's rule 9 catch of 7 Dec, 20:35), in the browser,
 // on the LOCAL STAND-IN only. Tim's own situations, invented names:
 //   X  at 1280: Layla Farouk, in Dubai, works at one company and is funded by a club made in place (its billing email),
-//      her assistant copied on her emails; Ongoing, every 2 weeks, billed to the club at AED 900 a session.
+//      her assistant copied on her emails; Ongoing, every 2 weeks, billed to the club at AED 1,800 a month
+//      (131: ongoing coaching takes a Monthly price).
 //      New agreement on her page is made from that engagement and linked to it (104's engagement_id): it never asks
-//      who funds, which organisation, where she is or the currency again, and the fee is asked in UAE dirhams. Her
-//      session held last month drafts the club's first invoice in dirhams, to the club's billing email.
+//      who funds, which organisation, where she is or the currency again, and the fee is asked in UAE dirhams. The
+//      club's first invoice is this month's, the monthly price in dirhams (never one per held session), to its billing email.
 //   Y  at 390: Harriet Penrose, in London, pays for herself, her assistant copied; Ongoing, weekly, invoiced monthly at
-//      £150. New agreement is made from her engagement (self-funded, pounds, never asked who funds); her first invoice
+//      £600 a month (131). New agreement is made from her engagement (self-funded, pounds, never asked who funds); her first invoice
 //      is in pounds, to her, with her assistant copied.
 //   Cycle 4 (NEXT.md 8 Dec 00:35, answer 1; B29, B30, B31): X's set-up starts on Billed to the organisation in dirhams
 //      (the club made in place takes her zone), its last step's Make their agreement opens the agreement at the one thing
-//      the engagement doesn't say (the sessions a month), then the check, priced from the engagement (AED 900 a
-//      session, 2 a month), whose Edit changes her record's price there and then. Y's Done finishes on her page; her
+//      the engagement doesn't say (the sessions a month), then the check, priced from the engagement (its monthly price,
+//      AED 1,800 a month, 131), whose Edit changes her record's price there and then. Y's Done finishes on her page; her
 //      agreement asks only the sessions a month; the check's Edit moves her to Paris on her record. Z at 1280: Wren
 //      Halloway in Dubuque, funded by a rowing club made in place (it takes Dubuque's zone), starts on Billed to the
 //      organisation in US dollars; with no price yet the agreement asks the fee once, in US dollars, then the check.
@@ -202,7 +203,9 @@ try {
     // B30: the price starts in the payer's own currency (a club made in place from a Dubai client is in Dubai: B31).
     const curShown = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
     check('X B30 the price starts in UAE dirhams, the club’s own', /AED/.test(curShown), curShown);
-    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('900');
+    // Ongoing coaching is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2): AED 1,800 a month.
+    check('X ongoing billed to the club asks a Monthly price, never the price of a session', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 0);
+    await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('1800');
     // The last step offers the next job: Make their agreement (the main button), Done beside it.
     const make = panel(page).locator('[data-action="make-agreement"]');
     check('X the last step offers Make their agreement, with Done beside it', (await make.isVisible()) && (await panel(page).locator('[data-action="done"]').isVisible()) && /ds-btn--primary|primary/.test(await make.getAttribute('class') || ''), await make.getAttribute('class'));
@@ -225,7 +228,7 @@ try {
     check('X her zone is Dubai', layla?.time_zone === 'Asia/Dubai', layla?.time_zone);
     check('X Copy emails to keeps her assistant’s address', layla?.cc_email === X.assistant, layla?.cc_email);
     check('X Works at is the company, apart from Funded by (the club)', Boolean(employer && club) && layla?.organisation_id === employer.id && engX?.organisation_id === club.id && employer.id !== club.id, JSON.stringify([layla?.organisation_id, engX?.organisation_id]));
-    check('X the engagement is billed to the club in AED, AED 900 a session, every 2 weeks', engX?.invoicing === 'organisation' && engX?.currency === 'AED' && engX?.price_minor === 90000 && engX?.every_weeks === 2, JSON.stringify(engX));
+    check('X the engagement is billed to the club in AED, AED 1,800 a month, every 2 weeks', engX?.invoicing === 'organisation' && engX?.currency === 'AED' && engX?.price_minor === 180000 && engX?.price_per === 'month' && engX?.every_weeks === 2, JSON.stringify(engX));
     check('X the club keeps its billing email', club?.billing_email === X.billing, JSON.stringify(club));
     check('X B31 the club made in place takes her zone as its own', club?.time_zone === 'Asia/Dubai', JSON.stringify([club?.time_zone, club?.time_zone_place]));
     check('X B31 the company she works at, made in place, takes her zone too', employer?.time_zone === 'Asia/Dubai', employer?.time_zone);
@@ -233,7 +236,7 @@ try {
     let checkText = await page.locator('main').innerText();
     check('X the check reads in dirhams, from Dubai, funded by the club', /AED/.test(checkText) && /Dubai/.test(checkText) && checkText.includes(X.club), checkText.slice(0, 900));
     check('X the check shows the record: where she is and who settles, in what', checkText.includes('Based in Dubai') && checkText.includes(`${X.club} settles in UAE dirhams.`), checkText.slice(0, 900));
-    check('X the price is the engagement’s, in its own unit: AED 900 a session, 2 a month', /AED 1,800\/month/.test(checkText), checkText.match(/[^\n]*\/month[^\n]*/)?.[0]);
+    check('X the price is the engagement’s monthly price as it is: AED 1,800 a month', /AED 1,800\/month/.test(checkText), checkText.match(/[^\n]*\/month[^\n]*/)?.[0]);
     await shot(page, 'x-agreement-check-1280');
     // Edit on the record: the sheet over the check, the price changed there, the record and the check both follow.
     await page.locator('[data-action="edit-record"]').click();
@@ -242,19 +245,19 @@ try {
     check('X Edit opens where she is, who pays, how she’s invoiced and the price in one sheet', (await sheet.locator('[data-field="funder"]').count()) === 1 && (await sheet.locator('[data-field="invoicing"]').count()) === 1 && (await sheet.locator('[data-field="price"]').count()) === 1);
     await shot(page, 'x-record-sheet-1280');
     // As a person edits a figure already there: into the box, select it, type the new one.
-    const priceBox = sheet.getByRole('textbox', { name: 'Price of a session' });
+    const priceBox = sheet.getByRole('textbox', { name: 'Monthly price' });
     await priceBox.click();
     await page.waitForTimeout(200);
     await priceBox.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
-    await priceBox.pressSequentially('950');
-    check('X the price box holds the new figure as typed', (await priceBox.inputValue()) === '950', await priceBox.inputValue());
+    await priceBox.pressSequentially('1900');
+    check('X the price box holds the new figure as typed', (await priceBox.inputValue()).replace(/,/g, '') === '1900', await priceBox.inputValue());
     await sheet.locator('[data-action="save-record"]').click();
     await until(async () => !(await sheet.isVisible().catch(() => false)), 6000);
     const back = (await page.locator('.ds-tool-q').first().innerText().catch(() => '')).trim();
     checkText = await page.locator('main').innerText();
     check('X saving comes back to the check, its price following the record', /^Does this read right\?/.test(back) && /AED 1,900\/month/.test(checkText), `${back} ${checkText.match(/[^\n]*\/month[^\n]*/)?.[0]}`);
-    const engX2 = await until(async () => { const r = (await rest(`engagements?select=*&id=eq.${engX?.id}`))?.[0]; return r?.price_minor === 95000 ? r : null; }, 8000);
-    check('X the edit changed her record (the engagement’s price of a session)', engX2?.price_minor === 95000 && engX2?.currency === 'AED', JSON.stringify(engX2));
+    const engX2 = await until(async () => { const r = (await rest(`engagements?select=*&id=eq.${engX?.id}`))?.[0]; return r?.price_minor === 190000 ? r : null; }, 8000);
+    check('X the edit changed her record (the engagement’s monthly price)', engX2?.price_minor === 190000 && engX2?.price_per === 'month' && engX2?.currency === 'AED', JSON.stringify(engX2));
     const agId = page.url().match(/agreements\/([0-9a-f-]{36})/)?.[1];
     await settle(page, 1200);
     const [agRow] = rows(await rest(`agreements?select=*&id=eq.${agId}`));
@@ -262,10 +265,11 @@ try {
     check('X the agreement is linked to her engagement and names the club', agRow?.engagement_id === engX?.id && agRow?.organisation_id === club?.id && agRow?.profile_id === layla.id, JSON.stringify(agRow));
     const money = NO_RATES ? ver?.currency === 'GBP' && ver?.fx_rate == null && ver?.terms?.currency === 'AED' : ver?.currency === 'AED' && Number(ver?.fx_rate) > 0;
     check(NO_RATES ? 'X with no rate yet, the version keeps pounds in its columns and AED in its terms' : 'X the version is in AED with today’s rate, her zone and the club as funder', money && ver?.terms?.clientZone === 'Asia/Dubai' && ver?.terms?.funder === 'org' && ver?.funded_by === X.club, JSON.stringify({ c: ver?.currency, fx: ver?.fx_rate, tc: ver?.terms?.currency, z: ver?.terms?.clientZone, f: ver?.terms?.funder, by: ver?.funded_by }));
-    check('X the version keeps the engagement’s price: AED 950 a session, AED 1,900 a month, a retainer', ver?.terms?.kind === 'retainer' && ver?.terms?.retainer?.feeMinor === 190000, JSON.stringify(ver?.terms?.retainer));
+    check('X the version keeps the engagement’s monthly price as the retainer’s fee: AED 1,900 a month', ver?.terms?.kind === 'retainer' && ver?.terms?.retainer?.feeMinor === 190000, JSON.stringify(ver?.terms?.retainer));
     await ctx.close();
   }
-  // The club's first invoice: her session earlier today, drafted from the engagement, reviewed and sent.
+  // The club's first invoice: this month's, the monthly price (131), drafted from the engagement, reviewed and sent. Her
+  // session earlier today is held too, to show a monthly price never becomes one invoice per session.
   {
     await hold(layla, earlierToday());
     const { ctx, page } = await pageAs(OWNER);
@@ -281,11 +285,12 @@ try {
     const review = panel(page).locator('[data-review="engagement-invoice"]');
     await review.waitFor();
     const t = await review.innerText();
-    check('X the review is in dirhams, to the club’s billing email', /AED/.test(t) && t.includes(X.billing), t);
+    check('X the review is in dirhams, to the club’s billing email, for this month’s coaching', /AED/.test(t) && t.includes(X.billing) && /Coaching in [A-Z][a-z]+/.test(t), t);
     await shot(page, 'x-first-invoice-review-1280');
     await panel(page).locator('[data-action="send-invoice"]').click();
     const inv = await until(async () => (await rest(`invoices?select=*&organisation_id=eq.${club.id}&status=eq.sent`))?.[0], 15000);
-    check('X the first invoice is the club’s, in AED, for her coaching', inv?.currency === 'AED' && inv?.settles_to === 'organisation' && inv?.payer_email === X.billing && inv?.profile_id === layla.id && inv?.total_minor === 95000, JSON.stringify(inv));
+    check('X the first invoice is the club’s, in AED, for her coaching', inv?.currency === 'AED' && inv?.settles_to === 'organisation' && inv?.payer_email === X.billing && inv?.profile_id === layla.id && inv?.total_minor === 190000, JSON.stringify(inv));
+    check('X the first invoice is one month at the monthly price, never a line per session', (inv?.lines || []).length === 1, JSON.stringify(inv?.lines));
     check('X its email went to the club, never to Layla', sent().some((m) => m.to === X.billing) && sent().every((m) => m.to !== X.email));
     await ctx.close();
   }
@@ -308,7 +313,8 @@ try {
     check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
     check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').innerText().catch(() => '')));
-    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
+    // Ongoing, invoiced monthly: a Monthly price (131), £600 a month.
+    await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('600');
     const foot = panel(page).locator('.cc-setup-foot');
     const footFits = await foot.evaluate((el) => [...el.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && b.scrollWidth <= b.clientWidth + 1; }));
     check('Y at 390 the foot’s Done and Make their agreement fit, their words whole', footFits);
@@ -320,14 +326,14 @@ try {
     engY = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${harriet?.id}`))?.[0]);
     check('Y Done finishes the set-up on her page', /\/coach\/clients\//.test(page.url()), page.url());
     check('Y her zone is London, her assistant copied, no organisation', harriet?.time_zone === 'Europe/London' && harriet?.cc_email === Y.assistant && !harriet?.organisation_id, JSON.stringify([harriet?.time_zone, harriet?.cc_email, harriet?.organisation_id]));
-    check('Y the engagement is hers, in pounds, invoiced monthly at £150', !engY?.organisation_id && engY?.currency === 'GBP' && engY?.price_minor === 15000 && engY?.invoicing === 'monthly', JSON.stringify(engY));
+    check('Y the engagement is hers, in pounds, invoiced monthly at £600 a month', !engY?.organisation_id && engY?.currency === 'GBP' && engY?.price_minor === 60000 && engY?.price_per === 'month' && engY?.invoicing === 'monthly', JSON.stringify(engY));
 
     const ag = await newAgreement(page, harriet.id, { fee: 600, rsess: /^Up to 4 a month, 45 minutes each/ });
     check('Y New agreement opens on a phone', ag.opened, ag.stuck);
     // Item 61 (cycle 5): her engagement says weekly and 45 minutes, so the agreement has nothing left to ask.
     check('Y New agreement from her page asks nothing her engagement says: it opens at the check', ag.questions.length === 1 && /^Does this read right\?/.test(ag.questions[0] || ''), ag.questions.join(' | '));
     check('Y never asked again: who funds, where she is, the currency, the fee', neverAsked(ag.questions, true).length === 0 && !ag.feeQuestion, neverAsked(ag.questions, true).join(' | '));
-    check('Y the check reads in pounds, from London, £150 a session four times a month', /£600\/month/.test(ag.check) && /45 minutes/.test(ag.check) && /London/.test(ag.check) && ag.check.includes('Harriet settles in pounds.'), ag.check.slice(0, 900));
+    check('Y the check reads in pounds, from London, her monthly price £600 a month', /£600\/month/.test(ag.check) && /45 minutes/.test(ag.check) && /London/.test(ag.check) && ag.check.includes('Harriet settles in pounds.'), ag.check.slice(0, 900));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check('Y no sideways scroll at 390', !wide);
     await shot(page, 'y-agreement-check-390');
@@ -357,7 +363,7 @@ try {
     await rest(`client_profiles?id=eq.${harriet.id}`, { method: 'PATCH', body: { time_zone: 'Europe/London', time_zone_place: 'London, UK' } });
     await ctx.close();
   }
-  // Her first invoice: this month's session, the month's draft on her page, sent to her with her assistant copied.
+  // Her first invoice: this month's, at her monthly price, on her page, sent to her with her assistant copied.
   {
     await hold(harriet, earlierToday());
     const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844, phone: true });
@@ -371,11 +377,11 @@ try {
     const review = panel(page).locator('[data-review="engagement-invoice"]');
     await review.waitFor();
     const t = await review.innerText();
-    check('Y the review is £150, to Harriet', t.includes('£150') && t.includes(Y.email), t);
+    check('Y the review is £600, to Harriet', t.includes('£600') && t.includes(Y.email), t);
     await shot(page, 'y-first-invoice-review-390');
     await panel(page).locator('[data-action="send-invoice"]').click();
     const inv = await until(async () => (await rest(`invoices?select=*&profile_id=eq.${harriet.id}&status=eq.sent`))?.[0], 15000);
-    check('Y the first invoice is hers, in GBP, £150', inv?.currency === 'GBP' && inv?.settles_to === 'client' && inv?.total_minor === 15000 && Boolean(inv?.engagement_id), JSON.stringify(inv));
+    check('Y the first invoice is hers, in GBP, £600', inv?.currency === 'GBP' && inv?.settles_to === 'client' && inv?.total_minor === 60000 && Boolean(inv?.engagement_id), JSON.stringify(inv));
     const mail = sent().find((m) => m.to === Y.email);
     check('Y the invoice email went to Harriet with her assistant copied', mail?.cc === Y.assistant, JSON.stringify(mail || sent().slice(-2)));
     await ctx.close();
@@ -401,8 +407,8 @@ try {
     const cur = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
     check('Z B30 a club in Iowa starts on US dollars', /USD/.test(cur), cur);
     await shot(page, 'z-step5-billed-to-the-club-in-usd-1280');
-    // No price agreed yet: Skip for now saves the engagement as it is.
-    await panel(page).locator('[data-action="skip"]').click();
+    // No price agreed yet: Done saves the engagement as it is, with no way of invoicing (cycle 6: Skip for now went).
+    await panel(page).locator('[data-action="done"]').click();
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     const wren = await until(() => client(Z.email));
     const theClub = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(Z.club)}`))?.[0];

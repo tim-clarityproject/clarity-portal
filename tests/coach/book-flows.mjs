@@ -30,6 +30,7 @@ import { CAL, ID, seedClock, seedWithCal } from './seed.mjs';
 import { guestStandIn } from './book-standin.mjs';
 import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client.mjs';
 import { instantAt, onQuarterHour, wallClock } from '../../src/lib/time/index.js';
+import { bookOwnTime } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -144,7 +145,7 @@ async function run() {
     pass(`${tag}: its button is never greyed out, and says what is missing`, (await dialog(page).locator('.cc-problem').textContent().catch(() => '')) === 'Choose who it’s with to carry on.');
     await pick(dialog(page), page, 'Who is it with', 'Jordan Reyes');
     pass(`${tag}: the length is the agreement's, and says so`, /is suggested, from Jordan’s agreement\./.test(await dialog(page).textContent()) || (await dialog(page).getByRole('radio', { name: '60 minutes' }).getAttribute('aria-checked')) === 'true');
-    const first = dialog(page).locator('.ds-answer').first();
+    const first = dialog(page).locator('.ds-answer:not(.ds-answer--box)').first();
     pass(`${tag}: each suggested time gives the client's own clock, 12-hour for the US`, /\d{1,2}:\d{2} (am|pm) for Jordan in Chicago/.test(await first.textContent()), await first.textContent());
     await first.click(); await settle(page, 400);
     pass(`${tag}: both clocks show under the chosen time`, /UK time · \d{1,2}:\d{2} (am|pm) Chicago time/.test(await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '')));
@@ -160,7 +161,7 @@ async function run() {
     // ---- a series: a rule in the client's zone
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Jordan Reyes');
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     await pick(dialog(page), page, 'How often', 'Every 2 weeks');
     for (let i = 0; i < 3; i += 1) await press(dialog(page), page, 'Fewer calls');
     pass(`${tag}: a series' button counts its calls`, (await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').textContent()) === 'Book 3 calls');
@@ -178,13 +179,13 @@ async function run() {
     // ---- a three-way: anchored to the booker's zone, with its guests
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Sam Okafor');
-    await pick(dialog(page), page, 'What kind of session', 'Three-way meeting');
+    await dialog(page).getByRole('radio', { name: 'Three-way meeting', exact: true }).click(); await settle(page, 300); // cycle 6: answer boxes
     await dialog(page).getByLabel('Who’s invited?').fill('Dana Whitfield <dana@example.invalid>; Paul Garner <paul@example.invalid>, dana@example.invalid');
     await settle(page, 300);
     const three = await dialog(page).textContent();
     pass(`${tag}: pasted guests are read, with the count and the duplicate taken out`, /2 people to invite\./.test(three) && /1 duplicate was taken out\./.test(three));
     pass(`${tag}: a three-way says the zone it is anchored to`, /It’s anchored to UK time, where you’re booking it\./.test(three));
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     const guestsWas = await count('coach_cal_guests');
     await book();
     const threeItem = (await rowsNow('coach_cal_items')).filter((i) => i.title === 'Sam Okafor').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
@@ -194,7 +195,7 @@ async function run() {
     // ---- a group
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Kestrel leadership team');
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     await book();
     const groupItem = (await rowsNow('coach_cal_items')).filter((i) => i.group_id === ID.group).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
     const groupSession = (await rowsNow('coach_sessions')).find((s) => s.id === groupItem?.session_id);
@@ -204,7 +205,7 @@ async function run() {
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Leo Grant');
     await dialog(page).getByRole('radio', { name: 'In person' }).click(); await settle(page, 300);
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     await book();
     pass(`${tag}: in person asks where it is`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'Type where it is to carry on.');
     await dialog(page).getByLabel('Where is it?').fill('Northfield Logistics, Leeds');
@@ -215,15 +216,12 @@ async function run() {
     const travel = (await rowsNow('coach_cal_items')).filter((i) => i.travel_for === leo?.id);
     pass(`${tag}: travel time is blocked either side of a call in person`, (await count('coach_cal_items', (i) => i.kind === 'travel')) === travelWas + 2 && travel.length === 2 && travel.some((x) => x.ends_at === leo.starts_at) && travel.some((x) => x.starts_at === leo.ends_at));
 
-    // ---- a typed time that overlaps something is refused, calmly
+    // ---- a time over something busy can't be picked (cycle 6, Calendly): typed, it's taken as the next free time
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
-    await press(dialog(page), page, 'Choose my own time');
-    await typeTime(dialog(page).getByLabel('Starts'), '12:45');
-    await settle(page, 300);
     const overWas = await count('coach_cal_items');
-    await book();
-    pass(`${tag}: a call over something busy is refused, and nothing is saved`, /^That overlaps .+\. Choose another time\.$/.test((await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '') && (await count('coach_cal_items')) === overWas, await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => ''));
+    const took = await bookOwnTime(dialog(page), page, 'today', '12:45');
+    pass(`${tag}: a time over something busy isn't offered: 12:45 typed is taken as the next free time, and nothing is saved yet`, took !== '12:45' && (await count('coach_cal_items')) === overWas, String(took));
     await press(dialog(page), page, 'Make a single-use link instead');
 
     // ---- a single-use link
@@ -487,12 +485,12 @@ async function run() {
     pass(`${tag}: moving one inside 24 hours says first that it uses a session`, /This session is in under 24 hours, so moving it uses one of your sessions\./.test(await section.textContent()) && (await section.getByRole('button', { name: 'Keep my session', exact: true }).count()) === 1);
     await section.getByRole('button', { name: 'Move it anyway', exact: true }).click(); await settle(page, 400);
     pass(`${tag}: its button is never greyed out: it asks for a time`, (await section.locator('.coaching-problem').textContent().catch(() => '')) === 'Choose a time to carry on.');
-    await section.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300);
+    await section.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300);
     await section.getByRole('button', { name: 'Move it anyway', exact: true }).click(); await settle(page, 1000);
     const moved = stood.calls.find((c) => c.startsWith('my_session_move'));
     pass(`${tag}: the move goes through the database's own function, agreed as late`, Boolean(moved) && /"p_late_ok":true/.test(moved) && held.data.sessions.every((s) => s.starts_at !== soon), moved);
     await section.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 900);
-    await section.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300);
+    await section.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300);
     await section.locator('.coaching-book .ds-btn--outline').first().click(); await settle(page, 1000);
     pass(`${tag}: a session is booked from the coach's free times`, held.data.sessions.length === 3 && (await section.locator('.coaching-session').count()) === 3, String(held.data.sessions.length));
     await section.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400);

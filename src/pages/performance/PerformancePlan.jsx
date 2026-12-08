@@ -340,6 +340,9 @@ export default function PerformancePlan() {
             )}
 
             <div className="cp-foot ipp-actions">
+              {/* While no sprint is running or waiting, a quiet way in (cycle 6, NEXT.md 8 Dec 08:35 answer 4: 11 of 52
+                  test people's runs couldn't find Start a sprint when Home's button was another suggestion). */}
+              {!view.hasSprint && <MoreLink onClick={() => navigate('/performance-sprint/start')}>Start a sprint</MoreLink>}
               <MoreLink onClick={() => navigate('/performance-plan/history')}>See version history</MoreLink>
               {/* The pop-up mounted below had nothing opening it since the frame replaced the My Mission panel (Stage D, the functionality tester): "How the system fits together", Draft 9's words with "Open my plan". */}
               <SystemLink onClick={() => setSystem(true)} aria-haspopup="dialog" />

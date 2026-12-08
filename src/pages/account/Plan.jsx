@@ -9,8 +9,8 @@ import { FROM_TOOL_KEY, PlanNotice, usePlanOffer } from '../../components/plans/
 import { GO_HOME, PAID_SLOW, PAID_WAITING, openToolWords, paidLine } from '../../lib/plans/planWords';
 import { TOOLS } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
-import { askPlan, usePortalLevel } from '../../lib/plans/planClient';
-import { GATING_ON, PLANS, PLAN_WORDS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords } from '../../lib/levels';
+import { askPlan, loadFirstPaid, usePortalLevel } from '../../lib/plans/planClient';
+import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine } from '../../lib/levels';
 import '../coaching/coaching.css';
 import '../coaching/clientAgreement.css';
 
@@ -23,6 +23,11 @@ import '../coaching/clientAgreement.css';
 // client, an organisation seat or a coach is told their level is included and never sees a plan to choose.
 
 const dayOf = (iso) => (iso ? getLocalDateKey(parseDbTimestamp(iso)) : null);
+// B51: the device's own day the 14 days end, from the first payment's moment.
+const refundDayOf = (iso) => {
+  const at = iso ? parseDbTimestamp(iso) : null;
+  return at && Number.isFinite(at.getTime()) ? getLocalDateKey(new Date(at.getTime() + PLAN_REFUND_DAYS * 86400000)) : null;
+};
 
 export default function Plan() {
   const { user } = useContext(AuthContext);
@@ -115,6 +120,18 @@ export default function Plan() {
     setMistake({ at: 'manage', text: answer.message });
   };
 
+  // B51 (as Apple's subscriptions): when a running plan renews and for how much, and the last day of its 14 days.
+  const [firstPaid, setFirstPaid] = useState(null);
+  const ownActive = own?.gives && own.status === 'active';
+  useEffect(() => {
+    if (!userId || !ownActive) return undefined;
+    let live = true;
+    loadFirstPaid(userId).then((t) => { if (live) setFirstPaid(t); }, () => {});
+    return () => { live = false; };
+  }, [userId, ownActive]);
+  const today = getLocalDateKey(new Date());
+  const facts = [renewLine(own, dayOf(own?.periodEnd), today), refundUntilLine(own, refundDayOf(firstPaid), today)].filter(Boolean);
+
   const grace = graceLines(lv, dayOf(own?.graceUntil));
   const status = [];
   if (grace) status.push(...grace);
@@ -136,6 +153,11 @@ export default function Plan() {
           {stillOn && (
             <>
               <p className="cl-say">{`You also have your own ${planName(own.level === 'executive' ? 'executive' : 'individual')} plan, which you can still cancel.`}</p>
+              {facts.length > 0 && (
+                <div className="cl-plan-facts" data-plan-facts="">
+                  {facts.map((line) => <p key={line} className="cl-say">{line}</p>)}
+                </div>
+              )}
               <div className="cl-plan-manage">
                 <Button variant="primary" onClick={manage} aria-busy={busy === 'manage' || undefined}>{PLAN_WORDS.manage}</Button>
                 {mistake?.at === 'manage' && <PlanNotice>{mistake.text}</PlanNotice>}
@@ -166,6 +188,11 @@ export default function Plan() {
           {back && !paid && <p className="cl-say cl-paid-wait">{slow ? PAID_SLOW : PAID_WAITING}</p>}
         </div>
         {status.map((line) => <p key={line} className="cl-say" role="status">{line}</p>)}
+        {facts.length > 0 && (
+          <div className="cl-plan-facts" data-plan-facts="">
+            {facts.map((line) => <p key={line} className="cl-say">{line}</p>)}
+          </div>
+        )}
         {!lv.known && lv.error ? <LoadError>The page didn’t load. Check your connection and try again.</LoadError> : (
           <>
             <SegmentedControl

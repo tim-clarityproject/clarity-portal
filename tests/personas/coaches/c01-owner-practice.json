@@ -1,0 +1,20 @@
+{
+  "id": "c01-owner-practice",
+  "name": "Dr Rowan Ashby-Kerr",
+  "kind": "owner",
+  "practice": "A one-coach executive and sport performance practice with two associates, run from home in Surrey",
+  "country": "GB",
+  "city": "Guildford",
+  "timeZone": "Europe/London",
+  "currency": "GBP",
+  "standIn": { "account": "local-coach-owner@example.com", "seededAs": "Alex Morgan (seed part 6's practice: 28 clients, 3 organisations, 12 leads)" },
+  "clients": "About 25: executives who pay themselves, a rowing club that funds four athletes, a law firm that funds two partners, a few who book when they like",
+  "money": "Agreements with monthly instalments, one-off invoices for workshops, a block of hours for one client, organisation invoices each month",
+  "howTheyWork": "Laptop at a standing desk from 07:30; the phone between sessions and on the train to London twice a week",
+  "time": "Admin squeezed into 20 minutes between sessions and a longer Friday afternoon",
+  "techComfort": "High: lives in Google Calendar, Gmail, Stripe and a spreadsheet for money; impatient with extra clicks",
+  "bestTools": ["Google Calendar", "Calendly", "Stripe Invoicing", "Todoist", "HubSpot", "DocuSign"],
+  "jobs": ["Book, move and cancel sessions", "Add a client and their engagement", "Invoice a client or an organisation", "Send an agreement", "Run the day from Today", "Chase what's overdue"],
+  "mood": "Busy Monday; wants the portal to keep up with him, not the other way round",
+  "devices": [1280, 390]
+}

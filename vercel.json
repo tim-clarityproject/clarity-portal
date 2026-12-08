@@ -14,6 +14,10 @@
       "destination": "/api/scheduled?__route=billing-nightly"
     },
     {
+      "source": "/api/billing-settle",
+      "destination": "/api/scheduled?__route=billing-settle"
+    },
+    {
       "source": "/api/coach-reminders",
       "destination": "/api/scheduled?__route=coach-reminders"
     },

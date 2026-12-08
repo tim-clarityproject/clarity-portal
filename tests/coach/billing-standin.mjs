@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { askedFor, billing, sendReminder, settleOpts, tellOpts } from '../../api/_routes/coach-billing.js';
+import { settlePendingRound } from '../../api/_routes/billing-settle.js';
+import { remindersNightly } from '../../api/_routes/billing-nightly.js';
 
 export const SENT_FILE = process.env.STANDIN_SENT || join(tmpdir(), 'clarity-standin-sent.json');
 const readSent = () => { try { return JSON.parse(readFileSync(SENT_FILE, 'utf8')); } catch { return []; } };
@@ -87,12 +89,14 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
   try {
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return { ok: true, ...made, invoice: await b.invoiceRow(made.id) }; }
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }
-    if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) };
+    // Cycle 6, 22a on the server (127): Mark as settled keeps a pending mark; the stand-in's own round (settlePendingOnStandIn,
+    // every 2 seconds in stack.mjs) settles it once its 12 seconds have passed, as pg_cron's job does on Supabase.
+    if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.markSettled(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'settle_undo') return { ok: true, ...(await b.undoSettle(asked.id)), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'lower') return { ok: true, ...(await b.lowerOwed(asked.id, asked.amount, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true, sessions: asked.sessions || null })), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'delete_draft') return { ok: true, ...(await b.deleteDraft(asked.id)) };
-    if (asked.kind === 'draft_reminders') return { ok: true, ...(await b.draftReminders()) };
     if (asked.kind === 'skip_draft') return { ok: true, ...(await b.skipDraft(asked.id)), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }; }
     // Cycle 5 (the sweep's C62 and M38): a block of hours' top-up invoice and an invoice reminder, through the server's
@@ -124,4 +128,17 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     // A refusal the server words (e.status) is shown as it is, never taken for a stand-in "done" (askClient's localWrite).
     return { ok: false, ...(e?.calm || e?.status ? { calm: true } : {}), message: e?.status ? e.message : 'That didn’t work. Try again in a moment.' };
   }
+}
+
+/**
+ * The scheduler's two billing jobs on the stand-in (cycle 6): the pending Mark as settled marks whose 12 seconds have
+ * passed, settled through the server's own round (api/_routes/billing-settle.js, as 127's pg_cron job asks it every 10
+ * seconds on Supabase), and, with `reminders`, the overdue reminders drafted as the nightly round drafts them (B55: a
+ * page never drafts them). Stripe stood in. Answers { settled, problems, reminders? }.
+ */
+export async function scheduledOnStandIn({ base, serviceKey, reminders = false, now = () => new Date() }) {
+  const server = createClient(base, serviceKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-standin-job': '1' } } });
+  const out = await settlePendingRound({ server, stripe: stripeStandIn(server), now });
+  if (reminders) Object.assign(out, await remindersNightly({ server, now }));
+  return out;
 }

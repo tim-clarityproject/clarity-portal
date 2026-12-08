@@ -18,7 +18,7 @@ import { AGREE_TICK, FULL_NAME, pendingClause, pendingLine } from '../../lib/coa
 import { storedPdf } from '../../lib/coaching/clientAsk';
 import { isOnline } from '../../lib/connection';
 import {
-  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere,
+  askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere, whoCallsByLink,
 } from '../../lib/oneClick/asks';
 import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
@@ -525,7 +525,10 @@ function BookLink({ token, link }) {
   const lengths = Array.isArray(b.lengths) ? b.lengths.map(Number).filter(sessionLengthOk) : [];
   const [length, setLength] = useState(null);
   const minutes = length || lengths[0] || b.minutes || 60;
-  const place = { kind: ['phone', 'in_person'].includes(b.place_kind) ? b.place_kind : 'zoom', place: b.place || null };
+  // 130: who calls on a phone session, asked once (they call: the place is the coach's number, "Call Tim on …").
+  const [whoCalls, setWhoCalls] = useState('coach');
+  useEffect(() => { let live = true; if (b.place_kind === 'phone') whoCallsByLink(token).then((w) => { if (live) setWhoCalls(w); }); return () => { live = false; }; }, [token, b.place_kind]);
+  const place = { kind: ['phone', 'in_person'].includes(b.place_kind) ? b.place_kind : 'zoom', place: b.place || null, whoCalls };
 
   if (booked) {
     return <Message title={LINK.bookedTitle} lines={[`${atWords(booked.starts_at, zone)}.`, emailed ? LINK.bookedInvite : null]} link={link} />;

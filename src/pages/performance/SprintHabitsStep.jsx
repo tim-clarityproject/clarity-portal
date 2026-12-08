@@ -3,18 +3,18 @@ import {
   Button,
   CardHead,
   Chevron,
+  Choice,
   Dropdown,
   ErrorMessage,
-  Row,
-  Rows,
   HabitEditor,
   KeepChangeRow,
   MultiChoice,
   SlidePanel,
   TextBox,
 } from '../../components/design';
-import { NAME_MAX, habitChips, habitDraftOf, habitMeasureLine, quickHabit } from '../../lib/performance';
+import { IMPACTS, NAME_MAX, habitChipParts, habitDraftOf, habitMeasureLine, quickHabit } from '../../lib/performance';
 import { newId } from '../../lib/syncQueue';
+import '../../components/design/listRows.css';
 import './sprintHabitsStep.css';
 
 // Start a sprint's habits step (NEXT.md 8 Dec 00:07, Tim's stop-the-job bug: "You can't actually add habits in the
@@ -23,6 +23,12 @@ import './sprintHabitsStep.css';
 // press Enter, and the next row is ready with the keyboard still up. Each row shows its chips (the Strategy when
 // there's more than one, how it's measured with its target, its impact); tapping the row opens it in a sheet where
 // each is picked (the Strategy, the seven ways to measure, a stepped target), with Delete and Undo.
+//
+// Cycle 6 (NEXT.md 8 Dec 08:35 answer 4 and 04:25 answer 8): the row's chips are pickers, as Todoist's chips under a
+// task. The Strategy is picked on each row: with more than one Strategy a new habit has none until it's picked, and
+// its choices open under the row straight after Enter (10 of 25 test people's habits were filed under the first
+// Strategy by the list's old drop-down, which has gone). The measure and the impact are chips too, starting at yes or
+// no on 5 days a week (or what the words say) and Medium, each opening its own choices under the row.
 //
 // Bringing across is an extra above the list, never the only way in: "Bring across from your last sprint" only when
 // there is a last sprint with habits still in the plan, and "From your plan" for the plan's habits that sprint
@@ -44,9 +50,9 @@ export default function SprintHabitsStep({
   onAdd,
   onChangeAdded,
   onRemoveAdded,
-  listStrategy,
-  onListStrategy,
   onAddStrategy,
+  chipOpen = null,
+  onChipOpen = () => {},
 }) {
   const [typed, setTyped] = useState('');
   const [openId, setOpenId] = useState(null);
@@ -56,12 +62,20 @@ export default function SprintHabitsStep({
   const open = added.find((h) => h.id === openId) || null;
 
   // Enter (or leaving the box with words in it) adds the row; the box empties and keeps the cursor.
+  const only = strategies.length === 1 ? strategies[0].id : null;
   const addTyped = (keepFocus) => {
-    const h = quickHabit(newId(), typed, listStrategy);
+    const h = quickHabit(newId(), typed, only, { pickLater: true });
     if (!h) return;
     onAdd(h);
     setTyped('');
+    // More than one Strategy: its choices open under the new row at once (the box asks straight after Enter).
+    if (!only) onChipOpen({ id: h.id, chip: 'strategy' });
     if (keepFocus) boxRef.current?.focus();
+  };
+  const pickOn = (h, patch) => {
+    onChangeAdded(h.id, patch);
+    onChipOpen(null);
+    setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 0);
   };
 
   const carryRows = (list) => (
@@ -106,28 +120,21 @@ export default function SprintHabitsStep({
       {strategies.length ? (
         <section className="shs-part shs-new" aria-label="New habits">
           <CardHead label={fromSprint.length || fromPlan.length ? 'New habits' : 'Your habits'} as="h3" />
-          {strategies.length > 1 && (
-            <Dropdown
-              label="Which Strategy are they for?"
-              options={strategies.map((s) => ({ value: s.id, label: s.name }))}
-              value={listStrategy}
-              onChange={onListStrategy}
-            />
-          )}
           {added.length > 0 && (
-            <Rows className="shs-list">
+            <ul className="shs-list" aria-label="Your new habits">
               {added.map((h) => (
-                <Row
+                <HabitRow
                   key={h.id}
-                  className="shs-row"
-                  label={`Edit ${h.name}`}
-                  name={h.name}
-                  sub={<span className="shs-chips">{habitChips(h, strategies).map((c) => <span key={c} className="shs-chip">{c}</span>)}</span>}
-                  value={<Chevron direction="right" />}
-                  onClick={() => setOpenId(h.id)}
+                  habit={h}
+                  strategies={strategies}
+                  open={chipOpen?.id === h.id ? chipOpen.chip : null}
+                  onOpenChip={(chip) => onChipOpen(chipOpen?.id === h.id && chipOpen.chip === chip ? null : { id: h.id, chip })}
+                  onPick={(patch) => pickOn(h, patch)}
+                  onChange={(patch) => onChangeAdded(h.id, patch)}
+                  onEdit={() => { onChipOpen(null); setOpenId(h.id); }}
                 />
               ))}
-            </Rows>
+            </ul>
           )}
           <input
             ref={boxRef}
@@ -144,7 +151,8 @@ export default function SprintHabitsStep({
             }}
             onBlur={() => { if (typed.trim()) addTyped(false); }}
           />
-          <p className="ds-hint shs-hint">For example, phone off by 21:00, or 3 training sessions a week.</p>
+          {/* Neutral, for every role (NEXT.md 8 Dec 04:25, the small things; 23:45). */}
+          <p className="ds-hint shs-hint">e.g. Phone off by 21:00</p>
         </section>
       ) : (
         <section className="shs-part shs-none">
@@ -172,6 +180,62 @@ export default function SprintHabitsStep({
         }}
       />
     </div>
+  );
+}
+
+/**
+ * One new habit's row: its name (opening the whole habit in a sheet) and its chips, each a picker whose choices open
+ * under the row (Todoist's task chips): the Strategy (more than one), how it's measured with its target, its impact.
+ */
+function HabitRow({ habit: h, strategies, open, onOpenChip, onPick, onChange, onEdit }) {
+  const parts = habitChipParts(h, strategies);
+  const chip = (key, words, extra = '') => (
+    <button
+      type="button"
+      className={`ds-lrow-chip shs-chip shs-chip--${key}${extra}`}
+      aria-expanded={open === key}
+      aria-controls={`shs-pick-${h.id}-${key}`}
+      aria-label={key === 'strategy' ? (parts.needsStrategy ? `Pick a Strategy for ${h.name}` : `Strategy, ${words}`) : key === 'measure' ? `How it's measured, ${words}` : words}
+      data-chip={key}
+      onClick={() => onOpenChip(key)}
+    >
+      {/* A long Strategy name ends in "…" on one line, never wrapping inside the chip (words never wrap in a control). */}
+      <span className="shs-chip-words">{words}</span>
+    </button>
+  );
+  return (
+    <li className="shs-row" data-habit={h.id}>
+      <button type="button" className="ds-lrow-name shs-row-name" onClick={onEdit} aria-label={`Edit ${h.name}`}>
+        <span className="ds-lrow-words">{h.name}</span>
+        <span className="ds-chevron-line ds-lrow-chev"><Chevron direction="right" beside="words" /></span>
+      </button>
+      <div className="ds-lrow-chips shs-chips" role="group" aria-label={`${h.name}: Strategy, measure and impact`}>
+        {parts.strategy && chip('strategy', parts.strategy, parts.needsStrategy ? ' shs-chip--needs' : '')}
+        {chip('measure', parts.measure)}
+        {chip('impact', parts.impact)}
+      </div>
+      {open === 'strategy' && parts.strategy && (
+        <div className="shs-pick" id={`shs-pick-${h.id}-strategy`}>
+          <Choice
+            label="Which Strategy is it for?"
+            form="rows"
+            options={strategies.map((s) => ({ value: s.id, label: s.name }))}
+            value={strategies.some((s) => s.id === h.strategyId) ? h.strategyId : null}
+            onChange={(strategyId) => onPick({ strategyId })}
+          />
+        </div>
+      )}
+      {open === 'measure' && (
+        <div className="shs-pick" id={`shs-pick-${h.id}-measure`}>
+          <HabitEditor habit={h} onChange={onChange} pickTarget only="measure" nameId={`shs-m-${h.id}`} />
+        </div>
+      )}
+      {open === 'impact' && (
+        <div className="shs-pick" id={`shs-pick-${h.id}-impact`}>
+          <Choice label="How much impact?" options={IMPACTS} value={h.impact} onChange={(impact) => onPick({ impact })} />
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -233,7 +297,7 @@ function StrategySheet({ open, objectives, onClose, onSave }) {
       onClose={onClose}
       title="Add a Strategy"
       closeLabel="Back to your habits"
-      footer={<Button variant="primary" onClick={save} disabled={busy}>Add my Strategy</Button>}
+      footer={<Button variant="primary" onClick={save} disabled={busy}>Add a Strategy</Button>}
     >
       <div className="shs-sheet">
         <TextBox

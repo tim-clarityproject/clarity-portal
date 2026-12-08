@@ -828,7 +828,8 @@
 /* ---------- Answer boxes: four or more short options (.choices, rule 7) ---------- */
 .ui-root .ds-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--choice-min), 1fr));
+  /* Never narrower than the longest label (--choice-chars, set by InlineChoice; cycle 6), so no box cuts its words. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--choice-min), calc(var(--choice-chars, 0) * 1ch + 2 * var(--space-px12) + 2 * var(--line-w)))), 1fr));
   gap: var(--space-2);
   max-width: var(--tool-max);
 }
@@ -1313,3 +1314,20 @@
   .ui-root .ds-inline-link:hover { color: var(--text); text-decoration-thickness: var(--focus-w); }
 }
 .ui-root .ds-inline-link:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--space-1); }
+
+/* ---------- Picking a day to book (FreeMonth; cycle 6, booking without hunting) ----------
+   The month's name is a button that lists every month in reach (Google Calendar's mini calendar); previous and next
+   at the right, as the booking page's bar; days with no free time greyed (.ds-cal-day--off). */
+.ui-root .ds-freemonth-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-px12); margin: 0 0 var(--space-1); }
+.ui-root .ds-freemonth-h { margin: 0; }
+.ui-root .ds-freemonth-title { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.ui-root .ds-freemonth-words { display: inline-flex; align-items: baseline; gap: var(--space-1); white-space: nowrap; }
+.ui-root .ds-freemonth-title:hover, .ui-root .ds-freemonth-title:focus-visible { text-decoration: underline; text-underline-offset: var(--space-px6); }
+.ui-root .ds-freemonth-nav { display: flex; gap: var(--space-px12); }
+.ui-root .ds-choices.ds-freemonth-months { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; margin: var(--space-2) 0 var(--space-4); }
+@media (max-width: 600px) {
+  .ui-root .ds-choices.ds-freemonth-months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-root .ds-choices.ds-freemonth-months .ds-answer.ds-answer--box { justify-content: center; min-height: var(--btn-h-phone) !important; height: var(--btn-h-phone); padding: 0 var(--space-1) !important; text-align: center; }
+}
+.ui-root .ds-freemonth-months .ds-answer:disabled { opacity: 0.4; cursor: default; }
+.ui-root .ds-freemonth-words > .ds-chevron-line { margin-left: var(--space-px6); }

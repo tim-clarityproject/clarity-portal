@@ -554,9 +554,9 @@ export const GROUPS = [
   {
     name: 'book', at: TUE, cal: true,
     screens: [
-      ['book-call', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Jordan Reyes'); await page.locator('.ds-dialog .ds-answer').first().click(); await settle(page, 300); await pick(page, 'How often', 'Every 2 weeks'); await settle(page, 500); }, { expects: ['panel'] }],
-      ['book-call-single', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Sam Okafor'); await page.locator('.ds-dialog .ds-answer').first().click(); await settle(page, 400); }, { expects: ['panel'] }],
-      ['book-call-three', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Sam Okafor'); await pick(page, 'What kind of session', 'Three-way meeting'); await page.locator('.ds-dialog').getByLabel('Who’s invited?').fill('Dana Whitfield <dana@example.invalid>'); await settle(page, 400); await page.locator('.ds-dialog .ds-answer').first().click(); await settle(page, 400); }, { expects: ['panel'] }],
+      ['book-call', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Jordan Reyes'); await page.locator('.ds-dialog .ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300); await pick(page, 'How often', 'Every 2 weeks'); await settle(page, 500); }, { expects: ['panel'] }],
+      ['book-call-single', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Sam Okafor'); await page.locator('.ds-dialog .ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 400); }, { expects: ['panel'] }],
+      ['book-call-three', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Sam Okafor'); await page.locator('.ds-dialog').getByRole('radio', { name: 'Three-way meeting', exact: true }).click(); await page.locator('.ds-dialog').getByLabel('Who’s invited?').fill('Dana Whitfield <dana@example.invalid>'); await settle(page, 400); await page.locator('.ds-dialog .ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 400); }, { expects: ['panel'] }],
       ['book-call-empty', '/coach/calendar/book', async (page) => { await page.locator('.ds-dialog .ds-btn--primary').click(); await settle(page, 300); }, { expects: ['panel'] }],
       ['book-call-person', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Leo Grant'); await page.locator('.ds-dialog').getByRole('radio', { name: 'In person' }).click(); await settle(page, 400); }, { expects: ['panel'] }],
       ['book-call-group', '/coach/calendar/book', async (page) => { await pick(page, 'Who is it with', 'Kestrel leadership team'); await page.locator('.ds-dialog').getByLabel('Who’s invited?').fill('Dana Whitfield <dana@example.invalid>, Paul Garner'); await settle(page, 400); }, { expects: ['panel'] }],
@@ -727,7 +727,7 @@ export const GROUPS = [
       ['coaching-nothing', '/coaching', null, { data: () => fromCoach({ nothing: true }) }],
       ['coaching-home', '/welcome', async (page) => { const line = page.locator('.ds-quiet-row').filter({ hasText: 'has sent something for you' }).first(); if (await line.count()) await line.scrollIntoViewIfNeeded(); }],
       // Run 3: the client's own sessions (with 051: book, move inside 24 hours, cancel; before it: one calm line).
-      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300); }, { full: true }],
+      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300); }, { full: true }],
       ['coaching-move-late', '/coaching', async (page) => { await page.getByRole('button', { name: /^Move the session/ }).first().click(); await settle(page, 700); }, { full: true }],
       ['coaching-cancel', '/coaching', async (page) => { await page.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400); }, { full: true }],
       // Last: "not yet" is remembered on the device for an hour, so every screen after it would show the calm line.

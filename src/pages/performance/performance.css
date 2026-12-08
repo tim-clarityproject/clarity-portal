@@ -1782,3 +1782,39 @@
 .ui-root .plan-sheet-cal {
   margin-top: var(--space-4);
 }
+
+/* Build your plan's one Strategies screen (cycle 6): a section for each Outcome Objective, its name as a small grey
+   label over its own rows, 32px between sections. */
+.ui-root .plan-strategy-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+/* The Objective's own words, as typed: the label's size and grey, never turned into capitals (a person's "bps" stays). */
+.ui-root .plan-strategy-head {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* The Daily plan with no plan yet (cycle 6, NEXT.md 8 Dec 04:25 answer 9): the day's own to-dos as list rows, the box
+   at the foot ready for the next, the shared 56px field (52 on a phone) as Quick add's. Tokens only. */
+.ui-root .day-own { display: grid; gap: var(--space-3); }
+.ui-root .day-own-box {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--field-h);
+  padding: 0 var(--box-pad-x);
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  font-family: var(--font-body);
+  font-size: var(--fs-input);
+  color: var(--text);
+}
+.ui-root .day-own-box::placeholder { color: var(--placeholder); opacity: 1; }
+.ui-root .day-own-box:focus { border-color: var(--text); }
+/* A chosen to-do's time on the summary (B99), small and grey after its words. */
+.ui-root .day-sum-time { font-size: var(--fs-small); color: var(--text-2); font-variant-numeric: lining-nums tabular-nums; }

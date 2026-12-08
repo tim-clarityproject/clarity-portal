@@ -133,7 +133,8 @@ const SURFACES = {
     await page.goto(`${app}/coach/clients/${state.clientId}`);
     await page.getByText('Book a coaching session').first().click(); rec.step('Book a coaching session');
     const dlg = page.getByRole('dialog', { name: 'Book a call' });
-    await dlg.getByRole('radio').filter({ hasText: /\d\d:\d\d/ }).first().waitFor({ timeout: 8000 });
+    // C5-7 (cycle 6): nothing is suggested until the calendar's busy times are in ("Checking your calendar.").
+    await dlg.getByRole('radio').filter({ hasText: /\d\d:\d\d/ }).first().waitFor({ timeout: 20000 });
     const suggestions = await dlg.getByRole('radio').filter({ hasText: /\d\d:\d\d/ }).allInnerTexts();
     rec.note('suggestions', suggestions.slice(0, 3));
     // Each suggestion: the coach's day and time, then the client's. The client's must be the same instant in their zone.
@@ -149,16 +150,17 @@ const SURFACES = {
     }
     // A day across the clocks changing, by "Choose my own time": the client's time said for that day too.
     if (s.values.when !== 'ordinary') {
-      await dlg.getByText('Choose my own time').click(); rec.step('Choose my own time');
-      await dlg.getByRole('button', { name: /^When\?/ }).first().click(); rec.step('opened the date');
-      const { pickDay } = await import('./booking.mjs');
-      await pickDay(page, page, DAY[s.values.when], rec);
+      // Cycle 6: Book a call's month sits under the suggestions (FreeMonth; no "Choose my own time"), any month one tap from its name.
+      const { pickFreeDay } = await import('./booking.mjs');
+      await pickFreeDay(page, dlg, DAY[s.values.when], rec);
       await typeTime(dlg.getByLabel('Starts', { exact: true }), '14:00'); rec.step('typed the time');
       await page.waitForTimeout(400);
-      const at = instantIn(DAY[s.values.when], '14:00', coachZone);
+      // Only free times are offered (cycle 6): 14:00 taken by another scenario on the shared calendar becomes the next free one.
+      const took = (await dlg.getByLabel('Starts', { exact: true }).getAttribute('data-time')) || '14:00';
+      const at = instantIn(DAY[s.values.when], took, coachZone);
       const theirs = wallIn(at, f.place.zone).time;
       const text = await dlg.innerText();
-      if (f.place.zone !== coachZone && !both(theirs).some((w) => text.includes(w))) rec.workaround('own-time-not-shown-in-their-zone', `${DAY[s.values.when]} 14:00 London is ${theirs} for ${f.place.label}; the panel doesn't say`);
+      if (f.place.zone !== coachZone && !both(theirs).some((w) => text.includes(w))) rec.workaround('own-time-not-shown-in-their-zone', `${DAY[s.values.when]} ${took} London is ${theirs} for ${f.place.label}; the panel doesn't say`);
     }
     rec.setBest(s.values.when !== 'ordinary' ? 4 : 1);
     await page.keyboard.press('Escape');

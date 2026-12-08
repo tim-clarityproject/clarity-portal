@@ -205,7 +205,7 @@ test('on the server: never more than is owed, all of an unsettled one is a void,
 test('one flow: the invoice page and Finances’ panel draw Lower what’s owed through useMoneyBack', () => {
   const flow = read('src/pages/coach/orgBilling/MoneyBack.jsx');
   assert.match(flow, /name="Lower what’s owed"/);
-  assert.match(flow, /<TextField label="How much should come off\?"/);
+  assert.match(flow, /<AmountBox label="How much should come off\?" currency=\{currency\}/);
   assert.match(flow, /kind === 'lower' \? amountBoxText\(lowering\.owed, currency\)/, 'filled with all that is owed as it opens');
   assert.match(flow, /options=\{LOWER_REASONS\}/);
   assert.match(flow, /ask\('billing', 'lower'/);

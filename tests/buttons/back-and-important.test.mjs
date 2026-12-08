@@ -79,6 +79,15 @@ test('Back: a calendar\'s Previous arrow is not a Back and is left alone', async
   assert.equal(r.checked, 0);
 });
 
+// C5-12 (cycle 6): the step frame's Back at the top is the chevron alone (named "Back" for screen readers), with the tool's
+// name after it; that name isn't Back's label, so the 10px rule leaves it alone (design-rules' `tool-frame` places it).
+test('Back: the step frame\'s top Back, the chevron alone before the tool\'s name, is not read as a Back with words', async () => {
+  await load('<div class="ds-tool-bar"><div class="ds-tool-lead" style="display:flex;gap:19px"><button type="button" class="ds-tool-backtop ds-tool-back ds-guide-back" aria-label="Back"><span class="ds-chevron ds-chevron--left" aria-hidden="true"></span></button><span class="ds-tool-name">Plan my day</span></div></div>' + BACKLINK);
+  const r = await tab.evaluate(backGaps);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.checked, 1, 'only the BackLink is read');
+});
+
 // The shared to-do row's tick box (src/components/design/TodoRow.jsx).
 const TODO = (important, extra = '') => `<div class="ds-todos" role="list"><div class="ds-todo${important ? ' ds-todo--important' : ''}" role="listitem"><button type="button" role="checkbox" class="ds-check-box" aria-checked="false" aria-label="Call Evan"><span></span></button><span class="ds-todo-words"><span class="ds-todo-text">Call Evan before 09:00${extra}</span></span></div></div>`;
 // The Daily plan summary's lines (src/pages/performance/PlanMyDay.jsx): the box before the first, its space before the rest.

@@ -37,6 +37,14 @@ knowledge (no web search was used); all addresses are `persona-…@example.com`.
 | Others | p20 Carla Weissmann-Diaz (Dubuque, healthcare COO) |
 | UK / US (Dubuque) / Dubai / Australia | UK 11, US 4 (two in Dubuque), Dubai 3, Australia 8 |
 
+## The coaches (cycle 6)
+
+`coaches/*.json`, four invented coaches for the coach portal's walks: c01 Dr Rowan Ashby-Kerr (an owner like Tim, Guildford,
+a practice with associates and funded clients), c02 Maribel Ocampo-Thwaite (an associate, Bristol, phone first, no money),
+c03 Ellis Varley (a new coach with no clients and no authenticator yet) and c04 Joaquín Hallorann (an owner working from
+Chicago for UK and US clients, in US dollars). Each names the standing stand-in account it is walked as (`standIn`), its
+best tools and its jobs. `tests/performance/coach-personas.test.mjs` keeps their shape.
+
 ## How they're used
 
 Each tool gets a walker script that drives the real screens on the **local stand-in only** (tests/scale/stack.mjs,
@@ -73,6 +81,7 @@ new records' flags and counts with the old ones.
 
 ## What's walked so far
 
+- Build your plan, cycle 6 re-walk (8 Dec, h7-ipp): 12 people (p01, p02, p03, p05, p07, p09, p12, p13, p14, p16, p17, p18) at 390 and 1280, 24 runs before and 24 after the cycle-6 screens (Your first sprint on one screen, one Strategies screen, the kind and date chips with the month jump, the first step always asked), records in `runs/ipp-c6/` (`before/`, `after/`), "After cycle 6" in `reports/PERSONAS-ipp.md`.
 - Build your plan, cycle 5 re-walk (8 Dec, h1-ipp): the same 26 people and 75 runs on the fixes B65 to B68, records in `runs/ipp-c5/`, "After cycle 5" in `reports/PERSONAS-ipp.md`.
 - Build your plan (the Individual Performance Plan): all 26 people, 75 runs, `reports/PERSONAS-ipp.md` (8 Dec, the
   state of `next` at c7b0808c, before the cycle 4 IPP fixes).

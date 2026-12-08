@@ -168,12 +168,23 @@ export function objectiveFigure(objective, value) {
   return `${pre}${plainNumber(value)}${suf}`;
 }
 
-/** What the figure is measured against: "of 40", "of £250k", "target Excellent". */
+/**
+ * What the figure is measured against: "aiming for 4 (started at 12)", "aiming for £250k (started at £172k)",
+ * "target Excellent". Never "of 4" (B69, NEXT.md 8 Dec 04:25 answer 2: "7 of 4" read wrong for a figure that should
+ * fall), so it reads after the figure and a comma: "7, aiming for 4 (started at 12)".
+ */
 export function objectiveTarget(objective) {
   // A rating with no target saved says nothing, never "target" on its own.
   if (objective.kind === 'rating') return ratingWord(objective.target) ? `target ${ratingWord(objective.target)}` : '';
+  if (objective.target == null || objective.target === '') return '';
   const { word } = splitUnit(objective.unit);
-  return `of ${objectiveFigure(objective, objective.target)}${word ? ` ${word}` : ''}`;
+  const started = objective.start == null || objective.start === '' ? '' : ` (started at ${objectiveFigure(objective, Number(objective.start))})`;
+  return `aiming for ${objectiveFigure(objective, Number(objective.target))}${word ? ` ${word}` : ''}${started}`;
+}
+
+/** The figure with what it's measured against: "7, aiming for 4 (started at 12)", "Very good, target Excellent". */
+export function objectiveFigureLine(objective, current) {
+  return [objectiveFigure(objective, current), objectiveTarget(objective)].filter(Boolean).join(', ');
 }
 
 /** How the kind is named on its card, or null for a number. */
@@ -189,13 +200,12 @@ export function objectiveDate(objective) {
 }
 
 /**
- * One line per objective for the My Mission panel (M1 mpanel): "31 of 40",
- * "7/10 of 9/10", "Not yet, by 30 Jun 2027" or "Done".
+ * One line per objective for the My Mission panel (M1 mpanel): "31, aiming for 40 (started at 20)",
+ * "Very good, target Excellent", "Not yet, by 30 Jun 2027" or "Done".
  */
 export function objectiveStripFigure(objective, current, reached) {
   if (objective.kind === 'milestone') return reached ? 'Done' : `Not yet, by ${shortDate(objective.dueOn)}`;
-  if (objective.kind === 'rating') return [objectiveFigure(objective, current), objectiveTarget(objective)].filter(Boolean).join(', ');
-  return `${objectiveFigure(objective, current)} ${objectiveTarget(objective)}`;
+  return objectiveFigureLine(objective, current);
 }
 
 /**

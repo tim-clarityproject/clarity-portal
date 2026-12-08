@@ -75,7 +75,12 @@ test('Home has no line under its title: What needs you carries the count (follow
   const home = readFileSync(new URL('../../src/pages/Home.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(home, /homeLine|line=\{line\}/);
   assert.match(home, /label=\{needsLabel\(needs\.length\)\}/);
-  assert.match(home, /aria-hidden="true">\{' · '\}<\/span><span className="ds-sr">, <\/span>/);
+  // C5-3 (cycle 6): the dot is drawn by CSS with empty alternative text, so the page's text reads "What needs you, 2",
+  // never "What needs you · , 2"; the comma stays for screen readers.
+  assert.match(home, /<span className="home-count-dot" aria-hidden="true" \/><span className="ds-sr">, <\/span>\{n\}/);
+  assert.doesNotMatch(home, /\{' · '\}/);
+  const css = readFileSync(new URL('../../src/pages/home.css', import.meta.url), 'utf8');
+  assert.match(css, /\.home-count-dot::before \{[^}]*content: "\\00a0·\\00a0" \/ "";/);
 });
 
 test('a brand-new client: a coach and nothing set up yet; anything unknown is never “being prepared”', () => {

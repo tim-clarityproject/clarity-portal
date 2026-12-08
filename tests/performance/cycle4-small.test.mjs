@@ -35,10 +35,10 @@ test('an invoice\'s label is its number alone; the name joins only when Back doe
 });
 
 // ---------------------------------------------------------------- 5 (B33): the refund email says what the step says
-test('B33: a refund with no card known names no card ("Stripe sends it back the way it was settled"); a bank transfer says so', () => {
+test('B33: a refund with no card known names no card ("Stripe sends it back the way it was paid", 04:25 answer 12); a bank transfer says so', () => {
   const base = { firstName: 'Samir Haddad', coachFirst: 'Tim', number: 'CLARITY-0083-CN-01', invoiceNumber: 'CLARITY-0083', amountWords: '£200' };
   const unknown = creditNoteEmail({ ...base, how: 'card', cardLast4: null }).blocks.map((b) => b.text);
-  assert.deepEqual(unknown.slice(0, 3), ['Hi Samir,', 'I’ve refunded £200 of invoice CLARITY-0083.', 'Stripe sends it back the way it was settled.']);
+  assert.deepEqual(unknown.slice(0, 3), ['Hi Samir,', 'I’ve refunded £200 of invoice CLARITY-0083.', 'Stripe sends it back the way it was paid.']);
   assert.ok(!unknown.join(' ').includes('card'));
   const card = creditNoteEmail({ ...base, how: 'card', cardLast4: '1881' }).blocks.map((b) => b.text);
   assert.equal(card[1], 'I’ve refunded £200 of invoice CLARITY-0083 to your card ending 1881.', 'a card Stripe names is named');
@@ -179,7 +179,7 @@ test('B32: Edit details keeps the next step\'s time with its day, and the value\
   const edit = panels.slice(panels.indexOf('export function EditLeadPanel'), panels.indexOf('export function LogCallPanel'));
   assert.doesNotMatch(edit, /type="date"/, 'never the browser\'s date box');
   assert.match(edit, /<DatePicker label="Its day"/);
-  assert.match(edit, /<TimePick label="Its time" optional/);
+  assert.match(edit, /<TimePick label="Time" optional/);
   assert.match(edit, /<PriceField label="Value" field="value"/);
   const call = panels.slice(panels.indexOf('export function LogCallPanel'), panels.indexOf('export function LeadNotePanel'));
   assert.doesNotMatch(call, /type="date"/, 'Log a call\'s day too');

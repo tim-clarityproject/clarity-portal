@@ -81,7 +81,10 @@
       "Sleep 8 hours on travel days"
     ],
     "dayOne": "Book two hours on the putting green with Ray on Monday",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Plan travel for recovery"
+    ]
   },
   "dailyPlan": {
     "hours": 7.5,

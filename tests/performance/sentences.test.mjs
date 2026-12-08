@@ -35,7 +35,9 @@ test('time as a person says it', () => {
   assert.equal(timeWords(0), '0 hours');
 });
 
-test('the way of being is named in both questions (rule 64)', () => {
-  assert.equal(wayQuestion('Calm under pressure'), 'How calm under pressure were you today?');
-  assert.equal(whereQuestion('Calm under pressure'), 'Where did being calm under pressure show today?');
+// Rule 64's naming now comes from the soft panel under the question, which holds their words (B76 / B49, NEXT.md 8 Dec
+// 04:25 answer 11: a fixed question, never built from the person's words; cycle 6).
+test('the way of being: a fixed question, their words named in the panel under it (B76, rule 64)', () => {
+  assert.equal(wayQuestion('Calm under pressure'), 'How well did you live this today?');
+  assert.equal(whereQuestion('Calm under pressure'), 'Where did it show today?');
 });

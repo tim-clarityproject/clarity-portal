@@ -55,7 +55,10 @@ test('the database\'s refusals in the portal\'s words, never its own', async () 
 
 test('the list says how far each link has got, in a sentence', () => {
   const today = new Date().toISOString();
-  assert.equal(partnerStatusLine({ status: 'invited', created_at: today }), 'Sent today, not started yet.');
+  // C5-10 (cycle 6; 132): "Sent" only once the email went; otherwise the link was made, and that's all that's known.
+  assert.equal(partnerStatusLine({ status: 'invited', created_at: today }), 'Link made today, not started yet.');
+  assert.equal(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: null }), 'Link made today, not started yet.');
+  assert.equal(partnerStatusLine({ status: 'invited', created_at: today, emailed_at: today }), 'Sent today, not started yet.');
   assert.equal(partnerStatusLine({ status: 'in_progress' }), 'Started, not finished yet.');
   assert.equal(partnerStatusLine({ status: 'complete', completed_at: today, shared: true }), 'Finished today.');
   assert.equal(partnerStatusLine({ status: 'complete', completed_at: today, shared: false }), 'Finished today, kept to themselves.');
@@ -142,4 +145,24 @@ test('a coach\'s refusals: not a coach, and the database before 094', () => {
   assert.deepEqual(partnerRefusal({ code: '42501' }, { asCoach: true }), { status: 403, message: 'Only a coach can send these.' });
   assert.equal(partnerRefusal({ code: 'PGRST202' }, { asCoach: true }).status, 503);
   assert.equal(partnerRefusal({ code: 'PGRST202' }).status, 502, 'a partner\'s answer is unchanged');
+});
+
+test('C5-10 (132): once the email went, the server marks the link emailed as the one who made it; not before, not on a preview', async () => {
+  const send = async () => 'sent';
+  const env = { VERCEL_ENV: 'production', RESEND_API_KEY: 'test-only', COACH_EMAIL_FROM: 'coach@example.invalid' };
+  const live = fakeClient({ data: made, error: null });
+  await sendPartnerLink({ env, origin: 'https://portal.example', token: tokenWith('aal2'), body: ok, client: live, send });
+  assert.deepEqual(live.asked.map(([n]) => n), ['partner_hc_create', 'hc_link_emailed']);
+  assert.deepEqual(live.asked[1][1], { p_token: made.token });
+  const failed = fakeClient({ data: made, error: null });
+  await sendPartnerLink({ env, origin: 'https://portal.example', token: tokenWith('aal2'), body: ok, client: failed, send: async () => 'failed' });
+  assert.deepEqual(failed.asked.map(([n]) => n), ['partner_hc_create'], 'an email that didn\'t go is never marked');
+  const preview = fakeClient({ data: made, error: null });
+  await sendPartnerLink({ env: { ...env, VERCEL_ENV: 'preview' }, origin: 'https://p.example', token: tokenWith('aal2'), body: ok, client: preview, send });
+  assert.deepEqual(preview.asked.map(([n]) => n), ['partner_hc_create']);
+  // Before 132 the mark is refused: the link is still made and its answer unchanged.
+  const before = { asked: [], rpc: async (name) => { before.asked.push(name); return name === 'hc_link_emailed' ? { data: null, error: { code: 'PGRST202' } } : { data: made, error: null }; } };
+  const out = await sendPartnerLink({ env, origin: 'https://portal.example', token: tokenWith('aal2'), body: ok, client: before, send });
+  assert.equal(out.status, 200);
+  assert.equal(out.body.emailed, true);
 });

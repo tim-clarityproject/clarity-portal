@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Loading, PageOpening, useToast } from '../../../components/design';
 import { BUILDER_LINES } from '../../../content/pageLines/coach';
-import { newId, noteRows, rowNow, rowsOf, saveRow } from '../../../lib/coach/store';
+import { coach136Ready, newId, noteRows, rowNow, rowsOf, saveRow, saveRows } from '../../../lib/coach/store';
+import { builderTitle, quoteLeadOf, quoteProfileFor } from '../../../lib/coach/leadQuote';
+import { mobileForLinks } from '../../../lib/coach/network';
 import { supabase } from '../../../lib/supabase';
 import { firstOf, newDraft, orgFold, startFor, startPackages, untouchedDraft } from '../../../lib/coach/agreementBuilder';
 import { openPo } from '../../../lib/agreements/duringAgreement';
@@ -19,7 +21,9 @@ import MistakeLine from '../../../components/agreements/MistakeLine';
 // New agreement (Phase 6b run 3, Group B; Polish 1, Stage C: M28 version 6 has no starting page): /coach/agreements/
 // new?for=client:<id> | org:<id> | lead:<id> (&as=quote: "Send Sam a quote"). The draft is made at once from the first
 // package (an organisation's from its first team package) and the builder opens at its first question; the package is
-// chosen there, at "What are you offering?". A lead becomes a client first (risk 12: Mark as won, with Undo).
+// chosen there, at "What are you offering?". A lead becomes a client first for an agreement (risk 12: Mark as won, with
+// Undo); for a quote the lead stays a lead (cycle 6, B44; HubSpot): a client record is made quietly to carry the quote
+// (136's coach_leads.quote_profile_id), left out of Clients until the lead is won. Before 136, the old way.
 //
 // AgreementButtons: New agreement and Send [name] a quote on an organisation's and a lead's page (M28: "Leads and
 // organisations have the same button"); a client's page has its own in its Agreements card (ClientPage.jsx).
@@ -145,7 +149,8 @@ export default function AgreementStart() {
   useEffect(() => { if (go) start(); });
 
   if (lead?.won_profile_id) return <Navigate to={`/coach/agreements/new?for=client:${lead.won_profile_id}${asQuote ? '&as=quote' : ''}`} replace />;
-  const back = () => navigate(profile ? `/coach/clients/${profile.id}` : organisation ? `/coach/organisations/${organisation.id}` : lead ? `/coach/leads/${lead.id}` : '/coach/clients');
+  const quoteLead = profile ? quoteLeadOf(leads, profile.id) : null;
+  const back = () => navigate(quoteLead ? `/coach/leads/${quoteLead.id}` : profile ? `/coach/clients/${profile.id}` : organisation ? `/coach/organisations/${organisation.id}` : lead ? `/coach/leads/${lead.id}` : '/coach/clients');
 
   if (!profile && !organisation && !lead) {
     if (partial) return <div className="cc-page"><div className="cc-col"><Loading label="Loading" /></div></div>;
@@ -161,7 +166,7 @@ export default function AgreementStart() {
       <div className="cc-page">
         <div className="cc-col ab-page">
           <Back to={name} onClick={back} />
-          <LeadFirst lead={lead} first={first} asQuote={asQuote} />
+          {asQuote ? <LeadQuote lead={lead} first={first} /> : <LeadFirst lead={lead} first={first} asQuote={asQuote} />}
         </div>
       </div>
     );
@@ -172,7 +177,7 @@ export default function AgreementStart() {
         {problem ? (
           <>
             <Back to={name} onClick={back} />
-            <PageOpening label={name} title="New agreement" line="The draft didn’t save, so nothing has changed." action={<Button variant="primary" onClick={() => { setProblem(null); start(); }}>Try again</Button>} />
+            <PageOpening label={name} title={builderTitle({ asQuote })} line="The draft didn’t save, so nothing has changed." action={<Button variant="primary" onClick={() => { setProblem(null); start(); }}>Try again</Button>} />
             <MistakeLine>{problem}</MistakeLine>
           </>
         ) : <Loading label="Starting the agreement" />}
@@ -191,7 +196,36 @@ function LeadFirst({ lead, first, asQuote }) {
     const now = rowNow(userId, 'coach_leads', { id: lead.id });
     if (ok && now?.won_profile_id) navigate(`/coach/agreements/new?for=client:${now.won_profile_id}${asQuote ? '&as=quote' : ''}`, { replace: true });
   };
-  return <PageOpening label={lead.name} title="New agreement" line={BUILDER_LINES.start(first)} action={<Button variant="primary" onClick={make}>Make {first} a client</Button>} />;
+  return <PageOpening label={lead.name} title={builderTitle({ asQuote })} line={BUILDER_LINES.start(first)} action={<Button variant="primary" onClick={make}>Make {first} a client</Button>} />;
+}
+
+/**
+ * Send [name] a quote from a lead (B44): the lead stays a lead. Once 136 is there, the lead's quote record (made now, or
+ * the one made before) carries the quote, and the builder opens for it; a client already on file with the lead's email
+ * carries it instead (they are a client already, so nothing is hidden). Before 136, the old way (LeadFirst).
+ */
+function LeadQuote({ lead, first }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { userId, clients = [] } = useCoachPortal();
+  const [ready, setReady] = useState(null);
+  const busy = useRef(false);
+  useEffect(() => { let live = true; coach136Ready().then((r) => { if (live) setReady(r === true); }, () => { if (live) setReady(false); }); return () => { live = false; }; }, []);
+  useEffect(() => {
+    if (ready !== true || busy.current) return;
+    busy.current = true;
+    const go = (id) => navigate(`/coach/agreements/new?for=client:${id}&as=quote`, { replace: true });
+    const kept = lead.quote_profile_id ? clients.find((c) => c.id === lead.quote_profile_id) : null;
+    if (kept) { go(kept.id); return; }
+    const email = String(lead.email || '').toLowerCase();
+    const already = email ? clients.find((c) => String(c.email || '').toLowerCase() === email && !c.merged_into) : null;
+    if (already) { go(already.id); return; }
+    const profile = quoteProfileFor(lead, { id: newId(), mobile: mobileForLinks(lead.phone) || null, userId });
+    saveRows(userId, [['client_profiles', profile], ['coach_leads', { ...lead, quote_profile_id: profile.id }]])
+      .then(() => go(profile.id), () => { busy.current = false; toast.error(SAVE_PROBLEM); });
+  }, [ready, lead, clients, userId, navigate, toast]);
+  if (ready === false) return <LeadFirst lead={lead} first={first} asQuote />;
+  return <Loading label="Starting the quote" />;
 }
 
 /**

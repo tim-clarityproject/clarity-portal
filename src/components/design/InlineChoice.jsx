@@ -51,6 +51,7 @@ export default function InlineChoice({
   const tiny = !fit && !many && options.every((o) => !o.hint && !o.note && typeof o.label === 'string' && o.label.length <= 8);
   const { form: measured, isPhone, equal, boxRef, measureRef } = useInlineForm(forced || (many ? (short ? 'boxes' : 'rows') : (tiny ? 'pills' : undefined)), signature);
   const form = measured;
+  const longest = Math.max(0, ...options.map((o) => `${typeof o.label === 'string' ? o.label : ''}${o.note ? ` ${o.note}` : ''}`.length));
   const radio = semantics === 'radio';
   const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
 
@@ -177,7 +178,9 @@ export default function InlineChoice({
               {buttons}
             </div>
           )
-          : <div key={form} className={form === 'boxes' ? 'ds-choices' : 'ds-rows'} {...groupProps}>{buttons}</div>}
+          // Answer boxes are never narrower than their longest words (cycle 6: "When they book" was cut by its box in
+          // Add client's How often?): the grid's least column width counts its longest label's characters.
+          : <div key={form} className={form === 'boxes' ? 'ds-choices' : 'ds-rows'} style={form === 'boxes' ? { '--choice-chars': longest } : undefined} {...groupProps}>{buttons}</div>}
       </div>
     </div>
   );

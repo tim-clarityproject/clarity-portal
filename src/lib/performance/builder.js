@@ -735,3 +735,40 @@ export function reorderWithin(list, ids, from, to) {
 export function hasHabitStep(draft) {
   return (draft.strategies || []).some((s) => (s.name || '').trim());
 }
+
+// ---------------------------------------------------------------- cycle 6 (NEXT.md 8 Dec 04:25 answer 1, 08:35 answer 4)
+
+/** An objective's kind chip on its row (cycle 6): what it tracks, changed by picking in its sheet. */
+export const OBJECTIVE_KIND_CHIP = Object.freeze({ number: 'Number', milestone: 'Milestone', rating: 'Poor to Excellent' });
+export function objectiveKindChip(o) {
+  return OBJECTIVE_KIND_CHIP[o?.kind] || OBJECTIVE_KIND_CHIP.number;
+}
+
+/**
+ * "By when?"'s quick picks as chips (08:35 answer 4): In 3 months, In 6 months, End of this year, End of next year.
+ * "End of this year" is left out in its last month (it would be under a month away, never a result's date).
+ */
+export function objectiveQuickDates(today) {
+  const [y, m] = String(today).split('-').map(Number);
+  const picks = [
+    { key: '3m', label: 'In 3 months', value: monthsAfter(today, 3) },
+    { key: '6m', label: 'In 6 months', value: monthsAfter(today, 6) },
+  ];
+  if (m < 12) picks.push({ key: 'eoy', label: 'End of this year', value: `${y}-12-31` });
+  picks.push({ key: 'eony', label: 'End of next year', value: `${y + 1}-12-31` });
+  return picks;
+}
+
+/** A habit's "How much impact?" chip (04:25 answer 1, 08:35 answer 8: not asked as a question; Medium to start, changed in its sheet). */
+export const IMPACT_DEFAULT = 2;
+export function impactChip(impact) {
+  const v = [1, 2, 3].includes(Number(impact)) ? Number(impact) : IMPACT_DEFAULT;
+  return `${IMPACTS.find((x) => x.value === v).label} impact`;
+}
+
+/** The Strategies screen's sections (04:25 answer 1): one per named objective, its own Strategies in plan order. */
+export function strategySections(draft) {
+  const named = (draft.objectives || []).filter((o) => (o.name || '').trim());
+  const strategies = (draft.strategies || []).filter((s) => (s.name || '').trim());
+  return named.map((o) => ({ objective: o, strategies: strategies.filter((s) => (s.objectiveIds || []).includes(o.id)) }));
+}

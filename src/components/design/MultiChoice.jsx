@@ -30,7 +30,9 @@ import './design.css';
 //      Draft 11, the Daily plan's first to-do): { text } a small grey word
 //      inside the row ("Most important"), or { action, onClick } a quiet
 //      link beside it ("Move to top"), a button of its own, never inside the row's.
-export default function MultiChoice({ label, ariaLabel, hint, options, values, onChange, who, coachName, max, variant, groups, count, columns = false, side }) {
+// after: (option, on) => what a 'pick' row shows under itself, outside its button (the Daily plan's Time chip on a
+//      chosen to-do, B99: Todoist's time on a task), or null.
+export default function MultiChoice({ label, ariaLabel, hint, options, values, onChange, who, coachName, max, variant, groups, count, columns = false, side, after }) {
   const labelId = useId();
   const hintId = useId();
   const full = max != null && values.length >= max;
@@ -77,11 +79,18 @@ export default function MultiChoice({ label, ariaLabel, hint, options, values, o
         )}
       </button>
     );
-    if (!aside?.action) return button;
-    return (
+    const under = pick && after ? after(option, on) : null;
+    const item = !aside?.action ? button : (
       <div key={option.value} className="ds-pick-wrap">
         {button}
         <button type="button" className="ds-pick-act" aria-label={aside.ariaLabel || aside.action} onClick={aside.onClick}>{aside.action}</button>
+      </div>
+    );
+    if (!under) return item;
+    return (
+      <div key={option.value} className="ds-pick-item">
+        {item}
+        <div className="ds-pick-after">{under}</div>
       </div>
     );
   };

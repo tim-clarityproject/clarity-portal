@@ -4,7 +4,7 @@ import { andList, hoursWords, lowerFirst, moneyText, rateText, upperFirst } from
 import { blockMinutes } from './hours.js';
 import { investmentWords, teamOptions } from './settling.js';
 import { ALL_CLAUSE_KEYS, clauseKeys, PROVIDER, sessionsText, STANDARD, termMonths } from './standardWording.js';
-import { kindOf, PLACES, selfFunded } from './terms.js';
+import { isPerSession, kindOf, PLACES, selfFunded } from './terms.js';
 import { canChoose } from './upfront.js';
 
 // An agreement's clauses as its reader sees them (brief items 15 to 17; M28's clauses(), points()): the standard
@@ -124,7 +124,8 @@ export const libraryKeys = () => ALL_CLAUSE_KEYS;
 
 // ---------------------------------------------------------------- Main points
 
-const commitment = (t) => (kindOf(t) === 'retainer'
+// Per session (SU): no term, so no commitment; either side ends it with notice, as an agreement not committed for a term.
+const commitment = (t) => (isPerSession(t) ? { label: 'Ending', value: '30 days’ notice, in writing, from either of us' } : kindOf(t) === 'retainer'
   ? { label: 'Commitment', value: '6-month terms, renewing unless either of us says otherwise' }
   : t.fullTerm
     ? { label: 'Commitment', value: `The full ${termMonths(t)} months, with one exception: either of us can stop at the end of the first month` }
@@ -152,7 +153,9 @@ export function mainPoints(t, { choice = t?.choice ?? 'upfront', seesMoney = sel
     return [...head,
       { label: 'Your coaching', value: t.coaching || 'Monthly coaching retainer' },
       { label: 'Coaching sessions', value: `${t.retainer?.sessions || ''}, ${PLACES[t.place] || PLACES.zoom}` },
-      { label: 'Dates', value: t.startsOn ? `From ${dayKeyWords(t.startsOn, { year: true })}, ongoing, with a yearly price review` : 'Ongoing, with a yearly price review' },
+      { label: 'Dates', value: isPerSession(t)
+        ? (t.startsOn ? `From ${dayKeyWords(t.startsOn, { year: true })}, with no fixed end` : 'No fixed end')
+        : t.startsOn ? `From ${dayKeyWords(t.startsOn, { year: true })}, ongoing, with a yearly price review` : 'Ongoing, with a yearly price review' },
       seesMoney ? { label: 'Your investment', value: invest() } : { label: 'Funded by', value: t.fundedBy || '' },
       re, commitment(t)].filter((r) => r.value);
   }

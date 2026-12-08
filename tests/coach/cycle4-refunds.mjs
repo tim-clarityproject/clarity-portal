@@ -224,8 +224,8 @@ try {
     const box = page.getByLabel('How much should come off?');
     check('F one amount box, filled with all that’s owed (AED 900.00)', (await box.inputValue()) === '900.00', await box.inputValue());
     const check0 = page.locator('.cc-money-check');
-    await check0.getByRole('button', { name: /^Take off AED/ }).click();
-    check('F all of it is refused: void it instead', /That’s all of it, so void the invoice instead\./.test(await check0.innerText()), await check0.innerText());
+    // Cycle 6 (04:25 answer 4): all of it says void instead, with Void right there in the same check, never a dead end.
+    check('F all of it: void it instead, with Void right there', /That’s all of it, so void the invoice instead\./.test(await check0.innerText()) && (await check0.locator('[data-action="void-instead"]').count()) === 1, await check0.innerText());
     await box.fill('300'); steps += 1;
     const why = page.getByRole('radiogroup', { name: /Why is it coming off/ });
     check('F why, by picking: four answers', (await why.getByRole('radio').count()) === 4, String(await why.getByRole('radio').count()));

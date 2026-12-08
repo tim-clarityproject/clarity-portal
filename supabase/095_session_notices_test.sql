@@ -131,6 +131,9 @@ begin
     f := f || pg_temp.n_eq('g a coach can''t claim', pg_temp.n_try('select public.session_notices_claim(10)'), 'error 42501');
     f := f || pg_temp.n_eq('g ... or finish', pg_temp.n_try('select public.session_notices_finish(''{}''::uuid[], false, null)'), 'error 42501');
     perform pg_temp.n_admin();
+    -- A seeded database (seed part 6's calls) already has notices waiting: they're set aside as done here, inside this
+    -- rolled-back test, so the claims below read only this test's two calls (C5-14, cycle 6).
+    update public.coach_session_notices set done_at = now() where done_at is null and item_id is distinct from it and item_id is distinct from it2;
     -- it2 is due; the first call's last notice (the cancel) is due only in 15 seconds, so it waits.
     perform pg_temp.n_server();
     select array_agg(x.id) into ids from public.session_notices_claim(10) x;

@@ -42,7 +42,7 @@ test('B25a: the amount box is filled with all that can go back, read back in the
   assert.ok(Number.isNaN(amountFromBox('12.345', 'GBP')));
   assert.ok(Number.isNaN(amountFromBox('30.5', 'JPY')));
   const flow = read('src/pages/coach/orgBilling/MoneyBack.jsx');
-  assert.match(flow, /<TextField label="How much should go back\?"/);
+  assert.match(flow, /<AmountBox label="How much should go back\?" currency=\{currency\}/);
   assert.doesNotMatch(flow, /Part of it/, 'no "Part of it" picked before the amount');
   assert.match(flow, /setTyped\(kind === 'refund' \? amountBoxText\(acts\.refundLeft, currency\)/, 'filled as it opens');
 });

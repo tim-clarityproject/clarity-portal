@@ -45,6 +45,9 @@ export const GUEST_WORDS = {
   whoFor: 'Who is it for?',
   searchPeople: 'Search your clients, leads and contacts',
   searchClients: 'Search your clients',
+  // An associate's (cycle 6; NEXT.md 8 Dec 08:35, answer 2): their own clients and leads, never "Someone new".
+  searchMine: 'Search your clients and leads',
+  associateCan: 'You can send to your clients and leads.',
   someoneNew: 'Someone new',
   noClientsYet: 'You have no clients yet, so there’s no one to send a tool to.',
   noMatch: (typed) => `No one matches “${typed}”.`,
@@ -140,6 +143,8 @@ export function healthCheckState(link, { zone = null, today = null } = {}) {
   if (link.disabled) return 'This link is switched off.';
   if (link.status === 'complete') return link.shared === false ? 'Finished, kept to themselves.' : `Finished ${when(link.completed_at, zone, today)}.`;
   if (link.status === 'in_progress') return 'Started, not finished yet.';
+  // 132 (C5-10): once the server's email went, the row says so, as a tool link's does ("Emailed Tue 8 Dec.").
+  if (link.emailed_at) return `Link made ${when(link.created_at, zone, today)}. Emailed ${when(link.emailed_at, zone, today)}. Not opened yet.`;
   return `Link made ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 

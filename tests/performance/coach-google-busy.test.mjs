@@ -126,12 +126,13 @@ test('what changed: new and moved busy times are saved, ones gone are removed, t
 
 // ---------------------------------------------------------------- a round with the stand-in: read only
 
-test('the first round lists the calendars, all switched off, and reads no events', async () => {
+test('the first round lists the calendars, all switched off but the UK coach\'s own holidays, and reads no busy events', async () => {
   const google = account();
   const r = await round(google, { calendars: [], busy: [] });
-  assert.deepEqual(r.calendars.map((c) => [c.name, c.busy_on]), [['Work', false], ['Personal', false], ['Family', false], ['Holidays in United Kingdom', false]]);
+  // Cycle 6 (NEXT.md 8 Dec 08:35): the coach's own country's holidays start on, as Google Calendar adds your region's.
+  assert.deepEqual(r.calendars.map((c) => [c.name, c.busy_on]), [['Work', false], ['Personal', false], ['Family', false], ['Holidays in United Kingdom', true]]);
   assert.equal(r.busy.length, 0);
-  assert.deepEqual(google.asked().map((a) => a.what), ['calendars'], 'nothing read from a calendar that is off');
+  assert.deepEqual(google.asked().filter((a) => a.what === 'busy').map((a) => a.calendarId), [r.calendars.find((c) => c.name === 'Holidays in United Kingdom').google_id], 'only the holidays read: nothing from a calendar that is off');
 });
 
 test('Family switched on: its events become busy times; Personal, still off, is never read', async () => {
@@ -139,7 +140,7 @@ test('Family switched on: its events become busy times; Personal, still off, is 
   let held = await round(google, { calendars: [], busy: [] });
   held = await round(google, switchOn(held, FAMILY));
   assert.deepEqual(held.busy.map((b) => [b.title, b.starts_at]), [['School play', iso('2026-11-24', '10:30')]]);
-  assert.deepEqual(google.asked().filter((a) => a.what === 'busy').map((a) => a.calendarId), [FAMILY]);
+  assert.deepEqual(google.asked().filter((a) => a.what === 'busy' && !a.calendarId.includes('#holiday@')).map((a) => a.calendarId), [FAMILY]);
   // An event moved, one deleted and one added in Google: the next round follows.
   const [play] = await google.listBusy({ calendarId: FAMILY, timeMin: iso('2026-11-23', '00:00'), timeMax: iso('2026-12-31', '00:00') });
   google.inGoogle.editIn(FAMILY, play.id, null);

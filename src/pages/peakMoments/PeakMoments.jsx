@@ -86,6 +86,7 @@ import '../performance/performance.css';
 import '../toolFocus/draft6.css';
 import './peakMoments.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
+import useCommitTodo from '../toolFocus/useCommitTodo';
 
 // Peak moments (mock-up M18, version 28, approved 11 Nov; Phase 8b part A,
 // with the brief's changes, which win over M18 where they differ):
@@ -230,6 +231,9 @@ function PeakEdit() {
   const editing = Boolean(id);
   const [m, setM] = useState(() => (saved && !saved.gone ? tidyMoment(saved) : emptyMoment(newId(), today)));
   const [query, setQuery] = useState('');
+  // C5-11 (cycle 6): while a place is being searched, "It's at home" isn't shown as chosen unless it's tapped after.
+  const [homeTapped, setHomeTapped] = useState(false);
+  const search = (words) => { setQuery(words); setHomeTapped(false); };
   const [, setPlacesAt] = useState(0);
   const busy = useRef(false);
   const backTo = location.state?.from || PATH;
@@ -337,7 +341,7 @@ function PeakEdit() {
   const cities = searchPlaces(query, { limit: 6 });
   // A place is its zone and its name: Delhi, Mumbai and Kolkata keep one clock.
   const savedHere = (c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone);
-  const placeValue = m.placeZone ? (cities.find(savedHere)?.key || `${m.placeZone}|${m.placeCity}`) : HOME;
+  const placeValue = m.placeZone ? (cities.find(savedHere)?.key || `${m.placeZone}|${m.placeCity}`) : (query.trim() && !homeTapped ? null : HOME);
   const placeOptions = [
     { value: HOME, label: AT_HOME },
     ...(m.placeZone && !cities.some(savedHere) ? [{ value: `${m.placeZone}|${m.placeCity}`, label: m.placeCity }] : []),
@@ -345,7 +349,7 @@ function PeakEdit() {
     ...cities.map((c) => ({ value: c.key, label: c.place, hint: [resultDetail(c), zoneNowWords(c.zone)].filter(Boolean).join(' · ') })),
   ];
   const choosePlace = (value) => {
-    if (value === HOME) change({ placeCity: null, placeZone: null });
+    if (value === HOME) { setHomeTapped(true); change({ placeCity: null, placeZone: null }); }
     else {
       const c = cities.find((x) => x.key === value);
       if (c) change({ placeCity: c.city, placeZone: c.zone });
@@ -455,7 +459,7 @@ function PeakEdit() {
             label="Search for its city or airport"
             placeholder="Search for its city or airport"
             value={query}
-            onChange={setQuery}
+            onChange={search}
           />
           <div className="peak-where-list">
             <Choice
@@ -571,6 +575,15 @@ function PeakReview() {
   const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '', nextChance: had?.nextChance || '', chanceTime: nextChanceParts(had?.nextChance)?.time || '' }));
   const busy = useRef(false);
   const backTo = location.state?.from || '/welcome';
+  // The next chance becomes a to-do, ticked once a day is picked (B92, NEXT.md 08:35 answer 4; the 19:25 rule), one per
+  // review: kept on the device under the moment and its day, so a reopened review edits the same to-do.
+  const commit = useCommitTodo({
+    tool: 'peak',
+    answers: { ...r, name: own?.name || '' },
+    set: (patch) => setR((x) => ({ ...x, ...patch })),
+    decisionId: id,
+    keyName: `peak:${id}:${day}`,
+  });
 
   if (!moment) {
     return (
@@ -661,6 +674,7 @@ function PeakReview() {
       // working rule 2). An answer typed before the pickers counts as answered until a day is picked over it.
       check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED),
       nextLabel: 'See my review',
+      onNext: commit.onNext,
       render: () => {
         const picked = nextChanceParts(r.nextChance);
         const typedBefore = !picked && r.nextChance.trim() ? r.nextChance.trim() : '';
@@ -669,11 +683,12 @@ function PeakReview() {
             {typedBefore && <p className="ipp-muted peak-chance-before">{`You wrote: ${typedBefore}`}</p>}
             <div className="d6-when-row d6-when-row--two">
               <DatePicker label="Which day?" value={picked?.day || ''} min={todayKey()} onChange={(pickedDay) => setR((x) => ({ ...x, nextChance: nextChanceText(pickedDay, x.chanceTime) }))} />
-              <TimePick label="Time, if it has one" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
+              <TimePick label="Time" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
                 const p = nextChanceParts(x.nextChance);
                 return { ...x, chanceTime, ...(p ? { nextChance: nextChanceText(p.day, chanceTime) } : {}) };
               })} />
             </div>
+            {commit.tick}
           </div>
         );
       },

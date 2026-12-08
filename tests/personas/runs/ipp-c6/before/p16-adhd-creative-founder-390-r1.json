@@ -1,0 +1,438 @@
+{
+  "person": "p16-adhd-creative-founder",
+  "name": "Ollie Brannigan",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T09:20:11.911Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 2,
+      "typed": 77,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-01-after.png",
+      "humanSeconds": 53
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 27,
+      "typed": 46,
+      "pickers": 2,
+      "did": [
+        "objective 1: Months of cash in the bank (number)",
+        "objective 2: Retainer clients (number)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-02-before.png",
+      "chips": [
+        "1 to 3 By 28 Sep 2027",
+        "0 to 2 By 8 Jun 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-02-after.png",
+      "humanSeconds": 79
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "STRATEGIES",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 32,
+      "taps": 3,
+      "typed": 26,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Invoice the day work ships\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-03-after.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "STRATEGIES",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Invoice the day work ships",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Invoice the day work ships"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 3,
+      "typed": 29,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Pitch retainers, not projects\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-04-before.png",
+      "ideas": [
+        "Invoice the day work ships"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-04-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Invoice the day work ships”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Invoice the day work ships YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Invoice the day work ships",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 33,
+      "taps": 9,
+      "typed": 22,
+      "pickers": 2,
+      "did": [
+        "habit \"Invoices out same day\" (yes_no_days_target) under \"Invoice the day work ships\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-05-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-05-after.png",
+      "humanSeconds": 47
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-06-before.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 4 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-07-before.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Today, Tue 8 Dec\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-08-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 15
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 80%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-09-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 23
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Invoice the day work ships",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Invoice the day work ships"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 4,
+      "typed": 53,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-09 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-10-before.png",
+      "firstDay": "2026-12-09",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-10-after.png",
+      "humanSeconds": 53
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 4 Outcome Objectives Months of cash in the bank 1 now, target 3, by 28 Sep 2027 Retainer clients 0 now, target 2, by 8 Jun 2027 Edit Strategies Invoice the day work ships Serves Months of cash in the bank Pitch retainers, not projects Serves Retainer clients Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 4 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Send the three overdue invoices before lunch tomorrow Wed 9 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.8,
+      "width": 390,
+      "words": 119,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-11-before.png",
+      "summary": "Weeks 4 Outcome Objectives Months of cash in the bank 1 now, target 3, by 28 Sep 2027 Retainer clients 0 now, target 2, by 8 Jun 2027 Edit Strategies Invoice the day work ships Serves Months of cash in the bank Pitch retainers, not projects Serves Retainer clients Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 4 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Send the three overdue invoices before lunch tomorrow Wed 9 Dec Edit",
+      "humanSeconds": 45
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. Plan WEEK 1 OF 4 PERFORMANCE SPRINT This sprint runs from Tue 8 Dec to Mon 4 Jan 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score Your average appears after your first week. Length 4 weeks Performance standard 80% Take a recovery week LOG TODAY Today This week Tue 8 Dec Invoices out same day 0 of 5 days this week No Yes TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Send the three overdue invoices before lunch tomorrow Wed 9 Dec Invoice the day work ships LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Saved. Your Performance Sprint starts Tue 8 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Make brave work for good brands and build a studio that doesn't run on panic. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Sep 2027 Months of cash in the bank 1of 3 Edit this objective Outcome Objective 2 By 8 Jun 2027 Retainer clients 0of 2 Edit this objective STRATEGIES Serves 1 Invoice the day work ships Its score starts with its first log. Serves 2 Pitch retainers, not projects See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. TUESDAY 8 DECEMBER GOOD EVENING, OLLIE Start my daily review Search everything LOG TODAY View your week Invoices out same day 0 of 5 days this week No Yes Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review ~3 minutes Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Performance Sprint ends Mon 4 Jan",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD EVENING, OLLIE Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p16-adhd-creative-founder-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 11,
+    "taps": 56,
+    "typedChars": 253,
+    "humanSeconds": 415,
+    "flags": [],
+    "finished": true
+  }
+}

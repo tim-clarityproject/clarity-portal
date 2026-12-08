@@ -6,7 +6,7 @@ import { PEOPLE } from '../../content/pageLines/coach';
 import { saveRow } from '../../lib/coach/store';
 import { networkPageOf } from '../../lib/coach/networkData';
 import {
-  ACTIONS_WORDS, actionRow, COMING_FOLD, comingUpQuery, DUE_FOLD, dueNowQuery, folded, moreWords, NETWORK_LOAD_PROBLEM, NETWORK_TABS, networkPath, networkProblem, READY_BUTTONS, READY_NOT_NOW, readyCardLine,
+  ACTIONS_WORDS, actionRow, COMING_FOLD, contactKindOf, comingUpQuery, DUE_FOLD, dueNowQuery, folded, moreWords, NETWORK_LOAD_PROBLEM, NETWORK_TABS, networkPath, networkProblem, READY_BUTTONS, READY_NOT_NOW, readyCardLine,
   showReadyCard, TABLE_START, withArchiveNotNow,
 } from '../../lib/coach/network';
 import { TextLink, useCoachPortal } from './parts';
@@ -69,6 +69,7 @@ export default function Network() {
   const counts = useNetworkCounts().data;
   const tab = NETWORK_TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'actions';
   const archived = tab === 'table' && params.get('archived') === '1';
+  const kind = contactKindOf(params.get('kind'));
   const personId = params.get('person');
   const [panel, setPanel] = useState(location.state?.open || null); // 'add' | 'ready' | 'import' | 'export' | 'columns' | 'addColumn'
   const [table, setTable] = useState({ state: { ...TABLE_START, archived: false }, total: 0 });
@@ -80,7 +81,7 @@ export default function Network() {
   const onState = useCallback((state, total) => setTable((t) => (t.state === state && t.total === total ? t : { state, total })), []);
   if (!isOwner) return <Navigate to="/coach" replace />;
 
-  const go = (next) => navigate(networkPath({ tab, archived, person: personId, ...next }), { replace: Boolean(next.replace) });
+  const go = (next) => navigate(networkPath({ tab, archived, person: personId, kind, ...next }), { replace: Boolean(next.replace) });
   const openPerson = (id) => setParams((p) => { const q = new URLSearchParams(p); q.set('person', id); return q; });
   const closePerson = () => setParams((p) => { const q = new URLSearchParams(p); q.delete('person'); return q; }, { replace: true });
   const notNow = () => {
@@ -125,7 +126,7 @@ export default function Network() {
               )}
             </div>
           )}
-          {tab === 'table' && <NetworkTable archived={archived} onArchive={(on) => go({ archived: on, person: null })} onOpen={openPerson} onPanel={setPanel} counts={counts} onState={onState} />}
+          {tab === 'table' && <NetworkTable archived={archived} kind={kind} onKind={(k) => go({ kind: k, replace: true })} onArchive={(on) => go({ archived: on, person: null })} onOpen={openPerson} onPanel={setPanel} counts={counts} onState={onState} />}
           {tab === 'map' && <NetworkMap onOpen={openPerson} />}
         </div>
       </div>

@@ -2,14 +2,15 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { DONT_RECORD, coachFlagWords, coachFlags } from '../../lib/agreements/signingChoices';
 import { useMeaning } from '../../lib/search/useMeaning';
 import { closeness, MEANING_MIN } from '../../lib/search/closeness';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { quoteLeadOf } from '../../lib/coach/leadQuote';
 import { idFromAddress } from '../../lib/coach/address';
 import SuggestQuestionPanel from './SuggestQuestionPanel';
 import AdminClient from './AdminClient';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { moneyText } from '../../lib/agreements/currency';
 import { draftFrom, EngagementPanel } from './engagementParts';
-import { INVOICING } from '../../lib/coach/engagementInvoice';
+import { INVOICING, PRICE_LABELS, unitOfRow } from '../../lib/coach/engagementInvoice';
 import { EngagementInvoicing } from './engagementInvoices';
 import { Button, Crosshair, ErrorMessage, Dropdown, Loading, PageHeader, SearchField, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../components/design/Blocks';
@@ -240,6 +241,9 @@ export default function ClientPage() {
   const running = runningEntry(rowsOf(state, 'time_entries').filter((e) => e.coach_id === coach.id));
   const now = useEverySecond(Boolean(running));
 
+  // B44: a record that only carries an open lead's quote isn't a client yet: its page is the lead's.
+  const quoteLead = quoteLeadOf(portal.leads, id);
+  if (quoteLead) return <Navigate to={`/coach/leads/${quoteLead.id}`} replace />;
   // The owner opening an associate's client: the admin view (follow-up 5, item 10), never "isn't in your list".
   const adminRow = !profile && isOwner ? (portal.admin || []).find((a) => a.profile_id === id) || null : null;
   if (adminRow) return <AdminClient row={adminRow} />;
@@ -624,10 +628,10 @@ export default function ClientPage() {
                   <div className="cc-acts"><Button variant="outline" type="submit">Add my note</Button></div>
                 </form>
               </Fold>
-              <Fold title="To-dos" open={Boolean(folds.todo)} onToggle={() => toggle('todo')} summary={myTodos.length ? openWords(myTodos) : ''}>
+              <Fold title="To-dos" open={Boolean(folds.todo)} onToggle={() => toggle('todo')} summary={myTodos.length ? openWords(myTodos) : ''}
+                add={<AddLink label="Add a to-do" haspopup="dialog" onClick={() => { if (!folds.todo) toggle('todo'); setPanel('todo'); }} />}>
                 {myTodos.length === 0 && <p className="cc-quiet">Your own to-dos for {first} show here.</p>}
                 {myTodos.length > 0 && <TodoList todos={myTodos} view="list" label={`Your to-dos for ${first}`} onOpen={setOpenTodo} />}
-                <div className="cc-fold-add"><AddLink square={false} label="Add a to-do" onClick={() => setPanel('todo')} /></div>
               </Fold>
               <Fold title="Files" eye={<Eye sentence={`You and ${first} can see these.`} shared />} open={Boolean(folds.files)} onToggle={() => toggle('files')} summary={files.length ? countWords(files.length, 'file') : ''}>
                 {files.map((f) => (
@@ -662,7 +666,7 @@ export default function ClientPage() {
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
                       <Detail label="Booked as">{bookedAsWords(engagement)}</Detail>
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
-                      {engagement.price_minor != null && engagement.currency && <Detail label="Price of a session">{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
+                      {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]}>{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
                       {engagement.funded_by && (
                         <Detail label="Funded by">
                           {isOwner && engagement.organisation_id && organisations.some((o) => o.id === engagement.organisation_id)

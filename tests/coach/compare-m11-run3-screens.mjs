@@ -74,7 +74,7 @@ export const EVERYWHERE = {
     seed('15 min', null, 'two of M11’s 15-minute to-dos aren’t among the seed’s first eight', { quiet: true }),
     [new RegExp(`^(\\d\\d:\\d\\d, )?\\d\\d:\\d\\d (${US.slice(1, -1)}|LA)$`), null, TZ12, { quiet: true, say: 'a US client’s own time, “09:45 Chicago”' }],
     [/^(CHI|NY|LA|LON)$/, null, TZ12, { quiet: true, say: 'a time column headed by letters, “CHI”' }],
-    [/^name: .+ time\. Choose the second time zone$/, null, 'its spoken name is “Second time column, Chicago. Edit”: “Edit”, never “Choose” (5e rule 29am)', { quiet: true, say: 'the second column’s spoken name' }],
+    [/^name: .+ time\. Choose the second time zone$/, null, 'its spoken name is “Second time zone, Chicago. Edit”: “Edit”, never “Choose” (5e rule 29am)', { quiet: true, say: 'the second column’s spoken name' }],
     [/^Event(, \d\d:\d\d to \d\d:\d\d)?$/, null, TIM('an item with a place says where it is (“In person, 18:30 to 20:30”), where M11 names its kind (“Event”)'), { quiet: true, say: 'Event' }],
     [new RegExp(`^name: .+, ${D} \\d+ Nov \\d\\d:\\d\\d to \\d\\d:\\d\\d(, .+)?$`), null, 'a tile’s spoken name is built the same way, with a comma after the day and its place or kind at the end', { quiet: true, say: 'a tile’s spoken name' }],
     seed(/^(Long run|08:00 to 09:00|Esme’s swimming gala|Lunch with Sarah’s parents|Sat|Sun|21|22)$/, null, 'M11’s weekend holds three family items; the seed’s weekend holds what the day seed put there', { quiet: true, say: 'M11’s weekend items' }),
@@ -102,7 +102,7 @@ export const EVERYWHERE = {
     [new RegExp(`^name: .+, ${D} \\d+ (Oct|Nov|Dec)(, \\d\\d:\\d\\d to \\d\\d:\\d\\d| to ${D} \\d+ (Oct|Nov|Dec))(, .+)?$`), 'a tile’s spoken name: its title, day, times, then the client’s own time and its place or kind', null, { quiet: true, say: 'a tile’s spoken name' }],
     [/^name: .+, done$/, 'a placed to-do’s tick is named for its to-do (the prompt: placed to-dos are tickable)', null, { quiet: true, say: 'a placed to-do’s tick' }],
     [/^name: .+\. Jump to a date$/, 'the dates open the mini month (calendar-parity.md: jump to a date)', null, { quiet: true, say: 'Jump to a date' }],
-    [/^name: Second time column, .+\. Edit$/, '“Edit”, never “Choose” (5e rule 29am)', null, { quiet: true, say: 'Second time column, Chicago. Edit' }],
+    [/^name: Second time zone, .+\. Edit$/, '“Edit”, never “Choose” (5e rule 29am)', null, { quiet: true, say: 'Second time zone, Chicago. Edit' }],
     [/^Show the whole day$/, 'the grid shows 08:00 to 21:00, opened out for what is on it; this link shows midnight to midnight (builder C’s report)', null, { quiet: true, say: 'Show the whole day' }],
     seeded(/^(Zoom|Zoom, \d\d:\d\d to \d\d:\d\d|Call Priya about the keynote|Travel|15 minutes|30 minutes|1 hour|To-do|Chemistry Call|Connection call)$/, 'the seed also holds the day seed’s sessions and a second placed to-do, so some lines show more often than in M11', { quiet: true, say: 'the day seed’s extra calls' }),
     seeded(/^(08:30|11:30|12:30|Ruth Adeyemi|Nadia Osei|Group)$/, 'M11’s Maya has a quieter week of her own; the test’s associate keeps the owner’s', { who: 'associate', quiet: true, say: 'the owner’s week on the associate’s calendar' }),
@@ -113,6 +113,10 @@ export const EVERYWHERE = {
   ],
   moved: [],
 };
+// Cycle 6 (h4): the month's name opens any month (FreeMonth, the booking pages and Book a call), and says so to a screen
+// reader ("November 2026. Choose another month").
+const FREE_MONTH_NAME = [/^name: .+ \d{4}\. Choose another month$/, 'cycle 6 (h4): the month’s name opens any month (FreeMonth), and says so to a screen reader', null, { maybe: true, say: 'November 2026. Choose another month' }];
+
 export const ROWS = [
   // (On a phone the week is its own list, as M11's phone draws it.)
   { name: 'Calendar, the week', m11: 'calendar', built: 'cal-week', moved: [GRID_ORDER],
@@ -188,7 +192,9 @@ export const ROWS = [
       seeded(/^Mon 23 Nov, \d\d:\d\d$/, 'the free times fall on Mon 23 Nov', { say: 'the seed’s three suggested times' }),
       [/^\d{1,2}:\d\d am for Jordan in Chicago$/, TZ12, null, { say: '8:15 am for Jordan in Chicago' }],
       ['By phone', 'item 61 (cycle 5): where the sessions are (Zoom, by phone or in person) is the engagement’s, offered in Book a call'],
-      ['Choose my own time', 'the prompt’s Book a call lets the coach type a day and time of their own (builder D’s report)'],
+      [/^(Group session|Three-way meeting|Review)$/, 'cycle 6 (h3): What kind of session? is answer boxes, so each kind is read as its own line (run 3’s kinds, calendar.js BOOK_KINDS)', null, { say: 'Group session, Three-way meeting, Review' }],
+      ['Or pick a day', 'cycle 6 (h4): Book a call’s month sits under the suggested times, “Or pick a day” (FreeMonth: days with no free time greyed)', null, { maybe: true }],
+      FREE_MONTH_NAME,
       [/^Mon 23 Nov, \d\d:\d\d UK time · \d{1,2}:\d\d am Chicago time$/, 'the coach sees both clocks for the time chosen (time zone rule 5)', null, { say: 'both clocks for the chosen time' }],
       [/: That’s .+ in the US\.$/, 'a public holiday in the client’s country is flagged (time zone rule 9; the prompt)', null, { say: 'That’s Martin Luther King Jr. Day in the US.' }],
     ] },
@@ -209,6 +215,7 @@ export const ROWS = [
     ],
     added: [
       [/^\d{1,2}:\d\d am$/, `${TZ12}; ${QUARTER}; the chosen day’s times under the month`, null, { say: 'the chosen day’s times, 12-hour in New York' }],
+      FREE_MONTH_NAME,
     ],
     moved: [[/^(show my calendar|your time zone|new york)$/, P1_BOOK, null, { say: 'Show my calendar and the time zone, under the times' }]] } },
   { name: 'A booking page, with Show my calendar', m11: 'bpage2', built: 'bpage2', as: 'signed-out', who: 'owner',
@@ -220,6 +227,7 @@ export const ROWS = [
     ],
     added: [
       [/^\d{1,2}:\d\d am$/, `${TZ12}; ${QUARTER}; the chosen day’s times under the month`, null, { say: 'the chosen day’s times, 12-hour in New York' }],
+      FREE_MONTH_NAME,
     ],
     moved: [[/^(\d\d:\d\d|show my calendar|your time zone|new york)$/, `the hour labels follow the day shown; ${P1_BOOK}`, null, { say: 'the hours, Show my calendar and the time zone' }]] },
   { name: 'Open for calls', m11: 'open', built: 'book-open', who: 'owner',

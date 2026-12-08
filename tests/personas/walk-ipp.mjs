@@ -295,7 +295,24 @@ async function walk(p, w, run) {
           await typeInto(box, o.name, rec);
           await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(300);
           const row = col.locator('.ds-lrow').filter({ has: page.locator('.ds-lrow-name') }).nth(i);
-          if (o.kind !== 'number') {
+          // Cycle 6: each row has a kind chip first ("Number"), then its target chip, then its date chip.
+          const kindChip = row.locator('.ds-lrow-chip').filter({ hasText: /^(Number|Milestone|Poor to Excellent)$/ });
+          const hasKindChip = (await kindChip.count()) > 0;
+          const targetChip = row.locator('.ds-lrow-chip').nth(hasKindChip ? 1 : 0);
+          if (o.kind !== 'number' && hasKindChip) {
+            await kindChip.first().click(); rec.taps += 1; await page.waitForTimeout(400);
+            const ks = page.locator('[role="dialog"]').last();
+            await pickRadio(ks, KIND_LABEL[o.kind], rec);
+            await ks.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
+            if (o.kind === 'rating') {
+              await targetChip.click(); rec.taps += 1; await page.waitForTimeout(400);
+              const ts = page.locator('[role="dialog"]').last();
+              const groups = ts.locator('[role="radiogroup"], [role="group"]');
+              await pickRadio(groups.nth(0), o.start, rec);
+              await pickRadio(groups.nth(1), o.target, rec);
+              await ts.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
+            }
+          } else if (o.kind !== 'number') {
             await row.locator('.ds-lrow-name').click(); rec.taps += 1; await page.waitForTimeout(400);
             const panel = page.locator('[role="dialog"]').last();
             await pickRadio(panel, KIND_LABEL[o.kind], rec);
@@ -306,7 +323,7 @@ async function walk(p, w, run) {
             }
             await panel.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
           } else {
-            await row.locator('.ds-lrow-chip').first().click(); rec.taps += 1; await page.waitForTimeout(400);
+            await targetChip.click(); rec.taps += 1; await page.waitForTimeout(400);
             const sheet = page.locator('[role="dialog"]').last();
             const nums = sheet.locator('input.ds-num-input');
             await typeInto(nums.nth(0), o.start, rec);
@@ -315,10 +332,28 @@ async function walk(p, w, run) {
             if (kept[0] !== String(o.start) || kept[1] !== String(o.target)) rec.flags.push(`figure not kept as typed: "${o.start}" became "${kept[0]}", "${o.target}" became "${kept[1]}"`);
             await sheet.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
           }
-          // The date chip: "In 3 months", "In 6 months", "In a year", else "Another day" and the calendar.
+          // The date chip: cycle 6's chips (In 3 months, In 6 months, End of this year, End of next year) and the
+          // calendar's month-and-year jump; before it, "In 3 months", "In 6 months", "In a year" or "Another day".
           await row.locator('.ds-lrow-chip').last().click(); rec.taps += 1; rec.pickers += 1; await page.waitForTimeout(400);
-          const ds = page.locator('[role="dialog"]').filter({ hasText: /By when\?|Done by when\?/ }).last();
+          const ds = page.locator('[role="dialog"]:visible').filter({ hasText: /By when\?|Done by when\?/ }).last();
           const months = o.kind === 'rating' ? 12 : o.months;
+          const jump = ds.locator('.ds-cal-title-jump');
+          if (await jump.count()) {
+            const todayKey = await page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1]; });
+            const [ty, tm] = todayKey;
+            const total = ty * 12 + (tm - 1) + months;
+            const wy = Math.floor(total / 12); const wm = total % 12; // the month they mean
+            const chip = months === 3 ? 'In 3 months' : months === 6 ? 'In 6 months' : (wy === ty && wm === 11) ? 'End of this year' : (wy === ty + 1 && wm === 11) ? 'End of next year' : null;
+            if (chip) { await ds.getByRole('button', { name: new RegExp(`^${chip}`) }).first().click(); rec.taps += 1; rec.did.push(`date chip "${chip}"`); } else {
+              await page.waitForTimeout(500); await jump.click(); rec.taps += 1; await page.waitForTimeout(300);
+              if (!(await ds.locator('.ds-cal--months').count())) { await jump.click(); await page.waitForTimeout(300); }
+              const shownYear = Number((await ds.locator('.ds-cal-month > span[aria-live]').first().innerText()).trim());
+              for (let k = shownYear; k < wy; k += 1) { await ds.getByRole('button', { name: 'Next year', exact: true }).first().click(); rec.taps += 1; }
+              await ds.getByRole('button', { name: `${MONTH_NAMES[wm]} ${wy}`, exact: true }).first().click(); rec.taps += 1;
+              await ds.locator('.ds-cal-grid button').filter({ hasText: /^28$/ }).first().click(); rec.taps += 1;
+              rec.did.push(`month jump to ${MONTH_NAMES[wm]} ${wy}`);
+            }
+          } else {
           const quick = months === 12 ? /^In a year/ : new RegExp(`^In ${months} months`);
           const q1 = ds.getByRole('radio', { name: quick }).or(ds.getByRole('button', { name: quick }));
           if ([3, 6, 12].includes(months) && await q1.count()) { await q1.first().click(); rec.taps += 1; } else {
@@ -326,6 +361,7 @@ async function walk(p, w, run) {
             await other.first().click(); rec.taps += 1;
             for (let k = 0; k < months; k += 1) { await ds.getByRole('button', { name: 'Next month' }).click(); rec.taps += 1; }
             await ds.locator('.ds-cal-grid button').filter({ hasText: /^28$/ }).first().click(); rec.taps += 1;
+          }
           }
           await page.waitForTimeout(400);
           if (await ds.isVisible().catch(() => false)) await page.keyboard.press('Escape');
@@ -346,6 +382,22 @@ async function walk(p, w, run) {
           await col.locator('.plan-picks .plan-pick').filter({ hasText: pick }).first().click(); rec.taps += 1; added += 1;
           rec.did.push(`picked the idea "${pick}"`); allStrategies.push(pick);
         }
+        // Cycle 6: one screen, a section per objective; each section's own box files its rows under that objective.
+        const sectionsHere = await col.locator('.plan-strategy-section').count();
+        if (sectionsHere > 0) {
+          const lists = p.ipp.strategies || [];
+          for (let si = 0; si < sectionsHere; si += 1) {
+            const listFor = lists[si] || [];
+            for (const name of listFor) {
+              const box = col.locator('.plan-strategy-section').nth(si).locator('.ds-lrow--new input, .ds-lrow--new textarea').first();
+              await typeInto(box, name, rec);
+              await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(250);
+              added += 1; allStrategies.push(name);
+              rec.did.push(`added Strategy "${name}" under objective ${si + 1}`);
+            }
+            strategyIndexFor.set(si, listFor);
+          }
+        } else {
         for (const name of mine) {
           // The list rows: the box at the foot is ready; type, Enter, the next row ready.
           const box = col.locator('.ds-lrow--new input, .ds-lrow--new textarea').first();
@@ -355,6 +407,7 @@ async function walk(p, w, run) {
           rec.did.push(`added Strategy "${name}"`);
         }
         strategyIndexFor.set(k, mine);
+        }
         if (!added) rec.did.push('added nothing here');
         rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
         log.screens.push(rec); await pressNext();
@@ -382,11 +435,56 @@ async function walk(p, w, run) {
             if (await num.count()) await typeInto(num.first(), h.target, rec);
             else if (await ed.getByRole('radio', { name: String(h.target), exact: true }).count()) await pickRadio(ed, String(h.target), rec);
           }
-          await pickRadio(ed, 'High', rec).catch(() => {});
+          const impact = ed.locator('.ds-habed-impact .ds-lrow-chip');
+          if (await impact.count()) {
+            if (p.ipp.highImpact) { await impact.first().click(); rec.taps += 1; const sh = page.locator('[role="dialog"]').last(); await pickRadio(sh, 'High', rec); await sh.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; }
+          } else await pickRadio(ed, 'High', rec).catch(() => {});
           rec.did.push(`habit "${h.name}" (${h.measure}) under "${sName}"`);
         }
         rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
         habitsDone = true; log.screens.push(rec); await pressNext();
+      } else if (/first sprint look right/.test(q)) {
+        // Cycle 6: one screen, four rows, each Edit opening its picker in a sheet. A person changes only what differs.
+        rec.rows = (await col.locator('.ds-guide-summary-row').allInnerTexts()).map(clean);
+        const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const editRow = async (label) => { await col.locator('.ds-guide-summary-row').filter({ hasText: label }).getByRole('button', { name: /^Edit/ }).click(); rec.taps += 1; await page.waitForTimeout(400); return page.locator('[role="dialog"]').last(); };
+        const daysNow = [0, 1, 2, 3, 4];
+        const want = [...p.ipp.days].sort();
+        if (want.join() !== daysNow.join()) {
+          const sh = await editRow('Working days');
+          for (let d = 0; d < 7; d += 1) {
+            const b = sh.getByRole('button', { name: names[d], exact: true });
+            if (!(await b.count())) continue;
+            const on = (await b.first().getAttribute('aria-pressed')) === 'true';
+            if (on !== want.includes(d)) { await b.first().click(); rec.taps += 1; }
+          }
+          await sh.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1;
+          rec.did.push(`edited working days to ${want.map((d) => names[d].slice(0, 3)).join(', ')}`);
+        }
+        if (p.ipp.length !== '12 weeks') {
+          const sh = await editRow('Length');
+          const picked = await pickRadio(sh, p.ipp.length, rec);
+          rec.did.push(picked ? `edited length to ${p.ipp.length}` : `could not find ${p.ipp.length}`);
+          await sh.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1;
+        }
+        if (p.ipp.start === 'today') {
+          const sh = await editRow('Starts');
+          const radios = sh.getByRole('radio');
+          const labels = await radios.allInnerTexts();
+          const idx = labels.findIndex((l) => /^Today/.test(l));
+          if (idx >= 0) { await radios.nth(idx).click(); rec.taps += 1; rec.did.push(`edited the start to "${clean(labels[idx])}"`); }
+          await sh.getByRole('button', { name: 'Done', exact: true }).click().catch(() => {}); rec.taps += 1;
+        }
+        if (p.ipp.standard && p.ipp.standard !== '85%') {
+          const sh = await editRow('Performance standard');
+          const picked = await pickRadio(sh, p.ipp.standard, rec);
+          rec.did.push(picked ? `edited the standard to ${p.ipp.standard}` : 'kept the suggested standard');
+          await sh.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1;
+        }
+        if (!rec.did.length) rec.did.push('kept every suggestion');
+        await page.waitForTimeout(300);
+        rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
+        log.screens.push(rec); await pressNext();
       } else if (/Which days do you work/.test(q)) {
         const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
         for (let d = 0; d < 7; d += 1) {
@@ -423,6 +521,16 @@ async function walk(p, w, run) {
       } else if (/What will you do first/.test(q)) {
         await typeInto(col.getByRole('textbox').first(), p.ipp.firstStep, rec);
         rec.did.push('typed the first step');
+        // Cycle 6: with no Strategy yet, "Add a Strategy" in place under the step.
+        const inPlace = col.getByRole('button', { name: 'Add a Strategy', exact: true });
+        if (await inPlace.count()) {
+          await inPlace.first().click(); rec.taps += 1; await page.waitForTimeout(250);
+          const sName = (p.ipp.strategies || []).flat()[0] || 'Protect time for my first step';
+          const boxes = col.getByRole('textbox');
+          await typeInto(boxes.last(), sName, rec);
+          await col.getByRole('button', { name: /^Add (my|a) Strategy$/ }).last().click(); rec.taps += 1; await page.waitForTimeout(400);
+          rec.did.push(`added the Strategy "${sName}" in place`);
+        }
         // "Which day?" (cycle 5, B68): the day their words mean, picked.
         if (await col.locator('button.ds-date').count()) {
           const todayKey = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });

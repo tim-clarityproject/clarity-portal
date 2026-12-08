@@ -55,7 +55,9 @@ function weeksOf(key) {
 }
 
 // min and max ('YYYY-MM-DD', optional): days outside them are greyed out.
-export function CalendarGrid({ value, min, max, onPick, focusRef }) {
+// `jump` (cycle 6; NEXT.md 8 Dec 08:35 answer 4): the month's title is a button that opens the months of its year (with
+// the year's own arrows), so any month is one tap away, as Google Calendar's and iOS's pickers do; picking one shows it.
+export function CalendarGrid({ value, min, max, onPick, focusRef, jump = false }) {
   const today = todayKey();
   const clamp = (key) => {
     if (key < min) return min;
@@ -133,13 +135,58 @@ export function CalendarGrid({ value, min, max, onPick, focusRef }) {
     setFocusKey(clamp(next));
   };
 
+  const [months, setMonths] = useState(null); // the year whose months are shown, or null for the days
+  if (jump && months != null) {
+    const minMonth = toKey(monthStart(min));
+    const maxMonth = max ? toKey(monthStart(max)) : null;
+    const minYear = Number(min.slice(0, 4));
+    const maxYear = max ? Number(max.slice(0, 4)) : null;
+    return (
+      <div className="ds-cal ds-cal--months">
+        <div className="ds-cal-month">
+          <button type="button" className="ds-cal-nav" aria-label="Previous year" disabled={months <= minYear} onClick={() => setMonths(months - 1)}>
+            {CHEVRON_LEFT}
+          </button>
+          <span id={titleId} aria-live="polite">{months}</span>
+          <button type="button" className="ds-cal-nav" aria-label="Next year" disabled={maxYear != null && months >= maxYear} onClick={() => setMonths(months + 1)}>
+            {CHEVRON_RIGHT}
+          </button>
+        </div>
+        <div className="ds-cal-month-grid" role="group" aria-labelledby={titleId}>
+          {MONTH_NAMES.map((name, i) => {
+            const key = `${months}-${String(i + 1).padStart(2, '0')}-01`;
+            const off = key < minMonth || Boolean(maxMonth && key > maxMonth);
+            const shown = key === viewKey;
+            return (
+              <button
+                key={name}
+                type="button"
+                className={`ds-cal-month-pick${shown ? ' ds-cal-month-pick--shown' : ''}`}
+                aria-label={`${name} ${months}`}
+                aria-pressed={shown}
+                disabled={off}
+                onClick={() => { setFocusKey(clamp(key)); setMonths(null); }}
+              >
+                {name.slice(0, 3)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="ds-cal">
       <div className="ds-cal-month">
         <button type="button" className="ds-cal-nav" aria-label="Previous month" disabled={atMin} onClick={() => changeMonth(-1)}>
           {CHEVRON_LEFT}
         </button>
-        <span id={titleId} aria-live="polite">{`${MONTH_NAMES[view.getMonth()]} ${view.getFullYear()}`}</span>
+        {jump ? (
+          <button type="button" id={titleId} className="ds-cal-title-jump" aria-label={`${MONTH_NAMES[view.getMonth()]} ${view.getFullYear()}, choose a month`} onClick={() => setMonths(view.getFullYear())}>
+            {`${MONTH_NAMES[view.getMonth()]} ${view.getFullYear()}`}
+          </button>
+        ) : <span id={titleId} aria-live="polite">{`${MONTH_NAMES[view.getMonth()]} ${view.getFullYear()}`}</span>}
         <button type="button" className="ds-cal-nav" aria-label="Next month" disabled={atMax} onClick={() => changeMonth(1)}>
           {CHEVRON_RIGHT}
         </button>

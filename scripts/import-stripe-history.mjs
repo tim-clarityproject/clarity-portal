@@ -17,6 +17,15 @@
 // any one-off payments with no invoice, then a short table: client, Stripe customer, invoices found, total paid,
 // already in the portal.
 //
+// Organisations (B12, Claude 8 Dec 04:25 answer 7): a Stripe customer can be one of the owner's organisations as well
+// as a client. It is paired with an organisation by the organisation's Stripe customer (org_billing_profiles), its
+// billing emails (the billing profile's invoices email, the organisation's billing email, an invoices contact's), or
+// its name or legal name; the map can name one too ({ "cus_…": { "organisation": "<its name or id>" } }). A customer
+// that could be a client and an organisation (a club's Stripe customer under its captain's email) is never guessed:
+// it stays unmatched, saying both, for the map to pair. An organisation's history goes on the organisation (invoices
+// and payments with its organisation_id, billed to the organisation, no client on them), never on one of its clients,
+// and --apply keeps its Stripe customer on its billing profile when that has none.
+//
 // --apply then, in one transaction: sets the client's Stripe customer (client_profiles.stripe_customer_id, 097) when
 // they have none, so the server's next invoice for them goes to the same customer; adds each invoice (paid, open or
 // uncollectible: drafts and voided ones are left out), its payments, its refunds (as refund credit notes, with Stripe's
@@ -220,50 +229,110 @@ export async function readPortal(db) {
   const notes = await ids('select stripe_id as id from public.credit_notes where stripe_id is not null');
   const planCustomers = (await db.query(`select to_regclass('public.portal_customers') is not null as x`))[0]?.x
     ? await ids('select stripe_customer_id as id from public.portal_customers') : new Set();
-  return { owner: { ...owner, zone: isZone(owner.zone) ? owner.zone : 'Europe/London' }, clients, has097, have: { invoices, payments, notes }, planCustomers };
+  const organisations = await readOrganisations(db, owner);
+  return { owner: { ...owner, zone: isZone(owner.zone) ? owner.zone : 'Europe/London' }, clients, organisations, has097, have: { invoices, payments, notes }, planCustomers };
+}
+
+/**
+ * The owner's organisations (B12): those with his billing profile, those he made (026), and those one of his clients
+ * works at or an agreement of his names, each with its Stripe customer and billing emails.
+ */
+async function readOrganisations(db, owner) {
+  if (!(await db.query(`select to_regclass('public.org_billing_profiles') is not null as x`))[0]?.x) return [];
+  const billingEmail = (await hasColumn(db, 'organisations', 'billing_email')) ? 'o.billing_email' : 'null::text';
+  const rows = await db.query(`select o.id, o.name, ${billingEmail} as billing_email, bp.id as billing_profile_id, bp.legal_name, bp.invoices_email, bp.stripe_customer_id,
+      coalesce((select string_agg(lower(btrim(oc.email)), ' ') from public.organisation_contacts oc
+        where oc.organisation_id = o.id and oc.email is not null and 'invoices' = any(oc.roles)), '') as invoice_contacts
+    from public.organisations o
+    left join public.org_billing_profiles bp on bp.organisation_id = o.id and bp.coach_id = ${lit(owner.id)}
+    where bp.id is not null
+       or ${owner.user_id ? `o.created_by = ${lit(owner.user_id)}` : 'false'}
+       or exists (select 1 from public.client_profiles cp where cp.organisation_id = o.id and cp.coach_id = ${lit(owner.id)} and cp.merged_into is null)
+       or exists (select 1 from public.agreements a where a.organisation_id = o.id and a.coach_id = ${lit(owner.id)})
+    order by o.name`);
+  return rows.map((o) => ({
+    id: o.id, kind: 'organisation', name: o.name, legal_name: o.legal_name || null,
+    email: cleanEmail(o.invoices_email) || cleanEmail(o.billing_email) || null,
+    emails: [...new Set([o.invoices_email, o.billing_email, ...String(o.invoice_contacts || '').split(' ')].map(cleanEmail).filter(Boolean))],
+    billing_profile_id: o.billing_profile_id || null, stripe_customer_id: o.stripe_customer_id || null,
+  }));
 }
 
 // ---------------------------------------------------------------- matching
 
 export const cleanEmail = (e) => String(e || '').trim().toLowerCase();
 
-/** The map file: { pairs: { cus_…: client email or id }, skip: [cus_…] }. Missing is empty. */
+/**
+ * The map file: { pairs: { cus_…: client email or id, or { organisation: its name or id } }, skip: [cus_…] }. Missing
+ * is empty.
+ */
 export function readMap(file) {
   if (!file || !existsSync(file)) return { pairs: {}, skip: [], found: false };
   let m;
   try { m = JSON.parse(readFileSync(file, 'utf8')); } catch { throw new Error(`${file} isn’t valid JSON. Check its commas and quotes.`); }
   const pairs = m?.pairs && typeof m.pairs === 'object' ? m.pairs : {};
-  for (const k of Object.keys(pairs)) if (!CUSTOMER_SHAPE.test(k)) throw new Error(`${k} in the map isn’t a Stripe customer id (cus_…).`);
+  for (const [k, v] of Object.entries(pairs)) {
+    if (!CUSTOMER_SHAPE.test(k)) throw new Error(`${k} in the map isn’t a Stripe customer id (cus_…).`);
+    const shape = typeof v === 'string' || (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && typeof (v.organisation ?? v.client) === 'string');
+    if (!shape) throw new Error(`${k} in the map needs a client’s email or id, or { "organisation": "its name or id" }.`);
+  }
   return { pairs, skip: Array.isArray(m?.skip) ? m.skip.map(String) : [], found: true };
 }
 
 /**
- * Pairs Stripe customers with clients: the map first (a client's email or id), then the client's own email or their
- * portal account's. A customer whose email names two clients, or none, stays unmatched for the map to pair.
- * @returns {{ matched: Array<{ customer, client, by }>, unmatched: Array<{ customer, why }>, skipped: Array<{ customer, why }>, problems: string[] }}
+ * Pairs Stripe customers with clients and organisations: the map first (a client's email or id, or { organisation: its
+ * name or id }), then an organisation's own Stripe customer, then emails (the client's own or their portal account's;
+ * an organisation's billing emails) and an organisation's name or legal name. A customer whose email names two clients,
+ * or that could be a client and an organisation, or names nobody, stays unmatched for the map to pair (B12: an
+ * organisation's history never lands on one of its clients by a guess).
+ * Each match is { customer, payer, by }, the payer a client or an organisation (kind 'organisation'); `client` is the
+ * payer too, for the lines that print its name.
+ * @returns {{ matched: Array<{ customer, payer, client, by }>, unmatched: Array<{ customer, why }>, skipped: Array<{ customer, why }>, problems: string[] }}
  */
-export function matchCustomers({ customers, clients, map = { pairs: {}, skip: [] }, planCustomers = new Set() }) {
+export function matchCustomers({ customers, clients, organisations = [], map = { pairs: {}, skip: [] }, planCustomers = new Set() }) {
   const byEmail = new Map();
   for (const c of clients) {
     for (const e of new Set([cleanEmail(c.email), cleanEmail(c.account_email)].filter(Boolean))) byEmail.set(e, [...(byEmail.get(e) || []), c]);
   }
+  const orgs = organisations.map((o) => ({ ...o, kind: 'organisation' }));
+  const orgByEmail = new Map();
+  for (const o of orgs) for (const e of o.emails || []) orgByEmail.set(e, [...(orgByEmail.get(e) || []), o]);
+  const nameKey = (n) => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const orgsNamed = (n) => (nameKey(n) ? orgs.filter((o) => [o.name, o.legal_name].some((x) => x && nameKey(x) === nameKey(n))) : []);
   const byId = new Map(clients.map((c) => [c.id, c]));
   const out = { matched: [], unmatched: [], skipped: [], problems: [] };
+  const match = (cus, payer, by) => out.matched.push({ customer: cus, payer, client: payer, by });
   for (const cus of customers) {
     if (cus.deleted) continue;
     if (map.skip?.includes(cus.id)) { out.skipped.push({ customer: cus, why: 'skipped in the map' }); continue; }
     const paired = map.pairs?.[cus.id];
+    if (paired && typeof paired === 'object' && paired.organisation != null) {
+      const want = String(paired.organisation).trim();
+      const hits = UUID_SHAPE.test(want) ? orgs.filter((o) => o.id === want) : orgsNamed(want);
+      if (hits.length === 1) match(cus, hits[0], 'the map');
+      else out.problems.push(`The map pairs ${cus.id} with the organisation "${want}", which ${hits.length ? 'names more than one organisation: use its id instead' : 'isn’t one of your organisations'}.`);
+      continue;
+    }
     if (paired) {
-      const want = String(paired).trim();
+      const want = String(typeof paired === 'object' ? paired.client : paired).trim();
       const hits = UUID_SHAPE.test(want) ? [byId.get(want)].filter(Boolean) : byEmail.get(cleanEmail(want)) || [];
-      if (hits.length === 1) out.matched.push({ customer: cus, client: hits[0], by: 'the map' });
+      if (hits.length === 1) match(cus, hits[0], 'the map');
       else out.problems.push(`The map pairs ${cus.id} with "${want}", which ${hits.length ? 'names more than one client: use the client’s id instead' : 'isn’t one of your clients'}.`);
       continue;
     }
     if (planCustomers.has(cus.id)) { out.skipped.push({ customer: cus, why: 'a portal plan customer' }); continue; }
-    const hits = byEmail.get(cleanEmail(cus.email)) || [];
-    if (hits.length === 1) out.matched.push({ customer: cus, client: hits[0], by: 'email' });
-    else out.unmatched.push({ customer: cus, why: hits.length > 1 ? `its email belongs to ${hits.length} clients` : cus.email ? 'no client has its email' : 'it has no email' });
+    const kept = orgs.filter((o) => o.stripe_customer_id === cus.id);
+    if (kept.length === 1) { match(cus, kept[0], 'its Stripe customer'); continue; }
+    const people = byEmail.get(cleanEmail(cus.email)) || [];
+    const byOrgEmail = orgByEmail.get(cleanEmail(cus.email)) || [];
+    const theOrgs = [...new Set([...byOrgEmail, ...orgsNamed(cus.name)])];
+    if (people.length && theOrgs.length) {
+      out.unmatched.push({ customer: cus, why: `it could be ${people.map((p) => p.name).join(' or ')} or ${theOrgs.map((o) => o.name).join(' or ')}` });
+    } else if (people.length === 1) match(cus, people[0], 'email');
+    else if (people.length > 1) out.unmatched.push({ customer: cus, why: `its email belongs to ${people.length} clients` });
+    else if (theOrgs.length === 1) match(cus, theOrgs[0], byOrgEmail.length ? 'email' : 'name');
+    else if (theOrgs.length > 1) out.unmatched.push({ customer: cus, why: `it could be ${theOrgs.length} organisations` });
+    else out.unmatched.push({ customer: cus, why: cus.email ? 'no client has its email' : 'it has no email' });
   }
   for (const k of Object.keys(map.pairs || {})) if (!customers.some((c) => c.id === k)) out.problems.push(`The map names ${k}, which isn’t a customer in this Stripe account.`);
   return out;
@@ -384,10 +453,12 @@ export function paidItems(h) {
 export function planFor({ matched, histories, have }) {
   const byClient = new Map();
   for (const m of matched) {
-    const e = byClient.get(m.client.id) || { client: m.client, customers: [], histories: [] };
+    const payer = m.payer || m.client;
+    const key = `${payer.kind === 'organisation' ? 'o' : 'c'}:${payer.id}`;
+    const e = byClient.get(key) || { client: payer, customers: [], histories: [] };
     e.customers.push(m.customer);
     e.histories.push(histories.get(m.customer.id));
-    byClient.set(m.client.id, e);
+    byClient.set(key, e);
   }
   const out = [];
   for (const e of byClient.values()) {
@@ -401,7 +472,7 @@ export function planFor({ matched, histories, have }) {
     const keep = [...e.customers].sort((a, b) => newest(b) - newest(a))[0];
     const current = e.client.stripe_customer_id || null;
     out.push({
-      client: e.client, customers: e.customers,
+      client: e.client, organisation: e.client.kind === 'organisation' ? e.client : null, customers: e.customers,
       setCustomer: current ? null : keep.id,
       customerNote: current && current !== keep.id ? `already has Stripe customer ${current}, kept` : null,
       invoices: newInvoices,
@@ -415,22 +486,31 @@ export function planFor({ matched, histories, have }) {
 /** The SQL that adds one client's plan, each insert doing nothing when Stripe's id is already there. */
 export function sqlFor(entry, { owner, has097 = true }) {
   const c = entry.client;
-  const payer = { name: String(c.name || '').slice(0, 160), email: c.email ? String(c.email).slice(0, 320) : null };
+  const isOrg = c.kind === 'organisation';
+  const payer = { name: String((isOrg && c.legal_name) || c.name || '').slice(0, 160), email: c.email ? String(c.email).slice(0, 320) : null };
+  // Whose it is: a client's (profile_id), or an organisation's (organisation_id, billed to it, no client on it; B12).
+  const who = isOrg ? { col: 'organisation_id', settles: 'organisation' } : { col: 'profile_id', settles: 'client' };
   const src = has097 ? ', source' : '';
   const srcV = has097 ? `, ${lit(SOURCE)}` : '';
   const out = [];
-  if (entry.setCustomer && has097) {
+  if (entry.setCustomer && isOrg) {
+    // The organisation's Stripe customer lives on the owner's billing profile for it (065), made when there is none.
+    out.push(`insert into public.org_billing_profiles (coach_id, organisation_id, legal_name, stripe_customer_id)
+select ${lit(owner.id)}, ${lit(c.id)}, ${lit(c.legal_name || c.name || null)}, ${lit(entry.setCustomer)}
+where not exists (select 1 from public.org_billing_profiles where coach_id = ${lit(owner.id)} and organisation_id = ${lit(c.id)});`);
+    out.push(`update public.org_billing_profiles set stripe_customer_id = ${lit(entry.setCustomer)} where coach_id = ${lit(owner.id)} and organisation_id = ${lit(c.id)} and stripe_customer_id is null;`);
+  } else if (entry.setCustomer && has097) {
     out.push(`update public.client_profiles set stripe_customer_id = ${lit(entry.setCustomer)} where id = ${lit(c.id)} and stripe_customer_id is null;`);
   }
   for (const i of entry.invoices) {
-    out.push(`insert into public.invoices (coach_id, profile_id, stripe_invoice_id, stripe_customer_id, stripe_number, kind, status, currency, lines, total_minor, paid_minor,
+    out.push(`insert into public.invoices (coach_id, ${who.col}, stripe_invoice_id, stripe_customer_id, stripe_number, kind, status, currency, lines, total_minor, paid_minor,
   terms_days, issued_on, due_on, settles_to, payer_name, payer_email, hosted_url, sent_at, paid_at, created_at, updated_at${src})
 values (${lit(owner.id)}, ${lit(c.id)}, ${lit(i.stripe_invoice_id)}, ${lit(i.stripe_customer_id)}, ${lit(i.stripe_number)}, 'one_off', ${lit(i.status)}, ${lit(i.currency)}, ${json(i.lines)}, ${lit(i.total_minor)}, ${lit(i.paid_minor)},
-  ${lit(i.terms_days)}, ${lit(i.issued_on)}, ${lit(i.due_on)}, 'client', ${lit(payer.name)}, ${lit(payer.email)}, ${lit(i.hosted_url)}, ${lit(i.sent_at)}, ${lit(i.paid_at)}, ${lit(i.created_at)}, ${lit(i.created_at)}${srcV})
+  ${lit(i.terms_days)}, ${lit(i.issued_on)}, ${lit(i.due_on)}, ${lit(who.settles)}, ${lit(payer.name)}, ${lit(payer.email)}, ${lit(i.hosted_url)}, ${lit(i.sent_at)}, ${lit(i.paid_at)}, ${lit(i.created_at)}, ${lit(i.created_at)}${srcV})
 on conflict do nothing;`);
     const inv = `(select id from public.invoices where stripe_invoice_id = ${lit(i.stripe_invoice_id)})`;
     for (const p of i.payments) {
-      out.push(`insert into public.payments (invoice_id, coach_id, profile_id, payer_name, stripe_id, amount_minor, currency, landed_gbp_minor, fee_minor, method, added_by_coach, paid_at, created_at${src})
+      out.push(`insert into public.payments (invoice_id, coach_id, ${who.col}, payer_name, stripe_id, amount_minor, currency, landed_gbp_minor, fee_minor, method, added_by_coach, paid_at, created_at${src})
 values (${inv}, ${lit(owner.id)}, ${lit(c.id)}, ${lit(payer.name)}, ${lit(p.stripe_id)}, ${lit(p.amount_minor)}, ${lit(p.currency)}, ${lit(p.landed_gbp_minor)}, ${lit(p.fee_minor)}, ${lit(p.method)}, false, ${lit(p.paid_at)}, ${lit(p.paid_at)}${srcV})
 on conflict do nothing;`);
     }
@@ -441,7 +521,7 @@ on conflict do nothing;`);
     }
   }
   for (const p of entry.oneOffs) {
-    out.push(`insert into public.payments (invoice_id, coach_id, profile_id, payer_name, what_for, stripe_id, amount_minor, currency, landed_gbp_minor, fee_minor, method, added_by_coach, paid_at, created_at${src})
+    out.push(`insert into public.payments (invoice_id, coach_id, ${who.col}, payer_name, what_for, stripe_id, amount_minor, currency, landed_gbp_minor, fee_minor, method, added_by_coach, paid_at, created_at${src})
 values (null, ${lit(owner.id)}, ${lit(c.id)}, ${lit(payer.name)}, ${lit(p.what_for)}, ${lit(p.stripe_id)}, ${lit(p.amount_minor)}, ${lit(p.currency)}, ${lit(p.landed_gbp_minor)}, ${lit(p.fee_minor)}, ${lit(p.method)}, false, ${lit(p.paid_at)}, ${lit(p.paid_at)}${srcV})
 on conflict do nothing;`);
   }
@@ -482,7 +562,7 @@ export function clientLines(entry, histories, zone) {
 
 export const MAP_HOW = (file, example) => [
   `To pair one of these with a client, put it in ${file} (copy scripts/stripe-history-map.example.json to start).`,
-  'Use the client’s email as it is in the portal, or their client id. To leave a customer out for good, list it under "skip":',
+  'Use the client’s email as it is in the portal, or their client id; for an organisation, { "organisation": "its name or id" }. To leave a customer out for good, list it under "skip":',
   JSON.stringify(example, null, 2).split('\n').map((l) => `  ${l}`).join('\n'),
   'Then run the dry run again.',
 ];
@@ -497,17 +577,18 @@ export const MAP_HOW = (file, example) => [
 export async function run({ stripe, db, apply = false, map = { pairs: {}, skip: [] }, mapFile = 'scripts/stripe-history-map.json', target, confirm = async () => false, log = console.log }) {
   const portal = await readPortal(db);
   const zone = portal.owner.zone;
-  log(`Database: ${target}. Owner coach: ${portal.owner.email || portal.owner.id}, ${portal.clients.length} clients.`);
+  log(`Database: ${target}. Owner coach: ${portal.owner.email || portal.owner.id}, ${portal.clients.length} clients, ${portal.organisations.length} organisations.`);
   if (apply && !portal.has097) throw new Error('Migration 097 hasn’t run on this database yet, so nothing can be written. Run it first, then run this again.');
   const [customers, invoices, charges, creditNotes] = [await stripe.customers(), await stripe.invoices(), await stripe.charges(), await stripe.creditNotes()];
   log(`Stripe: ${customers.length} customers, ${invoices.length} invoices, ${charges.length} charges, ${creditNotes.length} credit notes.`);
-  const m = matchCustomers({ customers, clients: portal.clients, map, planCustomers: portal.planCustomers });
+  const m = matchCustomers({ customers, clients: portal.clients, organisations: portal.organisations, map, planCustomers: portal.planCustomers });
   // Two clients can't share one customer, and a customer can't go to two (the map against an email).
   const histories = new Map(customers.map((c) => [c.id, historyOf({ customer: c, invoices, charges, creditNotes, zone })]));
   const plan = planFor({ matched: m.matched, histories, have: portal.have });
 
   log('');
-  log(`Matched: ${m.matched.length} customers to ${plan.length} clients.`);
+  const orgsIn = plan.filter((e) => e.organisation).length;
+  log(`Matched: ${m.matched.length} customers to ${count(plan.length - orgsIn, 'client')}${orgsIn ? ` and ${count(orgsIn, 'organisation')}` : ''}.`);
   for (const e of plan) { log(''); for (const l of clientLines(e, e.customers.map((c) => histories.get(c.id)), zone)) log(l); }
   log('');
   for (const l of tableLines(plan)) log(l);
@@ -530,7 +611,7 @@ export async function run({ stripe, db, apply = false, map = { pairs: {}, skip: 
     payments: plan.reduce((n, e) => n + e.invoices.reduce((k, i) => k + i.payments.length, 0) + e.oneOffs.length, 0),
     notes: plan.reduce((n, e) => n + e.invoices.reduce((k, i) => k + i.refunds.length + i.credits.length, 0), 0) };
   log('');
-  const words = `${count(added.invoices, 'invoice')}, ${count(added.payments, 'payment')}, ${count(added.notes, 'refund or credit', 'refunds or credits')}, and the Stripe customer on ${count(added.customers, 'client')}`;
+  const words = `${count(added.invoices, 'invoice')}, ${count(added.payments, 'payment')}, ${count(added.notes, 'refund or credit', 'refunds or credits')}, and the Stripe customer on ${count(added.customers, 'client or organisation', 'clients or organisations')}`;
   if (!apply) {
     log(`A dry run: nothing was changed. With --apply this adds ${words}.`);
     return { plan, matched: m.matched, unmatched: m.unmatched, problems: m.problems, added: { customers: 0, invoices: 0, payments: 0, notes: 0 }, wouldAdd: added };
@@ -551,9 +632,10 @@ export async function run({ stripe, db, apply = false, map = { pairs: {}, skip: 
     invoices: [...after.have.invoices].filter((id) => !portal.have.invoices.has(id)).length,
     payments: [...after.have.payments].filter((id) => !portal.have.payments.has(id)).length,
     notes: [...after.have.notes].filter((id) => !portal.have.notes.has(id)).length,
-    customers: after.clients.filter((c) => c.stripe_customer_id && !portal.clients.find((x) => x.id === c.id)?.stripe_customer_id).length,
+    customers: after.clients.filter((c) => c.stripe_customer_id && !portal.clients.find((x) => x.id === c.id)?.stripe_customer_id).length
+      + after.organisations.filter((o) => o.stripe_customer_id && !portal.organisations.find((x) => x.id === o.id)?.stripe_customer_id).length,
   };
-  log(`Added ${count(counted.invoices, 'invoice')}, ${count(counted.payments, 'payment')} and ${count(counted.notes, 'refund or credit', 'refunds or credits')}, and set the Stripe customer on ${count(counted.customers, 'client')}. No email was sent and nothing changed in Stripe.`);
+  log(`Added ${count(counted.invoices, 'invoice')}, ${count(counted.payments, 'payment')} and ${count(counted.notes, 'refund or credit', 'refunds or credits')}, and set the Stripe customer on ${count(counted.customers, 'client or organisation', 'clients or organisations')}. No email was sent and nothing changed in Stripe.`);
   return { plan, matched: m.matched, unmatched: m.unmatched, problems: m.problems, added: counted };
 }
 

@@ -28,7 +28,7 @@ import { chromium } from 'playwright';
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54700';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4707').replace(/\/$/, '');
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(API)) { console.error('This suite runs on the local stand-in only.'); process.exit(2); }
-const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle4-shots/habits-step');
+const SHOTS = process.env.SHOTS || join(homedir(), 'Downloads/clarity-phase-6a/cycle6-shots/h8-sprint-daily/habits-step');
 mkdirSync(SHOTS, { recursive: true });
 const SIZES = (process.env.SIZES || '1280,390').split(',').map(Number);
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -168,7 +168,7 @@ async function addByEnter(page, words) {
     await page.waitForTimeout(150);
   }
 }
-const rowNames = (page) => page.locator('.shs-list .ds-li-name').evaluateAll((els) => els.map((e) => e.firstChild?.textContent?.trim()));
+const rowNames = (page) => page.locator('.shs-list .ds-lrow-words').evaluateAll((els) => els.map((e) => e.textContent?.trim()));
 const newSprint = async (email, number) => one(`select s.id, s.number, (select json_agg(json_build_object('name', h.name, 'plan', h.habit_id is not null, 'measure', st.measure, 'target', st.target, 'limit', st.limit_value) order by h.sort_order)
   from public.sprint_habits h join public.sprint_habit_settings st on st.sprint_habit_id = h.id where h.sprint_id = s.id) as habits
   from public.sprints s where s.user_id = ${uid(email)} and s.number = ${number}`);
@@ -191,13 +191,13 @@ try {
       await sheet.waitFor();
       await settle(page, 300);
       // Pressed with nothing typed: it says what's missing, under the box.
-      await sheet.getByRole('button', { name: 'Add my Strategy' }).click();
-      check(`new ${at}: Add my Strategy with nothing typed says what's missing`, await sheet.getByText('Type the Strategy to carry on.').isVisible());
+      await sheet.getByRole('button', { name: 'Add a Strategy' }).click();
+      check(`new ${at}: Add a Strategy with nothing typed says what's missing`, await sheet.getByText('Type the Strategy to carry on.').isVisible());
       await sheet.getByRole('textbox', { name: 'What’s the Strategy?' }).fill('Protect theatre recovery time');
       const objective = sheet.getByText('Cancelled lists down to none a month');
       if (await objective.count()) await objective.first().click();
       await shot(page, `new-${at}-2-strategy-sheet`);
-      await sheet.getByRole('button', { name: 'Add my Strategy' }).click();
+      await sheet.getByRole('button', { name: 'Add a Strategy' }).click();
       await until(async () => !(await sheet.isVisible().catch(() => false)), 5000);
       await settle(page, 500);
       check(`new ${at}: back on the habits step, the habit box ready`, /What habits will you work on this sprint\?/.test(await question(page)) && await box(page).isVisible());
@@ -231,8 +231,18 @@ try {
       await shot(page, `new-${at}-4-habit-sheet`);
       await hs.getByRole('button', { name: 'Done' }).click();
       await settle(page, 400);
-      const chips = await page.locator('.shs-list .ds-li').nth(1).locator('.shs-chip').allInnerTexts();
+      const chips = await page.locator('.shs-list .shs-row').nth(1).locator('.shs-chip').allInnerTexts();
       check(`new ${at}: the row's chip now reads 3 a week`, chips[0] === '3 a week', chips.join('|'));
+      // Cycle 6: the impact and the measure are chips on the row, each opening its own choices under it.
+      const third = page.locator('.shs-list .shs-row').nth(2);
+      await third.getByRole('button', { name: 'Medium impact' }).click();
+      await third.getByRole('radio', { name: 'High' }).click();
+      await page.waitForTimeout(200);
+      check(`new ${at}: the impact chip picks High in one tap, and closes`, (await third.locator('.shs-chip').allInnerTexts()).includes('High impact') && (await third.locator('.shs-pick').count()) === 0, (await third.locator('.shs-chip').allInnerTexts()).join('|'));
+      await third.locator('.shs-chip--measure').click();
+      check(`new ${at}: the measure chip opens how it's measured, with no name box`, (await third.getByRole('combobox', { name: /How will you measure it\?/ }).count()) === 1 && (await third.getByRole('textbox', { name: /What will you do/ }).count()) === 0);
+      await third.locator('.shs-chip--measure').click();
+      check(`new ${at}: one Strategy, so no Strategy chip`, (await page.locator('.shs-chip--strategy').count()) === 0);
       check(`new ${at}: Finish starts the sprint`, await finishFrom(page, 'Book the recovery slots with the theatre manager', 'ruth', at));
       const sp = await until(async () => { const r = await newSprint(RUTH, 1); return (r?.habits?.length ?? 0) >= 3 ? r : null; }, 20000) || await newSprint(RUTH, 1);
       const hs1 = sp?.habits || [];
@@ -278,13 +288,22 @@ try {
       check(`converted ${at}: no "last sprint" (she has none)`, (await page.getByText('Bring across from your last sprint').count()) === 0);
       check(`converted ${at}: "From your plan" lists the three converted habits`, (await page.locator('.ds-carry .ds-carry-name').allInnerTexts()).join('|') === 'Two customer calls|Read support tickets|Mornings without meetings');
       await page.locator('.ds-carry-row', { hasText: 'Read support tickets' }).getByRole('radio', { name: 'Remove it' }).click();
-      // Two Strategies: the list's Strategy is picked.
-      await page.getByRole('combobox', { name: /Which Strategy are they for\?/ }).first().click();
-      await page.getByRole('option', { name: 'Protect deep work' }).first().click();
+      // Two Strategies (cycle 6): no list drop-down; after Enter the new row's Strategy choices open under it, nothing
+      // picked for her, and Next waits until one is.
+      check(`converted ${at}: no "Which Strategy are they for?" drop-down`, (await page.getByRole('combobox', { name: /Which Strategy are they for\?/ }).count()) === 0);
       await box(page).click();
       await addByEnter(page, ['Phone in a drawer until 11:00']);
-      const chips = await page.locator('.shs-list .ds-li').first().locator('.shs-chip').allInnerTexts();
-      check(`converted ${at}: the new row names its Strategy as a chip`, chips[0] === 'Protect deep work', chips.join('|'));
+      const row = page.locator('.shs-list .shs-row').first();
+      check(`converted ${at}: its Strategy choices open under the new row at once`, await row.locator('.shs-pick').isVisible() && (await row.locator('.shs-pick [role=radio][aria-checked=true]').count()) === 0);
+      check(`converted ${at}: ... its chip says to pick one`, (await row.locator('.shs-chip--strategy').innerText()).trim() === 'Pick a Strategy');
+      await next(page).click();
+      await page.waitForTimeout(500);
+      check(`converted ${at}: Next waits, saying which habit needs its Strategy`, /What habits will you work on this sprint\?/.test(await question(page)) && await page.getByText('Pick a Strategy for “Phone in a drawer until 11:00” to carry on.').first().isVisible());
+      check(`converted ${at}: ... with no Skip beside it`, (await page.getByRole('button', { name: /^Skip/ }).count()) === 0);
+      await row.getByRole('radio', { name: 'Protect deep work' }).click();
+      await page.waitForTimeout(300);
+      const chips = await row.locator('.shs-chip').allInnerTexts();
+      check(`converted ${at}: the picked Strategy is the row's chip, and the choices close`, chips[0] === 'Protect deep work' && (await row.locator('.shs-pick').count()) === 0, chips.join('|'));
       await shot(page, `converted-${at}-1-from-plan`);
       check(`converted ${at}: Finish starts Sprint 1`, await finishFrom(page, 'Book the first customer call', 'chloe', at));
       const sp = await until(async () => { const r = await newSprint(CHLOE, 1); return (r?.habits?.length ?? 0) >= 3 ? r : null; }, 20000) || await newSprint(CHLOE, 1);

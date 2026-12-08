@@ -25,6 +25,7 @@ import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines 
 import { CalSync } from './calSync';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, OPEN_BELL } from '../../lib/coach/events';
+import { shownWithPending } from '../../lib/billing/settleByHand';
 import './coach.css';
 
 // Clarity Coach, the coach portal (Phase 6a runs 1 and 2; mock-up M11, seq
@@ -298,7 +299,7 @@ function TodoReminders() {
 
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
-  const { userId, notifications, todayKey, partial, sessions = [] } = useCoachPortal();
+  const { userId, notifications, todayKey, partial, sessions = [], agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const sorted = useMemo(() => [...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [notifications]);
@@ -308,7 +309,7 @@ function Bell({ open, onClose }) {
     if (!n.read_at) markRead([n], new Date().toISOString());
     onClose();
     // Where it opens is Today's own rule (follow-up 17, item 6): a session its page, an invoice its page, and so on.
-    const target = eventTarget(n, { sessions });
+    const target = eventTarget(n, { sessions, agreements, leads });
     const to = target?.brief ? `/coach/sessions/${target.brief}` : target?.to;
     if (to) navigate(to);
   };
@@ -669,7 +670,8 @@ function CoachPortal() {
       // the invoices and payments the server writes (the owner reads every coach's, for Who needs attention).
       agreements: own('agreements'),
       agreementVersions: own('agreement_versions'),
-      invoices: all('invoices'),
+      // A Mark as settled waiting for its Undo (127) reads as settled on every coach page (settleByHand.js's shownWithPending).
+      invoices: all('invoices', (rows) => rows.map((r) => shownWithPending(r)), ':pending'),
       payments: all('payments'),
       creditNotes: all('credit_notes'),
       invoiceReminders: all('invoice_reminders'),

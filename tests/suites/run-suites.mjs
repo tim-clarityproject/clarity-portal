@@ -78,6 +78,9 @@ const SUITES = [
   // Cycle 2's own browser tests: Refund and Void told, the bugs B2 to B6, airports in the place search.
   { name: 'refund-void-tell', file: 'tests/coach/refund-void-tell.mjs', sent: true },
   { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
+  // Cycle 6 (h11; NEXT.md 8 Dec 04:25): a toast never covers content or buttons, on the pages this cycle found it did,
+  // at 1280 and 390, light and dark, the page at its top, half way and its end.
+  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } }] },
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
@@ -95,12 +98,23 @@ const SUITES = [
   // Cycle 5 (h4): 22a Mark as settled with its check and Undo, 22b Void on an agreement's invoice asking about its
   // sessions, DE Edit on every draft, Skip this invoice and Delete draft freeing its sessions; 1280 and 390.
   { name: 'cycle5-money-needs', file: 'tests/coach/cycle5-money-needs.mjs', sent: true },
+  // Cycle 6 (h2-money): the settled page, Mark as settled settled on the server (127), the money checks, B89 and B55.
+  { name: 'cycle6-money', file: 'tests/coach/cycle6-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'jordan', env: { SIZES: '1280', PERSONA: '2' } }] },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   { name: 'f173-invoicing-ways', file: 'tests/coach/f173-invoicing-ways.mjs', sent: true },
+  // Cycle 6 (h5): package prices, a deposit of any amount, ongoing's monthly price and the per-session agreement; 1280 and 390, twice.
+  { name: 'h5-engagement-pricing', file: 'tests/coach/h5-engagement-pricing.mjs', sent: true },
   // F17.2 (cycle 5, r1): Add a client in two steps at the best tool's presses; Phoenix and Honolulu keep their own zones
   // (addClient-0011); B88's billing email once.
   { name: 'r1-add-client', file: 'tests/coach/r1-add-client.mjs' },
+  // Cycle 6 (h1-addclient; NEXT.md 8 Dec 08:35): a picker list solid from its first frame, Add client's foot without Skip
+  // for now on every path (owner and associate, twice), Edit on the check, an associate's "Ask Alex to add …" reaching
+  // Alex's Needs you and linked by 126, cover's tick (B82) and "When they book" never asking how often (C5-5).
+  { name: 'c6-addclient', file: 'tests/coach/c6-addclient.mjs', runs: [
+    { tag: '1280-paths', env: { SIZES: '1280', PARTS: 'paths,ask' } }, { tag: '1280-rest', env: { SIZES: '1280', PARTS: 'picker,cover,c55' } },
+    { tag: '390-paths', env: { SIZES: '390', PARTS: 'paths,ask' } }, { tag: '390-rest', env: { SIZES: '390', PARTS: 'picker,cover,c55' } },
+  ] },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
   // their link and confirming sends the invite. Read back from STANDIN_SENT through the stand-in's POST /__notices.
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
@@ -121,6 +135,8 @@ const SUITES = [
   // CM (NEXT.md 7 Dec 20:30 item 9, 8 Dec 00:35 answer 7; 116): the menu by who people are, Guests' and Network's old
   // addresses, Send a tool from a person, search and Leads' quick add, the real "Email it" (read from the sent file),
   // a contact's link, a migrated guest as a lead, and the associate's, at 1280 and 390.
+  // Cycle 6, h6: a to-do from the calendar's To-do side and a client's To-dos head; Contacts as one list with its Kind filter.
+  { name: 'h6-todos-contacts', file: 'tests/coach/h6-todos-contacts.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'cm-send-tool', file: 'tests/coach/cm-send-tool.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // CW: every one Copy copies the whole message, and the copied link and code open the tool signed out.
   { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
@@ -173,6 +189,10 @@ const SUITES = [
   // Cycle 5: the test people's walks of Start a sprint, the Daily plan and the Daily review (B45, B48, B50, B52, "1 time
   // a week"): the walkers drive p18, p09, p13, p01 and p14 at their own sizes and the checks read their records.
   { name: 'persona-day', file: 'tests/personas/day-checks.mjs' },
+  // Cycle 6 (h8): Start a sprint's Strategy, measure and impact chips, the start day, peak moments only when one falls in
+  // the sprint, the plan page's Start a sprint; the Daily plan's no-plan to-dos (134), Habit label, Time chip (B99),
+  // sleep from last night, the risk quoted, and the review's fixed way-of-being question and one went-well box.
+  { name: 'persona-cycle6', file: 'tests/personas/cycle6-checks.mjs' },
   { name: 'compare-m11', file: 'tests/coach/compare-m11.mjs', runs: [
     { tag: 'run1', env: { RUN: '1' } },
     { tag: 'run3', env: { RUN: '3' } },
@@ -181,6 +201,9 @@ const SUITES = [
   // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
   // a Discovery call and a group session from Book a call.
   { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
+  // Cycle 6, h4: booking without hunting (days with no free time greyed, any month one tap from its name, only free times
+  // offered; C5-7, C5-8, C5-9) and "Who calls?" (130), coach and clients, 1280 and 390.
+  { name: 'booking-hunt', file: 'tests/coach/booking-hunt.mjs', runs: [{ tag: 'coach', env: { PARTS: 'A,B,D' } }, { tag: 'clients', env: { PARTS: 'C' } }] },
   // Cycle 5, round 2 (the sweep's B84 to B86, B92b, B93 to B95, B106; 125): a lead's Discovery call link with nothing
   // retyped, every link booking told (the emails read from STANDIN_SENT), the booked time said once, Extend's line at
   // once, the top-up's and reminder's and organisation invoice's emails, and a top-up's hours only once settled (Rhys).
@@ -195,6 +218,22 @@ const SUITES = [
     { tag: 'feedback+away+sprint-1280', env: { SIZES: '1280', PARTS: 'b100,b81,b107' } },
     { tag: 'feedback+away+sprint-390', env: { SIZES: '390', PARTS: 'b100,b81,b107' } },
   ] },
+  // Cycle 6, h9-small-jobs: B92 (the peak review's next chance a to-do, ticked once a day is picked), B100 (the day
+  // alone finishes Give difficult feedback; "No script this time."), B46 (the Team check commit's day picked), B37 (own
+  // questions: Enter adds, leaving keeps, never on a pause), two test people at 1280 and 390.
+  { name: 'h9-client', file: 'tests/cycle6/h9-client.mjs', runs: [
+    { tag: '1280', env: { SIZES: '1280' } },
+    { tag: '390', env: { SIZES: '390' } },
+  ] },
+  // Cycle 6, h9-small-jobs: workshops (04:25 answer 6; 135): pasted attendees with Email them the confirmation ticked,
+  // a free place in Needs you with Give it to [name], Cancel before Delete.
+  { name: 'workshops-c6', file: 'tests/coach/workshops-c6.mjs', sent: true },
+  // B53: coach Clients on a brand-new device with every request held 1.2 s draws its first names after two rounds.
+  { name: 'clients-first-paint', file: 'tests/coach/clients-first-paint.mjs' },
+  // B51 and B58: Your plan's "Renews on …" and "Full refund until …"; a paying member is never "still being prepared".
+  { name: 'b51-b58', file: 'tests/plans/b51-b58.mjs' },
+  // B44 (136): a lead stays a lead when sent a quote; once accepted, "Make [name] a client" in one press.
+  { name: 'b44-lead-quote', file: 'tests/coach/b44-lead-quote.mjs' },
   // Cycle 5, T4 and M41 (r4-t4-m41): drag to move a session with the Tell ask (1280, and press-and-hold at 390), every
   // time picked with TimePick (Edit the call, Add session, Book a call's own time, the weekly hours, Add open time), the
   // second time zone through ZoneSearch and public holidays from Google's holiday calendars, at 1280 and 390.
@@ -202,6 +241,14 @@ const SUITES = [
     { tag: 'drag+phone', env: { PARTS: 'drag,phone' } },
     { tag: 'pickers', env: { PARTS: 'pickers' } },
     { tag: 'zone+holiday', env: { PARTS: 'zone,holiday' } },
+  ] },
+  // Cycle 6, h3 (NEXT.md 8 Dec 08:35 answers 2, 3 and 6; 04:25 answer 10; C5-6): the dragged tile while the ask is open
+  // (dashed, at its new time, never coral), arrow keys asking as a drag does, the session's time opening the picker, Book a
+  // call's kinds as answer boxes, × on Cancel the session returning to the panel, "Second time zone", the coach's own
+  // holidays on from the start, and crowded tiles cut to one line.
+  { name: 'c6-calendar-move', file: 'tests/coach/c6-calendar-move.mjs', runs: [
+    { tag: 'drag+keys+zone+holiday+crowd', env: { SIZES: '1280', PARTS: 'drag,keys,zone,holiday,crowd' } },
+    { tag: 'time+book+cancel', env: { PARTS: 'time,book,cancel' } },
   ] },
 ];
 

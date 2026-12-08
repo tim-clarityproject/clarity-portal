@@ -1,7 +1,7 @@
 // The Stripe history import (scripts/import-stripe-history.mjs; stripe-history-import.md, Tim, 7 Dec 2026) with the
 // stood-in sandbox (tests/stripe-history/sandbox.mjs): keys and targets, reading Stripe only, matching by email and by
 // the map, each customer's history as the portal keeps it, a second run adding nothing, the SQL it writes, and the
-// coach's screens' words for what it brought in. The run against the local stand-in database is
+// coach's screens' words for what it brought in, and organisations paired as well as clients (B12). The run against the local stand-in database is
 // tests/stripe-history/run-standin.mjs. Every key, id, name and email here is invented.
 //
 //   node --import ./tests/scores/register.mjs --test tests/performance/stripe-history.test.mjs
@@ -14,7 +14,7 @@ import {
   keyMode, keyFits, targetFits, hideSecrets, stripeReader, readDbUrl, projectRef, readMap, matchCustomers, historyOf, planFor, sqlFor, lit, tableLines, sumWords, paidItems,
   TEST_PROJECT_REF,
 } from '../../scripts/import-stripe-history.mjs';
-import { CUSTOMERS, INVOICES, CHARGES, CREDIT_NOTES, MAP } from '../stripe-history/sandbox.mjs';
+import { CUSTOMERS, INVOICES, CHARGES, CREDIT_NOTES, MAP, ORG_CUSTOMERS, ORG_INVOICES, ORG_CHARGES, ORGANISATIONS, MAP_ORGS } from '../stripe-history/sandbox.mjs';
 import { moneySummary, stripeHistoryRows } from '../../src/lib/coach/money.js';
 import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { setShownZone } from '../../src/lib/time/index.js';
@@ -205,4 +205,67 @@ test('the server’s next invoice for the client goes to their own Stripe custom
   assert.equal(await clientCustomerOf(server(null, { message: 'column client_profiles.stripe_customer_id does not exist' }), 'p'), null);
   assert.equal(await clientCustomerOf(server({ stripe_customer_id: 'not_one' }), 'p'), null);
   assert.equal(await clientCustomerOf(server({ stripe_customer_id: 'cus_X' }), null), null);
+});
+
+// ---------------------------------------------------------------- organisations (B12, Claude 8 Dec 04:25 answer 7)
+const ELLIS = { id: '5eed0600-0002-4000-8000-000000000004', name: 'Ellis Grant', email: 'polish-client-04@example.com', stripe_customer_id: null };
+const WITH_ORGS = [...CUSTOMERS, ...ORG_CUSTOMERS];
+const orgHistories = () => new Map(WITH_ORGS.map((c) => [c.id, historyOf({ customer: c, invoices: [...INVOICES, ...ORG_INVOICES], charges: [...CHARGES, ...ORG_CHARGES], creditNotes: CREDIT_NOTES })]));
+
+test('B12 matching: an organisation by its billing email, its Stripe customer or its name; one that could be a client too is never guessed', () => {
+  const r = matchCustomers({ customers: WITH_ORGS, clients: [...CLIENTS, ELLIS], organisations: ORGANISATIONS });
+  const harbour = r.matched.find((m) => m.customer.id === 'cus_SbxHarbour05');
+  assert.equal(harbour.payer.kind, 'organisation');
+  assert.deepEqual([harbour.payer.name, harbour.by], ['Harbour Rowing', 'email']);
+  assert.equal(r.matched.filter((m) => m.payer.kind !== 'organisation').some((m) => ['cus_SbxHarbour05', 'cus_SbxTessa06'].includes(m.customer.id)), false, 'no organisation customer lands on a client');
+  const tessa = r.unmatched.find((u) => u.customer.id === 'cus_SbxTessa06');
+  assert.equal(tessa.why, 'it could be Ellis Grant or Tessaline Partners');
+  // The organisation's own Stripe customer, kept on its billing profile, wins over every guess.
+  const kept = matchCustomers({ customers: ORG_CUSTOMERS, clients: [ELLIS], organisations: ORGANISATIONS.map((o) => (o.name === 'Tessaline Partners' ? { ...o, stripe_customer_id: 'cus_SbxTessa06' } : o)) });
+  assert.deepEqual(kept.matched.map((m) => [m.customer.id, m.payer.name, m.by]), [['cus_SbxHarbour05', 'Harbour Rowing', 'email'], ['cus_SbxTessa06', 'Tessaline Partners', 'its Stripe customer']]);
+  // By name or legal name alone, when no client has its email.
+  const named = matchCustomers({ customers: [{ id: 'cus_Nm1', name: '  tessaline partners lp ', email: 'someone@example.net' }], clients: CLIENTS, organisations: ORGANISATIONS });
+  assert.deepEqual(named.matched.map((m) => [m.payer.name, m.by]), [['Tessaline Partners', 'name']]);
+  // An invoices contact's email counts as a billing email.
+  const contact = matchCustomers({ customers: [{ id: 'cus_Ct1', name: 'AP', email: 'POLISH-contact-2@example.com' }], clients: CLIENTS, organisations: ORGANISATIONS });
+  assert.equal(contact.matched[0].payer.name, 'Tessaline Partners');
+});
+
+test('B12 the map names an organisation by name or id; a wrong one is a problem; a bad shape is refused', () => {
+  const r = matchCustomers({ customers: WITH_ORGS, clients: [...CLIENTS, ELLIS], organisations: ORGANISATIONS, map: MAP_ORGS });
+  const tessa = r.matched.find((m) => m.customer.id === 'cus_SbxTessa06');
+  assert.deepEqual([tessa.payer.kind, tessa.payer.name, tessa.by], ['organisation', 'Tessaline Partners', 'the map']);
+  const byId = matchCustomers({ customers: ORG_CUSTOMERS, clients: [ELLIS], organisations: ORGANISATIONS, map: { pairs: { cus_SbxTessa06: { organisation: ORGANISATIONS[1].id } }, skip: [] } });
+  assert.equal(byId.matched.find((m) => m.customer.id === 'cus_SbxTessa06').payer.name, 'Tessaline Partners');
+  const asClient = matchCustomers({ customers: ORG_CUSTOMERS, clients: [ELLIS], organisations: ORGANISATIONS, map: { pairs: { cus_SbxTessa06: { client: ELLIS.email } }, skip: [] } });
+  assert.equal(asClient.matched.find((m) => m.customer.id === 'cus_SbxTessa06').payer.name, 'Ellis Grant', 'the map can still say it is the client');
+  const wrong = matchCustomers({ customers: ORG_CUSTOMERS, clients: [ELLIS], organisations: ORGANISATIONS, map: { pairs: { cus_SbxTessa06: { organisation: 'Nobody Ltd' } }, skip: [] } });
+  assert.match(wrong.problems[0], /the organisation "Nobody Ltd", which isn’t one of your organisations/);
+  const dir = mkdtempSync(join(tmpdir(), 'stripe-history-org-'));
+  try {
+    const f = join(dir, 'map.json');
+    writeFileSync(f, JSON.stringify({ pairs: { cus_SbxTessa06: { organisation: 'Tessaline Partners' } } }));
+    assert.deepEqual(readMap(f).pairs, { cus_SbxTessa06: { organisation: 'Tessaline Partners' } });
+    writeFileSync(f, JSON.stringify({ pairs: { cus_SbxTessa06: { organisation: 1 } } }));
+    assert.throws(() => readMap(f), /needs a client’s email or id, or \{ "organisation"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('B12 an organisation’s plan and SQL: on the organisation, billed to it, no client on it; its Stripe customer on its billing profile', () => {
+  const r = matchCustomers({ customers: WITH_ORGS, clients: [...CLIENTS, ELLIS], organisations: ORGANISATIONS, map: MAP_ORGS });
+  const plan = planFor({ matched: r.matched, histories: orgHistories(), have: NONE });
+  const orgs = plan.filter((e) => e.organisation);
+  assert.deepEqual(orgs.map((e) => [e.client.name, e.setCustomer, e.invoices.length]), [['Harbour Rowing', 'cus_SbxHarbour05', 2], ['Tessaline Partners', 'cus_SbxTessa06', 1]]);
+  assert.equal(plan.find((e) => e.client.name === 'Ellis Grant'), undefined, 'nothing for Ellis');
+  const sql = sqlFor(orgs[0], { owner: { id: 'c03c9b0e-1bc2-85f3-31d7-9bf5f15f8829' } });
+  assert.doesNotMatch(sql, /profile_id/, 'no client on an organisation’s rows');
+  assert.equal((sql.match(/insert into public\.invoices \(coach_id, organisation_id,/g) || []).length, 2);
+  assert.equal((sql.match(/insert into public\.payments \(invoice_id, coach_id, organisation_id,/g) || []).length, 2);
+  assert.match(sql, /'organisation', 'Harbour Rowing Ltd', 'finance-harbour-rowing@example\.com'/);
+  assert.match(sql, /update public\.org_billing_profiles set stripe_customer_id = 'cus_SbxHarbour05' where coach_id = .* and stripe_customer_id is null;/);
+  assert.doesNotMatch(sql, /client_profiles/);
+  assert.doesNotMatch(sql, /delete |drop |truncate |update public\.(invoices|payments|credit_notes)/i);
+  assert.match(tableLines(plan).join('\n'), /Harbour Rowing +cus_SbxHarbour05 +2 +£9,000 +None/);
 });

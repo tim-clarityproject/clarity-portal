@@ -1,8 +1,9 @@
 {
-  "_how": "Copy this file to scripts/stripe-history-map.json (git-ignored) to pair a Stripe customer the import couldn't match with one of your clients. Under pairs, each Stripe customer id (cus_...) takes the client's email as it is in the portal, or their client id. Under skip, list a Stripe customer to leave out for good. The dry run (node scripts/import-stripe-history.mjs --live) lists the customers it couldn't match, with their ids.",
+  "_how": "Copy this file to scripts/stripe-history-map.json (git-ignored) to pair a Stripe customer the import couldn't match with one of your clients or organisations. Under pairs, each Stripe customer id (cus_...) takes the client's email as it is in the portal, or their client id; for an organisation, { \"organisation\": \"its name or id\" }, so its history goes on the organisation and never on one of its clients. Under skip, list a Stripe customer to leave out for good. The dry run (node scripts/import-stripe-history.mjs --live) lists the customers it couldn't match, with their ids and why (\"it could be Ellis Grant or Tessaline Partners\").",
   "pairs": {
     "cus_ExampleNina03": "nina.price@example.com",
-    "cus_ExampleSam004": "5eed0600-0002-4000-8000-000000000001"
+    "cus_ExampleSam004": "5eed0600-0002-4000-8000-000000000001",
+    "cus_ExampleTess06": { "organisation": "Tessaline Partners" }
   },
   "skip": ["cus_ExampleTheo04"]
 }

@@ -114,9 +114,10 @@ export function shownInvoiceNumber(inv) {
 /**
  * What is still owed on an invoice (cycle 4, B25; Stripe's amount remaining): its total, less what was settled and what
  * credit notes made before it was settled took off (111's `lowered_minor`; 0 before 111 runs). The one sum every list,
- * page, email and reminder reads, never total less paid alone. A refund never changes it.
+ * page, email and reminder reads, never total less paid alone. A refund of a settled invoice never changes it; a refund
+ * while it's still open puts that much back on what's owed (128's `owed_back_minor`; NEXT.md 8 Dec 04:25 answer 5).
  */
-export const owedMinor = (inv) => Math.max(0, (Number(inv?.total_minor) || 0) - (Number(inv?.paid_minor) || 0) - (Number(inv?.lowered_minor) || 0));
+export const owedMinor = (inv) => Math.max(0, (Number(inv?.total_minor) || 0) - (Number(inv?.paid_minor) || 0) - (Number(inv?.lowered_minor) || 0) + (Number(inv?.owed_back_minor) || 0));
 /** The invoice's amount once credit notes have lowered it (Stripe's amount due before any payment): total less lowered. */
 export const amountAfterCredits = (inv) => Math.max(0, (Number(inv?.total_minor) || 0) - (Number(inv?.lowered_minor) || 0));
 

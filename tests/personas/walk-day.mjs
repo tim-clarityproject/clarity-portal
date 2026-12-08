@@ -30,7 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const A = parseArgs(process.argv.slice(2), {
   api: 'http://127.0.0.1:54620', app: 'http://127.0.0.1:4720',
   out: join(HERE, 'runs', 'day'),
-  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle5-shots/personas-daily'),
+  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle6-shots/h8-sprint-daily/daily'),
 });
 mkdirSync(A.out, { recursive: true }); mkdirSync(A.shots, { recursive: true });
 const { API, APP } = A;
@@ -82,6 +82,20 @@ async function walkTool(page, w, p, tag, prefix, log, act) {
   return false;
 }
 
+/** B99 (cycle 6): the first chosen to-do's Time chip, a time picked from the list ("10:00"), as Todoist's time. */
+async function giveTime(col, rec) {
+  const chip = col.locator('.day-time-chip').first();
+  if (!(await chip.count())) { rec.did.push('no Time chip on a chosen to-do'); return; }
+  await chip.click(); rec.taps += 1; await col.page().waitForTimeout(300);
+  const box = col.getByRole('combobox', { name: 'Time' }).first();
+  await box.click(); rec.taps += 1; await col.page().waitForTimeout(200);
+  const row = col.getByRole('option', { name: '10:00', exact: true }).first();
+  if (await row.count()) { await row.click(); rec.taps += 1; rec.pickers += 1; } else { await box.fill('10:00'); await box.press('Enter'); rec.taps += 1; }
+  await col.page().waitForTimeout(700);
+  rec.timeChip = clean(await chip.innerText().catch(() => ''));
+  rec.did.push(`gave the first to-do a time: "${rec.timeChip}"`);
+}
+
 async function walk(p, w, run) {
   const tag = `${p.id}-${w}-r${run}`;
   const state = stateFor(p, run);
@@ -124,8 +138,26 @@ async function walk(p, w, run) {
       await example(variant.examples);
       await typeInto(col.getByRole('textbox').first(), dp.way, rec); await next();
     } else if (/^What will you do today/.test(q)) {
+      // No plan (cycle 6, 04:25 answer 9): today's own to-dos as list rows, typed and Enter.
+      const own = col.getByRole('textbox', { name: 'Add a to-do for today' });
+      if (await own.count()) {
+        rec.noPlanList = true;
+        for (const t of (dp.weekTodos || []).slice(0, Math.max(1, dp.pick || 1))) {
+          await typeInto(own, t, rec); await own.press('Enter'); rec.taps += 1; await page.waitForTimeout(700);
+          rec.did.push(`listed "${t}" with no plan (typed, Enter)`);
+        }
+        rec.listed = (await col.locator('button[aria-pressed="true"]').allInnerTexts()).map(clean);
+        await shot(page, `${tag}-plan-${String(rec.n).padStart(2, '0')}-own-list`);
+      }
       const opts = col.locator('button[aria-pressed]');
       rec.options = (await opts.allInnerTexts()).map(clean);
+      rec.habitLabels = rec.options.filter((t) => /\bHabit\b/.test(t)).length;
+      if (rec.noPlanList) {
+        // B99 in the second run: a time on the first one.
+        if (second) await giveTime(col, rec);
+        await next();
+        return false;
+      }
       for (let k = 0; k < Math.min(dp.pick, rec.options.length); k += 1) { await opts.nth(k).click(); rec.taps += 1; await page.waitForTimeout(150); }
       rec.did.push(`chose ${Math.min(dp.pick, rec.options.length)} of ${rec.options.length}`);
       if (variant.quickAdd && dp.add) {
@@ -144,6 +176,8 @@ async function walk(p, w, run) {
         rec.addedShows = nowOpts.some((t) => t.includes(dp.add));
         rec.addedChosen = (await col.locator('button[aria-pressed="true"]').allInnerTexts()).map(clean).some((t) => t.includes(dp.add));
       }
+      // B99 in the second run: a time on the first chosen to-do, with its Time chip and the one time picker.
+      if (second) await giveTime(col, rec);
       await next();
     } else if (/Strategies does today move forward/.test(q)) {
       const opts = col.locator('button[aria-pressed]');
@@ -209,6 +243,7 @@ async function walk(p, w, run) {
       return false;
     } else if (/^How .* today\?$/.test(q) && (await col.getByRole('radio', { name: 'Good', exact: true }).count() || await col.getByRole('button', { name: 'Good', exact: true }).count())) {
       rec.wayQuestion = q;
+      rec.wayPanel = clean(await col.locator('.rev-way-note').innerText().catch(() => ''));
       if (dr.rating && !variant.noRating) rec.did.push(await pickRadio(col, dr.rating, rec) ? `rated ${dr.rating}` : `no "${dr.rating}"`);
       else rec.did.push('left the rating unpicked');
       rec.whereLabel = clean(await col.locator('label, .ds-field-label').allInnerTexts().then((x) => x.join(' | '))).slice(0, 300);
@@ -218,6 +253,8 @@ async function walk(p, w, run) {
       rec.did.push('read Log today');
       await next();
     } else if (/went well/.test(q)) {
+      rec.boxesOnScreen = await col.getByRole('textbox').count();
+      rec.secondAsk = await col.getByRole('button', { name: /unplanned win/i }).count();
       await typeInto(col.getByRole('textbox').first(), dr.wentWell, rec); await next();
     } else if (/differently/.test(q)) {
       await example(variant.examples);
@@ -259,7 +296,7 @@ async function walk(p, w, run) {
   const uid = `md5('${email.replace(/'/g, "''")}')::uuid`;
   log.end.saved = await s.sql(`select (select row_to_json(x) from (select sleep_hours, sleep_quality, grateful_for, way_of_being, biggest_risk, risk_response, status from public.day_plans where user_id = ${uid} limit 1) x) day_plan,
     (select row_to_json(x) from (select * from public.day_reviews where user_id = ${uid} limit 1) x) day_review,
-    (select json_agg(json_build_object('text', text, 'week', planned_week, 'done', done_on is not null) order by created_at) from public.todos where user_id = ${uid}) todos`).then((r) => r[0]).catch((e) => ({ error: e.message }));
+    (select json_agg(json_build_object('text', text, 'week', planned_week, 'done', done_on is not null, 'strategy', strategy_id is not null, 'on', planned_on, 'time', planned_time) order by created_at) from public.todos where user_id = ${uid}) todos`).then((r) => r[0]).catch((e) => ({ error: e.message }));
   if (log.end.saved?.day_review) for (const k of ['user_id', 'id']) delete log.end.saved.day_review[k];
 
   const all = [...log.plan, ...log.review];

@@ -8,6 +8,7 @@ import { possessive, sendWords } from '../../../lib/coach/agreementBuilder';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { Hint, useAgreementDraft } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
+import { agreementHome, builderTitle } from '../../../lib/coach/leadQuote';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 
 // Sign and send (Phase 6b run 3, Group B; M28 s-sign; Polish 1, Stage C: the questionnaire's last step, in focus mode
@@ -22,7 +23,8 @@ export default function SignSend() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { isOwner, coach } = useCoachPortal();
+  const portal = useCoachPortal();
+  const { isOwner, coach } = portal;
   const d = useAgreementDraft(id);
   const send = useSend(d);
   const saved = useSavedSignature(d.userId);
@@ -59,7 +61,7 @@ export default function SignSend() {
     if (!answer.ok) { setProblem(answer.message); return; }
     // An agreement sent opens Sent (M28 version 6: Sign and send → "Sent to Sam"); a quote, or one waiting for the owner, the client's page.
     if (!answer.waiting && sendAs !== 'quote') navigate(`/coach/agreements/${agreement.id}/sent`);
-    else navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+    else navigate(agreementHome(agreement, portal.leads));
     if (answer.waiting) toast.show(`Signed. It goes to ${who} once your practice’s owner approves it.`);
     else if (sendAs === 'quote') toast.show(answer.quoteNumber ? `Signed by you and sent to ${first} as quote ${quoteNumber(answer.quoteNumber)}.` : `Signed by you and sent to ${first} as a quote.`);
     else toast.show(`Signed by you and sent to ${who}.`);
@@ -71,12 +73,12 @@ export default function SignSend() {
     <div className="ab-q-page">
       <ToolFrame
         step={2} steps={2} last
-        name={`${draft.version > 1 ? `Version ${draft.version}` : 'New agreement'} for ${party.name || first}`}
+        name={`${builderTitle({ version: draft.version, asQuote: sendAs === 'quote' })} for ${party.name || first}`}
         question="Sign and send"
         hint={sendAs === 'quote' ? `You sign first, then ${first} gets an email from you with the quote to read and accept.`
           : kind === 'team' ? 'You sign first, then the sponsor gets an email link to sign, with no account needed.'
             : BUILDER_LINES.sign(first)}
-        onClose={() => { navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : '/coach/clients'); toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page')); }}
+        onClose={() => { navigate(agreementHome(agreement, portal.leads)); toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page')); }}
         closeLabel="Close and save the draft"
         onNext={go}
         nextLabel={sendAs === 'quote' ? 'Sign and send the quote' : sendWords({ kind, first })}

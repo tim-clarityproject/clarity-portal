@@ -1,6 +1,6 @@
 // Cycle 4's small things and bugs (NEXT.md 8 Dec 00:35; sweep-slice4-cycle4.md B32 to B38), in the browser, on the
 // LOCAL STAND-IN only, at 1280 and 390, done as the coach would (working rule 1). Invented names only.
-//   cancel  Cancel the session (the sheet): the × is the one way out, no "Back" beside the main button; × closes it.
+//   cancel  Cancel the session (the sheet): the × is the one way out, no "Back" beside the main button; × returns to the session's panel (cycle 6).
 //   label   an invoice's page: the label is the invoice number alone, the client's name only in Back above it.
 //   bar     every coach page with the phone bottom bar at 390, scrolled to its end: nothing under the bar
 //           (design check `bar-room`, and the last row's own bottom against the bar's top); viewport shots.
@@ -132,9 +132,12 @@ try {
       check(`cancel ${width}: one main button, Cancel the session`, (await panel.locator('.ds-btn--primary').count()) === 1 && /Cancel the session/.test(await panel.locator('.ds-btn--primary').innerText()));
       await shot(page, 'cancel-no-back', `cancel-step-${width}`);
       await tap(page, close);
-      await until(async () => (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0, 5000);
+      // Cycle 6 (NEXT.md 8 Dec 04:25, answer 10): × closes only the cancel step and returns to the session's panel, as
+      // Google Calendar's dialogs return to the event.
+      await until(async () => (await panel.getByRole('button', { name: 'Cancel the session', exact: true }).count()) > 0 && !/Cancel .+ with .+\?/.test(await panel.innerText().catch(() => '')), 5000);
       const [still] = await rest(`coach_sessions?select=*&id=eq.${sid}`) || [];
-      check(`cancel ${width}: × closes it and nothing is cancelled`, (await page.locator('.ds-dialog.ds-panel[role=dialog]').count()) === 0 && still && !/cancel/.test(String(still.outcome || '')) && !still.cancelled_at, JSON.stringify(still).slice(0, 200));
+      const back = (await page.locator('.ds-modal--shown .ds-dialog.ds-panel[role=dialog]').count()) === 1 && !/Cancel .+ with .+\?/.test(await panel.innerText().catch(() => ''));
+      check(`cancel ${width}: × returns to the session's panel and nothing is cancelled`, back && still && !/cancel/.test(String(still.outcome || '')) && !still.cancelled_at, JSON.stringify(still).slice(0, 200));
       await ctx.close();
     }
   }
@@ -245,7 +248,7 @@ try {
     const mail = await mailAfter(before, /refund/i);
     const words = (mail?.words || []).join(' ');
     check(`b33 ${width}: the email names no card`, Boolean(mail) && !/card/i.test(words), words);
-    check(`b33 ${width}: ... and says what the step says`, /I’ve refunded £300(\.00)? of invoice [A-Z]+-\d+\. Stripe sends it back the way it was settled\./.test(words), words);
+    check(`b33 ${width}: ... and says what the step says`, /I’ve refunded £300(\.00)? of invoice [A-Z]+-\d+\. Stripe sends it back the way it was paid\./.test(words), words);
     await ctx.close();
   }
 
@@ -391,7 +394,7 @@ try {
       const label = `${thu.getDate()} ${thu.toLocaleString('en-GB', { month: 'long' })} ${thu.getFullYear()}`;
       if (thu.getMonth() !== new Date().getMonth()) await grid.getByRole('button', { name: /next month/i }).first().click().catch(() => {});
       await tap(page, grid.getByRole('button', { name: new RegExp(`^${label}`) }).first());
-      const time = panel.getByRole('combobox', { name: 'Its time' });
+      const time = panel.getByRole('combobox', { name: 'Time' });
       check(`b32 ${width}: once a day is picked, its time is TimePick`, (await time.count()) === 1 && (await panel.locator('input[type=time]').count()) === 0);
       await tap(page, time);
       await tap(page, page.getByRole('option', { name: '14:30', exact: true }));

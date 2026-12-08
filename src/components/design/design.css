@@ -1770,9 +1770,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
+  /* Cycle 6 (NEXT.md 8 Dec 08:35): a picker list is solid from the moment it shows. It never fades in, since half-faded
+     it drew over the form with the form's words showing through (Add client's "How many sessions?"); only the short
+     slide stays. Hidden (opacity 0) only until Popover.jsx has placed it. */
   opacity: 0;
   transform: translateY(var(--space-2));
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition: transform var(--dur) var(--ease);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -2419,6 +2422,13 @@
   :root:has(.ds-modal--shown .ds-panel) .ui-root .ds-toast-region--top .ds-toast:not(.ds-toast--shown) {
     transform: translateY(var(--space-2));
   }
+}
+
+/* The page's room for a toast (toastPlace.js): when nothing is free under the toast, a strip in the page's own colour
+   sits behind it while it shows, and what was under it has scrolled up clear. Its place and colour are set inline. */
+.ui-root .ds-toast-strip {
+  position: fixed;
+  z-index: var(--z-toast);
 }
 
 .ui-root .ds-toast {
@@ -6069,16 +6079,16 @@
   width: 100%;
 }
 
-/* "Make it below zero" under a figure box that takes a minus (B65): touch screens only, whose number keypad has no
+/* "Below zero" (a chip since cycle 6) under a figure box that takes a minus (B65): touch screens only, whose number keypad has no
    minus key; a keyboard types it. */
-.ui-root .ds-num-sign {
+.ui-root .ds-num-sign, .ui-root .ds-lrow-chip.ds-num-sign {
   display: none;
   margin-top: var(--space-2);
   align-self: flex-start;
 }
 
 @media (pointer: coarse) {
-  .ui-root .ds-num-sign {
+  .ui-root .ds-num-sign, .ui-root .ds-lrow-chip.ds-num-sign {
     display: inline-flex;
   }
 }
@@ -11727,3 +11737,64 @@
   word-spacing: 0.1em;
   overflow-wrap: break-word;
 }
+
+/* The calendar's month-and-year jump (cycle 6; CalendarGrid `jump`): the month's title is a quiet underlined button;
+   its months are a 3 by 4 grid of 44px picks, the month shown filled in the text colour, as a chosen day is. */
+.ui-root .ds-cal-title-jump {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--field-line);
+  text-underline-offset: var(--space-1);
+}
+.ui-root .ds-cal-title-jump:hover { text-decoration-color: var(--text); }
+.ui-root .ds-cal-title-jump:focus-visible,
+.ui-root .ds-cal-month-pick:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px3); }
+.ui-root .ds-cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ui-root .ds-cal-month-pick {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--fs-text);
+  color: var(--text);
+}
+.ui-root .ds-cal-month-pick:hover { background: var(--raised); }
+.ui-root .ds-cal-month-pick[aria-pressed='true'] { background: var(--text); color: var(--on-text); }
+.ui-root .ds-cal-month-pick:disabled { cursor: default; color: var(--placeholder); background: none; }
+@media (forced-colors: active) {
+  .ui-root .ds-cal-month-pick[aria-pressed='true'] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}
+
+/* Build your plan's quick date picks (cycle 6): chips in a row that wraps. */
+.ui-root .plan-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+/* "7, aiming for 4 (started at 12)" (B69): the comma and a real space lead the target's words, so the figure and its
+   target read as one phrase on screen and in the page's own text; no gap of its own. */
+.ui-root .ds-objective-target--line { margin-left: 0; }
+/* A pick row with something under it, outside its button (MultiChoice after; the Daily plan's Time chip, B99, cycle 6). */
+.ui-root .ds-pick-item { display: grid; gap: var(--space-2); }
+.ui-root .ds-pick-after { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); padding: 0 var(--row-pad-x) 0 calc(var(--row-pad-x) + var(--checkbox-box) + var(--space-px14)); }
+.ui-root .ds-pick-after .ds-tp { flex: 1 1 100%; max-width: var(--row-max-w); }

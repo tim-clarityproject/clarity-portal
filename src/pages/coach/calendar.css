@@ -129,6 +129,14 @@
 .ui-root .cc-cal-one .cc-cal-title { white-space: nowrap; text-overflow: ellipsis; min-width: 0; overflow-wrap: normal; }
 .ui-root .cc-cal-time { flex: none; color: var(--tile-sub, var(--tile-text)); font-variant-numeric: tabular-nums; }
 @container (max-width: 118px) { .ui-root .cc-cal-time { display: none; } }
+/* C5-6 (cycle 6): a tile too narrow for whole words (three or four side by side in a busy week) shows the start of its
+   title on one line, cut by the tile's edge with no "…", as Google Calendar draws it, never a "…" after every word
+   ("Sa… Pat…"); the full title shows on hover (FULL_TITLE_AFTER_MS) and in its panel. The line under it is cut the same way. */
+@container (max-width: 72px) { .ui-root .cc-cal-more-word { display: none; } }
+@container (max-width: 96px) {
+  .ui-root .cc-cal-tile .cc-cal-title { white-space: nowrap; text-overflow: clip; max-height: 1lh; }
+  .ui-root .cc-cal-tile .cc-cal-sub { text-overflow: clip; }
+}
 
 /* A placed to-do: its tick box. */
 .ui-root .cc-cal-tick { all: unset; cursor: pointer; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: var(--cal-tick); height: var(--cal-tick); margin-right: var(--space-px6); -webkit-tap-highlight-color: transparent; }
@@ -147,10 +155,13 @@
 .ui-root .cc-cal-grip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--cal-grip); cursor: ns-resize; touch-action: none; }
 .ui-root .cc-cal-tile--one .cc-cal-grip { height: var(--space-1); }
 
-/* Being made or dragged. */
-.ui-root .cc-cal-tile--new { z-index: 5; pointer-events: none; box-shadow: none; outline: var(--line-w) solid var(--coral-text); opacity: var(--cal-ghost); }
+/* Being made or dragged: the tile's own colours with a dashed outline in the text colour (cycle 6, NEXT.md 8 Dec 08:35:
+   coral never fills or edges a tile; coral is for mistakes only). While "Move … to …?" is open the tile stands at its new
+   time the same way (`--pending`), as Google Calendar leaves a dropped event where it was dropped while it asks. */
+.ui-root .cc-cal-tile--new { z-index: 5; pointer-events: none; box-shadow: none; outline: var(--line-w-strong) dashed var(--text); outline-offset: calc(-1 * var(--line-w-strong)); opacity: var(--cal-ghost); }
+.ui-root .cc-cal-tile--pending { z-index: 5; box-shadow: none; outline: var(--line-w-strong) dashed var(--text); outline-offset: calc(-1 * var(--line-w-strong)); }
 .ui-root .cc-cal-tile--lifted { opacity: var(--cal-lifted); }
-.ui-root .cc-cal-tile--held { outline: var(--focus-w) solid var(--coral-text); z-index: 5; }
+.ui-root .cc-cal-tile--held { outline: var(--focus-w) solid var(--text); z-index: 5; }
 .ui-root .cc-cal--dragging { cursor: grabbing; }
 .ui-root .cc-cal--dragging .cc-cal-tile { cursor: grabbing; }
 
@@ -320,3 +331,8 @@
 .ui-root .cc-cal-foot-views { align-items: center; }
 .ui-root .cc-cal-settings-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); }
 .ui-root .cc-cal-settings { margin-top: 0; }
+
+/* The quick add's Event | To-do switch (cycle 6, h6; Google Calendar's Event | Task) and its To-do side. */
+.ui-root .cc-cal-quick-side { margin: 0 0 var(--space-px12); }
+.ui-root .cc-cal-quick-todo .cc-qa-chips, .ui-root .cc-cal-quick-todo .ds-chip-row { flex-wrap: wrap; }
+.ui-root .cc-cal-quick-go--end { justify-content: flex-end; }

@@ -16,7 +16,7 @@ import { sessions as sessionTotal } from './pricing.js';
 import { fileName as orgFileName } from './orgInvoice.js';
 import { priceReviewDue, priceReviewShows, renewalShows, termEnds, TERM_MONTHS } from './renewals.js';
 import { addMonths, signedVersionsOf } from './settling.js';
-import { kindOf, selfFunded } from './terms.js';
+import { isPerSession, kindOf, selfFunded } from './terms.js';
 import { termMonths } from './standardWording.js';
 import { currentReminders, payerToday, stageOwed } from '../billing/money.js';
 
@@ -243,24 +243,6 @@ export function overdueInNeedsYou(invoice, { reminders = [], pauses = [], coachI
 }
 
 /**
- * The coach's own overdue invoices whose reminder is owed and not drafted yet, as "<invoice id>:<stage>" (cycle 5, B55):
- * Needs you asks the server to draft them (billing's draft_reminders, the nightly round's own drafting), so an invoice
- * reaches Needs you the day Finances says "The 3-day reminder is ready to send", never only after the next night's
- * round, or never on a database the round can't reach. Stage E, item 13 stands: Needs you lists only what's drafted.
- * Never a paused payer's (the round drafts none for them), an associate's, a voided or settled one.
- */
-export function remindersToDraft(invoices = [], { reminders = [], pauses = [], coachId, today, now = null } = {}) {
-  const out = [];
-  for (const inv of invoices || []) {
-    if (!inv || inv.coach_id !== coachId || inv.status !== 'sent' || !hasInvoiceNumber(inv) || inv.voided_at || inv.waived_at) continue;
-    if (!inv.due_on || !today || inv.due_on >= payerToday(inv, today, now) || left(inv) === 0 || remindersPaused(inv, pauses)) continue;
-    const owed = owedReminder(inv, reminders, today, now);
-    if (owed) out.push(`${inv.id}:${owed.stage}`);
-  }
-  return out;
-}
-
-/**
  * The invoices Who needs attention reads on Today: every one but those Needs you lists (an overdue invoice whose reminder
  * is drafted and waiting for Send), so one invoice is never in both (risk 11). One whose reminder may have gone stays,
  * for Who needs attention's Send again (follow-up 5).
@@ -328,7 +310,8 @@ export function needsYouItems(f) {
     if (signed && !(f.agreements || []).some((x) => x.renews_id === a.id)) {
       let end = null;
       if (kindOf(t) === 'sessions' && t.fullTerm) end = earlyEnd(a) || currentEnd(a, t);
-      if (kindOf(t) === 'retainer' && t.startsOn) {
+      // Per session (SU): no term, so nothing to renew.
+      if (kindOf(t) === 'retainer' && t.startsOn && !isPerSession(t)) {
         end = termEnds(t.startsOn, TERM_MONTHS);
         for (let k = 0; end < today && k < 40; k += 1) end = termEnds(addMonths(t.startsOn, TERM_MONTHS * (k + 1)), TERM_MONTHS);
       }
@@ -484,7 +467,7 @@ export function orgInvoiceRows({ organisationId, clients = [], sessions = [], en
     if (!(s.outcome === 'held' || s.outcome === 'no_show' || (s.outcome === 'late_cancel' && !s.waived))) continue;
     if (Date.parse(s.starts_at) + (Number(s.minutes) || 60) * 60000 > now) continue;
     const who = clients.find((c) => c.id === s.profile_id)?.name || '';
-    out.push({ key: `s:${s.id}`, kind: 'session', id: s.id, day: dayIn(zone, new Date(s.starts_at)), what: `Coaching session with ${who}`, minutes: Number(s.minutes) || 60, at: Date.parse(s.starts_at) });
+    out.push({ key: `s:${s.id}`, kind: 'session', id: s.id, profileId: s.profile_id, day: dayIn(zone, new Date(s.starts_at)), what: `Coaching session with ${who}`, minutes: Number(s.minutes) || 60, at: Date.parse(s.starts_at) });
   }
   const engProfile = new Map((engagements || []).map((e) => [e.id, e.profile_id]));
   for (const e of entries || []) {
@@ -625,6 +608,16 @@ export function overdueWords(invoice, today) {
   return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 }
 
+/**
+ * Whether an invoice is due to be paid by bank transfer (brief item 30): an organisation's, settled by transfer to
+ * Stripe's details, so its Due line names the way and the page says the transfer is matched by Stripe. A client's
+ * offers card and bank transfer, so names none (cycle 5, B70; cycle 6).
+ */
+export function dueByTransfer(invoice, orgName = '') {
+  if (!invoice) return false;
+  return invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
+}
+
 export function sentRows({ invoice, profile, orgName = '', pages = null, today, payments = [], method = null }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
   const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
@@ -639,7 +632,7 @@ export function sentRows({ invoice, profile, orgName = '', pages = null, today, 
   const mine = (payments || []).filter((x) => x.invoice_id === invoice.id).sort((a, b) => String(a.paid_at || '').localeCompare(String(b.paid_at || '')));
   // Cycle 5, 22a: the way Mark as settled picked (still waiting for its Undo, or kept) wins over the payments' own.
   const how = (method ? settleWayWords(method) : '') || methodsWords(mine);
-  const byOrg = invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
+  const byOrg = dueByTransfer(invoice, orgName);
   const day = (stamp) => (stamp && dayOfStamp(stamp) === today ? 'Today' : stamp ? dayKeyWords(dayOfStamp(stamp), { year: true, today }) : '');
   const paidWords = invoice.status === 'paid' ? [day(invoice.paid_at) || 'Settled', how].filter(Boolean).join(', ') : '';
   const rows = [

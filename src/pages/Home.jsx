@@ -36,6 +36,7 @@ import {
   SystemLink,
   TodoList,
   TodoRow,
+  clockText,
   TravelTodayCard,
   dayTitle,
   useOffer,
@@ -88,6 +89,7 @@ import {
   backlogForToday,
   todayItems,
   weeklyFoldLine,
+  weeklySentence,
   backToday,
 } from '../lib/performance';
 import { readDayChoices, refreshDayChoices, subscribeDayChoices } from '../lib/performance/dayPlanHabits';
@@ -167,9 +169,12 @@ function useDeviceList(userId, name) {
 
 /** What needs you's label with its count: "What needs you · 2", which screen readers hear as "What needs you, 2"
  *  (follow-up 8, item 1, as the coach's needsYouLabel); plain "What needs you" when nothing waits. */
+// "What needs you · 2" drawn, "What needs you, 2" heard (follow-up 8). The dot is drawn by CSS (`.home-count-dot`,
+// with empty alternative text), so the page's own text reads "What needs you, 2", never "What needs you · , 2" (C5-3:
+// the dot and the screen readers' comma were both in the text a copy or a reader of the page takes).
 function needsLabel(n) {
   if (!n) return HOME.needsLabel;
-  return <>{HOME.needsLabel}<span aria-hidden="true">{' · '}</span><span className="ds-sr">, </span>{n}</>;
+  return <>{HOME.needsLabel}<span className="home-count-dot" aria-hidden="true" /><span className="ds-sr">, </span>{n}</>;
 }
 
 export default function Home() {
@@ -556,7 +561,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     </Card>
   );
 
-  const todayCard = hasPlan && person !== 'recovery' ? (
+  // With no plan too (cycle 6, NEXT.md 8 Dec 08:35 answer 4: the Daily plan and Daily review are Basic tools for
+  // everyone): its Daily plan and Daily review rows, and the day's own to-dos.
+  const todayCard = person !== 'recovery' ? (
     <Card
       label={HOME.todayLabel}
       className="home-today"
@@ -604,6 +611,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
               text={x.text}
               strategyName={x.strategyName}
               important={x.top}
+              tags={x.time ? [clockText(x.time)] : undefined}
               done={x.done}
               onToggle={(done) => actions.toggleTodo(x.row, done)}
             />
@@ -626,7 +634,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
       {!running && plannedToday.length > 0 && (
         <TodoList label="Today’s to-dos" className="home-todos">
           {plannedToday.map((x) => (
-            <TodoRow key={x.id} text={x.text} strategyName={x.strategyName} done={x.done} onToggle={(done) => actions.toggleTodo(x.row, done)} />
+            <TodoRow key={x.id} text={x.text} strategyName={x.strategyName} tags={x.time ? [clockText(x.time)] : undefined} done={x.done} onToggle={(done) => actions.toggleTodo(x.row, done)} />
           ))}
         </TodoList>
       )}
@@ -661,6 +669,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
               </span>
             )}
           >
+            {/* The weekly habits' sentence, once the Daily review's Log today stopped showing for weekly-only sprints
+                (cycle 6, NEXT.md 8 Dec 08:35 answer 4): here, never a screen of its own. */}
+            {weeklySentence(weekly) && <p className="home-fold-sentence">{weeklySentence(weekly)}</p>}
             <div className="sprint-habits">
               {weekly.map((h) => (
                 <WeekRow key={h.id} habit={h} view={view} typed={actions.typed} onLog={actions.putLog} onType={actions.typeNumber} onLeave={actions.leaveNumber} onTick={actions.tickWeekly} onMore={() => go('/performance-sprint')} />

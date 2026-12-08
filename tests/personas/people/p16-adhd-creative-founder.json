@@ -81,7 +81,11 @@
       "One retainer pitch a week"
     ],
     "dayOne": "Send the three overdue invoices before lunch tomorrow",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Invoice the day work ships",
+      "Pitch retainers, not projects"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

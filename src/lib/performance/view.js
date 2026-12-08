@@ -142,6 +142,8 @@ export function planView(data, opts = {}) {
     recovery,
     pausedWeek: week?.paused ? week.number : null,
     sprintRunning: Boolean(week) && !week.paused,
+    // A sprint made (running, or waiting for its first day): with none, the plan page offers Start a sprint (cycle 6).
+    hasSprint: Boolean(data.sprint),
     weekScore: week ? scoreOf(week.result.score) : null,
     standard,
     coachName,
@@ -163,7 +165,7 @@ export function versionView(snapshot) {
       number: i + 1,
       name: o.name,
       kindLabel: objectiveKindLabel(o),
-      target: o.kind === 'milestone' ? null : objectiveTarget(o).replace(/^(of|target) /, 'Target '),
+      target: o.kind === 'milestone' ? null : objectiveTarget(o).replace(/^target /, 'Target ').replace(/^aiming /, 'Aiming '),
       dateText: date ? `By ${shortDate(date)}` : null,
     };
   });

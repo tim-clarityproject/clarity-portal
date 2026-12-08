@@ -29,7 +29,7 @@ export function eventsHeading(unread) {
 }
 
 export default function EventsCard({ todayKey, onBrief, onAll }) {
-  const { userId, notifications = [], sessions = [], partial } = useCoachPortal();
+  const { userId, notifications = [], sessions = [], partial, agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const { rows, more, unread } = useMemo(() => todayEvents(notifications, { todayKey }), [notifications, todayKey]);
@@ -37,7 +37,7 @@ export default function EventsCard({ todayKey, onBrief, onAll }) {
   if (partial || rows.length === 0) return null;
   const open = (n) => {
     if (!n.read_at) saveRows(userId, [['coach_notifications', { ...n, read_at: new Date().toISOString() }]]).catch(() => toast.error('That didn’t save. Check your connection and try again.'));
-    const target = eventTarget(n, { sessions });
+    const target = eventTarget(n, { sessions, agreements, leads });
     if (target?.brief) onBrief(target.brief);
     else if (target?.to) navigate(target.to);
   };

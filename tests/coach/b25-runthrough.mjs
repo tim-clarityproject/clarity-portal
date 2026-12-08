@@ -142,8 +142,9 @@ try {
     await screen(page, who, 1, 'Finances panel, the club’s invoice', panel);
     await panel.getByRole('button', { name: /^Lower what’s owed/ }).click();
     await screen(page, who, 1, 'lower check in the panel', panel);
-    const tickName = (await panel.getByRole('checkbox', { name: 'Email Harbour Rowing the credit note' }).count()) > 0 ? 'Email Harbour Rowing the credit note' : '';
+    // Cycle 6: filled with all of it, the check offers Void in place; a lower amount is the lowering, with its tick.
     await panel.getByLabel('How much should come off?').fill('$500');
+    const tickName = (await panel.getByRole('checkbox', { name: 'Email Harbour Rowing the credit note' }).count()) > 0 ? 'Email Harbour Rowing the credit note' : '';
     await panel.getByRole('radiogroup', { name: /Why is it coming off/ }).getByRole('radio', { name: 'Session not held' }).click();
     const before = sent().length;
     await panel.locator('.cc-money-check').getByRole('button', { name: /^Take off/ }).click();
@@ -199,12 +200,11 @@ try {
     ({ ctx, page } = await pageAs(OWNER, 1280));
     await openInvoice(page, whole);
     await page.locator('.cc-money-page').getByRole('button', { name: /^Lower what’s owed/ }).click();
-    await page.locator('.cc-money-check').getByRole('button', { name: /^Take off/ }).click();
-    await screen(page, who, 2, 'all of it refused: void instead', page.locator('.cc-money-check'));
-    check('Jen 2: all of an unsettled one is refused with "void the invoice instead"', /void the invoice instead/.test(await page.locator('.cc-money-check').innerText()));
-    await page.locator('.cc-money-check').getByRole('button', { name: 'Not now' }).click();
-    await page.locator('.cc-money-page').getByRole('button', { name: /^Void this invoice/ }).click();
-    await page.locator('.cc-money-check').getByRole('button', { name: 'Void this invoice' }).click();
+    await screen(page, who, 2, 'all of it: void instead, right there', page.locator('.cc-money-check'));
+    // Cycle 6 (04:25 answer 4): all of an unsettled one says void instead, with Void in the same check, never a dead end.
+    check('Jen 2: all of an unsettled one says "void the invoice instead", with Void right there', /void the invoice instead/.test(await page.locator('.cc-money-check').innerText())
+      && (await page.locator('[data-action="void-instead"]').count()) === 1);
+    await page.locator('[data-action="void-instead"]').click();
     await until(async () => (await invNow(whole))?.status === 'void', 12000);
     await page.waitForTimeout(600);
     await screen(page, who, 2, 'voided', page.locator('.cc-money-page'));

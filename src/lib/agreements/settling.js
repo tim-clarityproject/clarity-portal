@@ -3,7 +3,7 @@ import { parseDbTimestamp } from '../dateFormatter.js';
 import { instalments } from '../billing/money.js';
 import { moneyText, rateText, lowerFirst, roundDeposit } from './currency.js';
 import { extrasTotal, planTotal, sessions } from './pricing.js';
-import { kindOf, selfFunded } from './terms.js';
+import { isPerSession, kindOf, selfFunded } from './terms.js';
 import { finalTotal, retainerUpfront, saving, sixUpFront, upfrontActive, UPFRONT_PERCENT } from './upfront.js';
 import { perSession, withoutExtras } from './delivered.js';
 import { pauseDays } from './endDate.js';
@@ -96,6 +96,8 @@ export function teamOptions(t) {
 export function firstAmount(t, choice = t?.choice ?? 'upfront', chosen) {
   const k = kindOf(t);
   const ex = extrasTotal(t, chosen);
+  // Per session (SU): nothing is settled at signing; each session is invoiced after it's held (only ticked extras now).
+  if (isPerSession(t)) return ex;
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     return (retainerUpfront(t, choice) ? sixUpFront(fee) : fee) + ex;
@@ -134,6 +136,8 @@ export function firstPayment(t, choice = t?.choice ?? 'upfront', chosen) {
 export function agreementTotal(t, choice = t?.choice ?? 'upfront', chosen) {
   const k = kindOf(t);
   const ex = extrasTotal(t, chosen);
+  // Per session (SU): no term and no count, so nothing in all; only ticked extras.
+  if (isPerSession(t)) return ex;
   if (k === 'retainer') { const fee = Number(t.retainer?.feeMinor) || 0; return (retainerUpfront(t, choice) ? sixUpFront(fee) : fee * 6) + ex; }
   if (k === 'team') return (Number(t.team?.totalMinor) || 0) + ex;
   if (k === 'oneoff') return (Number(t.oneoff?.totalMinor) || 0) + ex;
@@ -144,6 +148,7 @@ export function agreementTotal(t, choice = t?.choice ?? 'upfront', chosen) {
 /** The settle step's title (M28's payTitle). */
 export function payTitle(t, choice = t?.choice ?? 'upfront') {
   const k = kindOf(t);
+  if (isPerSession(t)) return 'Your investment';
   if (k === 'retainer') return retainerUpfront(t, choice) ? 'Six months up front' : 'Your first month';
   if (k === 'oneoff') return t.oneoff?.settle === 'after' ? 'Your deposit' : 'Your investment';
   if (k === 'hours') return 'Your investment';
@@ -155,6 +160,7 @@ export function payTitle(t, choice = t?.choice ?? 'upfront') {
 export function restLine(t, choice = t?.choice ?? 'upfront', chosen) {
   const c = cur(t);
   const k = kindOf(t);
+  if (isPerSession(t)) return `Then ${rateText(Number(t.retainer?.feeMinor) || 0, 'session', c)}, invoiced after each coaching session.`;
   if (k === 'retainer') {
     const fee = rateText(Number(t.retainer?.feeMinor) || 0, 'month', c);
     return retainerUpfront(t, choice) ? `Then ${fee} from month 7.` : `Then ${fee}, invoiced as agreed.`;
@@ -187,6 +193,7 @@ export function hasRest(t, choice = t?.choice ?? 'upfront', chosen) {
 export function investmentWords(t, choice = t?.choice ?? 'upfront', chosen) {
   const c = cur(t);
   const k = kindOf(t);
+  if (isPerSession(t)) return `${rateText(Number(t.retainer?.feeMinor) || 0, 'session', c)}, invoiced after each coaching session is held`;
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     return retainerUpfront(t, choice)
@@ -235,6 +242,8 @@ export function schedule(t, { signedDay, choice = t?.choice ?? 'upfront', chosen
     if (t.oneoff?.settle !== 'after') return [{ n: 1, of: 1, day: signedDay, amount: first, kind: 'first_payment' }];
     return [{ n: 1, of: 2, day: signedDay, amount: first, kind: 'deposit' }, { n: 2, of: 2, day: t.oneoff?.on && t.oneoff.on > signedDay ? t.oneoff.on : signedDay, amount: total - first, kind: 'instalment' }];
   }
+  // Per session (SU): each session is invoiced after it's held (delivered.js), so nothing here but ticked extras.
+  if (isPerSession(t)) return first > 0 ? [{ n: 1, of: null, day: signedDay, amount: first, kind: 'first_payment' }] : [];
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     const up = retainerUpfront(t, choice);

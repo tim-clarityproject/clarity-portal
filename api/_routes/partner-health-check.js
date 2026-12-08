@@ -8,6 +8,7 @@
 //   2. only on the live site, the link and its code go to their contact in the Health Check email, from the partner by
 //      first name (healthCheckLinkEmail; the one shared template). Nothing is sent from a preview or a developer's
 //      machine (maySend); the answer then says emailed: false, and the page offers the link and code to send by hand.
+//   3. once the email went, the link is marked emailed (132's hc_link_emailed), so the lists say "Sent" only then.
 // The answer carries the link and the code once, for the partner to copy. Nothing is logged.
 //
 // Follow-up 14, item 5 (Tim, 7 Dec): the owner and the associate coaches send it too, from Guests' Send a tool, with
@@ -54,6 +55,9 @@ export async function sendPartnerLink({ env, origin, token, body, client = null,
     const doc = healthCheckLinkEmail({ firstName, coachFirst: data.coach_name || '', link, code: data.access_code });
     // A coach's link replies to the email their clients see (094's reply_to; Settings, Your details).
     emailed = (await send(env, { to: email, ...emailFrom(doc), ...(asCoach && data.reply_to ? { replyTo: data.reply_to } : {}) })) === 'sent';
+    // 132 (C5-10): the list says "Sent" only for a link whose email went. Before 132 the call is refused; the link
+    // still reads "Link made", which is true.
+    if (emailed) await Promise.resolve(asCaller.rpc('hc_link_emailed', { p_token: data.token })).catch(() => null);
   }
   return { status: 200, body: { ok: true, link, code: data.access_code, emailed } };
 }

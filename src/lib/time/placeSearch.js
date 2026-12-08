@@ -228,7 +228,16 @@ function nearOf(c) {
 
 /** "DBQ 13 km · CID Cedar Rapids 110 km": a place's nearest airports, each with the city it serves where that isn't the place. */
 export const nearWords = (near, placeCity = '') => (near || [])
-  .map((n) => `${n.code}${n.city && fold(n.city) !== fold(placeCity) ? ` ${n.city}` : ''} ${n.km} km`).join(' · ');
+  .map((n) => `${n.code}${n.city && !sameCityName(n.city, placeCity) ? ` ${n.city}` : ''} ${n.km} km`).join(' · ');
+
+/** One city under two names (C5-11: Florence's airport serves "Firenze", so "FLR Firenze" repeated the place): the same
+ *  folded name, or one the other's other name (ALIASES). */
+export function sameCityName(a, b) {
+  const x = fold(a || '');
+  const y = fold(b || '');
+  if (!x || !y) return false;
+  return x === y || fold(ALIASES[x] || '') === y || fold(ALIASES[y] || '') === x;
+}
 
 /** What a result adds after its name: an airport's city, a place's nearest airports; '' for neither. */
 export const resultDetail = (r) => (r?.kind === 'airport' ? r.serves || '' : nearWords(r?.near, r?.city));

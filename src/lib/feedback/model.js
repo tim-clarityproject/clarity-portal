@@ -22,7 +22,7 @@ export const QUESTIONS = Object.freeze({
 // The commit's day is picked, and its time if it has one (B100, cycle 5: one typed box held when and where); where is a
 // short box of its own, and only the day is needed to carry on.
 export const WHEN_NEEDED = 'Pick the day to carry on.';
-export const WHEN_LABELS = Object.freeze({ day: 'Which day?', time: 'Time, if it has one', where: 'Where, if you know' });
+export const WHEN_LABELS = Object.freeze({ day: 'Which day?', time: 'Time', where: 'Where, if you know' });
 export const TEXT_MAX = 2000;
 const NAME_MAX = 60;
 

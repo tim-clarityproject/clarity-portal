@@ -36,11 +36,19 @@ test('no box in the plan has a sector word in its example, written in place or c
   assert.doesNotMatch(read('src/content/planBuilder.js'), /MISSION_PLACEHOLDER|STRATEGY_IDEAS/);
 });
 
-test('the Strategies examples speak in each person\'s own words', () => {
-  const head = STRATEGY_EXAMPLES.map((x) => withRoleWords(x, { role: 'head_coach', country: 'AU' }));
-  const ceo = STRATEGY_EXAMPLES.map((x) => withRoleWords(x, { role: 'ceo_executive', country: 'GB' }));
-  assert.equal(head.length, 3);
-  assert.ok(head.some((x) => /squad/.test(x)) && head.some((x) => /board or owners/.test(x)), head.join(' | '));
-  assert.ok(ceo.some((x) => /my team/.test(x)) && ceo.some((x) => /my board /.test(x)), ceo.join(' | '));
-  for (const x of [...head, ...ceo]) assert.doesNotMatch(x, /\[/);
+test('the Strategies examples: one written for each of CEO or executive, Head coach and Leader, behind See an example only (cycle 6; 04:25 answer 1)', () => {
+  assert.deepEqual(Object.keys(STRATEGY_EXAMPLES).sort(), ['ceo', 'coach', 'leader']);
+  for (const x of Object.values(STRATEGY_EXAMPLES)) {
+    assert.doesNotMatch(x, /\[/);
+    assert.equal(withRoleWords(x, { role: 'head_coach', country: 'AU' }), x, 'written in full for its role, no role words to fill');
+  }
+  assert.match(STRATEGY_EXAMPLES.ceo, /business/);
+  assert.match(STRATEGY_EXAMPLES.coach, /match|training/);
+  // None inline: the builder offers no idea buttons ("Need ideas?", plan-pick) on the Strategies screen.
+  const builder = read('src/pages/performance/PlanBuilder.jsx');
+  assert.doesNotMatch(builder, /Need ideas/);
+  // The only picks are the person's own Strategies not yet filed under an Objective ("Also in your plan").
+  assert.equal((builder.match(/className="plan-pick"/g) || []).length, 1);
+  assert.match(builder, /Also in your plan<\/p>\s*\{unlinked\.map/);
+  assert.match(builder, /example: STRATEGY_EXAMPLES,/);
 });

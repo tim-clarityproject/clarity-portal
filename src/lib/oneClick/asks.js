@@ -33,6 +33,8 @@ export async function linkTimes(token, from, to, minutes = null) {
   const r = await rpc('link_times', { p_token: token, p_from: iso(from), p_to: iso(to), ...(minutes ? { p_minutes: minutes } : {}) });
   return (Array.isArray(r.data) ? r.data : []).map((x) => new Date(typeof x === 'string' ? x : x.starts_at)).filter((d) => !Number.isNaN(d.getTime()));
 }
+/** Who calls on the link's phone sessions (130): 'coach' or 'client'; 'coach' before 130, or on any problem. */
+export const whoCallsByLink = (token) => supabase.rpc('link_who_calls', { p_token: token }).then(({ data, error }) => (!error && data === 'client' ? 'client' : 'coach'), () => 'coach');
 export const bookByLink = (token, start, minutes = null) => rpc('link_book', { p_token: token, p_start: iso(start), ...(minutes ? { p_minutes: minutes } : {}) });
 export const moveByLink = (token, start, lateOk = false) => rpc('link_move', { p_token: token, p_start: iso(start), p_late_ok: lateOk });
 export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_token: token, p_late_ok: lateOk });

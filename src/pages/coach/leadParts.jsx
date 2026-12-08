@@ -1,3 +1,4 @@
+import { wonFromQuoteToast } from '../../lib/coach/leadQuote';
 import { useEffect, useMemo, useRef } from 'react';
 import { useToast } from '../../components/design';
 import { coachState, forgetRows, keyOf, loadCoach, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
@@ -130,9 +131,12 @@ export function useLeadActions() {
 
   const won = (lead) => {
     const email = String(lead.email || '').toLowerCase();
-    const existing = email ? clients.find((c) => String(c.email || '').toLowerCase() === email) || null : null;
-    const plan = wonPlan(lead, { stages, profileId: newId(), eventId: newId(), dealId: newId(), ...stamp(), existingProfile: existing });
-    if (plan.error) { toast.show(plan.error); return Promise.resolve(false); }
+    // B44: the record that carried the lead's quote becomes the client, with its agreement already there.
+    const quoteRecord = lead.quote_profile_id ? clients.find((c) => c.id === lead.quote_profile_id) || null : null;
+    const existing = quoteRecord || (email ? clients.find((c) => String(c.email || '').toLowerCase() === email) || null : null);
+    const made = wonPlan(lead, { stages, profileId: newId(), eventId: newId(), dealId: newId(), ...stamp(), existingProfile: existing });
+    if (made.error) { toast.show(made.error); return Promise.resolve(false); }
+    const plan = quoteRecord ? { ...made, toast: wonFromQuoteToast(lead) } : made;
     // The agreement draft is a stub for Finances (6b): it rides on the Won line, and on the organisation's deals when there is one.
     const line = { ...plan.event, data: { ...plan.event.data, agreement_draft: plan.agreementDraft } };
     return act({

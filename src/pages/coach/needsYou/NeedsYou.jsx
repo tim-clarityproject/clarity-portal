@@ -5,12 +5,13 @@ import { summaryItems } from '../../../lib/coach/day';
 import { Card, Loading, Row, Rows } from '../../../components/design';
 import { supabase } from '../../../lib/supabase';
 import { coachZoneOf } from '../../../lib/coach/calendar';
-import { loadCoach, rowsOf } from '../../../lib/coach/store';
+import { rowsOf } from '../../../lib/coach/store';
 import { deviceZone } from '../../../lib/time/index.js';
 import { EMPTY_LINE, visible } from '../../../lib/agreements/needsYou';
-import { needsYouItems, remindersToDraft } from '../../../lib/agreements/duringAgreement';
-import { ask } from '../../../lib/agreements/askClient';
+import { needsYouItems } from '../../../lib/agreements/duringAgreement';
 import { ERRORS_DAYS, errorsItem } from '../../../lib/appErrors/needsYou';
+import { orgAskItems } from '../../../lib/coach/orgAsks';
+import { freePlaceItems } from '../../../lib/coach/workshopPlaces';
 import { useCoachPortal } from '../parts';
 import { NeedsYouPanel } from './panels';
 import './needsyou.css';
@@ -24,9 +25,6 @@ import './needsyou.css';
 // (Send again) and an overdue invoice with no reminder waiting. An overdue invoice whose reminder is drafted and
 // waiting for Send is here instead, never in both (duringAgreement.overdueInNeedsYou; the lead's line in Today.jsx).
 // While only the first screen is here the section waits on its own crosshair: never a 0 or "nothing" (coach rule 49).
-
-// The owed reminders already asked to be drafted while this page is open (B55), so each is asked once.
-const ASKED_TO_DRAFT = new Set();
 
 const NyTitle = (props) => <h2 {...props} id="ny-title" />;
 
@@ -74,17 +72,9 @@ export function useNeedsYouItems(todayKey, partial) {
     return () => { live = false; };
   }, [foreign, partial]);
 
-  // Cycle 5, B55: an overdue invoice whose reminder is owed and not drafted yet (the nightly round hasn't run since, or
-  // can't reach the database) is drafted now on the server, as the round would, so it is in Needs you the day Finances
-  // says it's ready to send. Each invoice's stage is asked once per page load; nothing is sent.
-  const toDraft = partial ? [] : remindersToDraft(p.invoices, { reminders: p.invoiceReminders, pauses: p.reminderPauses, coachId: p.coach.id, today: todayKey, now: p.now });
-  const draftKey = toDraft.filter((k) => !ASKED_TO_DRAFT.has(k)).join('|');
-  useEffect(() => {
-    if (!draftKey) return;
-    for (const k of draftKey.split('|')) ASKED_TO_DRAFT.add(k);
-    ask('billing', 'draft_reminders', {}).then((answer) => { if (answer?.ok && Number(answer.drafted) > 0) loadCoach(p.userId, { again: true }).catch(() => {}); }).catch(() => {});
-  }, [draftKey, p.userId]);
-
+  // B55 (cycle 6; NEXT.md 8 Dec 08:35 answer 1, changed): opening Needs you never makes anything. Owed reminders are
+  // drafted by the scheduled reminders job (the nightly round, as for overdue invoices), and Needs you lists what's
+  // drafted (Stage E, item 13). Nothing is sent without Send.
   const items = useMemo(() => {
     if (partial) return [];
     const all = needsYouItems({
@@ -107,8 +97,12 @@ export function useNeedsYouItems(todayKey, partial) {
     // for them, each opening its session to send. They go when sent, so Done and Not now don't apply.
     const summaries = summaryItems({ sessions: p.sessions, clients: p.clients, groups: p.groups, now: p.now, todayKey });
     const errorsRow = p.isOwner ? errorsItem(errors, todayKey) : null;
-    return [...visible([...named, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
-  }, [errors, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
+    // An associate asked the owner to add an organisation that funds their client (cycle 6, C5-4; orgAsks.js).
+    const asks = p.isOwner ? orgAskItems({ engagements: rowsOf(p.state, 'engagements'), organisations: p.organisations, coaches: p.coaches, clients: [...rowsOf(p.state, 'client_profiles'), ...(p.admin || []).map((a) => ({ id: a.profile_id, name: a.name }))], myCoachId: p.coach.id, today: todayKey }) : [];
+    // A workshop's free place with someone waiting (cycle 6, 04:25 answer 6): "Give it to …" in its panel.
+    const places = freePlaceItems({ workshops: p.workshops || [], attendees: rowsOf(p.state, 'workshop_attendees'), now: p.now, today: todayKey });
+    return [...visible([...named, ...asks, ...places, ...(errorsRow ? [errorsRow] : [])], rowsOf(p.state, 'needs_you_done').filter((r) => r.coach_id === p.coach.id), todayKey), ...summaries];
+  }, [errors, p.workshops, p.groups, partial, p.coach.id, p.isOwner, todayKey, p.now, zone, agreementsAll, versionsAll, p.sessions, p.state, p.invoices, p.invoiceReminders, p.reminderPauses, p.clients, p.organisations, p.coaches, p.admin, waiting, fxToday]);
   return items;
 }
 

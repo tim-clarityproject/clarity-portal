@@ -10,7 +10,7 @@
 //                     (the three repeat for each person, in the list's order)
 //   w:<id>            "What’s working well with Priya Shah right now?" (Stage D,
 //                     Draft 11: after each person's three ratings; it can be skipped)
-//   commit            "What will you do first with Priya Shah, and when?" the
+//   commit            "What will you do first with Priya Shah?" (its day picked, B46) the
 //                     commit question, once, last, naming the person the
 //                     questions to start with name first (else the first on the
 //                     list); it can't be skipped
@@ -70,7 +70,15 @@ export const REQUIRED = {
   people: 'Add at least one person to carry on.',
   name: 'Type their name to carry on.',
   commit: 'Type what you’ll do to carry on.',
+  commitDay: 'Choose a day to carry on.',
 };
+
+// The commit's day is picked with the one date picker, never typed (B46, NEXT.md 04:25 answer 11): its own day and an
+// optional time, kept with the person it's about, so another person's commit never carries it.
+const dayKeyOf = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+const timeKeyOf = (v) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
+/** { on, time } with only what's there: nothing without a day, so an older commit keeps its shape. */
+const whenPart = (on, time) => (dayKeyOf(on) ? { on, ...(timeKeyOf(time) ? { time } : {}) } : {});
 export const WORKING_MAX = 600;
 export const COMMIT_MAX = 300;
 
@@ -228,7 +236,26 @@ export function commitPerson(check) {
 /** The commit answer, for the person it names now. */
 export function setCommit(check, words) {
   const p = commitPerson(check);
-  return { ...check, commit: { id: p ? p.id : null, text: text(words).slice(0, COMMIT_MAX) } };
+  const same = p && check?.commit?.id === p.id;
+  return { ...check, commit: { id: p ? p.id : null, text: text(words).slice(0, COMMIT_MAX), ...(same ? whenPart(check.commit.on, check.commit.time) : {}) } };
+}
+
+/** The commit's day and time, for the person it names now (B46): a day picked clears nothing typed. */
+export function setCommitWhen(check, { on, time } = {}) {
+  const p = commitPerson(check);
+  const same = p && check?.commit?.id === p.id;
+  const was = same ? check.commit : { text: '', on: '', time: '' };
+  const day = on === undefined ? dayKeyOf(was.on) : dayKeyOf(on);
+  const clock = time === undefined ? timeKeyOf(was.time) : timeKeyOf(time);
+  return { ...check, commit: { id: p ? p.id : null, text: text(was.text), ...whenPart(day, clock) } };
+}
+
+/** The commit's day and time as they are now, for the person the question names ({ on: '', time: '' } otherwise). */
+export function commitWhen(check) {
+  const p = commitPerson(check);
+  if (!p || check?.commit?.id !== p.id) return { on: '', time: '' };
+  const on = dayKeyOf(check.commit.on);
+  return { on, time: on ? timeKeyOf(check.commit.time) : '' };
 }
 
 /** The commit answer as it is now: the words only while they are about the person the question names. */
@@ -239,7 +266,8 @@ export function commitText(check) {
 
 /** The calm message when Next is pressed on the commit question with nothing typed, or null. */
 export function commitMessage(check) {
-  return clean(commitText(check)) ? null : REQUIRED.commit;
+  if (!clean(commitText(check))) return REQUIRED.commit;
+  return commitWhen(check).on ? null : REQUIRED.commitDay;
 }
 
 /** The calm message when Next is pressed on the list with nobody on it, or null. */
@@ -273,7 +301,7 @@ export function question(kind, person) {
   if (kind === 'a') return `How well does ${name} understand what you’re trying to achieve?`;
   if (kind === 'u') return `How much autonomy does ${name} have to decide how to deliver?`;
   if (kind === 'w') return `What’s working well with ${name} right now?`;
-  if (kind === 'c') return `What will you do first with ${name}, and when?`;
+  if (kind === 'c') return `What will you do first with ${name}?`;
   return '';
 }
 
@@ -700,7 +728,9 @@ export function savedAnswers(check) {
     people: (check.people || []).map((p) => ({ id: text(p.id), name: clean(p.name), role: clean(p.role), trust: level(p.t), alignment: level(p.a), autonomy: level(p.u), working: text(p.w).trim(), ...(skipsOf(p).length ? { skipped: skipsOf(p) } : {}) })),
     last: check.last?.at ? { at: check.last.at, people: check.last.people || {} } : null,
     // Stage D, Draft 11: the commit answer, with the person it was about.
-    commit: check.commit?.id && text(check.commit.text).trim() ? { id: text(check.commit.id), text: text(check.commit.text).trim() } : null,
+    commit: check.commit?.id && text(check.commit.text).trim()
+      ? { id: text(check.commit.id), text: text(check.commit.text).trim(), ...whenPart(check.commit.on, check.commit.time) }
+      : null,
   };
 }
 
@@ -718,7 +748,7 @@ export function checkFrom(answers, shared = false) {
     if (kept.length) last = { at: text(a.last.at), people: Object.fromEntries(kept) };
   }
   const commit = a.commit && typeof a.commit === 'object' && text(a.commit.id) && typeof a.commit.text === 'string'
-    ? { id: text(a.commit.id), text: a.commit.text } : { id: null, text: '' };
+    ? { id: text(a.commit.id), text: a.commit.text, ...whenPart(a.commit.on, a.commit.time) } : { id: null, text: '' };
   return { people, shared: Boolean(shared), last, commit };
 }
 
@@ -737,7 +767,7 @@ export function tidyCheck(value) {
     .filter((p) => p && typeof p === 'object' && !Array.isArray(p) && words(p.id) && clean(words(p.name)))
     .filter((p) => !ids.has(p.id) && ids.add(p.id))
     .map((p) => ({ id: p.id, name: clean(words(p.name)), role: clean(words(p.role)), t: level(p.t), a: level(p.a), u: level(p.u), w: words(p.w), ...withSkips(skipsOf(p)) }));
-  const commit = c.commit && typeof c.commit === 'object' && words(c.commit.id) ? { id: c.commit.id, text: words(c.commit.text) } : { id: null, text: '' };
+  const commit = c.commit && typeof c.commit === 'object' && words(c.commit.id) ? { id: c.commit.id, text: words(c.commit.text), ...whenPart(c.commit.on, c.commit.time) } : { id: null, text: '' };
   return { people, shared: c.shared === true, last: checkFrom({ last: c.last }).last, commit };
 }
 

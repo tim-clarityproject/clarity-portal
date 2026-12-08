@@ -1,0 +1,20 @@
+{
+  "id": "c03-new-coach",
+  "name": "Ellis Varley",
+  "kind": "new",
+  "practice": "Newly qualified, just joined the practice as an associate; no clients yet and no authenticator set up",
+  "country": "GB",
+  "city": "Norwich",
+  "timeZone": "Europe/London",
+  "currency": "GBP",
+  "standIn": { "account": "local-coach-new@example.com", "seededAs": "Ellis Varley, the stand-in's coach with no authenticator (follow-up 13)" },
+  "clients": "None yet; the first two arrive next week",
+  "money": "None",
+  "howTheyWork": "Laptop at the kitchen table; follows every instruction literally",
+  "time": "An unhurried hour to set things up",
+  "techComfort": "Low to medium: needs each screen to say what to do next; stops at a dead end",
+  "bestTools": ["Google account set-up", "Google Calendar", "Apple and Google settings"],
+  "jobs": ["Sign in and set up the authenticator", "Fill in Settings: details, zone, working hours", "Find where the first client will appear", "See what an empty Today says"],
+  "mood": "Keen and a bit anxious",
+  "devices": [1280, 390]
+}

@@ -77,7 +77,10 @@
       "Incident review within 48 hours"
     ],
     "dayOne": "Agree release train with product on Monday standup",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Blameless incident reviews"
+    ]
   },
   "dailyPlan": {
     "hours": 7,

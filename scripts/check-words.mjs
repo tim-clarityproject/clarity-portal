@@ -28,8 +28,14 @@ export const RETIRED = [
   // that opens something to alter it. Caught as a control's words: the string is "Change" or starts with it and has no
   // full stop (a sentence telling someone to change something, "Change the fee to a smaller one to carry on.", stays).
   // Change as an answer ("Change it"), a noun ("Change from 6 to 8", "Change asked for") and "Change my password" (the
-  // reference's own words) are allowed; the agreement builder's check screens are in EXCEPTIONS.
-  { re: /^\s*Change(?!\s+(?:it|from|asked|my password)(?![\p{L}]))(?:\s+[^.!?]*)?\s*$/u, word: 'Change', use: 'Edit', why: 'rule 29am: an opener says Edit' },
+  // reference's own words) are allowed. Every check screen says Edit too, the agreement builder's "Does this read right?"
+  // and the agreement flows' checks included (NEXT.md 8 Dec 04:25 and 08:35: M28 v6's Change is retired), and a
+  // screen reader's "Change: …" label is caught as well as the button's words.
+  // One name per action (NEXT.md 8 Dec 00:07, 04:25 answer 12 and 08:35 answer 6): "Add a Strategy", never "Add my
+  // Strategy"; a time's label is "Time", never "Its time" or "Time, if it has one".
+  { re: /^\s*Add my Strategy\s*$/u, word: 'Add my Strategy', use: 'Add a Strategy', why: 'one name per action (04:25, 08:35)' },
+  { re: /^\s*(Its time|Time, if it has one)\s*$/u, word: 'Its time', use: 'Time', why: 'the label is "Time" (04:25 answer 12)' },
+  { re: /^\s*Change(?!\s+(?:it|from|asked|my password)(?![\p{L}]))(?::?\s+[^.!?]*|:)?\s*$/u, word: 'Change', use: 'Edit', why: 'rule 29am: an opener says Edit' },
 ];
 
 /** Real exceptions, each with its reason (`file` from the repo's root; `text` matches the string). */
@@ -41,10 +47,6 @@ export const EXCEPTIONS = [
   // Place data: OurAirports' and GeoNames' own names (an airport or street named for a Dr.), shown as the place is called.
   { file: 'src/lib/time/airportData.js', text: /./, why: 'airport names as OurAirports records them' },
   { file: 'src/lib/time/placeData.js', text: /./, why: 'place names as GeoNames records them' },
-  // Rule 29am's agreed exception (Polish 1, Stage C): the agreement builder's check, Does this read right?, and the other
-  // check screens of the agreement flows say Change at each sentence, as M28 v6 draws it.
-  { file: 'src/pages/coach/agreements/Builder.jsx', text: /^\s*Change\b/, why: 'the agreement builder’s check screen (M28 v6)' },
-  { file: 'src/pages/coach/agreements/agreementPanels.jsx', text: /^\s*Change\b/, why: 'an agreement flow’s check screen (M28 v6)' },
   // A table's column heading, the difference between two check-ins (a noun, never an opener).
   { file: 'src/components/wheelOfLife/WheelDelta.jsx', text: /^Change$/, why: 'a column heading: the difference' },
   { file: 'src/pages/wheelOfLife/WheelResults.jsx', text: /^Change$/, why: 'a column heading: the difference' },

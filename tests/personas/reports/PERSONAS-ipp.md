@@ -496,3 +496,101 @@ a sceptic's reason to come back, a long phone build, no Strategy at all), not lo
   for today in a sprint from today (p02, p10) isn't on Home until then.
 - B69 (not changed): "−40 of 200", "74 of 59"; progress from zero.
 
+
+## After cycle 6 (8 Dec 2026, h7-ipp)
+
+**What changed (NEXT.md 8 Dec 04:25 answers 1 and 2, 08:35 answer 4):** "Your first sprint" is one screen (working days,
+length, start and standard as four rows, each Edit opening its picker in a sheet); one Strategies screen with a section
+per Objective (a row added in a section is filed under it; ideas only behind See an example, one each for CEO or
+executive, Head coach and Leader; a Strategy serving another Objective is ticked in its sheet; Strategies from the last
+plan offered in each section as "Also in your plan"); a habit's impact is a "Medium impact" chip; each Objective row has
+a kind chip; the date sheet's quick picks are chips (In 3 months, In 6 months, End of this year, End of next year) and
+the calendar's month title opens the year's 12 months (any month in one tap, with year arrows); "Below zero" is a chip;
+the first step is always asked, and with no Strategy it offers "Add a Strategy" in place, filed under the first
+Objective; B69's scoring ("7, aiming for 4 (started at 12)", 0% on day one); C5-1 (no "Saved" over an unfinished
+Objective; the saving tip moved to the Mission step) and C5-3 (What needs you's label text).
+
+### Coverage (exact)
+
+12 people, each at 390 and 1280, run 1 (their straight path with their own answers), on the same stand-in, before
+(`next` at 7e31e8ef) and after (this cycle's code): 24 runs before, 24 after, all 48 finished. p01 Margaret Thornbury
+(CEO), p02 Kofi Adjei-Larsen (founder), p03 Daniela Ruswick (head coach, Dubuque), p05 Grace Okonkwo-Hale (ward
+leader), p07 Hugo Ashendon (law partner), p09 Callum Ferrie (new manager), p12 Brian Holcroft (sceptic), p13 Marcus
+Deverell (time-poor, phone), p14 Yusuf Al-Marzouqi (Arabic first), p16 Ollie Brannigan (ADHD), p17 Hannah Feltwell
+(low that week), p18 Imogen Starling (no clear goals; no Strategies). Records: `tests/personas/runs/ipp-c6/before|after`.
+Shots: `~/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before|after`. Not walked this cycle: runs 2 and 3 (See an
+example, Edit from the summary, close and come back, skipping), and the other 14 people.
+
+### What changed, in numbers (24 runs before, 24 after)
+
+| | Before | After |
+|---|---|---|
+| Screens per run (average) | 11.3 | 6.9 |
+| Taps per run (average) | 64.0 | 55.4 |
+| A person's own time (estimate, minutes) | 6.8 | 5.6 |
+| Sprint screens (working days, length, start, standard) | 96 screens, 180 taps, 1,612 s | 24 screens, 142 taps, 528 s |
+| Strategies screens | 60 screens, 188 taps | 24 screens, 152 taps |
+| Objectives screen taps (all 24 runs) | 706 | 594 |
+| Habits screen taps | 290 | 256 (the impact chip: High is now 3 taps only for who wants it, Medium is none) |
+| Dates set by a quick-pick chip / by the month jump | (before: 3 quick picks, else one tap a month) | 30 / 30 |
+| Runs where a plan with no Strategy got a first step | 0 of 2 (p18 had none) | 2 of 2 |
+| Plan page reads "x of y" / "aiming for … (started at …)" | 22 / 0 ("3.1 of 4.5"; the check missed 2 with other figure formats) | 0 / 24 |
+| "Your monthly review" on Home after building (C5-2) | 0 of 24 | 0 of 24 |
+| Trouble flags | 3 (the habits question wraps to 3 lines on a phone) | 3 (the same, not this cycle's screen) |
+
+A date 15 months away now takes 5 taps from the chip (chip, month title, Next year, the month, the day) where it took
+17 (chip, Another day, 15 "Next month", the day); `tests/ipp/build-plan.mjs` part cycle6 prints it.
+
+### Screens walked and what each person met (after)
+
+Mission (1 screen, the saving tip now here) → Objectives (one screen: kind, target and date chips) → Strategies (one
+screen, a section each) → habits (when there's a Strategy) → Your first sprint (one screen, four rows, Edit sheets) →
+first step (always) → Your plan and first sprint. Seven screens for everyone with Strategies, six for p18.
+
+- **Confused:** nobody stopped. Three people would have liked to see the Objective's own words larger over its
+  Strategies (p14: "the small grey line is the goal? I nearly missed it"); with four Objectives (p02) the screen holds
+  four boxes and four "Add a Strategy" links, so it is long, and each section shows both an empty box and "Add a
+  Strategy" (a duplicate way to add: see bugs below).
+- **Redundant or a dead end:** none found. The four sprint screens that asked nothing new (Tim's "redundant page", the
+  suggestions already filled in) are now one screen; 3 of 24 runs (p01, p12, p18) kept every suggestion and pressed
+  Next once. p18's first step with no Strategy is no longer skipped, and "Add a Strategy" in place kept her words.
+- **Rules:** no step counter, no Next with Skip, Back at the top (unchanged from cycle 5).
+
+### Usefulness, before and after (out of 5, my judgement as each person)
+
+| Person | Before | After | In their words |
+|---|---|---|---|
+| p01 Margaret | 3 | 4 | "My margin reads 3.1, aiming for 4.5, and the bar is empty on day one. That's honest. 69% was flattering nonsense." |
+| p02 Kofi | 3 | 4 | "Four goals, one Strategies page. Long, but I can see where everything sits. Churn going down finally reads right." |
+| p03 Daniela | 3 | 4 | "April's one tap now. I used to count months on my thumb." |
+| p05 Grace | 3 | 3 | "Changing my working days was one Edit, not a whole page. The Strategy page still feels like a form." |
+| p07 Hugo | 3 | 4 | "End of next year is exactly how I think about partnership. One tap." |
+| p09 Callum | 3 | 4 | "Less clicking Next on things I hadn't changed." |
+| p12 Brian | 2 | 3 | "Seven screens. I can live with seven. I didn't touch the sprint page and it let me through." |
+| p13 Marcus | 3 | 4 | "Between meetings I want fewer pages. The sprint bit's one look now." |
+| p14 Yusuf | 3 | 3 | "The month picker is clear. The goal names over the boxes are small for me." |
+| p16 Ollie | 3 | 4 | "Fewer screens means I actually finish it. The chips are quick." |
+| p17 Hannah | 3 | 3 | "It didn't ask me how much impact. Good, I had nothing left for that." |
+| p18 Imogen | 2 | 3 | "I didn't have a Strategy, and it let me make one right there for my first step instead of skipping it." |
+
+### Motivation (00:08), after cycle 6, biggest risks first
+
+1. **Effort against value (all 12 felt it less):** screens 11.3 → 6.9 and about a minute less each. The sprint's four
+   already-answered questions no longer cost four screens. Risk left: the Strategies screen with three or four
+   Objectives is one long page (p02, p03, p05, p14); proposal below.
+2. **Competence (9 of 12):** the bar starting at 0% and the words "aiming for 4 (started at 12)" make progress mean
+   what they did (p01, p02 and p17 named it). Lower-is-better needs no question.
+3. **Autonomy (8 of 12):** every suggestion is shown and changed by picking (Edit, chips), never asked again; impact
+   is Medium unless the person decides otherwise.
+4. **Coming back:** p18's plan now starts with a dated first step, so Home has something of hers tomorrow; before,
+   her plan started empty.
+5. **Feeling:** nobody felt judged or lectured. p17 (low) welcomed that nothing extra was asked.
+6. **Relatedness:** not judged (no coach on these accounts), as cycle 5.
+
+### Proposals (for Claude)
+
+- The Strategies screen with 3 or 4 Objectives: show each section's box only after "Add a Strategy" is pressed when the
+  section already has a row (Todoist shows the add row only on demand), to halve its length.
+- The Objective's name over its section is the 13px grey label; three people wanted it at the row size (16px).
+- The habits question still quotes the Strategy in full and wraps to 3 lines on a phone (p02, p13, p14 at 390): the
+  same fix as the Strategies question (short question, the Strategy in the statement panel).

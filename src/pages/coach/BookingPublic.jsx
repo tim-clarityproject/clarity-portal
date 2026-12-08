@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { BoldCrosshair, Button, Checkbox, Chevron, MonthGrid, MoreLink, PageOpening, TextBox, TextField } from '../../components/design';
-import { dayTitle, monthTitle } from '../../components/design/Blocks';
-import { getLocalDateKey } from '../../lib/dateFormatter';
+import { BoldCrosshair, Button, Checkbox, MoreLink, PageOpening, TextBox, TextField } from '../../components/design';
+import { TimePicker } from './TimePicker';
 import { BOOKING, bookingLine } from '../../content/pageLines/coach';
-import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
+import { deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { clean, isEmail } from '../../lib/coach/model';
 import {
-  BOOK_PATHS, bookButtonWords, bookedNextLine, bookedWhenWords, bookingFootLine, bookingWords, BOOKING_WORDS, bothTimes, callPlaceLine, EARLY_AND_LATE_LABEL, freeDays, guestLateLine, holidayLineFor, icsFile, icsName,
-  pollOptionWords, questionLabel, sociableStarts, visitorDay,
+  BOOK_PATHS, bookButtonWords, bookedNextLine, bookedWhenWords, bookingFootLine, bookingWords, BOOKING_WORDS, bothTimes, callPlaceLine, guestLateLine, holidayLineFor, icsFile, icsName,
+  pollOptionWords, questionLabel,
 } from '../../lib/coach/calendar';
 import {
   askBookingEmail, cancelBooking, loadBookingPage, loadFreeTimes, loadMoveTimes, loadMyBooking, loadPollPage, makeBooking, moveBooking, sendPollVotes,
@@ -69,90 +68,8 @@ function AddToCalendar({ uid, title, startsAt, endsAt, location = '', descriptio
   return <Button variant="outline" onClick={save}>Add to calendar</Button>;
 }
 
-const monthOf = (key) => `${key.slice(0, 7)}-01`;
-const stepMonth = (key, by) => { const [y, m] = key.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + by, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`; };
 
-/**
- * The days with a free time and that day's times, in the visitor's own zone (polish 1, rule 17; the example's
- * booking page): the month as a plain grid, days with no free time faded, the chosen day outlined; under it the
- * day's name as a small grey label and its free times as answer boxes. `starts` is every free start the database gave.
- */
-export function TimePicker({ starts, zone, minutes, chosen, onChoose, earlyLate, setEarlyLate, visitor = null }) {
-  const [dayKey, setDayKey] = useState(null);
-  const [month, setMonth] = useState(null);
-  const [mine, setMine] = useState(false);
-  const [events, setEvents] = useState([]);
-  const kept = useMemo(() => sociableStarts(starts, zone, minutes, earlyLate), [starts, zone, minutes, earlyLate]);
-  const days = useMemo(() => freeDays(kept.shown, zone), [kept, zone]);
-  const day = days.find((d) => d.day === dayKey) || days[0] || null;
-  const free = useMemo(() => new Set(days.map((d) => d.day)), [days]);
-  const shownMonth = month || (day ? monthOf(day.day) : monthOf(getLocalDateKey()));
-  const firstMonth = days.length ? monthOf(days[0].day) : shownMonth;
-  const lastMonth = days.length ? monthOf(days[days.length - 1].day) : shownMonth;
-  useEffect(() => {
-    let live = true;
-    if (!mine || !visitor || !day) { setEvents([]); return undefined; }
-    visitor.eventsOn(day.day, zone).then((list) => { if (live) setEvents(list); }).catch(() => { if (live) setEvents([]); });
-    return () => { live = false; };
-  }, [mine, visitor, day?.day, zone]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toggle = (
-    <button type="button" className="ds-link" aria-pressed={earlyLate} onClick={() => setEarlyLate(!earlyLate)}>{earlyLate ? 'Hide early and late times' : EARLY_AND_LATE_LABEL}</button>
-  );
-  // No free time at all (or only early and late ones): the month still shows as a grid with no day open, and the line
-  // under it says why (Tim's walk of Stage A: the grid used to disappear).
-  const noneLine = kept.hidden > 0 ? 'The free times are early or late where you are.' : 'There are no free times at the moment. Try again in a few days.';
-  const time = (s) => (
-    <button key={s.getTime()} type="button" role="radio" aria-checked={chosen?.getTime() === s.getTime()} className="ds-answer ds-answer--box cc-book-time" onClick={() => onChoose(s)}>{clockWords(s, zone)}</button>
-  );
-  const lay = mine && visitor && day ? visitorDay({ starts: day.starts, events, zone, minutes }) : null;
-  const pct = (m) => `${((m - lay.fromMin) / (lay.toMin - lay.fromMin)) * 100}%`;
-  const goMonth = (by) => {
-    const next = stepMonth(shownMonth, by);
-    setMonth(next);
-    const first = days.find((d) => monthOf(d.day) === next);
-    if (first) { setDayKey(first.day); onChoose(null); }
-  };
-  return (
-    <>
-      <div className="cc-book-monthbar">
-        <h2 className="ds-q">{monthTitle(shownMonth)}</h2>
-        <div className="cc-book-monthnav">
-          <button type="button" className="ds-btn ds-btn--outline ds-btn--square" aria-label="Previous month" disabled={shownMonth <= firstMonth} onClick={() => goMonth(-1)}><Chevron direction="left" /></button>
-          <button type="button" className="ds-btn ds-btn--outline ds-btn--square" aria-label="Next month" disabled={shownMonth >= lastMonth} onClick={() => goMonth(1)}><Chevron direction="right" /></button>
-        </div>
-      </div>
-      <MonthGrid
-        month={shownMonth}
-        today={getLocalDateKey()}
-        selected={day ? day.day : null}
-        available={(k) => free.has(k)}
-        onSelect={(k) => { if (free.has(k)) { setDayKey(k); onChoose(null); } }}
-        label={`${monthTitle(shownMonth)}. ${BOOKING.dayLabel}`}
-      />
-      {!day && <p className="cc-quiet cc-book-none" role="status">{noneLine}</p>}
-      {day && <div className="ds-open-label cc-book-dayname">{dayTitle(day.day)}</div>}
-      {day && !lay && <div className="ds-choices cc-book-times" role="radiogroup" aria-label={`Times on ${day.title}, ${zoneLabel(zone)}`}>{day.starts.map(time)}</div>}
-      {lay && (
-        <div className="cc-book-both" style={{ '--book-hours': lay.hours.length }}>
-          <div className="cc-book-both-head"><span /><span>Free times</span><span>{visitor.label}</span></div>
-          <div className="cc-book-both-body">
-            <div className="cc-book-both-hours" aria-hidden="true">{lay.hours.map((h) => <span key={h}>{h}</span>)}</div>
-            <div className="cc-book-both-col" role="radiogroup" aria-label={`Times on ${day.title}, ${zoneLabel(zone)}`}>
-              {lay.free.map((f) => <div key={f.start.getTime()} className="cc-book-both-slot" style={{ top: pct(f.fromMin), height: `calc(${pct(f.toMin)} - ${pct(f.fromMin)})` }}>{time(f.start)}</div>)}
-            </div>
-            <div className="cc-book-both-col" role="list" aria-label={visitor.label}>
-              {lay.busy.map((b) => <div key={`${b.title}:${b.fromMin}`} role="listitem" className="cc-book-both-busy" style={{ top: pct(b.fromMin), height: `calc(${pct(b.toMin)} - ${pct(b.fromMin)})` }}>{b.title}</div>)}
-            </div>
-          </div>
-        </div>
-      )}
-      <div className="cc-acts cc-book-toggles">
-        {visitor && day && <button type="button" className="ds-link" aria-pressed={mine} onClick={() => setMine(!mine)}>{mine ? 'Hide my calendar' : 'Show my calendar'}</button>}
-        {(kept.hidden > 0 || earlyLate) && toggle}
-      </div>
-    </>
-  );
-}
+export { TimePicker };
 
 /** "Times are in New York time." with a quiet link that opens the time zone's drop-down. */
 export function ZoneLine({ zone, onZone }) {

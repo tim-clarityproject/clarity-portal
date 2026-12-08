@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERROR_MESSAGE, ToastContext } from './toastContext';
 import { POPUP_MS, TOAST_LONG_UNDO_MS, TOAST_MS, TOAST_UNDO_MS, prefersReducedMotion } from './timing';
 import { useFocusModeOn } from './Frame';
+import { placeToast } from './toastPlace';
 import './design.css';
 
 // Toast (design reference: Feedback; decisions: "Motion and feedback",
@@ -82,6 +83,15 @@ export function ToastProvider({ children }) {
 
   useEffect(() => { if (phase === 'leaving') current.current = null; }, [phase]);
 
+  // The lasting browser check (tests/design/toast-clear.mjs) raises a toast with a page's own words where that page
+  // shows one, on the local stand-in only (127.0.0.1 or localhost): never on a preview or the live site.
+  useEffect(() => {
+    if (!/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname)) return undefined;
+    const raise = (e) => api.saved({ message: String(e.detail?.message || 'Saved'), onUndo: e.detail?.undo ? () => {} : undefined });
+    window.addEventListener('clarity-test-toast', raise);
+    return () => window.removeEventListener('clarity-test-toast', raise);
+  }, [api]);
+
   useEffect(() => () => {
     clearTimer();
     cancelAnimationFrame(frame.current);
@@ -133,15 +143,57 @@ export function ToastProvider({ children }) {
   // never covers an answer or the foot (design.css, .ds-toast-region--top). Outside focus mode it stays at the foot.
   const focus = useFocusModeOn();
 
+  // A toast never covers content or buttons (NEXT.md 8 Dec 04:25; toastPlace.js says where it goes and why). Placed
+  // once as it arrives, before it fades in, and again if the window changes size; put back as it goes.
+  const layerRef = useRef(null);
+  const regionRef = useRef(null);
+  const toastRef = useRef(null);
+  const toastId = toast?.id;
+  useLayoutEffect(() => {
+    if (toastId == null) return undefined;
+    let putBack = () => {};
+    const place = () => {
+      putBack();
+      try {
+        putBack = placeToast({ region: regionRef.current, toast: toastRef.current, layer: layerRef.current });
+      } catch {
+        putBack = () => {};
+      }
+    };
+    place();
+    let resized = 0;
+    const onResize = () => { clearTimeout(resized); resized = setTimeout(place, 150); };
+    // Scrolling moves what lies under the toast: placed again once it stops (never while the page keeps room for it,
+    // whose own scroll this would otherwise answer).
+    const onScroll = () => { if (putBack.mode !== 'room') onResize(); };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    // A panel opening or closing while the toast shows changes what lies under it (cycle 6, h12: "Sent" for the club's
+    // share kept its strip over the next share's panel and its Send): placed again once the panel has risen.
+    const panels = () => document.querySelectorAll('.ds-modal--shown').length;
+    let shown = panels();
+    let risen = 0;
+    const watch = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+      const now = panels();
+      if (now === shown) return;
+      shown = now;
+      clearTimeout(risen);
+      risen = setTimeout(place, 320);
+    }) : null;
+    watch?.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    return () => { clearTimeout(resized); clearTimeout(risen); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
+  }, [toastId, focus]);
+
   return (
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
-        <div className="ui-root ds-portal">
-          <div className={`ds-toast-region${focus ? ' ds-toast-region--top' : ''}`} role="status" aria-live="polite" aria-atomic="true">
+        <div className="ui-root ds-portal" ref={layerRef}>
+          <div ref={regionRef} className={`ds-toast-region${focus ? ' ds-toast-region--top' : ''}`} role="status" aria-live="polite" aria-atomic="true">
             {toast && (
               <div
                 key={toast.id}
+                ref={toastRef}
                 className={`ds-toast${phase === 'shown' ? ' ds-toast--shown' : ''}`}
                 onMouseEnter={pause}
                 onMouseLeave={resume}

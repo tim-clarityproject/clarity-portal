@@ -24,6 +24,22 @@ export function usePortalLevel(userId) {
   return { ...levelFrom(got.data), loading: got.loading && got.data == null, error: got.error || null, reload: got.reload };
 }
 
+/**
+ * B51: when this person's own running plan was first paid for (061's portal_subscriptions.first_invested_at, their own
+ * rows only by "Own level"), for "Full refund until …". Null when there's none, or before the first payment lands.
+ */
+export async function loadFirstPaid(userId) {
+  if (!userId) return null;
+  const res = await supabase.from('portal_subscriptions').select('first_invested_at,status,source,created_at')
+    .eq('user_id', userId).eq('source', 'self').order('created_at', { ascending: false }).limit(1);
+  if (res.error) {
+    if (isNotThere(res.error) || res.status === 404) return null;
+    throw res.error;
+  }
+  const row = Array.isArray(res.data) ? res.data[0] : null;
+  return row && row.status === 'active' ? row.first_invested_at || null : null;
+}
+
 /** One ask: 'checkout' with { level, interval }, or 'manage'. Never throws. */
 export async function askPlan(kind, body = {}, lv = null) {
   let token = null;

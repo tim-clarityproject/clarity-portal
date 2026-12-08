@@ -1,6 +1,7 @@
 // The Stripe history import end to end on the local stand-in (never anything hosted): the stood-in sandbox
 // (sandbox.mjs) against a stand-in snapshot with 097 run, a dry run, then --apply with the map pairing Nina, then a
-// second --apply that must add nothing. Keeps the result for the browser checks with --dump.
+// second --apply that must add nothing; then the organisations' customers (B12): Harbour Rowing by its invoices email,
+// Tessaline Partners (under a client's email) only through the map, both landing on the organisation. Keeps the result for the browser checks with --dump.
 //
 //   node tests/stripe-history/run-standin.mjs --from <snapshot-with-097.tar> [--dump <out.tar>]
 //
@@ -9,7 +10,7 @@ import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { openDb } from '../scale/db.mjs';
 import { run, pgliteDb } from '../../scripts/import-stripe-history.mjs';
-import { standInStripe, MAP } from './sandbox.mjs';
+import { standInStripe, standInStripeWithOrganisations, MAP, MAP_ORGS } from './sandbox.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
@@ -69,6 +70,40 @@ try {
   const last = await one('select (select count(*) from public.invoices)::int as i, (select count(*) from public.payments)::int as p, (select count(*) from public.credit_notes)::int as c');
   assert.deepEqual(last, after, 'a second run adds nothing');
   assert.ok(stripe.calls.every((c) => ['account', 'customers', 'invoices', 'charges', 'creditNotes'].includes(c)), 'Stripe was only read');
+
+  // B12 (8 Dec 04:25 answer 7): organisations' Stripe customers go on the organisation, never on one of its clients.
+  const HARBOUR = '5eed0600-0003-4000-8000-000000000002';
+  const TESSA = '5eed0600-0003-4000-8000-000000000001';
+  const orgStripe = standInStripeWithOrganisations();
+  say('Organisations: dry run, no organisation in the map');
+  const orgDry = await run({ stripe: orgStripe, db, apply: false, map: MAP, target });
+  const harbourMatch = orgDry.matched.find((m) => m.customer.id === 'cus_SbxHarbour05');
+  assert.deepEqual([harbourMatch?.payer.kind, harbourMatch?.payer.name], ['organisation', 'Harbour Rowing'], 'Harbour Rowing by its invoices email');
+  assert.equal(orgDry.unmatched.find((u) => u.customer.id === 'cus_SbxTessa06')?.why, 'it could be Ellis Grant or Tessaline Partners', 'never guessed onto Ellis');
+
+  say('Organisations: apply, the map naming Tessaline Partners');
+  const orgsBefore = await one(`select (select count(*) from public.invoices where profile_id in (select id from public.client_profiles where organisation_id in ('${HARBOUR}', '${TESSA}')) and source = 'stripe_history')::int as on_clients`);
+  const orgApplied = await run({ stripe: orgStripe, db, apply: true, map: MAP_ORGS, target, confirm: async () => true });
+  assert.deepEqual(orgApplied.added, { invoices: 3, payments: 3, notes: 0, customers: 2 });
+  const onOrg = (await pg.query(`select stripe_invoice_id, organisation_id, profile_id, settles_to, payer_name, payer_email, paid_minor from public.invoices where stripe_invoice_id in ('in_SbxH1', 'in_SbxH2', 'in_SbxTe1') order by stripe_invoice_id`)).rows;
+  assert.deepEqual(onOrg.map((r) => [r.stripe_invoice_id, r.organisation_id, r.profile_id, r.settles_to]), [
+    ['in_SbxH1', HARBOUR, null, 'organisation'], ['in_SbxH2', HARBOUR, null, 'organisation'], ['in_SbxTe1', TESSA, null, 'organisation'],
+  ]);
+  assert.deepEqual([onOrg[0].payer_name, onOrg[0].payer_email], ['Harbour Rowing Ltd', 'finance-harbour-rowing@example.com']);
+  const orgPays = await one(`select count(*)::int as n, count(*) filter (where profile_id is null and organisation_id is not null)::int as on_org from public.payments where stripe_id in ('pi_SbxH1', 'pi_SbxH2', 'pi_SbxTe1')`);
+  assert.deepEqual(orgPays, { n: 3, on_org: 3 });
+  const customers = (await pg.query(`select organisation_id, stripe_customer_id from public.org_billing_profiles where organisation_id in ('${HARBOUR}', '${TESSA}') order by organisation_id`)).rows;
+  assert.deepEqual(customers.map((r) => r.stripe_customer_id), ['cus_SbxTessa06', 'cus_SbxHarbour05']);
+  const ellis = await one(`select stripe_customer_id from public.client_profiles where email = 'polish-client-04@example.com'`);
+  assert.equal(ellis.stripe_customer_id, null, 'Ellis keeps no Stripe customer of Tessaline’s');
+  const orgsAfter = await one(`select (select count(*) from public.invoices where profile_id in (select id from public.client_profiles where organisation_id in ('${HARBOUR}', '${TESSA}')) and source = 'stripe_history')::int as on_clients`);
+  assert.equal(orgsAfter.on_clients - orgsBefore.on_clients, 0, 'nothing of the organisations’ landed on one of their clients');
+
+  say('Organisations: apply again, and once more with no map (their Stripe customers now known)');
+  const orgAgain = await run({ stripe: orgStripe, db, apply: true, map: MAP_ORGS, target, confirm: async () => true });
+  assert.deepEqual(orgAgain.added, { invoices: 0, payments: 0, notes: 0, customers: 0 });
+  const noMap = await run({ stripe: orgStripe, db, apply: false, target });
+  assert.equal(noMap.matched.find((m) => m.customer.id === 'cus_SbxTessa06')?.by, 'its Stripe customer', 'kept on the billing profile, so known next time');
 
   if (dump) {
     const blob = await pg.dumpDataDir('none');

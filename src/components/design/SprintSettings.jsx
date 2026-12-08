@@ -8,7 +8,7 @@ import { NumberField } from './LoggingRow';
 import { ToggleTile } from './Tile';
 import { dayLabel, nextMondayKey, todayKey } from './dates';
 import { DEFAULT_STANDARD, STANDARD_CHOICES } from '../../lib/scores/index.js';
-import { MAX_LENGTH, MIN_LENGTH, SPRINT_LENGTHS, SUGGESTED_LENGTH, typedNumber } from '../../lib/performance';
+import { MAX_LENGTH, MIN_LENGTH, SPRINT_LENGTHS, SUGGESTED_LENGTH, todayFirst, typedNumber } from '../../lib/performance';
 import './design.css';
 
 // A sprint's settings, one per guided step (M6 lenBody, startBody,
@@ -57,7 +57,7 @@ export function SprintLengthChoice({ sprint, onChange, label = 'How long is this
 
 /**
  * When it starts (M6 startBody; decisions "Sprints can start on any
- * day"): Today, next Monday (suggested), or Another day from the calendar.
+ * day"): Today and next Monday (Today first and suggested from Monday to Wednesday), or Another day from the calendar.
  */
 export function SprintStartChoice({ sprint, onChange, label = 'When does it start?', earliest = null }) {
   const [open, setOpen] = useState(false);
@@ -67,10 +67,12 @@ export function SprintStartChoice({ sprint, onChange, label = 'When does it star
   // `earliest`: the first day it may start, when that is after today (the
   // last sprint finished today, so today is still its day).
   const first = earliest && earliest > today ? earliest : today;
-  const options = [
-    ...(first === today ? [{ value: today, label: `Today, ${dayLabel(today)}` }] : []),
-    { value: monday, label: dayLabel(monday), note: 'suggested' },
-  ];
+  // Today leads and is suggested from Monday to Wednesday, next Monday from Thursday (cycle 6, NEXT.md 8 Dec 08:35
+  // answer 4: 22 of 26 test people waited six days for a sprint they'd just made).
+  const early = first === today && todayFirst(today);
+  const todayOption = first === today ? [{ value: today, label: `Today, ${dayLabel(today)}`, ...(early ? { note: 'suggested' } : {}) }] : [];
+  const mondayOption = { value: monday, label: dayLabel(monday), ...(early ? {} : { note: 'suggested' }) };
+  const options = early ? [...todayOption, mondayOption] : [mondayOption, ...todayOption];
   const extra = sprint.extraStart && sprint.extraStart >= first && sprint.extraStart !== today && sprint.extraStart !== monday ? sprint.extraStart : null;
   if (extra) options.push({ value: extra, label: dayLabel(extra) });
   return (

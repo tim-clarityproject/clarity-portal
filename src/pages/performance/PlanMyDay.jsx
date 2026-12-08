@@ -30,6 +30,8 @@ import {
   LoadError,
   PausedGate,
   TravelDayPanel,
+  TimePick,
+  clockText,
 } from '../../components/design';
 import { PERFORMANCE_SCORE_EXPLAIN } from '../../lib/performance/scoreExplain';
 import { useCachedLoad } from '../../lib/pageCache';
@@ -37,7 +39,7 @@ import { clearDraft, useDraft } from '../../lib/drafts';
 import { friendlyError } from '../../lib/friendlyError';
 import { keepForLater, newId, saveOrQueue, useQueueState, useSuperseded } from '../../lib/syncQueue';
 import { useSendWaiting } from '../../lib/sendWaiting';
-import { createDayPlan, dayPlanAnswersOp, loadDayPlan, loadDayPlanRow, readDayPlanTodos, saveTodo, setTodoDeleted } from '../../lib/performance/api';
+import { createDayPlan, dayPlanAnswersOp, loadDayPlan, loadDayPlanRow, readDayPlanTodos, saveTodo, setTodoDeleted, setTodoWhen } from '../../lib/performance/api';
 import { useLatestWhenSuperseded } from '../../lib/performance/hooks';
 import { dayLimitRefused, dayTodoCap, fitDayTodos, learnDayTodoCap, readDayChoices, refreshDayChoices, saveDayChoices, subscribeDayChoices } from '../../lib/performance/dayPlanHabits';
 import { lastNightThoughts, refreshWindDown, windDownTodoSource } from '../../lib/performance/windDownStore';
@@ -45,7 +47,11 @@ import {
   DAY_TEXT_MAX,
   GRATITUDE_EXAMPLE,
   MAX_DAY_STRATEGIES,
+  HABIT_LABEL,
+  sleepStart,
   MOST_IMPORTANT,
+  OWN_TODO_BOX,
+  TIME_LABEL,
   RECOVERY_DAY_LINE,
   RESPONSE_NEEDED,
   RISK_QUESTION,
@@ -84,6 +90,7 @@ import { PATH as TRAVEL_PATH, travelToday } from '../../lib/travel/model';
 import { useTravelPlans } from '../../lib/travel/store';
 import '../peakMoments/peakMoments.css';
 import { useOwnToolSteps } from '../../components/ownQuestions/ownSteps';
+import '../../components/design/listRows.css';
 import './performance.css';
 import './stepFrame.css';
 import StepFrame from './StepFrame';
@@ -653,6 +660,76 @@ function PlanFlow({ userId, date, today, loaded }) {
     toast.show(`Added to today and ${where}.`);
   };
 
+  // No plan yet (cycle 6, NEXT.md 8 Dec 04:25 answer 9): the day's own to-dos as list rows, type and Enter, the box
+  // staying ready for the next. Each is a to-do with no Strategy (134), kept on today (planned_on) so Home lists it,
+  // and chosen for today at once.
+  const [ownTyped, setOwnTyped] = useState('');
+  const ownBox = useRef(null);
+  const ownBusy = useRef(false);
+  const addOwnTodo = async () => {
+    const text = ownTyped.replace(/\s+/g, ' ').trim().slice(0, DAY_TEXT_MAX);
+    if (!text || ownBusy.current) return;
+    ownBusy.current = true;
+    setOwnTyped('');
+    const id = newId();
+    const row = {
+      id, strategy_id: null, text, impact: 2, sprint_id: null, planned_week: null, created_on: date, done_on: null,
+      source: 'plan_my_day', source_id: null, move_on: null, deleted_at: null, planned_on: date, planned_time: null,
+    };
+    setData((d) => ({ ...d, backlogTodos: [...(d.backlogTodos || []), row] }));
+    try {
+      const ok = await sent(async () => {
+        const dayId = await ensurePlan();
+        return saveTodo(userId, { id, strategyId: null, text, impact: 2, sprintId: null, week: null, createdOn: date, source: 'plan_my_day', sourceId: dayId, plannedOn: date });
+      });
+      if (!ok) {
+        setData((d) => ({ ...d, backlogTodos: (d.backlogTodos || []).filter((t) => t.id !== id) }));
+        setOwnTyped(text);
+        return;
+      }
+      const now = viewRef.current;
+      await applyPicks([...now.picks.filter((k) => k !== `todo:${id}`), `todo:${id}`], now.top || `todo:${id}`);
+    } finally {
+      ownBusy.current = false;
+      ownBox.current?.focus({ preventScroll: true });
+    }
+  };
+
+  // B99 (cycle 6; Todoist): a chosen to-do can take a time, an optional chip under its row with the one time picker.
+  // The time is today's (planned_on is the plan's day), on the person's own clock (107), and the summary and Home show it.
+  const [timeOpen, setTimeOpen] = useState(null);
+  const todoRowOf = (id) => [...(data.todos || []), ...(data.looseTodos || []), ...(data.backlogTodos || [])].find((t) => t.id === id) || null;
+  const setTodoTime = (id, time) => {
+    const row = todoRowOf(id);
+    // With no time a no-plan to-do keeps today; a sprint to-do keeps its week either way.
+    const on = time ? date : (row && !row.sprint_id ? row.planned_on : null);
+    const patch = (t) => (t.id === id ? { ...t, planned_on: on, planned_time: time || null } : t);
+    setData((d) => ({ ...d, todos: (d.todos || []).map(patch), looseTodos: (d.looseTodos || []).map(patch), backlogTodos: (d.backlogTodos || []).map(patch) }));
+    setTimeOpen(null);
+    sent(() => setTodoWhen(userId, id, { on, time: time || null }));
+  };
+  const timeChip = (option, on) => {
+    if (!on || option.kind !== 'todo') return null;
+    const t = todoRowOf(option.id)?.planned_time || null;
+    const words = t ? clockText(t) : TIME_LABEL;
+    return (
+      <>
+        <button
+          type="button"
+          className={`ds-lrow-chip day-time-chip${t ? ' ds-lrow-chip--set' : ''}`}
+          aria-expanded={timeOpen === option.id}
+          aria-label={t ? `Time for ${option.label}, ${words}` : `Add a time for ${option.label}`}
+          onClick={() => setTimeOpen((x) => (x === option.id ? null : option.id))}
+        >
+          {words}
+        </button>
+        {timeOpen === option.id && (
+          <TimePick label={TIME_LABEL} optional value={t || ''} onChange={(v) => setTodoTime(option.id, v)} />
+        )}
+      </>
+    );
+  };
+
   // The lead-up answer becomes one of today's to-dos (M18), made when Next
   // is pressed on its screen, and its words follow an edit while it isn't
   // ticked. Its source is 'peak_moment' once 048 is there ('other_tool'
@@ -726,14 +803,18 @@ function PlanFlow({ userId, date, today, loaded }) {
   // The day's own list, and the Backlog's to-dos in their fold (no sprint running).
   // Each pick row is two lines (Tim's walk, item 19): the name, then the Strategy in grey. A carried-over
   // row keeps its one line of where it came from instead ("From Daily review").
-  const twoLines = (o) => (o.onlyTags || o.group === 'carried' || !o.detail ? o : { ...o, tags: [] });
+  // A habit keeps a small "Habit" label beside its Strategy, so it's told apart from a to-do (cycle 6, NEXT.md 8 Dec
+  // 08:35 answer 4: "Is a habit something I do today, or a to-do?", Margaret and Kofi).
+  const twoLines = (o) => (o.kind === 'habit' ? { ...o, tags: [HABIT_LABEL] } : o.onlyTags || o.group === 'carried' || !o.detail ? o : { ...o, tags: [] });
   const dayOptions = (view?.options || []).filter((o) => o.group !== 'backlog').map(twoLines);
   const backlogOptions = (view?.options || []).filter((o) => o.group === 'backlog').map(twoLines);
   // A person's own questions come last, just before the summary (run 7).
   const own = useOwnToolSteps(userId, 'daily_plan', { date });
   // The sleep target (My Account, Settings): an empty counter shows its middle, in half hours.
   const [sleepTarget] = useSleepTarget();
-  const targetHours = Math.round(((sleepTarget.from + sleepTarget.to) / 2) * 2) / 2;
+  // Cycle 6 (NEXT.md 8 Dec 08:35 answer 4): it starts at the last answer this past week, nearer most nights than the
+  // target's middle (Grace, Hannah and Rhiannon tapped six times to say 5 hours); with none, the target's middle.
+  const targetHours = sleepStart(data.lastSleepHours, sleepTarget);
 
   const allSteps = [
     {
@@ -840,7 +921,37 @@ function PlanFlow({ userId, date, today, loaded }) {
       question: 'What will you do today?',
       // No nudge (Tim, 16 Nov): the ticks show several can be chosen, and there is no limit.
       nudges: [],
-      render: () => (!view.hasPlan ? noPlan : (
+      // No plan: words still in the box when Next is pressed are added then, never on leaving the box (a row added on
+      // blur moved Next from under the finger, and the press was lost; step-frame's walk, cycle 6).
+      onNext: () => { if (!view.hasPlan && ownTyped.trim()) addOwnTodo(); },
+      render: () => (!view.hasPlan ? (
+        // No plan yet: the day's own to-dos as list rows (04:25 answer 9), each chosen as it's added.
+        <div className="day-narrow day-own">
+          {dayOptions.length > 0 && (
+            <MultiChoice
+              variant="pick"
+              ariaLabel="What will you do today?"
+              options={inPickOrder(dayOptions)}
+              values={pickOrder}
+              onChange={choosePicks}
+              side={pickSide}
+              after={timeChip}
+            />
+          )}
+          <input
+            ref={ownBox}
+            className="day-own-box"
+            value={ownTyped}
+            maxLength={DAY_TEXT_MAX}
+            placeholder={dayOptions.length ? 'Add another to-do' : OWN_TODO_BOX}
+            aria-label="Add a to-do for today"
+            autoComplete="off"
+            enterKeyHint="next"
+            onChange={(e) => setOwnTyped(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addOwnTodo(); } }}
+          />
+        </div>
+      ) : (
         <div className="day-narrow">
           {travelDay && travelDay.steps.length > 0 && (
             <TravelDayPanel
@@ -885,6 +996,7 @@ function PlanFlow({ userId, date, today, loaded }) {
               values={pickOrder}
               onChange={choosePicks}
               side={pickSide}
+              after={timeChip}
               // The group names only when something is carried over (no stray "This week" under the label).
               groups={dayOptions.some((o) => o.group === 'carried') ? dayGroups() : undefined}
             />
@@ -905,6 +1017,7 @@ function PlanFlow({ userId, date, today, loaded }) {
                   values={pickOrder}
                   onChange={choosePicks}
                   side={pickSide}
+                  after={timeChip}
                 />
               </Collapsible>
             </div>
@@ -974,6 +1087,7 @@ function PlanFlow({ userId, date, today, loaded }) {
                   value: view.ordered.map((o, i) => (
                     <span key={o.value ?? i} className="day-sum-todo">
                       {`${i + 1}. ${o.label}`}
+                      {o.kind === 'todo' && todoRowOf(o.id)?.planned_time && <><span className="ds-sr">,</span> <small className="day-sum-time">{clockText(todoRowOf(o.id).planned_time)}</small></>}
                       {i === 0 && <><span className="ds-sr">,</span> <small className="day-sum-most">{MOST_IMPORTANT}</small></>}
                     </span>
                   )),

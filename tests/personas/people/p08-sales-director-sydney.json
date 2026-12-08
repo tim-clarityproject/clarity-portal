@@ -92,7 +92,10 @@
       "Pipeline review every Friday"
     ],
     "dayOne": "Book the Singapore recruiter call for Thursday 11:00",
-    "dayOneS": 1
+    "dayOneS": 1,
+    "newHabitStrategies": [
+      "Weekly deal reviews on evidence"
+    ]
   },
   "dailyPlan": {
     "hours": 7,

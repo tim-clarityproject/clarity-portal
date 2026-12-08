@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planName } from '../../../lib/levels';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AddLink, Button, Card, CalendarBar, Chevron, ControlRow, InlineChoice, Loading, MonthGrid, MoreLink, PageOpening, QuickAdd, Row, Rows,
+  AddLink, Button, Card, CalendarBar, Chevron, ControlRow, Dropdown, InlineChoice, Loading, MonthGrid, MoreLink, PageOpening, QuickAdd, Row, Rows,
   TextBox, TextField, ToolFrame, monthTitle, useIsPhone, useToast,
 } from '../../../components/design';
 import { ONE_TAP_MS } from '../../../components/design/GuidedTool';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
-import { checkTerms, kindOf, selfFunded } from '../../../lib/agreements/terms';
+import { withdrawQuote } from '../../../lib/coach/withdrawQuote';
+import { checkTerms, isPerSession, kindOf, perSessionLine, perSessionMinutes, selfFunded } from '../../../lib/agreements/terms';
+import { LENGTHS, lengthWords, otherLengths } from '../../../lib/coach/engagementForm';
 import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency';
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
 import { findCurrencies, placeLine, currencyName } from '../../../lib/agreements/places';
@@ -18,13 +20,13 @@ import { OPTION_KEYS, optionsOf } from '../../../lib/agreements/quoteOptions';
 import { clauseKeys } from '../../../lib/agreements/standardWording';
 import { wordingLine } from '../../../lib/agreements/differences';
 import {
-  LENGTH_CHOICES, MOMENTUM_CHOICES, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
+  LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
   currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
-  RETAINER_SESSIONS, TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateOf, sendWords,
+  TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateOf, sendWords,
   startPackages, termsFromPackage, isUntouched, isUntouchedNext, stableText,
 } from '../../../lib/coach/agreementBuilder';
 import { SUPERSEDED_MESSAGE } from '../../../lib/friendlyError';
@@ -32,6 +34,7 @@ import { builderClosed } from '../../../content/pageLines/coach';
 import { Back, useCoachPortal } from '../parts';
 import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
+import { agreementHome, builderTitle, quoteLeadOf } from '../../../lib/coach/leadQuote';
 import MistakeLine from '../../../components/agreements/MistakeLine';
 import { carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
 import AgreementRecord from './AgreementRecord';
@@ -133,11 +136,11 @@ function AgreementBuilder({ id, renew }) {
   if (quoteOut) {
     return (
       <div className="cc-page"><div className="cc-col ab-page">
-        <Back to={party.name || 'Back'} onClick={() => navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : '/coach/clients')} />
-        <PageOpening label={party.name} title={draft.version > 1 ? `Version ${draft.version}` : 'New agreement'}
+        <Back to={party.name || 'Back'} onClick={() => navigate(agreementHome(agreement, portal.leads))} />
+        <PageOpening label={party.name} title={builderTitle({ version: draft.version, asQuote: true })}
           line={`This version is out as quote ${quote(quoteOut)}, so it can’t change. Withdraw the quote to edit it.`}
-          action={<Button variant="primary" onClick={() => saveRow(d.userId, 'agreement_quotes', { ...quoteOut, status: 'withdrawn' })
-            .then(() => toast.saved({ message: 'Quote withdrawn', long: true, onUndo: () => saveRow(d.userId, 'agreement_quotes', quoteOut) }))
+          action={<Button variant="primary" onClick={() => withdrawQuote(saveRow, d.userId, quoteOut)
+            .then((status) => (status === 'superseded' ? toast.error(SUPERSEDED_MESSAGE) : toast.saved({ message: 'Quote withdrawn' })))
             .catch(() => toast.error(SAVE_PROBLEM))}>Withdraw the quote</Button>} />
       </div></div>
     );
@@ -268,7 +271,7 @@ function AgreementQuestions({ d }) {
       try {
         await removeRow(d.userId, 'agreement_versions', draft.id);
         await removeRow(d.userId, 'agreements', agreement.id);
-        navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+        navigate(agreementHome(agreement, portal.leads));
         toast.show('Closed. Nothing was answered, so no draft was kept.');
         return;
       } catch { /* kept as a draft, as before */ }
@@ -283,7 +286,7 @@ function AgreementQuestions({ d }) {
       } catch { toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page')); }
       return;
     }
-    navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+    navigate(agreementHome(agreement, portal.leads));
     toast.show(builderClosed(party.name ? `${possessive(first)} page` : 'their page'));
   };
 
@@ -331,7 +334,7 @@ function AgreementQuestions({ d }) {
     if (!answer2.ok) { setProblem(answer2.message); return; }
     // An agreement sent opens Sent (M28 version 6: Sign and send → "Sent to Sam"); a quote, or one waiting for the owner, the client's page.
     if (!answer2.waiting && sendAs !== 'quote') navigate(`/coach/agreements/${agreement.id}/sent`);
-    else navigate(agreement.profile_id ? `/coach/clients/${agreement.profile_id}` : agreement.organisation_id ? `/coach/organisations/${agreement.organisation_id}` : '/coach/clients');
+    else navigate(agreementHome(agreement, portal.leads));
     const who = kindOf(t) === 'team' ? 'the sponsor' : first;
     if (answer2.waiting) toast.show(`Signed. It goes to ${who} once your practice’s owner approves it.`);
     else if (sendAs === 'quote') toast.show(answer2.quoteNumber ? `Signed by you and sent to ${first} as quote ${quoteNumber(answer2.quoteNumber)}.` : `Signed by you and sent to ${first} as a quote.`);
@@ -364,7 +367,7 @@ function AgreementQuestions({ d }) {
   // walk of Stage B, item 9: a section label never wraps; M28 v6 lets it wrap at 390).
   const eyebrow = isPhone && group && !last
     ? `${party.name || first} · ${group}`
-    : `${draft.version > 1 ? `Version ${draft.version}` : 'New agreement'} for ${party.name || first}${group && !last ? ` · ${group}` : ''}`;
+    : `${builderTitle({ version: draft.version, asQuote: sendAs === 'quote' })} for ${party.name || first}${group && !last ? ` · ${group}` : ''}`;
   const line = soFar(terms, key, keys, ctx);
   // A long first name would wrap the button's words (words never wrap inside a control): then it's "Sign and send".
   const sendLabel = sendAs === 'quote' ? 'Sign and send the quote' : sendWords({ kind: kindOf(terms), first });
@@ -406,6 +409,7 @@ function AgreementQuestions({ d }) {
             t={terms} keys={keys} ctx={ctx} go={go} agreement={agreement} standardsCount={clauseKeys(terms).length}
             wording={wordingLine(terms, { overrides, standards: d.standards, clientFirst: first })}
             note={note} setNote={(v) => { setNote(v); save(termsRef.current, { personalNote: v }); }}
+            quoteOnly={Boolean(quoteLeadOf(portal.leads, agreement.profile_id))}
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
@@ -421,13 +425,34 @@ function AgreementQuestions({ d }) {
   );
 }
 /**
- * "How many coaching sessions a month?": the package's choices, or, made from an engagement that says how long its
- * sessions are (a set number, per session), the same counts at that length, so the length it holds isn't lost.
+ * A retainer's coaching sessions (SU, item 5; Claude, 8 Dec 04:25 answer 3): how many a month, picked, and how long,
+ * with the engagement form's own length picker (30, 45, 60, 90 and 120 minutes, then Other in 15-minute steps; item 61),
+ * so 90 and 120 are said as they are. A per-session agreement (SU) is booked when they like: only the length is asked.
+ * Nothing typed. The length starts at the engagement's, else the package's, else 60.
  */
-function retainerChoices(t) {
-  const m = Number(t.carried?.minutes);
-  if (!(m > 0)) return RETAINER_SESSIONS;
-  return [`Up to 1 a month, ${m} minutes`, `Up to 2 a month, ${m} minutes each`, `Up to 4 a month, ${m} minutes each`, 'As we agree each month'];
+function RetainerSessions({ t, set }) {
+  const per = isPerSession(t);
+  const parts = retainerParts(t);
+  const count = per ? null : parts.count;
+  const minutes = per ? perSessionMinutes(t) : parts.minutes || Number(t.carried?.minutes) || 60;
+  const lengthChoice = LENGTHS.includes(minutes) ? String(minutes) : 'other';
+  const put = (c, m) => set('rsess', per ? perSessionLine(m) : retainerSessionsLine(c || '2', m));
+  return (
+    <>
+      {!per && (
+        <div data-field="retainer-count">
+          <InlineChoice ariaLabel="How many coaching sessions a month?" options={RETAINER_COUNTS} value={count} form="rows" onChange={(v) => put(v, minutes)} />
+        </div>
+      )}
+      <div className="ab-more" data-field="retainer-length">
+        <InlineChoice {...(per ? { ariaLabel: 'How long are the sessions?' } : { label: 'How long are the sessions?' })} options={[...LENGTHS.map((m) => ({ value: String(m), label: `${m} min` })), { value: 'other', label: 'Other' }]}
+          value={lengthChoice} onChange={(v) => put(count, v === 'other' ? (lengthChoice === 'other' ? minutes : 75) : Number(v))} />
+        {lengthChoice === 'other' && (
+          <Dropdown label="How long?" options={otherLengths(minutes).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(minutes)} onChange={(v) => put(count, Number(v))} />
+        )}
+      </div>
+    </>
+  );
 }
 /** The questions answered in a money box: their mistake line sits straight under the box. */
 const MONEY_KEYS = ['fee', 'rate', 'local'];
@@ -519,7 +544,7 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
     case 'where': return <Choose label={words} soon={soon} value={t.place || 'zoom'} onPick={pick('where')} options={k === 'oneoff' ? WHERE_CHOICES.slice(0, 2) : WHERE_CHOICES} />;
     case 'oplace': return <Choose label={words} soon={soon} value={t.oneoff?.place || 'zoom'} onPick={pick('oplace')} options={WHERE_CHOICES.slice(0, 2)} />;
     case 'tz': return <PlaceQuestion t={t} set={set} first={first} />;
-    case 'rsess': return <Choose label={words} soon={soon} value={t.retainer?.sessions} onPick={pick('rsess')} options={retainerChoices(t).map((s) => ({ value: s, label: s }))} />;
+    case 'rsess': return <RetainerSessions t={t} set={set} />;
     case 'tsess': return <Choose label={words} soon={soon} value={t.team?.sessions || TEAM_SESSIONS[0].value} onPick={pick('tsess')} options={TEAM_SESSIONS.map((s) => ({ value: s.value, label: s.value }))} />;
     case 'fee': {
       const rows = feeRows(t);
@@ -786,8 +811,10 @@ function DiscountQuestion({ t, set, save, soon, label }) {
         set('disc', v);
         soon();
       }} options={[
+        // SU (Claude, 8 Dec 04:25 answer 3): Tim's standard is 5% off for settling up front (upfront.js); the builder's
+        // own "Returning client, 10% off" was the one 10% figure, offered on top of it, so it went. A discount of any
+        // size is still Something else.
         { value: 'none', label: 'No discount' },
-        { value: 'returning10', label: 'Returning client, 10% off' },
         { value: 'other', label: 'Something else' },
       ]} />
       {other && (
@@ -882,8 +909,8 @@ function QuoteCard({ t, onTerms, first }) {
 
 const NOTE_MAX = 1000;
 
-/** "Does this read right?": the plain sentences with Change, the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
+/** "Does this read right?": the plain sentences with Edit (never Change: NEXT.md 8 Dec 04:25 and 08:35), the standard terms, the note, and how it goes. */
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, quoteOnly = false, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
   const record = recordLines(t, ctx.first);
@@ -899,7 +926,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
           )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Change ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Change</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />
@@ -916,7 +943,8 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
       </div>
       {/* Two answers that don't fit a 360px phone side by side as a switch (F5): answer boxes, a row on a laptop and one
           per line on a phone or at large text, so neither is ever cut. */}
-      {canQuote && (
+      {/* B44: a lead's quote goes as a quote (the lead isn't a client yet), so there's nothing to choose. */}
+      {canQuote && !quoteOnly && (
         <InlineChoice label="Send it as" options={[{ value: 'agreement', label: 'An agreement to sign' }, { value: 'quote', label: 'A quote first' }]} value={sendAs} onChange={setSendAs} form="boxes" />
       )}
       {canQuote && sendAs === 'quote' && onTerms && <QuoteCard t={t} onTerms={onTerms} first={ctx.first} />}

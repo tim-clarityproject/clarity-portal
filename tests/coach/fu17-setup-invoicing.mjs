@@ -4,11 +4,14 @@
 //   B  Ellie Brandt, in Dubuque, Iowa, funded by a club made in place (its billing contact and email), billed to the
 //      organisation monthly
 //   C  Noor Haddad, name and email only, every other step skipped, at 390: nothing sent, Invite stays on their page;
-//      then an engagement added on their page (ongoing, invoiced monthly, £180 a session)
+//      then an engagement added on their page (per session, booking when they like, invoiced monthly, £180 a session;
+//      since 131 ongoing coaching invoiced monthly is priced by the month, so the month's draft growing session by
+//      session, F, is a client who books when they like)
 //   D  Jordan's session held: the draft is in Needs you, reviewed (to Jordan, US$150) and sent through the server's own
 //      code (stack.mjs runs api/_routes/coach-billing.js with Stripe and the email stood in): the invoice row, its
 //      session (invoice_sources) and the email to Jordan
-//   E  Ellie's November session: the month's draft to the club's billing email, sent; the invoice is the club's
+//   E  Ellie's engagement since last month at $200 a month (131): last month's draft to the club's billing email, in
+//      Needs you once the month is over, sent; the invoice is the club's, the monthly price
 //   F  Noor's sessions this month join December's draft on Noor's page (one, then two), reviewed at 390
 //   G  New invoice in the client's own currency (SC1, 7 Dec): Maren in Toronto (engagement in CAD) opens in Canadian
 //      dollars; Idris with nothing set up opens in pounds and UAE dirhams is picked from all 15, at 390
@@ -152,8 +155,9 @@ try {
     await shot(page, '2-setup-step2-club-pays-1280-light');
     await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
     await press(page, 'done');
-    check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the price of a session to carry on.'));
-    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('200');
+    // Ongoing coaching billed to the organisation is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
+    check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the monthly price to carry on.'), (await panel(page).innerText()).slice(-400));
+    await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('200');
     await pick(page, 'Currency', 'USD');
     await shot(page, '2-setup-step2-billed-to-club-1280-light');
     await press(page, 'done');
@@ -164,7 +168,7 @@ try {
     check('B the zone is Central Time, the place Dubuque, a frequent traveller', ellie.time_zone === 'America/Chicago' && /^Dubuque, Iowa/.test(ellie.time_zone_place || '') && ellie.frequent_traveller === true, JSON.stringify([ellie.time_zone, ellie.time_zone_place, ellie.frequent_traveller]));
     check('B the club is made with its billing contact and email', club?.billing_contact === B.contact && club?.billing_email === B.billing, JSON.stringify(club));
     check('B Ellie is one of the club’s people and the club funds the engagement', ellie.organisation_id === club?.id && e?.organisation_id === club?.id && e?.funded_by === B.club);
-    check('B invoiced to the organisation at $200 a session', e?.invoicing === 'organisation' && e?.price_minor === 20000 && e?.currency === 'USD' && e?.kind === 'ongoing' && e?.every_weeks === 2, JSON.stringify(e));
+    check('B invoiced to the organisation at $200 a month', e?.invoicing === 'organisation' && e?.price_minor === 20000 && e?.currency === 'USD' && e?.kind === 'ongoing' && e?.every_weeks === 2 && (e?.price_per == null || e?.price_per === 'month'), JSON.stringify(e));
     await shot(page, '2-client-page-after-setup-1280-light');
     await ctx.close();
   }
@@ -179,10 +183,10 @@ try {
     await press(page, 'add-client');
     await until(async () => (await step(page)) === 'coaching');
     await shot(page, '2-setup-step2-who-pays-390-light');
-    // Done before a kind's own answers says what's missing, and Skip for now shows beside it.
+    // Cycle 6 (NEXT.md 8 Dec 08:35): no "Skip for now" (Done already finishes); with nothing answered on the coaching
+    // step, Done finishes the set-up with only what step 1 kept.
+    check('C no Skip for now in the set-up’s foot', (await panel(page).locator('[data-action="skip"]').count()) === 0 && !/Skip for now/.test(await panel(page).innerText()));
     await press(page, 'done');
-    check('C Done too early says what’s missing and offers Skip for now', (await panel(page).locator('.cc-problem').count()) > 0 && (await panel(page).locator('[data-action="skip"]').count()) === 1);
-    await press(page, 'skip');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     noor = await client(C.email);
     check('C only the name and email are kept', noor && !noor.time_zone && !noor.organisation_id && ((await rest(`engagements?select=id&profile_id=eq.${noor.id}`)) || []).length === 0);
@@ -193,19 +197,18 @@ try {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check('C no sideways scroll at 390', !wide);
     await shot(page, '2-client-page-invite-waits-390-light');
-    // An engagement added later from the page: ongoing, weekly, invoiced monthly at £180.
+    // An engagement added later from the page: per session, booking when they like, invoiced monthly at £180 a session.
     const fold = page.getByRole('button', { name: /^Engagement/ }).first();
     if (!(await page.getByRole('button', { name: 'Add an engagement' }).isVisible().catch(() => false))) await fold.click();
     await page.getByRole('button', { name: 'Add an engagement' }).click();
-    await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
-    await panel(page).getByRole('radio', { name: 'Weekly' }).click();
+    await panel(page).getByRole('radio', { name: 'Per session: books when they like' }).click();
     await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('180');
     await shot(page, '3-engagement-invoiced-monthly-390-light');
     await panel(page).getByRole('button', { name: 'Add engagement' }).click();
     const e = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${noor.id}`))?.[0]);
-    check('C the engagement added later is invoiced monthly at £180', e?.invoicing === 'monthly' && e?.price_minor === 18000 && e?.currency === 'GBP', JSON.stringify(e));
+    check('C the engagement added later is invoiced monthly at £180 a session', e?.kind === 'pay_as_you_go' && e?.invoicing === 'monthly' && e?.price_minor === 18000 && e?.price_per == null && e?.currency === 'GBP', JSON.stringify(e));
     await ctx.close();
   }
 
@@ -264,8 +267,15 @@ try {
     await ctx.close();
   }
 
-  // ---------------------------------------------------------------- E  Ellie's November session: the club's invoice
+  // ---------------------------------------------------------------- E  Ellie's monthly price: the club's invoice
+  // Her coaching runs from the first of last month (as Invoiced from above), so last month is over and its draft, the
+  // monthly price (131), is in Needs you; her session last month is held too, and never makes it one per session.
   {
+    {
+      const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1);
+      const e = (await rest(`engagements?select=id&profile_id=eq.${ellie.id}`))[0];
+      await rest(`engagements?id=eq.${e.id}`, { method: 'PATCH', body: { starts_on: d.toISOString().slice(0, 10) } });
+    }
     await hold(ellie, lastMonth);
     const { ctx, page } = await pageAs(OWNER);
     await page.goto(`${APP}/coach/needs-you`);
@@ -286,7 +296,7 @@ try {
     await shot(page, '3-review-billed-to-club-1280-light');
     await page.locator('[data-action="send-invoice"]').last().click();
     const inv = await until(async () => (await rest(`invoices?select=*&organisation_id=eq.${club.id}&status=eq.sent`))?.[0]);
-    check('E the invoice is the club’s, for Ellie’s coaching, US$200', inv?.settles_to === 'organisation' && inv?.payer_email === B.billing && inv?.profile_id === ellie.id && inv?.total_minor === 20000 && inv?.currency === 'USD', JSON.stringify(inv));
+    check('E the invoice is the club’s, for Ellie’s coaching, US$200', inv?.settles_to === 'organisation' && inv?.payer_email === B.billing && inv?.profile_id === ellie.id && inv?.total_minor === 20000 && inv?.currency === 'USD' && (inv?.lines || []).length === 1, JSON.stringify(inv));
     check('E the email went to the club’s billing email, never to Ellie', sent().some((m) => m.to === B.billing) && sent().every((m) => m.to !== B.email));
     await ctx.close();
   }

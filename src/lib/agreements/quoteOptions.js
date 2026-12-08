@@ -15,7 +15,7 @@ import { addDays, dayKeyWords } from '../time/index.js';
 import { lowerFirst, moneyText } from './currency.js';
 import { mixedLengths, sessions as sessionTotal } from './pricing.js';
 import { finalTotal } from './upfront.js';
-import { kindOf, PLACES } from './terms.js';
+import { isPerSession, kindOf, PLACES } from './terms.js';
 import { termMonths } from './standardWording.js';
 
 export const MAX_OPTIONS = 3;
@@ -154,4 +154,4 @@ export function outcomesList(t) {
 }
 
 /** Whether the break point is offered (coaching sessions and a retainer, as the agreement's ending clause says it). */
-export const hasBreakPoint = (t) => ['sessions', 'retainer'].includes(kindOf(t));
+export const hasBreakPoint = (t) => ['sessions', 'retainer'].includes(kindOf(t)) && !isPerSession(t);

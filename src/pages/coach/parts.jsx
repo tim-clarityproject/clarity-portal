@@ -56,16 +56,19 @@ export function Eye({ sentence, shared = false }) {
  * A fold: it opens from anywhere on its heading row, and remembers what was
  * left open (the page keeps `open` and tells the device).
  */
-export function Fold({ title, summary, eye, open, onToggle, children }) {
+export function Fold({ title, summary, eye, open, onToggle, add = null, children }) {
   const bodyId = useId();
+  // `add`: the head's square add (an AddLink), there while the fold is closed too, so adding is one tap from the page
+  // (cycle 6, h6: a client's To-dos, as Todoist's "Add task" in a project). It sits above the row's own tap area.
   return (
     <section className="cc-fold">
-      <div className="cc-fold-head">
+      <div className={`cc-fold-head${add ? ' cc-fold-head--add' : ''}`}>
         <h2 className="cc-fold-title">
           <button type="button" className="cc-fold-btn" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>{title}</button>
           {eye}
         </h2>
         <span className="cc-fold-sum">{open ? '' : summary}</span>
+        {add && <span className="cc-fold-add-sq">{add}</span>}
         <span className="cc-fold-mark"><DisclosureArrow open={open} beside="capitals" /></span>
       </div>
       <div id={bodyId} className="cc-fold-body" hidden={!open}>{open && children}</div>

@@ -23,6 +23,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { pickOwnDay } from './bookOwnTime.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54640';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4740').replace(/\/$/, '');
@@ -251,8 +252,8 @@ try {
       const bp = panel(page);
       await bp.getByRole('combobox', { name: /Who is it with\?/ }).first().click(); await page.waitForTimeout(300);
       await page.getByRole('option').nth(1).click(); await settle(page, 600);
-      const own = bp.getByRole('button', { name: 'Choose my own time' }).or(bp.getByText('Choose my own time')).first();
-      if (await own.count()) { await own.click(); await settle(page, 500); }
+      // Cycle 6: the month sits under the suggestions; a day picked shows its Starts with only its free times.
+      await pickOwnDay(bp, 'later'); await settle(page, 500);
       const bstart = bp.getByRole('combobox', { name: 'Starts', exact: true });
       check(`F3 ${tag}: Book a call's own time is the one time picker`, (await bstart.count()) === 1 && (await bp.locator('input[type=time]').count()) === 0);
       if (await bstart.count()) {
@@ -347,9 +348,13 @@ try {
       await page.evaluate(() => window.__clarityCalSync?.round()); await settle(page, 1500);
       const sw = page.getByRole('switch', { name: 'Holidays in United Kingdom' }).last();
       const listed = await sw.count();
-      check(`M41 ${tag}: My calendars lists Google's "Holidays in United Kingdom", off until switched on`, listed === 1 && (await sw.getAttribute('aria-checked')) === 'false');
+      // Cycle 6 (NEXT.md 8 Dec 08:35): the UK coach's own country's holidays start on the first time they're listed; once
+      // the coach switches them off (the end of the run before), they stay off.
+      const firstSight = width === SIZES[0];
+      const state = await sw.getAttribute('aria-checked').catch(() => null);
+      check(`M41 ${tag}: My calendars lists Google's "Holidays in United Kingdom", ${firstSight ? 'on from the start (the coach\'s own country)' : 'still off after the coach switched it off'}`, listed === 1 && state === (firstSight ? 'true' : 'false'), state);
       if (listed) {
-        await sw.click(); await settle(page, 900);
+        if (state !== 'true') { await sw.click(); await settle(page, 900); }
         await page.evaluate(() => window.__clarityCalSync?.round()); await settle(page, 1500);
         await shot(page, `M41-holiday-switch-${tag}`);
         const year = new Date().getUTCFullYear();

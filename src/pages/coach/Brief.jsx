@@ -127,13 +127,21 @@ function BriefContent({ session, client }) {
  * The panel's time line, under the client's name (follow-up 15, item 8): when, the client's own time when they are
  * elsewhere (time zone rules 5 and 6), and how long and where.
  */
-function briefWhen(session, client, settings, todayKey, items = []) {
+function briefWhen(session, client, settings, todayKey, items = [], onTime = null) {
   const coachZone = coachZoneOf(settings, deviceZone());
   const theirs = isZone(client.time_zone) && !sameZone(client.time_zone, coachZone) ? `${clientTimeWords(session.starts_at, client.time_zone, coachZone)} time` : '';
-  return <span className="cc-brief-meta"><span>{whenWords(session.starts_at, todayKey)}</span>{theirs && <span>{theirs}</span>}<span>{lengthPlace(session, items)}</span></span>;
+  const when = whenWords(session.starts_at, todayKey);
+  // Cycle 6 (08:35 answer 3): on the calendar the time is a tap that opens the call with its time picker open, as
+  // Google Calendar's event lets you click its time.
+  return (
+    <span className="cc-brief-meta">
+      {onTime ? <button type="button" className="cc-brief-time" aria-label={`${when}. Edit the time`} onClick={onTime}>{when}</button> : <span>{when}</span>}
+      {theirs && <span>{theirs}</span>}<span>{lengthPlace(session, items)}</span>
+    </span>
+  );
 }
 
-export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, cancel = null }) {
+export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, cancel = null, onTime = null }) {
   const { sessions, clients, calItems = [], settings, todayKey } = useCoachPortal();
   const step = useCancelStep(sessionId);
   const navigate = useNavigate();
@@ -156,10 +164,11 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
   return (
     <SlidePanel
       open={Boolean(live)}
-      onClose={onClose}
+      // Cycle 6 (04:25 answer 10): while Cancel the session asks, × returns to the session's panel.
+      onClose={confirming ? step.stop : onClose}
       eyebrow={label}
       title={client.name}
-      sub={briefWhen(session, client, settings, todayKey, calItems)}
+      sub={briefWhen(session, client, settings, todayKey, calItems, onTime)}
       className="cc-brief"
       footer={confirming ? <CancelSessionFoot step={step} onCancel={async (tell) => { if (await cancel.onConfirm(tell)) onClose(); }} /> : (
         <div className="cc-panel-foot cc-brief-foot">

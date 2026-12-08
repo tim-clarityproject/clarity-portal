@@ -5,7 +5,7 @@ import { AddLink, Card, Empty, PageOpening, Row, Rows } from '../../../component
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { ask } from '../../../lib/agreements/askClient';
 import { moneyText } from '../../../lib/agreements/currency';
-import { descriptionLine, dueOn, evidenceHint, pageCount, pageWords, problems, rate as rateFor } from '../../../lib/agreements/orgInvoice';
+import { dueOn, evidenceHint, pageCount, pageWords, pricedLines, problems, rate as rateFor } from '../../../lib/agreements/orgInvoice';
 import { scheduledProfiles, billTo, invoicePeriod, olderWords, openPo, orgInvoiceRows, penceFrom, rowDay, rowHours } from '../../../lib/agreements/duringAgreement';
 import { uploadReceipt } from '../../../lib/coach/financeActions';
 import { coachZoneOf } from '../../../lib/coach/calendar';
@@ -62,13 +62,19 @@ export default function NewInvoice() {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the invoice" /></div></div>;
     return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients')} /><PageHeader title="New invoice" /><p className="cc-quiet">This organisation isn’t here any more.</p></div></div>;
   }
-  const c = profile?.currency || 'GBP';
+  const profileCurrency = profile?.currency || 'GBP';
   const pon = poNumber ?? po?.number ?? '';
   const sup = supplier ?? profile?.supplier_number ?? '';
   const ref = reference ?? profile?.their_reference ?? '';
   const typedPence = typedRate == null ? null : penceFrom(typedRate);
   const rateMinor = rateFor(profile, sponsor?.terms, Number.isNaN(typedPence) ? null : typedPence);
   const rows = all.filter((r) => isTicked(r.key));
+  // B89 (cycle 6): the engagement's price wins for a per-session client this organisation funds ("US$150 a session");
+  // the hourly rate is only for the rest, and an invoice is in one currency (orgInvoice.js's pricedLines, as the server).
+  const priced = pricedLines({ orgName: org.name, rows, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, profileCurrency, timesheet: Boolean(profile?.timesheet) });
+  const c = priced.currency;
+  const pricedAll = pricedLines({ orgName: org.name, rows: all, engagements: rowsOf(p.state, 'engagements'), organisationId: id, rateMinor, profileCurrency });
+  const needsRate = priced.hourly.length > 0 || (rows.length === 0 && pricedAll.hourly.length > 0);
   const pages = pageCount({ timesheet: Boolean(profile?.timesheet), attachments: evidence.length });
   const body = {
     organisationId: id, sessionIds: rows.filter((r) => r.kind === 'session').map((r) => r.id), entryIds: rows.filter((r) => r.kind === 'entry').map((r) => r.id),
@@ -78,7 +84,8 @@ export default function NewInvoice() {
     const list = problems({ orgName: org.name, profile: profile || {}, rows, poNumber: pon, evidence });
     if (!profile) list.unshift('Add their billing details first, so the invoice knows where to go.');
     else if (!profile.invoices_email) list.unshift('Add where their invoices go first, in their billing details.');
-    if (!(rateMinor > 0)) list.push('Add your hourly rate for them first.');
+    if (priced.problem) list.unshift(priced.problem);
+    if (priced.hourly.length && !(rateMinor > 0)) list.push('Add your hourly rate for them first.');
     if (list.length) { setProblem(list[0]); setPreview(false); return; }
     if (busy.current) return;
     busy.current = true;
@@ -118,7 +125,7 @@ export default function NewInvoice() {
       number: null, issuedOn: p.todayKey, dueOn: dueOn(p.todayKey, profile?.terms_days || 30), termsDays: profile?.terms_days || 30, orgName: org.name,
       legalName: profile?.legal_name || '', contact: contact?.name || '', email: profile?.invoices_email || '', address: profile?.billing_address || '',
       poNumber: pon.trim() || null, supplierNumber: sup.trim() || null, theirReference: ref.trim() || null, coachName: p.coach.full_name || p.coach.display_first_name || '',
-      lines: sorted.length ? [{ description: descriptionLine({ orgName: org.name, count: sorted.length, firstDay: sorted[0].day, lastDay: sorted.at(-1).day, timesheet: Boolean(profile?.timesheet) }), minutes: sorted.reduce((a, r) => a + r.minutes, 0), rateMinor, amount: Math.round(sorted.reduce((a, r) => a + r.minutes, 0) * rateMinor / 60) }] : [],
+      lines: priced.lines,
       currency: c, timesheet: profile?.timesheet ? sorted.map((r) => ({ day: r.day, what: r.what, who: r.who || (r.kind === 'session' ? String(r.what).replace(/^Coaching session with /, '') : ''), minutes: r.minutes })) : null,
     };
   };
@@ -139,7 +146,7 @@ export default function NewInvoice() {
     setPreview(true);
   };
   const minutes = rows.reduce((a, r) => a + r.minutes, 0);
-  const totalMinor = Math.round(minutes * rateMinor / 60);
+  const totalMinor = priced.total;
   // A value that may run long (their reference, the address, the email) sits under its name, so the name never squashes.
   const long = (v) => String(v || '').length > 20;
   const editRow = (key, label, value, field) => (editing === key ? field : (
@@ -196,7 +203,7 @@ export default function NewInvoice() {
                 {editRow('reference', 'Their reference', ref, (
                   <div key="reference" className="cc-money-field cc-money-field--row"><TextField label="Do they have a reference?" value={ref} maxLength={160} autoComplete="off" autoFocus onChange={(e) => setReference(e.target.value)} onBlur={() => setEditing(null)} /></div>
                 ))}
-                {editRow('rate', 'Hourly rate', rateMinor ? `${moneyText(rateMinor, c)}/hour` : '', (
+                {needsRate && editRow('rate', 'Hourly rate', rateMinor ? `${moneyText(rateMinor, c)}/hour` : '', (
                   <div key="rate" className="cc-money-field cc-money-field--row"><TextField label="What’s your hourly rate for this invoice?" inputMode="decimal" value={typedRate ?? (rateMinor ? moneyText(rateMinor, c) : '')} placeholder="e.g. £300" autoComplete="off" autoFocus onChange={(e) => setTypedRate(e.target.value)} onBlur={() => setEditing(null)} /></div>
                 ))}
                 <Row name="Payment terms" value={`${profile?.terms_days || 30} days`} />

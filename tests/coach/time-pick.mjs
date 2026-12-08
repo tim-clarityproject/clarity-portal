@@ -162,12 +162,12 @@ try {
       const panel = page.locator('.ds-dialog.ds-panel[role=dialog]').last();
       await panel.waitFor();
       await page.waitForTimeout(500);
-      const box = panel.getByRole('combobox', { name: 'Time, if it has one' });
+      const box = panel.getByRole('combobox', { name: 'Time' });
       check(`F5 ${at}: the to-do's time is the one time picker, never the browser's time box`, (await box.count()) === 1 && (await panel.locator('input[type=time]').count()) === 0);
       // Mouse: the list opens at the next quarter hour from now, every 15 minutes, with No time first.
       await box.click();
       await page.waitForTimeout(300);
-      let f = await listFacts(page, 'Time, if it has one');
+      let f = await listFacts(page, 'Time');
       check(`T4 ${at}: a click opens the list of 96 quarter hours and "No time"`, f.open && f.rows === 97, JSON.stringify(f));
       check(`T4 ${at}: ... scrolled to the next quarter hour, in view`, f.activeInView && /^\d{2}:(00|15|30|45)$/.test(f.active || ''), JSON.stringify(f));
       check(`T4 ${at}: the box is the shared ${phone ? 52 : 56}px field and every row is at least 44px`, Math.round(f.boxH) === (phone ? 52 : 56) && f.minRow >= 44, JSON.stringify(f));
@@ -179,16 +179,16 @@ try {
       // Opened again, the list is at 14:30.
       await box.click();
       await page.waitForTimeout(300);
-      f = await listFacts(page, 'Time, if it has one');
+      f = await listFacts(page, 'Time');
       check(`T4 ${at}: opened again, the list is at the chosen time (14:30), in view`, f.active === '14:30' && f.activeInView, JSON.stringify(f));
       await page.keyboard.press('Escape');
       await page.waitForTimeout(200);
-      check(`T4 ${at}: Escape closes the list and leaves the panel open`, !(await listFacts(page, 'Time, if it has one')).open && (await panel.isVisible()));
+      check(`T4 ${at}: Escape closes the list and leaves the panel open`, !(await listFacts(page, 'Time')).open && (await panel.isVisible()));
       // Keyboard: typed "930" and Enter.
       await box.focus();
       await page.keyboard.type('930');
       await page.waitForTimeout(150);
-      f = await listFacts(page, 'Time, if it has one');
+      f = await listFacts(page, 'Time');
       check(`T4 ${at}: typing "930" moves the list to 09:30`, f.active === '09:30' && f.activeInView, JSON.stringify(f));
       await page.keyboard.press('Enter');
       t = await until(async () => { const r = await coachTodo(); return r?.at?.startsWith('09:30') ? r : null; });
@@ -242,9 +242,9 @@ try {
       const panel = page.locator('.ds-dialog.ds-panel[role=dialog]').last();
       await panel.waitFor();
       await page.waitForTimeout(400);
-      await panel.getByRole('combobox', { name: 'Time, if it has one' }).click();
+      await panel.getByRole('combobox', { name: 'Time' }).click();
       await page.waitForTimeout(300);
-      const f = await listFacts(page, 'Time, if it has one');
+      const f = await listFacts(page, 'Time');
       check(`T4 ${at} dark: the open list's times read at 4.5 to 1 or more`, f.open && f.contrast >= 4.5 && f.active === '14:00', JSON.stringify(f));
       await shot(page, `T4-coach-list-open-${at}-dark`);
       await ctx.close();
@@ -268,7 +268,7 @@ try {
           await p.locator('textarea:visible').first().fill(COMMIT);
           await pickDate(p);
           await p.waitForTimeout(300);
-          const time = p.getByRole('combobox', { name: 'Time, if it has one' });
+          const time = p.getByRole('combobox', { name: 'Time' });
           check(`R3 ${at}: the last step has the date picker and the one time picker, no drop-down of dates or time box`,
             (await time.count()) === 1 && (await p.locator('select:visible, input[type=time], input[type=date]').count()) === 0);
           if (phone) {
@@ -279,7 +279,7 @@ try {
           } else {
             await time.click();
             await p.waitForTimeout(300);
-            const f = await listFacts(p, 'Time, if it has one');
+            const f = await listFacts(p, 'Time');
             check(`R3 ${at}: the time is optional ("No time" first) and opens in view`, f.open && f.rows === 97 && f.activeInView, JSON.stringify(f));
             await p.getByRole('option', { name: '09:30', exact: true }).click();
           }

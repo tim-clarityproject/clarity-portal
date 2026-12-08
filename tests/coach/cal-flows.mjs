@@ -239,12 +239,14 @@ async function run() {
       await d.locator('.ds-btn--primary').click(); await settle(page, 900);
       const coffee = (await items()).find((i) => i.title === 'Coffee with Dan');
       pass(`${tag}: it is a networking call on Thursday at 10:00`, Boolean(coffee) && coffee.kind === 'connection' && same(coffee.starts_at, at(D.thu, '10:00')) && same(coffee.ends_at, at(D.thu, '11:00')));
+      // A to-do is the switch's To-do side (cycle 6, h6; Google Calendar's Event | Task): To-dos' own quick add.
       await press(page, 'Add to calendar');
-      await dialog(page).getByLabel('Title').fill('Chase the invoice Fri 13:00 for 30m');
-      await pick(dialog(page), page, 'What is it', 'To-do');
+      pass(`${tag}: "What is it?" no longer offers To-do: it's the switch's other side`, !(await dialog(page).getByRole('combobox', { name: /^What is it/ }).textContent()).includes('To-do') && await dialog(page).getByRole('button', { name: 'To-do', exact: true }).count() === 1);
+      await dialog(page).getByRole('button', { name: 'To-do', exact: true }).click(); await settle(page, 300);
+      await dialog(page).locator('[data-todo-words]').fill('Chase the invoice fri 13:00 30m p2');
       await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 900);
       const todo = (await t.rowsNow('coach_todos')).find((x) => x.title === 'Chase the invoice');
-      pass(`${tag}: a to-do goes on To-dos too, with its day, time and length`, Boolean(todo) && todo.planned_on === D.fri && String(todo.planned_time).startsWith('13:00') && todo.minutes === 30 && (await toast(page)).includes('to-do list too'), JSON.stringify(todo && [todo.planned_on, todo.planned_time, todo.minutes]));
+      pass(`${tag}: a to-do goes on To-dos too, with its day, time, length and priority`, Boolean(todo) && todo.planned_on === D.fri && String(todo.planned_time).startsWith('13:00') && todo.minutes === 30 && todo.priority === 2 && /^Added to /.test(await toast(page)), JSON.stringify(todo && [todo.planned_on, todo.planned_time, todo.minutes, todo.priority]));
       pass(`${tag}: and shows on the calendar with its tick`, (await tile(page, D.fri, 'Chase the invoice').locator('.cc-cal-tick').count()) === 1);
       await press(page, 'Add to calendar');
       await dialog(page).getByLabel('Title').fill('Sam Okafor');

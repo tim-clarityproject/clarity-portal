@@ -1,0 +1,20 @@
+{
+  "id": "c04-coach-abroad",
+  "name": "Joaquín Hallorann",
+  "kind": "abroad",
+  "practice": "An owner coach working from Chicago for UK and US clients, a US college athletics department funding three coaches",
+  "country": "US",
+  "city": "Chicago",
+  "timeZone": "America/Chicago",
+  "currency": "USD",
+  "standIn": { "account": "local-coach-owner@example.com", "seededAs": "Alex Morgan's practice, walked with the browser in Chicago (the coach portal shows the coach's own zone)" },
+  "clients": "Clients in London, Dubuque and Toronto; an organisation in Iowa that pays in US dollars",
+  "money": "Invoices in US dollars and pounds; must never see a UK time where his own is meant",
+  "howTheyWork": "Laptop in the morning for UK clients' afternoons; phone in the evening",
+  "time": "Two blocks a day, split by the six-hour gap",
+  "techComfort": "High; reads every time twice because of the time zones",
+  "bestTools": ["Google Calendar (two zones)", "Calendly", "Stripe Invoicing"],
+  "jobs": ["Book a UK client in their own time", "Invoice an Iowa organisation in US dollars", "Read Today in Chicago time", "Offer times by email to a client in London"],
+  "mood": "Methodical",
+  "devices": [1280, 390]
+}

@@ -588,6 +588,9 @@ export function backGaps() {
     if (!vis(ch)) continue;
     const host = ch.closest('a, button, [role=button], [role=link]');
     if (!host) continue;
+    // The step frame's Back at the top (NEXT.md 8 Dec 00:00, item 3) is the chevron alone, named only for screen readers;
+    // the tool's name after it is not its label (its place is design-rules' `tool-frame`). C5-12.
+    if (host.matches('.ds-tool-backtop')) continue;
     const said = `${host.getAttribute('aria-label') || ''} ${(host.innerText || '').trim()}`.trim();
     const backish = /back/i.test(String(host.className?.baseVal ?? host.className ?? '')) || /^back\b/i.test(said);
     // Calendar arrows, "Previous week" and the like step through dates; they aren't Back.

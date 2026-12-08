@@ -4,7 +4,7 @@
 // though it had paid £9,000). Now:
 //   - switching invoicing on sets "Invoiced from" to today (engagementRow; 105's trigger when a write leaves it empty);
 //   - nothing held before it is drafted by itself; a one-time offer lists those sessions, none ticked, with what
-//     Stripe says the payer has settled ("Harbour Rowing has paid £9,000 since February, from Stripe.");
+//     Stripe says the payer has settled ("Harbour Rowing has settled £9,000 since February, from Stripe.");
 //   - an imported Stripe invoice bills the period it covers, so a session inside it is never drafted or offered.
 // Tim's situations with invented names: a per-session client with sessions back to February, an organisation billed
 // for three clients with £9,000 imported. The browser test is tests/coach/b12-invoiced-from.mjs.
@@ -95,7 +95,7 @@ test('Samir: imported Stripe invoices bill the period they cover, so those sessi
   const e = { ...SAMIR, invoicing: 'per_session', invoiced_from: TODAY, earlier_invoiced: null };
   const offer = earlierOffer({ engagement: e, sessions: samirSessions, invoices: stripe, zone: ZONE, payer: 'Samir' });
   assert.ok(offer.sessions.length > 0 && offer.sessions.every((x) => x.day > '2026-09-30'), JSON.stringify(offer.sessions.map((x) => x.day)));
-  assert.equal(stripePaidWords(offer.paid, 'Samir', TODAY), 'Samir has paid £1,980 since March, from Stripe.');
+  assert.equal(stripePaidWords(offer.paid, 'Samir', TODAY), 'Samir has settled £1,980 since March, from Stripe.');
   // Even with no Invoiced from (an engagement from before 105), a session inside a period Stripe billed is never drafted.
   const legacy = engagementDrafts({ engagement: { ...SAMIR, invoicing: 'per_session' }, sessions: samirSessions, invoices: stripe, today: TODAY, zone: ZONE });
   assert.ok(legacy.every((d) => d.day > '2026-09-30'));
@@ -125,15 +125,15 @@ test('Harbour Rowing: £9,000 imported bills the months it covers, for every cli
   }
   const paid = stripePaid({ engagement: hrEngagements[1], invoices: hrStripe, engagements: hrEngagements });
   assert.deepEqual(paid, { amounts: [{ currency: 'GBP', minor: 900000 }], since: '2026-02-27' });
-  assert.equal(stripePaidWords(paid, 'Harbour Rowing', TODAY), 'Harbour Rowing has paid £9,000 since February, from Stripe.');
-  assert.equal(stripePaidWords(paid, 'Harbour Rowing', '2027-01-05'), 'Harbour Rowing has paid £9,000 since February 2026, from Stripe.');
+  assert.equal(stripePaidWords(paid, 'Harbour Rowing', TODAY), 'Harbour Rowing has settled £9,000 since February, from Stripe.');
+  assert.equal(stripePaidWords(paid, 'Harbour Rowing', '2027-01-05'), 'Harbour Rowing has settled £9,000 since February 2026, from Stripe.');
 });
 
 test('Harbour Rowing: switched on today, the offer has nothing Stripe covered; only after November, none ticked', () => {
   const e = { ...hrEngagements[0], invoiced_from: TODAY, earlier_invoiced: null };
   const offer = earlierOffer({ engagement: e, sessions: hrSessions, invoices: hrStripe, engagements: hrEngagements, zone: ZONE, payer: 'Harbour Rowing' });
   assert.deepEqual(offer.sessions.map((x) => x.day), ['2026-12-01']);
-  assert.equal(stripePaidWords(offer.paid, offer.payer, TODAY), 'Harbour Rowing has paid £9,000 since February, from Stripe.');
+  assert.equal(stripePaidWords(offer.paid, offer.payer, TODAY), 'Harbour Rowing has settled £9,000 since February, from Stripe.');
   assert.deepEqual(engagementDrafts({ engagement: e, sessions: hrSessions, invoices: hrStripe, engagements: hrEngagements, today: TODAY, zone: ZONE }), []);
   // Another organisation's import never counts for Harbour Rowing.
   const other = [{ ...hrStripe[0], id: 'x', organisation_id: 'o-other', issued_on: '2026-12-05' }];
@@ -150,4 +150,28 @@ test('105: the migration adds the two columns, fills the day for invoiced engage
   assert.match(store, /COLUMNS_105 = \{ engagements: \['invoiced_from', 'earlier_invoiced'\] \}/, 'held on the device until 105 is there');
   const page = readFileSync(new URL('../../src/pages/coach/engagementInvoices.jsx', import.meta.url), 'utf8');
   assert.match(page, /<DatePicker label="Invoiced from"/, 'changed with the date picker, never typed');
+});
+
+// ---------------------------------------------------------------- cycle 6 (h12): B12 meets 131's monthly price
+// An ongoing client billed to an organisation is priced by the month (131); switched on in December after coaching since
+// February, the months before "Invoiced from" are never drafted, a month Stripe's import covers isn't either, and there
+// are no sessions to offer (a monthly price bills months).
+test('a monthly price switched on later drafts from Invoiced from’s month, skips Stripe’s months, and offers no sessions', () => {
+  const ORG = { id: 'e-org', coach_id: 'c1', profile_id: 'p-el', organisation_id: 'o-hr', kind: 'ongoing', every_weeks: 4, status: 'active',
+    starts_on: '2026-02-02', price_minor: 25000, price_per: 'month', currency: 'GBP', invoicing: 'organisation', invoiced_from: TODAY };
+  const held = ['2026-03-02', '2026-11-30', '2026-12-03'].map((d, i) => ({ id: `s-el-${i}`, coach_id: 'c1', profile_id: 'p-el', engagement_id: 'e-org', kind: 'coaching', starts_at: at(d), minutes: 60, outcome: 'held' }));
+  const drafts = engagementDrafts({ engagement: ORG, sessions: held, today: TODAY, zone: ZONE, clientName: 'Ellis Varga' });
+  assert.deepEqual(drafts.map((d) => d.part), ['month:2026-12'], 'only December, Invoiced from’s month');
+  assert.equal(drafts[0].totalMinor, 25000);
+  assert.equal(earlierOffer({ engagement: ORG, sessions: held, zone: ZONE, payer: 'Harbour Rowing' }), null);
+  // With no Invoiced from (set up at the start), every month from the start shows, as 131 drafts it.
+  const all = engagementDrafts({ engagement: { ...ORG, invoiced_from: null }, sessions: held, today: TODAY, zone: ZONE });
+  assert.equal(all.length, 11);
+  // A Stripe import covering to 30 November: those months are billed, December alone is drafted.
+  const imported = [{ id: 'i1', source: 'stripe_history', status: 'paid', organisation_id: 'o-hr', currency: 'GBP', total_minor: 250000, paid_minor: 250000, issued_on: '2026-11-15', lines: [{ description: 'Coaching', amount: 250000, period_end: '2026-11-30' }] }];
+  const afterStripe = engagementDrafts({ engagement: { ...ORG, invoiced_from: null }, sessions: held, invoices: imported, engagements: [ORG], today: TODAY, zone: ZONE });
+  assert.deepEqual(afterStripe.map((d) => d.part), ['month:2026-12']);
+  // Each month in advance at a monthly price follows Invoiced from the same way.
+  const adv = engagementDrafts({ engagement: { ...ORG, invoicing: 'monthly_advance', organisation_id: null }, sessions: held, today: TODAY, zone: ZONE });
+  assert.deepEqual(adv.map((d) => d.part), ['month:2026-12']);
 });

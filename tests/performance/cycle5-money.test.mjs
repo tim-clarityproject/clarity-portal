@@ -101,32 +101,28 @@ const COACH = { id: 'c-alex', role: 'owner', active: true };
 const chloe = { id: 'i-chloe', coach_id: COACH.id, profile_id: 'p-chloe', status: 'sent', stripe_number: 'PRACTICE-0036', total_minor: 174666, paid_minor: 0, currency: 'GBP',
   due_on: '2026-12-03', payer_zone: 'Europe/London', payer_name: 'Chloe Price', payer_email: 'chloe@example.invalid', hosted_url: 'https://invoice.stripe.example/c', settles_to: 'client' };
 
-test('B55: the owed reminders Needs you asks the server to draft: the coach\'s own, overdue, not paused, not drafted', () => {
+test('B55 (cycle 6, changed): Needs you lists what\'s drafted, and only once drafted', () => {
   const today = '2026-12-07';
   const facts = { reminders: [], pauses: [], coachId: COACH.id, today };
-  assert.deepEqual(d.remindersToDraft([chloe], facts), ['i-chloe:3']);
-  assert.deepEqual(d.remindersToDraft([chloe], { ...facts, reminders: [{ id: 'r3', invoice_id: 'i-chloe', stage: 3, drafted_at: '2026-12-07T03:00:00Z' }] }), [], 'drafted already');
-  assert.deepEqual(d.remindersToDraft([chloe], { ...facts, pauses: [{ profile_id: 'p-chloe' }] }), [], 'paused');
-  assert.deepEqual(d.remindersToDraft([{ ...chloe, coach_id: 'someone else' }], facts), [], 'an associate\'s');
-  assert.deepEqual(d.remindersToDraft([{ ...chloe, due_on: '2026-12-06' }], facts), [], 'one day overdue: none owed yet');
-  assert.deepEqual(d.remindersToDraft([{ ...chloe, status: 'paid' }], facts), []);
   // Stage E, item 13 stands: Needs you lists it once drafted (and not before).
   assert.equal(d.overdueInNeedsYou(chloe, facts), false);
   assert.equal(d.overdueInNeedsYou(chloe, { ...facts, reminders: [{ id: 'r3', invoice_id: 'i-chloe', stage: 3, drafted_at: '2026-12-07T09:00:00Z' }] }), true);
+  assert.equal(d.remindersToDraft, undefined, 'the page-side list of reminders to draft is gone');
 });
 
-test('B55: draft_reminders is one of billing\'s asks, takes nothing, and drafts as the nightly round does (once a stage)', async () => {
-  assert.deepEqual(askedFor({ kind: 'draft_reminders', anything: 'ignored' }), { kind: 'draft_reminders' });
+test('B55 (cycle 6, changed): opening a page never makes anything; the scheduled job drafts the owed reminders (once a stage)', async () => {
+  // NEXT.md 8 Dec 08:35 answer 1: no page asks the server to draft; the nightly round (the job that drafts the overdue
+  // invoices) does, and Needs you lists what's drafted. Nothing is sent without Send.
+  assert.equal(askedFor({ kind: 'draft_reminders' }), null, 'the page-side ask is gone');
   const db = fakeDb({ invoices: [{ ...chloe }], invoice_reminders: [], invoice_reminder_pauses: [], coaches: [COACH] });
-  const b = billing({ server: db, stripe: null, coach: COACH, now: () => new Date('2026-12-07T10:00:00Z') });
-  assert.deepEqual(await b.draftReminders(), { drafted: 1 });
-  assert.deepEqual(await b.draftReminders(), { drafted: 0 }, 'asked again (another tab): nothing more');
-  assert.deepEqual(db.tables.invoice_reminders.map((r) => [r.invoice_id, r.stage]), [['i-chloe', 3]]);
-  // The route and the stand-in both answer it, with no Stripe, and Needs you asks it.
-  assert.match(read('api/_routes/coach-billing.js'), /if \(asked\.kind === 'draft_reminders'\) return reply\(res, 200, \{ ok: true, \.\.\.\(await b\.draftReminders\(\)\) \}\)/);
-  assert.match(read('api/_routes/coach-billing.js'), /const noStripe = \[[^\]]*'draft_reminders'/);
-  assert.match(read('tests/coach/billing-standin.mjs'), /asked\.kind === 'draft_reminders'/);
-  assert.match(read('src/pages/coach/needsYou/NeedsYou.jsx'), /ask\('billing', 'draft_reminders', \{\}\)/);
+  const { remindersNightly } = await import('../../api/_routes/billing-nightly.js');
+  const night = await remindersNightly({ server: db, now: () => new Date('2026-12-07T03:15:00Z') });
+  assert.equal(night.reminders, 1);
+  assert.deepEqual(db.tables.invoice_reminders.map((r) => [r.invoice_id, r.stage, r.sent_at ?? null]), [['i-chloe', 3, null]], 'drafted, never sent');
+  assert.equal((await remindersNightly({ server: db, now: () => new Date('2026-12-07T03:15:00Z') })).reminders, 0, 'the same night again: nothing more');
+  for (const f of ['src/pages/coach/needsYou/NeedsYou.jsx', 'src/pages/coach/Today.jsx', 'src/pages/coach/Finances.jsx', 'src/lib/agreements/askClient.js', 'src/lib/agreements/asks.js', 'api/_routes/coach-billing.js', 'tests/coach/billing-standin.mjs']) {
+    assert.doesNotMatch(read(f), /draft_reminders/, `${f} asks nothing to be drafted`);
+  }
 });
 
 // ---------------------------------------------------------------- B70 and B71: the invoice page says how and how much
@@ -222,8 +218,10 @@ test('B74: a money box chooses its whole value on focus, and the click that focu
   holdSelection({ currentTarget: box, preventDefault: () => { prevented = true; } });
   assert.equal(prevented, false, 'a later click places the cursor');
   // Every prefilled money box uses it: the refund and lowering boxes, the builder's money box, a price, a lead's value.
-  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /label="How much should go back\?"[^\n]*\{\.\.\.selectOnFocus\}/);
-  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /label="How much should come off\?"[^\n]*\{\.\.\.selectOnFocus\}/);
+  // Cycle 6: both boxes are the check's AmountBox (its currency before the figure), which picks the whole figure on focus.
+  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /<AmountBox label="How much should go back\?"/);
+  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /<AmountBox label="How much should come off\?"/);
+  assert.match(read('src/pages/coach/orgBilling/MoneyBack.jsx'), /function AmountBox[\s\S]*<input [^\n]*\{\.\.\.selectOnFocus\}/);
   assert.match(read('src/pages/coach/agreements/builderParts.jsx'), /onFocus=\{\(e\) => \{ setTyping\(shown\); selectAll\(e\); \}\}/);
   assert.match(read('src/pages/coach/engagementParts.jsx'), /selectAll\(e\); \}\}\n\s+onMouseUp=\{holdSelection\}/);
   assert.match(read('src/pages/coach/LeadPage.jsx'), /<EditCell label="Value" money /);

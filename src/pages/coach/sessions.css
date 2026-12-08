@@ -7,6 +7,11 @@
 
 /* ---------------------------------------------------------------- the brief */
 .ui-root .cc-brief-meta { display: flex; flex-wrap: wrap; gap: var(--space-px2) var(--icon-item-gap); margin: 0; font-size: var(--fs-note); color: var(--text-2); }
+/* Cycle 6: on the calendar the session's time is a tap that opens the call with its time picker open (Google Calendar's
+   event time); underlined in the text colour, its tap area 44px high round the words. */
+.ui-root .cc-brief-time { all: unset; position: relative; cursor: pointer; color: var(--text); font: inherit; text-decoration: underline; text-decoration-thickness: var(--line-w); text-underline-offset: var(--space-1); -webkit-tap-highlight-color: transparent; }
+.ui-root .cc-brief-time::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
+.ui-root .cc-brief-time:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--space-1); }
 .ui-root .cc-brief-pins { margin-top: var(--space-3); }
 .ui-root .cc-brief .cc-part { margin-top: var(--space-5); }
 .ui-root .cc-brief .cc-part > .cc-quiet { margin-top: var(--space-2); }

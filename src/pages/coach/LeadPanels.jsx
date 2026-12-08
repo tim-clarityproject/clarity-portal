@@ -98,7 +98,7 @@ export function EditLeadPanel({ lead, onClose }) {
           <div className="cc-field cc-two" data-field="next-step-when">
             <DatePicker label="Its day" value={f.next_step_on || null} min={f.next_step_on && f.next_step_on < todayKey ? f.next_step_on : todayKey} format={(k) => dayKeyWords(k)}
               onChange={(k) => set({ next_step_on: k })} />
-            {f.next_step_on && <TimePick label="Its time" optional value={f.next_step_time || ''} onChange={(v) => set({ next_step_time: v })} />}
+            {f.next_step_on && <TimePick label="Time" optional value={f.next_step_time || ''} onChange={(v) => set({ next_step_time: v })} />}
           </div>
           {f.next_step_on && <div className="cc-acts"><TextLink onClick={() => set({ next_step_on: '', next_step_time: '' })}>No day</TextLink></div>}
         </>

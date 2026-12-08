@@ -197,7 +197,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     let sent = 0;
     const minutes = Math.round((ms(item.ends_at) - ms(item.starts_at)) / 60000);
     const title = eventTitle({ what, clientName: people[0]?.name, coachFirst: coach.display_first_name });
-    const details = eventDescription({ what, coachName: coach.full_name || coach.display_first_name, minutes, joinUrl: zoomLink, place: item.location, placeKind: item.place_kind || 'zoom', coachFirst: coach.display_first_name, manageLink });
+    const details = eventDescription({ what, coachName: coach.full_name || coach.display_first_name, minutes, joinUrl: zoomLink, place: item.location, placeKind: item.place_kind || 'zoom', coachFirst: coach.display_first_name, manageLink, whoCalls: item.who_calls || 'coach' });
     const links = kind === 'cancelled' ? null : calendarLinks({ title, startsAt: item.starts_at, endsAt: item.ends_at, details, location: zoomLink || item.location || '' });
     for (const person of people) {
       let ics = null;
@@ -210,7 +210,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       }
       const doc = sessionNoticeEmail({
         kind, brand: person.brand, what, coach: coach.display_first_name, at: item.starts_at, was, zone: person.zone, minutes, placeKind: item.place_kind || 'zoom',
-        place: item.location, zoomLink, manageLink: person === people[0] ? manageLink : null, calendarLinks: links, invite: invite === 'attached' && !ics ? null : invite,
+        place: item.location, whoCalls: item.who_calls || 'coach', zoomLink, manageLink: person === people[0] ? manageLink : null, calendarLinks: links, invite: invite === 'attached' && !ics ? null : invite,
         frequentTraveller: person.frequentTraveller === true, late, prep: person.prep === true && kind === 'booked',
         reason: person.poll ? pollCallReason(coach.full_name || coach.display_first_name) : null,
       });
@@ -256,7 +256,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       if (!job.tell || !coach || ms(s.starts_at) <= now().getTime()) return { step: 'cancelled', emailed: 0 };
       const itemZone = isZone(s.time_zone) ? s.time_zone : 'Europe/London';
       const people = peopleOf({ client: s.client, booking: s.booking, guests: s.guests || [], itemZone, pollPeople: s.poll?.people || [] });
-      const item = { id: job.itemId, starts_at: s.starts_at, ends_at: s.ends_at, time_zone: itemZone, place_kind: s.place_kind, location: s.location };
+      const item = { id: job.itemId, starts_at: s.starts_at, ends_at: s.ends_at, time_zone: itemZone, place_kind: s.place_kind, location: s.location, who_calls: s.who_calls || null };
       const manageLink = s.profile_id ? `${origin}/coaching` : null;
       const emailed = await email({ coach, people, kind: 'cancelled', what: whatOf(s.kind), item, zoomLink: null, manageLink: s.booking?.source === 'page' || s.booking?.source === 'link' ? null : manageLink,
         invite: s.google_event_id && token ? 'google' : 'attached', late: s.booking?.late === true });

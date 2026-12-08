@@ -3,7 +3,7 @@ import { moneyText } from './currency.js';
 import { counts, isOver } from './sessionOutcome.js';
 import { extras, planTotal, sessions as planSessions } from './pricing.js';
 import { finalTotal } from './upfront.js';
-import { kindOf } from './terms.js';
+import { isPerSession, kindOf } from './terms.js';
 
 // Invoicing as delivered (brief item 4; M28's s-n-delivered): each coaching session that counts (held, or cancelled
 // late and not waived), since the last invoice, drafted into Needs you for the coach to check and send. Never a
@@ -14,7 +14,8 @@ import { kindOf } from './terms.js';
 
 /** The coaching sessions a month a retainer states ("Up to 2 a month, 60 minutes each" → 2), at least 1. */
 export function sessionsAMonth(t) {
-  const n = Number(String(t?.retainer?.sessions || '').match(/\d+/)?.[0]);
+  // "Up to N a month" only: a length ("…, 90 minutes each", "As we agree each month, 45 minutes each") is never a count.
+  const n = Number(/^Up to (\d+)/i.exec(String(t?.retainer?.sessions || ''))?.[1]);
   return Number.isInteger(n) && n > 0 ? n : 1;
 }
 
@@ -24,6 +25,8 @@ export function sessionsAMonth(t) {
  * the coaching sessions a month it states. Extras are never in it: an extra coaching session counts at its own price.
  */
 export function perSession(t, choice = 'plan') {
+  // Per session (SU): the fee is the price of one coaching session.
+  if (isPerSession(t)) return Math.floor(Number(t?.retainer?.feeMinor) || 0);
   if (kindOf(t) === 'retainer') return Math.floor((Number(t?.retainer?.feeMinor) || 0) / sessionsAMonth(t));
   const n = planSessions(t) || 1;
   return Math.floor(finalTotal(t, choice, []) / n);
@@ -38,7 +41,8 @@ export const extraSessions = (t, chosen = t?.extrasChosen || []) => extras(t, ch
  */
 export function prepaid(t, chosen = t?.extrasChosen || []) {
   const k = kindOf(t);
-  const first = k === 'retainer' ? sessionsAMonth(t) : 1;
+  // Per session (SU): nothing is settled at signing, so every session held is invoiced.
+  const first = isPerSession(t) ? 0 : k === 'retainer' ? sessionsAMonth(t) : 1;
   return first + extraSessions(t, chosen).length;
 }
 

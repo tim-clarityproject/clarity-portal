@@ -91,7 +91,7 @@ test('a lead\'s timeline says "Today, 20:00" on the coach\'s clock', () => {
 });
 
 // A lasting check: the coach portal never reads the device's own clock for a day or a time of an instant.
-const SKIP = new Set(['src/pages/coach/BookingPublic.jsx']); // the public booking page: the visitor's own clock and zone
+const SKIP = new Set(['src/pages/coach/BookingPublic.jsx', 'src/pages/coach/TimePicker.jsx']); // the public booking page and its day and time picker (cycle 6: also My coaching's): the visitor's own clock and zone
 function files(dir) {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);

@@ -57,3 +57,49 @@ export function descriptionLine({ orgName, count, firstDay, lastDay, timesheet }
   const span = firstDay === lastDay ? b : ay === b.split(' ')[2] && am === b.split(' ')[1] ? `${ad} to ${b}` : ay === b.split(' ')[2] ? `${ad} ${am} to ${b}` : `${ad} ${am} ${ay} to ${b}`;
   return `Coaching for ${orgName}, ${count} coaching ${count === 1 ? 'session' : 'sessions'}, ${span}${timesheet ? ' (timesheet on page 2)' : ''}`;
 }
+
+/**
+ * B89 (cycle 6; NEXT.md 8 Dec 08:35 answer 2): the engagement's price wins. A coaching session whose client has a
+ * per-session engagement this organisation funds (kind 'pay_as_you_go', with its price and currency: "US$150 a
+ * session") is invoiced at that price, in that currency, one line a price, never at the billing page's hourly rate. The
+ * hourly rate (the billing page's, a sponsor agreement's, or typed on this invoice) is only for the rest: sessions with
+ * no such price and time logged. One invoice is in one currency, so rows in two currencies are refused, plainly.
+ *   rows         the ticked rows: a session has `kind: 'session'` or `sessionId`, and `profileId`
+ *   engagements  the coach's engagements (profile_id, organisation_id, kind, price_minor, currency, status)
+ * Answers { currency, lines, total, hourly (the rows at the hourly rate), perSession (the rows at a price), problem }.
+ */
+export function pricedLines({ orgName = '', rows: list = [], engagements = [], organisationId = null, rateMinor = 0, profileCurrency = 'GBP', timesheet = false }) {
+  const priceOf = (row) => {
+    if (!(row.kind === 'session' || row.sessionId) || !row.profileId) return null;
+    const e = (engagements || []).find((x) => x && x.profile_id === row.profileId && x.organisation_id === organisationId && x.kind === 'pay_as_you_go'
+      && Number(x.price_minor) > 0 && x.status !== 'ended');
+    return e ? { price: Number(e.price_minor), currency: e.currency || profileCurrency } : null;
+  };
+  const byPrice = new Map();
+  const hourly = [];
+  for (const r of list || []) {
+    const p = priceOf(r);
+    if (!p) { hourly.push(r); continue; }
+    const key = `${p.currency}:${p.price}`;
+    if (!byPrice.has(key)) byPrice.set(key, { ...p, rows: [] });
+    byPrice.get(key).rows.push(r);
+  }
+  const span = (rs) => {
+    const sorted = [...rs].sort((x, y) => String(x.day).localeCompare(String(y.day)));
+    return descriptionLine({ orgName, count: sorted.length, firstDay: sorted[0].day, lastDay: sorted.at(-1).day, timesheet });
+  };
+  const lines = [];
+  const perSession = [];
+  for (const g of byPrice.values()) {
+    perSession.push(...g.rows);
+    lines.push({ description: span(g.rows), detail: `${moneyText(g.price, g.currency)} a session`, quantity: g.rows.length, unitMinor: g.price,
+      amount: g.rows.length * g.price, currency: g.currency });
+  }
+  if (hourly.length) lines.push({ description: span(hourly), minutes: minutesOf(hourly), rateMinor, amount: total(hourly, rateMinor), currency: profileCurrency });
+  const currencies = [...new Set(lines.map((l) => l.currency))];
+  const currency = currencies[0] || profileCurrency;
+  const problem = currencies.length > 1
+    ? `An invoice is in one currency, so untick the sessions in ${currencies.map((c) => moneyText(0, c).replace(/[\d.,\s]/g, '') || c).join(' or the ones in ')}.`
+    : null;
+  return { currency, lines: lines.map(({ currency: _c, ...l }) => l), total: lines.reduce((a, l) => a + l.amount, 0), hourly, perSession, problem };
+}

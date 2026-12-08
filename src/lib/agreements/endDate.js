@@ -149,15 +149,16 @@ export function pauseDays(from, to) {
 }
 
 /**
- * Pausing from one day to another moves the end date on by the pause's length (pauseDays: a Monday to a Friday is 4
- * whole weeks), to the Friday on or after it (M28's pause). Returns { ok, days, weeks, end, line } or { ok: false, line }.
+ * Pausing from one day to another moves the end date on by exactly the pause's length (pauseDays: a Monday to a Friday
+ * is 4 whole weeks), never snapped to a Friday (B63; Claude, 8 Dec 08:35: "move the end by exactly the pause's length").
+ * Returns { ok, days, weeks, end, line } or { ok: false, line }.
  * `today` (on screen): the line's date shows its year only when it isn't today's; the server leaves it out (the year kept).
  */
 export function pauseMove(end, from, to, today = null) {
   if (!from || !to || to <= from) return { ok: false, line: 'Choose an Until date after From.' };
   const days = pauseDays(from, to);
   const weeks = Math.round(days / 7);
-  const newEnd = fridayOnOrAfter(addDays(end, days));
+  const newEnd = addDays(end, days);
   return {
     ok: true, days, weeks, end: newEnd,
     line: `Coaching pauses for ${weeks} ${weeks === 1 ? 'week' : 'weeks'}, so the end date moves to ${dayKeyWords(newEnd, { year: true, today })}.`,
@@ -176,9 +177,6 @@ export const NO_EARLY_END = 'This agreement isn’t ending early any more, so no
 /** Cancel the pause or End the pause today asked when no pause is kept (a second press, another tab): nothing changes. */
 export const NO_PAUSE = 'This agreement isn’t paused any more, so nothing has changed. Open it again to see its dates.';
 
-/** The Friday on or before a day. */
-const fridayOnOrBefore = (day) => addDays(day, -((weekdayOf(day) - FRIDAY + 7) % 7));
-
 /**
  * Where a kept pause stands on `today`: 'coming' before its first day, 'running' from its first day until the day
  * before its last, 'last' on its last day, 'over' after it, or null with none. "Cancel the pause" is for 'coming',
@@ -192,17 +190,16 @@ export function pauseStage(paused, today) {
 }
 
 /**
- * The end an agreement had before its pause moved it (pauseMove: on by pauseDays, to the Friday on or after). The day
- * isn't kept, so it is worked back: the one Friday in the week before the end less the pause's length, which is the
- * end exactly whenever it was a Friday (every end the builder, Extend and a pause make); a signed end in that same week
- * that isn't a Friday is taken as it is. Never later than the end now.
+ * The end an agreement had before its pause moved it (pauseMove: on by exactly pauseDays, B63). The day isn't kept, so
+ * it is worked back: the end less the pause's length. A pause kept before B63 moved the end on to the Friday on or after,
+ * up to 6 days more: a signed end in the 6 days before that is the end it had, and is given back as it is.
  */
 export function endBeforePause(end, from, to, signedEnd = null) {
   const days = pauseDays(from, to);
   if (!end || !days) return end || null;
   const back = addDays(end, -days);
   if (signedEnd && signedEnd <= back && signedEnd >= addDays(back, -6)) return signedEnd;
-  return fridayOnOrBefore(back);
+  return back;
 }
 
 /**
@@ -228,7 +225,7 @@ export function pauseUndo({ how, paused, today, end = null, signedEnd = null, ea
   if (how === 'cancel' || today === paused.from) {
     return { ok: true, clear: true, to: null, end: before, line: before ? `The end date goes back to ${words(before)}.` : 'Coaching carries on as agreed.' };
   }
-  const moved = before ? fridayOnOrAfter(addDays(before, pauseDays(paused.from, today))) : null;
+  const moved = before ? addDays(before, pauseDays(paused.from, today)) : null;
   const again = resumeDay(today);
   const starts = again === addDays(today, 1) ? 'tomorrow' : `on ${words(again)}`;
   return { ok: true, clear: false, to: today, end: moved, line: `Coaching starts again ${starts}${moved ? `, so the end date moves to ${words(moved)}` : ''}.` };

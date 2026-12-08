@@ -231,7 +231,7 @@ const SESSIONS = {
 // A to-do's panel.
 const PANEL = {
   changes: [[/^(ATTACHMENTS|Add file)$/i, null, ATTACH, { say: 'Attachments, Add file' }], seed('Keep the morning to three parts. Ruth wants a short survey after.', null, 'the seed’s to-do has no notes')],
-  added: [['Time, if it has one', 'When I’ll do it is a day and an optional time (the prompt)'], [/^(Client|No client)$/, 'the client a to-do belongs to (the prompt)', null, { say: 'Client' }]],
+  added: [['Time', 'When I’ll do it is a day and an optional time (the prompt)'], [/^(Client|No client)$/, 'the client a to-do belongs to (the prompt)', null, { say: 'Client' }]],
 };
 const AFTER_WORK = [/^(After work|It sits apart from your working day\.)$/, T_WHEN, null, { say: 'After work as a switch' }];
 const clientRow = (name, who, more = {}) => ({ name: `${name}’s sessions and to-dos`, m11: `client:${who}`, clicks: ['fold:todo'], sections: ['Sessions and summaries', 'To-dos'], built: `m11-client-${who}`, ...SESSIONS, ...more });

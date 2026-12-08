@@ -1,0 +1,20 @@
+{
+  "id": "c02-associate",
+  "name": "Maribel Ocampo-Thwaite",
+  "kind": "associate",
+  "practice": "An associate coach in the owner's practice, three days a week, with her own small caseload",
+  "country": "GB",
+  "city": "Bristol",
+  "timeZone": "Europe/London",
+  "currency": "GBP",
+  "standIn": { "account": "local-coach-two@example.com", "seededAs": "the standing associate coach (seed part 5)" },
+  "clients": "Six clients the owner hands her; she never sees the practice's money, leads or other coaches' clients",
+  "money": "None of her own: she logs her sessions and hours; the owner invoices",
+  "howTheyWork": "Mostly on her phone, in the car park before school pick-up; the laptop on her coaching days",
+  "time": "Ten minutes at a time",
+  "techComfort": "Medium: Google Calendar and WhatsApp; nervous of pressing the wrong thing in someone else's system",
+  "bestTools": ["Google Calendar", "Todoist", "Notion"],
+  "jobs": ["See today's sessions and join on Zoom", "Write up a session", "Move a session a client asked to move", "Keep her own to-dos"],
+  "mood": "Careful; wants to be sure she can't see or break the owner's things",
+  "devices": [390, 1280]
+}
