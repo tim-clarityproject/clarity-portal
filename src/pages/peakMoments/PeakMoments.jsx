@@ -230,6 +230,9 @@ function PeakEdit() {
   const editing = Boolean(id);
   const [m, setM] = useState(() => (saved && !saved.gone ? tidyMoment(saved) : emptyMoment(newId(), today)));
   const [query, setQuery] = useState('');
+  // C5-11 (cycle 6): while a place is being searched, "It's at home" isn't shown as chosen unless it's tapped after.
+  const [homeTapped, setHomeTapped] = useState(false);
+  const search = (words) => { setQuery(words); setHomeTapped(false); };
   const [, setPlacesAt] = useState(0);
   const busy = useRef(false);
   const backTo = location.state?.from || PATH;
@@ -337,7 +340,7 @@ function PeakEdit() {
   const cities = searchPlaces(query, { limit: 6 });
   // A place is its zone and its name: Delhi, Mumbai and Kolkata keep one clock.
   const savedHere = (c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone);
-  const placeValue = m.placeZone ? (cities.find(savedHere)?.key || `${m.placeZone}|${m.placeCity}`) : HOME;
+  const placeValue = m.placeZone ? (cities.find(savedHere)?.key || `${m.placeZone}|${m.placeCity}`) : (query.trim() && !homeTapped ? null : HOME);
   const placeOptions = [
     { value: HOME, label: AT_HOME },
     ...(m.placeZone && !cities.some(savedHere) ? [{ value: `${m.placeZone}|${m.placeCity}`, label: m.placeCity }] : []),
@@ -345,7 +348,7 @@ function PeakEdit() {
     ...cities.map((c) => ({ value: c.key, label: c.place, hint: [resultDetail(c), zoneNowWords(c.zone)].filter(Boolean).join(' · ') })),
   ];
   const choosePlace = (value) => {
-    if (value === HOME) change({ placeCity: null, placeZone: null });
+    if (value === HOME) { setHomeTapped(true); change({ placeCity: null, placeZone: null }); }
     else {
       const c = cities.find((x) => x.key === value);
       if (c) change({ placeCity: c.city, placeZone: c.zone });
@@ -455,7 +458,7 @@ function PeakEdit() {
             label="Search for its city or airport"
             placeholder="Search for its city or airport"
             value={query}
-            onChange={setQuery}
+            onChange={search}
           />
           <div className="peak-where-list">
             <Choice
