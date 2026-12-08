@@ -37,6 +37,14 @@ knowledge (no web search was used); all addresses are `persona-…@example.com`.
 | Others | p20 Carla Weissmann-Diaz (Dubuque, healthcare COO) |
 | UK / US (Dubuque) / Dubai / Australia | UK 11, US 4 (two in Dubuque), Dubai 3, Australia 8 |
 
+## The coaches (cycle 6)
+
+`coaches/*.json`, four invented coaches for the coach portal's walks: c01 Dr Rowan Ashby-Kerr (an owner like Tim, Guildford,
+a practice with associates and funded clients), c02 Maribel Ocampo-Thwaite (an associate, Bristol, phone first, no money),
+c03 Ellis Varley (a new coach with no clients and no authenticator yet) and c04 Joaquín Hallorann (an owner working from
+Chicago for UK and US clients, in US dollars). Each names the standing stand-in account it is walked as (`standIn`), its
+best tools and its jobs. `tests/performance/coach-personas.test.mjs` keeps their shape.
+
 ## How they're used
 
 Each tool gets a walker script that drives the real screens on the **local stand-in only** (tests/scale/stack.mjs,
