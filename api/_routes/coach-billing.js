@@ -63,6 +63,8 @@ import { noteBlocks, orgInvoiceEmail, updatedAgreementEmail } from '../../src/li
 import { calm, sendAs, standardsFor } from './coach-agreements.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
+import { SETTLE_WAY_VALUES, paidAtFor, settleDayProblem } from '../../src/lib/billing/settleByHand.js';
+import { cleanEditLines, editLinesShape } from '../../src/lib/billing/invoiceLines.js';
 
 export const config = { maxDuration: 60 };
 const reply = (res, status, body) => { res.status(status).setHeader('Cache-Control', 'no-store'); res.json(body); };
@@ -73,7 +75,9 @@ const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft', 'lower'];
+  'delete_draft', 'edit_draft', 'lower', 'skip_draft'];
+/** Cycle 5, 22b: a voided invoice's sessions are invoiced again later, or let go. */
+export const VOID_SESSIONS = ['again', 'let_go'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
@@ -135,13 +139,18 @@ export function askedFor(body, now = new Date()) {
   }
   // A draft edited before it is sent (cycle 2, B5; Stripe Invoicing's Edit on a draft): its lines, what it's for, its
   // currency and when it's due, exactly as New invoice asks for them.
+  // Cycle 5, DE: every draft can be edited. A line kept from the draft is { from, description } (its agreed quantity and
+  // price stay as drafted, checked against the draft itself in editDraft); 'keep' keeps the draft's own terms; a note
+  // goes on the invoice (Stripe's footer).
   if (b.kind === 'edit_draft') {
     if (!UUID.test(String(b.invoiceId || ''))) return null;
     const whatFor = typeof b.whatFor === 'string' ? b.whatFor.trim().slice(0, 200) : '';
-    const lines = cleanLines(b.lines, whatFor);
-    const currency = isCurrency(b.currency) ? b.currency : null;
-    if (!whatFor || !lines || !currency || daysForChoice(b.due) == null) return null;
-    return { kind: b.kind, id: String(b.invoiceId).toLowerCase(), whatFor, lines, currency, due: b.due };
+    const lines = editLinesShape(b.lines);
+    const currency = b.currency == null || b.currency === '' ? null : isCurrency(b.currency) ? b.currency : false;
+    if (!whatFor || !lines || currency === false || (b.due !== 'keep' && daysForChoice(b.due) == null)) return null;
+    if (b.note != null && (typeof b.note !== 'string' || /[<>{}]/.test(b.note))) return null;
+    const note = typeof b.note === 'string' ? b.note.replace(/\r\n?/g, '\n').trim().slice(0, 500) : '';
+    return { kind: b.kind, id: String(b.invoiceId).toLowerCase(), whatFor, lines, currency, due: b.due, note };
   }
   if (b.kind === 'delivered_invoice' || b.kind === 'top_up') {
     if (!UUID.test(String(b.agreementId || ''))) return null;
@@ -190,6 +199,19 @@ export function askedFor(body, now = new Date()) {
     const landed = strictMinor(b.landedMinor);
     if (landed == null) return null;
     out.landedMinor = landed;
+  }
+  // Cycle 5, 22a (B35): the day it was settled, picked (a real day), the way it came (settleByHand.js's four) and the
+  // coach's own zone, so midday that day is kept as paid_at.
+  if (b.kind === 'paid_by_hand') {
+    if (b.paidOn != null && b.paidOn !== '') { if (!realDay(b.paidOn)) return null; out.paidOn = String(b.paidOn); }
+    if (b.method != null && b.method !== '') { if (!SETTLE_WAY_VALUES.includes(b.method)) return null; out.method = b.method; }
+    if (b.zone != null && b.zone !== '') { if (!isZone(b.zone)) return null; out.zone = String(b.zone); }
+  }
+  // Cycle 5, 22b: what happens to the sessions on a voided invoice (an agreement's, or one drawn from sessions):
+  // invoiced again later (released), or let go (kept as invoiced, and a schedule's instalment never drafted again).
+  if (b.kind === 'void' && b.sessions != null) {
+    if (!VOID_SESSIONS.includes(b.sessions)) return null;
+    out.sessions = b.sessions;
   }
   if (b.kind === 'refund' || b.kind === 'credit') {
     const amount = strictMinor(b.amount);
@@ -460,8 +482,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const payer = await payerOf(agreement, terms);
       const signedDay = dayIn(isZone(payer.zone) ? payer.zone : 'Europe/London', new Date(version.client_signed_at));
       const planned = invoicesFor(terms, { signedDay });
-      const { data: have } = await server.from('invoices').select('instalment_n, status').eq('agreement_id', agreement.id).eq('kind', 'instalment');
-      const due = dueToDraft(planned, (have || []).filter((i) => i.status !== 'void').map((i) => i.instalment_n), today(payer.zone));
+      const { data: have } = await server.from('invoices').select('instalment_n, status, waived_at').eq('agreement_id', agreement.id).eq('kind', 'instalment');
+      // A voided instalment is drafted again, unless it was let go or skipped (waived_at; cycle 5, 22b and DE).
+      const due = dueToDraft(planned, (have || []).filter((i) => i.status !== 'void' || i.waived_at).map((i) => i.instalment_n), today(payer.zone));
       return this._draftEach(agreement, version, payer, due.map((p) => ({ ...p, kind: 'instalment', versionId: null })), { bacsOk: false });
     },
 
@@ -471,8 +494,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const zone = isZone(payer.zone) ? payer.zone : 'Europe/London';
       const day = today(zone);
       const plan = agreementSchedule(all, { zone, until: day, agreement }).filter((p) => p.amount > 0 && (funded || p.n > 1));
-      const { data: have } = await server.from('invoices').select('instalment_n, status, kind').eq('agreement_id', agreement.id);
-      const taken = (have || []).filter((i) => i.status !== 'void' && i.instalment_n != null && FIRST_KINDS.includes(i.kind)).map((i) => i.instalment_n);
+      const { data: have } = await server.from('invoices').select('instalment_n, status, kind, waived_at').eq('agreement_id', agreement.id);
+      // A voided instalment is drafted again, unless it was let go or skipped (waived_at; cycle 5, 22b and DE).
+      const taken = (have || []).filter((i) => (i.status !== 'void' || i.waived_at) && i.instalment_n != null && FIRST_KINDS.includes(i.kind)).map((i) => i.instalment_n);
       const due = dueToDraft(plan, taken, day).map((p) => ({
         n: p.n, of: p.of, day: p.day, total: p.amount, kind: p.kind, versionId: p.versionId,
         termsDays: funded ? payer.termsDays : Number(p.terms.dueDays) || 14, settlesTo: funded ? 'organisation' : 'client', poNumber: funded ? payer.poNumber : null,
@@ -653,18 +677,25 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * dollars or euros needs what landed in pounds, as the coach typed it (`landedMinor`, pence); one in pounds landed
      * as its own amount.
      */
-    async paidByHand(invoiceId, landedMinor = null) {
+    async paidByHand(invoiceId, landedMinor = null, { paidOn = null, method = null, zone = null } = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status === 'paid') return { status: 'paid' };
+      // Cycle 5, 22a: the day picked (never after today on the coach's clock, never before it was sent) and the way.
+      const coachZone = isZone(zone) ? zone : 'Europe/London';
+      const coachToday = today(coachZone);
+      if (paidOn) {
+        const refused = settleDayProblem(paidOn, { today: coachToday, issuedOn: inv.issued_on || null });
+        if (refused) throw calm(400, refused);
+      }
       if (inv.status !== 'sent') { const e = new Error('Only an invoice that has been sent can be settled.'); e.status = 409; throw e; }
       const currency = currencyOf(inv);
       // What's still owed, less any credit note that lowered it before it was settled (cycle 4, B25; 111).
       const amount = owedMinor(inv);
       if (currency !== 'GBP' && !(Number.isInteger(landedMinor) && landedMinor > 0)) { const e = new Error('Type what landed in pounds to carry on.'); e.status = 400; throw e; }
       await stripe.markPaidByHand(inv.stripe_invoice_id);
-      const at = now().toISOString();
+      const at = paidOn ? paidAtFor(paidOn, { zone: coachZone, today: coachToday, now: now() }) : now().toISOString();
       await server.from('payments').insert({ invoice_id: inv.id, coach_id: coach.id, amount_minor: amount, currency, landed_gbp_minor: currency === 'GBP' ? amount : landedMinor,
-        added_by_coach: true, paid_at: at });
+        added_by_coach: true, paid_at: at, method: method || 'bank_transfer' });
       await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: (Number(inv.paid_minor) || 0) + amount, updated_at: at }).eq('id', inv.id);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
       // The paid trigger (099) told the coach "<client> settled invoice …"; it was their own Mark as settled, so the note
@@ -888,9 +919,17 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (inv.status === 'void') return { status: 'void' };
       if (inv.status !== 'sent') { const e = new Error(inv.status === 'paid' ? 'This invoice is settled, so refund it instead.' : 'Only an invoice that has been sent can be voided.'); e.status = 409; e.calm = true; throw e; }
       if (Number(inv.paid_minor) > 0) { const e = new Error('Part of this invoice is settled, so refund that part instead.'); e.status = 409; e.calm = true; throw e; }
+      // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, asks what happens to them first.
+      const { data: srcs } = await server.from('invoice_sources').select('id').eq('invoice_id', inv.id).is('released_at', null).limit(1);
+      const asks = Boolean(inv.agreement_id) || Boolean(srcs?.length);
+      if (asks && !VOID_SESSIONS.includes(opts.sessions)) throw calm(400, 'Choose what happens to its sessions to carry on.');
       if (inv.stripe_invoice_id) await stripe.void(inv.stripe_invoice_id);
       const at = now().toISOString();
-      await server.from('invoices').update({ status: 'void', voided_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'sent');
+      const letGo = asks && opts.sessions === 'let_go';
+      await server.from('invoices').update({ status: 'void', voided_at: at, updated_at: at, ...(letGo ? { waived_at: at } : {}) }).eq('id', inv.id).eq('status', 'sent');
+      // Invoiced again later: its sessions are free for the next invoice, and a schedule's instalment is drafted again on
+      // the next round (a void never counts as drafted). Let go: they stay as invoiced, and the instalment is never drafted.
+      if (asks && opts.sessions === 'again') await server.from('invoice_sources').update({ released_at: at }).eq('invoice_id', inv.id).is('released_at', null);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
       if (!opts.tell) return { status: 'void' };
       const emailed = await this._voidEmail(inv).catch(() => 'failed');
@@ -918,10 +957,10 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * A draft the coach checks before anything else (cycle 2, B5; Stripe Invoicing's draft page: Send, Edit, Delete
      * draft). Only a draft, and never one made from a signed agreement (the agreement sets its invoices).
      */
-    async _ownDraft(invoiceId) {
+    async _ownDraft(invoiceId, { agreementOk = false } = {}) {
       const inv = await mine('invoices', invoiceId);
       if (inv.status !== 'draft') throw calm(409, 'This invoice has been sent, so it can’t be changed as a draft.');
-      if (inv.agreement_id) throw calm(409, 'This invoice is drafted from a signed agreement, so it follows the agreement.');
+      if (inv.agreement_id && !agreementOk) throw calm(409, 'This invoice is drafted from a signed agreement, so it follows the agreement.');
       return inv;
     },
 
@@ -932,7 +971,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async deleteDraft(invoiceId) {
       const { data: there } = await server.from('invoices').select('id, coach_id').eq('id', invoiceId).maybeSingle();
       if (!there) return { status: 'deleted' };
-      const inv = await this._ownDraft(invoiceId);
+      const inv = await this._ownDraft(invoiceId, { agreementOk: true });
+      // A signed schedule's instalment is skipped, never deleted (cycle 5, DE): deleting it would only draft it again.
+      if (inv.agreement_id && inv.instalment_n != null) throw calm(409, 'This invoice is on the agreement’s schedule, so skip it instead.');
       if (inv.stripe_invoice_id && stripe?.deleteDraft) await stripe.deleteDraft(inv.stripe_invoice_id);
       await server.from('invoice_sources').delete().eq('invoice_id', inv.id);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id);
@@ -945,19 +986,48 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      * deleted, and the portal's row updated to match, so Stripe, the list and the PDF never differ.
      */
     async editDraft(asked) {
-      ownerOnly();
-      const inv = await this._ownDraft(asked.id);
-      if (inv.kind !== 'one_off') throw calm(409, 'Only a one-off invoice can be edited before it is sent.');
-      const days = daysForChoice(asked.due) ?? 30;
+      const inv = await this._ownDraft(asked.id, { agreementOk: true });
+      // Cycle 5, DE: every draft can be edited. One set by a signed agreement or an engagement keeps its agreed lines'
+      // quantity, price and currency (only their words change); lines can be added. A one-off is the owner's alone.
+      const locked = Boolean(inv.agreement_id || inv.engagement_id);
+      if (!locked) ownerOnly();
+      if (!locked && inv.kind !== 'one_off') throw calm(409, 'Only a one-off invoice can be edited before it is sent.');
+      const currency = locked ? (inv.currency || 'GBP') : asked.currency;
+      if (!currency || (locked && asked.currency && asked.currency !== currency)) throw calm(400, 'The currency is set by the agreement, so it stays as it is.');
+      const lines = cleanEditLines(asked.lines, asked.whatFor, inv.lines || [], { locked });
+      if (!lines) throw calm(400, locked ? 'The agreed lines stay on the invoice, so only their words can change.' : 'Check the lines to carry on.');
+      const days = asked.due === 'keep' ? termsDaysOf(inv, 30) : (daysForChoice(asked.due) ?? 30);
       const idem = `edit_draft:${inv.id}:${randomUUID()}`;
-      const fresh = await stripe.draftInvoice({ customer: inv.stripe_customer_id, currency: asked.currency, daysUntilDue: Math.max(days, 1), lines: asked.lines,
-        description: asked.whatFor, metadata: { kind: 'one_off' } }, idem);
+      const funded = inv.settles_to === 'organisation';
+      const bacs = DIRECT_DEBIT_ON && inv.agreement_id && !funded && currency === 'GBP' && stripe.bacsMethod ? await stripe.bacsMethod(inv.stripe_customer_id).catch(() => null) : null;
+      const metadata = inv.agreement_id ? { agreement_id: inv.agreement_id, instalment: String(inv.instalment_n ?? '') }
+        : { kind: 'one_off', ...(inv.engagement_id ? { engagement_id: inv.engagement_id } : {}) };
+      const fresh = await stripe.draftInvoice({ customer: inv.stripe_customer_id, currency, daysUntilDue: Math.max(days, 1), lines,
+        description: asked.whatFor, metadata, poNumber: inv.po_number || null, footer: asked.note || null,
+        ...(bacs ? { automatic: true, defaultPaymentMethod: bacs, methods: ['bacs_debit', 'card'] } : funded ? { methods: ['card', 'customer_balance'] } : {}) }, idem);
       const at = now().toISOString();
-      const { error } = await server.from('invoices').update({ stripe_invoice_id: fresh.id, currency: asked.currency, lines: asked.lines, total_minor: linesTotal(asked.lines),
-        terms_days: days, updated_at: at }).eq('id', inv.id).eq('status', 'draft');
+      const { error } = await server.from('invoices').update({ stripe_invoice_id: fresh.id, currency, lines, total_minor: linesTotal(lines),
+        terms_days: days, note: asked.note || null, updated_at: at }).eq('id', inv.id).eq('status', 'draft');
       if (error) { await stripe.deleteDraft?.(fresh.id).catch(() => {}); throw error; }
       if (inv.stripe_invoice_id && stripe.deleteDraft) await stripe.deleteDraft(inv.stripe_invoice_id).catch(() => {});
       return { id: inv.id, status: 'draft' };
+    },
+
+    /**
+     * Skip this invoice (cycle 5, DE): a signed schedule's draft the coach won't send. Gone from Stripe (a draft is
+     * deleted there), kept here as void and waived, so the schedule never drafts that instalment again and no list shows
+     * it. Skipping one already skipped answers as skipped.
+     */
+    async skipDraft(invoiceId) {
+      const inv = await mine('invoices', invoiceId);
+      if (inv.status === 'void' && inv.waived_at) return { status: 'skipped' };
+      if (inv.status !== 'draft') throw calm(409, 'This invoice has been sent, so it can’t be skipped.');
+      if (!inv.agreement_id || inv.instalment_n == null) throw calm(409, 'Only an invoice on an agreement’s schedule can be skipped. Delete this draft instead.');
+      if (inv.stripe_invoice_id && stripe?.deleteDraft) await stripe.deleteDraft(inv.stripe_invoice_id).catch(() => {});
+      const at = now().toISOString();
+      await server.from('invoice_reminders').delete().eq('invoice_id', inv.id);
+      await server.from('invoices').update({ status: 'void', voided_at: at, waived_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'draft');
+      return { status: 'skipped' };
     },
 
     // ---------------------------------------------------------------- Phase 6b run 3 (065)
@@ -1468,6 +1538,8 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
 
 /** A refund's or credit's options from the ask (Refund and Void, told). */
 export const tellOpts = (asked) => ({ reasonCode: asked.reasonCode || null, tell: asked.tell === true, fromBank: asked.fromBank === true });
+/** Mark as settled's day, way and the coach's zone (cycle 5, 22a). */
+export const settleOpts = (asked) => ({ paidOn: asked.paidOn || null, method: asked.method || null, zone: asked.zone || null });
 
 /** How long a reminder marked as sending may still be on its way (the send gives up after 15 seconds; the function after 60). */
 export const REMINDER_SETTLE_MS = 2 * 60 * 1000;
@@ -1510,12 +1582,13 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return reply(res, 200, { ok: true, ...made, invoice: await b.invoiceRow(made.id) }); }
     if (asked.kind === 'draft') return reply(res, 200, { ok: true, ...(await b.draft(asked.id)) });
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return reply(res, 200, { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }); }
-    if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) });
+    if (asked.kind === 'paid_by_hand') return reply(res, 200, { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null, settleOpts(asked))), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
     if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });
+    if (asked.kind === 'skip_draft') return reply(res, 200, { ok: true, ...(await b.skipDraft(asked.id)) });
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return reply(res, 200, { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }); }
     if (asked.kind === 'lower') return reply(res, 200, { ok: true, ...(await b.lowerOwed(asked.id, asked.amount, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) });
-    if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) });
+    if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true, sessions: asked.sessions || null })), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });
     let reminderId = asked.id;

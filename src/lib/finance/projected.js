@@ -12,7 +12,7 @@ import { dayOnTimsClock } from './income.js';
 // - Signed instalments not invoiced yet: for an agreement made by the builder (065: terms.kind), the one billing schedule
 //   (settling.js's agreementSchedule over all its signed versions, amendments and pauses included: agreements rule 12);
 //   for a version from before 065, run 1's invoicesFor. Less the instalments that already have an invoice, whatever its
-//   kind (a first payment or deposit too) and status (a voided one was stopped on purpose). Each arrives on its draft day
+//   kind (a first payment or deposit too) and status (a voided one only when let go or skipped, cycle 5). Each arrives on its draft day
 //   plus its payment terms. A row that can't be read is left out quietly (onSkip hears of it), never a crash.
 // - Drafted and sent invoices: what's left on them (total less paid), on their due day; a draft with no due day yet is
 //   due its terms from today. A sent invoice past its due day is overdue: Money shows it, the projections leave it out.
@@ -36,7 +36,10 @@ const toPounds = (minor, currency, dollarsPerPound) => {
  *   its due day, or `today` when that has gone by and it still has no invoice
  */
 export function plannedInstalments({ versions = [], invoices = [], today = null, zone, agreements = null, until = null, onSkip = null } = {}) {
-  const done = new Set((invoices || []).filter((i) => i.agreement_id && ['instalment', 'first_payment', 'deposit'].includes(i.kind ?? 'instalment'))
+  // A voided one counts as invoiced only when it was let go or skipped (waived_at, cycle 5): one voided to be invoiced
+  // again later is still to come.
+  const done = new Set((invoices || []).filter((i) => i.agreement_id && ['instalment', 'first_payment', 'deposit'].includes(i.kind ?? 'instalment')
+    && !(i.status === 'void' && !i.waived_at))
     .map((i) => `${i.agreement_id}#${i.instalment_n ?? 1}`));
   const agreementOf = new Map((agreements || []).map((a) => [a.id, a]));
   const out = [];

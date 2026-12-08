@@ -29,7 +29,10 @@ const LOCAL_WRITES = {
   // Refund and Void, told (7 Dec): the reason picked, the tick to tell them and a refund from the bank go along.
   'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, kind: 'refund' }]
     : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'refund' }]),
-  'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, kind: 'void' }],
+  'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, sessions: b.sessions, kind: 'void' }],
+  // Cycle 5: Mark as settled (22a) and Skip this invoice (DE) through the server's own code on the stand-in.
+  'billing.paid_by_hand': (b) => ['billing', { invoiceId: b.invoiceId, paidOn: b.paidOn, method: b.method, zone: b.zone, landedMinor: b.landedMinor, kind: 'paid_by_hand' }],
+  'billing.skip_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'skip_draft' }],
   // Lower what's owed (cycle 4, B25): the server's own code on the stand-in, Stripe stood in.
   'billing.lower': (b) => ['billing', { invoiceId: b.invoiceId, amount: b.amount, reasonCode: b.reasonCode, tell: b.tell, kind: 'lower' }],
   // A draft's own page (cycle 2, B5): Send, Edit and Delete draft through the server's own code on the stand-in.

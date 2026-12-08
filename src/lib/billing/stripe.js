@@ -103,7 +103,7 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     // Phase 6b run 3: `methods` narrows how it can be settled (since 1 Dec every invoice offers card and bank transfer, Apple Pay
     // riding on card; an organisation's: ['customer_balance'] with UK bank transfer details), `defaultPaymentMethod` with
     // `automatic` collects a later instalment by the Bacs Direct Debit set up after the first payment.
-    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }, idem) => {
+    draftInvoice: async ({ customer, currency, daysUntilDue, lines, metadata, poNumber, description, footer = null, methods = null, automatic = false, defaultPaymentMethod = null, customFields = [] }, idem) => {
       // Bank transfer (Stripe's customer_balance) only where Stripe gives bank details for the currency (BANK_TRANSFER);
       // elsewhere the page offers card (and Apple Pay) alone.
       const asked = methods || ['card', 'customer_balance', ...(DIRECT_DEBIT_ON && currency === 'GBP' ? ['bacs_debit'] : [])];
@@ -112,6 +112,8 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       const fields = [...(poNumber ? [{ name: 'Purchase order', value: poNumber }] : []), ...customFields].slice(0, 4);
       const inv = await call('POST', '/invoices', {
         customer, currency: currency.toLowerCase(), auto_advance: false, metadata, description,
+        // Cycle 5, DE: the draft's note, as Stripe Invoicing's footer.
+        ...(footer ? { footer: String(footer).slice(0, 500) } : {}),
         ...(automatic ? { collection_method: 'charge_automatically', default_payment_method: defaultPaymentMethod } : { collection_method: 'send_invoice', days_until_due: daysUntilDue }),
         ...(fields.length ? { custom_fields: fields } : {}),
         payment_settings: {

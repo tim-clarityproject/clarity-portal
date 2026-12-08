@@ -48,7 +48,7 @@ test('B1: a part refund is "part refunded", never "Refunded in full"; the title 
   // The page's own words: the old test of "any credit note means in full" is gone.
   const page = readFileSync(new URL('../../src/pages/coach/orgBilling/InvoiceSent.jsx', import.meta.url), 'utf8');
   assert.ok(!/some\(\(c\) => c\.invoice_id === inv\.id\) \? 'Refunded in full'/.test(page), 'InvoiceSent no longer says in full for any credit note');
-  assert.ok(page.includes('invoiceTitle(inv, notes)'), 'the title comes from invoiceTitle');
+  assert.ok(/invoiceTitle\((inv|shown), notes\)/.test(page), 'the title comes from invoiceTitle (shown: as settled while Mark as settled waits for its Undo, cycle 5)');
 });
 
 test('each credit note is a row: "Refunded AED 150, Mon 7 Dec" with its number', () => {

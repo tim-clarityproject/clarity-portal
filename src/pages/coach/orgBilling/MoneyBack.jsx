@@ -6,7 +6,7 @@ import { oneOffActions } from '../../../lib/agreements/duringAgreement';
 import { moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf } from '../../../lib/coach/store';
 import { shownInvoiceNumber } from '../../../lib/billing/money';
-import { LOWER_REASONS, REFUND_REASONS, amountBoxText, amountFromBox, lowerProblem, lowerRouteWords, lowerState, refundRouteWords, tellName } from '../../../lib/billing/refundTell';
+import { LOWER_REASONS, REFUND_REASONS, VOID_SESSION_CHOICES, amountBoxText, amountFromBox, lowerProblem, lowerRouteWords, lowerState, refundRouteWords, tellName, voidSessionsLine } from '../../../lib/billing/refundTell';
 import { useCoachPortal } from '../parts';
 
 // Refund and Void on a one-off invoice, one flow wherever it's offered (cycle 4, B23): the invoice's own page
@@ -35,7 +35,8 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const [problem, setProblem] = useState(null);
   const [why, setWhy] = useState(null); // refundTell's REFUND_REASONS value, or none
   const [tell, setTell] = useState(true);
-  const acts = oneOffActions({ invoice: inv, creditNotes: p.creditNotes || [], payments: rowsOf(p.state, 'payments') });
+  const [sessions, setSessions] = useState(null); // VOID_SESSION_CHOICES' value (cycle 5, 22b)
+  const acts = oneOffActions({ invoice: inv, creditNotes: p.creditNotes || [], payments: rowsOf(p.state, 'payments'), sources: rowsOf(p.state, 'invoice_sources') });
   const lowering = lowerState(inv);
   if (!inv) return { rows: [], check: null, acts: { ...acts, canLower: false } };
   const currency = inv.currency || 'GBP';
@@ -45,8 +46,8 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const client = (p.clients || []).find((c) => c.id === inv.profile_id) || null;
   const tellWho = toOrg ? tellName(org?.name || inv.payer_name, true) : tellName(client?.name || inv.payer_name);
   const once = async (fn) => { if (busy.current) return; busy.current = true; try { await fn(); } finally { busy.current = false; } };
-  const shut = () => { setChecking(null); setProblem(null); setTyped(''); setWhy(null); setTell(true); };
-  const open = (kind) => { setChecking(kind); setProblem(null); setWhy(null); setTell(true); setTyped(kind === 'refund' ? amountBoxText(acts.refundLeft, currency) : kind === 'lower' ? amountBoxText(lowering.owed, currency) : ''); };
+  const shut = () => { setChecking(null); setProblem(null); setTyped(''); setWhy(null); setTell(true); setSessions(null); };
+  const open = (kind) => { setChecking(kind); setProblem(null); setWhy(null); setTell(true); setSessions(null); setTyped(kind === 'refund' ? amountBoxText(acts.refundLeft, currency) : kind === 'lower' ? amountBoxText(lowering.owed, currency) : ''); };
   // What the toast adds about the email: only that it went when the server says so.
   const emailWords = (answer, what) => {
     if (!tell) return '';
@@ -83,11 +84,14 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     after();
   });
   const voidIt = () => once(async () => {
-    const answer = await ask('billing', 'void', { invoiceId: inv.id, tell });
+    // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, says what happens to them first.
+    if (acts.asksSessions && !sessions) { setProblem('Choose what happens to its sessions to carry on.'); return; }
+    const answer = await ask('billing', 'void', { invoiceId: inv.id, tell, ...(acts.asksSessions ? { sessions } : {}) });
     if (!answer.ok) { setProblem(answer.message); return; }
     const said = emailWords(answer, 'an email saying so');
+    const after2 = acts.asksSessions ? ` ${voidSessionsLine(sessions)}` : '';
     shut();
-    toast.saved({ message: `Voided. Nothing is owed on it now.${said}` });
+    toast.saved({ message: `Voided. Nothing is owed on it now.${after2}${said}` });
     after();
   });
 
@@ -126,6 +130,13 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
       <div role="group" aria-label={`Void ${number || 'this invoice'}`}>
         <p className="cc-money-check-q">{`Void ${number || 'this invoice'}, for ${moneyText(Number(inv.total_minor) || 0, currency)}?`}</p>
         <p className="cc-quiet">Nothing is owed on it after this, and Stripe’s page stops taking payment. It can’t be undone.</p>
+        {acts.asksSessions && (
+          <div className="cc-field" data-field="void-sessions">
+            <InlineChoice label="What happens to its sessions?" options={VOID_SESSION_CHOICES} value={sessions}
+              onChange={(v) => { setSessions(v); setProblem(null); }} semantics="radio" />
+            {sessions && <p className="cc-quiet">{voidSessionsLine(sessions)}</p>}
+          </div>
+        )}
         <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Tell ${tellWho} they don’t need to settle this`}</Checkbox></div>
         {problem && <ErrorMessage>{problem}</ErrorMessage>}
         <div className="cc-money-check-acts">

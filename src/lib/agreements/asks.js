@@ -58,10 +58,14 @@ export const ASKS = Object.freeze({
     // invoice); never a refund.
     lower: { who: 'coach', body: 'invoiceId, amount, reasonCode? (not_held|discount|mistake|other), tell?', answer: 'kind, number, owedMinor, status, emailed?, noEmail?, notLive?' },
     // FM10 (7 Dec): Void a sent one-off invoice nobody has settled any of (Stripe's void).
-    void: { who: 'coach', body: 'invoiceId, tell?', answer: 'status, invoice, emailed?, noEmail?, notLive?' },
+    void: { who: 'coach', body: 'invoiceId, tell?, sessions? (again|let_go: an agreement\'s or one drawn from sessions; cycle 5, 22b)', answer: 'status, invoice, emailed?, noEmail?, notLive?' },
+    // Cycle 5, 22a: Mark as settled (Stripe's "paid outside of Stripe"), the day picked and the way.
+    paid_by_hand: { who: 'coach', body: 'invoiceId, paidOn?, method? (bank_transfer|cash|cheque|other), zone?, landedMinor?', answer: 'status, invoice' },
+    // Cycle 5, DE: a signed schedule's draft skipped (never drafted again).
+    skip_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
     delete_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
-    edit_draft: { who: 'owner', body: 'invoiceId, lines, whatFor, currency, due', answer: 'id, status, invoice' },
+    edit_draft: { who: 'coach', body: 'invoiceId, lines ({ from, description } kept, or { description, quantity, unitMinor }), whatFor, currency?, due (or keep), note?', answer: 'id, status, invoice' },
   },
   settle: {
     start: { who: 'client', body: 'versionId', answer: 'clientSecret, invoiceId, amountMinor, currency, publishableKey?, settled?, standIn?' },
@@ -136,6 +140,8 @@ export const STAND_INS = Object.freeze({
     credit: () => ({ kind: 'credit', number: null }),
     lower: () => ({ kind: 'lowered', number: null }),
     void: () => ({ status: 'void' }),
+    paid_by_hand: () => ({ status: 'paid' }),
+    skip_draft: () => ({ status: 'skipped' }),
     delete_draft: () => ({ status: 'deleted' }),
     edit_draft: () => ({ status: 'draft' }),
   },
