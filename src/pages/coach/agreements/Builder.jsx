@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { planName } from '../../../lib/levels';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  AddLink, Button, Card, CalendarBar, Chevron, ControlRow, InlineChoice, Loading, MonthGrid, MoreLink, PageOpening, QuickAdd, Row, Rows,
+  AddLink, Button, Card, CalendarBar, Chevron, ControlRow, Dropdown, InlineChoice, Loading, MonthGrid, MoreLink, PageOpening, QuickAdd, Row, Rows,
   TextBox, TextField, ToolFrame, monthTitle, useIsPhone, useToast,
 } from '../../../components/design';
 import { ONE_TAP_MS } from '../../../components/design/GuidedTool';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
-import { checkTerms, kindOf, selfFunded } from '../../../lib/agreements/terms';
+import { checkTerms, isPerSession, kindOf, perSessionLine, perSessionMinutes, selfFunded } from '../../../lib/agreements/terms';
+import { LENGTHS, lengthWords, otherLengths } from '../../../lib/coach/engagementForm';
 import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency';
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
 import { findCurrencies, placeLine, currencyName } from '../../../lib/agreements/places';
@@ -18,13 +19,13 @@ import { OPTION_KEYS, optionsOf } from '../../../lib/agreements/quoteOptions';
 import { clauseKeys } from '../../../lib/agreements/standardWording';
 import { wordingLine } from '../../../lib/agreements/differences';
 import {
-  LENGTH_CHOICES, MOMENTUM_CHOICES, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
+  LENGTH_CHOICES, MOMENTUM_CHOICES, RETAINER_COUNTS, retainerParts, retainerSessionsLine, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
   currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
-  RETAINER_SESSIONS, TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateOf, sendWords,
+  TEAM_SESSIONS, addDiscount, firstOf, newDraft, nextVersionDraft, packageChange, packageTerms, possessive, rateOf, sendWords,
   startPackages, termsFromPackage, isUntouched, isUntouchedNext, stableText,
 } from '../../../lib/coach/agreementBuilder';
 import { SUPERSEDED_MESSAGE } from '../../../lib/friendlyError';
@@ -421,13 +422,34 @@ function AgreementQuestions({ d }) {
   );
 }
 /**
- * "How many coaching sessions a month?": the package's choices, or, made from an engagement that says how long its
- * sessions are (a set number, per session), the same counts at that length, so the length it holds isn't lost.
+ * A retainer's coaching sessions (SU, item 5; Claude, 8 Dec 04:25 answer 3): how many a month, picked, and how long,
+ * with the engagement form's own length picker (30, 45, 60, 90 and 120 minutes, then Other in 15-minute steps; item 61),
+ * so 90 and 120 are said as they are. A per-session agreement (SU) is booked when they like: only the length is asked.
+ * Nothing typed. The length starts at the engagement's, else the package's, else 60.
  */
-function retainerChoices(t) {
-  const m = Number(t.carried?.minutes);
-  if (!(m > 0)) return RETAINER_SESSIONS;
-  return [`Up to 1 a month, ${m} minutes`, `Up to 2 a month, ${m} minutes each`, `Up to 4 a month, ${m} minutes each`, 'As we agree each month'];
+function RetainerSessions({ t, set }) {
+  const per = isPerSession(t);
+  const parts = retainerParts(t);
+  const count = per ? null : parts.count;
+  const minutes = per ? perSessionMinutes(t) : parts.minutes || Number(t.carried?.minutes) || 60;
+  const lengthChoice = LENGTHS.includes(minutes) ? String(minutes) : 'other';
+  const put = (c, m) => set('rsess', per ? perSessionLine(m) : retainerSessionsLine(c || '2', m));
+  return (
+    <>
+      {!per && (
+        <div data-field="retainer-count">
+          <InlineChoice ariaLabel="How many coaching sessions a month?" options={RETAINER_COUNTS} value={count} form="rows" onChange={(v) => put(v, minutes)} />
+        </div>
+      )}
+      <div className="ab-more" data-field="retainer-length">
+        <InlineChoice {...(per ? { ariaLabel: 'How long are the sessions?' } : { label: 'How long are the sessions?' })} options={[...LENGTHS.map((m) => ({ value: String(m), label: `${m} min` })), { value: 'other', label: 'Other' }]}
+          value={lengthChoice} onChange={(v) => put(count, v === 'other' ? (lengthChoice === 'other' ? minutes : 75) : Number(v))} />
+        {lengthChoice === 'other' && (
+          <Dropdown label="How long?" options={otherLengths(minutes).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(minutes)} onChange={(v) => put(count, Number(v))} />
+        )}
+      </div>
+    </>
+  );
 }
 /** The questions answered in a money box: their mistake line sits straight under the box. */
 const MONEY_KEYS = ['fee', 'rate', 'local'];
@@ -519,7 +541,7 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
     case 'where': return <Choose label={words} soon={soon} value={t.place || 'zoom'} onPick={pick('where')} options={k === 'oneoff' ? WHERE_CHOICES.slice(0, 2) : WHERE_CHOICES} />;
     case 'oplace': return <Choose label={words} soon={soon} value={t.oneoff?.place || 'zoom'} onPick={pick('oplace')} options={WHERE_CHOICES.slice(0, 2)} />;
     case 'tz': return <PlaceQuestion t={t} set={set} first={first} />;
-    case 'rsess': return <Choose label={words} soon={soon} value={t.retainer?.sessions} onPick={pick('rsess')} options={retainerChoices(t).map((s) => ({ value: s, label: s }))} />;
+    case 'rsess': return <RetainerSessions t={t} set={set} />;
     case 'tsess': return <Choose label={words} soon={soon} value={t.team?.sessions || TEAM_SESSIONS[0].value} onPick={pick('tsess')} options={TEAM_SESSIONS.map((s) => ({ value: s.value, label: s.value }))} />;
     case 'fee': {
       const rows = feeRows(t);
@@ -786,8 +808,10 @@ function DiscountQuestion({ t, set, save, soon, label }) {
         set('disc', v);
         soon();
       }} options={[
+        // SU (Claude, 8 Dec 04:25 answer 3): Tim's standard is 5% off for settling up front (upfront.js); the builder's
+        // own "Returning client, 10% off" was the one 10% figure, offered on top of it, so it went. A discount of any
+        // size is still Something else.
         { value: 'none', label: 'No discount' },
-        { value: 'returning10', label: 'Returning client, 10% off' },
         { value: 'other', label: 'Something else' },
       ]} />
       {other && (

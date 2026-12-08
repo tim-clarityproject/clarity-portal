@@ -21,7 +21,10 @@ import { DEFAULT_RHYTHM, isRhythm, sessionCount, suggestEnd } from './endDate.js
 //   offerUpfront  true unless switched off (item 37);  choice: 'upfront' | 'plan' | null (the client's, at signing)
 //   extrasOffered [{ key, title, priceMinor, hint }];  extrasChosen: [key]
 //   expenses, noticeHours (24), dueDays (14), expiryDays (30), pausing (true), fullTerm (committed for 6 months, item 38)
-//   retainer      { sessions: 'Up to 2 a month, 60 minutes each', feeMinor, invoice: 'monthly' | 'delivered' }
+//   retainer      { sessions: 'Up to 2 a month, 60 minutes each', feeMinor, invoice: 'monthly' | 'delivered', perSession }
+//                 perSession (SU, Claude 8 Dec 04:25 answer 3): a client who books when they like. No session count and
+//                 no term: feeMinor is the price of ONE coaching session, each invoiced after it's held, nothing settled
+//                 at signing, and either side ends it with notice (isPerSession).
 //   team          { people: [{ name, email, profileId }], sessions: '12 of 60 minutes each', totalMinor,
 //                   settle: 'deposit' | 'equal' | 'full', needsPO, invoicesEmail, sponsor: { name, role, email } }
 //   oneoff        { on, place: 'zoom' | 'inperson', totalMinor, settle: 'before' | 'after' };  work: what it is
@@ -58,6 +61,16 @@ export const FUNDED_KEYS = Object.freeze(['coaching', 'sessions', 'minutes', 'pl
 /** Whether the client settles it themselves (no organisation funds it). */
 export const selfFunded = (t) => !t?.fundedBy && t?.funder !== 'org';
 export const kindOf = (t) => (KINDS.includes(t?.kind) ? t.kind : 'sessions');
+/**
+ * A per-session agreement (SU, Claude 8 Dec 04:25 answer 3: "a per-session client is not a retainer"): kept as a
+ * retainer's shape, but booked when they like, with no session count and no term; its fee is the price of a session,
+ * invoiced after each one is held, and either side ends it with notice.
+ */
+export const isPerSession = (t) => kindOf(t) === 'retainer' && t?.retainer?.perSession === true;
+/** A per-session agreement's sessions line: "Booked when you like, 60 minutes each". */
+export const perSessionLine = (minutes) => `Booked when you like, ${Number(minutes) > 0 ? Number(minutes) : 60} minutes each`;
+/** The minutes a per-session agreement's sessions line says (60 when it says none). */
+export const perSessionMinutes = (t) => Number(/(\d+) minutes/.exec(String(t?.retainer?.sessions || ''))?.[1]) || 60;
 
 /** A new agreement's terms for a kind, before a package fills them in (M28's starting values). */
 export function blankTerms(kind = 'sessions') {
@@ -135,7 +148,7 @@ export function checkTerms(t) {
     if (!(Number(price) > 0) && selfFunded(t)) out.push('Add the price.');
     if (!SETTLE_WAYS.includes(t.settle)) out.push('Choose how it is settled.');
   }
-  if (kind === 'retainer' && !(Number(t.retainer?.feeMinor) > 0)) out.push('Add the monthly fee.');
+  if (kind === 'retainer' && !(Number(t.retainer?.feeMinor) > 0)) out.push(isPerSession(t) ? 'Add the price of a session.' : 'Add the monthly fee.');
   if (kind === 'team') {
     if (!(t.team?.people || []).length) out.push('Add the people in the programme.');
     if (!t.team?.sponsor?.name || !t.team?.sponsor?.email) out.push('Add who signs for the organisation.');

@@ -22,6 +22,20 @@ const INVOICED = {
 // that runs), the workaround says so.
 const MISSING_WAY = { instalments: 'package-needs-a-set-of-sessions', deposit_then_rest: 'package-needs-a-set-of-sessions', monthly_advance: 'advance-needs-regular-sessions', split_invoices: 'no-split-invoices' };
 const GBP_PER = { GBP: 1, USD: 1.27, EUR: 1.17, CAD: 1.73, AUD: 1.93, AED: 4.66 };
+// Cycle 6, h5 (Claude, 8 Dec 08:35 answer 2): a package (up front, in instalments, a deposit then the rest) has an end,
+// so it's a fixed period at its package price or a set number of sessions; ongoing coaching has a monthly price with no
+// package total, and a client who books when they like has no package. Where the scenario sells a package for coaching
+// that otherwise runs on (ongoing, a retainer, a block of hours, a workshop, a package plus extras), the coach sets it up
+// as the fixed period it is; a package for a client who books when they like is a set number of sessions they book; each
+// month in advance for one who books when they like is ongoing coaching. Each is noted, never counted as a workaround,
+// since what's sold is said exactly; a kind the form has no word for keeps its own workaround above.
+const PACKAGE_BILLING = ['upfront_full', 'instalments', 'deposit_then_rest'];
+function kindForBilling(v, kind, rec) {
+  if (PACKAGE_BILLING.includes(v.invoicing) && kind === 'Ongoing') { rec.note('package-has-an-end', `${v.engagement}, ${v.invoicing}: a fixed period at its package price`); return 'A fixed period'; }
+  if (PACKAGE_BILLING.includes(v.invoicing) && kind === 'Per session: books when they like') { rec.note('package-is-a-set-of-sessions', `${v.invoicing}: a set number of sessions they book when they like`); return 'A set number of sessions'; }
+  if (v.invoicing === 'monthly_advance' && kind === 'Per session: books when they like') { rec.note('advance-is-ongoing', 'each month in advance: ongoing coaching'); return 'Ongoing'; }
+  return kind;
+}
 
 const radio = (scope, field, name) => scope.locator(`[data-field="${field}"]`).getByRole('radio', { name, exact: true }).first();
 async function choose(scope, field, name, rec, what) {
@@ -61,6 +75,7 @@ async function kindFields({ page, s, rec, scope, state }) {
     rec.workaround(why, `${v.engagement}: chose "Ongoing" (the kinds are ${Object.keys(KIND_VALUE).join(', ')})`);
     kind = 'Ongoing';
   }
+  if (v.payer !== 'pro_bono') kind = kindForBilling(v, kind, rec);
   if (!(await choose(scope, 'kind', kind, rec, `chose ${kind}`))) rec.workaround('kind-not-offered', kind);
   state.kind = KIND_VALUE[kind];
   await page.waitForTimeout(150);
@@ -118,12 +133,19 @@ async function kindFields({ page, s, rec, scope, state }) {
   }
 }
 
-/** The price of a session and its currency (PriceField), wherever the form asks them. */
-async function price({ page, s, rec, scope }) {
+/**
+ * The price and its currency (PriceField), wherever the form asks them, in the unit its label says (131): a fixed
+ * period's package price is the scenario's total, ongoing coaching's monthly price its month, else a session's.
+ */
+async function price({ page, s, rec, scope, state }) {
   const f = s.facts;
   const box = scope.locator('[data-field="price"] input').first();
   if (!(await box.count())) return false;
-  await box.fill(String(f.money.sessionPrice)); rec.step('typed the price of a session');
+  const label = (await scope.locator('[data-field="price"] label').first().innerText().catch(() => '')).trim();
+  const unit = /^Package price/.test(label) ? 'package' : /^Monthly price/.test(label) ? 'month' : 'session';
+  const figure = unit === 'package' ? f.money.total : unit === 'month' ? f.money.monthly : f.money.sessionPrice;
+  if (state) state.priceTyped = figure;
+  await box.fill(String(figure)); rec.step(unit === 'package' ? 'typed the package price' : unit === 'month' ? 'typed the monthly price' : 'typed the price of a session');
   // Cycle 4, B30: the currency starts at the payer's own (a club in Iowa, US dollars), so it is picked only when the
   // scenario's differs from what's shown.
   const shown = (await scope.locator('[data-field="currency"]').first().innerText().catch(() => '')).trim();
@@ -204,7 +226,8 @@ async function engagement(ctx) {
   rec.note('engagement', { kind: row.kind, invoicing: row.invoicing, price_minor: row.price_minor, currency: row.currency, organisation_id: row.organisation_id, sessions_total: row.sessions_total, every_weeks: row.every_weeks, default_minutes: row.default_minutes });
   if (state.funder && !row.organisation_id) rec.wrong('funder-not-kept', `${state.funder} pays; the engagement names no organisation`);
   if (state.invoicing && row.currency && row.currency !== f.money.currency) rec.wrong('engagement-in-another-currency', `${f.money.currency} client, priced in ${row.currency}`);
-  if (state.invoicing && row.price_minor != null && Number(row.price_minor) !== f.money.sessionPrice * 100) rec.wrong('price-kept-wrong', `${f.money.sessionPrice} typed, ${row.price_minor} kept`);
+  const typed = state.priceTyped ?? f.money.sessionPrice;
+  if (state.invoicing && row.price_minor != null && Number(row.price_minor) !== Math.round(typed * 100)) rec.wrong('price-kept-wrong', `${typed} typed, ${row.price_minor} kept`);
   if (state.invoicing && !row.invoicing) rec.wrong('invoicing-not-kept', `${v.invoicing}: the engagement keeps no way of invoicing`);
   if (v.length !== 'varying' && ['sessions', 'pay_as_you_go'].includes(row.kind) && Number(row.default_minutes) !== Number(v.length)) rec.wrong('length-kept-wrong', `${v.length} minutes, kept ${row.default_minutes}`);
 }

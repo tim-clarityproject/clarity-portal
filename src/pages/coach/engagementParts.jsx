@@ -3,9 +3,9 @@ import { holdSelection, selectAll } from '../../lib/selectOnFocus';
 import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
-import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, INVOICING_LINES, invoicingOptions, MONTH_COUNTS, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
+import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
 import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
@@ -66,7 +66,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
   const at = (k) => problemLine(problem, k);
   return (
     <>
-      {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set({ kind: v })} /></div>}
+      {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set(keepPriceUnit(draft, { kind: v }))} /></div>}
       {need('sessions') && (
         <div className="cc-field" data-field="sessions">
           <Dropdown
@@ -152,9 +152,9 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
         label={question}
         options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }, { value: 'both', label: 'Both' }]}
         value={draft.funder === 'org' && draft.split ? 'both' : draft.funder}
-        onChange={(v) => set(v === 'both'
+        onChange={(v) => set(keepPriceUnit(draft, v === 'both'
           ? { funder: 'org', split: draft.split || 50, ...(draft.invoicing === 'organisation' ? { invoicing: null } : {}) }
-          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) })}
+          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) }))}
       />
       {draft.funder === 'org' && (
         <>
@@ -200,15 +200,21 @@ export function InvoicingFields({ draft, set, problem }) {
   const options = invoicingOptions(draft.kind, funded ? 'org' : 'self', { split: funded && Boolean(draft.split) });
   if (!options.length) return <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
   const ownPrice = asks(draft.kind, 'price');
+  // 131 (Claude, 8 Dec 08:35 answer 2): the price in its own unit: a fixed period's package price, ongoing coaching's
+  // monthly price, else a session's.
+  const unit = draft.invoicing ? priceUnit(draft.kind, draft.invoicing) : 'session';
+  const line = draft.invoicing ? invoicingLine(draft.invoicing, unit) : null;
+  // A deposit picked as a share, or Other: an amount in the engagement's currency (131).
+  const depositOther = draft.depositMinor != null;
   return (
     <>
       <div className="cc-field" data-field="invoicing">
-        <InlineChoice label="How are they invoiced?" options={options} value={options.some((o) => o.value === draft.invoicing) ? draft.invoicing : null} onChange={(v) => set({ invoicing: v })} />
-        {draft.invoicing && INVOICING_LINES[draft.invoicing] && <p className="cc-note">{INVOICING_LINES[draft.invoicing]}</p>}
+        <InlineChoice label="How are they invoiced?" options={options} value={options.some((o) => o.value === draft.invoicing) ? draft.invoicing : null} onChange={(v) => set(keepPriceUnit(draft, { invoicing: v }))} />
+        {line && <p className="cc-note">{line}</p>}
         {problemLine(problem, 'invoicing')}
       </div>
-      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
-      {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
+      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField label={PRICE_LABELS[unit]} value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
+      {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && unit === 'session' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
       {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
       {draft.invoicing === 'instalments' && (
         <div className="cc-field" data-field="instalments">
@@ -220,13 +226,22 @@ export function InvoicingFields({ draft, set, problem }) {
       {draft.invoicing === 'deposit' && (
         <>
           <div className="cc-field" data-field="deposit">
-            <InlineChoice label="Deposit" options={DEPOSIT_PERCENTS.map((n) => ({ value: String(n), label: `${n}%` }))} value={draft.depositPercent ? String(draft.depositPercent) : null} onChange={(v) => set({ depositPercent: Number(v) })} />
+            <InlineChoice label="Deposit" options={[...DEPOSIT_PERCENTS.map((n) => ({ value: String(n), label: `${n}%` })), { value: 'other', label: 'Other' }]}
+              value={depositOther ? 'other' : draft.depositPercent ? String(draft.depositPercent) : null}
+              onChange={(v) => set(v === 'other' ? { depositMinor: draft.depositMinor ?? 0, depositPercent: null } : { depositPercent: Number(v), depositMinor: null })} />
+            {/* Other (131): an amount, in the engagement's own currency, so no deposit is impossible. */}
+            {depositOther && (
+              <div className="cc-field" data-field="deposit-amount">
+                <PriceField label="Deposit amount" field="deposit-minor" value={draft.depositMinor || null} currency={draft.currency || 'GBP'} optional={false}
+                  onChange={(v) => set({ depositMinor: v == null ? 0 : v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />
+              </div>
+            )}
             {problemLine(problem, 'deposit')}
           </div>
           <div className="cc-field" data-field="rest-due"><DatePicker label="The rest is due" value={draft.restDue || restDueDefault(draft.starts, todayKey)} min={draft.starts || '2000-01-01'} onChange={(k) => set({ restDue: k })} /></div>
         </>
       )}
-      {draft.invoicing === 'monthly_advance' && (
+      {draft.invoicing === 'monthly_advance' && unit === 'session' && (
         <div className="cc-field" data-field="month-count">
           <Dropdown label="Sessions a month" options={MONTH_COUNTS.map((n) => ({ value: String(n), label: n === 1 ? '1 session' : `${n} sessions` }))}
             value={String(draft.sessionsAMonth ?? sessionsAMonthFor(draft.every))} onChange={(v) => set({ sessionsAMonth: Number(v) })} />

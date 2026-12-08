@@ -11,7 +11,7 @@
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
 import { isCurrency } from '../agreements/currency.js';
-import { addMonthsToDay, invoicingOptions, invoicingProblem, restDueDefault, sessionsAMonthFor } from './engagementInvoice.js';
+import { addMonthsToDay, invoicingOptions, invoicingProblem, priceUnit, restDueDefault, sessionsAMonthFor, unitOfRow } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
 export const KIND_ASKS = Object.freeze([
@@ -88,7 +88,7 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
     return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
-      split: null, instalments: null, depositPercent: null, restDue: null, sessionsAMonth: null };
+      split: null, instalments: null, depositPercent: null, depositMinor: null, restDue: null, sessionsAMonth: null, pricePer: 'session' };
   }
   return {
     id: e.id, kind: e.kind || 'sessions', name: e.name || '',
@@ -106,6 +106,9 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     split: e.split_percent == null ? null : Number(e.split_percent),
     instalments: e.instalments == null ? null : Number(e.instalments),
     depositPercent: e.deposit_percent == null ? null : Number(e.deposit_percent),
+    // 131: a deposit picked as an amount ("Other"), and what the price is the price of.
+    depositMinor: e.deposit_minor == null ? null : Number(e.deposit_minor),
+    pricePer: unitOfRow(e),
     restDue: e.rest_due_on || null,
     sessionsAMonth: e.sessions_a_month == null ? null : Number(e.sessions_a_month),
   };
@@ -128,7 +131,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
   // package up front its count), so every invoice is drafted from here with nothing typed twice.
   const funded = fundable(d.kind) && d.funder === 'org';
   const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: funded ? 'org' : 'self', split: funded ? d.split ?? null : null,
-    instalments: d.instalments, depositPercent: d.depositPercent, sessionsAMonth: d.sessionsAMonth ?? sessionsAMonthFor(d.every) });
+    instalments: d.instalments, depositPercent: d.depositPercent, depositMinor: d.depositMinor ?? null, sessionsAMonth: d.sessionsAMonth ?? sessionsAMonthFor(d.every) });
   if (inv) return inv;
   if (d.invoicing && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   return null;
@@ -196,14 +199,29 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     // 114: funded by the organisation and the client together, and what the way of invoicing chosen asks (only its own).
     split_percent: split && org ? split : null,
     instalments: way === 'instalments' ? d.instalments : null,
-    deposit_percent: way === 'deposit' ? d.depositPercent : null,
+    // 131: a deposit is a share or, with Other, an amount; never both.
+    deposit_percent: way === 'deposit' && !(Number(d.depositMinor) > 0) ? d.depositPercent : null,
+    deposit_minor: way === 'deposit' && Number(d.depositMinor) > 0 ? d.depositMinor : null,
+    // 131: what the price is the price of (a session's stays null, as every engagement before 131 reads).
+    price_per: invoiced && priceUnit(d.kind, way) !== 'session' ? priceUnit(d.kind, way) : null,
     rest_due_on: way === 'deposit' ? (d.restDue || restDueDefault(d.starts, today)) : null,
-    sessions_a_month: way === 'monthly_advance' ? (d.sessionsAMonth ?? sessionsAMonthFor(d.every)) : null,
+    sessions_a_month: way === 'monthly_advance' && priceUnit(d.kind, way) === 'session' ? (d.sessionsAMonth ?? sessionsAMonthFor(d.every)) : null,
     status: before?.status || 'active',
   };
   // A period's end before its start can't be saved (049's check); an end kept from before a kind change is dropped then.
   if (row.ends_on && row.starts_on && row.ends_on < row.starts_on) row.ends_on = null;
   return row;
+}
+
+/**
+ * A change to the form that moves what the price is the price of (a kind or a way of invoicing; 131) leaves the price
+ * empty, so a session's price is never kept as a month's or a package's: the patch, with `price: null` when the unit moves.
+ */
+export function keepPriceUnit(d, patch) {
+  const next = { ...d, ...patch };
+  const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
+  const now = next.invoicing ? priceUnit(next.kind, next.invoicing) : 'session';
+  return was !== now && d.price != null && !('price' in patch) ? { ...patch, price: null } : patch;
 }
 
 /** The organisations that match what's typed, best first (a name starting with it, then containing it). */

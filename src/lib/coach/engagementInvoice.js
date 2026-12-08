@@ -42,8 +42,47 @@ export const INVOICING_LINES = Object.freeze({
   per_session: 'An invoice drafted after each session is held.',
   organisation: 'One invoice a month for the sessions held, drafted to the organisation’s billing contact.',
 });
-/** The ways that bill a whole package (a set number of sessions only). */
+/**
+ * The line under the way chosen, in the price's own unit (131): an ongoing engagement's monthly price is one invoice
+ * a month for that price, never "the sessions held".
+ */
+export function invoicingLine(way, unit = 'session') {
+  if (unit === 'month') {
+    return {
+      monthly: 'One invoice at the end of each month for the monthly price, drafted for you to send.',
+      monthly_advance: 'One invoice at the start of each month for the monthly price, drafted for you to send.',
+      organisation: 'One invoice a month for the monthly price, drafted to the organisation’s billing contact.',
+    }[way] || INVOICING_LINES[way] || null;
+  }
+  return INVOICING_LINES[way] || null;
+}
+/** The ways that bill a whole package (a set number of sessions, or a fixed period at its package price: 131). */
 export const PACKAGE_WAYS = Object.freeze(['up_front', 'instalments', 'deposit']);
+/** The kinds that have a package to bill whole: a set number of sessions (its count at the price of a session), and a fixed period (its package price, 131). */
+export const PACKAGE_KINDS = Object.freeze(['sessions', 'fixed_period']);
+/** The ways an ongoing engagement's monthly price is invoiced (131): each month in advance or in arrears, or to the organisation. */
+export const MONTH_WAYS = Object.freeze(['monthly', 'monthly_advance', 'organisation']);
+
+// ---------------------------------------------------------------- what the price is for (cycle 6, h5; migration 131)
+// Claude, 8 Dec 08:35 answer 2 ("Package prices: yes, Need"): a fixed period has a package price, settled any way
+// (up front, in instalments, a deposit then the rest); ongoing coaching has a monthly price, invoiced each month in
+// advance or in arrears, with no package total because it has no end; pro bono has no price. Every other way is the
+// price of a session, as before. The form asks the price in its own unit (priceUnit) and keeps the unit with it
+// (engagements.price_per), so it's never read in another; an engagement from before 131 is a session's price.
+/**
+ * What the price an engagement asks is the price of, from its kind and how it's invoiced: 'package', 'month' or
+ * 'session' (pro bono: null).
+ */
+export function priceUnit(kind, invoicing) {
+  if (kind === 'pro_bono') return null;
+  if (kind === 'fixed_period' && PACKAGE_WAYS.includes(invoicing)) return 'package';
+  if (kind === 'ongoing' && MONTH_WAYS.includes(invoicing)) return 'month';
+  return 'session';
+}
+/** What an engagement row's price is the price of (131's price_per; none, a session's). */
+export const unitOfRow = (e) => (e?.price_per === 'package' || e?.price_per === 'month' ? e.price_per : 'session');
+/** The price box's label for each unit. */
+export const PRICE_LABELS = Object.freeze({ session: 'Price of a session', package: 'Package price', month: 'Monthly price' });
 /** The ways that bill sessions as they're held. */
 export const SESSION_WAYS = Object.freeze(['monthly', 'per_session', 'organisation']);
 /** The ways 114 adds: held on the device until 114 is there (store.js). */
@@ -60,28 +99,35 @@ export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(ev
 
 /**
  * The ways a kind can be invoiced: a package (up front, in instalments, a deposit then the rest) needs a set number of
- * sessions; each month in advance is for coaching that runs (not a client who books when they like); billed to the
+ * sessions or a fixed period (its package price, 131), never ongoing coaching, which has no end; each month in advance is for coaching that runs (not a client who books when they like); billed to the
  * organisation needs an organisation funding it alone (a split is two payers, so each gets its own share instead);
  * pro bono isn't invoiced. With an organisation funding it, every invoice goes to the organisation whichever way is chosen.
  */
 export function invoicingOptions(kind, funder = 'self', { split = false } = {}) {
   if (kind === 'pro_bono') return [];
-  return INVOICING.filter((o) => (!PACKAGE_WAYS.includes(o.value) || kind === 'sessions')
+  return INVOICING.filter((o) => (!PACKAGE_WAYS.includes(o.value) || PACKAGE_KINDS.includes(kind))
     && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go')
     && (o.value !== 'organisation' || (funder === 'org' && !split)));
 }
 
 /** The first thing missing for the way chosen, as { at, line }, or null (not chosen is fine: it can be done later). */
-export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, sessionsAMonth = null }) {
+export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, depositMinor = null, sessionsAMonth = null }) {
   if (!invoicing) return null;
   if (!invoicingOptions(kind, funder, { split: Boolean(split) }).some((o) => o.value === invoicing)) {
     return { at: 'invoicing', line: invoicing === 'organisation' ? 'Choose the organisation that pays to bill it.' : 'Choose how they’re invoiced to carry on.' };
   }
-  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: 'Type the price of a session to carry on.' };
-  if (PACKAGE_WAYS.includes(invoicing) && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
+  const unit = priceUnit(kind, invoicing);
+  if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: `Type the ${unit === 'package' ? 'package price' : unit === 'month' ? 'monthly price' : 'price of a session'} to carry on.` };
+  if (PACKAGE_WAYS.includes(invoicing) && unit === 'session' && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (invoicing === 'instalments' && !INSTALMENT_COUNTS.includes(Number(instalments))) return { at: 'instalments', line: 'Choose how many instalments to carry on.' };
-  if (invoicing === 'deposit' && !(Number.isInteger(depositPercent) && depositPercent >= 1 && depositPercent <= 99)) return { at: 'deposit', line: 'Choose the deposit to carry on.' };
-  if (invoicing === 'monthly_advance' && !MONTH_COUNTS.includes(Number(sessionsAMonth))) return { at: 'month-count', line: 'Choose how many sessions a month to carry on.' };
+  if (invoicing === 'deposit') {
+    // A deposit picked as a share (20, 25, 30 or 50%) or, with Other, an amount (131) less than the whole.
+    const amount = Number.isInteger(depositMinor) && depositMinor > 0;
+    if (!amount && !(Number.isInteger(depositPercent) && depositPercent >= 1 && depositPercent <= 99)) return { at: 'deposit', line: 'Choose the deposit to carry on.' };
+    const whole = unit === 'package' ? price : (Number(sessions) || 0) * price;
+    if (amount && whole > 0 && depositMinor >= whole) return { at: 'deposit', line: 'Make the deposit less than the whole package.' };
+  }
+  if (invoicing === 'monthly_advance' && unit === 'session' && !MONTH_COUNTS.includes(Number(sessionsAMonth))) return { at: 'month-count', line: 'Choose how many sessions a month to carry on.' };
   if (split != null && !(Number.isInteger(split) && split >= 1 && split <= 99)) return { at: 'split', line: 'Choose the organisation’s share to carry on.' };
   return null;
 }
@@ -302,11 +348,17 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
       .flatMap((d) => splitDraft(d, split, { orgName }).filter((x) => x.share === share)));
   };
 
+  const per = unitOfRow(e);
   if (PACKAGE_WAYS.includes(e.invoicing)) {
-    const n = Number(e.sessions_total);
+    // A fixed period at its package price (131): the package is the price itself, one line, named for its dates.
+    const pkg = per === 'package';
+    const n = pkg ? 1 : Number(e.sessions_total);
     if (!Number.isInteger(n) || n < 1) return [];
-    const words = s(n, 'coaching session', 'coaching sessions');
-    const named = `${who}${e.name ? `${e.name}: ${words}` : words}`;
+    const period = e.starts_on && e.ends_on
+      ? `coaching from ${dayKeyWords(String(e.starts_on).slice(0, 10), { year: true, today })} to ${dayKeyWords(String(e.ends_on).slice(0, 10), { year: true, today })}`
+      : 'coaching package';
+    const words = pkg ? period : s(n, 'coaching session', 'coaching sessions');
+    const named = `${who}${e.name ? `${e.name}: ${words}` : pkg ? capital(words) : words}`;
     const total = n * unit;
     const start = String(e.starts_on || todayKey).slice(0, 10);
     const part = (key, line, whatFor, minor, day) => ({ ...base, key: `eng:${e.id}:${key}`, part: key, lines: [line], whatFor, sessionIds: [], totalMinor: minor,
@@ -315,12 +367,15 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
       return shared(part('package', { description: named, quantity: n, unitMinor: unit }, words, total, e.starts_on || todayKey)).map((d) => ({ ...d, later: false }));
     }
     if (e.invoicing === 'deposit') {
+      // A deposit picked as an amount ("Other", 131), else its share (20, 25, 30 or 50%).
+      const fixed = Number(e.deposit_minor);
       const dp = Number(e.deposit_percent);
-      if (!Number.isInteger(dp) || dp < 1 || dp > 99) return [];
-      const dep = Math.round((total * dp) / 100);
+      const byAmount = Number.isInteger(fixed) && fixed > 0 && fixed < total;
+      if (!byAmount && (!Number.isInteger(dp) || dp < 1 || dp > 99)) return [];
+      const dep = byAmount ? fixed : Math.round((total * dp) / 100);
       const restDay = String(e.rest_due_on || start).slice(0, 10);
       return [
-        ...shared(part('deposit', { description: `${named}: deposit, ${dp}% of ${moneyText(total, currency)}`, quantity: 1, unitMinor: dep }, `the deposit for your ${words}`, dep, start > todayKey ? todayKey : start)),
+        ...shared(part('deposit', { description: byAmount ? `${named}: deposit of ${moneyText(dep, currency)}, of ${moneyText(total, currency)}` : `${named}: deposit, ${dp}% of ${moneyText(total, currency)}`, quantity: 1, unitMinor: dep }, `the deposit for your ${words}`, dep, start > todayKey ? todayKey : start)),
         ...shared(part('rest', { description: `${named}: the rest, after the deposit`, quantity: 1, unitMinor: total - dep }, `the rest for your ${words}`, total - dep, restDay)),
       ];
     }
@@ -341,21 +396,23 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
   if (e.invoicing === 'monthly_advance') {
     // Each month in advance (Stripe Billing's subscription invoice at the start of each period): every month from the
     // start's to this one not yet invoiced; a set number of sessions stops once all are invoiced, a fixed period at its end.
-    const per = Number(e.sessions_a_month);
-    if (!MONTH_COUNTS.includes(per)) return [];
+    // A monthly price (ongoing, 131): each month is that price, one line; else that month's sessions at a session's price.
+    const monthly = per === 'month';
+    const perMonth = monthly ? 1 : Number(e.sessions_a_month);
+    if (!MONTH_COUNTS.includes(perMonth)) return [];
     const start = String(e.starts_on || todayKey).slice(0, 10);
     const until = monthKeyOf(start > todayKey ? start : (e.ends_on && String(e.ends_on) < todayKey ? e.ends_on : todayKey));
     const cap = e.kind === 'sessions' && Number(e.sessions_total) > 0 ? Number(e.sessions_total) : null;
     const out = [];
     let used = 0;
     for (let m = monthKeyOf(start), guard = 0; m <= until && guard < 60; m = nextMonthKey(m), guard += 1) {
-      const n = cap == null ? per : Math.min(per, cap - used);
+      const n = cap == null ? perMonth : Math.min(perMonth, cap - used);
       if (n <= 0) break;
       used += n;
       const month = monthOf(`${m}-01`);
       const day = m === monthKeyOf(start) ? start : `${m}-01`;
       out.push(...shared({ ...base, key: `eng:${e.id}:month:${m}`, part: `month:${m}`, lines: [{ description: `${who}Coaching in ${month}, in advance`, quantity: n, unitMinor: unit }],
-        whatFor: `${month}’s coaching, in advance`, sessionIds: [], totalMinor: n * unit, day: day > todayKey ? todayKey : day, month: null, advance: m, over: true }));
+        whatFor: `${month}’s coaching, in advance`, sessionIds: [], totalMinor: n * unit, day: day > todayKey ? todayKey : day, month: null, advance: m, over: true, perMonth: monthly }));
     }
     return out;
   }
@@ -367,6 +424,21 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
       return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${who}${lineWord(x)}, ${when}`, quantity: 1, unitMinor: unit }],
         whatFor: `your coaching session on ${when}`, sessionIds: [x.id], totalMinor: unit, day, month: null, over: true };
     }));
+  }
+  // Ongoing at a monthly price (131), in arrears or to the organisation: each month's price for the month, whatever was
+  // held. Every month from the start's to this one shows; each is for the 1st of the next month (later until then: on
+  // the client's page, in Needs you once the month is over). A fixed end stops it.
+  if (per === 'month') {
+    const start = String(e.starts_on || todayKey).slice(0, 10);
+    const last = monthKeyOf(e.ends_on && String(e.ends_on) < todayKey ? String(e.ends_on) : todayKey);
+    const out = [];
+    for (let m = monthKeyOf(start), guard = 0; m <= last && guard < 60; m = nextMonthKey(m), guard += 1) {
+      const month = monthOf(`${m}-01`);
+      const day = `${nextMonthKey(m)}-01`;
+      out.push(...shared({ ...base, key: `eng:${e.id}:month:${m}`, part: `month:${m}`, lines: [{ description: `${who}Coaching in ${month}`, quantity: 1, unitMinor: unit }],
+        whatFor: `${month}’s coaching`, sessionIds: [], totalMinor: unit, day, month: null, over: day <= todayKey, later: day > todayKey, perMonth: true }));
+    }
+    return out;
   }
   // Monthly (in arrears), and billed to the organisation: the month's held sessions on one invoice, each its own line
   // (one line of all of them past New invoice's 20 lines).
@@ -426,6 +498,7 @@ export function draftWords(d, name, { today = null } = {}) {
     const m = d.whatFor.match(/^instalment (\d+) of (\d+) for your (.+?)( \(.*% share\))?$/);
     return { title, line: `${m ? `Instalment ${m[1]} of ${m[2]} for ${m[3]}` : capital(d.whatFor)}, ${total}${share}${later}` };
   }
+  if (d.part && d.part.startsWith('month:') && d.perMonth) return { title, line: `${capital(d.whatFor.replace(/ \(.*% share\)$/, ''))}, ${total}${share}${later}` };
   if (d.part && d.part.startsWith('month:')) return { title, line: `${capital(d.whatFor.replace(/ \(.*% share\)$/, ''))}, ${s(d.lines[0].quantity, 'session', 'sessions')}, ${total}${share}` };
   if (d.month) return { title, line: `${s(n, 'coaching session', 'coaching sessions')} in ${monthOf(`${d.month}-01`)}${d.over ? '' : ' so far'}, ${total}${share}` };
   return { title, line: `${d.lines[0].description.replace(/ \(\d+% of [^)]*\)$/, '')}, ${total}${share}` };

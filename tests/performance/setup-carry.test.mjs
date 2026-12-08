@@ -191,9 +191,10 @@ test('the price in its own unit: per session for a client invoiced per session, 
   const t = q.answer(asked, 'rsess', 'Up to 4 a month, 45 minutes each');
   assert.equal(t.retainer.feeMinor, 60000, '£150 a session, 4 a month');
   assert.match(q.feeLine(t, 'Harriet'), /^£600\/month, invoiced monthly/);
-  // With its length too (per session asks it), nothing is asked: the check.
+  // Per session (SU): booked when they like, with its length, nothing asked: the check. The fee is one session's price.
   const both = fe.carryInto(retainer(), { engagement: { ...e, kind: 'pay_as_you_go', default_minutes: 45 }, profile: london });
-  assert.equal(both.retainer.sessions, 'Up to 4 a month, 45 minutes each');
+  assert.equal(both.retainer.sessions, 'Booked when you like, 45 minutes each');
+  assert.equal(both.retainer.feeMinor, 15000);
   assert.deepEqual(fe.openingQuestion(both, q.questionKeys(both)).q, 'check');
   const per = fe.carryInto(retainer(), { engagement: { ...e, kind: 'pay_as_you_go', invoicing: 'per_session', every_weeks: null, default_minutes: 45 }, profile: london });
   assert.match(q.feeLine(per, 'Harriet'), /^£150\/session, invoiced after each session/);

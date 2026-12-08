@@ -1,11 +1,12 @@
 import { isZone, zoneCountry } from '../time/index.js';
 import { placeLabel } from './places.js';
-import { kindOf } from './terms.js';
+import { isPerSession, kindOf, perSessionLine } from './terms.js';
 import { gbpValue } from './fx.js';
 import { CURRENCY, unitMinor } from './currency.js';
 import { rhythmOf, suggestEnd } from './endDate.js';
 import { recount } from './questions.js';
 import { keepTotal } from './pricing.js';
+import { unitOfRow } from '../coach/engagementInvoice.js';
 
 // New agreement made from the client's engagement (cycle 3, C-setup; Claude's ruling of 7 Dec, 20:35: "fewer steps comes
 // from not asking twice"). The engagement Add a client set up already says who pays, in which currency, how long the
@@ -157,9 +158,19 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   if (!keepStart && engagement.starts_on && engagement.starts_on >= (today || next.startsOn || engagement.starts_on)) next.startsOn = engagement.starts_on;
   // The price it already holds is never asked again: the price of a session in its currency, and how it's invoiced.
   if (Number(engagement.price_minor) > 0 && CURRENCY[engagement.currency] && engagement.currency === (next.currency || 'GBP')) {
-    carried.price = { minor: Number(engagement.price_minor), currency: engagement.currency };
+    // 131: in its own unit (a session's, a fixed period's package, an ongoing month's), so it's never read in another.
+    carried.price = { minor: Number(engagement.price_minor), currency: engagement.currency, per: unitOfRow(engagement) };
   }
   if (SETTLE_OF[engagement.invoicing]) carried.settle = SETTLE_OF[engagement.invoicing];
+  // Per session (SU, Claude 8 Dec 04:25 answer 3): a client who books when they like is not a retainer. The agreement
+  // has no session count and no term, each session is invoiced after it's held, nothing is settled up front (so no 5%),
+  // and either side ends it with notice.
+  if (engagement.kind === 'pay_as_you_go') {
+    carried.perSession = true;
+    carried.settle = 'delivered';
+    next.offerUpfront = false;
+    next.fullTerm = false;
+  }
   const shaped = withCarriedShape({ ...next, carried });
   if (cur.known && cur.currency !== 'GBP') shaped.gbpMinor = gbpValue(mainOf(shaped), cur.currency, rate) ?? (carried.price ? 0 : shaped.gbpMinor ?? 0);
   return shaped;
@@ -177,6 +188,8 @@ export function nearestTerm(starts, ends) {
 }
 
 const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
+/** The minutes an older sessions line says ("Up to 2 a month, 60 minutes each": 60), else 60. */
+const perSessionFrom = (t) => Number(/(\d+) minutes/.exec(String(t.retainer?.sessions || ''))?.[1]) || 60;
 /** An engagement's place (118) as an agreement's: 'zoom', 'inperson' or 'phone'. */
 const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
 /**
@@ -187,6 +200,10 @@ export function withCarriedShape(t) {
   const c = t.carried || {};
   const k = kindOf(t);
   if (c.place && k !== 'oneoff' && k !== 'hours') t = { ...t, place: c.place };
+  if (k === 'retainer' && c.perSession) {
+    const retainer = { ...(t.retainer || {}), perSession: true, invoice: 'delivered', sessions: perSessionLine(c.minutes || perSessionFrom(t)) };
+    return withCarriedPrice({ ...t, retainer, offerUpfront: false, fullTerm: false, endsOn: null });
+  }
   if (k === 'retainer') {
     let next = t;
     // Its length, and how many a month where the engagement says how often (else 2, asked: openingQuestion).
@@ -232,12 +249,19 @@ export function withCarriedPrice(t) {
   const k = kindOf(t);
   if (!p || p.currency !== (t.currency || 'GBP') || (k !== 'sessions' && k !== 'retainer')) return t;
   let next;
-  if (k === 'retainer') {
+  if (k === 'retainer' && isPerSession(t)) {
+    // Per session (SU): the fee is the price of one session, as the engagement says it.
+    next = { ...t, retainer: { ...(t.retainer || {}), feeMinor: p.minor } };
+  } else if (k === 'retainer' && p.per === 'month') {
+    // An ongoing engagement's monthly price (131) is the retainer's fee as it is.
+    next = { ...t, retainer: { ...(t.retainer || {}), feeMinor: p.minor } };
+  } else if (k === 'retainer') {
     const n = Number(/Up to (\d+)/.exec(t.retainer?.sessions || '')?.[1]) || 2;
     next = { ...t, retainer: { ...(t.retainer || {}), feeMinor: p.minor * n } };
   } else {
     const n = (t.blocks || []).reduce((s, b) => s + Math.max(0, Math.floor(Number(b?.n) || 0)), 0) || 1;
-    const total = p.minor * n;
+    // A fixed period's package price (131) is the whole, whatever its sessions; else a session's price for each.
+    const total = p.per === 'package' ? p.minor : p.minor * n;
     if (t.priceMode === 'monthly') {
       const unit = unitMinor(p.currency);
       next = keepTotal({ ...t, monthlyMinor: Math.round(total / (Number(t.months) || 6) / unit) * unit }, total);
@@ -301,7 +325,7 @@ export function openingQuestion(t, keys) {
   const ask = [];
   if (k === 'sessions' && !c.often) ask.push('often');
   if (k === 'sessions' && !c.minutes) ask.push('len');
-  if (k === 'retainer' && !(c.often && c.minutes)) ask.push('rsess');
+  if (k === 'retainer' && (c.perSession ? !c.minutes : !(c.often && c.minutes))) ask.push('rsess');
   ask.push('fee');
   const list = ask.filter((x) => keys.includes(x));
   return list.length ? { q: list[0], fromCheck: true, ask: list } : { q: 'check', fromCheck: false, ask: [] };

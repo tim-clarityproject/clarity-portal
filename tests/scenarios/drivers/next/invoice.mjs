@@ -72,7 +72,9 @@ const rec = (ctx) => ctx.rec;
 // Which "Ready to invoice" row is this way's first invoice, and how much it is (engagementInvoice.js's own sums).
 function firstDraft(e, held) {
   const unit = Number(e.price_minor);
-  const n = Number(e.sessions_total);
+  // 131: a fixed period's package price is the whole package; an ongoing month's price is each month's invoice.
+  const n = e.price_per === 'package' ? 1 : Number(e.sessions_total);
+  if (e.price_per === 'month') return { row: e.invoicing === 'monthly_advance' ? /in advance/ : /^Review the invoice/, minor: unit };
   switch (e.invoicing) {
     case 'up_front': return { row: /up front/, minor: unit * n };
     case 'deposit': return { row: /^Review the invoice: Deposit/, minor: Math.round((unit * n * Number(e.deposit_percent)) / 100), rest: /^The rest for/ };
