@@ -1,0 +1,635 @@
+{
+  "person": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "size": 1280,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": true,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:29:59.715Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 5,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 6 (wanted 6, started at 8)",
+        "how well: Fair"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 17
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 43,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-02.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 8,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-03.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Agree empty-miles target with the FD Cut empty running miles Shortlist for the ops director role Price every contract on true cost Read the Northern Rail tender draft Build a leadership team I can trust Review the margin dashboard with the FD Cut empty running miles One-to-one with each director Build a leadership team I can trust",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Agree empty-miles target with the FD Cut empty running miles",
+        "Shortlist for the ops director role Price every contract on true cost",
+        "Read the Northern Rail tender draft Build a leadership team I can trust",
+        "Review the margin dashboard with the FD Cut empty running miles",
+        "One-to-one with each director Build a leadership team I can trust"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 70,
+      "taps": 8,
+      "typed": 48,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 5",
+        "added \"Call Sarah at Northern Rail about the site visit\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-04.png",
+      "options": [
+        "Agree empty-miles target with the FD Cut empty running miles",
+        "Shortlist for the ops director role Price every contract on true cost",
+        "Read the Northern Rail tender draft Build a leadership team I can trust",
+        "Review the margin dashboard with the FD Cut empty running miles",
+        "One-to-one with each director Build a leadership team I can trust"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Agree empty-miles target with the FD Cut empty running miles Most important 2 Shortlist for the ops director role Price every contract on true cost Move to top 3 Call Sarah at Northern Rail about the site visit Price every contract on true cost Move to top Read the Northern Rail tender draft Build a leadership team I can trust Review the margin dashboard with the FD Cut empty running miles One-to-one with each director Build a leadership team I can trust Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 51
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 1,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Cut empty running miles Price every contract on true cost Build a leadership team I can trust Keep the customer close through the bid",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Keep the customer close through the bid"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 38,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Cut empty running miles\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-05.png",
+      "options": [
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Keep the customer close through the bid"
+      ],
+      "humanSeconds": 16
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 76,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “The board chair rings and eats the morning” happens, what will you do? Next Skip this step",
+      "humanSeconds": 35
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6.5 hours, fair Edit Gratitude Dev closing the Kellner contract without me Edit How you want to be Decisive Edit To-dos 1. Agree empty-miles target with the FD , Most important 2. Shortlist for the ops director role 3. Call Sarah at Northern Rail about the site visit Edit Strategies of the day Cut empty running miles Edit Biggest risk The board chair rings and eats the morning If it happens, take the call at 12:30, not before Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 103,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 6.5 hours, fair Edit Gratitude Dev closing the Kellner contract without me Edit How you want to be Decisive Edit To-dos 1. Agree empty-miles target with the FD , Most important 2. Shortlist for the ops director role 3. Call Sarah at Northern Rail about the site visit Edit Strategies of the day Cut empty running miles Edit Biggest risk The board chair rings and eats the morning If it happens, take the call at 12:30, not before Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 32
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Agree empty-miles target with the FD , most important Cut empty running miles Shortlist for the ops director role Price every contract on true cost Call Sarah at Northern Rail about the site visit Price every contract on true cost Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 68,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 1 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-01.png",
+      "options": [
+        "Agree empty-miles target with the FD , most important Cut empty running miles",
+        "Shortlist for the ops director role Price every contract on true cost",
+        "Call Sarah at Northern Rail about the site visit Price every contract on true cost"
+      ],
+      "humanSeconds": 24
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How decisive were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being decisive show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 3,
+      "typed": 41,
+      "pickers": 0,
+      "did": [
+        "rated Good",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-02.png",
+      "wayQuestion": "How decisive were you today?",
+      "whereLabel": "Where did being decisive show today?",
+      "humanSeconds": 26
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 38,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-03.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 39,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-04.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Cut empty running miles Price every contract on true cost Build a leadership team I can trust Keep the customer close through the bid",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Keep the customer close through the bid"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-05.png",
+      "options": [
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Keep the customer close through the bid"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Cut empty running miles most. Cut empty running miles How much did “Cut empty running miles” move? Low Medium High Price every contract on true cost Build a leadership team I can trust Keep the customer close through the bid Next",
+      "humanSeconds": 20
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 4,
+      "typed": 89,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-06.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 1 of 3 done Edit How you showed up Decisive, Good Said no to re-pricing Kellner in the room Edit What went well FD agreed the empty-miles number by 10 Edit What you’d do differently Read the tender before email, not after Edit How today aligned with your Strategies Cut empty running miles, Medium Edit Priorities for tomorrow 1. Send the tender comments to Sarah 2. Ops director shortlist call Edit Anything else on your mind Whether Dev is ready for more Edit Performance score this week so far 50%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 108,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-07.png",
+      "summary": "What you got done 1 of 3 done Edit How you showed up Decisive, Good Said no to re-pricing Kellner in the room Edit What went well FD agreed the empty-miles number by 10 Edit What you’d do differently Read the tender before email, not after Edit How today aligned with your Strategies Cut empty running miles, Medium Edit Priorities for tomorrow 1. Send the tender comments to Sarah 2. Ops director shortlist call Edit Anything else on your mind Whether Dev is ready for more Edit Performance score this week so far 50%",
+      "showedUp": "How you showed up Decisive, Good Said no to re-pricing Kellner in the room Edit",
+      "humanSeconds": 33
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Shortlist for the ops director role To-do Call Sarah at Northern Rail about the site visit To-do Tomorrow starts with Send the tender comments to Sarah",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 45,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-08.png",
+      "humanSeconds": 17
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, MARGARET My Mission Run a freight business people are proud to work for and customers never have to chase. Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Review the margin dashboard with the FD Not yet this week One-to-one with each director 0 of 5 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY How you want to be today Decisive Today’s Strategy Cut empty running miles Daily plan Done Daily review This evening Agree empty-miles target with the FD , most important Cut empty running miles Shortlist for the ops director role Price every contract on true cost Call Sarah at Northern Rail about the site visit Price every contract on true cost Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Send the tender comments to Sarah”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER YOUR DAY’S DONE, MARGARET My Mission Run a freight business people are proud to work for and customers never have to chase. Search everything PRIORITIES FOR TOMORROW Send the tender comments to Sarah Ops director shortlist call They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 2 weekly habits to do Review the margin dashboard with the FD Not yet this week One-to-one with each director 0 of 5 this week Mo Tu We Th Fr Performance score this week 50% TODAY How you want to be today Decisive Today’s Strategy Cut empty running miles Agree empty-miles target with the FD , most important Cut empty running miles Shortlist for the ops director role Price every contract on true cost Call Sarah at Northern Rail about the site visit Price every contract on true cost Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 6.5,
+        "sleep_quality": "poor",
+        "grateful_for": "Dev closing the Kellner contract without me",
+        "way_of_being": "Decisive",
+        "biggest_risk": "The board chair rings and eats the morning",
+        "risk_response": "Take the call at 12:30, not before",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 6,
+        "where_it_showed": "Said no to re-pricing Kellner in the room",
+        "went_well": "FD agreed the empty-miles number by 10",
+        "differently": "Read the tender before email, not after",
+        "tomorrow": [
+          "Send the tender comments to Sarah",
+          "Ops director shortlist call"
+        ],
+        "on_my_mind": "Whether Dev is ready for more",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:30:21.428+00:00",
+        "created_at": "2026-12-08T04:30:16.471+00:00",
+        "updated_at": "2026-12-08T04:30:21.438+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Shortlist for the ops director role",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Read the Northern Rail tender draft",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Agree empty-miles target with the FD",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Call Sarah at Northern Rail about the site visit",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, MARGARET My Mission Run a freight business people are proud to work for and customers never have to chase. Start my daily plan Search everything LOG TODAY View your week This week 2 weekly habits to do Review the margin dashboard with the FD Not yet this week One-to-one with each director 0 of 5 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, MARGARET My Mission Run a freight business people are proud to work for and customers never have to chase. Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Review the margin dashboard with the FD Not yet this week One-to-one with each director 0 of 5 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY How you want to be today Decisive Today’s Strategy Cut empty running miles Daily plan Done Daily review This evening Agree empty-miles target with the FD , most important Cut empty running miles Shortlist for the ops director role Price every contract on true cost Call Sarah at Northern Rail about the site visit Price every contract on true cost Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p01-ceo-logistics-1280-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 23,
+      "typedChars": 175,
+      "humanSeconds": 187,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 17,
+      "typedChars": 207,
+      "humanSeconds": 206,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

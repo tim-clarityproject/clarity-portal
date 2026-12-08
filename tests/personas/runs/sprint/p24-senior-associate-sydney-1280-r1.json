@@ -1,0 +1,333 @@
+{
+  "person": "p24-senior-associate-sydney",
+  "name": "Adaeze Fairholme",
+  "size": 1280,
+  "run": 1,
+  "state": "plan",
+  "variant": {
+    "state": "plan",
+    "examples": false,
+    "changeCarried": false,
+    "openSheet": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "startedAt": "2026-12-08T04:29:18.344Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "How long is this sprint?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started. What do you want to call it? Optional.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Q1, Autumn"
+      ],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 55,
+      "taps": 3,
+      "typed": 16,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks",
+        "called it \"Partnership case\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-01-before.png",
+      "options": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other"
+      ],
+      "humanSeconds": 27
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-02-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What’s your performance standard this time?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 52,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-03-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What habits will you work on this sprint?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "FROM YOUR PLAN Article or talk published 1 times a week Medium impact Keep it Change it Remove it NEW HABITS Which Strategy are they for? Write and speak on my niche For example, phone off by 21:00, or 3 training sessions a week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type a habit, then press Enter"
+      ],
+      "buttons": [
+        "Keep it",
+        "Change it",
+        "Remove it",
+        "Write and speak on my niche"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 63,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "added \"Write 300 words on my niche\" by typing and Enter"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-04-before.png",
+      "sections": [
+        "FROM YOUR PLAN",
+        "NEW HABITS"
+      ],
+      "carried": 1,
+      "chips": [
+        "Write 300 words on my niche Write and speak on my niche 5 days a week Medium impact"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-04-after.png",
+      "humanSeconds": 32
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When do you need to be at your best?",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "PEAK MOMENTS IN THIS SPRINT",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a peak moment"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no peak moment to add: Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-05-before.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What will you do on day one?",
+      "questionLines": 1,
+      "progress": 94,
+      "body": "Which Strategy does it serve? Write and speak on my niche",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Write and speak on my niche"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 29,
+      "taps": 4,
+      "typed": 59,
+      "pickers": 1,
+      "did": [
+        "typed day one, for \"Ask senior partners to sponsor me\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-06-after.png",
+      "humanSeconds": 38
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 12 Length 12 weeks Edit Label Partnership case Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Write 300 words on my niche is for this sprint only. Edit Day one Ask Margot for 20 minutes on Tuesday about my business case Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 66,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-07-before.png",
+      "summary": "Weeks 12 Length 12 weeks Edit Label Partnership case Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Write 300 words on my niche is for this sprint only. Edit Day one Ask Margot for 20 minutes on Tuesday about my business case Edit",
+      "humanSeconds": 22
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-99-end.png",
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, ADAEZE My Mission Be the lawyer clients ask for by name and a partner who brings others up. Start my monthly review Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-99-home.png"
+    },
+    "saved": {
+      "sprints": [
+        {
+          "number": 1,
+          "start": "2026-12-14",
+          "weeks": 12,
+          "standard": 85,
+          "label": "Partnership case",
+          "status": "running"
+        }
+      ],
+      "habits": [
+        "Article or talk published",
+        "Write 300 words on my niche"
+      ],
+      "todos": [
+        {
+          "text": "Ask Margot for 20 minutes on Tuesday about my business case",
+          "week": 1
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, ADAEZE My Mission Be the lawyer clients ask for by name and a partner who brings others up. Start a sprint Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p24-senior-associate-sydney-1280-r1-00-home.png"
+  },
+  "wayIn": "Home: \"Start a sprint\"",
+  "totals": {
+    "screens": 7,
+    "taps": 16,
+    "typedChars": 102,
+    "humanSeconds": 164,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      88,
+      94,
+      100
+    ],
+    "flags": [],
+    "finished": true
+  }
+}

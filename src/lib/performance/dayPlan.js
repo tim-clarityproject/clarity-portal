@@ -408,7 +408,18 @@ export function responseQuestion(risk) {
 
 export function ifItHappens(response) {
   const t = (response || '').trim();
-  return t ? `If it happens, ${lowerFirst(t)}` : '';
+  return t ? `If it happens, ${ownWordsInSentence(t)}` : '';
+}
+
+/**
+ * A person's own words carried into a sentence: the first letter lower case, unless the first word is "I" (or "I'll")
+ * or has another capital ("APs", "CEO", "McKinsey"), which stay as typed (the persona walks of 8 Dec: "APs on lunch
+ * duty" read "aPs on lunch duty").
+ */
+export function ownWordsInSentence(t) {
+  const first = String(t || '').split(/[\s,.;:!?]/)[0];
+  if (/^I(?:['’][a-z]+)?$/.test(first) || /[A-Z]/.test(first.slice(1))) return t;
+  return lowerFirst(t);
 }
 
 /**

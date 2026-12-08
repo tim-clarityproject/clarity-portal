@@ -6,6 +6,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { askedRows, dayStepsAsked, howYouShowedUp } from '../../src/lib/performance/dayReview.js';
 import { habitMeasureLine } from '../../src/lib/performance/words.js';
+import { ifItHappens } from '../../src/lib/performance/dayPlan.js';
+
+test('the risk\'s answer keeps an acronym and "I" as typed (LaToya\'s "APs on lunch duty")', () => {
+  assert.equal(ifItHappens('APs on lunch duty, I stay on plan'), 'If it happens, APs on lunch duty, I stay on plan');
+  assert.equal(ifItHappens('CEO first, then the board'), 'If it happens, CEO first, then the board');
+  assert.equal(ifItHappens('I’ll ring the engineer'), 'If it happens, I’ll ring the engineer');
+  assert.equal(ifItHappens('Ring the engineer first thing'), 'If it happens, ring the engineer first thing');
+  assert.equal(ifItHappens('  '), '');
+});
 
 const keys = (steps) => steps.map((s) => s.key);
 const PLAN = ['sleep', 'peak', 'gratitude', 'be', 'do', 'strategy', 'risk', 'summary'].map((key) => ({ key }));

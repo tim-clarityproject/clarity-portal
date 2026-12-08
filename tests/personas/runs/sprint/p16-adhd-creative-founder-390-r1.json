@@ -1,0 +1,336 @@
+{
+  "person": "p16-adhd-creative-founder",
+  "name": "Ollie Brannigan",
+  "size": 390,
+  "run": 1,
+  "state": "plan",
+  "variant": {
+    "state": "plan",
+    "examples": false,
+    "changeCarried": false,
+    "openSheet": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "startedAt": "2026-12-08T04:40:50.635Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "How long is this sprint?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started. What do you want to call it? Optional.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Q1, Autumn"
+      ],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 55,
+      "taps": 3,
+      "typed": 10,
+      "pickers": 0,
+      "did": [
+        "chose 4 weeks",
+        "called it \"Cash month\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-01-before.png",
+      "options": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other"
+      ],
+      "humanSeconds": 31
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Today, Tue 8 Dec\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-02-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What’s your performance standard this time?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 52,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 80%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-03-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 24
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What habits will you work on this sprint?",
+      "questionLines": 2,
+      "progress": 75,
+      "body": "FROM YOUR PLAN Invoices out same day Yes or no each day, aim for 5 days a week Medium impact Keep it Change it Remove it NEW HABITS Which Strategy are they for? Invoice the day work ships For example, phone off by 21:00, or 3 training sessions a week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type a habit, then press Enter"
+      ],
+      "buttons": [
+        "Keep it",
+        "Change it",
+        "Remove it",
+        "Invoice the day work ships"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 69,
+      "taps": 5,
+      "typed": 56,
+      "pickers": 0,
+      "did": [
+        "added \"Invoice before 5pm on ship days\" by typing and Enter",
+        "added \"One retainer pitch a week\" by typing and Enter"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-04-before.png",
+      "sections": [
+        "FROM YOUR PLAN",
+        "NEW HABITS"
+      ],
+      "carried": 1,
+      "chips": [
+        "Invoice before 5pm on ship days Invoice the day work ships 5 days a week Medium impact",
+        "One retainer pitch a week Invoice the day work ships Once a week Medium impact"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-04-after.png",
+      "humanSeconds": 61
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When do you need to be at your best?",
+      "questionLines": 2,
+      "progress": 88,
+      "body": "PEAK MOMENTS IN THIS SPRINT",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a peak moment"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no peak moment to add: Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-05-before.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What will you do on day one?",
+      "questionLines": 1,
+      "progress": 94,
+      "body": "Which Strategy does it serve? Invoice the day work ships",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Invoice the day work ships"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 4,
+      "typed": 53,
+      "pickers": 1,
+      "did": [
+        "typed day one, for \"Invoice the day work ships\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-06-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 4 Length 4 weeks Edit Label Cash month Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit Habits 3 habits Invoice before 5pm on ship days is for this sprint only. One retainer pitch a week is for this sprint only. Edit Day one Send the three overdue invoices before lunch tomorrow Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.4,
+      "width": 390,
+      "words": 74,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-07-before.png",
+      "summary": "Weeks 4 Length 4 weeks Edit Label Cash month Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit Habits 3 habits Invoice before 5pm on ship days is for this sprint only. One retainer pitch a week is for this sprint only. Edit Day one Send the three overdue invoices before lunch tomorrow Edit",
+      "humanSeconds": 30
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. Plan WEEK 1 OF 4 PERFORMANCE SPRINT This sprint runs from Tue 8 Dec to Mon 4 Jan 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score Your average appears after your first week. Length 4 weeks Performance standard 80% Take a recovery week LOG TODAY Today This week Tue 8 Dec Invoices out same day 0 of 5 days this week No Yes Invoice before 5pm on ship days 0 of 5 days this week No Yes One retainer pitch a week Once this week TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Send the three overdue invoices before lunch tomorrow Invoice the day work ships LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Saved. Your Performance Sprint starts Tue 8 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-99-end.png",
+    "home": {
+      "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. TUESDAY 8 DECEMBER GOOD AFTERNOON, OLLIE Start my monthly review Search everything LOG TODAY View your week Invoices out same day 0 of 5 days this week No Yes Invoice before 5pm on ship days 0 of 5 days this week No Yes This week 1 weekly habit to do One retainer pitch a week Not yet this week Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Performance Sprint ends Mon 4 Jan",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-99-home.png"
+    },
+    "saved": {
+      "sprints": [
+        {
+          "number": 1,
+          "start": "2026-12-08",
+          "weeks": 4,
+          "standard": 80,
+          "label": "Cash month",
+          "status": "running"
+        }
+      ],
+      "habits": [
+        "Invoices out same day",
+        "Invoice before 5pm on ship days",
+        "One retainer pitch a week"
+      ],
+      "todos": [
+        {
+          "text": "Send the three overdue invoices before lunch tomorrow",
+          "week": 1
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Make brave work for good brands and build a studio that doesn't run on panic. TUESDAY 8 DECEMBER GOOD AFTERNOON, OLLIE Start a sprint Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p16-adhd-creative-founder-390-r1-00-home.png"
+  },
+  "wayIn": "Home: \"Start a sprint\"",
+  "totals": {
+    "screens": 7,
+    "taps": 18,
+    "typedChars": 119,
+    "humanSeconds": 224,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      88,
+      94,
+      100
+    ],
+    "flags": [],
+    "finished": true
+  }
+}

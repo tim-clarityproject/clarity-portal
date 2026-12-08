@@ -1,0 +1,670 @@
+{
+  "person": "p21-ceo-hospitality-dubai",
+  "name": "Faisal Haddadin",
+  "size": 390,
+  "run": 2,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": true,
+    "quickAdd": true,
+    "editFromSummary": true
+  },
+  "startedAt": "2026-12-08T04:40:29.315Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 6,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 6 (wanted 6, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 21
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 2,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 3,
+      "typed": 22,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-02.png",
+      "example": "DAILY PLAN Saved Daily plan What’s one thing you’re grateful for today? Hide the example The team stepping up while I was away last week. A sharp training session from the players in the rain yesterday. Breakfast with my kids before school. Next",
+      "humanSeconds": 25
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 3,
+      "typed": 7,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-03.png",
+      "example": "DAILY PLAN Saved Daily plan How do you want to be today? Hide the example Curious, not defensive Decisive Patient Next",
+      "humanSeconds": 18
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Headhunter call Keep the board close Hotel GM review Build a leadership team I can trust Days I stay out of daily ops Build a leadership team I can trust",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Headhunter call Keep the board close",
+        "Hotel GM review Build a leadership team I can trust",
+        "Days I stay out of daily ops Build a leadership team I can trust"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 43,
+      "taps": 7,
+      "typed": 27,
+      "pickers": 1,
+      "did": [
+        "chose 1 of 3",
+        "added \"Approve the Jumeirah budget\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-04.png",
+      "options": [
+        "Headhunter call Keep the board close",
+        "Hotel GM review Build a leadership team I can trust",
+        "Days I stay out of daily ops Build a leadership team I can trust"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Headhunter call Keep the board close Most important 2 Approve the Jumeirah budget Build a leadership team I can trust Move to top Hotel GM review Build a leadership team I can trust Days I stay out of daily ops Build a leadership team I can trust Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 48
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 2,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Keep the board close Build a leadership team I can trust",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Keep the board close",
+        "Build a leadership team I can trust"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Keep the board close\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-05.png",
+      "options": [
+        "Keep the board close",
+        "Build a leadership team I can trust"
+      ],
+      "humanSeconds": 16
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 56,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Family argument at lunch” happens, what will you do? Next Skip this step",
+      "humanSeconds": 44
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6 hours, good Edit Gratitude Dinner with my brother Edit How you want to be Patient Edit To-dos 1. Headhunter call , Most important 2. Approve the Jumeirah budget Edit Strategies of the day Keep the board close Edit Biggest risk Family argument at lunch If it happens, talk business only in the office Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 6 hours, good Edit Gratitude Dinner with my brother Edit How you want to be Patient Edit To-dos 1. Headhunter call , Most important 2. Approve the Jumeirah budget Edit Strategies of the day Keep the board close Edit Biggest risk Family argument at lunch If it happens, talk business only in the office Edit Performance score this week so far Your score starts with your first log.",
+      "wentBack": true,
+      "humanSeconds": 37
+    },
+    {
+      "n": 8,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6 hours, good Edit Gratitude Dinner with my brother Edit How you want to be Patient Edit To-dos 1. Headhunter call , Most important 2. Approve the Jumeirah budget Edit Strategies of the day Keep the board close Edit Biggest risk Family argument at lunch If it happens, talk business only in the office Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-08.png",
+      "summary": "Daily plan This was your plan Sleep 6 hours, good Edit Gratitude Dinner with my brother Edit How you want to be Patient Edit To-dos 1. Headhunter call , Most important 2. Approve the Jumeirah budget Edit Strategies of the day Keep the board close Edit Biggest risk Family argument at lunch If it happens, talk business only in the office Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 37
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Headhunter call , most important Keep the board close Approve the Jumeirah budget Build a leadership team I can trust Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 1 of 2"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-01.png",
+      "options": [
+        "Headhunter call , most important Keep the board close",
+        "Approve the Jumeirah budget Build a leadership team I can trust"
+      ],
+      "humanSeconds": 26
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How patient were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being patient show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 3,
+      "typed": 25,
+      "pickers": 0,
+      "did": [
+        "rated Good",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-02.png",
+      "wayQuestion": "How patient were you today?",
+      "whereLabel": "Where did being patient show today?",
+      "humanSeconds": 31
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 26,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-03.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 2,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-04.png",
+      "example": "DAILY REVIEW Saved Daily review 43% done: Differently What will you do differently tomorrow? Hide the example Leave ten minutes between calls, so I start each one ready. Watch the session back the same evening, not at the weekend. Put my phone in the other room before dinner. Next",
+      "humanSeconds": 28
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 2,
+      "progress": 57,
+      "body": "Keep the board close Build a leadership team I can trust",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Keep the board close",
+        "Build a leadership team I can trust"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 38,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-05.png",
+      "options": [
+        "Keep the board close",
+        "Build a leadership team I can trust"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Keep the board close most. Keep the board close How much did “Keep the board close” move? Low Medium High Build a leadership team I can trust Next",
+      "humanSeconds": 22
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 3,
+      "typed": 18,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-06.png",
+      "example": "DAILY REVIEW Saved Daily review 71% done: Tomorrow What will you do first tomorrow? Hide the example Call Evan before 09:00 about the referral. Talk to our captain about Saturday before training. Book the dentist before lunch. 1 2 3 What else is on your mind? Next",
+      "humanSeconds": 27
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 1 of 2 done Edit How you showed up Patient, Good Kept calm with my brother Edit What went well Headhunter has three names Edit What you’d do differently Prepare before family lunch Edit How today aligned with your Strategies Keep the board close, Medium Edit Priorities for tomorrow 1. Read the three CVs Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 87,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-07.png",
+      "summary": "What you got done 1 of 2 done Edit How you showed up Patient, Good Kept calm with my brother Edit What went well Headhunter has three names Edit What you’d do differently Prepare before family lunch Edit How today aligned with your Strategies Keep the board close, Medium Edit Priorities for tomorrow 1. Read the three CVs Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "showedUp": "How you showed up Patient, Good Kept calm with my brother Edit",
+      "humanSeconds": 40
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Approve the Jumeirah budget To-do Tomorrow starts with Read the three CVs",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-08.png",
+      "humanSeconds": 18
+    }
+  ],
+  "events": [
+    {
+      "at": "plan summary",
+      "what": "Edit gratitude opened \"What’s one thing you’re grateful for today?\", foot Save my edit"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "My Mission Grow what my father built and make it run without me. TUESDAY 8 DECEMBER GOOD MORNING, FAISAL Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Days I stay out of daily ops 0 of 2 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY How you want to be today Patient Today’s Strategy Keep the board close Daily plan Done Daily review This evening Headhunter call , most important Keep the board close Approve the Jumeirah budget Build a leadership team I can trust Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Read the three CVs”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-review-99-end.png"
+    },
+    "home": {
+      "text": "My Mission Grow what my father built and make it run without me. TUESDAY 8 DECEMBER YOUR DAY’S DONE, FAISAL Search everything PRIORITIES FOR TOMORROW Read the three CVs They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 1 weekly habit to do Days I stay out of daily ops 0 of 2 this week Mo Tu We Th Su Performance score this week 50% TODAY How you want to be today Patient Today’s Strategy Keep the board close Headhunter call , most important Keep the board close Approve the Jumeirah budget Build a leadership team I can trust Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 6,
+        "sleep_quality": "fair",
+        "grateful_for": "Dinner with my brother",
+        "way_of_being": "Patient",
+        "biggest_risk": "Family argument at lunch",
+        "risk_response": "Talk business only in the office",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 6,
+        "where_it_showed": "Kept calm with my brother",
+        "went_well": "Headhunter has three names",
+        "differently": "Prepare before family lunch",
+        "tomorrow": [
+          "Read the three CVs"
+        ],
+        "on_my_mind": null,
+        "status": "finished",
+        "finished_at": "2026-12-08T04:40:55.236+00:00",
+        "created_at": "2026-12-08T04:40:49.763+00:00",
+        "updated_at": "2026-12-08T04:40:55.245+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Hotel GM review",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Headhunter call",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Approve the Jumeirah budget",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Grow what my father built and make it run without me. TUESDAY 8 DECEMBER GOOD MORNING, FAISAL Start my daily plan Search everything LOG TODAY View your week This week 1 weekly habit to do Days I stay out of daily ops 0 of 2 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "My Mission Grow what my father built and make it run without me. TUESDAY 8 DECEMBER GOOD MORNING, FAISAL Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Days I stay out of daily ops 0 of 2 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY How you want to be today Patient Today’s Strategy Keep the board close Daily plan Done Daily review This evening Headhunter call , most important Keep the board close Approve the Jumeirah budget Build a leadership team I can trust Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p21-ceo-hospitality-dubai-390-r2-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 8,
+      "taps": 26,
+      "typedChars": 112,
+      "humanSeconds": 246,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100,
+        100
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 17,
+      "typedChars": 96,
+      "humanSeconds": 220,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

@@ -1,0 +1,727 @@
+{
+  "person": "p06-head-teacher",
+  "name": "Priyanka Selvadurai",
+  "size": 1280,
+  "run": 2,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": true,
+    "quickAdd": true,
+    "editFromSummary": true
+  },
+  "startedAt": "2026-12-08T04:35:31.661Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "",
+      "question": "",
+      "questionLines": 0,
+      "progress": null,
+      "body": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Loading your day",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Search",
+        "Home",
+        "Dashboard",
+        "Plan",
+        "Reset",
+        "Review",
+        "Interpersonal",
+        "Strategic",
+        "Breathe",
+        "My Account",
+        "Sign out",
+        "Privacy"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-01.png",
+      "humanSeconds": 9
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 7 (wanted 7, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-02.png",
+      "sleepStart": 8,
+      "humanSeconds": 14
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 3,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-03.png",
+      "example": "DAILY PLAN Saving Daily plan What’s one thing you’re grateful for today? Hide the example The team stepping up while I was away last week. A sharp training session from the players in the rain yesterday. Breakfast with my kids before school. Next",
+      "humanSeconds": 21
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 3,
+      "typed": 7,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-04.png",
+      "example": "DAILY PLAN Saved Daily plan How do you want to be today? Hide the example Curious, not defensive Decisive Patient Next",
+      "humanSeconds": 14
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Phonics coaching with Mr Darby Daily reading for every child Curriculum story draft for the deep dive Coach teachers on phonics ECT workload check-in Know our curriculum story Hear readers in Year 6 Daily reading for every child Check-in with each ECT Protect new teachers' workload",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Phonics coaching with Mr Darby Daily reading for every child",
+        "Curriculum story draft for the deep dive Coach teachers on phonics",
+        "ECT workload check-in Know our curriculum story",
+        "Hear readers in Year 6 Daily reading for every child",
+        "Check-in with each ECT Protect new teachers' workload"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 59,
+      "taps": 8,
+      "typed": 40,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 5",
+        "added \"Reply to the trust about the audit dates\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-05.png",
+      "options": [
+        "Phonics coaching with Mr Darby Daily reading for every child",
+        "Curriculum story draft for the deep dive Coach teachers on phonics",
+        "ECT workload check-in Know our curriculum story",
+        "Hear readers in Year 6 Daily reading for every child",
+        "Check-in with each ECT Protect new teachers' workload"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Phonics coaching with Mr Darby Daily reading for every child Most important 2 Curriculum story draft for the deep dive Coach teachers on phonics Move to top 3 Reply to the trust about the audit dates Coach teachers on phonics Move to top ECT workload check-in Know our curriculum story Hear readers in Year 6 Daily reading for every child Check-in with each ECT Protect new teachers' workload Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 45
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 1,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Daily reading for every child Coach teachers on phonics Know our curriculum story Protect new teachers' workload",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Daily reading for every child",
+        "Coach teachers on phonics",
+        "Know our curriculum story",
+        "Protect new teachers' workload"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 31,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Daily reading for every child\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-06.png",
+      "options": [
+        "Daily reading for every child",
+        "Coach teachers on phonics",
+        "Know our curriculum story",
+        "Protect new teachers' workload"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 78,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-07.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “A parent complaint takes the afternoon” happens, what will you do? Next Skip this step",
+      "humanSeconds": 35
+    },
+    {
+      "n": 8,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Year 2 reading to the governors Edit How you want to be Present Edit To-dos 1. Phonics coaching with Mr Darby , Most important 2. Curriculum story draft for the deep dive 3. Reply to the trust about the audit dates Edit Strategies of the day Daily reading for every child Edit Biggest risk A parent complaint takes the afternoon If it happens, book it for tomorrow 8:15 and keep today Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 101,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-08.png",
+      "summary": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Year 2 reading to the governors Edit How you want to be Present Edit To-dos 1. Phonics coaching with Mr Darby , Most important 2. Curriculum story draft for the deep dive 3. Reply to the trust about the audit dates Edit Strategies of the day Daily reading for every child Edit Biggest risk A parent complaint takes the afternoon If it happens, book it for tomorrow 8:15 and keep today Edit Performance score this week so far Your score starts with your first log.",
+      "wentBack": true,
+      "humanSeconds": 32
+    },
+    {
+      "n": 9,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Year 2 reading to the governors Edit How you want to be Present Edit To-dos 1. Phonics coaching with Mr Darby , Most important 2. Curriculum story draft for the deep dive 3. Reply to the trust about the audit dates Edit Strategies of the day Daily reading for every child Edit Biggest risk A parent complaint takes the afternoon If it happens, book it for tomorrow 8:15 and keep today Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 101,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-09.png",
+      "summary": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Year 2 reading to the governors Edit How you want to be Present Edit To-dos 1. Phonics coaching with Mr Darby , Most important 2. Curriculum story draft for the deep dive 3. Reply to the trust about the audit dates Edit Strategies of the day Daily reading for every child Edit Biggest risk A parent complaint takes the afternoon If it happens, book it for tomorrow 8:15 and keep today Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 32
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Phonics coaching with Mr Darby , most important Daily reading for every child Curriculum story draft for the deep dive Coach teachers on phonics Reply to the trust about the audit dates Coach teachers on phonics Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 64,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 2 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-01.png",
+      "options": [
+        "Phonics coaching with Mr Darby , most important Daily reading for every child",
+        "Curriculum story draft for the deep dive Coach teachers on phonics",
+        "Reply to the trust about the audit dates Coach teachers on phonics"
+      ],
+      "humanSeconds": 24
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How present were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being present show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 3,
+      "typed": 41,
+      "pickers": 0,
+      "did": [
+        "rated Very good",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-02.png",
+      "wayQuestion": "How present were you today?",
+      "whereLabel": "Where did being present show today?",
+      "humanSeconds": 26
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 32,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-03.png",
+      "humanSeconds": 21
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 3,
+      "typed": 59,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-04.png",
+      "example": "DAILY REVIEW Saved Daily review 43% done: Differently What will you do differently tomorrow? Hide the example Leave ten minutes between calls, so I start each one ready. Watch the session back the same evening, not at the weekend. Put my phone in the other room before dinner. Next",
+      "humanSeconds": 29
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Daily reading for every child Coach teachers on phonics Know our curriculum story Protect new teachers' workload",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Daily reading for every child",
+        "Coach teachers on phonics",
+        "Know our curriculum story",
+        "Protect new teachers' workload"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 45,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-05.png",
+      "options": [
+        "Daily reading for every child",
+        "Coach teachers on phonics",
+        "Know our curriculum story",
+        "Protect new teachers' workload"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Daily reading for every child most. Daily reading for every child How much did “Daily reading for every child” move? Low Medium High Coach teachers on phonics Know our curriculum story Protect new teachers' workload Next",
+      "humanSeconds": 18
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 4,
+      "typed": 69,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-06.png",
+      "example": "DAILY REVIEW Saved Daily review 71% done: Tomorrow What will you do first tomorrow? Hide the example Call Evan before 09:00 about the referral. Talk to our captain about Saturday before training. Book the dentist before lunch. 1 2 3 What else is on your mind? Next",
+      "humanSeconds": 36
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 2 of 3 done Edit How you showed up Present, Very good Listened to three readers before assembly Edit What went well Mr Darby tried the new sound mat Edit What you’d do differently Write the curriculum story in the morning, not after school Edit How today aligned with your Strategies Daily reading for every child, Medium Edit Priorities for tomorrow 1. Deep dive practice with the English lead Edit Anything else on your mind Ofsted window opens next week Edit Performance score this week so far 75%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 106,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-07.png",
+      "summary": "What you got done 2 of 3 done Edit How you showed up Present, Very good Listened to three readers before assembly Edit What went well Mr Darby tried the new sound mat Edit What you’d do differently Write the curriculum story in the morning, not after school Edit How today aligned with your Strategies Daily reading for every child, Medium Edit Priorities for tomorrow 1. Deep dive practice with the English lead Edit Anything else on your mind Ofsted window opens next week Edit Performance score this week so far 75%",
+      "showedUp": "How you showed up Present, Very good Listened to three readers before assembly Edit",
+      "humanSeconds": 33
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Reply to the trust about the audit dates To-do Tomorrow starts with Deep dive practice with the English lead",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 38,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-08.png",
+      "humanSeconds": 15
+    }
+  ],
+  "events": [
+    {
+      "at": "plan summary",
+      "what": "Edit gratitude opened \"What’s one thing you’re grateful for today?\", foot Save my edit"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, PRIYANKA My Mission Make every child in this school a confident reader and every teacher want to stay. Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Hear readers in Year 6 0 of 3 this week Mo Tu We Th Fr Check-in with each ECT Not yet this week Performance score this week Your score starts with your first log. TODAY How you want to be today Present Today’s Strategy Daily reading for every child Daily plan Done Daily review This evening Phonics coaching with Mr Darby , most important Daily reading for every child Curriculum story draft for the deep dive Coach teachers on phonics Reply to the trust about the audit dates Coach teachers on phonics Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Deep dive practice with the English lead”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER YOUR DAY’S DONE, PRIYANKA My Mission Make every child in this school a confident reader and every teacher want to stay. Search everything PRIORITIES FOR TOMORROW Deep dive practice with the English lead They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 2 weekly habits to do Hear readers in Year 6 0 of 3 this week Mo Tu We Th Fr Check-in with each ECT Not yet this week Performance score this week 75% TODAY How you want to be today Present Today’s Strategy Daily reading for every child Phonics coaching with Mr Darby , most important Daily reading for every child Curriculum story draft for the deep dive Coach teachers on phonics Reply to the trust about the audit dates Coach teachers on phonics Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 7.5,
+        "sleep_quality": "fair",
+        "grateful_for": "Year 2 reading to the governors",
+        "way_of_being": "Present",
+        "biggest_risk": "A parent complaint takes the afternoon",
+        "risk_response": "Book it for tomorrow 8:15 and keep today",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 8,
+        "where_it_showed": "Listened to three readers before assembly",
+        "went_well": "Mr Darby tried the new sound mat",
+        "differently": "Write the curriculum story in the morning, not after school",
+        "tomorrow": [
+          "Deep dive practice with the English lead"
+        ],
+        "on_my_mind": "Ofsted window opens next week",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:36:03.996+00:00",
+        "created_at": "2026-12-08T04:35:57.638+00:00",
+        "updated_at": "2026-12-08T04:36:04.054+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "ECT workload check-in",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Phonics coaching with Mr Darby",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Curriculum story draft for the deep dive",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Reply to the trust about the audit dates",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, PRIYANKA My Mission Make every child in this school a confident reader and every teacher want to stay. Start my daily plan Search everything LOG TODAY View your week This week 2 weekly habits to do Hear readers in Year 6 0 of 3 this week Mo Tu We Th Fr Check-in with each ECT Not yet this week Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, PRIYANKA My Mission Make every child in this school a confident reader and every teacher want to stay. Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Hear readers in Year 6 0 of 3 this week Mo Tu We Th Fr Check-in with each ECT Not yet this week Performance score this week Your score starts with your first log. TODAY How you want to be today Present Today’s Strategy Daily reading for every child Daily plan Done Daily review This evening Phonics coaching with Mr Darby , most important Daily reading for every child Curriculum story draft for the deep dive Coach teachers on phonics Reply to the trust about the audit dates Coach teachers on phonics Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p06-head-teacher-1280-r2-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 9,
+      "taps": 25,
+      "typedChars": 156,
+      "humanSeconds": 216,
+      "progress": [
+        null,
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100,
+        100
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 19,
+      "typedChars": 201,
+      "humanSeconds": 202,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

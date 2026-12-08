@@ -1,0 +1,664 @@
+{
+  "person": "p10-athlete-adelaide",
+  "name": "Leilani Ostrowski",
+  "size": 390,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": true,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:39:10.346Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 8 (wanted 8, started at 8)",
+        "how well: Very good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 13
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 2,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 35,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-02.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 17,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-03.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Race plan with the coach Nail recovery between blocks Uni essay outline Race smart in selection events Physio check Study on travel days Mobility session Nail recovery between blocks Study blocks Study on travel days",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Race plan with the coach Nail recovery between blocks",
+        "Uni essay outline Race smart in selection events",
+        "Physio check Study on travel days",
+        "Mobility session Nail recovery between blocks",
+        "Study blocks Study on travel days"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 8,
+      "typed": 17,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 5",
+        "added \"Book the bike fit\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-04.png",
+      "options": [
+        "Race plan with the coach Nail recovery between blocks",
+        "Uni essay outline Race smart in selection events",
+        "Physio check Study on travel days",
+        "Mobility session Nail recovery between blocks",
+        "Study blocks Study on travel days"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Race plan with the coach Nail recovery between blocks Most important 2 Uni essay outline Race smart in selection events Move to top 3 Book the bike fit Race smart in selection events Move to top Physio check Study on travel days Mobility session Nail recovery between blocks Study blocks Study on travel days Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 40
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 2,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Nail recovery between blocks Race smart in selection events Study on travel days",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Nail recovery between blocks",
+        "Race smart in selection events",
+        "Study on travel days"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Nail recovery between blocks\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-05.png",
+      "options": [
+        "Nail recovery between blocks",
+        "Race smart in selection events",
+        "Study on travel days"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 52,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Too much phone at night” happens, what will you do? Next Skip this step",
+      "humanSeconds": 39
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 8 hours, very good Edit Gratitude Clean starts in the morning session Edit How you want to be Relaxed and sharp Edit To-dos 1. Race plan with the coach , Most important 2. Uni essay outline 3. Book the bike fit Edit Strategies of the day Nail recovery between blocks Edit Biggest risk Too much phone at night If it happens, phone in the kitchen at 21:30 Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 92,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 8 hours, very good Edit Gratitude Clean starts in the morning session Edit How you want to be Relaxed and sharp Edit To-dos 1. Race plan with the coach , Most important 2. Uni essay outline 3. Book the bike fit Edit Strategies of the day Nail recovery between blocks Edit Biggest risk Too much phone at night If it happens, phone in the kitchen at 21:30 Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 29
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Race plan with the coach , most important Nail recovery between blocks Uni essay outline Race smart in selection events Book the bike fit Race smart in selection events Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 57,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 2 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-01.png",
+      "options": [
+        "Race plan with the coach , most important Nail recovery between blocks",
+        "Uni essay outline Race smart in selection events",
+        "Book the bike fit Race smart in selection events"
+      ],
+      "humanSeconds": 22
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How relaxed and sharp were you today?",
+      "questionLines": 2,
+      "progress": 13,
+      "body": "Poor Fair Good Very good Excellent Where did being relaxed and sharp show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 3,
+      "typed": 28,
+      "pickers": 0,
+      "did": [
+        "rated Excellent",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-02.png",
+      "wayQuestion": "How relaxed and sharp were you today?",
+      "whereLabel": "Where did being relaxed and sharp show today?",
+      "humanSeconds": 29
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Log today",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Sleep 8 hours 0 of 6 days this week No Yes So far this week you’ve still got 4 mobility sessions and 3 study blocks to do. You can log weekly habits in the sprint whenever they happen.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "No",
+        "Yes"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 49,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "read Log today"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-03.png",
+      "humanSeconds": 18
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 38,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 21,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-04.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 2,
+      "typed": 38,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-05.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 2,
+      "progress": 63,
+      "body": "Nail recovery between blocks Race smart in selection events Study on travel days",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Nail recovery between blocks",
+        "Race smart in selection events",
+        "Study on travel days"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-06.png",
+      "options": [
+        "Nail recovery between blocks",
+        "Race smart in selection events",
+        "Study on travel days"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 63% done: Strategies Which of your Strategies moved today? This morning you said today would serve Nail recovery between blocks most. Nail recovery between blocks How much did “Nail recovery between blocks” move? Low Medium High Race smart in selection events Study on travel days Next",
+      "humanSeconds": 17
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 3,
+      "typed": 28,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-07.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "What you got done 2 of 3 done Edit How you showed up Relaxed and sharp, Excellent Held the line in the last 1k Edit What went well Hit the target splits Edit What you’d do differently Eat earlier before the evening session Edit How today aligned with your Strategies Nail recovery between blocks, Medium Edit Priorities for tomorrow 1. Recovery ride 2. Essay paragraph Edit Anything else on your mind Skipped Add Performance score this week so far 44%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-08.png",
+      "summary": "What you got done 2 of 3 done Edit How you showed up Relaxed and sharp, Excellent Held the line in the last 1k Edit What went well Hit the target splits Edit What you’d do differently Eat earlier before the evening session Edit How today aligned with your Strategies Nail recovery between blocks, Medium Edit Priorities for tomorrow 1. Recovery ride 2. Essay paragraph Edit Anything else on your mind Skipped Add Performance score this week so far 44%",
+      "showedUp": "How you showed up Relaxed and sharp, Excellent Held the line in the last 1k Edit",
+      "humanSeconds": 30
+    },
+    {
+      "n": 9,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Book the bike fit To-do Tomorrow starts with Recovery ride",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 29,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-09.png",
+      "humanSeconds": 13
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER GOOD AFTERNOON, LEILANI Start my debrief Search everything LOG TODAY View your week Sleep 8 hours 0 of 6 days this week No Yes This week 2 weekly habits to do Mobility session 0 of 4 this week Mo Tu We Th Fr Sa Study blocks 0 of 3 this week Mo Tu We Th Fr Sa Performance score this week Your score starts with your first log. TODAY How you want to be today Relaxed and sharp Today’s Strategy Nail recovery between blocks Daily plan Done Daily review This evening Race plan with the coach , most important Nail recovery between blocks Uni essay outline Race smart in selection events Book the bike fit Race smart in selection events Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Recovery ride”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER YOUR DAY’S DONE, LEILANI Search everything PRIORITIES FOR TOMORROW Recovery ride Essay paragraph They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week Sleep 8 hours 0 of 6 days this week No Yes This week 2 weekly habits to do Mobility session 0 of 4 this week Mo Tu We Th Fr Sa Study blocks 0 of 3 this week Mo Tu We Th Fr Sa Performance score this week 44% TODAY How you want to be today Relaxed and sharp Today’s Strategy Nail recovery between blocks Race plan with the coach , most important Nail recovery between blocks Uni essay outline Race smart in selection events Book the bike fit Race smart in selection events Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 8,
+        "sleep_quality": "good",
+        "grateful_for": "Clean starts in the morning session",
+        "way_of_being": "Relaxed and sharp",
+        "biggest_risk": "Too much phone at night",
+        "risk_response": "Phone in the kitchen at 21:30",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 10,
+        "where_it_showed": "Held the line in the last 1k",
+        "went_well": "Hit the target splits",
+        "differently": "Eat earlier before the evening session",
+        "tomorrow": [
+          "Recovery ride",
+          "Essay paragraph"
+        ],
+        "on_my_mind": null,
+        "status": "finished",
+        "finished_at": "2026-12-08T04:39:37.83+00:00",
+        "created_at": "2026-12-08T04:39:31.083+00:00",
+        "updated_at": "2026-12-08T04:39:38.05+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Physio check",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Race plan with the coach",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Uni essay outline",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Book the bike fit",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER GOOD AFTERNOON, LEILANI Start my debrief Search everything LOG TODAY View your week Sleep 8 hours 0 of 6 days this week No Yes This week 2 weekly habits to do Mobility session 0 of 4 this week Mo Tu We Th Fr Sa Study blocks 0 of 3 this week Mo Tu We Th Fr Sa Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Daily plan ~3 minutes\"",
+  "homeBetween": {
+    "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER GOOD AFTERNOON, LEILANI Start my debrief Search everything LOG TODAY View your week Sleep 8 hours 0 of 6 days this week No Yes This week 2 weekly habits to do Mobility session 0 of 4 this week Mo Tu We Th Fr Sa Study blocks 0 of 3 this week Mo Tu We Th Fr Sa Performance score this week Your score starts with your first log. TODAY How you want to be today Relaxed and sharp Today’s Strategy Nail recovery between blocks Daily plan Done Daily review This evening Race plan with the coach , most important Nail recovery between blocks Uni essay outline Race smart in selection events Book the bike fit Race smart in selection events Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p10-athlete-adelaide-390-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 20,
+      "typedChars": 121,
+      "humanSeconds": 181,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 9,
+      "taps": 18,
+      "typedChars": 115,
+      "humanSeconds": 211,
+      "progress": [
+        8,
+        13,
+        25,
+        38,
+        50,
+        63,
+        75,
+        88,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

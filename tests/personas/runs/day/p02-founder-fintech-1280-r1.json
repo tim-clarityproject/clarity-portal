@@ -1,0 +1,636 @@
+{
+  "person": "p02-founder-fintech",
+  "name": "Kofi Adjei-Larsen",
+  "size": 1280,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": true,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:52:56.362Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 7,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 5.5 (wanted 5.5, started at 8)",
+        "how well: Poor"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 19
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 42,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-02.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 7,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-03.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Data room: upload the cohort numbers Sell to accountants as a channel Call Hartwell & Co about the channel pilot Run a tight investor process Interview the ops hire Jide recommended Hire through people I already trust Calls with accountancy partners Sell to accountants as a channel Investor update sent Run a tight investor process",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Data room: upload the cohort numbers Sell to accountants as a channel",
+        "Call Hartwell & Co about the channel pilot Run a tight investor process",
+        "Interview the ops hire Jide recommended Hire through people I already trust",
+        "Calls with accountancy partners Sell to accountants as a channel",
+        "Investor update sent Run a tight investor process"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 68,
+      "taps": 9,
+      "typed": 27,
+      "pickers": 1,
+      "did": [
+        "chose 3 of 5",
+        "added \"Reply to Northgate Ventures\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-04.png",
+      "options": [
+        "Data room: upload the cohort numbers Sell to accountants as a channel",
+        "Call Hartwell & Co about the channel pilot Run a tight investor process",
+        "Interview the ops hire Jide recommended Hire through people I already trust",
+        "Calls with accountancy partners Sell to accountants as a channel",
+        "Investor update sent Run a tight investor process"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Data room: upload the cohort numbers Sell to accountants as a channel Most important 2 Call Hartwell & Co about the channel pilot Run a tight investor process Move to top 3 Interview the ops hire Jide recommended Hire through people I already trust Move to top 4 Reply to Northgate Ventures Run a tight investor process Move to top Calls with accountancy partners Sell to accountants as a channel Investor update sent Run a tight investor process Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 45
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 1,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Sell to accountants as a channel Run a tight investor process Hire through people I already trust Fix onboarding before adding features",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust",
+        "Fix onboarding before adding features"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 36,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Sell to accountants as a channel\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-05.png",
+      "options": [
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust",
+        "Fix onboarding before adding features"
+      ],
+      "humanSeconds": 16
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 57,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Slack pulls me into product all morning” happens, what will you do? Next Skip this step",
+      "humanSeconds": 29
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 5.5 hours, poor Edit Gratitude Ama staying late to fix the onboarding bug Edit How you want to be Focused Edit To-dos 1. Data room: upload the cohort numbers , Most important 2. Call Hartwell & Co about the channel pilot 3. Interview the ops hire Jide recommended 4. Reply to Northgate Ventures Edit Strategies of the day Sell to accountants as a channel Edit Biggest risk Slack pulls me into product all morning If it happens, slack off until 11 Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 106,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 5.5 hours, poor Edit Gratitude Ama staying late to fix the onboarding bug Edit How you want to be Focused Edit To-dos 1. Data room: upload the cohort numbers , Most important 2. Call Hartwell & Co about the channel pilot 3. Interview the ops hire Jide recommended 4. Reply to Northgate Ventures Edit Strategies of the day Sell to accountants as a channel Edit Biggest risk Slack pulls me into product all morning If it happens, slack off until 11 Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 33
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Data room: upload the cohort numbers , most important Sell to accountants as a channel Call Hartwell & Co about the channel pilot Run a tight investor process Interview the ops hire Jide recommended Hire through people I already trust Reply to Northgate Ventures Run a tight investor process Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 77,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 2 of 4"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-01.png",
+      "options": [
+        "Data room: upload the cohort numbers , most important Sell to accountants as a channel",
+        "Call Hartwell & Co about the channel pilot Run a tight investor process",
+        "Interview the ops hire Jide recommended Hire through people I already trust",
+        "Reply to Northgate Ventures Run a tight investor process"
+      ],
+      "humanSeconds": 28
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How focused were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being focused show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 3,
+      "typed": 36,
+      "pickers": 0,
+      "did": [
+        "rated Fair",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-02.png",
+      "wayQuestion": "How focused were you today?",
+      "whereLabel": "Where did being focused show today?",
+      "humanSeconds": 25
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 28,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-03.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 41,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-04.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Sell to accountants as a channel Run a tight investor process Hire through people I already trust Fix onboarding before adding features",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust",
+        "Fix onboarding before adding features"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-05.png",
+      "options": [
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust",
+        "Fix onboarding before adding features"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Sell to accountants as a channel most. Sell to accountants as a channel How much did “Sell to accountants as a channel” move? Low Medium High Run a tight investor process Hire through people I already trust Fix onboarding before adding features Next",
+      "humanSeconds": 20
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 4,
+      "typed": 60,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-06.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 2 of 4 done Edit How you showed up Focused, Fair Kept the investor call to 30 minutes Edit What went well Hartwell said yes to a pilot Edit What you’d do differently Do the data room before the team stand-up Edit How today aligned with your Strategies Sell to accountants as a channel, Medium Edit Priorities for tomorrow 1. Northgate follow-up 2. Pilot terms to Hartwell Edit Anything else on your mind Runway is 7 months Edit Performance score this week so far 75%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 103,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-07.png",
+      "summary": "What you got done 2 of 4 done Edit How you showed up Focused, Fair Kept the investor call to 30 minutes Edit What went well Hartwell said yes to a pilot Edit What you’d do differently Do the data room before the team stand-up Edit How today aligned with your Strategies Sell to accountants as a channel, Medium Edit Priorities for tomorrow 1. Northgate follow-up 2. Pilot terms to Hartwell Edit Anything else on your mind Runway is 7 months Edit Performance score this week so far 75%",
+      "showedUp": "How you showed up Focused, Fair Kept the investor call to 30 minutes Edit",
+      "humanSeconds": 32
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Interview the ops hire Jide recommended To-do Reply to Northgate Ventures To-do Tomorrow starts with Northgate follow-up",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 36,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-08.png",
+      "humanSeconds": 15
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, KOFI My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Calls with accountancy partners 0 of 6 this week Mo Tu We Th Fr Sa Investor update sent Not yet this week Performance score this week Your score starts with your first log. TODAY How you want to be today Focused Today’s Strategy Sell to accountants as a channel Daily plan Done Daily review This evening Data room: upload the cohort numbers , most important Sell to accountants as a channel Call Hartwell & Co about the channel pilot Run a tight investor process Interview the ops hire Jide recommended Hire through people I already trust Reply to Northgate Ventures Run a tight investor process Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Northgate follow-up”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER YOUR DAY’S DONE, KOFI My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Search everything PRIORITIES FOR TOMORROW Northgate follow-up Pilot terms to Hartwell They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 2 weekly habits to do Calls with accountancy partners 0 of 6 this week Mo Tu We Th Fr Sa Investor update sent Not yet this week Performance score this week 75% TODAY How you want to be today Focused Today’s Strategy Sell to accountants as a channel Data room: upload the cohort numbers , most important Sell to accountants as a channel Call Hartwell & Co about the channel pilot Run a tight investor process Interview the ops hire Jide recommended Hire through people I already trust Reply to Northgate Ventures Run a tight investor process Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 5.5,
+        "sleep_quality": "very_poor",
+        "grateful_for": "Ama staying late to fix the onboarding bug",
+        "way_of_being": "Focused",
+        "biggest_risk": "Slack pulls me into product all morning",
+        "risk_response": "Slack off until 11",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 4,
+        "where_it_showed": "Kept the investor call to 30 minutes",
+        "went_well": "Hartwell said yes to a pilot",
+        "differently": "Do the data room before the team stand-up",
+        "tomorrow": [
+          "Northgate follow-up",
+          "Pilot terms to Hartwell"
+        ],
+        "on_my_mind": "Runway is 7 months",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:53:22.955+00:00",
+        "created_at": "2026-12-08T04:53:17.495+00:00",
+        "updated_at": "2026-12-08T04:53:23.152+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Interview the ops hire Jide recommended",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Data room: upload the cohort numbers",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Call Hartwell & Co about the channel pilot",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Reply to Northgate Ventures",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, KOFI My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Start my daily plan Search everything LOG TODAY View your week This week 2 weekly habits to do Calls with accountancy partners 0 of 6 this week Mo Tu We Th Fr Sa Investor update sent Not yet this week Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, KOFI My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Start my monthly review Search everything LOG TODAY View your week This week 2 weekly habits to do Calls with accountancy partners 0 of 6 this week Mo Tu We Th Fr Sa Investor update sent Not yet this week Performance score this week Your score starts with your first log. TODAY How you want to be today Focused Today’s Strategy Sell to accountants as a channel Daily plan Done Daily review This evening Data room: upload the cohort numbers , most important Sell to accountants as a channel Call Hartwell & Co about the channel pilot Run a tight investor process Interview the ops hire Jide recommended Hire through people I already trust Reply to Northgate Ventures Run a tight investor process Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p02-founder-fintech-1280-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 26,
+      "typedChars": 133,
+      "humanSeconds": 178,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 18,
+      "typedChars": 165,
+      "humanSeconds": 196,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

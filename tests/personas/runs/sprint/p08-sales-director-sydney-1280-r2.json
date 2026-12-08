@@ -1,0 +1,387 @@
+{
+  "person": "p08-sales-director-sydney",
+  "name": "Tamsin Rourke",
+  "size": 1280,
+  "run": 2,
+  "state": "after",
+  "variant": {
+    "state": "after",
+    "examples": true,
+    "changeCarried": true,
+    "openSheet": true,
+    "editFromSummary": true
+  },
+  "startedAt": "2026-12-08T04:36:47.836Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "How long is this sprint?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started. What do you want to call it? Optional.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Q1, Autumn"
+      ],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 55,
+      "taps": 3,
+      "typed": 7,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks",
+        "called it \"Q1 APAC\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-01-before.png",
+      "options": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other"
+      ],
+      "humanSeconds": 24
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-02-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What’s your performance standard this time?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 52,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-03-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What habits will you work on this sprint?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "BRING ACROSS FROM YOUR LAST SPRINT Gong calls reviewed with a rep 3 times a week Medium impact Keep it Change it Remove it Deal review on Monday Once a week Medium impact Keep it Change it Remove it NEW HABITS Which Strategy are they for? Coach the reps on discovery calls For example, phone off by 21:00, or 3 training sessions a week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type a habit, then press Enter"
+      ],
+      "buttons": [
+        "Keep it",
+        "Change it",
+        "Remove it",
+        "Coach the reps on discovery calls"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 7,
+      "typed": 28,
+      "pickers": 0,
+      "did": [
+        "chose \"Change it\" on the first habit brought across",
+        "removed the last habit brought across",
+        "added \"Pipeline review every Friday\" by typing and Enter",
+        "opened the new habit's sheet, read it, Done"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-04-before.png",
+      "sections": [
+        "BRING ACROSS FROM YOUR LAST SPRINT",
+        "NEW HABITS"
+      ],
+      "carried": 2,
+      "changeOpened": "Gong calls reviewed with a rep 3 times a week Medium impact Keep it Change it Remove it What will you do? How will you measure it? I’ll count it each week What’s the target? 3 a week How much impact? Low Medium High",
+      "habitSheet": "EDIT THIS HABIT Which Strategy is it for? Coach the reps on discovery calls What will you do? How will you measure it? I’ll say yes or no once a week How much impact? Low Medium High Delete this habit Done",
+      "chips": [
+        "Pipeline review every Friday Coach the reps on discovery calls Once a week Medium impact"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-04-after.png",
+      "humanSeconds": 42
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When do you need to be at your best?",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "PEAK MOMENTS IN THIS SPRINT",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a peak moment"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no peak moment to add: Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-05-before.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What will you do on day one?",
+      "questionLines": 1,
+      "progress": 94,
+      "body": "Which Strategy does it serve? Coach the reps on discovery calls",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Coach the reps on discovery calls"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 29,
+      "taps": 4,
+      "typed": 52,
+      "pickers": 1,
+      "did": [
+        "typed day one, for \"Hire a Singapore lead first\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-06-after.png",
+      "humanSeconds": 36
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 12 Length 12 weeks Edit Label Q1 APAC Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Pipeline review every Friday is for this sprint only. Edit Day one Book the Singapore recruiter call for Thursday 11:00 Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 61,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit length\" on the summary"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-07-before.png",
+      "summary": "Weeks 12 Length 12 weeks Edit Label Q1 APAC Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Pipeline review every Friday is for this sprint only. Edit Day one Book the Singapore recruiter call for Thursday 11:00 Edit",
+      "wentBack": true,
+      "humanSeconds": 22
+    },
+    {
+      "n": 8,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 12 Length 12 weeks Edit Label Q1 APAC Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Pipeline review every Friday is for this sprint only. Edit Day one Book the Singapore recruiter call for Thursday 11:00 Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 61,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-08-before.png",
+      "summary": "Weeks 12 Length 12 weeks Edit Label Q1 APAC Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Pipeline review every Friday is for this sprint only. Edit Day one Book the Singapore recruiter call for Thursday 11:00 Edit",
+      "humanSeconds": 21
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"How long is this sprint?\"; the foot reads Save my edit"
+    },
+    {
+      "at": "edit",
+      "what": "\"Save my edit\" went to \"Performance Sprint\""
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-99-end.png",
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, TAMSIN My Mission Build the sales team in APAC people want to join, that customers trust. Start my monthly review Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-99-home.png"
+    },
+    "saved": {
+      "sprints": [
+        {
+          "number": 1,
+          "start": "2026-10-05",
+          "weeks": 8,
+          "standard": 85,
+          "label": "Q1 APAC",
+          "status": "finished"
+        },
+        {
+          "number": 2,
+          "start": "2026-12-14",
+          "weeks": 12,
+          "standard": 85,
+          "label": "Q1 APAC",
+          "status": "running"
+        }
+      ],
+      "habits": [
+        "Gong calls reviewed with a rep",
+        "Pipeline review every Friday"
+      ],
+      "todos": [
+        {
+          "text": "Book the Singapore recruiter call for Thursday 11:00",
+          "week": 1
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, TAMSIN My Mission Build the sales team in APAC people want to join, that customers trust. Start a sprint Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p08-sales-director-sydney-1280-r2-00-home.png"
+  },
+  "wayIn": "Home: \"Start a sprint\"",
+  "totals": {
+    "screens": 8,
+    "taps": 22,
+    "typedChars": 87,
+    "humanSeconds": 190,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      88,
+      94,
+      100,
+      100
+    ],
+    "flags": [],
+    "finished": true
+  }
+}
