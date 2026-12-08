@@ -973,3 +973,15 @@ test('tool-frame: Next with "Skip this step", "Skip", "Leave it out" or "Skip fo
     assert.match(all(panel), /tool-frame: Next and "Skip for now" together/);
   }
 });
+
+// B75 (cycle 5): a long tool name cut in the top row on a phone ("WEEKLY PERFORMANCE DE…") fails; the short name or
+// the name wrapped onto two lines passes.
+test('tool-frame: a tool name cut in the top row fails on a phone; its short name, or the name wrapped, passes', async () => {
+  const bar = (name, cls = '') => `<div class="ds-tool-bar" style="width:240px"><div class="ds-tool-lead"><button type="button" class="ds-tool-backtop" aria-label="Back"><span class="ds-chevron ds-chevron--left" aria-hidden="true"></span></button><span class="ds-tool-name${cls}" aria-hidden="true">${name}</span></div><div class="ds-tool-end"><button type="button" class="ds-tool-x" aria-label="Close and save my place"><span class="ds-x" aria-hidden="true"></span></button></div></div>`;
+  const cut = await check(tool(NEXT, bar('Weekly performance debrief')), { phone: true });
+  assert.match(all(cut), /tool-frame: the tool's name "Weekly performance debrief" is cut in its top row/);
+  const short = await check(tool(NEXT, bar('Debrief')), { phone: true });
+  assert.ok(!has(short, 'tool-frame'), all(short));
+  const wrapped = await check(tool(NEXT, bar('Weekly performance debrief', ' ds-tool-name--wrap')), { phone: true });
+  assert.ok(!has(wrapped, 'tool-frame'), all(wrapped));
+});

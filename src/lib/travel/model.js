@@ -101,12 +101,29 @@ export function engineFlight(f) {
 
 const instantOf = (when, zone) => instantAt(dayOf(when), timeOf(when), zone);
 
+/**
+ * A flight's Leaves or Lands as its two picks (B77, cycle 5; F11): the day from the date picker and the time from the
+ * time picker, each on that end's own clock. `whenParts('2026-12-10T08:15')` is ['2026-12-10', '08:15']; a half-picked
+ * value keeps the half that's there ('2026-12-10T' is ['2026-12-10', '']).
+ */
+export function whenParts(when) {
+  const m = /^(\d{4}-\d{2}-\d{2})?T?(\d{2}:\d{2})?$/.exec(String(when || ''));
+  return m ? [m[1] || '', m[2] || ''] : ['', ''];
+}
+/** The two picks back as one value: 'YYYY-MM-DDTHH:MM' once both are there, half of it while one is, '' with none. */
+export function joinWhen(day, time) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) ? day : '';
+  const t = /^\d{2}:\d{2}$/.test(String(time || '')) ? time : '';
+  return d || t ? `${d}T${t}` : '';
+}
+
 /** What a flight still needs, as the calm line under it ("Choose when it leaves to carry on."), or null. */
 export function flightProblem(f) {
   if (!f.from) return 'Choose where you’re flying from to carry on.';
   if (!f.to) return 'Choose where you’re flying to to carry on.';
-  if (!f.leaves) return 'Choose when it leaves to carry on.';
-  if (!f.lands) return 'Choose when it lands to carry on.';
+  // Half picked (a day with no time yet, or a time with no day) still needs its other half (B77).
+  if (!isWhen(f.leaves)) return 'Choose when it leaves to carry on.';
+  if (!isWhen(f.lands)) return 'Choose when it lands to carry on.';
   try {
     const leaves = instantOf(f.leaves, f.from.zone);
     const lands = instantOf(f.lands, f.to.zone);

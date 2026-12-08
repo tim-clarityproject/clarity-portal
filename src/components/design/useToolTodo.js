@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from './toastContext';
 import { useSprintPage } from '../../lib/performance/hooks';
-import { editCommitTodo, moveTodo, saveTodo, setTodoDeleted, setTodoText, setTodoWhen } from '../../lib/performance/api';
+import { addStrategyInPlace, editCommitTodo, moveTodo, saveTodo, setTodoDeleted, setTodoText, setTodoWhen } from '../../lib/performance/api';
 import { withCommitEdited } from '../../lib/performance/commitKept';
 import { localToday } from '../../lib/performance/rows';
 import { TODO_WHERE, newTodoRow, sprintPageView, todoPlaceNow, todoWeekForDay, todoWhereOptions, todoWhereOptionsForDay, todoWhereToast, withTodoMoved } from '../../lib/performance/sprintPage';
@@ -21,6 +21,8 @@ import { supabase } from '../../lib/supabase';
 //   running       a sprint is running, so "This week" can be offered
 //   strategies    [{ value, label }]: the running sprint's, else the plan's
 //   canAdd        there is a Strategy for a to-do to serve
+//   addStrategy(name)  "Add a Strategy" in place when there is none (B47): saved to the plan (or a plan still
+//                 being built), and offered at once; resolves { value, label } or null
 //   ready         the person's rows are here (the device's copy, or loaded)
 //   whereOptions  the choices for "Where should it go?" (no This week with
 //                 no sprint running)
@@ -196,6 +198,26 @@ export default function useToolTodo() {
     setTodoWhen(userId, id, { on: day, time }).catch(() => null);
   }, [userId, setData]);
 
+  // "Add a Strategy" in place (B47, cycle 5): with none yet, the person adds one where they are; the to-do they typed
+  // stays in its panel. Resolves the new Strategy as { value, label }, or null when it didn't save (said in a toast).
+  const addStrategy = useCallback(async (name) => {
+    if (!userId) return null;
+    try {
+      const { plan, strategy } = await addStrategyInPlace(userId, name);
+      setData((d) => {
+        if (!d) return d;
+        const sameSprintPlan = d.sprint && d.sprint.plan_id === plan.id;
+        return sameSprintPlan
+          ? { ...d, strategies: [...(d.strategies || []), strategy] }
+          : { ...d, plan: d.plan || plan, planStrategies: [...(d.planStrategies || []), strategy] };
+      });
+      return { value: strategy.id, label: strategy.name };
+    } catch (e) {
+      toast.error(friendlyError(e, SAVE_ERROR));
+      return null;
+    }
+  }, [userId, setData, toast]);
+
   const todoRows = useMemo(() => (Array.isArray(data?.todos) ? [...data.todos, ...(data.backlogTodos || [])] : undefined), [data]);
 
   const placeOf = useCallback((id) => {
@@ -219,6 +241,7 @@ export default function useToolTodo() {
     /** This week's number in the running sprint (null with none), so a tool can tell a later week's to-do (FK2). */
     currentWeek: week,
     add,
+    addStrategy,
     rows: todoRows,
     weekFor,
     moveFor,

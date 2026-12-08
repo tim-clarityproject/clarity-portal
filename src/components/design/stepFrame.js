@@ -39,3 +39,14 @@ export function stepSkip({ hasNext = true, blocked = false, leaves = false, allo
   if (blocked) return { show: true, why: 'blocked' };
   return { show: false, why: null };
 }
+
+/**
+ * The top row's tool name (B75, cycle 5), one form at a time: the whole name ('full') while it fits on one line, else
+ * the tool's short name ('short') where it has one and it fits, else the name over two lines ('wrap'). Never cut with
+ * "…". `form` is the form just measured and `fits` whether it fitted; returns the form to draw next.
+ */
+export function toolNameForm({ form = 'full', fits, hasShort = false }) {
+  if (fits) return form;
+  if (form === 'full' && hasShort) return 'short';
+  return 'wrap';
+}

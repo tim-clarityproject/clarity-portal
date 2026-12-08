@@ -674,7 +674,9 @@ export async function runDay({ browser, report, parts }) {
     await page.getByRole('radio', { name: 'Good', exact: true }).click(); await settle(page, 900);
     pass(`${tag}: rated again, the offer becomes the Weekly review`, (await week())?.energy === 'good' && /weekly review/i.test(await offer(page)), await offer(page) || 'none');
     await take(page);
-    const steps = ['How was your energy this week?', 'Your hours', 'What got done', 'Next week’s shape', 'What would you change?'];
+    // B62 (cycle 5): rated from the offer, the review never asks the week's energy again: four steps from the hours.
+    const steps = ['Your hours', 'What got done', 'Next week’s shape', 'What would you change?'];
+    pass(`${tag}: rated from the offer, the Weekly review doesn’t ask the energy again`, !/How was your energy/.test(await dialog(page).innerText()), flat(await dialog(page).innerText()).slice(0, 80));
     const seen = [];
     for (let i = 0; i < steps.length; i += 1) {
       // Cycle 4 (NEXT.md 8 Dec 00:00 item 3): no "Step n of 5"; the progress line only moves forward and is full on the last.
@@ -683,7 +685,7 @@ export async function runDay({ browser, report, parts }) {
       seen.push({ pct, counter, q: flat(await dialog(page).locator('.cc-today-q').innerText()) });
       if (i < steps.length - 1) await press(page, 'Next');
     }
-    pass(`${tag}: the Weekly review has its five steps, in order, with the progress line rising to full and no step counter`,
+    pass(`${tag}: the Weekly review has its four steps, in order, with the progress line rising to full and no step counter`,
       steps.every((s, i) => seen[i].q.includes(s) && !seen[i].counter && (i === 0 || seen[i].pct > seen[i - 1].pct)) && seen[steps.length - 1].pct === 100,
       seen.map((x) => `${x.pct}%: ${x.q}${x.counter ? ' (counter)' : ''}`).join(' | '));
     await dialog(page).locator('textarea').fill('Leave Thursday afternoon clear for writing.');

@@ -38,12 +38,9 @@ import { toolTodoDraftKey } from '../../lib/panelDraft';
 // onDone runs once the to-do is saved (or waiting to sync), or when "Don’t
 // add it" was chosen (where 'none', id null); the panel has closed by then.
 // With no sprint running there is no This week, so Backlog and Don’t add
-// it are offered. With no Strategy in the plan nothing can be added (a
-// to-do serves a Strategy): the panel says so and "Done" answers 'none'.
-const NO_STRATEGY = [
-  'Every to-do serves one of your Strategies.',
-  'Your plan has no Strategies yet, so there’s nothing to add this to.',
-];
+// it are offered. With no Strategy in the plan (a to-do serves a Strategy)
+// the panel offers "Add a Strategy" in place and keeps what was typed (B47,
+// cycle 5; it used to say "…nothing to add this to." with only Done).
 
 export default function ToolTodoPanel({ open, onClose, startText = '', startStrategyId = null, startWhere, source = 'other_tool', sourceId = null, item = null, onDone, onUndone, todoIds = null, onPlaces, when = null }) {
   const todo = useToolTodo();
@@ -77,9 +74,9 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
   const busy = useRef(false); // one save per press
   // "This week" chosen before the sprint's rows arrived stays allowed only while it is offered.
   const where = options.some((o) => o.value === form.where) ? form.where : options[0]?.value === TODO_WHERE.week ? TODO_WHERE.week : TODO_WHERE.backlog;
-  const notice = !todo.ready
-    ? (todo.loading ? null : [needsConnection('Adding a to-do')])
-    : todo.canAdd ? null : NO_STRATEGY;
+  // With no Strategy yet the panel stays open on what was typed and offers "Add a Strategy" in place (B47, cycle 5):
+  // the Team check's commit was lost behind "…nothing to add this to." and Done.
+  const notice = !todo.ready && !todo.loading ? [needsConnection('Adding a to-do')] : null;
 
   const done = async (f) => {
     if (busy.current) return;
@@ -108,6 +105,7 @@ export default function ToolTodoPanel({ open, onClose, startText = '', startStra
       strategies={todo.strategies}
       where={options}
       notice={notice}
+      onAddStrategy={todo.ready && !todo.canAdd ? todo.addStrategy : null}
       onAdd={done}
       // Closed without adding, what was typed is offered again next time (tidy pass item 3).
       draftKey={toolTodoDraftKey(source, sourceId, item)}

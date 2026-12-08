@@ -1114,17 +1114,24 @@
 
 .ui-root .ds-tool-backtop:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px2); border-radius: var(--radius-control); }
 
-/* The tool's name: 13px grey spaced capitals, one line ending in "…" (the eyebrow it replaces). */
+/* The tool's name: 13px grey spaced capitals on one line (the eyebrow it replaces). Where the whole name won't fit, the
+   row draws the tool's short name, and where that won't fit either it wraps (B75, cycle 5: ToolName in Blocks.jsx);
+   it is measured with nowrap and hidden overflow, and never shown cut. */
 .ui-root .ds-tool-name {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--fs-meta);
   line-height: 1.55;
   letter-spacing: var(--ls-section-title);
   text-transform: uppercase;
   color: var(--text-2);
+}
+
+.ui-root .ds-tool-name--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .ui-root .ds-tool-x {

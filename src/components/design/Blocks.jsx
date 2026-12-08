@@ -6,7 +6,8 @@ import { useFocusMode } from './Frame';
 import { pushLayer } from './layers';
 import useIsPhone from './useIsPhone';
 import { titleWithAside } from './keepWords';
-import { progressWidth, progressWords } from './stepFrame';
+import { progressWidth, progressWords, toolNameForm } from './stepFrame';
+import { toolShortName } from '../../lib/navigation';
 import './blocks.css';
 
 // The 25 Nov design reference's blocks (design-reference-25nov.html "Blocks",
@@ -644,6 +645,39 @@ const TOOL_TAP_GUARD_MS = 400; // as GuidedTool's NEXT_GUARD_MS
 export { progressWidth, progressWords };
 
 /**
+ * The tool's name in the top row (B75, cycle 5): the whole name while it fits on one line; where it would be cut on a
+ * narrow screen, the tool's short name ("Debrief", "Monthly review"); where even that won't fit, it wraps. Never cut
+ * with "…" (a title that would fit is never cut). Measured before the screen is drawn, and again when the row's width
+ * changes (a phone turned, a window resized), so it never flickers.
+ */
+function ToolName({ name }) {
+  const short = toolShortName(name);
+  const ref = useRef(null);
+  const [form, setForm] = useState('full');
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => { setForm('full'); }, [name, width]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || form === 'wrap') return;
+    const fits = el.scrollWidth <= el.clientWidth + 1;
+    const next = toolNameForm({ form, fits, hasShort: Boolean(short) });
+    if (next !== form) setForm(next);
+  }, [form, short, name, width]);
+  useEffect(() => {
+    const row = ref.current?.closest('.ds-tool-bar');
+    if (!row || typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(() => setWidth(Math.round(row.clientWidth)));
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className={`ds-tool-name ds-guide-name${form === 'wrap' ? ' ds-tool-name--wrap' : ''}`} data-form={form} aria-hidden="true">
+      {form === 'short' ? short : name}
+    </span>
+  );
+}
+
+/**
  * The tool's top row, shared by ToolFrame and GuidedTool: Back (a chevron, "Back" to screen readers) and the tool's
  * name at the left, `aside` (Saving, Saved) and × at the right. A tool of more than one step keeps Back's place on its
  * first step, so the name never moves between steps (experience rule 45).
@@ -656,7 +690,7 @@ export function ToolTopRow({ name, onBack, backSlot = false, aside = null, onClo
           // ds-tool-back and ds-guide-back: the names Back had at the foot, kept so older suites still find it.
           <button type="button" className="ds-tool-backtop ds-tool-back ds-guide-back" aria-label="Back" onClick={onBack}><Chevron direction="left" /></button>
         ) : backSlot ? <span className="ds-tool-backtop ds-tool-backtop--none" aria-hidden="true" /> : null}
-        {name ? <span className="ds-tool-name ds-guide-name" aria-hidden="true">{name}</span> : null}
+        {name ? <ToolName name={name} /> : null}
       </div>
       <div className="ds-tool-end">
         {aside}

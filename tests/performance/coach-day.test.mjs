@@ -11,7 +11,7 @@ import {
   repeatValue, repeatChoices, fromFinishing, nextRepeat, completeTodo, parseQuickAdd, quickAddChips, addedWords, workingDay, callsOn, dayLoad, overWords,
   suggestMoves, moveState, weekStart, capacity, capacityFromTyped, todayOffer, sessionCounts, isLateCancellation,
   outcomeLine, withSessions, withHeldTyped, engagementToSave, leftWords, sessionRow, toWriteUp, recapNudges, lastSession, nextSession,
-  whenWords, averageSince, prepLine, attentionRows, dayDone, weekDone, doneThisWeek, doneWords, openWords, positionAt, quickDays,
+  whenWords, averageSince, prepLine, attentionRows, dayDone, weekDone, doneThisWeek, doneWords, openWords, positionAt, quickDays, reviewAsksEnergy,
 } from '../../src/lib/coach/day.js';
 import { sessionsLeft } from '../../src/lib/coach/model.js';
 
@@ -666,4 +666,17 @@ test('a repeat ticked in two tabs makes one next to-do, not two (the break-it te
     seen.add(next.id);
     cur = next;
   }
+});
+
+// B62 (cycle 5): the Friday weekly review asked "How was your energy this week?" again after Rate my energy had rated
+// it. The review asks it only when the week has no rating yet.
+test('the weekly review asks the week’s energy only while it isn’t rated: never twice in a week', () => {
+  assert.equal(reviewAsksEnergy(null), true, 'no week row yet');
+  assert.equal(reviewAsksEnergy({ energy: null }), true);
+  assert.equal(reviewAsksEnergy({ energy: 7 }), true, 'an old number is no rating');
+  for (const energy of ['poor', 'fair', 'good', 'very_good', 'excellent']) assert.equal(reviewAsksEnergy({ energy }), false, energy);
+  // Friday 13:30: unrated, the offer is Rate my energy; rated, the offer is the review, which then starts at the hours.
+  const now = new Date(2026, 10, 13, 13, 30);
+  assert.equal(todayOffer({ now, todayKey: '2026-11-13', week: { energy: 'good' } }), 'review');
+  assert.equal(todayOffer({ now, todayKey: '2026-11-13', week: null }), 'energy');
 });

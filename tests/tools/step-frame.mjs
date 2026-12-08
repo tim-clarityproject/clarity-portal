@@ -151,6 +151,23 @@ async function answer(page, words, n) {
     // London to Singapore: away at 09:30, landing at 07:30 the next morning, local time.
     await stamps.nth(k).fill(`${at.toISOString().slice(0, 10)}T${k ? '07:30' : '09:30'}`).catch(() => {});
   }
+  // When a flight leaves and lands since B77 (cycle 5): each day from the one date picker (its time from the time
+  // picker, below). The flight out 12 days ahead, landing the next day; later screens are later flights.
+  const dayBoxes = page.locator('.ds-tool button.ds-date.ds-dd--empty:visible, .ds-guide button.ds-date.ds-dd--empty:visible');
+  for (let k = 0; k < 4 && await dayBoxes.count(); k += 1) {
+    const box = dayBoxes.first();
+    if (!/^(Leaves|Lands|Day)\b/.test(await box.getAttribute('aria-label').catch(() => '') || await box.evaluate((b) => b.closest('.ds-choice')?.innerText || '').catch(() => ''))) break;
+    await box.click().catch(() => {});
+    await page.waitForTimeout(300);
+    const on = new Date(Date.now() + (12 + 7 * Math.min(n, 6) + k) * 86400000);
+    const num = String(on.getDate());
+    for (let i = 0; i < 2; i += 1) {
+      const day = page.getByRole('button', { name: new RegExp(`\\b${num}\\b.*${on.toLocaleString('en-GB', { month: 'long' })}|^${num}$`) }).first();
+      if (await day.count()) { await day.click().catch(() => {}); break; }
+      await page.getByRole('button', { name: /Next month/ }).first().click().catch(() => {});
+    }
+    await page.waitForTimeout(250);
+  }
   // The people on a list (the Team performance check's "Who reports to you?"): two, each with a role.
   const addPerson = page.getByRole('button', { name: /^Add person$/ }).first();
   if (await addPerson.count() && !(await page.locator('.ds-tool, .ds-guide-page').first().innerText().catch(() => '')).includes('Priya')) {
@@ -179,7 +196,8 @@ async function answer(page, words, n) {
   const clock = page.locator('input[type=time]:visible, input.ds-tp-box:visible');
   for (let k = 0; k < await clock.count(); k += 1) {
     if (await clock.nth(k).inputValue().catch(() => 'x')) continue;
-    await clock.nth(k).fill('07:30').catch(() => {});
+    // A flight away at 09:30, landing at 07:30 the next morning, local time (the Travel plan's time pickers since B77).
+    await clock.nth(k).fill(k === 0 && (await clock.count()) > 1 ? '09:30' : '07:30').catch(() => {});
     await clock.nth(k).press('Enter').catch(() => {});
   }
   for (const sel of await page.locator('select:visible').all()) {

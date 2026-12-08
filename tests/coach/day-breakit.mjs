@@ -1097,12 +1097,17 @@ export async function runDayBreak({ browser, report, parts }) {
       const text = flat(await words(page));
       // Coaching sessions' empty line, and the week's calls as a sentence, never a bare 0 (Polish 1, `bare-zero`).
       pass(`${tag}: Today says “No coaching sessions today.”, capacity reads 0 of 15 and the week “No calls this week.”`, /No coaching sessions today\./.test(text) && /0 of 15/.test(text) && /No calls this week\./.test(text), text.slice(-200));
-      await take(page);
-      await page.getByRole('radio', { name: 'Fair', exact: true }).click(); await settle(page, 1000);
+      // Rate my energy put off with Not now: the review is offered unrated, so it asks the energy itself, once (B62).
+      await page.locator('.cc-today-notnow').first().click(); await settle(page, 600);
+      pass(`${tag}: Not now on Rate my energy offers the weekly review`, /weekly review/i.test(await offerWords(page)), await offerWords(page));
       await take(page);
       const seen = [];
-      for (let i = 0; i < 5; i += 1) { seen.push(flat(await dialog(page).innerText()).slice(0, 400)); if (i < 4) await press(page, 'Next'); }
-      pass(`${tag}: the weekly review walks all five steps with nothing in the week`, /How was your energy/.test(seen[0]) && /Your hours/.test(seen[1]) && /0 of 15/.test(seen[1]) && /What got done/.test(seen[2]) && /Next week’s shape/.test(seen[3]) && /What would you change\?/.test(seen[4]), seen.map((x) => x.slice(0, 60)).join(' | '));
+      for (let i = 0; i < 5; i += 1) {
+        seen.push(flat(await dialog(page).innerText()).slice(0, 400));
+        if (i === 0) { await dialog(page).getByRole('radio', { name: 'Fair', exact: true }).click(); await settle(page, 900); } else if (i < 4) await press(page, 'Next');
+      }
+      pass(`${tag}: the weekly review, opened unrated, asks the energy first and walks all five steps with nothing in the week`, /How was your energy/.test(seen[0]) && /Your hours/.test(seen[1]) && /0 of 15/.test(seen[1]) && /What got done/.test(seen[2]) && /Next week’s shape/.test(seen[3]) && /What would you change\?/.test(seen[4]), seen.map((x) => x.slice(0, 60)).join(' | '));
+      pass(`${tag}: the energy picked inside the review is kept`, store.rows.coach_weeks.some((w) => w.energy === 'fair'), JSON.stringify(store.rows.coach_weeks).slice(0, 120));
       console.log(`  COUNT odd: with no calls next week the review’s shape step reads “${seen[3].replace(/^.*Next week’s shape/, '').trim().slice(0, 90)}”.`);
       await press(page, 'Finish the review'); await settle(page, 900);
       pass(`${tag}: and finishes`, (await toast(page)) === 'Review saved' && Boolean(store.rows.coach_weeks[0]?.reviewed_at), await toast(page));

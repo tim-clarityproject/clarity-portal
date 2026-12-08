@@ -892,6 +892,11 @@ export const ENERGY = [
   { value: 'very_good', label: 'Very good' }, { value: 'excellent', label: 'Excellent' },
 ];
 export const energyWord = (value) => ENERGY.find((e) => e.value === value)?.label || '';
+/**
+ * Whether the weekly review asks the week's energy (B62, cycle 5): only when the week has no rating yet. Rated from
+ * Friday's offer (Rate my energy), the review starts at the hours, so energy is never asked twice in one week.
+ */
+export const reviewAsksEnergy = (week) => !ENERGY.some((e) => e.value === week?.energy);
 
 /**
  * Today's one offer row (never two at once): Close the day in the evening

@@ -10,7 +10,7 @@ import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coac
 import {
   callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
-  whenWords, leadCalls,
+  whenWords, leadCalls, reviewAsksEnergy,
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
 import { PriorityFlag } from './todoAdd';
@@ -765,12 +765,15 @@ export function ReviewPanel({ open, onClose }) {
   const draftKey = `clarity-coach-review-draft:${userId}:${weekStart(todayKey)}`;
   const readDraft = () => { try { return window.sessionStorage.getItem(draftKey); } catch { return null; } };
   const [change, setChange] = useState('');
+  // B62 (cycle 5): the week's energy is asked once. Rated already (Rate my energy, Friday's offer), the review starts at
+  // the hours; the question shows only when the review opens with nothing rated (reviewAsksEnergy).
+  const [askEnergy, setAskEnergy] = useState(() => reviewAsksEnergy(rows.week));
   const busy = useRef(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open) return;
-    setStep(0); setAllDone(false);
+    setStep(0); setAllDone(false); setAskEnergy(reviewAsksEnergy(rows.week));
     setChange(readDraft() ?? (typeof rows.week?.review?.change === 'string' ? rows.week.review.change : ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -790,7 +793,7 @@ export function ReviewPanel({ open, onClose }) {
 
   const doneShown = allDone ? week.todosDone : week.todosDone.slice(0, DONE_FIRST);
   const steps = [
-    {
+    askEnergy && {
       title: 'How was your energy this week?',
       body: <EnergyChoice value={rows.week?.energy} onChoose={(v) => { if (!v) return; rate(v, false); clearTimeout(timer.current); timer.current = setTimeout(() => setStep(1), ONE_TAP_MS); }} />,
     },
@@ -828,6 +831,6 @@ export function ReviewPanel({ open, onClose }) {
       title: 'What would you change?',
       body: <div className="cc-field"><TextBox ariaLabel="What would you change?" placeholder="e.g. Keep Wednesday mornings for writing" value={change} maxLength={2000} onChange={type} /></div>,
     },
-  ];
+  ].filter(Boolean);
   return <StepPanel open={open} onClose={onClose} title="Weekly review" time="~3 minutes" titleAside={<Eye sentence={ONLY_YOU} />} steps={steps} step={step} setStep={setStep} last="Finish the review" onFinish={finish} />;
 }

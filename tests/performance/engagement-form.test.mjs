@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  agreementChoiceWords, BOOK, draftOf, draftProblem, engagementRow, fieldsFor, findOrganisations, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths,
+  agreementChoiceWords, BOOK, draftOf, draftProblem, engagementRow, fieldsFor, findOrganisations, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, setupBlocked,
 } from '../../src/lib/coach/engagementForm.js';
 
 const TODAY = '2026-12-07';
@@ -112,4 +112,24 @@ test('organisations are found by search, and their own agreements offered, signe
   ];
   assert.deepEqual(fundingAgreements(ags, '2').map((a) => a.id), ['b', 'a']);
   assert.equal(agreementChoiceWords(ags[1]), 'CLARITY-AG-0012 · Signed');
+});
+
+// B64 (cycle 5): Add client's set-up in the step frame: "Skip for now" only where Next would be blocked.
+test('B64: a set-up step blocks its Next only where its own check has something to say', () => {
+  const fresh = draftOf(null, { id: 'e1', today: TODAY });
+  assert.equal(setupBlocked('where', { eng: fresh }), false, 'Where they are never blocks');
+  assert.equal(setupBlocked('pays', { eng: fresh }), false, 'they pay themselves: Next moves on');
+  assert.equal(setupBlocked('pays', { eng: { ...fresh, funder: 'org' } }), true, 'an organisation chosen, none named');
+  assert.equal(setupBlocked('pays', { eng: { ...fresh, funder: 'org' }, newOrg: { name: 'Harbour Rowing' } }), false);
+  assert.equal(setupBlocked('pays', { eng: { ...fresh, funder: 'org', orgId: 'o1' } }), false);
+  assert.equal(setupBlocked('kind', { eng: fresh }), true, 'a set number of sessions with none chosen');
+  const sessions = { ...fresh, sessions: 10, every: '2', minutes: 60 };
+  assert.equal(setupBlocked('kind', { eng: sessions }), false);
+  assert.equal(setupBlocked('kind', { eng: { ...fresh, kind: 'fixed_period', ends: '' } }), true, 'a fixed period needs its end');
+  assert.equal(setupBlocked('kind', { eng: { ...fresh, kind: 'fixed_period', ends: '2027-06-30' } }), false);
+  assert.equal(setupBlocked('invoicing', { eng: sessions }), false, 'invoicing is optional');
+  assert.equal(setupBlocked('invoicing', { eng: { ...sessions, invoicing: 'monthly' } }), true, 'a way chosen with no price');
+  assert.equal(setupBlocked('invoicing', { eng: { ...sessions, invoicing: 'monthly', price: 15000 } }), false);
+  assert.equal(setupBlocked('invoicing', { eng: { ...sessions, invoicing: 'monthly' }, noEngagement: true }), false, 'no engagement: Done finishes');
+  assert.equal(setupBlocked('kind', { eng: null }), false);
 });

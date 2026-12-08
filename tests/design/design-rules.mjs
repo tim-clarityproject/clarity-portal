@@ -115,6 +115,7 @@
 //                   "Leave it out", "Skip for now") together in one foot on a step that can be left empty. A skip beside
 //                   Next passes only when the frame says Next is blocked (data-skip="blocked": the step's check still has
 //                   something to say) or that it does another job (data-skip="leave": "Do this later" leaves the tool).
+//                   Also (B75, cycle 5): the tool's name in the top row drawn cut (it takes its short name, or wraps).
 //
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
@@ -1358,6 +1359,13 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
         const skipLike = b.matches('.ds-tool-skip, .ds-guide-skip, [data-action=skip]') || SKIP.test(words(b));
         if (skipLike && !['blocked', 'leave'].includes(b.dataset.skip)) say('tool-frame', `Next and ${name(b)} together on a step that can be left empty (Next simply moves on there)`);
       }
+    }
+    // B75 (cycle 5): the tool's name in the top row is never cut ("WEEKLY PERFORMANCE DE…"): its short name, or wrapped.
+    // Drawn for the eye only (aria-hidden: the tool's name is the screen-reader h1), so seen by its box, not by vis().
+    for (const el of document.querySelectorAll('.ds-tool-name, .ds-guide-name')) {
+      const box = el.getBoundingClientRect();
+      if (!(box.width > 0 && box.height > 0) || el.closest('[hidden],[inert],.ds-sr') || getComputedStyle(el).visibility === 'hidden') continue;
+      if (el.scrollWidth > el.clientWidth + 1) say('tool-frame', `the tool's name "${(el.textContent || '').trim().slice(0, 40)}" is cut in its top row (its short name, or wrapped)`);
     }
   }
 

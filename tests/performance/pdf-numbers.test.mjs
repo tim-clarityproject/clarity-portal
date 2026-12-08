@@ -41,8 +41,8 @@ test('the debrief report shows the Sleep tile when the week has sleep logged, th
 });
 
 test('screen dates this year leave the year out; another year keeps it', () => {
-  assert.equal(expiryLine({ version: { expires_on: '2026-12-23' }, firstName: 'Sam', today: '2026-11-26' }), 'If Sam hasn’t signed, it runs out on Wed 23 Dec. You can reopen it in one step.');
-  assert.equal(expiryLine({ version: { expires_on: '2027-01-08' }, firstName: 'Sam', today: '2026-11-26' }), 'If Sam hasn’t signed, it runs out on Fri 8 Jan 2027. You can reopen it in one step.');
+  assert.equal(expiryLine({ version: { expires_on: '2026-12-23' }, firstName: 'Sam', today: '2026-11-26' }), 'Sam can sign it until Wed 23 Dec.');
+  assert.equal(expiryLine({ version: { expires_on: '2027-01-08' }, firstName: 'Sam', today: '2026-11-26' }), 'Sam can sign it until Fri 8 Jan 2027.');
   assert.equal(sentFacts({ terms: { startsOn: '2026-11-30', endsOn: '2027-02-26' } }, '2026-11-26').dates, 'Mon 30 Nov to Fri 26 Feb 2027');
   assert.equal(sentFacts({ terms: { startsOn: '2026-11-30', endsOn: '2026-12-18' } }, '2026-11-26').dates, 'Mon 30 Nov to Fri 18 Dec');
 });

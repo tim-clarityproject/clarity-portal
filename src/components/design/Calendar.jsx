@@ -206,7 +206,9 @@ export function CalendarPopover({ open, onClose, anchorRef, title, value, onChan
 // date"), and opens the calendar with the question as its title.
 // format: how the chosen date reads in the box, e.g. "31 Dec 2027" for an
 // Outcome Objective's date (M6).
-export default function DatePicker({ label, who, coachName, value, onChange, min, max, placeholder = 'Pick a date', format = dayLabel }) {
+// clearLabel: a date that may be left out ("Renews on, if it does"): once one is chosen, a quiet link under the box
+// with these words ("No renewal date") takes it off, onChange('') (B77, cycle 5).
+export default function DatePicker({ label, who, coachName, value, onChange, min, max, placeholder = 'Pick a date', format = dayLabel, clearLabel = null }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   const labelId = useId();
@@ -236,6 +238,9 @@ export default function DatePicker({ label, who, coachName, value, onChange, min
         min={min}
         max={max}
       />
+      {clearLabel && value && (
+        <button type="button" className="ds-link ds-date-clear" onClick={() => { onChange(''); boxRef.current?.focus(); }}>{clearLabel}</button>
+      )}
     </div>
   );
 }

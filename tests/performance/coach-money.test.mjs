@@ -98,8 +98,27 @@ test('Sent: M28’s words', () => {
   assert.equal(sessions.sessions, '12 sessions');
   assert.equal(sessions.unit, 'in all');
   assert.equal(sentLead({ version: v, first: 'Sam', clock: () => '09:15' }), 'You signed it at 09:15. You’ll see here the moment Sam opens, signs and settles it.');
-  assert.equal(reminderLine('Sam', false), 'If Sam hasn’t signed in 3 days, a reminder is drafted in Needs you for you to send.');
-  assert.equal(reminderLine('Sam', true), '');
+  assert.equal(reminderLine('Sam', true, { sentDay: '2026-12-08', today: '2026-12-08' }), '');
+  assert.equal(reminderLine('Sam', false), '', 'no sent day: nothing is guessed');
+});
+
+// B73 (cycle 5): the reminder line said "If Sam hasn't signed in 3 days…" for ever. It follows the real days now: the
+// nightly round drafts one 3 days and one 7 days after the day it was sent, each waiting in Needs you.
+test('B73: the signing reminder line follows the real days, and what is waiting or has gone', () => {
+  const sentDay = '2026-12-08'; // Tue 8 Dec
+  const line = (today, reminders = []) => reminderLine('Sam', false, { sentDay, today, reminders });
+  assert.equal(line('2026-12-08'), 'A reminder is drafted in Needs you on Fri 11 Dec, for you to send.');
+  assert.equal(line('2026-12-10'), 'A reminder is drafted in Needs you on Fri 11 Dec, for you to send.');
+  assert.equal(line('2026-12-11'), 'A reminder is drafted in Needs you today, for you to send.');
+  assert.equal(line('2026-12-11', [{ kind: 'sign_3', drafted_at: '2026-12-11 03:15:00' }]), 'A reminder is waiting in Needs you for you to send.');
+  assert.equal(line('2026-12-12', [{ kind: 'sign_3', sent_at: '2026-12-11 09:00:00' }]), 'The next reminder is drafted in Needs you on Tue 15 Dec, for you to send.');
+  assert.equal(line('2026-12-16', [{ kind: 'sign_3', sent_at: '2026-12-11 09:00:00' }, { kind: 'sign_7', sent_at: '2026-12-15 09:00:00' }]), 'Both reminders have gone to Sam.');
+  assert.equal(line('2026-12-16', [{ kind: 'sign_3', sent_at: '2026-12-11 09:00:00' }]), 'No more reminders are drafted.');
+  // A reminder for another kind (the first payment's) is never one of these.
+  assert.equal(line('2026-12-09', [{ kind: 'first_payment' }]), 'A reminder is drafted in Needs you on Fri 11 Dec, for you to send.');
+  for (const today of ['2026-12-08', '2026-12-11', '2026-12-12', '2026-12-16']) assert.doesNotMatch(line(today), /in 3 days|hasn’t signed/, today);
+  // The year only outside this one.
+  assert.equal(reminderLine('Sam', false, { sentDay: '2026-12-30', today: '2026-12-30' }), 'A reminder is drafted in Needs you on Sat 2 Jan 2027, for you to send.');
 });
 
 test('Needs you’s line: M28’s "Five things are drafted…", in words to ten', () => {

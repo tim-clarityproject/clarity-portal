@@ -2,7 +2,7 @@ import { copyText } from '../../lib/copyText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { Button, Chip, ChipRow, Dropdown, PageHeader, SlidePanel, Stat, StatGroup, SwitchRow, TextField, useToast } from '../../components/design';
+import { Button, Chip, ChipRow, DatePicker, Dropdown, PageHeader, SlidePanel, Stat, StatGroup, SwitchRow, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, PageOpening } from '../../components/design/Blocks';
 import { PEOPLE } from '../../content/pageLines/coach';
 import { PersonRow } from './peopleParts';
@@ -24,7 +24,7 @@ import './leftovers.css';
 import { countFigure } from '../../lib/coach/numbers';
 import { AgreementButtons } from './agreements/AgreementStart';
 import { OrgBillingLink } from './orgBilling/OrgBilling';
-import { dayOfInstant, deviceZone } from '../../lib/time/index.js';
+import { dayKeyWords, dayOfInstant, deviceZone } from '../../lib/time/index.js';
 import { shownPlace, zoneNowWords } from '../../lib/time/placeSearch';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { orgBillTo, orgClients, orgInvoices, sessionsUsed, sessionsUsedTotal } from '../../lib/coach/orgAccount';
@@ -392,7 +392,8 @@ export default function OrganisationPage() {
             <div className="cc-field"><Dropdown label="Where is it up to?" options={DEAL_STATUSES} value={deal.status} onChange={(v) => setDeal({ ...deal, status: v })} /></div>
             <div className="cc-field"><TextField label="Value" value={deal.value} maxLength={20} placeholder="e.g. £13,500" autoComplete="off" onChange={(e) => { setDeal({ ...deal, value: e.target.value }); setDealProblem(null); }} />{dealAt('value')}</div>
             <div className="cc-field"><Dropdown label="How often?" options={DEAL_PER} value={deal.per} onChange={(v) => setDeal({ ...deal, per: v })} /></div>
-            <div className="cc-field"><TextField label="Renews on, if it does" type="date" value={deal.renews} onChange={(e) => { setDeal({ ...deal, renews: e.target.value }); setDealProblem(null); }} />{dealAt('renews')}</div>
+            {/* B77 (cycle 5): picked from the one date picker, never typed; "No renewal date" takes it off. */}
+            <div className="cc-field"><DatePicker label="Renews on, if it does" value={deal.renews || null} min="2000-01-01" placeholder="Choose a day" format={(k) => dayKeyWords(k, { year: true, today: todayKey })} clearLabel="No renewal date" onChange={(k) => { setDeal({ ...deal, renews: k }); setDealProblem(null); }} />{dealAt('renews')}</div>
             <div className="cc-field"><TextField label="A detail" value={deal.detail} maxLength={200} placeholder="e.g. 20 seats" autoComplete="off" onChange={(e) => setDeal({ ...deal, detail: e.target.value })} /></div>
             {deal && orgDeals.find((d) => d.id === deal.id)?.lead_id && <div className="cc-acts"><TextLink onClick={() => navigate(`/coach/leads/${orgDeals.find((d) => d.id === deal.id).lead_id}`)}>Open the lead</TextLink></div>}
           </>
@@ -429,7 +430,7 @@ export default function OrganisationPage() {
         {doc && (
           <>
             <div className="cc-field"><TextField label="Name" value={doc.name} maxLength={200} placeholder="e.g. Non-disclosure agreement" onChange={(e) => { setDoc({ ...doc, name: e.target.value }); setProblem(null); }} /></div>
-            <div className="cc-field"><TextField label="Expires, if it does" type="date" value={doc.expires} onChange={(e) => setDoc({ ...doc, expires: e.target.value })} /></div>
+            <div className="cc-field"><DatePicker label="Expires, if it does" value={doc.expires || null} min="2000-01-01" placeholder="Choose a day" format={(k) => dayKeyWords(k, { year: true, today: todayKey })} clearLabel="No expiry date" onChange={(k) => setDoc({ ...doc, expires: k })} /></div>
             <div className="cc-acts">
               <TextLink onClick={() => fileRef.current?.click()}>{doc.file ? `Chosen: ${doc.file.name}` : 'Choose the file'}</TextLink>
               <input ref={fileRef} className="cc-hidden-file" type="file" tabIndex={-1} aria-hidden="true" onChange={(e) => { setDoc({ ...doc, file: e.target.files?.[0] || null }); setProblem(null); e.target.value = ''; }} />

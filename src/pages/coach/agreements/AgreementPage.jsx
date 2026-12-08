@@ -58,7 +58,7 @@ export default function AgreementPage() {
   // one, or a change), its Sent, Opened, reminder and run-out day show here, as the Sent page reads them, with a row
   // to the Sent page.
   const where = useMemo(() => whereItIs({ agreement: a, versions: p.agreementVersions, quotes: rowsOf(p.state, 'agreement_quotes'), opens: rowsOf(p.state, 'agreement_link_opens'),
-    invoices: p.invoices, clients: p.clients, organisations: p.organisations, now: new Date(p.now), today: p.todayKey }),
+    invoices: p.invoices, clients: p.clients, organisations: p.organisations, reminders: rowsOf(p.state, 'agreement_reminders'), now: new Date(p.now), today: p.todayKey }),
   [a, p.agreementVersions, p.state, p.invoices, p.clients, p.organisations, p.now, p.todayKey]);
   const waiting = where && !where.signed ? where : null;
 
@@ -103,7 +103,9 @@ export default function AgreementPage() {
   const back = client ? () => navigate(`/coach/clients/${client.id}`) : org ? () => navigate(`/coach/organisations/${org.id}`) : () => navigate('/coach/clients');
   // This year's dates without their year (writing rule 28); the Main points are the agreement's terms and keep theirs.
   const words = (day) => (day ? dayKeyWords(day, { year: true, today: p.todayKey }) : '');
-  const line = agreementLine({
+  // B73 (cycle 5): "not signed" is said once, by the label ("Version 1, not signed yet"); while it waits the page's line
+  // is what happens next (the reminder, on its real day), and the card under it gives Sent, Opened, Signed and Settled.
+  const line = waiting && waiting.note ? waiting.note : agreementLine({
     first, status: a.status, signedOn: signed ? words(signedDay(v) || signDay) : '', end: words(end),
     pausedTo: paused && paused.to >= today ? words(paused.to) : '', pausedFrom: paused && paused.from > today ? words(paused.from) : '', endingOn: words(earlyEnd(a)),
   });
@@ -204,7 +206,7 @@ export default function AgreementPage() {
             )}
           </div>
           <div>
-            {waiting && <WhereItIs where={waiting} onOpen={() => navigate(`/coach/agreements/${a.id}/sent`)} openName={SENT_PAGE_ROW} />}
+            {waiting && <WhereItIs where={{ ...waiting, note: '' }} onOpen={() => navigate(`/coach/agreements/${a.id}/sent`)} openName={SENT_PAGE_ROW} />}
             {inside.length > 0 && (
               <Card label={AGREEMENT_LINES.insideLabel} className="ap-inside">
                 <p className="ap-used">{insideNote(first)}</p>
