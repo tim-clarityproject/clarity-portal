@@ -59,9 +59,12 @@ export async function seedPlan(s, email, p, state) {
     const months = o.months || 12;
     const due = add(today, Math.round(months * 30.4));
     const [start, target] = o.kind === 'rating' ? [RATING[o.start] ?? 2.5, RATING[o.target] ?? 7.5] : [o.start, o.target];
-    sql.push(`insert into public.outcome_objectives (id, plan_id, user_id, name, kind, start_value, target_value, by_when, due_on, sort_order, start_set_on)
+    // Which way it should move, as the plan builder saves it (builder.js: a number whose target is under its start goes
+    // down); without it a lower-is-better objective read "Target reached" on the Dashboard (cycle 6 sweep, K45).
+    const direction = o.kind === 'number' && Number(target) < Number(start) ? 'down' : 'up';
+    sql.push(`insert into public.outcome_objectives (id, plan_id, user_id, name, kind, start_value, target_value, by_when, due_on, sort_order, start_set_on, direction)
       values ('${o.id}', '${planId}', ${uid}, ${q(o.name)}, '${o.kind}', ${o.kind === 'milestone' ? 'null' : num(start)}, ${o.kind === 'milestone' ? 'null' : num(target)},
-        ${o.kind === 'milestone' ? 'null' : q(due)}, ${o.kind === 'milestone' ? q(due) : 'null'}, ${o.sort}, ${q(add(today, -14))});`);
+        ${o.kind === 'milestone' ? 'null' : q(due)}, ${o.kind === 'milestone' ? q(due) : 'null'}, ${o.sort}, ${q(add(today, -14))}, '${direction}');`);
   }
   // Strategies: one list per objective in the person's answers.
   const strategies = [];

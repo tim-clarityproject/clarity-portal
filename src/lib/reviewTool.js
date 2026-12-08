@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { formatWeekOf } from './dateFormatter';
+import { cutAtWord } from './draft6Tools/shared.js';
 
 // After-action review / Weekly Momentum Check-in (prompt 10b, per
 // clarity-specs-9-to-11.md section C). Both live in journal_entries,
@@ -46,7 +47,7 @@ export function weeklyTitle(dateKey) {
 
 export function afterActionTitle(typed) {
   const trimmed = (typed || '').trim();
-  return trimmed ? trimmed.slice(0, 60) : 'After-action review';
+  return trimmed ? cutAtWord(trimmed.replace(/\s+/g, ' '), 60) : 'After-action review';
 }
 
 // At least one answer written; weekly also needs at least one rating.

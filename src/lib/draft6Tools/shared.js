@@ -38,14 +38,26 @@ export function asRows(list, makeId) {
 /** Their own words in a question: trimmed, without a last full stop, question or exclamation mark, and at most 80 characters. */
 export function quote(text, max = 80) {
   const t = `${text || ''}`.trim().replace(/\s+/g, ' ').replace(/[.?!]+$/, '');
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+  return t.length > max ? cutAtWord(t, max) : t;
+}
+
+/**
+ * Words cut to at most `max` characters, "…" included, at the last whole word (B130, cycle 6: "…DÉCISIO" and
+ * "…Lisbon fun…" were cut mid-word); a single word longer than that is cut where it must be.
+ */
+export function cutAtWord(t, max) {
+  if (t.length <= max) return t;
+  const room = t.slice(0, max - 1);
+  const space = room.lastIndexOf(' ');
+  const kept = (space >= Math.floor(max / 2) ? room.slice(0, space) : room).trimEnd().replace(/[\s,;:—–-]+$/, '');
+  return `${kept}…`;
 }
 
 /** A saved item's name from its first answer: at most 60 characters, or the tool's own words. */
 export function titleFrom(text, fallback) {
   const t = `${text || ''}`.trim().replace(/\s+/g, ' ');
   if (!t) return fallback;
-  return t.length > 60 ? t.slice(0, 60).trimEnd() : t;
+  return cutAtWord(t, 60);
 }
 
 /** A plain text answer, whatever was saved. */
