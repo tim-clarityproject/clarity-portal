@@ -34,7 +34,7 @@ import { openRecovery, settingForWeek, sprintWeekResult, toMeasure, toObjective,
 import { dayName, sprintPageView, weekRange } from './sprintPage';
 import { finishDay, nextSprintNumber, sprintStanding } from './sprintStart';
 import { planSnapshot } from './versions';
-import { habitMeasureLine, objectiveFigure, plainNumber, shortDate } from './words';
+import { habitMeasureLine, objectiveFigure, objectiveFigureLine, plainNumber, shortDate } from './words';
 import { frozenWeeks } from './year';
 
 /** Kept up in at least this share of the scored finished weeks (Claude's call, 6 of 8). */
@@ -73,7 +73,7 @@ export function objectiveLines(o, result, startFigure) {
     return ['Milestone', result.reached ? 'Done' : 'Not yet', `By ${shortDate(o.dueOn)}`];
   }
   const now = result.current;
-  const figure = o.kind === 'rating' ? objectiveFigure(o, now) : `${objectiveFigure(o, now)} of ${objectiveFigure(o, o.target)}`;
+  const figure = o.kind === 'rating' ? objectiveFigure(o, now) : objectiveFigureLine(o, now);
   const moved = startFigure == null ? null : m0Change(now, startFigure);
   const lines = [figure];
   if (moved) lines.push(`${moved > 0 ? 'Up' : 'Down'} ${plainNumber(Math.abs(moved))} this sprint`);

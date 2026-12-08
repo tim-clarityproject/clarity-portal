@@ -496,7 +496,7 @@ function ObjectiveRow({ row, phone }) {
       </div>
       <div className="dash-crow-v">
         <strong className={row.kind === 'milestone' ? 'dash-crow-lng' : undefined}>{row.value}</strong>
-        {row.of && <span className="dash-crow-of">{` ${row.of}`}</span>}
+        {row.of && <span className="dash-crow-of">{row.kind === 'number' ? `, ${row.of}` : ` ${row.of}`}</span>}
         {row.label && (!phone || open) && <span className="dash-crow-dl">{row.label}</span>}
       </div>
     </div>

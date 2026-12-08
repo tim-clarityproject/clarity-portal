@@ -102,7 +102,7 @@ test('the review of an ended sprint: figures from the scores library', () => {
   assert.equal(v.lastSprintLine, 'Last sprint, 1 of 2 weeks were at your standard.');
   // Sprint 1 averaged 85, this one 75: down 10; Hardware 60 to 72; the book is reached.
   assert.equal(v.sinceLine, 'Since you started, your average is down 10 points, your Hardware score is up 12 points and you’ve reached 1 objective.');
-  assert.deepEqual(v.objectives[0].lines, ['34 of 40', 'Up 3 this sprint', 'By 31 Dec 2027']);
+  assert.deepEqual(v.objectives[0].lines, ['34, aiming for 40 (started at 24)', 'Up 3 this sprint', 'By 31 Dec 2027']);
   assert.deepEqual(v.objectives[1].lines, ['Milestone', 'Done', 'By 30 Jun 2027']);
   // Kept up in 2 of 2 (stuck); the block 1 of 2 (50%, not stuck).
   assert.deepEqual(v.stuck.map((h) => [h.name, h.keptLine, h.inPlan]), [['Mobility sessions', 'Kept up in 2 of 2 weeks', false]]);

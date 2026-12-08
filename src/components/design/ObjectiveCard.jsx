@@ -48,8 +48,9 @@ export default function ObjectiveCard({ objective: o, onMarkDone, onEdit, as: He
       ) : (
         <>
           <p className="ds-objective-figure">
-            {o.figure}
-            <span className="ds-objective-target">{o.target}</span>
+            {/* "7, aiming for 4 (started at 12)" (B69): the comma keeps the figure and its target one phrase. */}
+            {o.figure}{o.target ? ',' : ''}
+            {o.target && <span className="ds-objective-target">{o.target}</span>}
           </p>
           <Bar value={o.progress} className="ds-objective-bar" />
         </>

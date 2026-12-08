@@ -90,7 +90,7 @@ declare
   rq record; ptok text; psend uuid; b1 uuid; b2 uuid; t1s text; t1e text; t2s text; t2e text; q1s uuid; q1e uuid; q2s uuid; q2e uuid;
 begin
   begin
-    -- ------------------------------------------------ 1. the shared cases (33 cases)
+    -- ------------------------------------------------ 1. the shared cases (41 cases)
     r := public.score_week_raw($j${"week":{"number":1,"start":"2026-10-19","end":"2026-10-25","days":["2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-24","2026-10-25"]},"weeks":[{"number":1,"start":"2026-10-19","end":"2026-10-25"},{"number":2,"start":"2026-10-26","end":"2026-11-01"},{"number":3,"start":"2026-11-02","end":"2026-11-08"}],"workingDays":["2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23"],"soFarUntil":null,"strategies":[{"id":"grow","served":2},{"id":"energy","served":1},{"id":"craft","served":1}],"habits":[{"id":"referrals","strategyId":"grow","impact":3,"measure":"count","target":3,"targetPer":"week"},{"id":"training","strategyId":"energy","impact":3,"measure":"count","target":3,"targetPer":"week"},{"id":"late","strategyId":"energy","impact":2,"measure":"yes_no_days_limit","limit":2},{"id":"reading","strategyId":"craft","impact":1,"measure":"amount","target":20,"targetPer":"day"}],"logs":[{"habitId":"referrals","date":"2026-10-19","value":1},{"habitId":"referrals","date":"2026-10-21","value":1},{"habitId":"training","date":"2026-10-19","value":1},{"habitId":"training","date":"2026-10-21","value":1},{"habitId":"training","date":"2026-10-23","value":1},{"habitId":"late","date":"2026-10-19","value":1},{"habitId":"late","date":"2026-10-20","value":1},{"habitId":"late","date":"2026-10-21","value":1},{"habitId":"late","date":"2026-10-22","value":0},{"habitId":"late","date":"2026-10-23","value":0},{"habitId":"reading","date":"2026-10-19","value":30},{"habitId":"reading","date":"2026-10-20","value":30},{"habitId":"reading","date":"2026-10-21","value":30},{"habitId":"reading","date":"2026-10-22","value":30}],"todos":[{"id":"email","strategyId":"grow","impact":2,"createdOn":"2026-10-18","plannedWeek":1,"moves":[],"doneOn":"2026-10-20"},{"id":"record","strategyId":"craft","impact":3,"createdOn":"2026-10-18","plannedWeek":1,"moves":[],"doneOn":null}],"wins":[{"id":"win1","date":"2026-10-22","impact":1,"strategyIds":["grow"]}]}$j$::jsonb);
     f := f || pg_temp.t_near('M5-1: score', (r ->> 'score')::numeric, 67.916667);
     f := f || pg_temp.t_eq('M5-1: shown', public.score_round((r ->> 'score')::numeric)::text, '68');
@@ -180,7 +180,7 @@ begin
     f := f || pg_temp.t_eq('M9-1: onPace', r ->> 'onPace', 'true');
     f := f || pg_temp.t_near('M9-1: rateSoFar', (r ->> 'rateSoFar')::numeric, 1.123624);
     f := f || pg_temp.t_near('M9-1: rateNeeded', (r ->> 'rateNeeded')::numeric, 0.862672);
-    f := f || pg_temp.t_near('M9-1: progress', (r ->> 'progress')::numeric, 81.578947);
+    f := f || pg_temp.t_near('M9-1: progress', (r ->> 'progress')::numeric, 61.111111);
     f := f || pg_temp.t_eq('M9-1: reached', r ->> 'reached', 'false');
     f := f || pg_temp.t_eq('M9-1: improving', r ->> 'improving', 'true');
     f := f || pg_temp.t_eq('M9-1: notMoving', r ->> 'notMoving', 'false');
@@ -207,7 +207,7 @@ begin
     f := f || pg_temp.t_eq('M9-too-early: onPace', r ->> 'onPace', 'false');
     f := f || pg_temp.t_near('M9-too-early: rateSoFar', (r ->> 'rateSoFar')::numeric, 0);
     f := f || pg_temp.t_near('M9-too-early: rateNeeded', (r ->> 'rateNeeded')::numeric, 0.492955);
-    f := f || pg_temp.t_near('M9-too-early: progress', (r ->> 'progress')::numeric, 55.555556);
+    f := f || pg_temp.t_near('M9-too-early: progress', (r ->> 'progress')::numeric, 0);
     f := f || pg_temp.t_eq('M9-too-early: reached', r ->> 'reached', 'false');
     f := f || pg_temp.t_eq('M9-too-early: improving', r ->> 'improving', 'false');
     f := f || pg_temp.t_eq('M9-too-early: notMoving', r ->> 'notMoving', 'false');
@@ -225,7 +225,7 @@ begin
     f := f || pg_temp.t_eq('M9-not-moving: onPace', r ->> 'onPace', 'false');
     f := f || pg_temp.t_near('M9-not-moving: rateSoFar', (r ->> 'rateSoFar')::numeric, 0.41415);
     f := f || pg_temp.t_near('M9-not-moving: rateNeeded', (r ->> 'rateNeeded')::numeric, 1.117064);
-    f := f || pg_temp.t_near('M9-not-moving: progress', (r ->> 'progress')::numeric, 60);
+    f := f || pg_temp.t_near('M9-not-moving: progress', (r ->> 'progress')::numeric, 20);
     f := f || pg_temp.t_eq('M9-not-moving: reached', r ->> 'reached', 'false');
     f := f || pg_temp.t_eq('M9-not-moving: improving', r ->> 'improving', 'false');
     f := f || pg_temp.t_eq('M9-not-moving: notMoving', r ->> 'notMoving', 'true');
@@ -234,10 +234,48 @@ begin
     f := f || pg_temp.t_eq('M9-overdue: onPace', r ->> 'onPace', 'false');
     f := f || pg_temp.t_near('M9-overdue: rateSoFar', (r ->> 'rateSoFar')::numeric, 0.510738);
     f := f || pg_temp.t_eq('M9-overdue: rateNeeded', r ->> 'rateNeeded', null);
-    f := f || pg_temp.t_near('M9-overdue: progress', (r ->> 'progress')::numeric, 75);
+    f := f || pg_temp.t_near('M9-overdue: progress', (r ->> 'progress')::numeric, 50);
     f := f || pg_temp.t_eq('M9-overdue: reached', r ->> 'reached', 'false');
     f := f || pg_temp.t_eq('M9-overdue: improving', r ->> 'improving', 'false');
     f := f || pg_temp.t_eq('M9-overdue: notMoving', r ->> 'notMoving', 'true');
+    r := public.score_m9_objective($j${"kind":"number","start":12,"startOn":"2026-01-01","target":4,"byWhen":"2026-12-31","figures":[{"on":"2026-05-01","value":7}]}$j$::jsonb, date '2026-05-01', date '2026-04-20');
+    f := f || pg_temp.t_eq('M9-B69-lower-derived: direction', r ->> 'direction', 'down');
+    f := f || pg_temp.t_near('M9-B69-lower-derived: progress', (r ->> 'progress')::numeric, 62.5);
+    f := f || pg_temp.t_eq('M9-B69-lower-derived: reached', r ->> 'reached', 'false');
+    f := f || pg_temp.t_eq('M9-B69-lower-derived: improving', r ->> 'improving', 'true');
+    f := f || pg_temp.t_eq('M9-B69-lower-derived: status', r ->> 'status', 'on_track');
+    f := f || pg_temp.t_eq('M9-B69-lower-derived: onPace', r ->> 'onPace', 'true');
+    r := public.score_m9_objective($j${"kind":"number","direction":"up","start":52,"startOn":"2026-12-08","target":75,"byWhen":"2027-12-31","figures":[]}$j$::jsonb, date '2026-12-08', null);
+    f := f || pg_temp.t_eq('M9-B69-day-one: direction', r ->> 'direction', 'up');
+    f := f || pg_temp.t_near('M9-B69-day-one: progress', (r ->> 'progress')::numeric, 0);
+    f := f || pg_temp.t_eq('M9-B69-day-one: reached', r ->> 'reached', 'false');
+    f := f || pg_temp.t_eq('M9-B69-day-one: status', r ->> 'status', 'too_early');
+    r := public.score_m9_objective($j${"kind":"number","start":-5,"startOn":"2026-01-01","target":10,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":0}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-negative-up: direction', r ->> 'direction', 'up');
+    f := f || pg_temp.t_near('M9-B69-negative-up: progress', (r ->> 'progress')::numeric, 33.333333);
+    f := f || pg_temp.t_eq('M9-B69-negative-up: reached', r ->> 'reached', 'false');
+    r := public.score_m9_objective($j${"kind":"number","start":-2,"startOn":"2026-01-01","target":-10,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":-6}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-negative-down: direction', r ->> 'direction', 'down');
+    f := f || pg_temp.t_near('M9-B69-negative-down: progress', (r ->> 'progress')::numeric, 50);
+    f := f || pg_temp.t_eq('M9-B69-negative-down: reached', r ->> 'reached', 'false');
+    r := public.score_m9_objective($j${"kind":"number","start":8,"startOn":"2026-01-01","target":0,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":2}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-zero-target: direction', r ->> 'direction', 'down');
+    f := f || pg_temp.t_near('M9-B69-zero-target: progress', (r ->> 'progress')::numeric, 75);
+    f := f || pg_temp.t_eq('M9-B69-zero-target: reached', r ->> 'reached', 'false');
+    r := public.score_m9_objective($j${"kind":"number","start":12,"startOn":"2026-01-01","target":4,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":3}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-overshoot-down: direction', r ->> 'direction', 'down');
+    f := f || pg_temp.t_near('M9-B69-overshoot-down: progress', (r ->> 'progress')::numeric, 100);
+    f := f || pg_temp.t_eq('M9-B69-overshoot-down: reached', r ->> 'reached', 'true');
+    f := f || pg_temp.t_eq('M9-B69-overshoot-down: status', r ->> 'status', 'reached');
+    r := public.score_m9_objective($j${"kind":"number","start":10,"startOn":"2026-01-01","target":20,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":25}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-overshoot-up: direction', r ->> 'direction', 'up');
+    f := f || pg_temp.t_near('M9-B69-overshoot-up: progress', (r ->> 'progress')::numeric, 100);
+    f := f || pg_temp.t_eq('M9-B69-overshoot-up: reached', r ->> 'reached', 'true');
+    f := f || pg_temp.t_eq('M9-B69-overshoot-up: status', r ->> 'status', 'reached');
+    r := public.score_m9_objective($j${"kind":"number","start":12,"startOn":"2026-01-01","target":4,"byWhen":"2026-12-31","figures":[{"on":"2026-03-01","value":14}]}$j$::jsonb, date '2026-03-01', null);
+    f := f || pg_temp.t_eq('M9-B69-gone-backwards: direction', r ->> 'direction', 'down');
+    f := f || pg_temp.t_near('M9-B69-gone-backwards: progress', (r ->> 'progress')::numeric, 0);
+    f := f || pg_temp.t_eq('M9-B69-gone-backwards: reached', r ->> 'reached', 'false');
     r := public.score_m9_objective($j${"kind":"milestone","startOn":"2026-01-01","dueOn":"2026-12-01","reachedOn":null}$j$::jsonb, date '2026-10-26', null);
     f := f || pg_temp.t_eq('M9-milestone-due: status', r ->> 'status', 'on_track');
     f := f || pg_temp.t_eq('M9-milestone-due: onTrack', r ->> 'onTrack', 'true');
