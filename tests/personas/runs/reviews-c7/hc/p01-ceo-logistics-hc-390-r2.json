@@ -1,0 +1,1075 @@
+{
+  "person": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "tool": "hc",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "What’s your team trying to achieve?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. One result, with a date"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 19,
+      "taps": 2,
+      "typed": 81,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-01.png",
+      "humanSeconds": 52
+    },
+    {
+      "n": 2,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How will you achieve your objective?",
+      "questionLines": 1,
+      "progress": 10,
+      "body": "Success Factors Add a Success Factor",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Something that has to go right"
+      ],
+      "buttons": [
+        "What is a Success Factor?",
+        "Remove Success Factor 1",
+        "Remove Success Factor 2",
+        "Remove Success Factor 3",
+        "Add a Success Factor"
+      ],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 4,
+      "typed": 93,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-02.png",
+      "humanSeconds": 65
+    },
+    {
+      "n": 3,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does each Success Factor matter to your objective?",
+      "questionLines": 2,
+      "progress": 20,
+      "body": "Price every contract on its true cost Critical Very important Important Fewer empty running miles Critical Very important Important Directors who own their numbers Critical Very important Important",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Critical",
+        "Very important",
+        "Important"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 59,
+      "taps": 4,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Important\"",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-03.png",
+      "humanSeconds": 24
+    },
+    {
+      "n": 4,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "What’s your team working on?",
+      "questionLines": 1,
+      "progress": 30,
+      "body": "Add a project",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. The project’s short name"
+      ],
+      "buttons": [
+        "Remove project 1",
+        "Remove project 2",
+        "Remove project 3",
+        "Add a project"
+      ],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 6,
+      "typed": 85,
+      "pickers": 0,
+      "did": [
+        "typed 4 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-04.png",
+      "humanSeconds": 60
+    },
+    {
+      "n": 5,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Lane-by-lane margin review” contribute to “Price every contract on its true cost”?",
+      "questionLines": 3,
+      "progress": 40,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Medium It clearly helps, but the Success Factor doesn’t depe\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-05.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 6,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Lane-by-lane margin review” contribute to “Fewer empty running miles”?",
+      "questionLines": 3,
+      "progress": 42,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-06.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 7,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Lane-by-lane margin review” contribute to “Directors who own their numbers”?",
+      "questionLines": 3,
+      "progress": 45,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 81,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-07.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 8,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Lane-by-lane margin review” start, and when is it due to finish?",
+      "questionLines": 3,
+      "progress": 47,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-08.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 9,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Lane-by-lane margin review”?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Excellent It’s ahead of plan, or already delivering what it \"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-09.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 10,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Lane-by-lane margin review” need?",
+      "questionLines": 2,
+      "progress": 53,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Very high It’s one of the biggest demands on the organisatio\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-10.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 11,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Route planning software” contribute to “Price every contract on its true cost”?",
+      "questionLines": 3,
+      "progress": 55,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-11.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 12,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Route planning software” contribute to “Fewer empty running miles”?",
+      "questionLines": 3,
+      "progress": 58,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High This Success Factor would be hard to achieve without it\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-12.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 13,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Route planning software” contribute to “Directors who own their numbers”?",
+      "questionLines": 3,
+      "progress": 60,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 81,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High This Success Factor would be hard to achieve without it\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-13.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 14,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Route planning software” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 63,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-14.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 15,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Route planning software”?",
+      "questionLines": 2,
+      "progress": 66,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Good It’s on track, with milestones met and problems handled\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-15.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 16,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Route planning software” need?",
+      "questionLines": 2,
+      "progress": 68,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High It needs a dedicated team or a large budget.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-16.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 17,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Director scorecards” contribute to “Price every contract on its true cost”?",
+      "questionLines": 3,
+      "progress": 71,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-17.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 18,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Director scorecards” contribute to “Fewer empty running miles”?",
+      "questionLines": 3,
+      "progress": 73,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 77,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High This Success Factor would be hard to achieve without it\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-18.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 19,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Director scorecards” contribute to “Directors who own their numbers”?",
+      "questionLines": 3,
+      "progress": 76,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High This Success Factor would be hard to achieve without it\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-19.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 20,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Director scorecards” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 79,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-20.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 21,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Director scorecards”?",
+      "questionLines": 2,
+      "progress": 81,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 92,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Good It’s on track, with milestones met and problems handled\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-21.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 22,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Director scorecards” need?",
+      "questionLines": 2,
+      "progress": 84,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High It needs a dedicated team or a large budget.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-22.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 23,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Leeds depot refit” contribute to “Price every contract on its true cost”?",
+      "questionLines": 3,
+      "progress": 86,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Medium It clearly helps, but the Success Factor doesn’t depe\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-23.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 24,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Leeds depot refit” contribute to “Fewer empty running miles”?",
+      "questionLines": 3,
+      "progress": 89,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-24.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 25,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Leeds depot refit” contribute to “Directors who own their numbers”?",
+      "questionLines": 3,
+      "progress": 92,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 81,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-25.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 26,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Leeds depot refit” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 94,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-26.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 27,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Leeds depot refit”?",
+      "questionLines": 1,
+      "progress": 97,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Excellent It’s ahead of plan, or already delivering what it \"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-27.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 28,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Leeds depot refit” need?",
+      "questionLines": 2,
+      "progress": 100,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Very high It’s one of the biggest demands on the organisatio\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-28.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 29,
+      "url": "/health-check/q9qWO1n4ZQPzRsu1tPGHEW4TmFz2uLfkDjaD1n80C1g",
+      "eyebrow": "",
+      "question": "STRATEGIC IMPORTANCE AGAINST PROGRESS",
+      "questionLines": 2,
+      "progress": null,
+      "body": "STRATEGIC ALIGNMENT HEALTH CHECK Margaret Thornbury Tue 8 Dec Download my PDF Both of your important projects are moving well. STRATEGIC IMPORTANCE AGAINST PROGRESS Important means above 50%, suggested Strategic importance High Low Embryonic Excellent Progress Needs attention Moving well 1 2 3 4 PROJECTS Edit Sort by Most in need of attention 1 Route planning software Moving well Strategic importance 75% Progress Good Resource required High 2 Director scorecards Moving well Strategic importance 75% Progress Good Resource required High 3 Lane-by-lane margin review Less important Strategic importance 46% Progress Excellent Resource required Very high 4 Leeds depot refit Less important Strategic importance 46% Progress Excellent Resource required Very high OBJECTIVE Edit Get operating margin back above 6% by March 2027 without losing a major customer. SUCCESS FACTORS Edit 1 Critical Price every contract on its true cost No project strongly supports this yet. 2 Important Fewer empty running miles 3 Critical Directors who own their numbers QUESTIONS TO START WITH Resource Is “Lane-by-lane margin review” worth the resource it takes? You rated its resource requirements “Very high”, and its strategic importance is 46%. Success Factors What could strongly support “Price every contract on its true cost”? You didn’t rate any project “High” for this Success Factor. KEEP YOUR RESULTS We’ll email you a link, so you can find your results again at any time. Email my link Keep all your work in The Clarity Portal, your personal performance tool. It’s free, and this Health Check moves into it. Create my free account",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "The Clarity Project website, opens in a new tab",
+        "Quick guide",
+        "You and Alex can see this. Edit who can see this.",
+        "Download my PDF",
+        "How to read the chart",
+        "50%, suggested",
+        "Edit",
+        "Most in need of attention",
+        "1 Route planning software Moving well Strategic importance 75% Progress Good Resource required High",
+        "2 Director scorecards Moving well Strategic importance 75% Progress Good Resource required High",
+        "3 Lane-by-lane margin review Less important Strategic importance 46% Progress Excellent Resource required Very high",
+        "4 Leeds depot refit Less important Strategic importance 46% Progress Excellent Resource required Very high",
+        "Email my link",
+        "Create my free account"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 3.4,
+      "width": 390,
+      "words": 253,
+      "taps": 0,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no way forward: The Clarity Project website, opens in a new tab / Quick guide / You and Alex can see this. Edit who can see this. / Download my PDF / How to read the chart / 50%, suggested / Edit / Most in need of at"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-29.png",
+      "dead": true,
+      "humanSeconds": 70
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/health-check/[token]",
+    "text": "STRATEGIC ALIGNMENT HEALTH CHECK Margaret Thornbury Tue 8 Dec Download my PDF Both of your important projects are moving well. STRATEGIC IMPORTANCE AGAINST PROGRESS Important means above 50%, suggested Strategic importance High Low Embryonic Excellent Progress Needs attention Moving well 1 2 3 4 PROJECTS Edit Sort by Most in need of attention 1 Route planning software Moving well Strategic importance 75% Progress Good Resource required High 2 Director scorecards Moving well Strategic importance 75% Progress Good Resource required High 3 Lane-by-lane margin review Less important Strategic importance 46% Progress Excellent Resource required Very high 4 Leeds depot refit Less important Strategic importance 46% Progress Excellent Resource required Very high OBJECTIVE Edit Get operating margin back above 6% by March 2027 without losing a major customer. SUCCESS FACTORS Edit 1 Critical Price every contract on its true cost No project strongly supports this yet. 2 Important Fewer empty running miles 3 Critical Directors who own their numbers QUESTIONS TO START WITH Resource Is “Lane-by-lane margin review” worth the resource it takes? You rated its resource requirements “Very high”, and its strategic importance is 46%. Success Factors What could strongly support “Price every contract on its true cost”? You didn’t rate any project “High” for this Success Factor. KEEP YOUR RESULTS We’ll email you a link, so you can find your results again at any time. Email my link Keep all your work i",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-99-end.png"
+  },
+  "guestTool": "Strategic Alignment Health Check",
+  "open": {
+    "url": "/health-check/[token]",
+    "text": "Alex sent you this. STRATEGIC ALIGNMENT HEALTH CHECK Check whether the work your team does every day aligns with what it’s trying to achieve. Watch this first It takes ~1 minute, and you’ll get more out of the Health Check. Begin the Health Check ~15 minutes",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-00-link.png",
+    "ask": {
+      "text": "Back What’s your email and access code? Find your access code in the email with your link. Email Access code Only you and Alex will see your answers. Start the Health Check See an example report Privacy Policy Health data notice (US) Data Storage Notice",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p01-ceo-logistics-hc-390-r2-00-ask.png"
+    },
+    "emailFilled": ""
+  },
+  "typedToOpen": 58,
+  "errors": [],
+  "totals": {
+    "screens": 29,
+    "taps": 40,
+    "typedChars": 317,
+    "humanSeconds": 876,
+    "progress": [
+      8,
+      10,
+      20,
+      30,
+      40,
+      42,
+      45,
+      47,
+      50,
+      53,
+      55,
+      58,
+      60,
+      63,
+      66,
+      68,
+      71,
+      73,
+      76,
+      79,
+      81,
+      84,
+      86,
+      89,
+      92,
+      94,
+      97,
+      100,
+      null
+    ],
+    "coachNamedOn": 0,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

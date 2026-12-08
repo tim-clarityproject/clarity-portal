@@ -1,0 +1,287 @@
+{
+  "person": "p09-new-manager",
+  "name": "Callum Ferrie",
+  "tool": "guest",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What do you want to achieve?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you want, and by when"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 3,
+      "typed": 50,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-01.png",
+      "example": "GET UNSTUCK Get unstuck 8% done: Goal GOAL What do you want to achieve? Hide the example Win the Northfield contract renewal by the end of January. Get our under-18s into the league final by May. Run a half marathon in under two hours this spring. Next",
+      "humanSeconds": 37
+    },
+    {
+      "n": 2,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s already working for you on “The team clearing the queue without me jumping in.”?",
+      "questionLines": 3,
+      "progress": 17,
+      "body": "Add another opportunity",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Something that’s already working"
+      ],
+      "buttons": [
+        "Remove opportunity 1",
+        "Add another opportunity"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-02.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 3,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s in the way of “The team clearing the queue without me jumping in.”?",
+      "questionLines": 3,
+      "progress": 33,
+      "body": "Add another constraint",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A fact that’s in the way"
+      ],
+      "buttons": [
+        "Remove constraint 1",
+        "Add another constraint"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-03.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 4,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What could you do to reach “The team clearing the queue without me jumping in.”?",
+      "questionLines": 3,
+      "progress": 50,
+      "body": "6:00 Start the timer Add another option",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. One thing you could try"
+      ],
+      "buttons": [
+        "6:00",
+        "Start the timer",
+        "Remove option 1",
+        "Add another option"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 2,
+      "typed": 52,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-04.png",
+      "humanSeconds": 40
+    },
+    {
+      "n": 5,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Which options will you act on?",
+      "questionLines": 1,
+      "progress": 67,
+      "body": "Give Morag and Ally the queue and only check at 4pm.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Give Morag and Ally the queue and only check at 4pm."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Give Morag and Ally the queue and only check at 4pm.\"",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-05.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 6,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What will you do, and when?",
+      "questionLines": 1,
+      "progress": 83,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-06.png",
+      "humanSeconds": 9
+    },
+    {
+      "n": 7,
+      "url": "/guest/ebb1d0d5702164a1ce18316a6c755d56218a900c2f13754fbf7beccb57b5c7bc",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Here’s your plan.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "YOUR GOAL The team clearing the queue without me jumping in. Edit WHAT’S ALREADY WORKING Confidence leading my old peers Edit WHAT’S IN THE WAY Confidence leading my old peers Edit YOUR OPTIONS Give Morag and Ally the queue and only check at 4pm. Edit YOUR NEXT STEPS Give Morag and Ally the queue and only check at 4pm. Edit",
+      "foot": [
+        "Finish my plan"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 74,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my plan\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-07.png",
+      "humanSeconds": 25
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s what you’ll do next. Give Morag and Ally the queue and only check at 4pm. Download my PDF Plan this into your week with The Clarity Portal, your personal performance tool. It’s free, and this plan moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-99-end.png"
+  },
+  "guestTool": "Get unstuck",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "GET UNSTUCK Email Access code Only you and Alex will see your answers. Start my plan ~15 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p09-new-manager-guest-390-r2-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 59,
+  "errors": [],
+  "totals": {
+    "screens": 7,
+    "taps": 13,
+    "typedChars": 223,
+    "humanSeconds": 182,
+    "progress": [
+      8,
+      17,
+      33,
+      50,
+      67,
+      83,
+      100
+    ],
+    "coachNamedOn": 0,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

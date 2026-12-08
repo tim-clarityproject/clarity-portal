@@ -1,0 +1,278 @@
+{
+  "person": "p12-sceptic-ops-director",
+  "name": "Brian Holcroft",
+  "tool": "guest",
+  "width": 1280,
+  "run": 1,
+  "variant": {
+    "examples": false,
+    "skipper": false
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What do you want to achieve?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you want, and by when"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-01.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 2,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s already working for you on “Output up 10% by the end of Q1.”?",
+      "questionLines": 2,
+      "progress": 17,
+      "body": "Add another opportunity",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Something that’s already working"
+      ],
+      "buttons": [
+        "Remove opportunity 1",
+        "Add another opportunity"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 2,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-02.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 3,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s in the way of “Output up 10% by the end of Q1.”?",
+      "questionLines": 1,
+      "progress": 33,
+      "body": "Add another constraint",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A fact that’s in the way"
+      ],
+      "buttons": [
+        "Remove constraint 1",
+        "Add another constraint"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 2,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-03.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 4,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What could you do to reach “Output up 10% by the end of Q1.”?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "6:00 Start the timer Add another option",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. One thing you could try"
+      ],
+      "buttons": [
+        "6:00",
+        "Start the timer",
+        "Remove option 1",
+        "Add another option"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 30,
+      "taps": 2,
+      "typed": 33,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-04.png",
+      "humanSeconds": 24
+    },
+    {
+      "n": 5,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Which options will you act on?",
+      "questionLines": 1,
+      "progress": 67,
+      "body": "Run a changeover trial on line 2.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Run a changeover trial on line 2."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Run a changeover trial on line 2.\"",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-05.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What will you do, and when?",
+      "questionLines": 1,
+      "progress": 83,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 15,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-06.png",
+      "humanSeconds": 9
+    },
+    {
+      "n": 7,
+      "url": "/guest/3d480c9cf1fa4433bf14284fd8d1fe90817409e0f5767e095be830256981343f",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Here’s your plan.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "YOUR GOAL Output up 10% by the end of Q1. Edit WHAT’S ALREADY WORKING Fewer meetings Edit WHAT’S IN THE WAY Fewer meetings Edit YOUR OPTIONS Run a changeover trial on line 2. Edit YOUR NEXT STEPS Run a changeover trial on line 2. Edit",
+      "foot": [
+        "Finish my plan"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 59,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my plan\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-07.png",
+      "humanSeconds": 21
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s what you’ll do next. Run a changeover trial on line 2. Download my PDF Plan this into your week with The Clarity Portal, your personal performance tool. It’s free, and this plan moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-99-end.png"
+  },
+  "guestTool": "Get unstuck",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "GET UNSTUCK Email Access code Only you and Alex will see your answers. Start my plan ~15 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-1280-r1-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 68,
+  "errors": [],
+  "totals": {
+    "screens": 7,
+    "taps": 12,
+    "typedChars": 160,
+    "humanSeconds": 120,
+    "progress": [
+      8,
+      17,
+      33,
+      50,
+      67,
+      83,
+      100
+    ],
+    "coachNamedOn": 0,
+    "flags": [],
+    "finished": true
+  }
+}

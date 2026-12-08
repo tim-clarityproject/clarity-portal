@@ -94,5 +94,10 @@ new records' flags and counts with the old ones.
 - The plans these walks start from are written straight onto the stand-in from each person's Build your plan answers
   (`lib/seedPlan.mjs`: none, noStrategies, plan, after, converted, running). `summarise-days.mjs --tool sprint|day`
   prints the facts; `day-checks.mjs` is the lasting browser check from these walks (suite runner `persona-day`).
-- Not yet: the weekly debrief, the check-ins, the guest tools, every other tool, and the coach jobs (coach personas
-  still to be written: a solo coach, an associate, a partner).
+- The weekly debrief, the First check-in, the Monthly review, a coach's guest links (Get unstuck, Give difficult feedback,
+  Prepare for a difficult conversation) and the outside Health Check sent by a coach (cycle 7, h9): ten people (p01, p03,
+  p05, p07, p09, p12, p13, p14, p16, p17), each with Alex as their coach, run 1 on their own device and run 2 on the
+  other size, 100 runs, `walk-reviews.mjs --tool debrief|checkin|monthly|guest|hc`, their answers in
+  `lib/reviewAnswers.mjs`, records in `runs/reviews-c7/`, `summarise-reviews.mjs`, `reports/PERSONAS-cycle7.md`; the
+  lasting check is `review-checks.mjs` (suite runner `persona-reviews`).
+- Not yet: every other tool, and the coach jobs walked as the coach personas.

@@ -262,10 +262,10 @@ async function walk(p, w, run) {
       }
       await page.waitForTimeout(300);
       // Forward.
-      const fwd = page.locator('button:visible', { hasText: /^(Next|Finish|Start my monthly review|Start with my goals|Finish my debrief|Finish my first check-in|Finish my monthly review|Finish my check-in|Start my plan|Start|Continue|See my results|See the results|Make my script|Done)$/ }).last();
+      const fwd = page.locator('button:visible', { hasText: /^(Next|Finish|Start my monthly review|Start with my goals|Finish my debrief|Finish my first check-in|Finish my monthly review|Finish my check-in|Start my plan|Start|Continue|See my results|See the results|Make my script|Finish my plan|Save my plan|Done)$/ }).last();
       if (await fwd.count()) {
         const label = clean(await fwd.innerText());
-        if (/^Finish my|^Done$/.test(label)) finished = true;
+        if (/^Finish my|^Save my plan$|^Done$/.test(label)) finished = true;
         rec.did.push(`pressed "${label}"`);
         await fwd.click(); rec.taps += 1;
         await page.waitForTimeout(900);

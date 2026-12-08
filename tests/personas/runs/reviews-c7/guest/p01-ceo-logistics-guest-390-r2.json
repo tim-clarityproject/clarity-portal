@@ -1,0 +1,240 @@
+{
+  "person": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "tool": "guest",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "What would success look like for you?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 19,
+      "taps": 3,
+      "typed": 55,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-01.png",
+      "humanSeconds": 40
+    },
+    {
+      "n": 2,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "What do you need to say?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "What have you noticed? What’s the impact of that? What do you need from them? I’ve noticed _______________. The impact of that is _______________. So, what I need from you is _______________.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "I’ve noticed…",
+        "The impact of that is…",
+        "So, what I need from you is…"
+      ],
+      "buttons": [],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 50,
+      "taps": 7,
+      "typed": 240,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-02.png",
+      "humanSeconds": 145
+    },
+    {
+      "n": 3,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "Which questions will you ask?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "What's already working that we can build upon? What part of this is within your control? What would others notice first if things improved? What's one behaviour you'd keep, start, or stop? When have you handled this well before? What's the simplest next step you could take? Which of your strengths will help here? What support would help you the most? ADD YOUR OWN QUESTION",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type here"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 82,
+      "taps": 4,
+      "typed": 38,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "chose the first two",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-03.png",
+      "humanSeconds": 49
+    },
+    {
+      "n": 4,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "When and where will you have the conversation?",
+      "questionLines": 2,
+      "progress": 75,
+      "body": "Which day? Pick a date Time Where, if you know",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Pick a date"
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 6,
+      "typed": 28,
+      "pickers": 2,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-04.png",
+      "humanSeconds": 43
+    },
+    {
+      "n": 5,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "Here’s your script and the questions you’ll ask.",
+      "questionLines": 2,
+      "progress": 100,
+      "body": "WHAT SUCCESS LOOKS LIKE Paul owning the Leeds depot numbers without me chasing. Edit YOUR SCRIPT I’ve noticed The Leeds numbers have been late three months running and the team cover for it. The impact of that is the Leeds numbers have been late three months running and the team cover for it. So, what I need from you is the Leeds numbers have been late three months running and the team cover for it. Edit THE QUESTIONS YOU’LL ASK What's already working that we can build upon? What part of this is within your control? A leadership team I can step back from Edit WHEN AND WHERE Sat 12 Dec, 09:00, Thursday at 2pm in my office Edit",
+      "foot": [
+        "Finish",
+        "Download my PDF"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 141,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-05.png",
+      "humanSeconds": 42
+    },
+    {
+      "n": 6,
+      "url": "/guest/99fb74ac55179e4737f92b7e2ea1190eed413e39d7b36f0537241239fc60c4c3",
+      "eyebrow": "",
+      "question": "",
+      "questionLines": 0,
+      "progress": null,
+      "body": "Here’s when you’ll have the conversation. Sat 12 Dec, 09:00, Thursday at 2pm in my office Download my PDF Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool. It’s free, and this script moves into it. Create my free account Delete my answers",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "You and Alex can see this. Edit who can see this.",
+        "Download my PDF",
+        "Create my free account",
+        "Delete my answers"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 0,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no way forward: You and Alex can see this. Edit who can see this. / Download my PDF / Create my free account / Delete my answers"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-06.png",
+      "dead": true,
+      "humanSeconds": 17
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s when you’ll have the conversation. Sat 12 Dec, 09:00, Thursday at 2pm in my office Download my PDF Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool. It’s free, and this script moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-99-end.png"
+  },
+  "guestTool": "Give difficult feedback",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "GIVE DIFFICULT FEEDBACK Email Access code Only you and Alex will see your answers. Start my script ~8 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p01-ceo-logistics-guest-390-r2-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 61,
+  "errors": [],
+  "totals": {
+    "screens": 6,
+    "taps": 21,
+    "typedChars": 422,
+    "humanSeconds": 336,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      100,
+      null
+    ],
+    "coachNamedOn": 0,
+    "flags": [],
+    "finished": true
+  }
+}
