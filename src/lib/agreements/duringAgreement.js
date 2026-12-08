@@ -16,7 +16,7 @@ import { sessions as sessionTotal } from './pricing.js';
 import { fileName as orgFileName } from './orgInvoice.js';
 import { priceReviewDue, priceReviewShows, renewalShows, termEnds, TERM_MONTHS } from './renewals.js';
 import { addMonths, signedVersionsOf } from './settling.js';
-import { kindOf, selfFunded } from './terms.js';
+import { isPerSession, kindOf, selfFunded } from './terms.js';
 import { termMonths } from './standardWording.js';
 import { currentReminders, payerToday, stageOwed } from '../billing/money.js';
 
@@ -328,7 +328,8 @@ export function needsYouItems(f) {
     if (signed && !(f.agreements || []).some((x) => x.renews_id === a.id)) {
       let end = null;
       if (kindOf(t) === 'sessions' && t.fullTerm) end = earlyEnd(a) || currentEnd(a, t);
-      if (kindOf(t) === 'retainer' && t.startsOn) {
+      // Per session (SU): no term, so nothing to renew.
+      if (kindOf(t) === 'retainer' && t.startsOn && !isPerSession(t)) {
         end = termEnds(t.startsOn, TERM_MONTHS);
         for (let k = 0; end < today && k < 40; k += 1) end = termEnds(addMonths(t.startsOn, TERM_MONTHS * (k + 1)), TERM_MONTHS);
       }

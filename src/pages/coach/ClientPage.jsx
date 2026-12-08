@@ -9,7 +9,7 @@ import AdminClient from './AdminClient';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { moneyText } from '../../lib/agreements/currency';
 import { draftFrom, EngagementPanel } from './engagementParts';
-import { INVOICING } from '../../lib/coach/engagementInvoice';
+import { INVOICING, PRICE_LABELS, unitOfRow } from '../../lib/coach/engagementInvoice';
 import { EngagementInvoicing } from './engagementInvoices';
 import { Button, Crosshair, ErrorMessage, Dropdown, Loading, PageHeader, SearchField, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, Figure, MoreLink, PageOpening, QuickAdd, Row, Rows } from '../../components/design/Blocks';
@@ -662,7 +662,7 @@ export default function ClientPage() {
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
                       <Detail label="Booked as">{bookedAsWords(engagement)}</Detail>
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
-                      {engagement.price_minor != null && engagement.currency && <Detail label="Price of a session">{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
+                      {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]}>{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
                       {engagement.funded_by && (
                         <Detail label="Funded by">
                           {isOwner && engagement.organisation_id && organisations.some((o) => o.id === engagement.organisation_id)

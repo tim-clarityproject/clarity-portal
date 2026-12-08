@@ -23,7 +23,7 @@ test('the ways offered follow the kind and who pays', () => {
 
 test('once chosen, a way needs the price of a session (and a package its count); not chosen is fine', () => {
   assert.equal(invoicingProblem({ invoicing: null, kind: 'sessions' }), null);
-  assert.deepEqual(invoicingProblem({ invoicing: 'monthly', kind: 'ongoing', price: null }), { at: 'price', line: 'Type the price of a session to carry on.' });
+  assert.deepEqual(invoicingProblem({ invoicing: 'monthly', kind: 'ongoing', price: null }), { at: 'price', line: 'Type the monthly price to carry on.' });
   assert.deepEqual(invoicingProblem({ invoicing: 'up_front', kind: 'sessions', price: 20000, sessions: null }), { at: 'sessions', line: 'Choose how many sessions to carry on.' });
   assert.equal(invoicingProblem({ invoicing: 'organisation', kind: 'ongoing', price: 100, funder: 'self' }).at, 'invoicing');
   assert.equal(invoicingProblem({ invoicing: 'per_session', kind: 'pay_as_you_go', price: 15000 }), null);

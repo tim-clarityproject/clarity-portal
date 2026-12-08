@@ -5,7 +5,7 @@ import { afterRhythm, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm, sug
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
 import { agreementTotal, equalCount, teamOptions } from './settling.js';
-import { blankTerms, kindOf, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
+import { blankTerms, isPerSession, kindOf, perSessionMinutes, selfFunded, PLACES as PLACE_WORDS } from './terms.js';
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
@@ -48,6 +48,30 @@ export const LENGTH_CHOICES = Object.freeze([
   // Item 61 (cycle 5): a 2-hour session is a length an engagement can say, so the agreement can say it too.
   { value: '120', label: 'All 120 minutes' },
 ]);
+// ---------------------------------------------------------------- a retainer's sessions (SU, item 5)
+// The retainer's coaching sessions take the engagement's own length picker (item 61; Claude, 8 Dec 04:25 answer 3:
+// 30, 45, 60, 90 and 120 minutes, plus other lengths in 15-minute steps), so 90 and 120 are said as they are. Kept as
+// the one words line the agreement has always kept ("Up to 2 a month, 90 minutes each").
+/** How many a month, picked. */
+export const RETAINER_COUNTS = Object.freeze([
+  { value: '1', label: 'Up to 1 a month' }, { value: '2', label: 'Up to 2 a month' }, { value: '4', label: 'Up to 4 a month' },
+  { value: 'agree', label: 'As we agree each month' },
+]);
+/** "Up to 2 a month, 90 minutes each", "Up to 1 a month, 60 minutes", "As we agree each month, 45 minutes each". */
+export function retainerSessionsLine(count, minutes) {
+  const m = Number(minutes) > 0 ? Number(minutes) : 60;
+  if (count === 'agree') return `As we agree each month, ${m} minutes each`;
+  const n = Number(count) > 0 ? Number(count) : 2;
+  return `Up to ${n} a month, ${m} minutes${n > 1 ? ' each' : ''}`;
+}
+/** A retainer's sessions line read back as its picks: { count: '1' | '2' | '4' | 'agree' | null, minutes }. */
+export function retainerParts(t) {
+  const line = String(t?.retainer?.sessions || '');
+  const n = /^Up to (\d+) a month/i.exec(line)?.[1];
+  const count = n ? String(Number(n)) : /^As we agree/i.test(line) ? 'agree' : null;
+  return { count, minutes: Number(/(\d+) minutes/.exec(line)?.[1]) || null };
+}
+
 /** How often after any momentum phase (M28 version 6's words; the rhythm keeps its own). */
 export const OFTEN_CHOICES = Object.freeze([
   { value: 'Weekly', label: 'Every week' },
@@ -83,7 +107,8 @@ export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
   const tz = pkgMode || known.tz ? [] : ['tz'];
   const head = pkgMode ? ['pname'] : [...who, 'offer'];
   const tail = pkgMode ? ['pnote'] : ['check'];
-  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...settle, 'extras', 'notice', ...tail];
+  // Per session (SU): settled after each session always, so how it's settled is never asked.
+  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...(isPerSession(t) ? [] : settle), 'extras', 'notice', ...tail];
   if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), 'settle', 'notice', ...tail];
   if (k === 'hours') return [...head, 'work', ...money(['rate', 'fee']), 'owner', ...tail];
   if (k === 'team') {
@@ -130,7 +155,9 @@ export function questionWords(key, t, ctx = {}) {
     case 'len': return { question: 'How long are the sessions?' };
     case 'where': case 'oplace': return { question: 'Where will you meet?' };
     case 'tz': return { question: `Where is ${first} based?`, hint: `Type a city or country. Session times show in ${first}’s own time.` };
-    case 'rsess': return { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
+    case 'rsess': return isPerSession(t)
+      ? { question: 'How long are the sessions?', hint: `${first === 'your client' ? 'They book' : `${first} books`} when they like, with no fixed term. Either of you can end it with 30 days’ notice.` }
+      : { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
     case 'tsess': return { question: 'How many coaching sessions each?' };
     case 'fee': {
       if (!ctx.pkgMode && feeInTheirs(t)) {
@@ -140,12 +167,14 @@ export function questionWords(key, t, ctx = {}) {
         if (k === 'oneoff') return { question: `What’s the fee for the work, in ${inC}?`, hint };
         if (k === 'team') return { question: `What’s the programme’s total, in ${inC}?`, hint };
         if (k === 'hours') return { question: `How big is the block, in ${inC}?`, hint: 'The hours it buys are worked out from your rate.' };
+        if (isPerSession(t)) return { question: `What’s the price of a session, in ${inC}?`, hint };
         return { question: `What’s your fee each month, in ${inC}?`, hint };
       }
       const after = ctx.pkgMode ? '' : ` If ${first} settles in another currency, you’ll see it in theirs next.`;
       if (k === 'oneoff') return { question: 'What’s the fee for the work, in pounds?', hint: `Always set in pounds first.${after}` };
       if (k === 'team') return { question: 'What’s the programme’s total, in pounds?', hint: `Always set in pounds first.${after}` };
       if (k === 'hours') return { question: 'How big is the block, in pounds?', hint: 'The hours it buys are worked out from your rate.' };
+      if (isPerSession(t)) return { question: 'What’s the price of a session, in pounds?', hint: `Always set in pounds first.${after}` };
       return { question: 'What’s your fee each month, in pounds?', hint: `Always set in pounds first.${after}` };
     }
     case 'rate': if (!ctx.pkgMode && feeInTheirs(t)) return { question: `What’s your hourly rate, in ${currencyWords(c)}?`, hint: `${payerWords} settles in ${currencyWords(c)}.` };
@@ -214,12 +243,9 @@ export function lengthWords(t) {
   const [a, b] = v.split('-');
   return b ? `the first ${a} minutes, then ${b}` : `${a} minutes`;
 }
-/** The discount answer: 'none', 'returning10' or 'other'. */
+/** The discount answer: 'none' or 'other' (SU: the 10% preset is gone; an older one reads as Something else). */
 export function discountOf(t) {
-  const d = t.discounts || [];
-  if (!d.length) return 'none';
-  if (d.length === 1 && d[0].type === 'returning' && Number(d[0].percent) === 10) return 'returning10';
-  return 'other';
+  return (t.discounts || []).length ? 'other' : 'none';
 }
 /** The purchase-order answer: 'yes' (with its number), 'later' or 'no'. */
 export const poOf = (t) => {
@@ -348,7 +374,7 @@ export function answer(t, key, value, ctx = {}) {
       if (k === 'team') return { ...t, team: { ...(t.team || {}), settle: value } };
       return { ...t, settle: value };
     }
-    case 'disc': return value === 'returning10' ? { ...t, discounts: [{ type: 'returning', percent: 10 }] } : value === 'none' ? { ...t, discounts: [] } : t;
+    case 'disc': return value === 'none' ? { ...t, discounts: [] } : t;
     case 'notice': return { ...t, noticeHours: Number(value) };
     case 'after': return { ...t, after: value };
     case 'owner': return { ...t, hours: { ...(t.hours || {}), owner: value } };
@@ -416,7 +442,7 @@ export function localChoices(t, unitsPerGbp, { per = '/month' } = {}) {
 }
 /** Whole pounds, as M28 version 6 writes a £ value beside another currency: "about £752". */
 const wholePounds = (minor) => `£${Math.round((Number(minor) || 0) / 100).toLocaleString('en-GB')}`;
-const perWords = (t) => (['sessions', 'retainer'].includes(kindOf(t)) ? '/month' : '');
+const perWords = (t) => (isPerSession(t) ? '/session' : ['sessions', 'retainer'].includes(kindOf(t)) ? '/month' : '');
 export { perWords };
 
 // ---------------------------------------------------------------- the "So far:" line and the check
@@ -480,6 +506,8 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   const where = PLACE_WORDS[t.place] || PLACE_WORDS.zoom;
   if (k === 'sessions') {
     out.push({ key: 'when', text: `${sessionsLine(t)}, ${where}, from ${startWords(t.startsOn, today)} to ${endWords(t.endsOn, today)}${place}`, edit: at('When') });
+  } else if (isPerSession(t)) {
+    out.push({ key: 'when', text: `Booked when ${first === 'your client' ? 'they like' : `${first} likes`}, ${perSessionMinutes(t)} minutes each, ${where}, from ${startWords(t.startsOn, today)}, with no fixed term${place}`, edit: at('When') });
   } else if (k === 'retainer') {
     out.push({ key: 'when', text: `${t.retainer?.sessions || ''}, ${where}, from ${startWords(t.startsOn, today)}, in 6-month terms${place}`, edit: at('When') });
   } else if (k === 'oneoff') {
@@ -497,7 +525,8 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
     out.push({ key: 'terms', text: t.hours?.owner === 'coach' ? `You own the work, licensed to ${first}` : `${first} owns the work once it’s settled`, edit: at('Terms') });
   } else {
     const after = k === 'sessions' ? { offer: 'you offer the next term a month before the end', renew: 'renews unless either says otherwise 30 days before', end: 'ends at the end of the term' }[t.after || 'offer'] : '';
-    out.push({ key: 'terms', text: `${t.noticeHours ?? 24} hours’ notice to rearrange${after ? `; ${after}` : ''}`, edit: at('Terms') });
+    const ends = isPerSession(t) ? 'either of you can end it with 30 days’ notice' : after;
+    out.push({ key: 'terms', text: `${t.noticeHours ?? 24} hours’ notice to rearrange${ends ? `; ${ends}` : ''}`, edit: at('Terms') });
   }
   return out;
 }
@@ -536,6 +565,8 @@ export function feeLine(t, first = 'your client') {
   const gbp = c !== 'GBP' && Number(t.gbpMinor) > 0 ? ` (your ${moneyText(t.gbpMinor, 'GBP')}${perWords(t)})` : '';
   const off = discountLines(t).map((l) => l.label.replace(/^./, (x) => x.toLowerCase()));
   const offWords = off.length ? `, with ${andList(off)}` : '';
+  // Per session (SU): the price of a session, invoiced after each one, with nothing in all (no count, no term).
+  if (isPerSession(t)) return `${rateText(Number(t.retainer?.feeMinor) || 0, 'session', c)}, invoiced after each session${gbp}`;
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     const how = t.retainer?.invoice === 'delivered' ? 'invoiced after each session' : funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit';
@@ -556,7 +587,7 @@ export function feeLine(t, first = 'your client') {
     const upOn = t.offerUpfront !== false && !funded;
     return `${funded ? 'Invoiced up front' : 'All up front'}, ${m(upOn ? upfrontTotal(all) : all)}${upOn ? ` with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;
   }
-  if (t.settle === 'delivered' && pricedByEngagement(t) && !off.length) return `${rateText(t.carried.price.minor, 'session', c)}, invoiced after each session, ${m(all)} in all`;
+  if (t.settle === 'delivered' && pricedByEngagement(t) && t.carried.price.per !== 'package' && !off.length) return `${rateText(t.carried.price.minor, 'session', c)}, invoiced after each session, ${m(all)} in all`;
   if (t.settle === 'delivered') return `${m(off.length ? each : monthly)}/month, invoiced after each session${offWords}${gbp}`;
   return `${m(off.length ? each : monthly)}/month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
 }
@@ -576,6 +607,7 @@ export function termRows(t, today = null) {
 /** "In all" under the fee: { total: "£4,500", note: "6 months at £750" }, in pounds. */
 export function feeRows(t) {
   const k = kindOf(t);
+  if (isPerSession(t)) return null;
   if (feeInTheirs(t)) {
     const c = t.currency;
     const m = mainPrice(t);

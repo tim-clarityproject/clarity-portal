@@ -84,18 +84,34 @@ test('the coaching sessions booked inside a pause: the client’s, still to come
   assert.equal(e.sessionsInPause(sessions, { from: '2027-03-01', to: '2027-03-26', profileId: 'sam', now })[1], sessions[1]);
 });
 
-// B63 (cycle 5, checked against agreements.md rules 27 and 29 and M28's pause): a 4-week pause moves an end by exactly
-// its length when the end is a Friday, as every end the builder, Extend and a pause make is. The sweep's 32 days came
-// from an end that wasn't a Friday (the seed's Mon 1 Nov 2027): the rule moves it to the Friday of the week it lands in,
-// and Cancel the pause gives the signed Monday back. Kept as the rule says; the choice is For Claude in the report.
-test('B63: a 4-week pause moves a Friday end by exactly 28 days; an end that isn’t a Friday lands on its week’s Friday and comes back', () => {
+// B63 (Claude, 8 Dec 08:35: "move the end by exactly the pause's length. No snapping to Friday."): the end moves on by
+// the pause's length (from its first day to the day coaching starts again), whatever day the end is, and Cancel the
+// pause gives the end back exactly. A pause kept before B63 (moved on to the Friday) still gives its signed end back.
+test('B63: a pause moves the end by exactly its length, never snapped to a Friday, and comes back exactly', () => {
   // Mon 14 Dec 2026 to Fri 8 Jan 2027: coaching starts again Mon 11 Jan, 28 days later.
   assert.equal(e.pauseDays('2026-12-14', '2027-01-08'), 28);
   const friday = e.pauseMove('2027-10-29', '2026-12-14', '2027-01-08');
   assert.equal(friday.end, '2027-11-26', 'Fri 29 Oct 2027 to Fri 26 Nov 2027: exactly 4 weeks');
   assert.equal(friday.weeks, 4);
   const monday = e.pauseMove('2027-11-01', '2026-12-14', '2027-01-08');
-  assert.equal(monday.end, '2027-12-03', 'Mon 1 Nov 2027 + 28 days is Mon 29 Nov; the Friday of that week is Fri 3 Dec');
+  assert.equal(monday.end, '2027-11-29', 'Mon 1 Nov 2027 + 28 days is Mon 29 Nov, kept as it is');
+  // A Wednesday to a Wednesday: 8 days (coaching starts again on the Thursday), the end 8 days on, a Saturday if so.
+  const wed = e.pauseMove('2027-07-02', '2026-12-09', '2026-12-16');
+  assert.equal(wed.days, 8);
+  assert.equal(wed.end, '2027-07-10');
   assert.equal(e.endBeforePause(monday.end, '2026-12-14', '2027-01-08', '2027-11-01'), '2027-11-01', 'Cancel the pause gives the signed Monday back');
+  assert.equal(e.endBeforePause(monday.end, '2026-12-14', '2027-01-08'), '2027-11-01', 'exactly, with no signed end to go by');
   assert.equal(e.endBeforePause(friday.end, '2026-12-14', '2027-01-08', '2027-10-29'), '2027-10-29');
+  assert.equal(e.endBeforePause(wed.end, '2026-12-09', '2026-12-16'), '2027-07-02');
+  // A pause kept before B63 moved Mon 1 Nov to Fri 3 Dec: the signed Monday still comes back.
+  assert.equal(e.endBeforePause('2027-12-03', '2026-12-14', '2027-01-08', '2027-11-01'), '2027-11-01');
+  // Every day of the week, every pause the screens offer: on exactly by its length, and back exactly.
+  for (let d = 0; d < 14; d += 1) {
+    const end = new Date(Date.UTC(2027, 5, 1 + d)).toISOString().slice(0, 10);
+    for (const [from, to] of [['2026-12-07', '2026-12-11'], ['2026-12-09', '2026-12-23'], ['2026-12-14', '2027-02-05']]) {
+      const m = e.pauseMove(end, from, to);
+      assert.equal(m.end, new Date(Date.parse(`${end}T00:00:00Z`) + e.pauseDays(from, to) * 86400000).toISOString().slice(0, 10), `${end} paused ${from} to ${to}`);
+      assert.equal(e.endBeforePause(m.end, from, to), end);
+    }
+  }
 });

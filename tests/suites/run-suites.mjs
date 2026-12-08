@@ -98,6 +98,8 @@ const SUITES = [
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   { name: 'f173-invoicing-ways', file: 'tests/coach/f173-invoicing-ways.mjs', sent: true },
+  // Cycle 6 (h5): package prices, a deposit of any amount, ongoing's monthly price and the per-session agreement; 1280 and 390, twice.
+  { name: 'h5-engagement-pricing', file: 'tests/coach/h5-engagement-pricing.mjs', sent: true },
   // F17.2 (cycle 5, r1): Add a client in two steps at the best tool's presses; Phoenix and Honolulu keep their own zones
   // (addClient-0011); B88's billing email once.
   { name: 'r1-add-client', file: 'tests/coach/r1-add-client.mjs' },
