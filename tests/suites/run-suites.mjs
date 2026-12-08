@@ -102,6 +102,14 @@ const SUITES = [
   { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // OH: Open for calls' weekly hours line, Change, Friday on, and the public page offering a Friday.
   { name: 'open-for-calls-week', file: 'tests/coach/open-for-calls-week.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 4's small things and bugs B32 to B38 (NEXT.md 8 Dec 00:35), at 1280 and 390: the cancel step's one way out,
+  // the invoice label, room for the phone bar, Edit not Change, the refund and void emails, cold deep links, where a
+  // sent agreement is, and a lead's next step with its time and value with its currency.
+  { name: 'cycle4-small', file: 'tests/coach/cycle4-small.mjs', sent: true, runs: [
+    { tag: 'cancel+label+bar+edit', env: { PARTS: 'cancel,label,bar,edit' } },
+    { tag: 'b33+b34+b38+b32', env: { PARTS: 'b33,b34,b38,b32' } },
+    { tag: 'cold', env: { PARTS: 'cold' } },
+  ] },
   // The functionality tester (run 1) and the coaching day (run 2): its pages answered by its own in-page stand-in
   // (shared.mjs), the stand-in started for the sign-in and the reads that reach it.
   { name: 'flows', file: 'tests/coach/flows.mjs', runs: [

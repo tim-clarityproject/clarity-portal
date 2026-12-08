@@ -102,7 +102,7 @@ try {
     check(`${width}: Open for calls shows the weekly hours as one line`, first === 'Mon to Thu, 09:00 to 17:00, UK time', first);
     await page.screenshot({ path: join(SHOTS, `oh-line-${width}.png`) });
 
-    await page.getByRole('button', { name: 'Change your weekly hours for calls' }).click();
+    await page.getByRole('button', { name: 'Edit your weekly hours for calls' }).click();
     const panel = page.getByRole('dialog', { name: 'Weekly hours for calls' });
     await panel.waitFor();
     const week = panel.locator('section.cc-wh', { hasText: 'Open for calls every week' });

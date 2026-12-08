@@ -894,3 +894,22 @@ test('tick-line: a tick at the end of its row (a habit in Log today) is not a le
   assert.deepEqual(r.problems.filter((p) => p.startsWith('tick-line')), []);
   assert.equal(r.ticks.length, 0);
 });
+
+// Cycle 4 (NEXT.md 8 Dec 00:35): the coach's phone bottom bar over the part-refunded invoice's rows.
+const BAR = '<nav class="cc-phonebar cc-tabbar" style="position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--bg)"><a class="ds-link" href="#">Today</a></nav>';
+const ROWS = Array.from({ length: 30 }, (_, i) => `<div class="ds-li"><span class="ds-li-name">Row ${i + 1}</span></div>`).join('');
+test('bar-room: a page whose last rows stay under the fixed bottom bar fails; room at its foot passes, long or short', async () => {
+  const bad = await check(`<main>${ROWS}<div class="ds-li"><span class="ds-li-name">Refunded</span></div></main>${BAR}`, { phone: true });
+  assert.ok(bad.problems.some((p) => /^bar-room: "Refunded" sits \d+px under the bar/.test(p)), bad.problems.join('; '));
+  const good = await check(`<main style="padding-bottom:104px">${ROWS}<div class="ds-li"><span class="ds-li-name">Refunded</span></div></main>${BAR}`, { phone: true });
+  assert.deepEqual(good.problems.filter((p) => p.startsWith('bar-room')), []);
+  const short = await check(`<main style="padding-bottom:104px"><div class="ds-li"><span class="ds-li-name">Due</span></div></main>${BAR}`, { phone: true });
+  assert.deepEqual(short.problems.filter((p) => p.startsWith('bar-room')), []);
+  // Scrolled half way, the check still reads the page's end.
+  await tab.evaluate(() => window.scrollTo(0, 300));
+  const mid = await tab.evaluate(designProblems, { phone: true });
+  assert.deepEqual(mid.problems.filter((p) => p.startsWith('bar-room')), [], 'read from the end, wherever it is scrolled');
+  // An open panel is its own layer.
+  const panel = await check(`<main>${ROWS}<div class="ds-li"><span class="ds-li-name">Refunded</span></div></main>${BAR}<div role="dialog" aria-label="Refund" style="position:fixed;inset:0;background:var(--bg)">Refund</div>`, { phone: true });
+  assert.deepEqual(panel.problems.filter((p) => p.startsWith('bar-room')), []);
+});

@@ -13,7 +13,7 @@ import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
 import { callForBar, dayWords, favouriteViews, nextCallBar } from '../../lib/coach/model';
-import { BOARDS_ON, COACH_PAGES, coachFrameMenu, coachTitle } from '../../lib/coach/navigation';
+import { BOARDS_ON, COACH_PAGES, coachFrameMenu, coachTitle, ownerRoute } from '../../lib/coach/navigation';
 import PortalFrame, { MenuButton, useFrame } from '../../components/design/Frame';
 import { testCalls } from '../../lib/coach/calls';
 import { barCalls, coachZoneOf } from '../../lib/coach/calendar';
@@ -347,6 +347,18 @@ function Blank() {
   return <div className="ui-root cc-app"><main className="cc-main cc-main--first" aria-busy="true"><Loading label="Loading Clarity Coach" className="ds-loading--page" /></main></div>;
 }
 
+/**
+ * A page only the owner opens (Leads, Network, Finances, an organisation's page and billing): an associate is sent to
+ * their own Today, but only once this visit's read of the role has answered (cycle 4, B36: a cold load of /coach/leads
+ * once drew Today, the route deciding from an answer not yet confirmed). Until then the page's place shows it loading.
+ */
+function OwnerOnly({ is, sure, to, children }) {
+  const step = ownerRoute({ isOwner: is, sure });
+  if (step === 'page') return children;
+  if (step === 'away') return <Navigate to={to} replace />;
+  return <div className="cc-page"><div className="cc-col"><Loading label="Loading" /></div></div>;
+}
+
 /** The coach's role couldn't be read (role.js's `failed`): the calm error, with Try again. */
 function RoleProblem({ onRetry }) {
   const online = useOnline();
@@ -509,6 +521,7 @@ function CoachPortal() {
   const reloadCoaches = useCallback(() => setTurn((n) => n + 1), []);
   const coachId = coach?.id || null;
   const isOwner = role.isOwner;
+  const roleSure = role.sure;
   // The coaches and (the owner's) every coach's clients: once a visit, again when asked (reloadCoaches) and when the
   // coach's own clients come or go (a client moved). Never again for each change to a client, nor when the device's
   // copy first arrives (scale check, 22 Nov: 1,000 rows read twice on every page).
@@ -690,18 +703,18 @@ function CoachPortal() {
         <Route path="clients/:id" element={<ClientPage />} />
         <Route path="groups/:id" element={<GroupPage />} />
         <Route path="workshops/:id" element={<WorkshopPage />} />
-        <Route path="organisations/:id" element={isOwner ? <OrganisationPage /> : <Navigate to="/coach/clients" replace />} />
+        <Route path="organisations/:id" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach/clients"><OrganisationPage /></OwnerOnly>} />
         <Route path="todos" element={<Todos />} />
         <Route path="todos/lists/:id" element={<TodoListPage />} />
         <Route path="sessions/:id" element={<SessionPage />} />
         <Route path="clients/:id/close" element={<ClosePage />} />
         {/* Leads (run 4) are the owner's alone: an associate is sent to their own Today, whatever address they open. */}
-        <Route path="leads" element={isOwner ? <Leads /> : <Navigate to="/coach" replace />} />
-        <Route path="leads/reports" element={isOwner ? <LeadReports /> : <Navigate to="/coach" replace />} />
-        <Route path="leads/cold" element={isOwner ? <ColdLeads /> : <Navigate to="/coach" replace />} />
-        <Route path="leads/automations" element={isOwner ? <Automations /> : <Navigate to="/coach" replace />} />
-        <Route path="leads/:id" element={isOwner ? <LeadPage /> : <Navigate to="/coach" replace />} />
-        <Route path="network" element={isOwner ? <Network /> : <Navigate to="/coach" replace />} />
+        <Route path="leads" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Leads /></OwnerOnly>} />
+        <Route path="leads/reports" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><LeadReports /></OwnerOnly>} />
+        <Route path="leads/cold" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><ColdLeads /></OwnerOnly>} />
+        <Route path="leads/automations" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Automations /></OwnerOnly>} />
+        <Route path="leads/:id" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><LeadPage /></OwnerOnly>} />
+        <Route path="network" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Network /></OwnerOnly>} />
         <Route path="guests" element={<Guests />} />
         {/* Boards (run 4): the owner's own; an associate opens only a board the owner has shared, and can't change it.
             Switched off until after go-live (walk of Stage C, item 1): every Boards address goes to Leads. */}
@@ -709,8 +722,8 @@ function CoachPortal() {
         <Route path={BOARDS_ON ? 'boards/:id' : 'boards/*'} element={BOARDS_ON ? <BoardPage /> : <BoardsToLeads />} />
         <Route path="business/*" element={<Navigate to="/coach/finances" replace />} />
         {/* Finances (Phase 6b run 2) are the owner's alone: an associate is sent to their own Today, as M11 does. */}
-        <Route path="finances" element={isOwner ? <Finances /> : <Navigate to="/coach" replace />} />
-        <Route path="finances/:tab" element={isOwner ? <Finances /> : <Navigate to="/coach" replace />} />
+        <Route path="finances" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Finances /></OwnerOnly>} />
+        <Route path="finances/:tab" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Finances /></OwnerOnly>} />
         {/* Agreements, quotes and invoicing (Phase 6b run 3; M28 version 4). Organisations' billing and invoices are the
             owner's, as an organisation's page is. */}
         <Route path="agreements/new" element={<AgreementStart />} />
@@ -727,8 +740,8 @@ function CoachPortal() {
         <Route path="what-to-say" element={<WhatToSay />} />
         <Route path="settings/agreements/wording/:kind" element={<AgreementClauses standard />} />
         <Route path="settings/agreements/wording/:kind/:key" element={<AgreementClauses standard />} />
-        <Route path="organisations/:id/billing" element={isOwner ? <OrgBilling /> : <Navigate to="/coach/clients" replace />} />
-        <Route path="organisations/:id/invoices/new" element={isOwner ? <NewInvoice /> : <Navigate to="/coach/clients" replace />} />
+        <Route path="organisations/:id/billing" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach/clients"><OrgBilling /></OwnerOnly>} />
+        <Route path="organisations/:id/invoices/new" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach/clients"><NewInvoice /></OwnerOnly>} />
         <Route path="invoices/:id" element={<InvoicePage />} />
         <Route path="calendar" element={<Calendar />} />
         {/* Booking (run 3, step 4): Book a call is a side panel over the calendar; Offer times by email and a poll's times
@@ -746,7 +759,7 @@ function CoachPortal() {
         <Route path="*" element={<Navigate to="/coach" replace />} />
       </Routes>
     </Suspense>
-  ), [isOwner]);
+  ), [isOwner, roleSure]);
 
   if (role.loading) return <Blank />;
   // The role read got no answer, twice, and nothing is kept on this device: it isn't known whether this is a coach, so

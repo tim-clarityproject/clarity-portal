@@ -15,6 +15,7 @@ import { addDays, CHANGED_ELSEWHERE_CODE, clean, IMPORT_FILE_MAX, cut, dayWords,
 import { dueOn, mobileForLinks, monthsOn, typedDay } from './network.js';
 import { stableId } from './googleBusy.js';
 import { countFigure } from './numbers.js';
+import { CURRENCY_LIST } from '../agreements/currency.js';
 import { shownCallName, shownCallWords } from '../callNames.js';
 import { clockOfInstant, dayOfInstant as shownDayOf } from '../time/index.js';
 export { CRM_SAVE_PROBLEM, crmProblem, isRefusal, CHECK_IN_MONTHS, CHECK_IN_AHEAD, CHECK_INS_SWITCH, checkInsOn, checkInName, checkInsFor, checkInsDue, suggestedAsk, ASK_BUTTONS, checkInNote, checkInSend, checkInLater, checkInMeta, checkInsToSuggest, PAST_WORDS, checkInAsk } from './pastClients.js';
@@ -1956,7 +1957,7 @@ export function stagesSavePlan(stages, leads, draft, { coachId, automations = []
  * changed here (a stage move has its own line on the timeline: `toStageId`
  * says where to move it afterwards, or null).
  * @param {object} lead
- * @param {{ name: string, organisation?: string, job_title?: string, email?: string, phone?: string, stageId?: string, next_step?: string, next_step_on?: string, value?: string, source?: string, referred_by?: string, notes?: string }} typed
+ * @param {{ name: string, organisation?: string, job_title?: string, email?: string, phone?: string, stageId?: string, next_step?: string, next_step_on?: string, next_step_time?: string, value?: string, currency?: string, source?: string, referred_by?: string, notes?: string }} typed
  * @param {{ organisations?: object[] }} [o] the organisations the coach can see: a typed name that is one of them is joined to it
  * @returns {{ lead: object, toStageId: string|null }|{ error: string, at: string }}
  */
@@ -1974,11 +1975,17 @@ export function leadDetailsPatch(lead, typed = {}, { organisations = [] } = {}) 
   const by = source === 'referral' ? cut(clean(typed.referred_by), 120) || null : null;
   const stepped = withNextStep(lead, typed.next_step);
   const on = stepped.next_step && /^\d{4}-\d{2}-\d{2}$/.test(String(typed.next_step_on || '')) ? typed.next_step_on : null;
+  // Cycle 4, B32: the next step's time (052's next_step_time), picked with TimePick, only with a day (the database's
+  // own check); not given, a time already kept for the same day stays. The value's currency, picked (Pipedrive's deal
+  // value has its currency): one of the portal's 15, else the lead's own.
+  const pickedTime = has(typed, 'next_step_time') ? (/^\d{2}:\d{2}/.test(String(typed.next_step_time || '')) ? String(typed.next_step_time).slice(0, 5) : null) : undefined;
+  const time = !on ? null : pickedTime !== undefined ? pickedTime : on === lead.next_step_on ? lead.next_step_time ?? null : null;
+  const currency = CURRENCY_LIST.includes(String(typed.currency || '')) ? typed.currency : (lead.currency || 'GBP');
   return {
     lead: {
       ...lead, name, email: email || null, organisation, organisation_id: sameOrg ? lead.organisation_id ?? org?.id ?? null : org?.id ?? null, job_title: cut(clean(typed.job_title), 120) || null,
-      phone: cut(clean(typed.phone), 40) || null, value, source, referred_by: by, referred_by_person: by && by === clean(lead.referred_by) ? lead.referred_by_person ?? null : null,
-      next_step: stepped.next_step, next_step_on: on, next_step_time: on && on === lead.next_step_on ? lead.next_step_time ?? null : null,
+      phone: cut(clean(typed.phone), 40) || null, value, currency, source, referred_by: by, referred_by_person: by && by === clean(lead.referred_by) ? lead.referred_by_person ?? null : null,
+      next_step: stepped.next_step, next_step_on: on, next_step_time: time,
       notes: has(typed, 'notes') ? cut(String(typed.notes || '').trim(), 6000) || null : lead.notes ?? null,
     },
     toStageId: typed.stageId && typed.stageId !== lead.stage_id ? typed.stageId : null,

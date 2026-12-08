@@ -18,6 +18,8 @@ import {
 } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
 import { rowsOf } from '../../../lib/coach/store';
+import { whereItIs } from '../../../lib/coach/whereItIs';
+import WhereItIs from '../money/WhereItIs';
 import { clockOfInstant, dayIn, dayKeyWords, dayOfInstant, deviceZone } from '../../../lib/time/index.js';
 import { Back, useCoachPortal } from '../parts';
 import { AgreementChange, pauseZone } from './agreementPanels';
@@ -36,6 +38,8 @@ import { possessive } from '../../../lib/possessive';
 
 const firstOf = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const ENDED = ['cancelled', 'ended', 'ended_not_renewed', 'expired'];
+/** The Where it is card's row to the Sent page (cycle 4, B38). */
+export const SENT_PAGE_ROW = 'Open the sent page';
 
 export default function AgreementPage() {
   const { id } = useParams();
@@ -50,6 +54,13 @@ export default function AgreementPage() {
   const v = a ? versionInForce(p.agreementVersions, a.id) : null;
   const t = useMemo(() => v?.terms || {}, [v]);
   const sessions = useMemo(() => (a ? agreementSessions({ agreement: a, terms: t, sessions: p.sessions, zone }) : []), [a, t, p.sessions, zone]);
+  // Cycle 4, B38 (DocuSign shows an envelope's history on the envelope): while a version waits to be signed (the first
+  // one, or a change), its Sent, Opened, reminder and run-out day show here, as the Sent page reads them, with a row
+  // to the Sent page.
+  const where = useMemo(() => whereItIs({ agreement: a, versions: p.agreementVersions, quotes: rowsOf(p.state, 'agreement_quotes'), opens: rowsOf(p.state, 'agreement_link_opens'),
+    invoices: p.invoices, clients: p.clients, organisations: p.organisations, now: new Date(p.now), today: p.todayKey }),
+  [a, p.agreementVersions, p.state, p.invoices, p.clients, p.organisations, p.now, p.todayKey]);
+  const waiting = where && !where.signed ? where : null;
 
   if (!a) {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the agreement" /></div></div>;
@@ -193,6 +204,7 @@ export default function AgreementPage() {
             )}
           </div>
           <div>
+            {waiting && <WhereItIs where={waiting} onOpen={() => navigate(`/coach/agreements/${a.id}/sent`)} openName={SENT_PAGE_ROW} />}
             {inside.length > 0 && (
               <Card label={AGREEMENT_LINES.insideLabel} className="ap-inside">
                 <p className="ap-used">{insideNote(first)}</p>

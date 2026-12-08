@@ -105,6 +105,10 @@
 //   tick-line       a tick box that starts a list's row (coach and client to-dos, checklists, picks) with its centre more
 //                   than 1px from the centre of its words' first line (item 1). The result also lists every offset (`ticks`).
 //
+// Cycle 4 (NEXT.md 8 Dec 00:35):
+//   bar-room        a bar fixed at the screen's foot (the coach's phone bottom bar, a page's own bottom bar) with the
+//                   page's last words or controls under it once the page is scrolled to its end
+//
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
 export function designProblems({ phone = false, scale = 1, route = null, tools = null, toolNames = null } = {}) {
@@ -1272,6 +1276,50 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       const label = `"${(first.parent.textContent || '').trim().slice(0, 30)}"`;
       ticks.push({ label, off: Math.round(off * 100) / 100 });
       if (Math.abs(off) > 1) say('tick-line', `the tick box beside ${label} is ${Math.abs(off).toFixed(1)}px ${off > 0 ? 'below' : 'above'} the middle of its first line`);
+    }
+  }
+
+  // bar-room (cycle 4; NEXT.md 8 Dec 00:35): a bar fixed at the screen's foot (the coach's phone bottom bar, a page's
+  // own bottom bar) with the page's last words or controls still under it once the page is scrolled to its end: the
+  // page keeps room at its foot for the bar. Read from where the page can scroll to (the document, or the scroller
+  // holding the words), so it holds whatever the page is scrolled to now.
+  {
+    const H = window.innerHeight;
+    const bars = [...document.querySelectorAll('[class*="bar"], nav, footer')].filter((el) => {
+      if (getComputedStyle(el).position !== 'fixed' || !vis(el)) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom >= H - 1 && r.top > H / 2 && r.width >= W * 0.9;
+    });
+    const bar = bars.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0] || null;
+    // An open dialog, sheet or menu is its own layer: the page under it isn't read.
+    const layer = [...document.querySelectorAll('[role=dialog], [aria-modal=true], .ds-pmenu')].some((d) => vis(d));
+    if (bar && !layer) {
+      const barTop = bar.getBoundingClientRect().top;
+      const fixedOnes = [...document.querySelectorAll('body *')].filter((el) => ['fixed', 'sticky'].includes(getComputedStyle(el).position));
+      const scrollerOf = (el) => {
+        for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+          const o = getComputedStyle(p).overflowY;
+          if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+        }
+        return null;
+      };
+      const se = document.scrollingElement || document.documentElement;
+      let worst = null;
+      const content = [...document.querySelectorAll('main *, .ds-frame-main *, .cc-page *')].filter((el) => {
+        if (fixedOnes.some((f) => f.contains(el))) return false;
+        const leaf = !el.children.length && (el.textContent || '').trim();
+        return (leaf || el.matches('button, a[href], input, select, textarea, img, svg')) && vis(el);
+      });
+      for (const el of content) {
+        const r = el.getBoundingClientRect();
+        const sc = scrollerOf(el);
+        // How far under the bar's top it would sit with its scroller at its end.
+        const under = sc
+          ? (r.bottom - sc.getBoundingClientRect().top + sc.scrollTop) - Math.max(sc.scrollHeight, sc.clientHeight) + Math.max(0, sc.getBoundingClientRect().bottom - barTop)
+          : (r.bottom + se.scrollTop) - Math.max(se.scrollHeight, H) + (H - barTop);
+        if (under > 1 && (!worst || under > worst.under)) worst = { under, el };
+      }
+      if (worst) say('bar-room', `${name(worst.el)} sits ${Math.round(worst.under)}px under the bar at the foot once the page is scrolled to its end`);
     }
   }
 

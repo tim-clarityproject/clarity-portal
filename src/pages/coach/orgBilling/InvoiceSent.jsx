@@ -5,6 +5,7 @@ import { Button, Chevron, Loading, PageHeader, useToast } from '../../../compone
 import { Card, PageOpening, Row, Rows } from '../../../components/design/Blocks';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { fromStripe, stripeHistoryRows } from '../../../lib/coach/money';
+import { sentInvoiceLabel } from '../../../lib/coach/financeData';
 import FactRow from '../money/FactRow';
 import { ask } from '../../../lib/agreements/askClient';
 import { sentRows } from '../../../lib/agreements/duringAgreement';
@@ -111,7 +112,7 @@ export default function InvoiceSent() {
     <div className="cc-page">
       <div className="cc-col cc-money-page">
         <Back to={org ? org.name : client ? client.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
-        <PageOpening label={[shownInvoiceNumber(inv) || null, who].filter(Boolean).join(', ') || null} title={invoiceTitle(inv, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
+        <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(inv, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
           action={settled || voided ? null : <Button variant="primary" onClick={markSettled}>Mark as settled</Button>} />
         <div className="ds-cols ds-cols--needs-first">
           <div>

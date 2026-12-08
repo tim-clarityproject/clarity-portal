@@ -78,7 +78,7 @@ export default function OpenForCalls() {
   };
   const remove = async () => { if (busy.current) return; busy.current = true; const ok = await cal.run(removeOpenPlan(edit.block, { data: cal.data })); busy.current = false; if (ok) setEdit(null); };
   const types = [{ value: EVERY, label: 'Every kind of call' }, ...cal.callTypes.map((t) => ({ value: t.id, label: shownCallName(t.name) }))];
-  // The weekly hours at the top, with Change opening the same weekly editor here (NEXT.md 7 Dec, 20:35, item 7: as
+  // The weekly hours at the top, with Edit opening the same weekly editor here (NEXT.md 7 Dec, 20:35, item 7: as
   // Calendly shows availability on the event itself, never a jump to Settings). Saved as Settings › Booking saves it.
   const toast = useToast();
   const booking = cal.settings.booking || {};
@@ -99,7 +99,7 @@ export default function OpenForCalls() {
         <PageOpening title={OPEN_TITLE} line={OPEN_FOR_CALLS_LINE} />
         <p className="cc-open-week" data-open-week="">
           <span className="cc-open-week-line">{weekLine || 'No weekly hours yet.'}</span>
-          <TextLink aria-label="Change your weekly hours for calls" aria-haspopup="dialog" onClick={() => setWeekOpen(true)}>Change</TextLink>
+          <TextLink aria-label="Edit your weekly hours for calls" aria-haspopup="dialog" onClick={() => setWeekOpen(true)}>Edit</TextLink>
         </p>
         <div className="cc-cal-bar cc-open-bar">
           <div className="cc-cal-nav">

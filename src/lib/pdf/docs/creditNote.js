@@ -14,7 +14,7 @@ const BANK_WORDS = /,?\s*refunded from the bank:?\s*/i;
  *   currency?: string, kind: 'refund'|'credit', reason?: string|null, lines?: { description: string, amount: number }[],
  *   business?: object, coachName?: string }} o
  */
-export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = null, amountMinor, currency = 'GBP', kind = 'refund', reason = null, lines = null, business = null, coachName = '', cardLast4 = null }) {
+export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = null, amountMinor, currency = 'GBP', kind = 'refund', reason = null, lines = null, business = null, coachName = '', cardLast4 = null, byBankTransfer = false }) {
   const who = one(payerName) || 'Client';
   // Refund and Void, told (7 Dec): one refunded from the bank is kept as a credit whose reason starts "Refunded from the
   // bank" (coach-billing's refundOrCredit), so it reads as a refund by bank transfer, never a credit kept; its Why is the
@@ -46,7 +46,8 @@ export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = nul
         { type: 'totals', grand: [`Total credited (${currency})`, money(amountMinor, currency)] },
       ] },
       { title: 'Why', look: 'label', gapMm: 7, blocks: why ? [{ type: 'text', text: why }] : [] },
-      { title: 'What happens next', look: 'label', gapMm: 7, blocks: [{ type: 'text', text: bank
+      // Cycle 4, B33: a Stripe refund of a bank transfer (customer_balance) goes back by bank transfer too.
+      { title: 'What happens next', look: 'label', gapMm: 7, blocks: [{ type: 'text', text: bank || (kind === 'refund' && byBankTransfer)
         ? `${money(amountMinor, currency)} is refunded by bank transfer.`
         : kind === 'refund'
           ? `${money(amountMinor, currency)} is refunded to ${last4 ? `the card ending ${last4}` : 'the card or account it was settled from'}. It usually arrives within 5 to 10 working days.`

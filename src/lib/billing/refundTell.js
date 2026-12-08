@@ -92,12 +92,25 @@ export function creditNoteRows(invoice, creditNotes = [], dayOf = () => '') {
  * contact (the invoice's payer email, set from orgBillTo when it was made); a client's to the invoice's email, else the
  * client's own. `name` is the reader's (the greeting's first name), `coachee` whose coaching it was for an organisation.
  */
-export function tellRecipient({ invoice, client = null } = {}) {
-  if (!invoice) return { to: null, name: '', toOrganisation: false, coachee: null };
+export function tellRecipient({ invoice, client = null, orgNames = [] } = {}) {
+  if (!invoice) return { to: null, name: '', greet: '', toOrganisation: false, coachee: null };
   const toOrganisation = invoice.settles_to === 'organisation' || (Boolean(invoice.organisation_id) && !invoice.profile_id);
   const to = toOrganisation ? (invoice.payer_email || null) : (invoice.payer_email || client?.email || null);
   const name = toOrganisation ? String(invoice.payer_name || '') : String(client?.name || invoice.payer_name || '');
-  return { to, name, toOrganisation, coachee: toOrganisation ? (client?.name || null) : null };
+  return { to, name, greet: greetName({ name, toOrganisation, orgNames }), toOrganisation, coachee: toOrganisation ? (client?.name || null) : null };
+}
+
+/**
+ * The name an invoice email greets (cycle 4, B34): a person's name, for greeting()'s "Hi Ellis,". An organisation's
+ * invoice keeps its billing contact's name as `payer_name` when it has one, and the organisation's own (or legal) name
+ * when it doesn't; a company's name is never cut to its first word ("Hi Tessaline,"), so it greets nobody by name and
+ * greeting() says "Hello,". `orgNames`: the organisation's name and legal name, as the server reads them.
+ */
+export function greetName({ name = '', toOrganisation = false, orgNames = [] } = {}) {
+  const n = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!n || !toOrganisation) return n;
+  const same = (a) => String(a || '').replace(/\s+/g, ' ').trim().toLowerCase() === n.toLowerCase();
+  return orgNames.some(same) ? '' : n;
 }
 
 /** The first word of a name, for the ticks ("Email Noor the credit note"); an organisation keeps its whole name. */

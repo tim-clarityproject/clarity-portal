@@ -346,10 +346,10 @@ async function run() {
     return { page, ctx, errors, open, words: () => page.locator('.cc-public').textContent() };
   };
 
-  // Polish 1 (25 Nov; the example's booking page): the time zone sits behind "Change the time zone" under the times,
+  // Polish 1 (25 Nov; the example's booking page): the time zone sits behind "Edit the time zone" under the times,
   // and a chosen time goes on with Continue to Your details (two screens), as the example draws.
   const zoneTo = async (page, city) => {
-    const link = page.getByRole('button', { name: 'Change the time zone', exact: true });
+    const link = page.getByRole('button', { name: 'Edit the time zone', exact: true });
     if (await link.count()) { await link.click(); await settle(page, 300); }
     await pick(page, page, 'Your time zone', city);
   };

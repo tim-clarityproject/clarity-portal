@@ -94,14 +94,14 @@ export function bookingLine({ minutes, zoom = false, description = '' }) {
 export const BOOKING = Object.freeze({
   dayLabel: 'Choose a day',
   continue: 'Continue',
-  back: 'Change the time',
+  back: 'Edit the time',
   detailsTitle: 'Your details',
   detailsLine: (first) => (first ? `So ${first} knows who they’re speaking to.` : 'So we know who we’re speaking to.'),
   name: 'What’s your name?',
   email: 'What’s your email?',
   bookedTitle: 'You’re booked',
   zoneLine: (zone) => `Times are in ${zone}.`,
-  zoneEdit: 'Change the time zone',
+  zoneEdit: 'Edit the time zone',
 });
 
 // ---------------------------------------------------------------- Polish 1, Stage B, B5: the coach's work and frame

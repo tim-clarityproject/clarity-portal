@@ -46,7 +46,7 @@ import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
 import { ownSettleNote } from '../../src/lib/coach/events.js';
-import { invoicePaymentIntent, isBankTransfer, reasonCode, reasonForClient, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
+import { invoicePaymentIntent, isBankTransfer, reasonCode, reasonForClient, greetName, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
@@ -213,6 +213,24 @@ export function askedFor(body, now = new Date()) {
  * The coach's own billing, with the server's key and Stripe. `coach` is the caller's own coach row; every invoice acted
  * on must be theirs. Shared by the handler, the nightly round and the tests (tests/performance/billing-path.test.mjs).
  */
+/**
+ * An organisation invoice's own names (its record's name and its billing profile's legal name), so an email greets its
+ * billing contact by name and never a company cut to its first word (cycle 4, B34; refundTell's greetName).
+ */
+export async function orgNamesOf(server, inv, coachId = null) {
+  if (!inv?.organisation_id) return [];
+  const names = [];
+  try {
+    const { data: o } = await server.from('organisations').select('name').eq('id', inv.organisation_id).maybeSingle();
+    if (o?.name) names.push(o.name);
+    let q = server.from('org_billing_profiles').select('legal_name').eq('organisation_id', inv.organisation_id);
+    if (coachId) q = q.eq('coach_id', coachId);
+    const { data: profiles } = await q;
+    for (const p of profiles || []) if (p?.legal_name) names.push(p.legal_name);
+  } catch { /* nothing known: the payer's name is used as it is */ }
+  return names;
+}
+
 export function billing({ server, stripe, coach, now = () => new Date(), db = server, env = {}, origin = 'https://portal.theclarityproject.co.uk', send = sendAs }) {
   const today = (zone) => dayIn(isZone(zone) ? zone : 'Europe/London', now());
   const mine = async (table, id) => {
@@ -609,7 +627,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       } catch { files = []; }
       const outcome = await send(env, {
         to,
-        doc: invoiceEmail({ firstName: String(toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || '')).split(' ')[0], forWords: invoiceForWords(inv),
+        doc: invoiceEmail({ firstName: greetName({ name: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), toOrganisation: toOrg, orgNames: toOrg ? await orgNamesOf(server, inv, coach.id) : [] }), forWords: invoiceForWords(inv),
           number: shownInvoiceNumber(inv), amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dayKeyWords(inv.due_on),
           coachFirst: me?.display_first_name || 'Tim', settleLink: inv.hosted_url, coachee: toOrg ? (p?.name || null) : null, poNumber: toOrg ? (inv.po_number || null) : null }),
         // The sender's name is the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14).
@@ -732,7 +750,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async _tellWho(inv) {
       const { data: p } = inv.profile_id ? await server.from('client_profiles').select('name, email, time_zone').eq('id', inv.profile_id).maybeSingle() : { data: null };
       const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();
-      return { ...tellRecipient({ invoice: inv, client: p }), zone: isZone(p?.time_zone) ? p.time_zone : isZone(inv.payer_zone) ? inv.payer_zone : 'Europe/London', me };
+      return { ...tellRecipient({ invoice: inv, client: p, orgNames: await orgNamesOf(server, inv, coach.id) }), zone: isZone(p?.time_zone) ? p.time_zone : isZone(inv.payer_zone) ? inv.payer_zone : 'Europe/London', me };
     },
 
     /**
@@ -752,11 +770,11 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { creditNoteEmail } = await import('../../src/lib/email/billingEmails.js');
       const { creditNoteFile } = await import('../_agreementPdf.js');
       const made = await creditNoteFile({ number: note.number, issuedOn: dayIn(who.zone, now()), payerName: who.name || inv.payer_name || '',
-        invoiceNumber: number || null, amountMinor: Number(note.amount_minor), currency, kind: note.kind, reason: note.reason || null, cardLast4: last4 }, who.zone);
+        invoiceNumber: number || null, amountMinor: Number(note.amount_minor), currency, kind: note.kind, reason: note.reason || null, cardLast4: last4, byBankTransfer: note.kind === 'refund' && byBankTransfer }, who.zone);
       const files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
       const outcome = await send(env, {
         to: who.to,
-        doc: creditNoteEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), number: note.number, invoiceNumber: number,
+        doc: creditNoteEmail({ firstName: who.greet, coachFirst: who.me?.display_first_name || senderName(who.me), number: note.number, invoiceNumber: number,
           amountWords: moneyWords(Number(note.amount_minor), currency), how: byCard ? 'card' : 'bank', cardLast4: last4,
           reasonLine: reasonForClient(code), coachee: who.coachee }),
         fromName: senderName(who.me), replyTo: who.me?.email || null, files,
@@ -794,7 +812,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { invoiceVoidedEmail } = await import('../../src/lib/email/billingEmails.js');
       const outcome = await send(env, {
         to: who.to,
-        doc: invoiceVoidedEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), invoiceNumber: number,
+        doc: invoiceVoidedEmail({ firstName: who.greet, coachFirst: who.me?.display_first_name || senderName(who.me), invoiceNumber: number,
           amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), coachee: who.coachee }),
         fromName: senderName(who.me), replyTo: who.me?.email || null,
       });
@@ -1337,7 +1355,7 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
     coachee = p?.name || null;
   }
   const doc = invoiceReminderEmail({
-    stage: reminder.stage, firstName: String(invoice.payer_name || '').split(/\s+/)[0] || '', number: shownInvoiceNumber(invoice),
+    stage: reminder.stage, firstName: greetName({ name: invoice.payer_name, toOrganisation: invoice.settles_to === 'organisation', orgNames: invoice.settles_to === 'organisation' ? await orgNamesOf(server, invoice, coach.id) : [] }), number: shownInvoiceNumber(invoice),
     amountWords: moneyWords(invoice.total_minor - invoice.paid_minor, invoice.currency), dueDayWords: dayKeyWords(invoice.due_on),
     settleByWords: by?.words || null, coachFirst: me?.display_first_name || '', settleLink: invoice.hosted_url, coachee, poNumber: invoice.po_number,
     toOrganisation: invoice.settles_to === 'organisation',
