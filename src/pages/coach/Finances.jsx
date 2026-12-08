@@ -697,8 +697,8 @@ function OutgoingPanel({ panel, groups, onClose }) {
   useEffect(() => {
     if (!panel) { setForm(null); return; }
     const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
-    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, file: null, paidBy: panel.me ? 'me' : 'business' });
+    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
+      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
     setProblem(null);
   }, [panel?.kind, panel?.id]);
   if (!panel || !form) return null;
@@ -706,12 +706,13 @@ function OutgoingPanel({ panel, groups, onClose }) {
     const amount = poundsFromTyped(form.amount);
     if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
     if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
+    if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
     let receipt = before?.receipt_path || null;
     if (form.file) {
       try { receipt = await uploadReceipt(userId, form.file); } catch (error) { setProblem(error.message); return; }
     }
     const row = { ...(before || {}), id: before?.id || newId(), coach_id: coach.id, name: form.name.trim().slice(0, 120), group_name: form.group, amount_minor: amount, currency: 'GBP',
-      every: once ? 'once' : form.every, starts_on: form.day, ends_on: before?.ends_on ?? null, receipt_path: receipt };
+      every: once ? 'once' : form.every, starts_on: form.day, ends_on: once ? null : (form.ends || null), receipt_path: receipt };
     // Business or Me (146): sent once the column is known to be there (a row read back has it), or when it's Me; before
     // 146 a Business outgoing saves as it always did, and the "Your pay" group reads as Me.
     if (form.paidBy === 'me' || (outgoings || []).some((o) => 'paid_by' in o)) row.paid_by = form.paidBy;
@@ -736,6 +737,8 @@ function OutgoingPanel({ panel, groups, onClose }) {
       <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} onChange={(v) => setForm({ ...form, group: v })} /></div>
       <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
       {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
+      {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}
+      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} /></div>}
       {once && <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />}
       {once && !form.file && before?.receipt_path && <p className="cc-note">A receipt is attached.</p>}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}

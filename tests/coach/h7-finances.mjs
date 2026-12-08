@@ -223,6 +223,16 @@ try {
       const words = await text(page, '#fin-panel');
       check(`E ${tag}: Me (paid by the business) lists Tim's own costs apart from the business's`, /ME \(PAID BY THE BUSINESS\)|Me \(paid by the business\)/i.test(words) && /Flat rent/.test(words), words.slice(0, 200));
       check(`E ${tag}: the tax pot is called an estimate`, /An estimate/.test(words));
+      // An own cost that repeats: Me already picked from its card, and an end that's optional.
+      await page.getByRole('button', { name: 'Add one of your own costs' }).click();
+      const own = page.locator('.ds-panel').last();
+      check(`E ${tag}: a repeating own cost starts on Me, with an optional Until when?`, (await own.getByRole('radio', { name: 'Me (paid by the business)' }).getAttribute('aria-checked')) === 'true' && /Until when\?/.test(await own.innerText()));
+      await own.getByLabel('Amount').fill('160');
+      await own.getByLabel('What is it?').fill(`Council tax ${tag}`);
+      await own.getByRole('button', { name: 'Add outgoing' }).click();
+      const tax = await until(async () => (await rest(`finance_outgoings?select=*&coach_id=eq.${C}&name=eq.${encodeURIComponent(`Council tax ${tag}`)}`))[0]);
+      check(`E ${tag}: kept as Me, each month, carrying on`, tax?.paid_by === 'me' && tax.every === 'month' && tax.ends_on == null && tax.amount_minor === 16000, JSON.stringify(tax));
+      await settle(page);
       await page.locator('text=Me (paid by the business)').first().scrollIntoViewIfNeeded().catch(() => {});
       await shot(page, `E-me-${tag}`);
       await ctx.close();
