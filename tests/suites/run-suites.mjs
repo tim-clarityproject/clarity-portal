@@ -185,6 +185,16 @@ const SUITES = [
   // retyped, every link booking told (the emails read from STANDIN_SENT), the booked time said once, Extend's line at
   // once, the top-up's and reminder's and organisation invoice's emails, and a top-up's hours only once settled (Rhys).
   { name: 'r2-sweep-coach', file: 'tests/coach/r2-sweep-coach.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 5, round 3 (r3-sweep-client): the sweep's client bugs. B102 (an unfinished Outcome Objective stops the step,
+  // never dropped), B91 and B92 (a peak review from What needs you and its Past row; its next chance picked), B100 and
+  // B101 (Give difficult feedback's day and time picked; no filler in its script), B81 (Away and cover's days picked),
+  // B107 (a to-do before the sprint's first day), two test people at 1280 and 390.
+  { name: 'r3-sweep-client', file: 'tests/cycle5/r3-sweep-client.mjs', runs: [
+    { tag: 'plan+peak-1280', env: { SIZES: '1280', PARTS: 'b102,b91' } },
+    { tag: 'plan+peak-390', env: { SIZES: '390', PARTS: 'b102,b91' } },
+    { tag: 'feedback+away+sprint-1280', env: { SIZES: '1280', PARTS: 'b100,b81,b107' } },
+    { tag: 'feedback+away+sprint-390', env: { SIZES: '390', PARTS: 'b100,b81,b107' } },
+  ] },
 ];
 
 if (flag('list')) {

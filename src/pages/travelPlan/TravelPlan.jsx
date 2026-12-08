@@ -393,7 +393,8 @@ function TravelSetup() {
       key: 'moments',
       name: 'Key moments',
       question: `What do you need to be sharpest for in ${city}?`,
-      nudges: ['Pick all that apply.'],
+      // Only over a list to pick from (B105, cycle 5: it showed over an empty one).
+      nudges: inTrip.length > 0 ? ['Pick all that apply.'] : [],
       required: true,
       check: () => extrasNeed,
       render: () => (

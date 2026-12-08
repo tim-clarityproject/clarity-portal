@@ -596,6 +596,18 @@ export function reviewDue(moments, reviews, today) {
     .sort((a, b) => -byDate(a, b));
 }
 
+/**
+ * Home's What needs you rows for the reviews after that are due (B91, cycle 5): the review was offered only as Home's
+ * one suggestion, so while something else held that place (a waiting first check-in) it could never be reached. Each
+ * due review is a row ("Review “Cup final”", ~2 minutes), apart from the one already shown as the suggestion
+ * (`shownKey`, homeCard's key), so the same action is never offered twice on the screen.
+ */
+export function reviewNeeds(moments, reviews, today, shownKey = null) {
+  return reviewDue(moments, reviews, today)
+    .filter((o) => `review:${o.key}` !== shownKey)
+    .map((o) => ({ key: `peak-review:${o.key}`, name: `Review ${quoted(o.moment.name)}`, value: REVIEW_TIME, to: reviewPath(o) }));
+}
+
 /** The small line above the review's questions: "Cup final was yesterday", "Ski holiday started yesterday". */
 export function reviewLine(o, today) {
   const name = String(o.moment.name || '').trim();
@@ -644,17 +656,37 @@ export const REVIEW_NEXT = 'What will you keep, and what will you change?';
 export const REVIEW_SAVED = 'Saved for your next peak moment';
 /** The review's commit question, last (Stage D, Draft 11): it can't be skipped. Kept as next_chance (070). */
 export const REVIEW_NEXT_CHANCE = 'When’s your next chance to use that?';
-/** Said under the box when Next is pressed with it empty. */
-export const NEXT_CHANCE_NEEDED = 'Type when your next chance is to carry on.';
+/** Said under the pickers when Next is pressed with no day (B92, cycle 5: the day is picked, never typed). */
+export const NEXT_CHANCE_NEEDED = 'Pick the day of your next chance to carry on.';
 
-/** The review's summary rows (M18 "Your review"), the lead-up last and with no Edit: it's a record. */
-export function reviewRows(kind, review, leadUps) {
+/**
+ * The next chance as it's kept in next_chance (070's text column; B92, cycle 5): a picked day, "2027-01-14", or a day
+ * and a time, "2027-01-14 09:00". An answer typed before the pickers stays as it was written, and reads as null here.
+ */
+export function nextChanceParts(text) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?: ([01]\d|2[0-3]):([0-5]\d))?$/.exec(String(text ?? '').trim());
+  return m ? { day: m[1], time: m[2] ? `${m[2]}:${m[3]}` : '' } : null;
+}
+
+/** A picked day and time as next_chance keeps them ('' with no day). */
+export function nextChanceText(day, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return '';
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(time || '')) ? `${day} ${time}` : day;
+}
+
+/**
+ * The review's summary rows (M18 "Your review"), the lead-up last and with no Edit: it's a record. `nextWords` turns a
+ * picked next chance into words (the page's dayTimeWords: "Thu 14 Jan, 09:00"); an older typed answer shows as typed.
+ */
+export function reviewRows(kind, review, leadUps, { nextWords = null } = {}) {
   const answer = reviewAnswers(kind).find((a) => a.value === review.answer)?.label || '';
+  const picked = nextChanceParts(review.nextChance);
+  const next = picked && nextWords ? nextWords(picked.day, picked.time) : review.nextChance?.trim();
   const rows = [
     { key: 'answer', label: 'How it went', step: 'answer', lines: [{ text: answer || 'Skipped' }] },
     { key: 'kept', label: 'What helped', step: 'kept', lines: [{ text: review.kept?.trim() || 'Skipped' }] },
     { key: 'lesson', label: 'Next time', step: 'lesson', lines: [{ text: review.lesson?.trim() || 'Skipped' }] },
-    { key: 'nextChance', label: 'Next chance', step: 'nextChance', lines: [{ text: review.nextChance?.trim() || 'Not answered yet' }] },
+    { key: 'nextChance', label: 'Next chance', step: 'nextChance', lines: [{ text: next || 'Not answered yet' }] },
   ];
   return { rows, leadUp: leadUpLines(leadUps) };
 }

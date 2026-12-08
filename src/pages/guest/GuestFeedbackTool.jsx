@@ -1,7 +1,8 @@
-import { Checkbox, GuestEye, GuidedSummary, GuidedTool, PdfDownload, TextBox, useToast } from '../../components/design';
+import { Checkbox, DatePicker, GuestEye, GuidedSummary, GuidedTool, PdfDownload, TextBox, TimePick, todayKey, useToast } from '../../components/design';
+import '../toolFocus/draft6.css';
 import { FormField } from '../toolFocus/FormTool';
 import {
-  COACHING_QUESTIONS, QUESTIONS, TEXT_MAX, TOOL_NAME, WHEN_NEEDED, feedbackRows, scriptParts,
+  COACHING_QUESTIONS, QUESTIONS, TEXT_MAX, TOOL_NAME, WHEN_LABELS, feedbackRows, scriptParts, whenMissing,
 } from '../../lib/feedback/model';
 
 // Give difficult feedback for a guest (the Friday pack, part 3): the built tool's own questions, in its order (Stage D,
@@ -91,9 +92,16 @@ export default function GuestFeedbackTool({ plan, onPlan, coachName, onShare, dr
       question: QUESTIONS.when,
       // The commit question can't be skipped (question rule 34).
       required: true,
-      check: () => (plan.whenWhere.trim() ? null : WHEN_NEEDED),
+      // The day picked, a time if it has one, and where (B100, cycle 5: one typed box held them all).
+      check: () => whenMissing(plan),
       render: () => (
-        <TextBox id="gf-when" lines="many" focusMode ariaLabel={QUESTIONS.when} maxLength={TEXT_MAX} value={plan.whenWhere} onChange={(whenWhere) => set({ whenWhere })} />
+        <div className="d6-when">
+          <div className="d6-when-row d6-when-row--two">
+            <DatePicker label={WHEN_LABELS.day} value={plan.whenOn || ''} min={todayKey()} onChange={(whenOn) => set({ whenOn })} />
+            <TimePick label={WHEN_LABELS.time} optional value={plan.whenTime || ''} onChange={(whenTime) => set({ whenTime })} />
+          </div>
+          <TextBox id="gf-when" label={WHEN_LABELS.where} lines="one" maxLength={200} value={plan.whenWhere} onChange={(whenWhere) => set({ whenWhere })} />
+        </div>
       ),
     },
   ];
@@ -102,7 +110,7 @@ export default function GuestFeedbackTool({ plan, onPlan, coachName, onShare, dr
     key: 'sum',
     name: 'Your feedback',
     question: QUESTIONS.sum,
-    check: () => (plan.whenWhere.trim() ? null : WHEN_NEEDED),
+    check: () => whenMissing(plan),
     eye,
     footAside: pdf,
     render: (tool) => (

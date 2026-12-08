@@ -96,7 +96,7 @@ import { DayRow, WeekRow } from './performance/LogRows';
 import { RecoveryDay } from './performance/Recovery';
 import { useSprintActions } from './performance/sprintActions';
 import { usePeakMoments } from '../lib/peakMoments/store';
-import { homeCard as peakHomeCard, onBreak as peakOnBreak } from '../lib/peakMoments/model';
+import { homeCard as peakHomeCard, onBreak as peakOnBreak, reviewNeeds as peakReviewNeeds } from '../lib/peakMoments/model';
 import { OFFER_GONE, PATH as TRAVEL_PATH, TIME as TRAVEL_TIME, tickKey, travelOffers, travelToday } from '../lib/travel/model';
 import { cleanOffer, offersFrom } from '../lib/offers';
 import { setTick, ticksOn, useTravelPlans } from '../lib/travel/store';
@@ -304,6 +304,9 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   });
   const person = homePerson({ sprintView: view, recovery, steps });
   const running = view?.state === 'running';
+  // A sprint not started yet still takes a to-do from Home, for week 1 by default (B107, cycle 5).
+  const canAdd = running || view?.state === 'future';
+  const addWeek = running ? view.current : view?.addWeek ?? null;
   // What's been done today, from the database or, sooner, from Daily plan's
   // and Daily review's own copies on this device (finished a moment ago,
   // offline too).
@@ -471,6 +474,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const conversation = useMemo(() => howDueFrom(conversations.data, today, addDayKeys), [conversations.data, today]);
   const needs = homeNeeds({
     conversation,
+    // A peak moment's review after is always reachable here, not only as the one suggestion (B91, cycle 5).
+    peakReviews: peakReviewNeeds(peak.moments, peak.reviews, today, card?.peak ? card.key : null).filter((r) => !(onFree && lockedAt(r.to, plan))),
     agreement: agreementWaiting ? { id: agreementWaiting.id, sentDay: agreementWaiting.sentAt ? getLocalDateKey(parseDbTimestamp(agreementWaiting.sentAt)) : null } : null,
     invoice,
     checkin: person !== 'new' || checkin?.first ? checkin : null,
@@ -489,7 +494,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const quickBusy = useRef(false); // one to-do per press, Enter or a double click (FK3)
   const quickAdd = async () => {
     if (quickBusy.current) return;
-    const form = { ...todoForm, week: todoForm.week ?? view.current };
+    const form = { ...todoForm, week: todoForm.week ?? addWeek };
     if (!form.text.trim() || !form.strategyId) { setQuickNeeds(true); return; }
     setQuickNeeds(false);
     quickBusy.current = true;
@@ -555,8 +560,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     <Card
       label={HOME.todayLabel}
       className="home-today"
-      add={running ? <AddLink label="Add a to-do" onClick={openQuick} expanded={quickOpen} controls="home-quick-add" /> : undefined}
-      quickAdd={running ? (
+      add={canAdd ? <AddLink label="Add a to-do" onClick={openQuick} expanded={quickOpen} controls="home-quick-add" /> : undefined}
+      quickAdd={canAdd ? (
         <QuickAdd id="home-quick-add" open={quickOpen} onClose={() => setPanel(null)} onAdd={quickAdd} label={HOME.addLabel}>
           <input
             className="ds-qa-box"
@@ -580,7 +585,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
                 <Dropdown label="Which Strategy does it serve?" options={strategies} value={todoForm.strategyId} onChange={(strategyId) => setTodoForm((f) => ({ ...f, strategyId }))} placeholder="Choose a Strategy" />
                 {quickNeeds && !todoForm.strategyId && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.strategy}</ErrorMessage></div>}
               </div>
-              <Dropdown label="Which week?" options={view.weekOptions} value={todoForm.week ?? view.current} onChange={(week) => setTodoForm((f) => ({ ...f, week }))} />
+              <Dropdown label="Which week?" options={view.weekOptions} value={todoForm.week ?? addWeek} onChange={(week) => setTodoForm((f) => ({ ...f, week }))} />
             </div>
           )}
         </QuickAdd>

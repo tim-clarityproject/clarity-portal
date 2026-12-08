@@ -45,7 +45,7 @@ import { closedLine } from '../../lib/guest/rules';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
 import {
-  TOOL_NAME as FEEDBACK_NAME, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, tidyFeedback,
+  TOOL_NAME as FEEDBACK_NAME, emptyFeedback, feedbackForm, feedbackFrom, feedbackTitle, hasFeedback, tidyFeedback, whenLine,
 } from '../../lib/feedback/model';
 import { guestPlanSend, guestPlanVersion } from '../../lib/guest/plan';
 import { planSaves } from '../../lib/performance';
@@ -702,7 +702,7 @@ function ToolEnd({ tool, item, visit, coachName, copySent, onShare, onAccount, o
   const plan = item.plan || {};
   // Only the commit, as Get unstuck lists only its next steps (the UI tester): the rest is in the PDF.
   const lines = [];
-  const commit = tool === 'give-feedback' ? tidyFeedback(plan).whenWhere.trim()
+  const commit = tool === 'give-feedback' ? whenLine(plan)
     : tool === 'prepare-conversation' ? [tidyPrep(plan).whenOn ? dayKeyWords(tidyPrep(plan).whenOn, { year: true, today: todayIn() }) : '', tidyPrep(plan).whenWhere.trim()].filter(Boolean).join(', ')
       : String(plan.firstStep || '').trim();
   if (commit) lines.push(commit);

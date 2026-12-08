@@ -16,6 +16,9 @@ import { PageOpening,
   PeakMomentList,
   PeakMomentRow,
   SearchField,
+  TimePick,
+  dayTimeWords,
+  todayKey,
   TextBox,
   WhoSees,
   clearGuideDraft,
@@ -43,6 +46,8 @@ import {
   REVIEW_NEXT,
   REVIEW_NEXT_CHANCE,
   NEXT_CHANCE_NEEDED,
+  nextChanceParts,
+  nextChanceText,
   REVIEW_SAVED,
   SPAN,
   SPANS,
@@ -61,6 +66,7 @@ import {
   reviewAnswers,
   reviewLine,
   reviewOf,
+  reviewPath,
   reviewQuestion,
   reviewRows,
   summaryRows,
@@ -77,6 +83,7 @@ import { loadPlaces, placesLoaded, resultDetail, searchPlaces, zoneNowWords } fr
 import { sameZone } from '../../lib/time/index.js';
 import { deleteMoment, leadUpsOf, saveMoment, saveReview, setShareWork, usePeakMoments } from '../../lib/peakMoments/store';
 import '../performance/performance.css';
+import '../toolFocus/draft6.css';
 import './peakMoments.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 
@@ -103,6 +110,8 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 
 const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
 const WHO_LINE = 'Personal peak moments are only ever yours.';
+/** A past peak moment's row before its review after is done (B91, cycle 5): the row opens the review. */
+const PAST_NOT_REVIEWED = 'Not reviewed yet';
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export default function PeakMoments() {
@@ -175,17 +184,24 @@ function PeakList() {
             {view.past.length > 0 && (
               <Card label="Past" className="peak-section">
                 <PeakMomentList label="Past">
-                  {view.past.map((o) => (
-                    <PeakMomentRow
-                      key={o.key}
-                      name={o.moment.name}
-                      meta={metaItems({ ...o.moment, repeat: null }, today)}
-                      date={whenWords(o.on, o.endsOn, today)}
-                      lesson={o.lesson}
-                      // A past one can't be opened, apart from one with no day it comes round on (an older copy), so it can be put right or deleted.
-                      onClick={o.stray ? () => navigate(`${PATH}/edit/${o.moment.id}`, { state: { from: PATH } }) : undefined}
-                    />
-                  ))}
+                  {view.past.map((o) => {
+                    const reviewed = Boolean(reviewOf(reviews, o.moment.id, o.on));
+                    return (
+                      <PeakMomentRow
+                        key={o.key}
+                        name={o.moment.name}
+                        meta={[...metaItems({ ...o.moment, repeat: null }, today), ...(o.stray || reviewed ? [] : [PAST_NOT_REVIEWED])]}
+                        date={whenWords(o.on, o.endsOn, today)}
+                        lesson={o.lesson}
+                        // A past one opens its review after, to do or to read again (B91, cycle 5: the row opened
+                        // nothing, so a review Home didn't offer couldn't be reached); one with no day it comes round on
+                        // (an older copy) opens its edit, so it can be put right or deleted.
+                        onClick={o.stray
+                          ? () => navigate(`${PATH}/edit/${o.moment.id}`, { state: { from: PATH } })
+                          : () => navigate(reviewPath(o), { state: { from: PATH } })}
+                      />
+                    );
+                  })}
                 </PeakMomentList>
               </Card>
             )}
@@ -552,7 +568,7 @@ function PeakReview() {
   // Only a day the moment really comes round on has a review (the break-it tester, 18 Nov).
   const moment = own && !own.gone && isDay(day) && comesRoundOn(own, day) ? own : null;
   const had = moment ? reviewOf(reviews, id, day) : null;
-  const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '', nextChance: had?.nextChance || '' }));
+  const [r, setR] = useState(() => ({ answer: had?.answer || '', kept: had?.kept || '', lesson: had?.lesson || '', nextChance: had?.nextChance || '', chanceTime: nextChanceParts(had?.nextChance)?.time || '' }));
   const busy = useRef(false);
   const backTo = location.state?.from || '/welcome';
 
@@ -575,7 +591,7 @@ function PeakReview() {
   const occurrence = { moment, on: day, endsOn: addDayKey(day, length), key: `${id}:${day}` };
   const line = reviewLine(occurrence, today);
   const leadUps = leadUpsOf(userId, occurrence.key);
-  const { rows } = reviewRows(moment.kind, r, leadUps);
+  const { rows } = reviewRows(moment.kind, r, leadUps, { nextWords: dayTimeWords });
   const lead = leadUpLines(leadUps);
 
   const finish = async () => {
@@ -641,11 +657,26 @@ function PeakReview() {
       label: line,
       question: REVIEW_NEXT_CHANCE,
       required: !had || Boolean(had.nextChance),
+      // The day is picked, and a time if it has one, as Google Calendar picks them (B92, cycle 5: it was a typed box;
+      // working rule 2). An answer typed before the pickers counts as answered until a day is picked over it.
       check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED),
       nextLabel: 'See my review',
-      render: () => (
-        <TextBox ariaLabel={REVIEW_NEXT_CHANCE} maxLength={LESSON_MAX} value={r.nextChance} onChange={(nextChance) => setR((x) => ({ ...x, nextChance }))} />
-      ),
+      render: () => {
+        const picked = nextChanceParts(r.nextChance);
+        const typedBefore = !picked && r.nextChance.trim() ? r.nextChance.trim() : '';
+        return (
+          <div className="d6-when">
+            {typedBefore && <p className="ipp-muted peak-chance-before">{`You wrote: ${typedBefore}`}</p>}
+            <div className="d6-when-row d6-when-row--two">
+              <DatePicker label="Which day?" value={picked?.day || ''} min={todayKey()} onChange={(pickedDay) => setR((x) => ({ ...x, nextChance: nextChanceText(pickedDay, x.chanceTime) }))} />
+              <TimePick label="Time, if it has one" optional value={r.chanceTime} onChange={(chanceTime) => setR((x) => {
+                const p = nextChanceParts(x.nextChance);
+                return { ...x, chanceTime, ...(p ? { nextChance: nextChanceText(p.day, chanceTime) } : {}) };
+              })} />
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'sum',

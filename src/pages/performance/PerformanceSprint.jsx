@@ -80,6 +80,8 @@ import '../hubs/clientPage.css';
 
 const IMPACT_WORD = { 1: 'Low', 2: 'Medium', 3: 'High' };
 const emptyTodo = (week) => ({ text: '', strategyId: null, impact: 2, week });
+/** Week 1 of a sprint not started yet, with nothing in it (B107, cycle 5): the add beside the label takes one. */
+const WEEK_ONE_EMPTY = 'Nothing is planned for week 1 yet.';
 const emptyWin = (day) => ({ text: '', strategyIds: [], impact: 2, day });
 
 export default function PerformanceSprint() {
@@ -331,17 +333,33 @@ export default function PerformanceSprint() {
         <div className="ds-actions ipp-actions">
           <Button variant="primary" onClick={() => navigate('/performance-plan')}>Open my plan</Button>
         </div>
-        {/* What's waiting for week 1, with its day (B68, cycle 5): the first step was nowhere on this page. */}
-        {view.weekOne?.length > 0 && (
-          <Section title="Week 1" className="ipp-section sprint-section" eye={<WhoSees audience="me" />}>
+        {/* What's waiting for week 1, with its day (B68, cycle 5): the first step was nowhere on this page. Its add
+            takes a to-do before the first day too, into any week or the Backlog (B107, cycle 5). */}
+        <Section
+          title="Week 1"
+          className="ipp-section sprint-section"
+          eye={<WhoSees audience="me" />}
+          aside={<span className="sprint-adds"><AddLink label="Add a to-do" onClick={() => { setTodoForm((f) => (f.text ? f : emptyTodo(view.addWeek))); setPanel('todo'); }} square={false}>Add</AddLink></span>}
+        >
+          {view.weekOne?.length > 0 ? (
             <TodoList label="Week 1">
               {view.weekOne.map((x) => (
                 <TodoRow key={x.id} plain text={x.text} strategyName={x.strategyName} lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined} />
               ))}
             </TodoList>
-          </Section>
-        )}
+          ) : <p className="ipp-muted sprint-gap">{WEEK_ONE_EMPTY}</p>}
+        </Section>
         <BacklogAlone rows={view.backlog} />
+        <AddTodoPanel
+          open={panel === 'todo'}
+          onClose={() => setPanel(null)}
+          form={{ ...todoForm, week: todoForm.week ?? view.addWeek }}
+          onFormChange={setTodoForm}
+          strategies={(data?.strategies?.length ? data.strategies : data?.planStrategies || []).map((s) => ({ value: s.id, label: s.name }))}
+          weeks={view.weekOptions}
+          onAdd={addTodo}
+          draftKey={`sprint-todo:${view?.sprintId || 'none'}`}
+        />
       </>
     );
   } else if (view.state === 'over') {

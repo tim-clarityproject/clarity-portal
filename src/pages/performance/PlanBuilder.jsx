@@ -73,6 +73,7 @@ import {
   sprintSetupFrom,
   sprintStandard,
   sprintWeeks,
+  unfinishedObjectivesProblem,
   startingSprint,
   switchIsOn,
   versionLabel,
@@ -480,6 +481,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     question: 'What 2 to 4 results would show your Mission is moving?',
     tip: { key: 'performance-plan-saves', text: 'Everything saves as you go.' },
     eye: guest ? undefined : <WhoSees {...progressWho} />,
+    // An objective named but not finished is never dropped without a word (B102, cycle 5): Next waits and says what's missing.
+    check: () => unfinishedObjectivesProblem(draft),
     render: () => (
       <ListRows
         label="Your Outcome Objectives"
@@ -743,6 +746,8 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     title: building && !guest ? 'Your plan and first sprint' : 'Your plan',
     nudges: guest ? ['Check it, then finish.'] : building ? ['Check it, then start.', 'You can change anything later.'] : ['Check it, then save.', 'You can change anything later.'],
     eye: guest ? guest.eye : <WhoSees audience="me" />,
+    // Start (or Save) waits while an objective is unfinished, so one skipped past is never lost at the end (B102).
+    check: () => unfinishedObjectivesProblem(draft),
     render: (tool) => (
       <div>
         {building && !guest && <SprintDial length={sprintWeeks(sprint) ?? 12} />}
