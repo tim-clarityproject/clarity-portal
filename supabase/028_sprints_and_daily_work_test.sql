@@ -116,7 +116,12 @@ begin
     update public.todos set planned_week = 3, move_on = date '2026-10-23' where id = todo1;
     f := f || pg_temp.t_eq('3b a move is recorded with the day given', pg_temp.t_n(format('select moved_on || '' '' || from_week || '' '' || to_week from public.todo_moves where todo_id = %L', todo1)), '2026-10-23 1 3');
     update public.todos set planned_week = 2 where id = todo2;
-    f := f || pg_temp.t_eq('3c a move without a day uses the person''s own time zone', pg_temp.t_n(format('select moved_on = (now() at time zone ''Pacific/Auckland'')::date from public.todo_moves where todo_id = %L', todo2)), 'true');
+    -- After 137 a move without a day is on the app's day (04:00 to 03:59 London, for everyone), not the person's zone.
+    if to_regprocedure('public.app_day(timestamptz, text)') is not null then
+      f := f || pg_temp.t_eq('3c a move without a day uses the app''s day (137)', pg_temp.t_n(format('select moved_on = public.app_day(now()) from public.todo_moves where todo_id = %L', todo2)), 'true');
+    else
+      f := f || pg_temp.t_eq('3c a move without a day uses the person''s own time zone', pg_temp.t_n(format('select moved_on = (now() at time zone ''Pacific/Auckland'')::date from public.todo_moves where todo_id = %L', todo2)), 'true');
+    end if;
     update public.todos set text = 'Email three past clients today' where id = todo1;
     f := f || pg_temp.t_eq('3d changing the words isn''t a move', pg_temp.t_n(format('select count(*) from public.todo_moves where todo_id = %L', todo1)), '1');
     f := f || pg_temp.t_eq('3e moves can''t be written by hand', pg_temp.t_rows(format('insert into public.todo_moves (todo_id, user_id, moved_on) values (%L, %L, current_date)', todo1, client_a)), 'error 42501');

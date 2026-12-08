@@ -20,7 +20,7 @@ export const REVIEW_TEXT_MAX = 4000;   // went_well, differently, on_my_mind
 export const WHERE_MAX = 1000;         // where_it_showed
 export const MAX_TOMORROW = 3;         // day_reviews.tomorrow holds up to three
 export const TOMORROW_ITEM_MAX = 300;  // the to-do limit (audit R7); day_reviews holds the same once 039 has run
-export const REVIEW_EARLY_HOURS = 4;   // a review started before 04:00 can be for the day before
+export const REVIEW_EARLY_HOURS = 4;   // before 04:00 Home is quiet and greets with Good evening (the app's day: src/lib/time/appDay.js)
 
 // "See an example": two or three different ones, never one that assumes who they are (Stage D, question rule 10).
 export const DIFFERENTLY_EXAMPLE = [
@@ -38,16 +38,9 @@ export const MOVED_LEVELS = Object.freeze({ 1: 'Low', 2: 'Medium', 3: 'High' });
 // "Calm" reads "calm" inside a sentence; an acronym ("CEO-like") and the word "I" ("I’m present") keep their capital.
 const lowerFirst = (t) => (t && !/^(?:.[A-Z]|I(?![a-z]))/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
-/**
- * Which day a review is for. UNDEFINED (audit R0, a review done after
- * midnight). CHOICE: before 04:00, if the day before has a plan and no
- * finished review, the review is for the day before (its date shows in
- * the top bar); otherwise it is for today.
- */
-export function reviewDayFor({ today, hour, yesterdayPlanned = false, yesterdayReviewed = false }) {
-  if (hour < REVIEW_EARLY_HOURS && yesterdayPlanned && !yesterdayReviewed) return addDayKey(today, -1);
-  return today;
-}
+// Which day a review is for: the app's day it is opened on (Tim, 8 Dec 2026; src/lib/time/appDay.js), 04:00 to 03:59
+// London time, so a review just after midnight is the evening's own. (Before, reviewDayFor moved it back only when the
+// day before was planned and not reviewed, so Tim's 00:30 review on 7 Dec was saved under 8 Dec.)
 
 /**
  * The review's device copy brought up to the day's plan (Stage E, EY). The

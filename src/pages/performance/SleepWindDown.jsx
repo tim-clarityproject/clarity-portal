@@ -59,7 +59,7 @@ export default function SleepWindDown() {
   const toast = useToast();
   const [orbStyle] = useOrbStyle();
   // The night it is for, read once, so a wind-down carried past midnight stays on its night.
-  const [night] = useState(() => windDownNight({ today: localToday(), hour: new Date().getHours() }));
+  const [night] = useState(() => windDownNight({ today: localToday() }));
   const [thoughts, setThoughts] = useState(() => {
     const kept = readWindDown(userId, night).thoughts;
     return kept.length ? kept : [''];

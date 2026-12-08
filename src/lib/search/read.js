@@ -15,6 +15,7 @@ import { loadCoaching } from '../coaching';
 import { COACHING_PATH } from '../coachingRules';
 import { loadMySessions } from '../coach/bookingActions';
 import { formatDayMonthTime, formatSavedDate, getLocalDateKey, parseDbTimestamp } from '../dateFormatter';
+import { getAppDay } from '../time/appDay.js';
 import { reviewWords } from '../afterAction/model.js';
 
 const MAX_WORDS = 4000;
@@ -180,7 +181,7 @@ async function coaching(userId) {
 /** Everything the person can search, and whether they have a coach (for Book my next session). */
 export async function readSearchItems(userId) {
   if (!userId) return { items: [], hasCoach: false };
-  const today = getLocalDateKey();
+  const today = getAppDay(); // the saved lists' "Today’s plan" is the app's day
   const [written, plan, coached] = await Promise.all([settled(writing(userId, today)), settled(thePlan(userId)), settled(coaching(userId))]);
   // One item to a key (two agreement clauses can share a heading): a saved batch of numbers never fails on a repeat.
   const seen = new Set();

@@ -61,7 +61,7 @@ import {
   m12WayOfBeing,
   USUAL_RANGE_MIN_WEEKS,
 } from '../scores/index.js';
-import { getLocalDateKey, parseDbTimestamp } from '../dateFormatter.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 import { computeStats, formatCheckinDate, presetRange, inRange } from '../wheelOfLife.js';
 import { checkinPoints } from './checkin';
 import { STRESS_OPTIONS, debriefStreakWeeks } from './debrief';
@@ -70,6 +70,7 @@ import { openRecovery, sprintWeekResult, toObjective, toRecoveries } from './row
 import { dayName } from './sprintPage';
 import { hoursFigure, nightDate, nightState, qualityWords, sleepAction, usualQuality } from './sleepChart';
 import { objectiveFigure, objectiveTarget, plainNumber, ratingWord, shortDate, wayRatingWord } from './words';
+import { getAppDay } from '../time/appDay.js';
 
 export const DASHBOARD_CACHE = 'performance-dashboard';
 export const DASHBOARD_ROUTE = '/dashboard';
@@ -630,7 +631,7 @@ function rhythmRow(d, sprint, here, today) {
   const thisWeek = here.find((w) => w.now);
   const days = (d.breathingDays || []).map((t) => {
     const at = parseDbTimestamp(t);
-    return at && !Number.isNaN(at.getTime()) ? getLocalDateKey(at) : null;
+    return at && !Number.isNaN(at.getTime()) ? getAppDay(at) : null; // a breath after midnight counts on the evening's day
   }).filter(Boolean);
   const breaths = thisWeek ? m11BreathingSessions(days, thisWeek.days) : null;
   const finished = here.filter((w) => w.finished);
