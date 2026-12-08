@@ -150,7 +150,7 @@ export default function InvoiceSent() {
       <div className="cc-col cc-money-page">
         <Back to={org ? org.name : client ? client.name : 'Today'} onClick={() => (org ? navigate(`/coach/organisations/${org.id}/billing`) : client ? navigate(`/coach/clients/${client.id}`) : navigate('/coach'))} />
         <PageOpening label={sentInvoiceLabel({ number: shownInvoiceNumber(inv), who, backNamesThem: Boolean(org || client) })} title={invoiceTitle(shown, notes)} line={imported ? MONEY_LINES.invoiceFromStripe : MONEY_LINES.invoiceSent}
-          action={settled || voided || settling || imported ? null : <Button variant="primary" data-action="mark-settled" onClick={openSettle}>Mark as settled</Button>} />
+          action={settled || voided || settling || check ? null : <Button variant="primary" data-action="mark-settled" onClick={openSettle}>Mark as settled</Button>} />
         <div className="ds-cols ds-cols--needs-first">
           <div>
             <Card label="Where it is">

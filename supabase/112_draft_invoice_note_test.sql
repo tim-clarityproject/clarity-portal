@@ -6,7 +6,7 @@
 -- WHAT IT CHECKS (on an invoice made here for the first active coach)
 --   a  the column is there
 --   b  a note of up to 500 characters is kept; 501 is refused; one with < > { } is refused
---   c  a client (authenticated) can't write it (invoices stay the server's)
+--   c  no row rule lets a signed-in person write it (invoices stay the server's)
 --   d  112 is recorded
 -- It ends with 112 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
@@ -43,8 +43,13 @@ begin
   got := pg_temp.p112_try(format('update public.invoices set note = %L where id = %L', 'See <b>this</b>', inv));
   if got = 'ok' then f := f || 'b: a note with < > kept'::text; end if;
 
-  if has_column_privilege('authenticated', 'public.invoices', 'note', 'UPDATE') then
-    f := f || 'c: a signed-in person can update invoices.note'::text;
+  -- Row rules decide (the stand-in's default grants are wider than live's, which give authenticated select only):
+  -- no rule lets a signed-in person change an invoice row, note included.
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'invoices' and permissive = 'PERMISSIVE' and cmd in ('UPDATE', 'ALL') and 'authenticated' = any (roles)) then
+    f := f || 'c: a rule lets a signed-in person update invoices'::text;
+  end if;
+  if not (select relrowsecurity from pg_class where oid = 'public.invoices'::regclass) then
+    f := f || 'c: invoices has no row rules'::text;
   end if;
 
   if not exists (select 1 from public.migration_log where number = 112) then f := f || 'd: 112 not recorded'::text; end if;
