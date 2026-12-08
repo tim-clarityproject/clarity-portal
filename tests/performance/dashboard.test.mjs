@@ -211,13 +211,13 @@ test('Outcome Objectives: progress, pace, effort, the change this sprint and the
   const v = dashboardView(rows(), { today: TODAY, target });
   const [o1, o2, o3] = v.chain.objectives.rows;
   assert.equal(o1.value, '31');
-  assert.equal(o1.of, 'of 38');
+  assert.equal(o1.of, 'aiming for 38 (started at 20)'); // B69: never "31 of 38"
   // No line describing the figure, and the rise only under What's improving (Tim, 10 Nov).
   assert.equal(o1.label, '');
   assert.equal(o1.line, null);
   assert.equal(o1.pace, 'You’re on pace to reach 38 by 30 Jun 2027.');
   assert.equal(o1.effortLine, null);
-  assert.ok(Math.abs(o1.bar.value - 31 / 38) < 1e-9);
+  assert.ok(Math.abs(o1.bar.value - (31 - 20) / (38 - 20)) < 1e-9); // B69: from the start figure
   assert.equal(o2.label, '');
   assert.equal(o2.of, 'Target Excellent');
   assert.equal(o3.line, null);

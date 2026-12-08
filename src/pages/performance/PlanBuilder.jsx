@@ -8,19 +8,14 @@ import {
   AlignmentCheck,
   Button,
   Dropdown,
-  FieldLabel,
   GuidedSummary,
   GuidedTool,
   HabitEditor,
   ListRows,
   Loading,
-  MultiChoice,
   RowChip,
   movedInList,
   SprintDial,
-  SprintLengthChoice,
-  SprintStartChoice,
-  StandardChoice,
   TextBox,
   WhoSees,
   clearGuideDraft,
@@ -46,7 +41,6 @@ import {
   MAX_OBJECTIVES,
   MISSION_MAX,
   NAME_MAX,
-  WORKING_DAY_OPTIONS,
   alignmentCheck,
   alignmentLines,
   applySave,
@@ -62,6 +56,7 @@ import {
   namedObjectives,
   objectiveComplete,
   objectiveDateChip,
+  objectiveKindChip,
   objectiveMissingLine,
   objectiveSummary,
   objectiveTargetChip,
@@ -75,29 +70,32 @@ import {
   sprintWeeks,
   unfinishedObjectivesProblem,
   startingSprint,
+  strategySections,
   switchIsOn,
   versionLabel,
   withMeasure,
   workingDaysWords,
 } from '../../lib/performance';
 import { keepSprintSetup } from '../../lib/performance/sprintSetup';
+import StrategyInPlace from '../../components/design/StrategyInPlace';
 import usePlanSaves from './usePlanSaves';
 import CommitTodo from './CommitTodo';
-import { COMMIT_NEEDED, FIRST_DAY_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
+import { COMMIT_NEEDED, FIRST_DAY_NEEDED, FIRST_STRATEGY_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import { MISSION_EXAMPLE, PLAN_PLACEHOLDERS, STRATEGY_EXAMPLES, exampleRole } from '../../content/planBuilder';
-import useRoleWords from '../../lib/useRoleWords';
-import { ObjectiveDateSheet, ObjectiveSheet, ObjectiveTargetSheet, StrategySheet } from './PlanListParts';
+import { FirstSprintSheet, ObjectiveDateSheet, ObjectiveKindSheet, ObjectiveSheet, ObjectiveTargetSheet, StrategySheet } from './PlanListParts';
 import './performance.css';
 import { TOOL_CLOSED } from '../../content/pageLines/client';
 
 // Build your plan, and editing it afterwards (mock-up M6, "Build your
 // plan"; read in full with its notes). One guided tool, one question per
 // screen, with the % complete bar (the approved rule over M6's step list):
-// My Mission, Outcome Objectives, one Strategies screen per named
-// objective, habits, then for a new plan the working days (decisions 26
-// Oct, 14:38: "M6 set-up gets the question"), the first sprint's length,
-// start and standard, and Ready. Editing uses the same steps, without the
-// sprint's (Start a sprint asks those each time).
+// My Mission, Outcome Objectives, one Strategies screen with a section for
+// each named objective (cycle 6; NEXT.md 8 Dec 04:25 answer 1, Todoist's
+// sections), habits, then for a new plan "Your first sprint" (the working
+// days, length, start and standard, already answered, as four rows each
+// with Edit opening its picker in a sheet, Apple's Settings; 04:25 answer
+// 1), the first step (always: 04:25 answer 1), and Ready. Editing uses the
+// same steps, without the sprint's (Start a sprint asks those each time).
 //
 // Everything saves as you go (Saving, Saved, Will sync offline): each
 // change is written once it is complete enough for the tables, and until
@@ -185,7 +183,6 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   const building = mode === 'build';
   const today = localToday();
   const role = exampleRole(data.personSettings?.describes_you);
-  const { fill: roleFill } = useRoleWords();
   const fixedStandard = data.fixedStandard ?? null;
   const coachName = data.coach?.firstName || null;
   const params = new URLSearchParams(location.search);
@@ -381,9 +378,10 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     }));
   };
 
-  const addStrategy = (objectiveId, name) => {
-    const s = { id: newId(), name, description: null, objectiveIds: objectiveId ? [objectiveId] : [] };
+  const addStrategy = (objectiveId, name, extra = null) => {
+    const s = { id: newId(), name, description: null, objectiveIds: objectiveId ? [objectiveId] : [], ...(extra || {}) };
     set((d) => ({ strategies: [...d.strategies, s], habitStrategy: d.habitStrategy || s.id }));
+    return s;
   };
 
   const deleteStrategy = (s, objectiveId) => {
@@ -401,11 +399,6 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
       })
       : { ...cur, strategies: cur.strategies.map((x) => (x.id === s.id ? before.strategies[at] : x)) }));
   };
-
-  const serveToo = (strategyId, objectiveId) => set((d) => ({
-    strategies: d.strategies.map((s) => (s.id === strategyId && !s.objectiveIds.includes(objectiveId)
-      ? { ...s, objectiveIds: [...s.objectiveIds, objectiveId] } : s)),
-  }));
 
   const namedStrategies = draft.strategies.filter((s) => (s.name || '').trim());
   const habitStrategyId = namedStrategies.some((s) => s.id === draft.habitStrategy) ? draft.habitStrategy : namedStrategies[0]?.id;
@@ -427,6 +420,9 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     question: 'What’s your Mission?',
     example: MISSION_EXAMPLE,
     nextLabel: 'Save my Mission',
+    // The saving tip sits on the first screen (C5-1, cycle 6): on the Objectives step it showed over an objective that
+    // wasn't saved yet (the table takes one only once it has its figures and date).
+    tip: { key: 'performance-plan-saves', text: 'Everything saves as you go.' },
     // A drafted Mission longer than the plan keeps is shown whole, and shortened by the person, never cut (B66).
     check: () => missionTooLong(draft.mission),
     // The eye beside the question (rule 29d, Tim, 5 Nov).
@@ -465,8 +461,11 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   const objectiveChips = (o) => {
     const target = objectiveTargetChip(o);
     const date = objectiveDateChip(o, today);
+    const kind = objectiveKindChip(o);
     return (
       <>
+        {/* What it tracks, picked in its own sheet (cycle 6, 08:35 answer 4). */}
+        <RowChip set label={`${kind}, how ${o.name.trim()} is tracked`} onClick={() => setOpened({ kind: 'kind', id: o.id })}>{kind}</RowChip>
         {o.kind !== 'milestone' && (
           <RowChip set={target.set} label={`${target.words}, ${o.name.trim()}’s target`} onClick={() => setOpened({ kind: 'target', id: o.id })}>{target.words}</RowChip>
         )}
@@ -479,7 +478,6 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     key: 'objectives',
     name: 'Objectives',
     question: 'What 2 to 4 results would show your Mission is moving?',
-    tip: { key: 'performance-plan-saves', text: 'Everything saves as you go.' },
     eye: guest ? undefined : <WhoSees {...progressWho} />,
     // An objective named but not finished is never dropped without a word (B102, cycle 5): Next waits and says what's missing.
     check: () => unfinishedObjectivesProblem(draft),
@@ -502,49 +500,54 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     ),
   };
 
-  const strategyStep = (o, k) => {
-    const mine = (o ? draft.strategies.filter((s) => s.objectiveIds.includes(o.id)) : draft.strategies).filter((s) => (s.name || '').trim());
-    const others = o ? draft.strategies.filter((s) => !s.objectiveIds.includes(o.id) && (s.name || '').trim()) : [];
-    return {
-      key: o ? `strategies-${o.id}` : 'strategies',
-      name: o ? o.name.trim() : 'Strategies',
-      // A short question, with the Outcome Objective in the soft panel under it (NEXT.md 8 Dec 00:00, item 4: a long
-      // name quoted in the heading wrapped badly on a phone).
-      question: o ? 'How will you achieve this?' : 'How will you achieve your objectives?',
-      statement: o ? o.name.trim() : undefined,
-      eye: guest ? undefined : <WhoSees {...progressWho} />,
-      // Nothing under the question but "See an example", three different examples together in the person's own words
-      // (item 5: the fixed "Need ideas?" picks fitted neither every role nor the Objective); what a Strategy is sits
-      // behind the ⓘ on the first, a term a client may not know.
-      example: STRATEGY_EXAMPLES.map((x) => roleFill(x)),
-      // The part's name over the question, so the ⓘ on the first stands beside the term it explains (the cycle-5 walk: it
-      // stood alone on its own line once the eyebrow went).
-      label: 'Strategies',
-      info: k === 0 ? 'Strategies are medium to long-term approaches to achieving your objectives.' : undefined,
-      render: () => (
-        <div>
-          <ListRows
-            label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}
-            items={mine.map((s) => ({ id: s.id, name: s.name.trim() }))}
-            itemLabel={(n) => `Strategy ${n}`}
-            boxLabel="New Strategy"
-            inputId={`plan-strategy-new-${o?.id || 'all'}`}
-            placeholder={PLAN_PLACEHOLDERS.strategy}
-            maxLength={NAME_MAX}
-            addLabel="Add a Strategy"
-            onAdd={(name) => addStrategy(o?.id || null, name)}
-            onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
-            onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((s) => s.id), from, to) }))}
-          />
-          {others.length > 0 && (
-            <div className="plan-picks">
-              <FieldLabel label={mine.length ? 'Which of your other Strategies help this too?' : 'Which of your Strategies help this?'} />
-              {others.map((s) => <Button key={s.id} className="plan-pick" onClick={() => serveToo(s.id, o.id)}>{s.name.trim()}</Button>)}
-            </div>
-          )}
-        </div>
-      ),
-    };
+  // One Strategies screen (cycle 6; NEXT.md 8 Dec 04:25 answer 1): a section for each named Outcome Objective, each its
+  // own list rows (Todoist's sections); a row added in a section is filed under that Objective. Which other Objectives
+  // a Strategy serves is picked in its sheet. Ideas sit only behind "See an example", one written for each of CEO or
+  // executive, Head coach and Leader (23:45; 00:00 item 5); none inline.
+  const sections = strategySections(draft);
+  // Strategies serving no named Objective yet (a plan started from the last one, or one whose Objective was removed):
+  // each section offers them, and one tap files it there (the approved "Also in your plan").
+  const unlinked = draft.strategies.filter((x) => (x.name || '').trim() && !named.some((o) => (x.objectiveIds || []).includes(o.id)));
+  const fileUnder = (strategyId, objectiveId) => set((d) => ({
+    strategies: d.strategies.map((x) => (x.id === strategyId && !x.objectiveIds.includes(objectiveId) ? { ...x, objectiveIds: [...x.objectiveIds, objectiveId] } : x)),
+  }));
+  const strategiesStep = {
+    key: 'strategies',
+    name: 'Strategies',
+    question: named.length > 1 ? 'How will you achieve each of these?' : 'How will you achieve this?',
+    statement: named.length === 1 ? named[0].name.trim() : undefined,
+    eye: guest ? undefined : <WhoSees {...progressWho} />,
+    example: STRATEGY_EXAMPLES,
+    label: 'Strategies',
+    info: 'Strategies are medium to long-term approaches to achieving your objectives.',
+    render: () => (
+      <div className="plan-strategy-sections">
+        {(sections.length ? sections : [{ objective: null, strategies: draft.strategies.filter((x) => (x.name || '').trim()) }]).map(({ objective: o, strategies: mine }) => (
+          <section key={o?.id || 'all'} className="plan-strategy-section" aria-label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}>
+            {o && named.length > 1 && <h3 className="ds-label plan-strategy-head">{o.name.trim()}</h3>}
+            <ListRows
+              label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}
+              items={mine.map((x) => ({ id: x.id, name: x.name.trim() }))}
+              itemLabel={(n) => `Strategy ${n}`}
+              boxLabel={o ? `New Strategy for ${o.name.trim()}` : 'New Strategy'}
+              inputId={`plan-strategy-new-${o?.id || 'all'}`}
+              placeholder={PLAN_PLACEHOLDERS.strategy}
+              maxLength={NAME_MAX}
+              addLabel="Add a Strategy"
+              onAdd={(name) => addStrategy(o?.id || null, name)}
+              onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
+              onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((x) => x.id), from, to) }))}
+            />
+            {o && unlinked.length > 0 && (
+              <div className="plan-picks">
+                <p className="ds-hint">Also in your plan</p>
+                {unlinked.map((x) => <Button key={x.id} className="plan-pick" onClick={() => fileUnder(x.id, o.id)}>{x.name.trim()}</Button>)}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    ),
   };
 
   const habitsStep = {
@@ -572,6 +575,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
                 key={h.id}
                 nameId={`plan-habit-${h.id}`}
                 habit={h}
+                impactAsChip
                 onChange={(patch) => changeHabit(h.id, patch)}
                 onRemove={() => {
                   const at = draftRef.current.habits.indexOf(h);
@@ -588,47 +592,35 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     },
   };
 
-  const daysStep = {
-    key: 'days',
-    name: 'Working days',
-    question: 'Which days do you work?',
-    // The eye inside the heading, with its last word (rule 29d; Tim, 10 Nov), so the answers have none.
+  const sprint = draft.sprint;
+  const setSprint = (patch) => set((d) => ({ sprint: { ...d.sprint, ...patch } }));
+  // "Your first sprint" (cycle 6; NEXT.md 8 Dec 04:25 answer 1): the four parts already answered (M6's suggestions, or
+  // what the person picked), one row each with Edit opening its picker in a sheet (Apple's Settings), where they were
+  // four screens of their own before.
+  const [sprintPart, setSprintPart] = useState(null);
+  const sprintRows = () => {
+    const weeks = sprintWeeks(sprint);
+    const std = sprintStandard(sprint, fixedStandard);
+    return [
+      { label: 'Working days', step: 'days', value: workingDaysWords(draft.workingDays) },
+      { label: 'Length', step: 'length', value: weeks ? `${weeks} weeks${sprint.tpl ? ', for your first 90 days in a new role' : ''}` : '' },
+      { label: 'Starts', editName: 'the start date', step: 'start', value: sprint.start === today ? `Today, ${dayLabel(sprint.start)}` : dayLabel(sprint.start) },
+      // An organisation's seat has its standard set (M7): shown, with nothing to edit.
+      { label: 'Performance standard', step: fixedStandard != null ? null : 'standard', value: std != null ? `${std}%` : '' },
+    ];
+  };
+  const firstSprintStep = {
+    key: 'sprint',
+    name: 'Your first sprint',
+    question: 'Does your first sprint look right?',
     eye: <WhoSees audience="me" />,
+    check: () => (!draft.workingDays.length ? 'Pick at least 1 working day to carry on.' : null),
     render: () => (
-      <div className="plan-days">
-        <MultiChoice
-          ariaLabel="Which days do you work?"
-          options={WORKING_DAY_OPTIONS}
-          values={draft.workingDays}
-          onChange={(workingDays) => set({ workingDays })}
-        />
-        {!draft.workingDays.length && <p className="ds-hint">Pick at least 1 day.</p>}
+      <div className="plan-first-sprint">
+        <GuidedSummary rows={sprintRows()} onChange={(part) => setSprintPart(part)} />
       </div>
     ),
   };
-
-  const sprint = draft.sprint;
-  const setSprint = (patch) => set((d) => ({ sprint: { ...d.sprint, ...patch } }));
-  const sprintSteps = [
-    {
-      key: 'length',
-      name: 'Length',
-      question: 'How long is your first Performance Sprint?',
-      render: () => <SprintLengthChoice sprint={sprint} onChange={setSprint} label="How long is your first Performance Sprint?" />,
-    },
-    {
-      key: 'start',
-      name: 'Start',
-      question: 'When does it start?',
-      render: () => <SprintStartChoice sprint={sprint} onChange={setSprint} />,
-    },
-    {
-      key: 'standard',
-      name: 'Standard',
-      question: 'What’s your performance standard?',
-      render: () => <StandardChoice sprint={sprint} onChange={setSprint} fixed={fixedStandard} />,
-    },
-  ];
 
   // The commit question before Ready (Stage D, Draft 11), for a new plan
   // with a Strategy to serve: it can't be skipped, and becomes a to-do in
@@ -640,8 +632,15 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     question: PLAN_FIRST_QUESTION,
     required: true,
     eye: guest ? undefined : <WhoSees audience="me" />,
-    check: () => ((draft.firstStep || '').trim() ? (!guest && !draft.firstStepOn ? FIRST_DAY_NEEDED : null) : COMMIT_NEEDED),
+    check: () => {
+      if (!(draft.firstStep || '').trim()) return COMMIT_NEEDED;
+      if (!guest && !draft.firstStepOn) return FIRST_DAY_NEEDED;
+      // A to-do serves a Strategy (todos.strategy_id, 028): with none yet, one is added in place for the Objective.
+      if (!guest && !rows.strategies.length) return FIRST_STRATEGY_NEEDED;
+      return null;
+    },
     render: () => (
+      <>
       <CommitTodo
         question={PLAN_FIRST_QUESTION}
         text={draft.firstStep || ''}
@@ -655,22 +654,35 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         time={draft.firstStepTime || ''}
         onTime={guest ? undefined : (firstStepTime) => set({ firstStepTime })}
       />
+      {/* A plan with no Strategies still gets its first step (04:25 answer 1): "Add a Strategy" in place, filed under
+          the first Outcome Objective, never a dead end (B47's pattern), and the step's words and day stay. */}
+      {!guest && !rows.strategies.length && (
+        <StrategyInPlace
+          line={named.length ? `Your first step serves a Strategy for “${named[0].name.trim()}”, and your plan has none yet.` : 'Your first step serves a Strategy, and your plan has none yet.'}
+          // Marked, so no habits step appears behind the person while they're on this one (the steps keep their places).
+          onAdd={async (name) => { const s = addStrategy(named[0]?.id || null, name, { fromFirstStep: true }); return { value: s.id, label: s.name }; }}
+          onAdded={(s) => set({ firstStepStrategy: s.value })}
+        />
+      )}
+      </>
     ),
   };
 
   const steps = [
     missionStep,
     objectivesStep,
-    ...(named.length ? named.map((o, k) => strategyStep(o, k)) : [strategyStep(null, 0)]),
+    strategiesStep,
     // No habits step until there's a Strategy to give habits to (NEXT.md 8 Dec 00:00, item 1: a step that only says
     // "Add a Strategy first" was a dead end). It is skipped quietly; Ready's Habits row opens the Strategies then.
-    ...(hasHabitStep(draft) ? [habitsStep] : []),
+    ...(hasHabitStep({ strategies: draft.strategies.filter((x) => !x.fromFirstStep) }) ? [habitsStep] : []),
     // A guest builds the plan only: no working days and no sprint (the Friday pack, part 3).
-    ...(building && !guest ? [daysStep, ...sprintSteps] : []),
-    ...(building && rows.strategies.length ? [firstStep] : []),
+    ...(building && !guest ? [firstSprintStep] : []),
+    // Always asked when building, with or without Strategies (04:25 answer 1): every sprint starts with one thing on its
+    // day. A guest's plan asks it once there is a Strategy, as before (a guest has no to-dos).
+    ...(building && (!guest || rows.strategies.length) ? [firstStep] : []),
   ];
   const stepAt = (key) => Math.max(0, steps.findIndex((s) => s.key === key));
-  const firstStrategyStep = steps.findIndex((s) => s.key.startsWith('strategies'));
+  const firstStrategyStep = stepAt('strategies');
 
   // Ready: the plan (and the first sprint) on one page, each with Change.
   const readyRows = () => {
@@ -726,12 +738,12 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
       const weeks = sprintWeeks(sprint);
       const std = sprintStandard(sprint, fixedStandard);
       out.push(
-        { label: 'Working days', step: stepAt('days'), value: workingDaysWords(draft.workingDays) },
-        { label: 'Length', step: stepAt('length'), value: weeks ? `${weeks} weeks${sprint.tpl ? ', for your first 90 days in a new role' : ''}` : '' },
-        { label: 'Starts', editName: 'the start date', step: stepAt('start'), value: sprint.start === today ? `Today, ${dayLabel(sprint.start)}` : dayLabel(sprint.start) },
-        { label: 'Performance standard', step: stepAt('standard'), value: std != null ? `${std}%` : '' },
+        { label: 'Working days', step: stepAt('sprint'), value: workingDaysWords(draft.workingDays) },
+        { label: 'Length', step: stepAt('sprint'), value: weeks ? `${weeks} weeks${sprint.tpl ? ', for your first 90 days in a new role' : ''}` : '' },
+        { label: 'Starts', editName: 'the start date', step: stepAt('sprint'), value: sprint.start === today ? `Today, ${dayLabel(sprint.start)}` : dayLabel(sprint.start) },
+        { label: 'Performance standard', step: stepAt('sprint'), value: std != null ? `${std}%` : '' },
       );
-      if (rows.strategies.length) out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() ? (
+      out.push({ label: 'First step', editName: 'what you’ll do first', step: stepAt('first'), value: (draft.firstStep || '').trim() ? (
         <span className="plan-sum-list"><span className="plan-sum-item"><span>{draft.firstStep.trim()}</span>{draft.firstStepOn && <small>{dayTimeWords(draft.firstStepOn, draft.firstStepTime || '')}</small>}</span></span>
       ) : '' });
     }
@@ -740,6 +752,9 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   };
 
   const check = alignmentCheck(rows.objectives, rows.strategies, rows.links);
+  // C5-1 (cycle 6): "Saved" never shows over an Outcome Objective that isn't saved yet (named, its figures or date
+  // still to set); its row's grey chips say what it needs.
+  const unsavedObjective = draft.objectives.some((o) => objectiveMissingLine(o));
   steps.push({
     key: 'ready',
     name: 'Ready',
@@ -766,7 +781,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
     if (!askedStrategy) return undefined;
     const s = initial.strategies.find((x) => x.id === askedStrategy);
     const objectiveId = s?.objectiveIds.find((id) => initial.objectives.some((o) => o.id === id && (o.name || '').trim()));
-    return objectiveId ? `strategies-${objectiveId}` : s ? 'habits' : undefined;
+    return objectiveId ? 'strategies' : s ? 'habits' : undefined;
   });
 
   return (
@@ -778,7 +793,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         progress="percent"
         skipLabel="Skip"
         finishLabel={guest ? 'Finish my plan' : building ? 'Start my first sprint' : 'Save my plan'}
-        saveState={shownState}
+        saveState={unsavedObjective && shownState === 'saved' ? null : shownState}
         role={role}
         draftKey={guest ? guest.draftKey : stepDraftKey(mode, userId)}
         initialStep={run === 0 ? (guest ? guest.initialStep : initialStep) : undefined}
@@ -792,6 +807,22 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         startLabel={openedObjective?.saved && !building ? 'Where did you start?' : 'Where are you now?'}
         onClose={closeOpened}
         onChange={(patch) => changeObjective(opened.id, patch)}
+      />
+      <ObjectiveKindSheet
+        objective={opened?.kind === 'kind' ? openedObjective : null}
+        open={opened?.kind === 'kind' && Boolean(openedObjective)}
+        onClose={closeOpened}
+        onChange={(patch) => changeObjective(opened.id, patch)}
+      />
+      <FirstSprintSheet
+        part={sprintPart}
+        open={Boolean(sprintPart)}
+        onClose={() => setSprintPart(null)}
+        workingDays={draft.workingDays}
+        onWorkingDays={(workingDays) => set({ workingDays })}
+        sprint={sprint}
+        onSprint={setSprint}
+        fixedStandard={fixedStandard}
       />
       <ObjectiveDateSheet
         objective={opened?.kind === 'date' ? openedObjective : null}
@@ -811,6 +842,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
         strategy={opened?.kind === 'strategy' ? openedStrategy : null}
         open={opened?.kind === 'strategy' && Boolean(openedStrategy)}
         servesOthers={Boolean(opened?.objectiveId && openedStrategy && openedStrategy.objectiveIds.some((id) => id !== opened.objectiveId))}
+        objectives={named}
         onClose={closeOpened}
         onChange={(patch) => changeStrategy(opened.id, patch)}
         onDelete={() => deleteStrategy(openedStrategy, opened.objectiveId)}

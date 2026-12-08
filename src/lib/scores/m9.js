@@ -1,7 +1,7 @@
 // M9. Outcome Objectives: progress, pace and status (docs/scoring-methods.md, M9).
 //
-// An objective is tracked as a number (direction up or down), a rating out
-// of 10 (higher is better) or a milestone. The database has a copy
+// An objective is tracked as a number, a rating out of 10 or a milestone; a
+// number or rating whose target is below its start is lower-is-better (B69). The database has a copy
 // (public.score_m9_objective, migration 032), tested on the same cases.
 //
 // An objective: { kind: 'number'|'rating'|'milestone', direction: 'up'|'down',
@@ -87,6 +87,35 @@ function addMonths(day, k) {
 }
 
 /**
+ * M9.1 (B69, NEXT.md 8 Dec 04:25 answer 2): lower is better when the target is below the starting figure, with no
+ * extra question; a target above the start, higher is better. Only when the two are equal (or one is missing) does
+ * the saved direction decide (older rows: 'down' for a number that should fall).
+ */
+export function m9LowerIsBetter(objective) {
+  if (objective.kind === 'milestone') return false;
+  const { start, target } = objective;
+  if (start != null && target != null && Number.isFinite(Number(start)) && Number.isFinite(Number(target)) && Number(start) !== Number(target)) {
+    return Number(target) < Number(start);
+  }
+  return objective.kind === 'number' && objective.direction === 'down';
+}
+
+/**
+ * M9.1 progress, 0 to 100, measured from the starting figure (B69): (latest − start) ÷ (target − start), or
+ * (start − latest) ÷ (start − target) when lower is better, held between 0 and 100. On the day it is set (latest =
+ * start) it is 0, never the share of the target already held (Margaret's 69% on day one). A start equal to the target
+ * is 100 once reached, else 0. A missing start counts from zero, as objectives saved without one always did.
+ */
+export function m9Progress(start, target, current, down = target < start) {
+  if (current == null || target == null) return 0;
+  const from = start == null ? 0 : start;
+  const reached = down ? current <= target : current >= target;
+  if (from === target) return reached ? 100 : 0;
+  const p = down ? ((from - current) / (from - target)) * 100 : ((current - from) / (target - from)) * 100;
+  return Math.min(100, Math.max(0, p));
+}
+
+/**
  * M9: one objective's progress, pace and status on a day.
  * @param {object} objective
  * @param {{ asOf: string, sprintStart?: string|null }} ctx
@@ -116,16 +145,12 @@ export function m9Objective(objective, { asOf, sprintStart = null }) {
     };
   }
 
-  const down = objective.kind === 'number' && objective.direction === 'down';
+  const down = m9LowerIsBetter(objective);
   const sign = down ? -1 : 1;
   const current = m9FigureOn(objective, asOf);
   const { start, target } = objective;
   const reached = down ? current <= target : current >= target;
-
-  let progress;
-  if (down) progress = start === target ? 100 : ((start - current) / (start - target)) * 100;
-  else progress = target === 0 ? 100 : (current / target) * 100;
-  progress = Math.min(100, Math.max(0, progress));
+  const progress = m9Progress(start, target, current, down);
 
   const monthsSince = monthsBetween(objective.startOn, asOf);
   const monthsLeft = monthsBetween(asOf, objective.byWhen);

@@ -6069,16 +6069,16 @@
   width: 100%;
 }
 
-/* "Make it below zero" under a figure box that takes a minus (B65): touch screens only, whose number keypad has no
+/* "Below zero" (a chip since cycle 6) under a figure box that takes a minus (B65): touch screens only, whose number keypad has no
    minus key; a keyboard types it. */
-.ui-root .ds-num-sign {
+.ui-root .ds-num-sign, .ui-root .ds-lrow-chip.ds-num-sign {
   display: none;
   margin-top: var(--space-2);
   align-self: flex-start;
 }
 
 @media (pointer: coarse) {
-  .ui-root .ds-num-sign {
+  .ui-root .ds-num-sign, .ui-root .ds-lrow-chip.ds-num-sign {
     display: inline-flex;
   }
 }
@@ -11727,3 +11727,60 @@
   word-spacing: 0.1em;
   overflow-wrap: break-word;
 }
+
+/* The calendar's month-and-year jump (cycle 6; CalendarGrid `jump`): the month's title is a quiet underlined button;
+   its months are a 3 by 4 grid of 44px picks, the month shown filled in the text colour, as a chosen day is. */
+.ui-root .ds-cal-title-jump {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--field-line);
+  text-underline-offset: var(--space-1);
+}
+.ui-root .ds-cal-title-jump:hover { text-decoration-color: var(--text); }
+.ui-root .ds-cal-title-jump:focus-visible,
+.ui-root .ds-cal-month-pick:focus-visible { outline: var(--focus-w) solid var(--text); outline-offset: var(--space-px3); }
+.ui-root .ds-cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ui-root .ds-cal-month-pick {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--fs-text);
+  color: var(--text);
+}
+.ui-root .ds-cal-month-pick:hover { background: var(--raised); }
+.ui-root .ds-cal-month-pick[aria-pressed='true'] { background: var(--text); color: var(--on-text); }
+.ui-root .ds-cal-month-pick:disabled { cursor: default; color: var(--placeholder); background: none; }
+@media (forced-colors: active) {
+  .ui-root .ds-cal-month-pick[aria-pressed='true'] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+}
+
+/* Build your plan's quick date picks (cycle 6): chips in a row that wraps. */
+.ui-root .plan-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+/* "7, aiming for 4 (started at 12)" (B69): the comma and a real space lead the target's words, so the figure and its
+   target read as one phrase on screen and in the page's own text; no gap of its own. */
+.ui-root .ds-objective-target--line { margin-left: 0; }

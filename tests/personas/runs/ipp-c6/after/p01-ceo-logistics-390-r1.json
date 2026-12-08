@@ -1,0 +1,303 @@
+{
+  "person": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T09:38:34.148Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Close tip",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 2,
+      "typed": 86,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-01-after.png",
+      "humanSeconds": 57
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 26,
+      "typed": 71,
+      "pickers": 3,
+      "did": [
+        "date chip \"End of next year\"",
+        "objective 1: Operating margin (number)",
+        "month jump to September 2027",
+        "objective 2: Two new directors in post (milestone)",
+        "date chip \"In 6 months\"",
+        "objective 3: Northern Rail tender won (milestone)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-02-before.png",
+      "chips": [
+        "Number 3.1 to 4.5 By 31 Dec 2027",
+        "Milestone Done by 28 Sep 2027",
+        "Milestone Done by 8 Jun 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-02-after.png",
+      "humanSeconds": 92
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "STRATEGIES",
+      "question": "How will you achieve each of these?",
+      "questionLines": 2,
+      "body": "Operating margin 1 Two new directors in post 1 Northern Rail tender won 1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing",
+        "e.g. A way of working you’ll keep doing",
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 9,
+      "typed": 130,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Cut empty running miles\" under objective 1",
+        "added Strategy \"Price every contract on true cost\" under objective 1",
+        "added Strategy \"Build a leadership team I can trust\" under objective 2",
+        "added Strategy \"Keep the customer close through the bid\" under objective 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-03-after.png",
+      "humanSeconds": 89
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Cut empty running miles”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Cut empty running miles YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Cut empty running miles",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 14,
+      "typed": 69,
+      "pickers": 4,
+      "did": [
+        "habit \"Review the margin dashboard with the FD\" (yes_no_weekly) under \"Cut empty running miles\"",
+        "habit \"One-to-one with each director\" (count) under \"Build a leadership team I can trust\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-04-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-04-after.png",
+      "humanSeconds": 83
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "Does your first sprint look right?",
+      "questionLines": 1,
+      "body": "Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 38,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "kept every suggestion"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-05-before.png",
+      "rows": [
+        "Working days Monday to Friday Edit",
+        "Length 12 weeks Edit",
+        "Starts Mon 14 Dec Edit",
+        "Performance standard 85% Edit"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-05-after.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time Which Strategy does it serve? Cut empty running miles",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Cut empty running miles"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 34,
+      "taps": 4,
+      "typed": 60,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-14 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-06-before.png",
+      "firstDay": "2026-12-14",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-06-after.png",
+      "humanSeconds": 53
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 31 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 8 Jun 2027 Edit Strategies Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Mon 14 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2,
+      "width": 390,
+      "words": 148,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-07-before.png",
+      "summary": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 31 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 8 Jun 2027 Edit Strategies Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Mon 14 Dec Edit",
+      "humanSeconds": 44
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Run a freight business people are proud to work for and customers never have to chase. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan WEEK 1 Add Book Monday 9:00 with the FD to agree the empty-miles target Mon 14 Dec Cut empty running miles Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Run a freight business people are proud to work for and customers never have to chase. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Run a freight business people are proud to work for and customers never have to chase. OUTCOME OBJECTIVES Outcome Objective 1 By 31 Dec 2027 Operating margin 3.1,aiming for 4.5 (started at 3.1) Edit this objective Outcome Objective 2 By 28 Sep 2027 Two new directors in post Mark as done Edit this objective Outcome Objective 3 By 8 Jun 2027 Northern Rail tender won Mark as done Edit this objective STRATEGIES Serves 1 Cut empty running miles Serves 1 Price every contract on true cost Serves 2 Build a leadership team I can trust Serves 3 Keep the customer close through the bid See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Run a freight business people are proud to work for and customers never have to chase. TUESDAY 8 DECEMBER GOOD MORNING, MARGARET Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, MARGARET Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/after/p01-ceo-logistics-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 7,
+    "taps": 57,
+    "typedChars": 416,
+    "humanSeconds": 433,
+    "flags": [],
+    "finished": true
+  }
+}

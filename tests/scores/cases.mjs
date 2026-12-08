@@ -286,13 +286,13 @@ const fig = (on, value) => ({ on, value });
 export const M9_CASES = [
   {
     id: 'M9-1',
-    note: 'The worked example: start 20 on 1 Jan 2026, target 38 by 30 Jun 2027, current 31 on 26 Oct 2026. On pace.',
+    note: 'The worked example: start 20 on 1 Jan 2026, target 38 by 30 Jun 2027, current 31 on 26 Oct 2026. On pace; progress (31 − 20) ÷ (38 − 20) = 61.1% (B69: from the start, never from zero).',
     input: {
       objective: { kind: 'number', direction: 'up', start: 20, startOn: '2026-01-01', target: 38, byWhen: '2027-06-30', figures: [fig('2026-10-26', 31)] },
       asOf: '2026-10-26',
       sprintStart: '2026-10-01',
     },
-    expect: { status: 'on_track', onPace: true, rateSoFar: 1.123624, rateNeeded: 0.862672, progress: 81.578947, reached: false, improving: true, notMoving: false },
+    expect: { status: 'on_track', onPace: true, rateSoFar: 1.123624, rateNeeded: 0.862672, progress: 61.111111, reached: false, improving: true, notMoving: false },
   },
   {
     id: 'M9-down',
@@ -322,7 +322,7 @@ export const M9_CASES = [
       asOf: '2026-10-26',
       sprintStart: '2026-10-12',
     },
-    expect: { status: 'too_early', onPace: false, rateSoFar: 0, rateNeeded: 0.492955, progress: 55.555556, reached: false, improving: false, notMoving: false },
+    expect: { status: 'too_early', onPace: false, rateSoFar: 0, rateNeeded: 0.492955, progress: 0, reached: false, improving: false, notMoving: false },
   },
   {
     id: 'M9-reached',
@@ -342,7 +342,7 @@ export const M9_CASES = [
       asOf: '2026-10-26',
       sprintStart: '2026-10-01',
     },
-    expect: { status: 'off_track', onPace: false, rateSoFar: 0.41415, rateNeeded: 1.117064, progress: 60, reached: false, improving: false, notMoving: true },
+    expect: { status: 'off_track', onPace: false, rateSoFar: 0.41415, rateNeeded: 1.117064, progress: 20, reached: false, improving: false, notMoving: true },
   },
   {
     id: 'M9-overdue',
@@ -352,7 +352,88 @@ export const M9_CASES = [
       asOf: '2026-10-26',
       sprintStart: '2026-10-01',
     },
-    expect: { status: 'off_track', onPace: false, rateSoFar: 0.510738, rateNeeded: null, progress: 75, reached: false, improving: false, notMoving: true },
+    expect: { status: 'off_track', onPace: false, rateSoFar: 0.510738, rateNeeded: null, progress: 50, reached: false, improving: false, notMoving: true },
+  },
+  // B69 (NEXT.md 8 Dec 04:25 answer 2): direction from the figures, progress from the starting figure.
+  {
+    id: 'M9-B69-lower-derived',
+    note: 'No direction saved: start 12, target 4, so lower is better. Latest 7 is (12 − 7) ÷ (12 − 4) = 62.5%; "7, aiming for 4 (started at 12)".',
+    input: {
+      objective: { kind: 'number', start: 12, startOn: '2026-01-01', target: 4, byWhen: '2026-12-31', figures: [fig('2026-05-01', 7)] },
+      asOf: '2026-05-01',
+      sprintStart: '2026-04-20',
+    },
+    expect: { direction: 'down', progress: 62.5, reached: false, improving: true, status: 'on_track', onPace: true },
+  },
+  {
+    id: 'M9-B69-day-one',
+    note: 'Margaret on day one: start 52, target 75, no figure yet. Progress is 0%, never 52 ÷ 75 = 69%.',
+    input: {
+      objective: { kind: 'number', direction: 'up', start: 52, startOn: '2026-12-08', target: 75, byWhen: '2027-12-31', figures: [] },
+      asOf: '2026-12-08',
+      sprintStart: null,
+    },
+    expect: { direction: 'up', progress: 0, reached: false, status: 'too_early' },
+  },
+  {
+    id: 'M9-B69-negative-up',
+    note: 'Below zero allowed (B65): start −5, target 10, latest 0 is 5 ÷ 15 = 33.3%.',
+    input: {
+      objective: { kind: 'number', start: -5, startOn: '2026-01-01', target: 10, byWhen: '2026-12-31', figures: [fig('2026-03-01', 0)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'up', progress: 33.333333, reached: false },
+  },
+  {
+    id: 'M9-B69-negative-down',
+    note: 'Lower is better below zero: start −2, target −10, latest −6 is 4 ÷ 8 = 50%.',
+    input: {
+      objective: { kind: 'number', start: -2, startOn: '2026-01-01', target: -10, byWhen: '2026-12-31', figures: [fig('2026-03-01', -6)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'down', progress: 50, reached: false },
+  },
+  {
+    id: 'M9-B69-zero-target',
+    note: 'Down to zero: start 8, target 0, latest 2 is 6 ÷ 8 = 75%.',
+    input: {
+      objective: { kind: 'number', start: 8, startOn: '2026-01-01', target: 0, byWhen: '2026-12-31', figures: [fig('2026-03-01', 2)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'down', progress: 75, reached: false },
+  },
+  {
+    id: 'M9-B69-overshoot-down',
+    note: 'Past a lower target: start 12, target 4, latest 3 is held at 100%, "Target reached".',
+    input: {
+      objective: { kind: 'number', start: 12, startOn: '2026-01-01', target: 4, byWhen: '2026-12-31', figures: [fig('2026-03-01', 3)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'down', progress: 100, reached: true, status: 'reached' },
+  },
+  {
+    id: 'M9-B69-overshoot-up',
+    note: 'Past a higher target: start 10, target 20, latest 25 is held at 100%.',
+    input: {
+      objective: { kind: 'number', start: 10, startOn: '2026-01-01', target: 20, byWhen: '2026-12-31', figures: [fig('2026-03-01', 25)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'up', progress: 100, reached: true, status: 'reached' },
+  },
+  {
+    id: 'M9-B69-gone-backwards',
+    note: 'Worse than the start: start 12, target 4, latest 14 is held at 0%.',
+    input: {
+      objective: { kind: 'number', start: 12, startOn: '2026-01-01', target: 4, byWhen: '2026-12-31', figures: [fig('2026-03-01', 14)] },
+      asOf: '2026-03-01',
+      sprintStart: null,
+    },
+    expect: { direction: 'down', progress: 0, reached: false },
   },
   {
     id: 'M9-milestone-due',

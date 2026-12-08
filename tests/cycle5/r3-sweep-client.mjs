@@ -140,7 +140,8 @@ async function b102(p, width, run) {
     await shot(page, `${tag.replace(/ /g, '-')}-1-stopped`);
     // The chips: the target (two figures) and the date (a quick pick), as a person does.
     const row = page.locator('.ds-lrows-list .ds-lrow').first();
-    await row.locator('.ds-lrow-chip').first().click();
+    // Cycle 6: the kind chip comes first, then the target chip, then the date chip.
+    await row.locator('.ds-lrow-chip').nth(1).click();
     const sheet = page.getByRole('dialog', { name });
     await sheet.waitFor();
     const inputs = sheet.locator('input');
@@ -151,14 +152,14 @@ async function b102(p, width, run) {
     await row.locator('.ds-lrow-chip').last().click();
     const dates = page.getByRole('dialog', { name });
     await dates.waitFor();
-    await dates.getByText(/^In a year, /).click();
+    await dates.getByRole('button', { name: /^End of next year, / }).click(); // cycle 6's quick-pick chips
     await dates.waitFor({ state: 'hidden' });
     const saved = await until(async () => (await sql(`select count(*)::int as n from public.outcome_objectives where user_id = ${q(uid)}`))[0].n === 1);
     check(`${tag}: once finished, the objective is saved`, Boolean(saved));
     await nextIn(page);
     await page.waitForTimeout(400);
     const q2 = await text(page.locator('.ds-guide-question'));
-    check(`${tag}: and Next moves on to its Strategies`, /How will you achieve this\?/.test(q2), q2);
+    check(`${tag}: and Next moves on to its Strategies`, /How will you achieve (this|each of these)\?/.test(q2), q2);
     await shot(page, `${tag.replace(/ /g, '-')}-2-moved-on`);
   } finally { await ctx.close(); }
 }

@@ -1,4 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { RowChip } from './ListRows';
+import { Sheet } from './Dialogs';
+import { Button as PlainButton } from './Button';
 import { IconButton } from './Button';
 import { Choice } from './Choice';
 import Dropdown from './Dropdown';
@@ -13,6 +16,7 @@ import {
   RATING_DIRECTIONS,
   UNIT_MAX,
   habitTargetHint,
+  impactChip,
   typedNumber,
   targetSuffix,
 } from '../../lib/performance';
@@ -41,8 +45,11 @@ const STEPPED = {
   yes_no_days_limit: [0, 7, 2],
 };
 
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false }) {
+// impactAsChip (cycle 6; NEXT.md 8 Dec 04:25 answer 1, 08:35 answer 8): "How much impact?" isn't asked; the habit
+//           shows a chip, Medium to start, that opens the three in a sheet (Build your plan's habits).
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false, impactAsChip = false }) {
   const id = useId();
+  const [impactOpen, setImpactOpen] = useState(false);
   const nameBox = nameId || `${id}-name`;
   const hint = habitTargetHint(h);
   const suffix = targetSuffix(h);
@@ -134,14 +141,29 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
             )}
           </div>
         )}
-        <div className="ds-habed-impact">
-          <Choice
-            label="How much impact?"
-            options={IMPACTS}
-            value={h.impact}
-            onChange={(impact) => onChange({ impact })}
-          />
-        </div>
+        {impactAsChip ? (
+          <div className="ds-habed-impact ds-lrow-chips">
+            <RowChip set label={`${impactChip(h.impact)}. Edit how much impact it has`} onClick={() => setImpactOpen(true)}>{impactChip(h.impact)}</RowChip>
+            <Sheet
+              open={impactOpen}
+              onClose={() => setImpactOpen(false)}
+              eyebrow="Habit"
+              title={(h.name || '').trim() || 'Your habit'}
+              footer={<PlainButton variant="primary" onClick={() => setImpactOpen(false)}>Done</PlainButton>}
+            >
+              <Choice label="How much impact?" options={IMPACTS} value={h.impact} onChange={(impact) => onChange({ impact })} />
+            </Sheet>
+          </div>
+        ) : (
+          <div className="ds-habed-impact">
+            <Choice
+              label="How much impact?"
+              options={IMPACTS}
+              value={h.impact}
+              onChange={(impact) => onChange({ impact })}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

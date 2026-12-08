@@ -1,0 +1,335 @@
+{
+  "person": "p18-no-clear-goals-brisbane",
+  "name": "Imogen Starling",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T09:21:02.913Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 8,
+      "typed": 165,
+      "pickers": 0,
+      "did": [
+        "used \"Not sure? Answer 3 questions\"; drafted: \"To be known for being the person who makes complicated things clear, serving clients in health and the people on my teams, so that leading my own practice area, or something I care about more.\"",
+        "shortened it to 90 characters: \"Being the person who makes complicated things clear, so that leading my own practice area.\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-01-before.png",
+      "draftedMission": "To be known for being the person who makes complicated things clear, serving clients in health and the people on my teams, so that leading my own practice area, or something I care about more.",
+      "shortenedMission": "Being the person who makes complicated things clear, so that leading my own practice area.",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-01-after.png",
+      "humanSeconds": 102
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 10,
+      "typed": 23,
+      "pickers": 1,
+      "did": [
+        "objective 1: Clarity on my next move (rating)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-02-before.png",
+      "chips": [
+        "Poor to Very good By 8 Dec 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-02-after.png",
+      "humanSeconds": 40
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "STRATEGIES",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "added nothing here"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-03-after.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-04-before.png",
+      "humanSeconds": 11
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-05-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-06-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-07-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Clarity on my next move Poor now, target Very good, by 8 Dec 2027 Edit Strategies Not yet Edit Habits Not yet Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Clarity on my next move has no Strategy working on it",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 390,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-08-before.png",
+      "summary": "Weeks 12 Outcome Objectives Clarity on my next move Poor now, target Very good, by 8 Dec 2027 Edit Strategies Not yet Edit Habits Not yet Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Clarity on my next move has no Strategy working on it",
+      "humanSeconds": 27
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Being the person who makes complicated things clear, so that leading my own practice area. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan WEEK 1 Add Nothing is planned for week 1 yet. Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Being the person who makes complicated things clear, so that leading my own practice area. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Being the person who makes complicated things clear, so that leading my own practice area. Clarity on my next move has no Strategy working on it OUTCOME OBJECTIVES Outcome Objective 1 By 8 Dec 2027 Clarity on my next move Poortarget Very good No Strategy working on this yet Edit this objective STRATEGIES Set your first Strategy. Set my first Strategy See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Being the person who makes complicated things clear, so that leading my own practice area. TUESDAY 8 DECEMBER GOOD EVENING, IMOGEN Start my daily review Search everything TODAY Daily plan ~3 minutes Daily review ~3 minutes Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": false,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "ideas": true,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD EVENING, IMOGEN Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle6-shots/h7-ipp/before/p18-no-clear-goals-brisbane-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 8,
+    "taps": 27,
+    "typedChars": 188,
+    "humanSeconds": 245,
+    "flags": [],
+    "finished": true
+  }
+}

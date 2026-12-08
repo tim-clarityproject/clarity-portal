@@ -167,9 +167,12 @@ function useDeviceList(userId, name) {
 
 /** What needs you's label with its count: "What needs you · 2", which screen readers hear as "What needs you, 2"
  *  (follow-up 8, item 1, as the coach's needsYouLabel); plain "What needs you" when nothing waits. */
+// "What needs you · 2" drawn, "What needs you, 2" heard (follow-up 8). The dot is drawn by CSS (`.home-count-dot`,
+// with empty alternative text), so the page's own text reads "What needs you, 2", never "What needs you · , 2" (C5-3:
+// the dot and the screen readers' comma were both in the text a copy or a reader of the page takes).
 function needsLabel(n) {
   if (!n) return HOME.needsLabel;
-  return <>{HOME.needsLabel}<span aria-hidden="true">{' · '}</span><span className="ds-sr">, </span>{n}</>;
+  return <>{HOME.needsLabel}<span className="home-count-dot" aria-hidden="true" /><span className="ds-sr">, </span>{n}</>;
 }
 
 export default function Home() {

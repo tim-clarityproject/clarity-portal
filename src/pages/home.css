@@ -173,3 +173,10 @@
 
 /* Log today's Poor to Excellent, the phone rows, the week's day boxes and the 2px bar are LoggingRow's own
    rules now (design.css, Polish 1 Stage B block; requests-b1 6 and 13). */
+
+/* What needs you's count (C5-3): the dot is drawn here, with empty alternative text, so it is never part of the page's
+   own text ("What needs you, 2") nor heard; the label's comma is for screen readers only (.ds-sr). */
+.ui-root .home-count-dot::before {
+  content: "\00a0·\00a0";
+  content: "\00a0·\00a0" / "";
+}

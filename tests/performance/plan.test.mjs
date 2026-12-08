@@ -96,9 +96,13 @@ test('alignment: gaps both ways, in words', () => {
 });
 
 test('words: figures, targets and measure lines', () => {
-  assert.equal(objectiveTarget({ kind: 'number', unit: '£k', target: 250 }), 'of £250k');
+  assert.equal(objectiveTarget({ kind: 'number', unit: '£k', target: 250 }), 'aiming for £250k');
+  assert.equal(objectiveTarget({ kind: 'number', unit: '£k', start: 172, target: 250 }), 'aiming for £250k (started at £172k)');
   assert.equal(objectiveTarget({ kind: 'rating', target: 9 }), 'target Excellent');
-  assert.equal(objectiveStripFigure({ kind: 'number', unit: null, target: 40 }, 31, false), '31 of 40');
+  assert.equal(objectiveStripFigure({ kind: 'number', unit: null, target: 40 }, 31, false), '31, aiming for 40');
+  // B69 (NEXT.md 8 Dec 04:25 answer 2): "7, aiming for 4 (started at 12)", never "7 of 4".
+  assert.equal(objectiveStripFigure({ kind: 'number', unit: null, start: 12, target: 4 }, 7, false), '7, aiming for 4 (started at 12)');
+  assert.equal(objectiveStripFigure({ kind: 'number', unit: null, start: -5, target: 10 }, 0, false), '0, aiming for 10 (started at -5)');
   assert.equal(objectiveStripFigure({ kind: 'rating', target: 9 }, 7, false), 'Very good, target Excellent');
   assert.equal(objectiveStripFigure({ kind: 'milestone', dueOn: '2027-06-30' }, null, false), 'Not yet, by 30 Jun 2027');
   assert.equal(habitMeasureLine({ measure: 'amount', unit: 'steps', target: 10000, targetPer: 'day' }), '10,000 steps a day');
@@ -155,7 +159,7 @@ test('view: objectives, alignment gap, Strategy scores from M5 so far', () => {
   assert.equal(v.mission, 'Be a world-class high-performance coach');
   assert.deepEqual(v.objectives.map((o) => o.number), [1, 2, 3]);
   assert.equal(v.objectives[0].figure, '31');
-  assert.equal(v.objectives[0].target, 'of 40');
+  assert.equal(v.objectives[0].target, 'aiming for 40 (started at 20)');
   assert.equal(v.objectives[0].strategyCount, 2);
   assert.equal(v.objectives[2].flagged, true);
   assert.equal(v.objectives[2].figure, '£120k');
@@ -200,7 +204,7 @@ test('view: no coach means nothing is shared', () => {
 
 test('version view: the plan as it was', () => {
   const v = versionView(base());
-  assert.equal(v.objectives[0].target, 'Target 40');
+  assert.equal(v.objectives[0].target, 'Aiming for 40 (started at 20)');
   assert.equal(v.strategies[0].servesLine, 'Serves objective 1');
   assert.equal(v.strategies[0].habits[0].line, '5 times a week');
 });

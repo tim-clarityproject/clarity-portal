@@ -30,16 +30,15 @@ export const PLAN_PLACEHOLDERS = Object.freeze({
 });
 
 /**
- * The Strategies step's "See an example" (NEXT.md 8 Dec 00:00, item 5): three different examples together, never one
- * chosen by role (Stage D), with the person's own words for [team] and [board] (src/lib/roleWords.js), so a head coach
- * reads "squad" and "board or owners". They replace the fixed "Need ideas?" picks, which fitted neither every role
- * nor the Objective they were offered under.
+ * The Strategies step's "See an example" (NEXT.md 8 Dec 00:00, item 5; 04:25 answer 1: none inline, only here): one
+ * written for each of CEO or executive, Head coach and Leader, shown together (Stage D: never one chosen by role).
+ * They replace the fixed "Need ideas?" picks, which fitted neither every role nor the Objective they were offered under.
  */
-export const STRATEGY_EXAMPLES = Object.freeze([
-  'Protect two mornings a week for thinking ahead',
-  'Grow my [team] through a short one-to-one each week',
-  'Keep my [board] close with a brief monthly update',
-]);
+export const STRATEGY_EXAMPLES = Object.freeze({
+  ceo: 'Protect two mornings a week for thinking about where the business goes next',
+  coach: 'Review every match with my staff within a day, so the next week’s training is set',
+  leader: 'Grow my team through a short one-to-one with each person every week',
+});
 
 /** The example inside the sprint label box, the same for everyone (NEXT.md 7 Dec, 23:45). */
 export const SPRINT_LABEL_PLACEHOLDER = 'e.g. Q1, Autumn';

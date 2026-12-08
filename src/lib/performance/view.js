@@ -163,7 +163,7 @@ export function versionView(snapshot) {
       number: i + 1,
       name: o.name,
       kindLabel: objectiveKindLabel(o),
-      target: o.kind === 'milestone' ? null : objectiveTarget(o).replace(/^(of|target) /, 'Target '),
+      target: o.kind === 'milestone' ? null : objectiveTarget(o).replace(/^target /, 'Target ').replace(/^aiming /, 'Aiming '),
       dateText: date ? `By ${shortDate(date)}` : null,
     };
   });
