@@ -78,7 +78,10 @@
       "Call two families a day"
     ],
     "dayOne": "Share the senior check-in list at Monday's admin meeting",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Every senior has an adult who checks in"
+    ]
   },
   "dailyPlan": {
     "hours": 6.5,

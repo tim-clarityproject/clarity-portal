@@ -88,7 +88,10 @@
       "Prepare one story page each week"
     ],
     "dayOne": "Send the board secretary the meeting dates on Sunday",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Make one clear story for each project"
+    ]
   },
   "dailyPlan": {
     "hours": 6.5,

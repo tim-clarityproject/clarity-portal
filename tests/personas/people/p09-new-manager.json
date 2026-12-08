@@ -84,7 +84,10 @@
       "Write down one thing I let go each day"
     ],
     "dayOne": "Put six one-to-ones in the diary for next week",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Stop jumping in to fix cases"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

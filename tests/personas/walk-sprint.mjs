@@ -31,7 +31,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const A = parseArgs(process.argv.slice(2), {
   api: 'http://127.0.0.1:54620', app: 'http://127.0.0.1:4720',
   out: join(HERE, 'runs', 'sprint'),
-  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle5-shots/personas-sprint'),
+  shots: join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle6-shots/h8-sprint-daily/sprint'),
 });
 mkdirSync(A.out, { recursive: true }); mkdirSync(A.shots, { recursive: true });
 const { API, APP } = A;
@@ -130,6 +130,8 @@ async function walk(p, w, run) {
       } else if (/^When does it start/.test(q)) {
         const radios = col.getByRole('radio');
         rec.options = (await radios.allInnerTexts()).map(clean);
+        // Cycle 6: a person who meant "the suggested day" takes what's suggested now (Today from Monday to Wednesday).
+        rec.suggested = rec.options.find((l) => /suggested/.test(l)) || null;
         const idx = a.start === 'today' ? rec.options.findIndex((l) => /^Today/.test(l)) : rec.options.findIndex((l) => /suggested/.test(l));
         if (idx >= 0) { await radios.nth(idx).click(); rec.taps += 1; rec.did.push(`chose "${rec.options[idx]}"`); } else rec.did.push(`no "${a.start}" option: kept what was chosen`);
         log.screens.push(rec);
@@ -165,14 +167,29 @@ async function walk(p, w, run) {
           await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-change`);
           if (rec.carried > 1) { await rows.nth(rec.carried - 1).getByRole('radio', { name: 'Remove it' }).click(); rec.taps += 1; rec.did.push('removed the last habit brought across'); }
         }
-        for (const name of a.newHabits || []) {
+        for (const [hi, name] of (a.newHabits || []).entries()) {
           const box = col.getByRole('textbox', { name: 'Add a habit' });
           if (!(await box.count())) { rec.did.push(`no box to add "${name}"`); continue; }
-          await typeInto(box, name, rec); await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(250);
+          await typeInto(box, name, rec); await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(350);
           rec.did.push(`added "${name}" by typing and Enter`);
+          // Cycle 6: with several Strategies its choices open under the new row; the person picks the one it serves
+          // (the walker picks the Strategy whose words share most with the habit's, recorded so the reviewer can judge).
+          const pickPanel = col.locator('.shs-pick').last();
+          if (await pickPanel.count()) {
+            const opts = (await pickPanel.getByRole('radio').allInnerTexts()).map(clean);
+            const words = (t) => new Set(t.toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 3));
+            const mine = words(name);
+            const score = (o) => [...words(o)].filter((x) => mine.has(x)).length;
+            // The person's own Strategy for it (people/*.json sprint.newHabitStrategies, cycle 6), else the nearest words.
+            const own = (a.newHabitStrategies || [])[hi];
+            const best = own && opts.includes(own) ? own : opts.reduce((b, o) => (score(o) > score(b) ? o : b), opts[opts.length - 1]);
+            rec.strategyAsked = (rec.strategyAsked || 0) + 1;
+            await pickPanel.getByRole('radio', { name: best, exact: true }).click(); rec.taps += 1; rec.pickers += 1; await page.waitForTimeout(300);
+            rec.did.push(`picked "${best}" for it on its row (of ${opts.length})`);
+          }
         }
         if (variant.openSheet && (a.newHabits || []).length) {
-          await col.locator('.shs-row').first().click(); rec.taps += 1; await page.waitForTimeout(500);
+          await col.locator('.shs-row .shs-row-name').first().click(); rec.taps += 1; await page.waitForTimeout(500);
           const sheet = page.locator('[role="dialog"]').last();
           rec.habitSheet = clean(await sheet.innerText()).slice(0, 700);
           await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-habit-sheet`);

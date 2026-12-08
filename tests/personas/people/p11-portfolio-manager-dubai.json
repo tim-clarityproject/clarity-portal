@@ -92,7 +92,10 @@
       "Review one losing trade each Friday"
     ],
     "dayOne": "Write a one-page trade checklist before Monday's open",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Write the thesis before every trade"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

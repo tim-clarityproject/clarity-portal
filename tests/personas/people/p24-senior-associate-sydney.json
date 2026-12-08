@@ -84,7 +84,10 @@
       "Write 300 words on my niche"
     ],
     "dayOne": "Ask Margot for 20 minutes on Tuesday about my business case",
-    "dayOneS": 1
+    "dayOneS": 1,
+    "newHabitStrategies": [
+      "Write and speak on my niche"
+    ]
   },
   "dailyPlan": {
     "hours": 6,

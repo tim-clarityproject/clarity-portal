@@ -80,7 +80,10 @@
       "Night shift visit once a week"
     ],
     "dayOne": "Join the night pre-start at the pit tomorrow",
-    "dayOneS": 0
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Be visible on every shift"
+    ]
   },
   "dailyPlan": {
     "hours": 5.5,
