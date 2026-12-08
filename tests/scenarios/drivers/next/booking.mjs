@@ -9,7 +9,8 @@ import { tellNow } from './notices.mjs';
 import { randomUUID } from 'node:crypto';
 import { ANON_KEY, signJwt } from '../../../scale/local-keys.mjs';
 
-const KIND = { coaching: 'Coaching session', review: 'Review', three_way: 'Three-way meeting' };
+// SC6 (cycle 5): a Discovery call and a group session are Book a call's own kinds too, as Calendly's event types.
+const KIND = { coaching: 'Coaching session', review: 'Review', three_way: 'Three-way meeting', discovery: 'Discovery call', group: 'Group session' };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dayLabel = (key) => { const d = new Date(`${key}T12:00:00Z`); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
@@ -81,16 +82,28 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     if (KIND[kind]) await pickFrom(page, dlg, 'What kind of session?', KIND[kind], rec);
     else rec.workaround(`no-${kind.replace('_', '-')}-kind`, `${kind}: Book a call offers ${Object.values(KIND).join(', ')} and Session`);
   }
-  if (kind === 'three_way') {
+  if (kind === 'three_way' || kind === 'group') {
     const box = dlg.locator('textarea').first();
     if (await box.count()) { await box.fill(`Pat Thistlewood pat.s${f.n}@example.com`); rec.step('typed who else is invited'); }
   }
+  // Where: the engagement's place is chosen already (item 61), with its place or number in its box; a call outside the
+  // engagement (a Discovery call, a group session) picks it and types it, as Google Calendar's Location.
+  const checked = async (r) => (await r.getAttribute('aria-checked')) === 'true';
   if (mode === 'in_person') {
-    await dlg.getByRole('radio', { name: 'In person' }).click(); rec.step('In person');
-    await dlg.getByLabel('Where is it?').fill('Saltash Rowing Club boathouse'); rec.step('typed where');
+    const r = dlg.getByRole('radio', { name: 'In person' });
+    if (!(await checked(r))) { await r.click(); rec.step('In person'); }
+    const box = dlg.getByLabel('Where is it?');
+    if (!(await box.inputValue())) { await box.fill('Saltash Rowing Club boathouse'); rec.step('typed where'); }
   } else if (mode === 'phone') {
     const phone = dlg.getByRole('radio', { name: /phone/i });
-    if (await phone.count()) { await phone.click(); rec.step('By phone'); } else rec.workaround('no-phone-sessions', 'Where? offers Zoom and In person');
+    if (await phone.count()) {
+      if (!(await checked(phone))) { await phone.click(); rec.step('By phone'); }
+      const box = dlg.getByLabel('Their phone number');
+      if ((await box.count()) && !(await box.inputValue())) { await box.fill(f.person.mobile || '+447700900123'); rec.step('typed their number'); }
+    } else rec.workaround('no-phone-sessions', 'Where? offers Zoom and In person');
+  } else {
+    const zoom = dlg.getByRole('radio', { name: 'Zoom' });
+    if ((await zoom.count()) && !(await checked(zoom))) { await zoom.click(); rec.step('Zoom'); }
   }
   const lengthRadio = dlg.getByRole('radio', { name: `${length} minutes` });
   if (await lengthRadio.count()) {
@@ -249,7 +262,12 @@ async function sentToClient({ s, rec, state, session, what }) {
   if (!event) { rec.wrong('no-calendar-invite', `${what}: no Google event at ${session.starts_at} has ${email} as a guest (${told.invites.map((e) => e.start?.dateTime).join(', ') || 'none'})`); return; }
   // The join link: the Zoom meeting's (the server's, or the one the calendar already had: the device's Zoom stand-in
   // writes zoom.example links), as the event's place or in its conference details.
-  if (s.values.mode !== 'in_person' && !/^https:\/\//.test(event.location || '') && !/zoom/i.test(`${JSON.stringify(event.conferenceData || {})} ${event.description || ''}`)) rec.wrong('invite-without-a-join-link', `${what}: ${event.location || 'no location'}`);
+  // A phone call (item 61) has no join link: its invite and email carry the number to call instead, and no Zoom is made.
+  const mode = s.values.mode || 'zoom';
+  if (mode === 'zoom' && !/^https:\/\//.test(event.location || '') && !/zoom/i.test(`${JSON.stringify(event.conferenceData || {})} ${event.description || ''}`)) rec.wrong('invite-without-a-join-link', `${what}: ${event.location || 'no location'}`);
+  if (mode === 'phone' && (!/\+?\d[\d\s]{6,}/.test(event.location || '') || !/will call you on/.test(`${event.description || ''} ${words}`))) rec.wrong('phone-invite-without-the-number', `${what}: ${event.location || 'no location'}`);
+  if (mode === 'phone' && (event.conferenceData || /zoom\.us/.test(event.location || ''))) rec.wrong('zoom-made-for-a-phone-call', `${what}: ${event.location}`);
+  if (mode === 'in_person' && !/Saltash Rowing Club boathouse/.test(event.location || '')) rec.wrong('in-person-invite-without-the-place', `${what}: ${event.location || 'no location'}`);
 }
 /** An event's start as an instant: Google's dateTime is the wall clock in its own timeZone when it has no offset. */
 function eventStart(e) {

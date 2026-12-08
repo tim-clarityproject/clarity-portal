@@ -314,3 +314,45 @@ test('an agreement cancelled with sessions still to come: one job and ONE email 
   assert.match(text, /Wed 9 Dec: 6:00 am New York time[\s\S]*Wed 16 Dec: 6:00 am New York time/);
   assert.match(text, /Google Calendar is taking them out of your calendar too\./);
 });
+
+// ---------------------------------------------------------------- item 61 (cycle 5, 118): a phone call and in person
+
+test('a phone call makes no Zoom meeting, and the invite and the email carry the number to call', async () => {
+  const phone = { ...ITEM, place_kind: 'phone', location: '+447700900123', meeting_link: 'https://zoom.us/j/left-over' };
+  const { calls, sent, item: after } = await runOne({ item: phone });
+  assert.equal(calls.filter((c) => /zoom\.us/.test(c.url)).length, 0, 'no Zoom for a phone call');
+  const ev = calls.find((c) => c.url.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events?') && c.method === 'POST');
+  assert.equal(ev.body.location, '+447700900123');
+  assert.equal(ev.body.conferenceData, undefined, 'no Zoom conference on the invite');
+  assert.match(ev.body.description, /By phone: Tim will call you on \+447700900123\./);
+  assert.equal(sent.length, 1);
+  const text = renderEmail(sent[0].doc).text;
+  assert.match(text, /by phone/);
+  assert.match(text, /Tim will call you on \+447700900123\./);
+  assert.doesNotMatch(text, /Join on Zoom|zoom\.us/);
+  assert.equal(after.meeting_id ?? null, null);
+});
+
+test('in person makes no Zoom meeting, and the invite and the email say where', async () => {
+  const here = { ...ITEM, place_kind: 'in_person', location: 'Saltash Rowing Club boathouse' };
+  const { calls, sent } = await runOne({ item: here });
+  assert.equal(calls.filter((c) => /zoom\.us/.test(c.url)).length, 0);
+  const ev = calls.find((c) => c.url.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events?') && c.method === 'POST');
+  assert.equal(ev.body.location, 'Saltash Rowing Club boathouse');
+  assert.match(ev.body.description, /Where: Saltash Rowing Club boathouse/);
+  const text = renderEmail(sent[0].doc).text;
+  assert.match(text, /in person/);
+  assert.match(text, /It’s at Saltash Rowing Club boathouse\./);
+});
+
+test('the email and the description for a phone call, with and without the number; a cancel never says it', () => {
+  assert.match(eventDescription({ what: 'coaching session', coachName: 'Tim Dutton', coachFirst: 'Tim', minutes: 45, placeKind: 'phone', place: '+1 563 555 0100' }), /A 45-minute coaching session with Tim Dutton[^]*By phone: Tim will call you on \+1 563 555 0100\./);
+  assert.match(eventDescription({ placeKind: 'phone', place: '' }), /By phone\./);
+  const booked = renderEmail(sessionNoticeEmail({ kind: 'booked', coach: 'Tim', at: ITEM.starts_at, zone: NY, minutes: 120, placeKind: 'phone', place: '+1 563 555 0100' })).text;
+  assert.match(booked, /120 minutes|2 hours/);
+  assert.match(booked, /Tim will call you on \+1 563 555 0100\./);
+  const moved = renderEmail(sessionNoticeEmail({ kind: 'moved', coach: 'Tim', at: ITEM.starts_at, was: ITEM.starts_at, zone: NY, placeKind: 'phone', place: '+1 563 555 0100' })).text;
+  assert.match(moved, /Tim will call you on/);
+  const cancelled = renderEmail(sessionNoticeEmail({ kind: 'cancelled', coach: 'Tim', at: ITEM.starts_at, zone: NY, placeKind: 'phone', place: '+1 563 555 0100' })).text;
+  assert.doesNotMatch(cancelled, /will call you/);
+});

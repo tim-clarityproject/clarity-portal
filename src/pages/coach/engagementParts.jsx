@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { holdSelection, selectAll } from '../../lib/selectOnFocus';
-import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
+import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
 import {
-  agreementChoiceWords, asks, asksPrice, draftOf, draftProblem, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, INVOICING_LINES, invoicingOptions, MONTH_COUNTS, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
@@ -14,7 +14,7 @@ import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/sto
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
 import { payerCurrency } from '../../lib/agreements/fromEngagement';
-import { useCoachPortal } from './parts';
+import { TextLink, useCoachPortal } from './parts';
 import './engagement.css';
 
 // Add engagement and Edit engagement, one form (follow-up 16, item 2): each kind asks only its own questions, nothing
@@ -62,6 +62,7 @@ const problemLine = (problem, key) => (problem?.at === key ? <p className="cc-pr
 export function KindFields({ draft, set, problem, before = null, showKind = true }) {
   const need = (f) => asks(draft.kind, f);
   const lengthChoice = draft.minutes == null ? null : LENGTHS.includes(draft.minutes) ? String(draft.minutes) : 'other';
+  const [alsoOpen, setAlsoOpen] = useState(false);
   const at = (k) => problemLine(problem, k);
   return (
     <>
@@ -91,6 +92,23 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
             <div className="cc-field"><Dropdown label="How long?" options={otherLengths(draft.minutes).map((m) => ({ value: String(m), label: lengthWords(m) }))} value={String(draft.minutes)} onChange={(v) => set({ minutes: Number(v) })} /></div>
           )}
           {at('minutes')}
+          {/* Item 61: other lengths they may book too (Calendly's several durations); the usual one comes first. */}
+          {draft.minutes != null && !(draft.also || []).length && !alsoOpen && (
+            <div className="cc-acts" data-field="also-open"><TextLink aria-expanded={false} onClick={() => setAlsoOpen(true)}>They can book other lengths too</TextLink></div>
+          )}
+          {draft.minutes != null && ((draft.also || []).length > 0 || alsoOpen) && (
+            <div className="cc-field" data-field="also">
+              <MultiChoice label="Other lengths they can book" columns options={alsoLengths(draft.minutes, draft.also || []).map((m) => ({ value: String(m), label: `${m} minutes` }))} values={(draft.also || []).filter((m) => m !== draft.minutes).map(String)} onChange={(vs) => set({ also: vs.map(Number) })} />
+            </div>
+          )}
+        </div>
+      )}
+      {need('place') && (
+        <div className="cc-field" data-field="place">
+          <InlineChoice label="Where are the sessions?" options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : '' })} />
+          {draft.placeKind === 'phone' && <div className="cc-field" data-field="place-detail"><TextField label="Their phone number" type="tel" value={draft.place || ''} maxLength={200} autoComplete="off" placeholder="Optional, for example +44 7700 900123" onChange={(e) => set({ place: e.target.value })} /></div>}
+          {draft.placeKind === 'in_person' && <div className="cc-field" data-field="place-detail"><TextField label="Where is it?" value={draft.place || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ place: e.target.value })} /></div>}
+          {at('place')}
         </div>
       )}
       {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}

@@ -59,3 +59,5 @@
   .ui-root .oc-pick.is-on .oc-pick-tick { background: CanvasText; }
 }
 .ui-root .oc-foot-site { min-height: var(--tap-min); display: inline-flex; align-items: center; font-size: var(--fs-note); }
+/* Item 61: a booking link's How long?, a gap before the month it changes. */
+.ui-root .oc-length { margin: var(--space-3) 0 var(--space-4); }

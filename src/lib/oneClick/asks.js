@@ -28,11 +28,12 @@ async function rpc(name, args) {
 }
 
 export const openLink = (token, item = null) => rpc('link_open', { p_token: token, p_item: item });
-export async function linkTimes(token, from, to) {
-  const r = await rpc('link_times', { p_token: token, p_from: iso(from), p_to: iso(to) });
+// `minutes`: the length chosen on a booking link whose engagement offers several (118); left out, the usual length.
+export async function linkTimes(token, from, to, minutes = null) {
+  const r = await rpc('link_times', { p_token: token, p_from: iso(from), p_to: iso(to), ...(minutes ? { p_minutes: minutes } : {}) });
   return (Array.isArray(r.data) ? r.data : []).map((x) => new Date(typeof x === 'string' ? x : x.starts_at)).filter((d) => !Number.isNaN(d.getTime()));
 }
-export const bookByLink = (token, start) => rpc('link_book', { p_token: token, p_start: iso(start) });
+export const bookByLink = (token, start, minutes = null) => rpc('link_book', { p_token: token, p_start: iso(start), ...(minutes ? { p_minutes: minutes } : {}) });
 export const moveByLink = (token, start, lateOk = false) => rpc('link_move', { p_token: token, p_start: iso(start), p_late_ok: lateOk });
 export const cancelByLink = (token, lateOk = false) => rpc('link_cancel', { p_token: token, p_late_ok: lateOk });
 /** The coach's cut-off for a session link, in hours (follow-up 17, 099's link_change_cutoff); null before 099 or when it can't be read. */

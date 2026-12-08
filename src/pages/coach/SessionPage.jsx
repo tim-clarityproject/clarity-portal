@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { HAPPENED_FAILED, HAPPENED_OFFLINE, HAPPENED_OPTIONS, lastCommitments } from '../../lib/coach/summaries';
 import { isOnline } from '../../lib/connection';
 import { sessionLine } from '../../content/pageLines/coach';
-import { loadCoach, coachDayReadyNow, ensureCalRange, newId, useCoachLoadState } from '../../lib/coach/store';
+import { loadCoach, coachDayReadyNow, ensureCalRange, newId, rowsOf, useCoachLoadState } from '../../lib/coach/store';
 import { addDays, clean, cut, dayWords } from '../../lib/coach/model';
 import {
   ACTIONS_MAX, actionsOf, goesWords, instantFrom, NEEDS_NEW_TIME, NEEDS_RECAP, outcomeChoices, OUTCOMES, recapSentWords, sentWords,
@@ -19,7 +19,7 @@ import {
   CHANGED_ELSEWHERE, holdSession, keptActions, moveSessionTo, notesOf, removeAction, removeSession, saveAction, saveNotes, saveSession, sendRecap,
 } from '../../lib/coach/sessionActions';
 import { Back, Detail, Eye, Part, TextLink, TICK, useCoachPortal } from './parts';
-import { LENGTHS, putBack, useSay, useSessionWho } from './sessionParts';
+import { lengthOptions, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
 import { joinLink } from '../../lib/coach/calendar';
 import { MovedInGoogle } from './calSync';
 import './sessions.css';
@@ -77,7 +77,9 @@ export default function SessionPage() {
 }
 
 function SessionBody({ session, who }) {
-  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [], sessions: allSessions = [], agreements = [], agreementVersions = [] } = useCoachPortal();
+  const { userId, coach, sessionActions, sessionNotes, todayKey, now, calItems = [], sessions: allSessions = [], agreements = [], agreementVersions = [], state } = useCoachPortal();
+  // The lengths the session's engagement offers (item 61), with the session's own length kept as a choice.
+  const offer = useSessionOffer(session.group_id ? null : rowsOf(state, 'engagements').find((e) => e.id === session.engagement_id) || null, session.minutes);
   // The client asked, when signing, not to be recorded (086; legal M5): said on each of their sessions (a group's when anyone in it asked).
   const dontRecord = sessionDontRecord(session, { agreements, versions: agreementVersions, peopleOf: () => (who.members || []).map((m) => m.profile_id) });
   // An older session's calendar item may not be on the device yet (the calendar is read by the weeks shown).
@@ -391,7 +393,7 @@ function SessionBody({ session, who }) {
           <>
             <div className="cc-ses-top">
               {choices.length > 0 && <Dropdown className="cc-ses-what" label="What happened?" placeholder="It hasn’t happened yet" options={choices} value={choice} onChange={choose} />}
-              <InlineChoice className="cc-ses-long" fit label={started ? 'How long was it?' : 'How long is it?'} options={LENGTHS} value={String(session.minutes)} onChange={setLength} />
+              <InlineChoice className="cc-ses-long" fit label={started ? 'How long was it?' : 'How long is it?'} options={lengthOptions(offer.lengths)} value={String(session.minutes)} onChange={setLength} />
             </div>
 
             {line && (

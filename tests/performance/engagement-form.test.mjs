@@ -11,10 +11,11 @@ const ctx = { coachId: 'c1', profileId: 'p1' };
 
 test('the kinds say what they mean, and each asks only its own questions', () => {
   assert.deepEqual(KIND_ASKS.map((k) => k.label), ['A set number of sessions', 'A fixed period', 'Ongoing', 'Per session: books when they like', 'Pro bono']);
-  assert.deepEqual(fieldsFor('pay_as_you_go'), ['minutes', 'price', 'starts']);
-  assert.deepEqual(fieldsFor('sessions'), ['sessions', 'every', 'minutes', 'starts']);
-  assert.deepEqual(fieldsFor('fixed_period'), ['starts', 'ends']);
-  assert.deepEqual(fieldsFor('ongoing'), ['every', 'starts']);
+  // Item 61 (118): every kind says where the sessions are.
+  assert.deepEqual(fieldsFor('pay_as_you_go'), ['minutes', 'place', 'price', 'starts']);
+  assert.deepEqual(fieldsFor('sessions'), ['sessions', 'every', 'minutes', 'place', 'starts']);
+  assert.deepEqual(fieldsFor('fixed_period'), ['minutes', 'place', 'starts', 'ends']);
+  assert.deepEqual(fieldsFor('ongoing'), ['every', 'minutes', 'place', 'starts']);
 });
 
 test('a new engagement starts today with nothing filled in that doesn’t apply', () => {
@@ -47,14 +48,16 @@ test('pressed too early, the form says what’s missing for this kind', () => {
   assert.equal(draftProblem({ ...d, sessions: 6 }).line, 'Choose how often to carry on.');
   assert.equal(draftProblem({ ...d, sessions: 6, every: '2' }).line, 'Choose the usual length to carry on.');
   assert.equal(draftProblem({ ...d, sessions: 6, every: '2', minutes: 60 }), null);
-  assert.equal(draftProblem({ ...d, kind: 'fixed_period' }).line, 'Choose the day it ends to carry on.');
-  assert.equal(draftProblem({ ...d, kind: 'fixed_period', ends: '2026-01-01' }).line, 'The end comes after the start.');
-  assert.equal(draftProblem({ ...d, kind: 'ongoing', every: BOOK, funder: 'org' }).line, 'Choose the organisation to carry on.');
-  assert.equal(draftProblem({ ...d, kind: 'ongoing', every: BOOK, funder: 'org' }, { orgName: 'Dubuque Fighting Saints' }), null);
+  // Item 61: every kind asks its usual length.
+  assert.equal(draftProblem({ ...d, kind: 'fixed_period' }).line, 'Choose the usual length to carry on.');
+  assert.equal(draftProblem({ ...d, kind: 'fixed_period', minutes: 60 }).line, 'Choose the day it ends to carry on.');
+  assert.equal(draftProblem({ ...d, kind: 'fixed_period', minutes: 60, ends: '2026-01-01' }).line, 'The end comes after the start.');
+  assert.equal(draftProblem({ ...d, kind: 'ongoing', every: BOOK, minutes: 60, funder: 'org' }).line, 'Choose the organisation to carry on.');
+  assert.equal(draftProblem({ ...d, kind: 'ongoing', every: BOOK, minutes: 60, funder: 'org' }, { orgName: 'Dubuque Fighting Saints' }), null);
 });
 
-test('lengths and rhythms are picked: 30, 45, 60, 90 and Other; Weekly to When they book', () => {
-  assert.deepEqual(LENGTHS, [30, 45, 60, 90]);
+test('lengths and rhythms are picked: 30, 45, 60, 90, 120 and Other; Weekly to When they book', () => {
+  assert.deepEqual(LENGTHS, [30, 45, 60, 90, 120]);
   assert.ok(!otherLengths().some((m) => LENGTHS.includes(m)));
   assert.ok(otherLengths(50).includes(50));
   assert.equal(lengthWords(150), '2 hours 30 minutes');

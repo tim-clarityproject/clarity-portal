@@ -91,5 +91,18 @@ export default async function client({ s, rest, coachId, state, api }) {
     state.engagement = e;
     if (['monthly', 'per_session', 'organisation'].includes(invoicing)) state.held = await heldSessions(rest, { coachId: coach.id, profileId: row.id, n: invoicing !== 'per_session' && v.lines === 'several' ? 2 : 1 });
   }
+
+  // Booking (item 61, cycle 5; 118): the client's engagement, as Add client's set-up keeps it (that set counts those
+  // steps), says how long their sessions are and where: a phone client's number, an in-person client's place. Book a
+  // call then offers exactly those. Kept as the engagement form saves it: one length is default_minutes alone.
+  if (s.job === 'booking') {
+    const minutes = Number(v.length) || 60;
+    const mode = v.mode || 'zoom';
+    const [e] = await rest.post('engagements', {
+      id: randomUUID(), coach_id: coach.id, profile_id: row.id, kind: 'pay_as_you_go', default_minutes: minutes, starts_on: today(), status: 'active',
+      place_kind: mode, place: mode === 'phone' ? (f.person.mobile || '+447700900123') : mode === 'in_person' ? 'Saltash Rowing Club boathouse' : null,
+    });
+    state.engagement = e;
+  }
 }
 export { coachOf, organisationId };

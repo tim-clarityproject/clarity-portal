@@ -10,7 +10,7 @@ import { DEFAULT_RHYTHM, isRhythm, sessionCount, suggestEnd } from './endDate.js
 //   coaching      the name shown as "Your coaching" ("6-month coaching")
 //   funder        'self' | 'org';  fundedBy: the organisation's name when funded (061's key), else null
 //   blocks        [{ n, minutes }]  coaching sessions in blocks of different lengths (1 × 90, then 15 × 60)
-//   rhythm        one of RHYTHMS;  place: 'zoom' | 'inperson' | 'either'
+//   rhythm        one of RHYTHMS;  place: 'zoom' | 'inperson' | 'phone' | 'either' (phone: item 61, cycle 5)
 //   startsOn, endsOn, endsPicked (the coach chose the end date)
 //   level         the portal level included ('Executive');  healthCheck: false unless the coach adds it (item 7)
 //   visitDays     { n, rateMinor } | null
@@ -42,7 +42,7 @@ export const KIND_NAMES = Object.freeze({
   sessions: 'Set sessions over a period', retainer: 'Ongoing monthly retainer', team: 'Team or group programme',
   oneoff: 'One-off piece of work', hours: 'Block of hours',
 });
-export const PLACES = Object.freeze({ zoom: 'on Zoom', inperson: 'in person', either: 'on Zoom or in person' });
+export const PLACES = Object.freeze({ zoom: 'on Zoom', inperson: 'in person', phone: 'by phone', either: 'on Zoom or in person' });
 export const SESSION_LENGTHS = Object.freeze([30, 45, 60, 75, 90, 120]);
 export const SETTLE_WAYS = Object.freeze(['full', 'deposit', 'equal', 'delivered']);
 export const NOTICE_HOURS = 24;

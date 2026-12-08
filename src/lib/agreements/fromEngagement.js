@@ -100,7 +100,7 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   const next = { ...t };
   // Carried afresh from the records as they are now (the check's Edit saves them, then carries again): nothing an
   // older carry said is kept once the records no longer say it.
-  const { price: _p, priced: _pd, settle: _s, sessions: _n, months: _m, minutes: _mi, often: _o, currency: _c, payer: _py, engagementId: _e, ...kept } = t.carried || {};
+  const { price: _p, priced: _pd, settle: _s, sessions: _n, months: _m, minutes: _mi, often: _o, currency: _c, payer: _py, engagementId: _e, place: _pl, ...kept } = t.carried || {};
   const carried = { ...kept };
   // Where the client is: their record's zone and the place picked with it (follow-up 16).
   if (profile && isZone(profile.time_zone)) {
@@ -145,8 +145,11 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   // How long and how often, where the engagement says (a set number of sessions, a fixed period, per session).
   // The usual length only where the engagement asks it (a set number of sessions, per session): any other kind keeps the
   // database's 60 without anyone having said it, so the agreement asks it instead (openingQuestion).
-  if (Number(engagement.default_minutes) > 0 && ['sessions', 'pay_as_you_go'].includes(engagement.kind)) carried.minutes = Number(engagement.default_minutes);
+  // Item 61 (118): an engagement saved since the form asks every kind its length (it then says its place too) carries it.
+  if (Number(engagement.default_minutes) > 0 && (['sessions', 'pay_as_you_go'].includes(engagement.kind) || AGREEMENT_PLACE[engagement.place_kind])) carried.minutes = Number(engagement.default_minutes);
   if (RHYTHM_OF_WEEKS[engagement.every_weeks]) carried.often = RHYTHM_OF_WEEKS[engagement.every_weeks];
+  // Where the sessions are (118, item 61): the engagement's place, so the agreement never says Zoom for a phone client.
+  if (AGREEMENT_PLACE[engagement.place_kind]) carried.place = AGREEMENT_PLACE[engagement.place_kind];
   // A set number of sessions is that many; a fixed period runs its months (NEXT.md 8 Dec 00:35, answer 1).
   if (engagement.kind === 'sessions' && Number(engagement.sessions_total) > 0) carried.sessions = Number(engagement.sessions_total);
   if (engagement.kind === 'fixed_period' && engagement.starts_on && engagement.ends_on) carried.months = nearestTerm(engagement.starts_on, engagement.ends_on);
@@ -174,6 +177,8 @@ export function nearestTerm(starts, ends) {
 }
 
 const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
+/** An engagement's place (118) as an agreement's: 'zoom', 'inperson' or 'phone'. */
+const AGREEMENT_PLACE = { zoom: 'zoom', in_person: 'inperson', phone: 'phone' };
 /**
  * What the engagement says, put back after a package fills the rest: the session length and rhythm, a set number of
  * sessions or a fixed period's months, how it's settled, and its price (withCarriedPrice, through recount).
@@ -181,6 +186,7 @@ const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
 export function withCarriedShape(t) {
   const c = t.carried || {};
   const k = kindOf(t);
+  if (c.place && k !== 'oneoff' && k !== 'hours') t = { ...t, place: c.place };
   if (k === 'retainer') {
     let next = t;
     // Its length, and how many a month where the engagement says how often (else 2, asked: openingQuestion).

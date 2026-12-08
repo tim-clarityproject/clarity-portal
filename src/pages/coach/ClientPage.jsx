@@ -30,7 +30,7 @@ import { EmailPanel } from './LeadPanels';
 import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
 import { clientHistory, FIRST_RESULTS, historyByMeaning, historyMeaningKey, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
 import './leads.css';
-import { engagementToSave, heldWords, lengthPlace, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
+import { engagementLengths, engagementPlace, engagementToSave, heldWords, lengthPlace, placeLine, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
 import { Back, Detail, EditCell, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
 import { AddSessionPanel, SessionRows } from './sessionParts';
 import { QuickAddPanel, TodoList, TodoPanel } from './todoParts';
@@ -94,6 +94,13 @@ function useDone() {
 // The engagement panel and its parts (follow-up 16's form, split in follow-up 17 so Add a client's set-up asks the same
 // questions): ./engagementParts.jsx.
 export { draftFrom, EngagementPanel } from './engagementParts';
+
+/** "45 or 90 minutes, by phone, on +44 7700 900123": what a client books in their engagement (item 61, 118). */
+export function bookedAsWords(engagement) {
+  const lengths = engagementLengths(engagement);
+  const place = placeLine(engagementPlace(engagement));
+  return `${lengths.length > 1 ? `${lengths.slice(0, -1).join(', ')} or ${lengths[lengths.length - 1]}` : lengths[0]} minutes, ${place.charAt(0).toLowerCase()}${place.slice(1)}`;
+}
 
 // ---------------------------------------------------------------- About them
 function AboutPanel({ open, onClose, profile, about }) {
@@ -652,6 +659,8 @@ export default function ClientPage() {
                       <Detail label="Kind">{ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label}</Detail>
                       {engagement.name && <Detail label="Name">{shownEngagementName(engagement.name)}</Detail>}
                       {sessions && <Detail label="Coaching sessions">{`${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`}</Detail>}
+                      {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
+                      <Detail label="Booked as">{bookedAsWords(engagement)}</Detail>
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
                       {engagement.price_minor != null && engagement.currency && <Detail label="Price of a session">{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
                       {engagement.funded_by && (

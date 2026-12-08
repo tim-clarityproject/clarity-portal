@@ -127,10 +127,10 @@ function BriefContent({ session, client }) {
  * The panel's time line, under the client's name (follow-up 15, item 8): when, the client's own time when they are
  * elsewhere (time zone rules 5 and 6), and how long and where.
  */
-function briefWhen(session, client, settings, todayKey) {
+function briefWhen(session, client, settings, todayKey, items = []) {
   const coachZone = coachZoneOf(settings, deviceZone());
   const theirs = isZone(client.time_zone) && !sameZone(client.time_zone, coachZone) ? `${clientTimeWords(session.starts_at, client.time_zone, coachZone)} time` : '';
-  return <span className="cc-brief-meta"><span>{whenWords(session.starts_at, todayKey)}</span>{theirs && <span>{theirs}</span>}<span>{lengthPlace(session)}</span></span>;
+  return <span className="cc-brief-meta"><span>{whenWords(session.starts_at, todayKey)}</span>{theirs && <span>{theirs}</span>}<span>{lengthPlace(session, items)}</span></span>;
 }
 
 export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, cancel = null }) {
@@ -159,7 +159,7 @@ export function BriefPanel({ sessionId, onClose, joinHref = null, aside = null, 
       onClose={onClose}
       eyebrow={label}
       title={client.name}
-      sub={briefWhen(session, client, settings, todayKey)}
+      sub={briefWhen(session, client, settings, todayKey, calItems)}
       className="cc-brief"
       footer={confirming ? <CancelSessionFoot step={step} onCancel={async (tell) => { if (await cancel.onConfirm(tell)) onClose(); }} /> : (
         <div className="cc-panel-foot cc-brief-foot">

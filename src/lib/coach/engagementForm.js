@@ -23,12 +23,14 @@ export const KIND_ASKS = Object.freeze([
 ]);
 
 /** The questions each kind asks, in the form's order. */
+// Item 61 (cycle 5, 118): every kind says how long its sessions are (with other lengths they may book too) and where
+// they are (Zoom, by phone or in person), so the client books, and the agreement says, exactly what the engagement says.
 const FIELDS = {
-  sessions: ['sessions', 'every', 'minutes', 'starts'],
-  fixed_period: ['starts', 'ends'],
-  ongoing: ['every', 'starts'],
-  pay_as_you_go: ['minutes', 'price', 'starts'],
-  pro_bono: ['every', 'starts'],
+  sessions: ['sessions', 'every', 'minutes', 'place', 'starts'],
+  fixed_period: ['minutes', 'place', 'starts', 'ends'],
+  ongoing: ['every', 'minutes', 'place', 'starts'],
+  pay_as_you_go: ['minutes', 'place', 'price', 'starts'],
+  pro_bono: ['every', 'minutes', 'place', 'starts'],
 };
 export const fieldsFor = (kind) => FIELDS[kind] || FIELDS.sessions;
 export const asks = (kind, field) => fieldsFor(kind).includes(field);
@@ -37,8 +39,15 @@ export const asksPrice = (d) => asks(d.kind, 'price') || Boolean(d.invoicing);
 /** Whether a kind can be funded by an organisation (pro bono is nobody's to fund). */
 export const fundable = (kind) => kind !== 'pro_bono';
 
-/** Usual length: four buttons, then Other. */
-export const LENGTHS = Object.freeze([30, 45, 60, 90]);
+/** Usual length: five buttons, then Other (item 61: 120 minutes is one of Tim's own lengths). */
+export const LENGTHS = Object.freeze([30, 45, 60, 90, 120]);
+/** Where the sessions are (118's engagements.place_kind). */
+export const PLACE_ASKS = Object.freeze([{ value: 'zoom', label: 'Zoom' }, { value: 'phone', label: 'By phone' }, { value: 'in_person', label: 'In person' }]);
+/** The other lengths a client may also book: the usual ones and any saved, never the usual length itself. */
+export function alsoLengths(minutes, saved = []) {
+  const out = [...LENGTHS, ...saved.filter((m) => Number.isInteger(m) && m >= 15 && m <= 240 && m % 15 === 0)];
+  return [...new Set(out)].filter((m) => m !== minutes).sort((a, b) => a - b);
+}
 /** Other lengths, picked, never typed: 15 minutes to 4 hours in steps of 15, and a length already saved. */
 export function otherLengths(saved = null) {
   const out = [];
@@ -74,7 +83,7 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
       split: null, instalments: null, depositPercent: null, restDue: null, sessionsAMonth: null };
   }
   return {
@@ -82,6 +91,8 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     sessions: e.sessions_total == null ? null : Number(e.sessions_total),
     every: e.every_weeks == null ? (asks(e.kind, 'every') ? BOOK : null) : String(e.every_weeks),
     minutes: e.default_minutes == null ? null : Number(e.default_minutes),
+    also: Array.isArray(e.session_lengths) ? e.session_lengths.map(Number).filter((m) => m !== Number(e.default_minutes)) : [],
+    placeKind: ['zoom', 'phone', 'in_person'].includes(e.place_kind) ? e.place_kind : 'zoom', place: e.place || '',
     price: e.price_minor == null ? null : Number(e.price_minor), currency: e.currency || currency,
     starts: e.starts_on || '', ends: e.ends_on || '',
     funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
@@ -102,6 +113,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
   if (need('sessions') && !(Number.isInteger(d.sessions) && d.sessions >= 1 && d.sessions <= 1000)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
   if (need('every') && !d.every) return { at: 'every', line: 'Choose how often to carry on.' };
   if (need('minutes') && !(Number.isInteger(d.minutes) && d.minutes >= 5 && d.minutes <= 600)) return { at: 'minutes', line: 'Choose the usual length to carry on.' };
+  if (need('place') && d.placeKind === 'in_person' && !String(d.place || '').trim()) return { at: 'place', line: 'Type where the sessions are to carry on.' };
   if (need('price') && d.price != null && !(Number.isInteger(d.price) && d.price >= 0 && d.price <= 100000000)) return { at: 'price', line: 'Type the price of a session.' };
   if (need('price') && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   if (need('starts') && !d.starts) return { at: 'starts', line: 'Choose the day it starts to carry on.' };
@@ -137,6 +149,10 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     sessions_total: keep('sessions', 'sessions_total', d.sessions),
     sessions_held: before?.sessions_held || 0,
     default_minutes: minutes == null ? (before?.default_minutes ?? 60) : minutes,
+    // 118: the lengths the client may book, the usual first (null: the usual length alone), and where the sessions are.
+    session_lengths: asks(d.kind, 'minutes') ? (minutes != null && (d.also || []).length ? [minutes, ...[...new Set(d.also)].filter((m) => m !== minutes)].slice(0, 6) : null) : (before ? before.session_lengths ?? null : null),
+    place_kind: asks(d.kind, 'place') ? (d.placeKind || 'zoom') : (before ? before.place_kind ?? null : null),
+    place: asks(d.kind, 'place') ? (d.placeKind && d.placeKind !== 'zoom' ? String(d.place || '').trim().slice(0, 200) || null : null) : (before ? before.place ?? null : null),
     every_weeks: keep('every', 'every_weeks', d.every && d.every !== BOOK ? Number(d.every) : null),
     starts_on: keep('starts', 'starts_on', d.starts || null),
     ends_on: keep('ends', 'ends_on', d.ends || null),

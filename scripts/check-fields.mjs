@@ -125,6 +125,7 @@ export const ALLOWED = [
   { file: 'src/pages/travelPlan/TravelPlan.jsx', rule: 'datetime', match: /landsLabel/, row: 'P-TRAVELPLAN-04', bug: 'B-F11' },
   // A place typed with nothing to pick from.
   { file: 'src/pages/coach/BookCall.jsx', rule: 'place', match: /^Where is it\?$/, row: 'C-BOOKCALL-06', bug: 'B-F13' },
+  { file: 'src/pages/coach/engagementParts.jsx', rule: 'place', match: /^Where is it\?$/, row: 'C-ENGAGEMENTPARTS-21', bug: 'B-F13' },
   { file: 'src/pages/coach/calendarPanels.jsx', rule: 'place', match: /^Location$/, row: 'C-CALENDARPANELS-17', bug: 'B-F13' },
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'place', match: /^Place\b/, row: 'C-CLIENTPANELS-26', bug: 'B-F13' },
   // A person or organisation typed, not searched and picked.

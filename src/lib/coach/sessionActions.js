@@ -153,12 +153,13 @@ export async function removeAction(userId, action) {
  * @param {{ coachId: string, profileId?: string, groupId?: string, engagementId?: string, kind?: string, startsAt: string, minutes: number, members?: object[], engagements?: object[] }} a
  * @returns {Promise<{ session: object, pairs: [string, object][] }>} the pairs for Undo (removeSession)
  */
-export async function addSession(userId, { members = [], engagements = [], title = '', zone = null, ...what }) {
-  const session = newSession({ id: newId(), ...what });
+export async function addSession(userId, { members = [], engagements = [], title = '', zone = null, placeKind = null, location = null, ...what }) {
+  // Item 61 (118): the engagement's place. In person names the place on the session too; a phone call carries the number on its call.
+  const session = newSession({ id: newId(), ...what, place: what.place || (placeKind === 'in_person' ? location : null) });
   // Its own call on the calendar, as Book a call makes one (run 8's 6; Claude's call, 24 Nov): the reminders go from the
   // calendar's calls, so a session added here without one got none, single or group. Anchored to `zone` (the client's
   // own, or the coach's for a group), with no guests, so nothing is sent by adding it.
-  const item = sessionCallItem(session, { id: newId(), title, zone });
+  const item = sessionCallItem(session, { id: newId(), title, zone, placeKind, location });
   const pairs = [[SESSIONS, session], ...(session.group_id ? sessionPeopleRows(session.id, members, engagements).map((p) => [PEOPLE, p]) : []), ...(item ? [[ITEMS, item]] : [])];
   await saveRows(userId, pairs);
   askNoticesSoon(); // the client is told by the server (follow-up 15, 095)
