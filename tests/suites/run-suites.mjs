@@ -80,7 +80,10 @@ const SUITES = [
   { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
   // Cycle 6 (h11; NEXT.md 8 Dec 04:25): a toast never covers content or buttons, on the pages this cycle found it did,
   // at 1280 and 390, light and dark, the page at its top, half way and its end.
-  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } }] },
+  // Cycle 7 (h9, T6): the toasts raised by their real actions, one size a run.
+  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } },
+    { tag: 'actions-coach-1280', env: { PARTS: 'actions-coach', SIZES: '1280' } }, { tag: 'actions-coach-390', env: { PARTS: 'actions-coach', SIZES: '390' } },
+    { tag: 'actions-client-1280', env: { PARTS: 'actions-client', SIZES: '1280' } }, { tag: 'actions-client-390', env: { PARTS: 'actions-client', SIZES: '390' } }] },
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
@@ -196,6 +199,8 @@ const SUITES = [
   // Cycle 5: the test people's walks of Start a sprint, the Daily plan and the Daily review (B45, B48, B50, B52, "1 time
   // a week"): the walkers drive p18, p09, p13, p01 and p14 at their own sizes and the checks read their records.
   { name: 'persona-day', file: 'tests/personas/day-checks.mjs' },
+  // Cycle 7 (h9): the bugs the test people found in the debrief, the check-ins and the guest links, held to their fixes.
+  { name: 'persona-reviews', file: 'tests/personas/review-checks.mjs' },
   // Cycle 6 (h8): Start a sprint's Strategy, measure and impact chips, the start day, peak moments only when one falls in
   // the sprint, the plan page's Start a sprint; the Daily plan's no-plan to-dos (134), Habit label, Time chip (B99),
   // sleep from last night, the risk quoted, and the review's fixed way-of-being question and one went-well box.

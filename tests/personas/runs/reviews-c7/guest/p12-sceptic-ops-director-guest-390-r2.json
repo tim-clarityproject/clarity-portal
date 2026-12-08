@@ -1,0 +1,280 @@
+{
+  "person": "p12-sceptic-ops-director",
+  "name": "Brian Holcroft",
+  "tool": "guest",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true,
+    "skipper": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What do you want to achieve?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you want, and by when"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 3,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-01.png",
+      "example": "GET UNSTUCK Get unstuck 8% done: Goal GOAL What do you want to achieve? Hide the example Win the Northfield contract renewal by the end of January. Get our under-18s into the league final by May. Run a half marathon in under two hours this spring. Next",
+      "humanSeconds": 28
+    },
+    {
+      "n": 2,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s already working for you on “Output up 10% by the end of Q1.”?",
+      "questionLines": 2,
+      "progress": 17,
+      "body": "Add another opportunity",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Something that’s already working"
+      ],
+      "buttons": [
+        "Remove opportunity 1",
+        "Add another opportunity"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 2,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-02.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 3,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What’s in the way of “Output up 10% by the end of Q1.”?",
+      "questionLines": 2,
+      "progress": 33,
+      "body": "Add another constraint",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A fact that’s in the way"
+      ],
+      "buttons": [
+        "Remove constraint 1",
+        "Add another constraint"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-03.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What could you do to reach “Output up 10% by the end of Q1.”?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "6:00 Start the timer Add another option",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. One thing you could try"
+      ],
+      "buttons": [
+        "6:00",
+        "Start the timer",
+        "Remove option 1",
+        "Add another option"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 2,
+      "typed": 33,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-04.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 5,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Which options will you act on?",
+      "questionLines": 1,
+      "progress": 67,
+      "body": "Run a changeover trial on line 2.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Run a changeover trial on line 2."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Run a changeover trial on line 2.\"",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-05.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "What will you do, and when?",
+      "questionLines": 1,
+      "progress": 83,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-06.png",
+      "humanSeconds": 9
+    },
+    {
+      "n": 7,
+      "url": "/guest/2c9fc9eb8d47c81e5a4f5d7f1c5c1a619ee85df0c30cf0a09685561a2d65504c",
+      "eyebrow": "GET UNSTUCK",
+      "question": "Here’s your plan.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "YOUR GOAL Output up 10% by the end of Q1. Edit WHAT’S ALREADY WORKING Fewer meetings Edit WHAT’S IN THE WAY Fewer meetings Edit YOUR OPTIONS Run a changeover trial on line 2. Edit YOUR NEXT STEPS Run a changeover trial on line 2. Edit",
+      "foot": [
+        "Finish my plan"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 59,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my plan\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-07.png",
+      "humanSeconds": 21
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s what you’ll do next. Run a changeover trial on line 2. Download my PDF Plan this into your week with The Clarity Portal, your personal performance tool. It’s free, and this plan moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-99-end.png"
+  },
+  "guestTool": "Get unstuck",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "GET UNSTUCK Email Access code Only you and Alex will see your answers. Start my plan ~15 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p12-sceptic-ops-director-guest-390-r2-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 68,
+  "errors": [],
+  "totals": {
+    "screens": 7,
+    "taps": 13,
+    "typedChars": 160,
+    "humanSeconds": 141,
+    "progress": [
+      8,
+      17,
+      33,
+      50,
+      67,
+      83,
+      100
+    ],
+    "coachNamedOn": 0,
+    "flags": [],
+    "finished": true
+  }
+}

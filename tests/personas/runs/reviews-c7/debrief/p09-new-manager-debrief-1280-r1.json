@@ -1,0 +1,373 @@
+{
+  "person": "p09-new-manager",
+  "name": "Callum Ferrie",
+  "tool": "debrief",
+  "width": 1280,
+  "run": 1,
+  "variant": {
+    "examples": false,
+    "skipper": false
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Out of 10, how did week 1 go?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "1 2 3 4 5 6 7 8 9 10",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 31,
+      "taps": 3,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "chose 6",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-01.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Here’s week 1 in numbers.",
+      "questionLines": 1,
+      "progress": 20,
+      "body": "Mon 30 Nov to Sun 6 Dec Hold proper one-to-ones One-to-ones held 6 times a week Mo Tu We Th Fr Sa Su 0 of 6 0% Stop jumping in to fix cases Cases I fixed myself No more than 2 a week Mo Tu We Th Fr Sa Su 0, no more than 2 Not logged UNPLANNED WINS No unplanned wins this week yet.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 14,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 81,
+      "taps": 7,
+      "typed": 6,
+      "pickers": 0,
+      "did": [
+        "typed 14 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-02.png",
+      "humanSeconds": 35
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "This past week, how much did you feel tense, restless, nervous or anxious?",
+      "questionLines": 2,
+      "progress": 30,
+      "body": "Not at all A little Moderately Quite a lot Very much",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not at all",
+        "A little",
+        "Moderately",
+        "Quite a lot",
+        "Very much"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 37,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Moderately\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-03.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Where are your Outcome Objectives now?",
+      "questionLines": 1,
+      "progress": 40,
+      "body": "Backlog of payment cases Last week 340 Probation passed Not reached yet, due by 9 May 2027 Mark as done",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Mark as done"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 37,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-04.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "What went well this week?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 17,
+      "taps": 2,
+      "typed": 55,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-05.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "What got in the way?",
+      "questionLines": 1,
+      "progress": 60,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 57,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-06.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "What will you change next week?",
+      "questionLines": 1,
+      "progress": 70,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 17,
+      "taps": 2,
+      "typed": 43,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-07.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 8,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "What’s planned for next week?",
+      "questionLines": 1,
+      "progress": 80,
+      "body": "Mon 7 Dec to Sun 13 Dec NEXT WEEK’S TO-DOS Book six one-to-ones Hold proper one-to-ones Ask my manager for feedback Stop jumping in to fix cases Read the payments exceptions report Ask my manager for feedback every fortnight Habits carry on with the same targets. You can change them in the sprint.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a to-do"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 70,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-08.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 9,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "What will you do first on Monday?",
+      "questionLines": 1,
+      "progress": 90,
+      "body": "Which Strategy does it serve? Hold proper one-to-ones",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Hold proper one-to-ones"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 2,
+      "typed": 26,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-09.png",
+      "humanSeconds": 21
+    },
+    {
+      "n": 10,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Here’s your week, Callum.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Week 1 Performance score 50% Your usual range appears after 6 weeks. Debrief streak 1week This week starts your streak. Week 1: 6 out of 10 Share with Alex Only you can see this debrief. PATTERNS IN YOUR NUMBERS Patterns in your numbers appear once there’s enough data, usually after 8 to 12 weeks. Weeks with fewer than 4 days logged are left out, so logging most days helps. Download my PDF",
+      "foot": [
+        "Finish my debrief"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "How your Performance score is worked out",
+        "Download my PDF"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 103,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my debrief\""
+      ],
+      "flags": [],
+      "namesCoach": true,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-10.png",
+      "humanSeconds": 32
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/welcome",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, CALLUM My Mission Be a manager my old teammates trust, and get us out of firefighting. Start my first check-in Search everything LOG TODAY View your week This week 2 weekly habits to do So far this week you’ve had 0 cases I fixed myself, with a limit of 2, and you’ve still got 6 one-to-ones helds to do. One-to-ones held 0 of 6 this week Mo Tu We Th Fr Cases I fixed myself 0 this week, no more than 2 Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU , 1 View all Your first check-in ~6 minutes UPCOMING View calendar Nothing in the next few weeks. Week 1 debriefed at 50%.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-99-end.png"
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, CALLUM My Mission Be a manager my old teammates trust, and get us out of firefighting. Start my debrief Search everything LOG TODAY View your week This week 2 weekly habits to do So far this week you’ve had 0 cases I fixed myself, with a limit of 2, and you’ve still got 6 one-to-ones helds to do. One-to-ones held 0 of 6 this week Mo Tu We Th Fr Cases I fixed myself 0 this week, no more than 2 Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU , 1 View all Your first check-in ~6 minutes UPCOMING View calendar Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/debrief/p09-new-manager-debrief-1280-r1-00-home.png"
+  },
+  "wayIn": "Home: \"Start my debrief\"",
+  "errors": [],
+  "totals": {
+    "screens": 10,
+    "taps": 22,
+    "typedChars": 218,
+    "humanSeconds": 243,
+    "progress": [
+      8,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+    ],
+    "coachNamedOn": 1,
+    "flags": [],
+    "finished": true
+  }
+}

@@ -1,0 +1,421 @@
+{
+  "person": "p17-stressed-finance-cardiff",
+  "name": "Hannah Feltwell",
+  "tool": "guest",
+  "width": 390,
+  "run": 1,
+  "variant": {
+    "examples": false,
+    "skipper": false
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What would success look like for you?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 3,
+      "typed": 45,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-01.png",
+      "humanSeconds": 37
+    },
+    {
+      "n": 2,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What’s your position, and what’s behind it?",
+      "questionLines": 2,
+      "progress": 9,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-02.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 3,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "Argue their side as well as they would. What’s their position, and what’s behind it?",
+      "questionLines": 3,
+      "progress": 18,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-03.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 4,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What do you already agree on?",
+      "questionLines": 1,
+      "progress": 27,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-04.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 5,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "When have you handled a conversation like this well?",
+      "questionLines": 2,
+      "progress": 36,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-05.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 6,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What will they push back with, and how will you answer?",
+      "questionLines": 2,
+      "progress": 45,
+      "body": "Their point Your answer Add another",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add another"
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 32,
+      "taps": 3,
+      "typed": 25,
+      "pickers": 0,
+      "did": [
+        "typed 2 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-06.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 7,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What might you be missing?",
+      "questionLines": 1,
+      "progress": 55,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 20,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-07.png",
+      "humanSeconds": 21
+    },
+    {
+      "n": 8,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What’s the highest-integrity way to handle this?",
+      "questionLines": 2,
+      "progress": 64,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-08.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 9,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What’s your opening line?",
+      "questionLines": 1,
+      "progress": 73,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 19,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-09.png",
+      "humanSeconds": 21
+    },
+    {
+      "n": 10,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "What won’t you give up?",
+      "questionLines": 1,
+      "progress": 82,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 20,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-10.png",
+      "humanSeconds": 21
+    },
+    {
+      "n": 11,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "When and where will you have the conversation?",
+      "questionLines": 2,
+      "progress": 91,
+      "body": "Which day? Pick a date",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Pick a date"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 4,
+      "typed": 35,
+      "pickers": 1,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-11.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 12,
+      "url": "/guest/06d4c9fb873c13fb802d7837e0d85ac34a938cf59645c9cc2fa2ab9a69103072",
+      "eyebrow": "DIFFICULT CONVERSATION",
+      "question": "Here’s how you’ll handle the conversation.",
+      "questionLines": 2,
+      "progress": 100,
+      "body": "WHEN AND WHERE Sat 12 Dec, Tuesday at 11am in the small office Edit SUCCESS Budget holders sending their returns on time. Edit YOUR POSITION Less overwhelm Edit THEIR SIDE Less overwhelm Edit ALREADY AGREED Less overwhelm Edit DONE WELL BEFORE Less overwhelm Edit THEIR PUSH-BACK Less overwhelm Say no more Edit MIGHT BE MISSING Less overwhelm Edit HIGHEST INTEGRITY Less overwhelm Edit OPENING LINE Less overwhelm Edit WON’T GIVE UP Less overwhelm Edit",
+      "foot": [
+        "Save my plan",
+        "Download my PDF"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 390,
+      "words": 97,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Save my plan\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-12.png",
+      "humanSeconds": 38
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s when you’ll have the conversation. Sat 12 Dec, Tuesday at 11am in the small office Download my PDF Keep your plans and see them through with The Clarity Portal, your personal performance tool. It’s free, and this plan moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-99-end.png"
+  },
+  "guestTool": "Prepare for a difficult conversation",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "PREPARE FOR A DIFFICULT CONVERSATION Email Access code Only you and Alex will see your answers. Start preparing ~12 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p17-stressed-finance-cardiff-guest-390-r1-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 72,
+  "errors": [],
+  "totals": {
+    "screens": 12,
+    "taps": 35,
+    "typedChars": 289,
+    "humanSeconds": 324,
+    "progress": [
+      8,
+      9,
+      18,
+      27,
+      36,
+      45,
+      55,
+      64,
+      73,
+      82,
+      91,
+      100
+    ],
+    "coachNamedOn": 0,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

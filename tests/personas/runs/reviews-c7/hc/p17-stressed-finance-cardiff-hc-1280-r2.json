@@ -1,0 +1,844 @@
+{
+  "person": "p17-stressed-finance-cardiff",
+  "name": "Hannah Feltwell",
+  "tool": "hc",
+  "width": 1280,
+  "run": 2,
+  "variant": {
+    "examples": true,
+    "skipper": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "What’s your team trying to achieve?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. One result, with a date"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 19,
+      "taps": 2,
+      "typed": 50,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-01.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 2,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How will you achieve your objective?",
+      "questionLines": 1,
+      "progress": 10,
+      "body": "Success Factors Add a Success Factor",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Something that has to go right"
+      ],
+      "buttons": [
+        "What is a Success Factor?",
+        "Remove Success Factor 1",
+        "Remove Success Factor 2",
+        "Remove Success Factor 3",
+        "Add a Success Factor"
+      ],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 37,
+      "taps": 4,
+      "typed": 94,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-02.png",
+      "humanSeconds": 48
+    },
+    {
+      "n": 3,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does each Success Factor matter to your objective?",
+      "questionLines": 2,
+      "progress": 20,
+      "body": "Reconciliations done every month Critical Very important Important Budget holders send returns on time Critical Very important Important A team that shares the load Critical Very important Important",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Critical",
+        "Very important",
+        "Important"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 59,
+      "taps": 4,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Critical\"",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-03.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 4,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "What’s your team working on?",
+      "questionLines": 1,
+      "progress": 30,
+      "body": "Add a project",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. The project’s short name"
+      ],
+      "buttons": [
+        "Remove project 1",
+        "Remove project 2",
+        "Remove project 3",
+        "Add a project"
+      ],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 4,
+      "typed": 72,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-04.png",
+      "humanSeconds": 38
+    },
+    {
+      "n": 5,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Monthly close checklist” contribute to “Reconciliations done every month”?",
+      "questionLines": 2,
+      "progress": 40,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-05.png",
+      "humanSeconds": 32
+    },
+    {
+      "n": 6,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Monthly close checklist” contribute to “Budget holders send returns on time”?",
+      "questionLines": 2,
+      "progress": 43,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-06.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 7,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Monthly close checklist” contribute to “A team that shares the load”?",
+      "questionLines": 2,
+      "progress": 47,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-07.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 8,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Monthly close checklist” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-08.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 9,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Monthly close checklist”?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Embryonic It’s still an idea or being scoped, with no agreed\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-09.png",
+      "humanSeconds": 37
+    },
+    {
+      "n": 10,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Monthly close checklist” need?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Minimal It can be done alongside normal work.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-10.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 11,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Budget holder reminders” contribute to “Reconciliations done every month”?",
+      "questionLines": 2,
+      "progress": 61,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 79,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-11.png",
+      "humanSeconds": 32
+    },
+    {
+      "n": 12,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Budget holder reminders” contribute to “Budget holders send returns on time”?",
+      "questionLines": 2,
+      "progress": 64,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-12.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 13,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Budget holder reminders” contribute to “A team that shares the load”?",
+      "questionLines": 2,
+      "progress": 68,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-13.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 14,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Budget holder reminders” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 71,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-14.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 15,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Budget holder reminders”?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 94,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Bad It’s well off track, with key milestones slipping or no \"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-15.png",
+      "humanSeconds": 37
+    },
+    {
+      "n": 16,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Budget holder reminders” need?",
+      "questionLines": 1,
+      "progress": 78,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 85,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It needs a small amount of someone’s time or budget.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-16.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 17,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Training Rhys on bank recs” contribute to “Reconciliations done every month”?",
+      "questionLines": 2,
+      "progress": 82,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 83,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Low It helps a little, or only indirectly.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-17.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 18,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Training Rhys on bank recs” contribute to “Budget holders send returns on time”?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 87,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-18.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 19,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much does “Training Rhys on bank recs” contribute to “A team that shares the load”?",
+      "questionLines": 2,
+      "progress": 89,
+      "body": "None It doesn’t move this Success Factor. Low It helps a little, or only indirectly. Medium It clearly helps, but the Success Factor doesn’t depend on it. High This Success Factor would be hard to achieve without it.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "None It doesn’t move this Success Factor.",
+        "Low It helps a little, or only indirectly.",
+        "Medium It clearly helps, but the Success Factor doesn’t depend on it.",
+        "High This Success Factor would be hard to achieve without it."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 87,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"None It doesn’t move this Success Factor.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-19.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 20,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "When did “Training Rhys on bank recs” start, and when is it due to finish?",
+      "questionLines": 2,
+      "progress": 92,
+      "body": "Started Not sure Due to finish Not sure",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not sure"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 45,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-20.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 21,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How far along is “Training Rhys on bank recs”?",
+      "questionLines": 1,
+      "progress": 96,
+      "body": "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet. Bad It’s well off track, with key milestones slipping or no clear way through. Fair It’s moving, but slower than planned or with problems being fixed. Good It’s on track, with milestones met and problems handled within the team. Excellent It’s ahead of plan, or already delivering what it was for.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Embryonic It’s still an idea or being scoped, with no agreed plan, owner or resources yet.",
+        "Bad It’s well off track, with key milestones slipping or no clear way through.",
+        "Fair It’s moving, but slower than planned or with problems being fixed.",
+        "Good It’s on track, with milestones met and problems handled within the team.",
+        "Excellent It’s ahead of plan, or already delivering what it was for."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 98,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Embryonic It’s still an idea or being scoped, with no agreed\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-21.png",
+      "humanSeconds": 38
+    },
+    {
+      "n": 22,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "HEALTH CHECK",
+      "question": "How much resource does “Training Rhys on bank recs” need?",
+      "questionLines": 2,
+      "progress": 100,
+      "body": "Minimal It can be done alongside normal work. Low It needs a small amount of someone’s time or budget. Moderate It needs real time from a few people, or a noticeable budget. High It needs a dedicated team or a large budget. Very high It’s one of the biggest demands on the organisation’s people or money.",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Minimal It can be done alongside normal work.",
+        "Low It needs a small amount of someone’s time or budget.",
+        "Moderate It needs real time from a few people, or a noticeable budget.",
+        "High It needs a dedicated team or a large budget.",
+        "Very high It’s one of the biggest demands on the organisation’s people or money."
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 89,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Minimal It can be done alongside normal work.\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-22.png",
+      "humanSeconds": 35
+    },
+    {
+      "n": 23,
+      "url": "/health-check/SVZCfAdw8BjrI5zVgPh-hOqbUHws-mrsn_PLbgWnfDY",
+      "eyebrow": "",
+      "question": "STRATEGIC IMPORTANCE AGAINST PROGRESS",
+      "questionLines": 1,
+      "progress": null,
+      "body": "STRATEGIC ALIGNMENT HEALTH CHECK Hannah Feltwell Tue 8 Dec Download my PDF None of your projects is above your line of importance yet. STRATEGIC IMPORTANCE AGAINST PROGRESS Important means above 50%, suggested Strategic importance High Low Embryonic Excellent Progress Needs attention Moving well 1 2 3 PROJECTS Edit Sort by Most in need of attention Project Strategic importance Progress Resource required 1 Budget holder reminders Less important 11% Bad Low 2 Monthly close checklist Less important 12% Embryonic Minimal 3 Training Rhys on bank recs Less important 12% Embryonic Minimal OBJECTIVE Edit Close the year-end audit without working weekends. SUCCESS FACTORS Edit 1 Critical Reconciliations done every month No project strongly supports this yet. 2 Very important Budget holders send returns on time No project strongly supports this yet. 3 Very important A team that shares the load No project strongly supports this yet. QUESTIONS TO START WITH Success Factors What could strongly support “Reconciliations done every month”? You didn’t rate any project “High” for this Success Factor. KEEP YOUR RESULTS We’ll email you a link, so you can find your results again at any time. Email my link Keep all your work in The Clarity Portal, your personal performance tool. It’s free, and this Health Check moves into it. Create my free account",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "The Clarity Project website, opens in a new tab",
+        "Quick guide",
+        "You and Alex can see this. Edit who can see this.",
+        "Download my PDF",
+        "How to read the chart",
+        "50%, suggested",
+        "Edit",
+        "Most in need of attention",
+        "What strategic importance means",
+        "1 Budget holder reminders Less important 11% Bad Low",
+        "2 Monthly close checklist Less important 12% Embryonic Minimal",
+        "3 Training Rhys on bank recs Less important 12% Embryonic Minimal",
+        "Email my link",
+        "Create my free account"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 2.6,
+      "width": 1280,
+      "words": 214,
+      "taps": 0,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no way forward: The Clarity Project website, opens in a new tab / Quick guide / You and Alex can see this. Edit who can see this. / Download my PDF / How to read the chart / 50%, suggested / Edit / Most in need of at"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-23.png",
+      "dead": true,
+      "humanSeconds": 75
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/health-check/[token]",
+    "text": "STRATEGIC ALIGNMENT HEALTH CHECK Hannah Feltwell Tue 8 Dec Download my PDF None of your projects is above your line of importance yet. STRATEGIC IMPORTANCE AGAINST PROGRESS Important means above 50%, suggested Strategic importance High Low Embryonic Excellent Progress Needs attention Moving well 1 2 3 PROJECTS Edit Sort by Most in need of attention Project Strategic importance Progress Resource required 1 Budget holder reminders Less important 11% Bad Low 2 Monthly close checklist Less important 12% Embryonic Minimal 3 Training Rhys on bank recs Less important 12% Embryonic Minimal OBJECTIVE Edit Close the year-end audit without working weekends. SUCCESS FACTORS Edit 1 Critical Reconciliations done every month No project strongly supports this yet. 2 Very important Budget holders send returns on time No project strongly supports this yet. 3 Very important A team that shares the load No project strongly supports this yet. QUESTIONS TO START WITH Success Factors What could strongly support “Reconciliations done every month”? You didn’t rate any project “High” for this Success Factor. KEEP YOUR RESULTS We’ll email you a link, so you can find your results again at any time. Email my link Keep all your work in The Clarity Portal, your personal performance tool. It’s free, and this Health Check moves into it. Create my free account",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-99-end.png"
+  },
+  "guestTool": "Strategic Alignment Health Check",
+  "open": {
+    "url": "/health-check/[token]",
+    "text": "Alex sent you this. STRATEGIC ALIGNMENT HEALTH CHECK Check whether the work your team does every day aligns with what it’s trying to achieve. Watch this first It takes ~1 minute, and you’ll get more out of the Health Check. Begin the Health Check ~15 minutes",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-00-link.png",
+    "ask": {
+      "text": "Back What’s your email and access code? Find your access code in the email with your link. Email Access code Only you and Alex will see your answers. Start the Health Check See an example report Privacy Policy Health data notice (US) Data Storage Notice",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/hc/p17-stressed-finance-cardiff-hc-1280-r2-00-ask.png"
+    },
+    "emailFilled": ""
+  },
+  "typedToOpen": 69,
+  "errors": [],
+  "totals": {
+    "screens": 23,
+    "taps": 32,
+    "typedChars": 285,
+    "humanSeconds": 786,
+    "progress": [
+      8,
+      10,
+      20,
+      30,
+      40,
+      43,
+      47,
+      50,
+      54,
+      57,
+      61,
+      64,
+      68,
+      71,
+      75,
+      78,
+      82,
+      85,
+      89,
+      92,
+      96,
+      100,
+      null
+    ],
+    "coachNamedOn": 0,
+    "flags": [],
+    "finished": true
+  }
+}

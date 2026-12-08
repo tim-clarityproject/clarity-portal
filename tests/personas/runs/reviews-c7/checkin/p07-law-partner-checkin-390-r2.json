@@ -1,0 +1,1041 @@
+{
+  "person": "p07-law-partner",
+  "name": "Hugo Ashendon",
+  "tool": "checkin",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "What would make coaching really useful for you?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Who sees my answers?",
+      "foot": [
+        "Start with my goals",
+        "Do this later"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Who sees my answers?"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Start with my goals\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-01.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 2,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "Imagine it’s a year on. How will you know coaching worked?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 3,
+      "typed": 55,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-02.png",
+      "example": "FIRST CHECK-IN First check-in 8% done: Goals YOUR GOALS Imagine it’s a year on. How will you know coaching worked? Hide the example I’d lead the board through the merger without losing sleep, and my exec team would bring me solutions, not problems. I’d run the season with a clear head, and my staff and players would say I’m calmer under pressure. I’d run my team meeting without preparing until midnight, and my team would bring me solutions, not problems. Next",
+      "humanSeconds": 41
+    },
+    {
+      "n": 3,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "What’s prompting you to start coaching now?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 43,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-03.png",
+      "example": "FIRST CHECK-IN Saved First check-in 8% done: Goals YOUR GOALS What’s prompting you to start coaching now? Hide the example I’ve just stepped up to lead the business and I want to start well. Pre-season starts in six weeks and I want to be ready. I’ve just taken on a bigger team and I want to start well. Next",
+      "humanSeconds": 35
+    },
+    {
+      "n": 4,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "What 3 things do you most want from coaching?",
+      "questionLines": 2,
+      "progress": 12,
+      "body": "1 2 3",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 4,
+      "typed": 74,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-04.png",
+      "humanSeconds": 52
+    },
+    {
+      "n": 5,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "What has got in the way of progress before?",
+      "questionLines": 2,
+      "progress": 15,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 3,
+      "typed": 47,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-05.png",
+      "example": "FIRST CHECK-IN Saved First check-in 15% done: Goals YOUR GOALS What has got in the way of progress before? Hide the example I plan well, then the week takes over and I drop the things that matter. Match weeks take over and my own routines are the first thing to go. Next",
+      "humanSeconds": 37
+    },
+    {
+      "n": 6,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "How do you like to be challenged?",
+      "questionLines": 1,
+      "progress": 19,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 54,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-06.png",
+      "example": "FIRST CHECK-IN Saved First check-in 19% done: Goals YOUR GOALS How do you like to be challenged? Hide the example For example: Be direct with me. I work best with a clear next step. Next",
+      "humanSeconds": 40
+    },
+    {
+      "n": 7,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how many hours of sleep did you get a night?⁠",
+      "questionLines": 3,
+      "progress": 23,
+      "body": "Under 5 hours 5 to 6 hours 6 to 7 hours 7 to 8 hours 8 to 9 hours Over 9 hours",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Under 5 hours",
+        "5 to 6 hours",
+        "6 to 7 hours",
+        "7 to 8 hours",
+        "8 to 9 hours",
+        "Over 9 hours"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 52,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"8 to 9 hours\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-07.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 8,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how would you rate the quality of your sleep?",
+      "questionLines": 3,
+      "progress": 27,
+      "body": "Very poor Poor Fair Good Very good",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Very poor",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Good\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-08.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 9,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often did you feel tense, restless, nervous or anxious, or find it hard to switch off at night?",
+      "questionLines": 4,
+      "progress": 31,
+      "body": "Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 44,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Rarely\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 4 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-09.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 10,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how much moderate to hard exercise did you do a week?⁠",
+      "questionLines": 3,
+      "progress": 35,
+      "body": "None Under 1 hour 1 to 2½ hours 2½ to 5 hours Over 5 hours",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "None",
+        "Under 1 hour",
+        "1 to 2½ hours",
+        "2½ to 5 hours",
+        "Over 5 hours"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 46,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"2½ to 5 hours\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-10.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 11,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, on how many days a week did you do strength training ?⁠",
+      "questionLines": 3,
+      "progress": 38,
+      "body": "0 days 1 day 2 days or more",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "0 days",
+        "1 day",
+        "2 days or more"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"2 days or more\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-11.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 12,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "On a typical workday, how many hours do you spend sitting?",
+      "questionLines": 2,
+      "progress": 42,
+      "body": "Under 4 hours 4 to 6 hours 6 to 8 hours 8 to 10 hours Over 10 hours",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Under 4 hours",
+        "4 to 6 hours",
+        "6 to 8 hours",
+        "8 to 10 hours",
+        "Over 10 hours"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 43,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"8 to 10 hours\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-12.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 13,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how would you rate how well you’ve eaten?",
+      "questionLines": 3,
+      "progress": 46,
+      "body": "Very poor Poor Fair Good Very good",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Very poor",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Good\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-13.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 14,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "On average, what do you drink in a week ?⁠",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "None Pint of beer or cider 0 Bottle or can of beer 0 Standard glass of wine 0 Large glass of wine 0 Single spirit 0 Other, in units units That’s no alcohol in a typical week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "None",
+        "One fewer: pint of beer or cider",
+        "One more: pint of beer or cider",
+        "One fewer: bottle or can of beer",
+        "One more: bottle or can of beer",
+        "One fewer: standard glass of wine",
+        "One more: standard glass of wine",
+        "One fewer: large glass of wine",
+        "One more: large glass of wine",
+        "One fewer: single spirit",
+        "One more: single spirit"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 59,
+      "taps": 2,
+      "typed": 1,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-14.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 15,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often did you have a heavy drinking session ?⁠",
+      "questionLines": 3,
+      "progress": 54,
+      "body": "Never Less than monthly Monthly Weekly Daily or almost daily",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Less than monthly",
+        "Monthly",
+        "Weekly",
+        "Daily or almost daily"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Less than monthly\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-15.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 16,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how has your mood been?",
+      "questionLines": 2,
+      "progress": 58,
+      "body": "Very low Low OK High Very high",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Very low",
+        "Low",
+        "OK",
+        "High",
+        "Very high"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-16.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 17,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how have your energy levels been?",
+      "questionLines": 2,
+      "progress": 62,
+      "body": "Very low Low OK High Very high",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Very low",
+        "Low",
+        "OK",
+        "High",
+        "Very high"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"High\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-17.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 18,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how would you rate your physical health?",
+      "questionLines": 3,
+      "progress": 65,
+      "body": "Very poor Poor Fair Good Very good",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Very poor",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 34,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Good\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-18.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 19,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how much has pain or injury got in the way of what you do?",
+      "questionLines": 3,
+      "progress": 69,
+      "body": "Not at all A little Moderately Quite a lot Very much",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not at all",
+        "A little",
+        "Moderately",
+        "Quite a lot",
+        "Very much"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 45,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"A little\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-19.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 20,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "Did you travel this month?⁠",
+      "questionLines": 1,
+      "progress": 73,
+      "body": "I didn’t travel I took short trips I made long journeys or crossed time zones",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "I didn’t travel",
+        "I took short trips",
+        "I made long journeys or crossed time zones"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 34,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"I didn’t travel\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-20.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 21,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 77,
+      "body": "“When things went wrong, I bounced back quickly.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-21.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 22,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 81,
+      "body": "“When pressure rose, I stayed composed and chose my response.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-22.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 23,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "“I focused on what mattered most without getting pulled into distractions.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-23.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 24,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 88,
+      "body": "“I made important decisions clearly and in good time.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-24.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 25,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 92,
+      "body": "“My communication was clear and easy to act on.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-25.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 26,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "In the past month, on average, how often was this true?",
+      "questionLines": 2,
+      "progress": 96,
+      "body": "“When there was disagreement, I raised it directly and respectfully.” Never Rarely Sometimes Often Always",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Never",
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Often\"",
+        "moved on by itself"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-26.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 27,
+      "url": "/monthly-review",
+      "eyebrow": "FIRST CHECK-IN",
+      "question": "Your starting point",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Hardware score 78/100 Software score 75/100 ONE NEXT STEP What will help with movement this month? Three 30-minute training sessions a week Choose the kind of training that suits you. Add it as a habit Already doing this Two strength sessions a week Strength keeps your body ready for everything else you do. Add it as a habit Already doing this A session with a trainer or coach One session gives you a plan that fits your body. Add it as a to-do Already doing this Something else Nothing this month HARDWARE AREAS Sleep 88/100 Movement 75/100 Fuel and alcohol 83/100 Stress 75/100 Mood and energy 75/100 Health 75/100 SOFTWARE AREAS Bouncing back 75/100 Emotions 75/100 Focus 75/100 Decisions 75/100 Communication 75/100 Conflict 75/100 MY GOALS A year on Made equity partner with a book I built, not inherited. 3 things I want from coaching Build my own client book Delegate the detail Be seen as a leader in the team",
+      "foot": [
+        "Finish my first check-in"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "About the Hardware score",
+        "About the Software score",
+        "Add it as a habit",
+        "Already doing this",
+        "Add it as a to-do",
+        "Something else",
+        "Nothing this month",
+        "HARDWARE AREAS",
+        "SOFTWARE AREAS"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 183,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my first check-in\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-27.png",
+      "humanSeconds": 53
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/welcome",
+    "text": "My Mission Be the partner clients call first and juniors want to learn from. TUESDAY 8 DECEMBER GOOD AFTERNOON, HUGO Start my debrief Search everything LOG TODAY View your week This week 2 weekly habits to do So far this week you’ve still got 2 client lunch or call with no fee attached and 1 matters handed down with a clear brief to do. Client lunch or call with no fee attached 0 of 2 this week Mo Tu We Th Fr Matters handed down with a clear brief 0 of 1 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING View calendar Nothing in the next few weeks. Saved. Alex will see this before your first session.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-99-end.png"
+  },
+  "home": {
+    "text": "My Mission Be the partner clients call first and juniors want to learn from. TUESDAY 8 DECEMBER GOOD AFTERNOON, HUGO Start my debrief Search everything LOG TODAY View your week This week 2 weekly habits to do So far this week you’ve still got 2 client lunch or call with no fee attached and 1 matters handed down with a clear brief to do. Client lunch or call with no fee attached 0 of 2 this week Mo Tu We Th Fr Matters handed down with a clear brief 0 of 1 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU , 1 View all Your first check-in ~6 minutes UPCOMING View calendar Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/checkin/p07-law-partner-checkin-390-r2-00-home.png"
+  },
+  "wayIn": "Home: \"Your first check-in ~6 minutes\"",
+  "errors": [],
+  "totals": {
+    "screens": 27,
+    "taps": 39,
+    "typedChars": 274,
+    "humanSeconds": 595,
+    "progress": [
+      8,
+      8,
+      8,
+      12,
+      15,
+      19,
+      23,
+      27,
+      31,
+      35,
+      38,
+      42,
+      46,
+      50,
+      54,
+      58,
+      62,
+      65,
+      69,
+      73,
+      77,
+      81,
+      85,
+      88,
+      92,
+      96,
+      100
+    ],
+    "coachNamedOn": 0,
+    "flags": [
+      "question wraps to 3 lines on a phone",
+      "question wraps to 4 lines on a phone",
+      "progress stalled at 8 on \"Imagine it’s a year on. How will you know coaching worked?\"",
+      "progress stalled at 8 on \"What’s prompting you to start coaching now?\""
+    ],
+    "finished": true
+  }
+}

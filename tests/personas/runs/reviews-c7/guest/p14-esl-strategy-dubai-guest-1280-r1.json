@@ -1,0 +1,241 @@
+{
+  "person": "p14-esl-strategy-dubai",
+  "name": "Yusuf Al-Marzouqi",
+  "tool": "guest",
+  "width": 1280,
+  "run": 1,
+  "variant": {
+    "examples": false,
+    "skipper": false
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "What would success look like for you?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 19,
+      "taps": 2,
+      "typed": 49,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-01.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 2,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "What do you need to say?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "What have you noticed? What’s the impact of that? What do you need from them? I’ve noticed _______________. The impact of that is _______________. So, what I need from you is _______________.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "I’ve noticed…",
+        "The impact of that is…",
+        "So, what I need from you is…"
+      ],
+      "buttons": [],
+      "boxes": 3,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 50,
+      "taps": 4,
+      "typed": 129,
+      "pickers": 0,
+      "did": [
+        "typed 3 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-02.png",
+      "humanSeconds": 66
+    },
+    {
+      "n": 3,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "Which questions will you ask?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "What's already working that we can build upon? What part of this is within your control? What would others notice first if things improved? What's one behaviour you'd keep, start, or stop? When have you handled this well before? What's the simplest next step you could take? Which of your strengths will help here? What support would help you the most? ADD YOUR OWN QUESTION",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type here"
+      ],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 82,
+      "taps": 4,
+      "typed": 23,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "chose the first two",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-03.png",
+      "humanSeconds": 48
+    },
+    {
+      "n": 4,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "When and where will you have the conversation?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "Which day? Pick a date Time Where, if you know",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Pick a date"
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 30,
+      "taps": 6,
+      "typed": 27,
+      "pickers": 2,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-04.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 5,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "GIVE DIFFICULT FEEDBACK",
+      "question": "Here’s your script and the questions you’ll ask.",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "WHAT SUCCESS LOOKS LIKE Analysts sending the numbers before the deadline. Edit YOUR SCRIPT I’ve noticed The numbers came late two times this month. The impact of that is the numbers came late two times this month. So, what I need from you is the numbers came late two times this month. Edit THE QUESTIONS YOU’LL ASK What's already working that we can build upon? What part of this is within your control? Confidence in the board Edit WHEN AND WHERE Sat 12 Dec, 09:00, Monday at 10am in my office Edit",
+      "foot": [
+        "Finish",
+        "Download my PDF"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 114,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-05.png",
+      "humanSeconds": 51
+    },
+    {
+      "n": 6,
+      "url": "/guest/8e5c078f7fe087dfba6ea00dc781702b9b15231ba07dc127693bcf8f41dc3b9e",
+      "eyebrow": "",
+      "question": "",
+      "questionLines": 0,
+      "progress": null,
+      "body": "Here’s when you’ll have the conversation. Sat 12 Dec, 09:00, Monday at 10am in my office Download my PDF Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool. It’s free, and this script moves into it. Create my free account Delete my answers",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "You and Alex can see this. Edit who can see this.",
+        "Download my PDF",
+        "Create my free account",
+        "Delete my answers"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 51,
+      "taps": 0,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no way forward: You and Alex can see this. Edit who can see this. / Download my PDF / Create my free account / Delete my answers"
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-06.png",
+      "dead": true,
+      "humanSeconds": 24
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/guest/[token]",
+    "text": "Here’s when you’ll have the conversation. Sat 12 Dec, 09:00, Monday at 10am in my office Download my PDF Keep your scripts and plan when to use them with The Clarity Portal, your personal performance tool. It’s free, and this script moves into it. Create my free account Delete my answers",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-99-end.png"
+  },
+  "guestTool": "Give difficult feedback",
+  "open": {
+    "url": "/guest/[token]",
+    "text": "GIVE DIFFICULT FEEDBACK Email Access code Only you and Alex will see your answers. Start my script ~8 minutes Privacy Policy Health data notice (US) Data Storage Notice",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle7-shots/h9/guest/p14-esl-strategy-dubai-guest-1280-r1-00-link.png",
+    "emailFilled": ""
+  },
+  "typedToOpen": 66,
+  "errors": [],
+  "totals": {
+    "screens": 6,
+    "taps": 17,
+    "typedChars": 294,
+    "humanSeconds": 258,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      100,
+      null
+    ],
+    "coachNamedOn": 0,
+    "flags": [],
+    "finished": true
+  }
+}

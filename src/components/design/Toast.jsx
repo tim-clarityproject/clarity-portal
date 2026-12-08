@@ -24,6 +24,14 @@ function Tick() {
   );
 }
 
+// How long a closing panel takes to leave the page (its fade, --dur, and the page's scroll handed back), with room.
+const PANEL_SETTLE_MS = 450;
+const OPEN_PANELS = '.ds-modal--shown, .ds-qa--sheet';
+// A panel still in the page: shown, or fading out after it closed (its .ds-dialog stays until the fade ends, and is
+// drawn over the page until then).
+const PANELS_HERE = '.ds-modal--shown, .ds-portal .ds-dialog, .ds-qa--sheet';
+const panelsSaid = () => [OPEN_PANELS, PANELS_HERE].map((q) => document.querySelectorAll(q).length).join(',');
+
 export function ToastProvider({ children }) {
   // phase: 'entering' (in the page, about to fade in), 'shown', 'leaving'.
   const [toast, setToast] = useState(null);
@@ -97,6 +105,20 @@ export function ToastProvider({ children }) {
     cancelAnimationFrame(frame.current);
   }, []);
 
+  // When a panel or Quick add sheet last closed, so a toast arriving with it is placed again once it has gone.
+  const panelClosedAt = useRef(-Infinity);
+  useEffect(() => {
+    if (typeof window.MutationObserver !== 'function') return undefined;
+    let open = document.querySelectorAll(PANELS_HERE).length;
+    const seen = new window.MutationObserver(() => {
+      const now = document.querySelectorAll(PANELS_HERE).length;
+      if (now < open) panelClosedAt.current = performance.now();
+      open = now;
+    });
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    return () => seen.disconnect();
+  }, []);
+
   // Once leaving, the toast is removed after its fade (--dur), or at once
   // with reduced motion, so an invisible toast never sits over the page.
   useEffect(() => {
@@ -161,6 +183,12 @@ export function ToastProvider({ children }) {
       }
     };
     place();
+    // A toast that arrives as a panel or a phone's Quick add sheet closes is placed while the panel is still fading out
+    // over the page, or while the page is being handed back its scroll, so it is placed once more when that has settled
+    // (cycle 7, h9, T6 walked by the real actions: Book the call's "Booked." sat over the calendar's days on a phone, and
+    // Home's Quick add left "Daily plan" under the room kept for "Added to today and this week.").
+    const sinceClose = performance.now() - panelClosedAt.current;
+    const settled = sinceClose < PANEL_SETTLE_MS ? setTimeout(place, PANEL_SETTLE_MS - sinceClose) : 0;
     let resized = 0;
     const onResize = () => { clearTimeout(resized); resized = setTimeout(place, 150); };
     // Scrolling moves what lies under the toast: placed again once it stops (never while the page keeps room for it,
@@ -170,10 +198,15 @@ export function ToastProvider({ children }) {
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     // A panel opening or closing while the toast shows changes what lies under it (cycle 6, h12: "Sent" for the club's
     // share kept its strip over the next share's panel and its Send): placed again once the panel has risen.
-    const panels = () => document.querySelectorAll('.ds-modal--shown').length;
+    // A phone's Quick add sheet counts as a panel (cycle 7, h9, T6 walked by the real action: Home's Quick add closes its
+    // sheet just after "Added to today and this week." arrives, and the strip placed while the sheet was up hid the
+    // Daily plan row the sheet had covered).
+    // Also once a closed panel's fade has ended and it has left the page (cycle 7, h9: "Booked." was placed while Book a
+    // call was fading out over the calendar, so nothing seemed to be under it).
+    const panels = panelsSaid;
     let shown = panels();
     let risen = 0;
-    const watch = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+    const watch = typeof window.MutationObserver === 'function' ? new window.MutationObserver(() => {
       const now = panels();
       if (now === shown) return;
       shown = now;
@@ -181,7 +214,7 @@ export function ToastProvider({ children }) {
       risen = setTimeout(place, 320);
     }) : null;
     watch?.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-    return () => { clearTimeout(resized); clearTimeout(risen); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
+    return () => { clearTimeout(settled); clearTimeout(resized); clearTimeout(risen); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
   }, [toastId, focus]);
 
   return (

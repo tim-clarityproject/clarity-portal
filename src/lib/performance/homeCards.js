@@ -40,7 +40,7 @@ export function comingSessions(rows, now = new Date()) {
  *                 (howDueFrom in src/lib/prepareConversation/model.js): { row, p }, or null
  *   peakReviews   a peak moment's reviews after that are due (reviewNeeds in src/lib/peakMoments/model.js)
  */
-export function homeNeeds({ agreement = null, invoice = null, checkin = null, sessions = [], prepWritten = false, news = null, conversation = null, peakReviews = [], today, zone, now = new Date() } = {}) {
+export function homeNeeds({ agreement = null, invoice = null, checkin = null, debrief = null, sessions = [], prepWritten = false, news = null, conversation = null, peakReviews = [], today, zone, now = new Date() } = {}) {
   const out = [];
   if (agreement) {
     out.push({ key: 'agreement', name: 'Sign your coaching agreement', value: agreement.sentDay ? `Sent ${dayKeyWords(agreement.sentDay)}` : null, to: `/coaching/agreement/${agreement.id}` });
@@ -53,6 +53,11 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, se
   }
   if (checkin?.action?.to) {
     out.push({ key: 'checkin', name: checkin.first ? 'Your first check-in' : 'Your monthly review', value: checkin.time || null, to: checkin.action.to });
+  }
+  // The week's debrief while it is open and not done, always reachable here, not only as the afternoon's one suggestion
+  // (cycle 7, h9, C7-T2: in the morning, or in Dubuque, Chicago or Melbourne, Home offered no way to it).
+  if (debrief) {
+    out.push({ key: 'debrief', name: 'Your weekly debrief', value: debrief.closesOn ? `Open until ${dayKeyWords(debrief.closesOn)}` : null, to: '/performance-sprint/debrief' });
   }
   const next = sessions[0];
   if (next && !prepWritten) {

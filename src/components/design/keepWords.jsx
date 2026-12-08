@@ -51,6 +51,10 @@ export default function keepWords(children) {
 export function titleWithAside(title, aside) {
   if (!aside) return keepWords(title);
   const icon = <span className="ds-page-aside">{aside}</span>;
+  // A title made of parts (a question with a term's ⓘ, CheckIn's questionWithTerm) wraps as any sentence does: only the
+  // icon is held to what comes before it, by a word joiner (cycle 7, h9: the whole of "On average, what do you drink in
+  // a week?" was held on one line and ran off a 390px phone).
+  if (title != null && typeof title !== 'string' && typeof title !== 'number') return <>{keepWords(title)}<span className="ds-title-end">{'\u2060'}{icon}</span></>;
   if (typeof title !== 'string' || !title.trim().includes(' ')) return <span className="ds-title-end">{keepWords(title)}{icon}</span>;
   const text = title.trim();
   const at = text.lastIndexOf(' ');
@@ -71,7 +75,7 @@ export function titleWithAside(title, aside) {
  */
 export function endWithIcon(words, icon) {
   if (!icon) return words;
-  if (typeof words !== 'string') return <span className="ds-title-end">{words}{icon}</span>;
+  if (typeof words !== 'string') return <>{words}<span className="ds-title-end">{'\u2060'}{icon}</span></>;
   const text = words.trim();
   const at = text.lastIndexOf(' ');
   return (

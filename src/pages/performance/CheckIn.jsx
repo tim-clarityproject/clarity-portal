@@ -104,6 +104,7 @@ import './performance.css';
 import { COMMIT_NEEDED, PLAN_FIRST_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
+import { firstTodoPlace } from '../../lib/performance/sprintStart';
 
 // The Hardware and Software check-in (mock-up M12 version 14, read in full
 // with its notes; Phase 5 step 1). Two flows on one guided tool, one
@@ -622,15 +623,21 @@ function CheckinFlow({ userId, today, month, loaded }) {
       }
       const id = newId();
       const running = sv.state === 'running';
-      const sprintId = running ? sv.sprintId : null;
-      const week = running ? sv.current : null;
+      // "…and when?" is answered with a day (and a time if they like) as Build your plan's first step is (C7-T10, cycle 7,
+      // h9): the to-do goes to the sprint week holding that day, or the Backlog with its day outside the sprint.
+      const plannedOn = /^\d{4}-\d{2}-\d{2}$/.test(latest.current.answers._firstOn || '') ? latest.current.answers._firstOn : null;
+      const plannedTime = plannedOn ? latest.current.answers._firstTime || null : null;
+      const place = running && plannedOn ? firstTodoPlace({ startOn: sv.dates?.start, lengthWeeks: sv.lengthWeeks, plannedOn }) : null;
+      const inSprint = running && (!place || place.sprint);
+      const sprintId = inSprint ? sv.sprintId : null;
+      const week = inSprint ? (place ? place.week : sv.current) : null;
       commit(id);
       sprint.setData((d) => ({
         ...d,
-        todos: [...(d.todos || []).filter((x) => x.id !== id), { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: sprintId, planned_week: week, created_on: today, done_on: null, source: 'other_tool', source_id: null, move_on: null, deleted_at: null }],
+        todos: [...(d.todos || []).filter((x) => x.id !== id), { id, strategy_id: t.strategyId, text: t.text, impact: 2, sprint_id: sprintId, planned_week: week, created_on: today, done_on: null, source: 'other_tool', source_id: null, move_on: null, deleted_at: null, planned_on: plannedOn, planned_time: plannedTime }],
       }));
       // No source_id: the review's "work on" offer reads a to-do with this review's id as its own (WorkOn's inSprint).
-      await sent(() => saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'other_tool', sourceId: null }));
+      await sent(() => saveTodo(userId, { id, strategyId: t.strategyId, text: t.text, impact: 2, sprintId, week, createdOn: today, source: 'other_tool', sourceId: null, plannedOn, plannedTime }));
     } finally {
       committing.current = false;
     }
@@ -651,6 +658,10 @@ function CheckinFlow({ userId, today, month, loaded }) {
         strategies={planStrategies}
         strategyId={firstStrategy}
         onStrategy={(v) => patchAnswers((a) => ({ ...a, _firstStrategy: v }))}
+        date={answers._firstOn || ''}
+        onDate={(v) => patchAnswers((a) => ({ ...a, _firstOn: v }))}
+        time={answers._firstTime || ''}
+        onTime={(v) => patchAnswers((a) => ({ ...a, _firstTime: v }))}
       />
     ),
   }] : [];
