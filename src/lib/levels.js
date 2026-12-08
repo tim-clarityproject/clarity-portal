@@ -147,6 +147,34 @@ export function cancelLine(level, endDay = null) {
   const name = nameOf(level);
   return /^\d{4}-\d{2}-\d{2}$/.test(endDay || '') ? `Your ${name} plan ends on ${dayKeyWords(endDay)}.` : `Your ${name} plan ends at the end of this month.`;
 }
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * B51 (04:25 answer 11; as Apple's subscriptions show): a running plan of their own says when it renews and for how much,
+ * "Renews on Tue 5 Jan, £19/month" (the plan's own interval and price; the year only outside this year). A plan that is
+ * ending says so through `cancelLine`, a past-due one through `graceLines`, so neither gets this line. `periodDay` and
+ * `today` are the device's own day keys.
+ */
+export function renewLine(own, periodDay, today = null) {
+  if (!own?.gives || own.status !== 'active' || !LEVELS.includes(own.level) || own.level === 'free') return null;
+  if (!DAY_KEY.test(periodDay || '')) return null;
+  return `Renews on ${dayKeyWords(periodDay, { year: true, today })}, ${priceWords(own.level, own.interval === 'year' ? 'year' : 'month')}`;
+}
+
+/** Days after a subscription's first payment in which cancelling refunds it in full (src/lib/billing/plans.js's REFUND_DAYS). */
+export const PLAN_REFUND_DAYS = 14;
+
+/**
+ * B51: inside the 14 days from this subscription's first payment, "Full refund until Mon 21 Dec" (`untilDay` is the
+ * device's own day of the first payment plus 14 days, the moment plans.js's `insideRefundDays` stops). Only while the
+ * plan is running, never once refunded or on its last day passed.
+ */
+export function refundUntilLine(own, untilDay, today) {
+  if (!own?.gives || own.status !== 'active' || own.refundedAt) return null;
+  if (!DAY_KEY.test(untilDay || '') || !DAY_KEY.test(today || '') || untilDay < today) return null;
+  return `Full refund until ${dayKeyWords(untilDay, { year: true, today })}`;
+}
+
 export const CANCELLED_LINE = 'We’ve cancelled your plan and emailed you to confirm.';
 
 /**

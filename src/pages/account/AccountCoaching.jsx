@@ -45,7 +45,9 @@ export default function AccountCoaching({ userId, coachName, startChat }) {
   const more = accountRows({
     hasAgreement: false,
     seesInvoices: false,
-    planLine: choosesPlan ? planLine(lv.level) : null,
+    // B58/B51: someone whose coaching includes a level but who also pays for a plan of their own still reaches Your plan
+    // (its renewal day and the 14 days), named by the plan they pay for.
+    planLine: choosesPlan ? planLine(lv.level) : (GATING_ON && running ? planLine(lv.own.level) : null),
     hours: Array.isArray(hours.data) ? hours.data : [],
   });
 
