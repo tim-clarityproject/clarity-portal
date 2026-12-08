@@ -622,8 +622,16 @@ export async function runDay({ browser, report, parts }) {
     const nameBefore = (await engagement(SES.eHannah))?.name ?? null;
     await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click() /* 12:45: the engagement's values open its form */; await settle(page, 600);
     await dialog(page).getByLabel('Name', { exact: true }).fill('Wells and Co coaching');
+    // B124 (cycle 7, NEXT.md 8 Dec 11:22): an engagement is never saved without how they're invoiced, so this older one
+    // is given its way (Monthly, with a session's price if it has none) along with the name edit.
+    const way = dialog(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true });
+    if (await way.isVisible().catch(() => false) && !(await way.isChecked().catch(() => false))) {
+      await way.click(); await settle(page, 300);
+      const price = dialog(page).getByRole('textbox', { name: 'Price of a session' }).first();
+      if (await price.isVisible().catch(() => false) && !(await price.inputValue())) await price.fill('150');
+    }
     await dialog(page).getByRole('button', { name: 'Save my edit', exact: true }).click(); await settle(page, 900);
-    pass(`${tag}: editing the engagement keeps the count: still 2 of 12 to go`, (await engagement(SES.eHannah))?.name === 'Wells and Co coaching' && (await toGo(12)) === '2' && await hannahHeld(10), `${(await toast(page))}; ${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held, base ${(await engagement(SES.eHannah))?.sessions_held_base}`);
+    pass(`${tag}: editing the engagement keeps the count: still 2 of 12 to go`, (await engagement(SES.eHannah))?.name === 'Wells and Co coaching' && (await toGo(12)) === '2' && await hannahHeld(10), `${(await toast(page))}; ${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held, base ${(await engagement(SES.eHannah))?.sessions_held_base}; name ${JSON.stringify((await engagement(SES.eHannah))?.name)}`);
     await undo(page);
     pass(`${tag}: and Undo of that edit keeps it too`, ((await engagement(SES.eHannah))?.name ?? null) === nameBefore && (await toGo(12)) === '2' && await hannahHeld(10), `${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held`);
 
