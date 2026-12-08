@@ -199,7 +199,8 @@ function HabitRow({ habit: h, strategies, open, onOpenChip, onPick, onChange, on
       data-chip={key}
       onClick={() => onOpenChip(key)}
     >
-      {words}
+      {/* A long Strategy name ends in "…" on one line, never wrapping inside the chip (words never wrap in a control). */}
+      <span className="shs-chip-words">{words}</span>
     </button>
   );
   return (

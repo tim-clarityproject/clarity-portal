@@ -43,3 +43,5 @@
 .ui-root .ds-lrow-chip.shs-chip[aria-expanded='true'] { color: var(--text); border-color: var(--text); }
 .ui-root .ds-lrow-chip.shs-chip--needs { color: var(--text); border-color: var(--text-2); }
 .ui-root .shs-pick { padding: var(--space-px12) 0 var(--space-3); border-top: var(--line-w) solid var(--line-soft); }
+.ui-root .ds-lrow-chip.shs-chip { max-width: 100%; }
+.ui-root .shs-chip-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

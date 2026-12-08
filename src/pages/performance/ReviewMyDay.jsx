@@ -595,7 +595,12 @@ function ReviewFlow({ userId, date, today, pinned, loaded }) {
       key: 'do',
       name: 'Do',
       question: planned ? 'Which of today’s to‑dos did you do?' : 'Which of this week’s to‑dos did you do today?',
-      render: () => (!view.hasPlan ? noPlan : (
+      // With no plan this step shows only when the morning listed to-dos (cycle 6, 04:25 answer 9): just those, to tick.
+      render: () => (!view.hasPlan ? (
+        <div className="day-narrow">
+          <TodoList label="Today’s to-dos" className="rev-list">{view.today.map((item) => row(item, 'today'))}</TodoList>
+        </div>
+      ) : (
         <div className="day-narrow">
           {eye}
           {planned && <TodoList label="Today’s to-dos" className="rev-list">{view.today.map((item) => row(item, 'today'))}</TodoList>}

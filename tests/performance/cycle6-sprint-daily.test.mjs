@@ -173,6 +173,14 @@ test('15. no plan: Home offers the Daily plan and review; the plan lists today\'
   const pm = read('src/pages/performance/PlanMyDay.jsx');
   assert.ok(pm.includes('saveTodo(userId, { id, strategyId: null, text, impact: 2, sprintId: null, week: null, createdOn: date, source: \'plan_my_day\', sourceId: dayId, plannedOn: date })'));
   assert.equal(OWN_TODO_BOX, 'Type a to-do, then press Enter');
+  // The review's to-dos step with no plan lists those to-dos to tick, never "Build your plan, and they show here."
+  const rv = read('src/pages/performance/ReviewMyDay.jsx');
+  const doStep = rv.slice(rv.indexOf("key: 'do',"), rv.indexOf("key: 'peak',"));
+  assert.ok(!doStep.includes('!view.hasPlan ? noPlan'), 'no dead end in the review\'s to-dos step');
+  // Words left in the no-plan box are added on Next, never on blur (a row added on blur moved Next from under the press).
+  const box = pm.slice(pm.indexOf('className="day-own-box"'), pm.indexOf('className="day-own-box"') + 900);
+  assert.ok(!box.includes('onBlur'), 'no add on blur');
+  assert.ok(pm.includes("onNext: () => { if (!view.hasPlan && ownTyped.trim()) addOwnTodo(); },"));
   assert.ok(read('src/pages/Home.jsx').includes("const todayCard = person !== 'recovery' ? ("));
   assert.match(read('supabase/migrations/134_todos_without_strategy.sql'), /alter table public\.todos alter column strategy_id drop not null;[\s\S]*record_migration\(134, '134_todos_without_strategy'\)/);
 });

@@ -11,7 +11,7 @@
 //     - the summary says an added habit isn't added to the plan and the next sprint offers it (item 7);
 //     - the example under the box is "e.g. Phone off by 21:00" (item 8);
 //   the plan page offers Start a sprint while none is running, and it opens the tool (item 4);
-//   the Daily plan and review (p18 Imogen with no plan, both runs; p13 Marcus run 2; p02 Kofi run 1):
+//   the Daily plan and review (p18 Imogen and p09 Callum with no plan; p13 Marcus run 2; p02 Kofi run 1):
 //     - with no plan Home offers the Daily plan and review, the plan lists today's own to-dos by typing and Enter,
 //       saved with no Strategy on today, and Home's Today shows them after (items 15, 134);
 //     - a weekly habit in the day's list has its "Habit" label (item 11);
@@ -124,8 +124,8 @@ for (const l of sprints) {
 // ---------------------------------------------------------------- the Daily plan and review
 const dayOut = join(work, 'day');
 const days = [
-  ...walk('walk-day.mjs', 'p18', '1,2', dayOut),
-  ...walk('walk-day.mjs', 'p13', '2', dayOut),
+  ...walk('walk-day.mjs', 'p18', '1', dayOut),
+  ...walk('walk-day.mjs', 'p09,p13', '2', dayOut),
   ...walk('walk-day.mjs', 'p02', '1', dayOut),
 ].filter((l, i, a) => a.findIndex((x) => x.person === l.person && x.run === l.run && x.size === l.size) === i);
 check(days.length >= 4, `the day was walked by 4 people's runs (${days.length})`);
@@ -141,9 +141,16 @@ for (const l of days) {
     check(Boolean(doStep?.noPlanList), `${who}: the Daily plan lists today's own to-dos with no plan`);
     const wanted = (p.dailyPlan.weekTodos || []).slice(0, Math.max(1, p.dailyPlan.pick || 1));
     check(wanted.every((t) => todos.some((x) => x.text === t && !x.strategy && x.on)), `${who}: ... saved with no Strategy, on today (${todos.length} saved)`);
-    check(wanted.every((t) => (l.end.home?.text || '').includes(t)), `${who}: ... and Home's Today lists them after`);
+    // Home between the plan and the review (a done one leaves Today once ticked, as Todoist's Today does).
+    check(wanted.every((t) => (l.homeBetween?.text || '').includes(t)), `${who}: ... and Home's Today lists them after the plan`);
+    if (l.run === 2 && wanted.length) check((l.homeBetween?.text || '').includes(`${wanted[0]} 10:00`), `${who}: ... the first with its time, 10:00 (B99)`);
     const planSum = l.plan.find((r) => /^This was your plan/.test(r.question || ''))?.summary || '';
     check(!/Strategies of the day/.test(planSum), `${who}: the plan's summary has no Strategies with no plan`);
+    const did = l.review.find((r) => /to.?dos did you do/.test(r.question || ''));
+    if (wanted.length) {
+      check(Boolean(did) && !/Build your plan, and they show here/.test(did.body || ''), `${who}: the review asks which of them were done, never a dead end`);
+      if (p.dailyReview.done > 0) check(todos.some((x) => x.done && !x.strategy), `${who}: ... and a ticked one is saved as done`);
+    } else check(!did, `${who}: nothing listed in the morning, so the review doesn't ask which were done`);
   } else {
     const doStep = l.plan.find((r) => /^What will you do today/.test(r.question || ''));
     check((doStep?.habitLabels || 0) > 0 || !(doStep?.options || []).some((t) => /a week|this week/.test(t)), `${who}: weekly habits in the day's list carry their "Habit" label (${doStep?.habitLabels || 0})`);

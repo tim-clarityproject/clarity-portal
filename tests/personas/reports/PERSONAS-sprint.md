@@ -172,3 +172,74 @@ Facts: `node tests/personas/summarise-days.mjs --tool sprint`.
 - A Start a sprint way in on the plan page while no sprint runs.
 - Suggest today early in the week, or put day one in this week.
 - Converted plans: old actions with a number might keep it as a count (084's rule is weekly yes or no).
+
+## After cycle 6 (8 Dec 2026, helper h8-sprint-daily)
+
+NEXT.md 8 Dec 08:35 answer 4 and 04:25 answer 8, built on `next` (7e31e8ef) and re-walked by the same 26 people with the
+same walker (tests/personas/walk-sprint.mjs; one change to it: after Enter it picks the Strategy each person meant for
+their habit, written into people/*.json as `sprint.newHabitStrategies`, because the step now asks). Local stand-in only,
+muted, fresh account per run, Tuesday 8 Dec, 09:30 to 10:20 GMT (each person in their own zone).
+Screenshots: `~/Downloads/clarity-phase-6a/cycle6-shots/h8-sprint-daily/sprint/`. Records: /tmp only (not kept);
+the lasting browser checks are tests/personas/cycle6-checks.mjs (`persona-cycle6`, 109 checks) and
+tests/performance-sprint/habits-step.mjs (41 + 41).
+
+**Coverage (exact):** all 26 people, runs 1 and 2, 52 records kept (26 phone, 26 laptop); 55 walks in all (p21 run 1
+again after a screen caught "Loading your plan" on the loaded machine; p01 and p07 run 2 again after the converted
+plan's seed learnt to keep a count). 51 of 52 started the sprint; the 52nd is p18's run 2 with no plan ("Build your
+plan first", right).
+
+**Before and after (cycle 5's 52 kept records against these 52):**
+
+| | Cycle 5 | Cycle 6 |
+|---|---|---|
+| Screens, run 1 / run 2 | 7.0 / 8.0 | 6.0 / 7.0 (no empty peak moments screen) |
+| Taps, run 1 / run 2 | 15.6 / 20.7 | 15.5 / 20.6 (one more on the habits step to pick the Strategy, one fewer for peak moments) |
+| Minutes, run 1 / run 2 | ~2.9 / ~3.5 | ~2.8 / ~3.3 |
+| Habits typed filed under the Strategy meant | 15 of 25 | 47 of 47 (asked on the row for all 46 with more than one Strategy) |
+| Peak moments screen with nothing in it | 51 of 51 | 0 (none fell in a sprint) |
+| Started today | 6 of 51 (22 of 26 waited for next Monday) | 50 of 50 (Today first and suggested, Tuesday) |
+| Found Start a sprint without typing the address | 45 of 52 | 51 of 52 (Home 50, the plan page 1: p18, whose Home says Build my plan); the 52nd has no plan |
+| Converted plans' counted habits | "Once a week" for every one | "2 times a week" (Faisal, Carla, Hugo), "5 times a week" (Margaret); yes or no once a week where the old plan had no count |
+| The summary's line for an added habit | "X is for this sprint only." (and the next sprint offered it anyway) | "“X” isn’t added to your plan. Your next sprint offers to bring it across." |
+| Habits example | "For example, phone off by 21:00, or 3 training sessions a week." | "e.g. Phone off by 21:00" |
+
+**Screens, in order of confusion now:**
+1. **What habits will you work on this sprint?** (42 seconds on average, 5.4 taps). The Strategy is now asked at the
+   moment it matters: Enter, and the new row opens its Strategies under it; one tap and the box is ready again. Grace:
+   "Oh, it wants to know which one. Good, it's the return-to-work one, not the rota one." Nobody was filed wrongly.
+   **Still there:** 14 people's habits whose words carry no week stay "5 days a week" (Kofi's "Demo to one
+   accountancy firm", Ewan's "Lineout session with the forwards coach", Tomasz's "Incident review within 48 hours",
+   Rhiannon's "Training shift with Jess", Theo's "Sleep 8 hours on travel days" and 9 more). The measure is now a chip
+   on the row that opens how it's measured in place, so it is one tap to fix, but the walker, like a hurried person,
+   doesn't tap it. For Claude: open the measure chip straight after the Strategy is picked when the words say nothing
+   about how often, or leave it.
+2. **What will you do on day one?** Clear. Because the sprint now starts today, the day-one to-do is in week 1, which
+   is this week: Grace's "Ask the bank office on Thursday" and Ewan's "Ring the owner Wednesday" are on this week's list,
+   not a week away.
+3. **When does it start?** Clear: "Today, Tue 8 Dec" first with "suggested", next Monday under it.
+4. **How long is this sprint?** and **What's your performance standard this time?** as cycle 5 ("this time" on a first
+   sprint still puzzles Yusuf; wording for Claude, not in this cycle's list).
+5. **The summary**: clear; the added habit's line now says what will happen.
+
+**Usefulness (1 to 5, run 1 / run 2):** p01 Margaret 4/4 (her one-to-ones kept at 5 a week), p02 Kofi 4/4, p03 Daniela
+4/4, p04 Ewan 4/4, p05 Grace 4/4 (right Strategy now), p06 Priyanka 4/4, p07 Hugo 4/4 (client lunches 2 a week kept),
+p08 Tamsin 4/4 (pipeline review under deal reviews), p09 Callum 4/4, p10 Leilani 5/5, p11 Rafael 4/3 (converted: his
+"5 days a week" thesis habit comes over as once a week; only counts are kept), p12 Brian 4/4 ("Four screens and go.
+Fine."), p13 Marcus 4/4, p14 Yusuf 4/4, p15 Tomasz 4/4, p16 Ollie 4/4, p17 Hannah 4/4 (no empty peak screen), p18 Imogen
+4/2 (no plan in run 2, as before), p19 Bryce 4/4, p20 Carla 4/4, p21 Faisal 4/4 ("2 a week, yes, that's what I said"),
+p22 LaToya 4/4, p23 Siobhan 4/4, p24 Adaeze 4/4, p25 Rhiannon 4/4, p26 Theo 4/4 (his habit under travel, not putting).
+
+**Motivation, after:**
+1. **Coming back (was the biggest risk):** the six-day wait has gone for anyone starting Monday to Wednesday. Margaret:
+   "I've done it and it's started. I can log tonight." The day-one to-do is in this week, so Home has something today.
+   From Thursday the suggestion is still next Monday (a part week is a poor first week), so a Thursday-to-Sunday starter
+   still waits; Today is there to pick.
+2. **Autonomy:** every habit sits where its person put it, because they chose it. Callum: "I see which one it's under,
+   and I picked it." The cost is one tap per habit.
+3. **Feeling:** nobody met an empty peak moments screen; Hannah (low that week) no longer "feels behind" before she starts.
+4. **Effort against value:** one screen fewer and the same taps; the remaining risk is the 5-days-a-week default on
+   habits whose words don't say (see 1 above), which turns into "0 of 5 days this week" on the sprint page.
+5. **Competence and relatedness:** as cycle 5 (the summary and the dial; "Only you" on every screen, no coach in these runs).
+
+**For Claude (from this walk):** open the measure chip after the Strategy when the words don't say how often; a
+converted "5 days a week" habit (Rafael) is carried as once a week because 084's old actions only kept counts.

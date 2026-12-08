@@ -921,6 +921,9 @@ function PlanFlow({ userId, date, today, loaded }) {
       question: 'What will you do today?',
       // No nudge (Tim, 16 Nov): the ticks show several can be chosen, and there is no limit.
       nudges: [],
+      // No plan: words still in the box when Next is pressed are added then, never on leaving the box (a row added on
+      // blur moved Next from under the finger, and the press was lost; step-frame's walk, cycle 6).
+      onNext: () => { if (!view.hasPlan && ownTyped.trim()) addOwnTodo(); },
       render: () => (!view.hasPlan ? (
         // No plan yet: the day's own to-dos as list rows (04:25 answer 9), each chosen as it's added.
         <div className="day-narrow day-own">
@@ -946,7 +949,6 @@ function PlanFlow({ userId, date, today, loaded }) {
             enterKeyHint="next"
             onChange={(e) => setOwnTyped(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addOwnTodo(); } }}
-            onBlur={() => { if (ownTyped.trim()) addOwnTodo(); }}
           />
         </div>
       ) : (

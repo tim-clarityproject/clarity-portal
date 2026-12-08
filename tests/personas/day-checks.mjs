@@ -54,7 +54,9 @@ for (const l of days) {
     const reviewSum = l.review.find((r) => /^This was your day/.test(r.question))?.summary || '';
     // Cycle 6 (04:25 answer 9): with no plan the Daily plan lists the day's own to-dos, so To-dos is asked; Strategies isn't.
     check(planSum && !/Strategies of the day/.test(planSum), `${who}: the plan's summary lists only the questions asked`);
-    check(reviewSum && !/What you got done|aligned with your Strategies/.test(reviewSum), `${who}: the review's summary lists only the questions asked`);
+    // "What you got done" only when the morning listed to-dos (and so the review asked which were done).
+    const listed = l.review.some((r) => /to.?dos did you do/.test(r.question || ''));
+    check(reviewSum && !/aligned with your Strategies/.test(reviewSum) && (listed || !/What you got done/.test(reviewSum)), `${who}: the review's summary lists only the questions asked`);
     check(/^\/welcome/.test(l.end.plan?.url || ''), `${who}: Finish with no plan goes Home (B52), went to ${l.end.plan?.url}`);
   }
   if (l.variant.noRating) {
