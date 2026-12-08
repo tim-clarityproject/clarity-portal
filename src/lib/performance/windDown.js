@@ -34,9 +34,9 @@ function addDay(key, n) {
 
 /**
  * The night a wind-down belongs to: the app's day it is done on (`today` from localToday, 04:00 to 03:59 London
- * time, src/lib/time/appDay.js), so one just after midnight is still the night before. `hour` is no longer needed.
+ * time, src/lib/time/appDay.js), so one just after midnight is still the night before (an `hour` passed is not needed).
  */
-export function windDownNight({ today, hour }) {
+export function windDownNight({ today }) {
   return today;
 }
 

@@ -150,7 +150,7 @@ export function homePerson({ sprintView, recovery, steps }) {
  * day and only that day's own review counts: "Your day's done" shows only
  * after the day's own review, never on the morning after one saved at 00:30.
  */
-export function dayState({ hour, dayPlanned, reviewed, yesterday = {} }) {
+export function dayState({ dayPlanned, reviewed }) {
   if (reviewed) return 'reviewed';
   return dayPlanned ? 'planned' : 'not-planned';
 }
