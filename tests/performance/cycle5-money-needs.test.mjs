@@ -79,12 +79,13 @@ test('22a: the server takes the day and the way; nothing else, and nothing typed
   assert.deepEqual(askedFor({ kind: 'paid_by_hand', invoiceId: id }), { kind: 'paid_by_hand', id }, 'an older page still works: today, by bank transfer');
 });
 
-test('22a: the Settled row says the way it came; an older caller still reads "by bank transfer"', () => {
+test('22a: the Settled row says the way it came; with no way and no payment it names none (B70 merged)', () => {
   const inv = { id: 'x', status: 'paid', paid_at: '2026-12-04T12:00:00Z', payer_email: 'noor@example.invalid', stripe_number: 'CLARITY-0170', total_minor: 30000, paid_minor: 30000, currency: 'GBP' };
   const settled = (method) => sentRows({ invoice: inv, profile: null, today: '2026-12-08', method }).find((r) => r.label === 'Settled').value;
   assert.match(settled('cheque'), /^Fri 4 Dec, by cheque$/);
   assert.match(settled('cash'), /^Fri 4 Dec, in cash$/);
-  assert.match(settled(undefined), /^Fri 4 Dec, by bank transfer$/);
+  // Merged with B70 (cycle 5): the payments say how; with neither a way nor a payment, nothing is claimed.
+  assert.match(settled(undefined), /^Fri 4 Dec$/);
   assert.match(settled(null), /^Fri 4 Dec$/, 'not known: no way named');
 });
 

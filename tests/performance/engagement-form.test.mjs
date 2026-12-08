@@ -126,7 +126,7 @@ test('B64: a set-up step blocks its Next only where its own check has something 
   const sessions = { ...fresh, sessions: 10, every: '2', minutes: 60 };
   assert.equal(setupBlocked('kind', { eng: sessions }), false);
   assert.equal(setupBlocked('kind', { eng: { ...fresh, kind: 'fixed_period', ends: '' } }), true, 'a fixed period needs its end');
-  assert.equal(setupBlocked('kind', { eng: { ...fresh, kind: 'fixed_period', ends: '2027-06-30' } }), false);
+  assert.equal(setupBlocked('kind', { eng: { ...fresh, kind: 'fixed_period', ends: '2027-06-30', minutes: 60 } }), false); // item 61: every kind asks its length too
   assert.equal(setupBlocked('invoicing', { eng: sessions }), false, 'invoicing is optional');
   assert.equal(setupBlocked('invoicing', { eng: { ...sessions, invoicing: 'monthly' } }), true, 'a way chosen with no price');
   assert.equal(setupBlocked('invoicing', { eng: { ...sessions, invoicing: 'monthly', price: 15000 } }), false);
