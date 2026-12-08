@@ -664,10 +664,16 @@ function ToolName({ name }) {
     if (next !== form) setForm(next);
   }, [form, short, name, width]);
   useEffect(() => {
-    const row = ref.current?.closest('.ds-tool-bar');
+    const el = ref.current;
+    const row = el?.closest('.ds-tool-bar');
     if (!row || typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(() => setWidth(Math.round(row.clientWidth)));
+    // Saving or Saved appearing at the right narrows the name's room without the row changing (cycle 5's step-frame
+    // run: the debrief's name cut at 390 once "Saving" showed), so either one measures again.
+    // Watch the row and its right-hand end (never the name's own box, whose width follows the form drawn).
+    const end = row.querySelector('.ds-tool-end');
+    const ro = new ResizeObserver(() => setWidth(Math.round(row.clientWidth) * 10000 + Math.round(end?.offsetWidth || 0)));
     ro.observe(row);
+    if (end) ro.observe(end);
     return () => ro.disconnect();
   }, []);
   return (
