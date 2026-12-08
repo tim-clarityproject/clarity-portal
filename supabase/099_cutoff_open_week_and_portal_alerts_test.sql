@@ -102,6 +102,10 @@ begin
     update public.coach_settings set booking = booking || '{"open_hours": {"tue": {"from": "10:00", "to": "12:00"}}}' where coach_id = m.coach_id;
     v_tue := (now() at time zone v_zone)::date + 8;
     v_tue := v_tue + ((2 - extract(dow from v_tue)::int + 7) % 7);
+    -- That Tuesday cleared of the coach's own items (rolled back with the test): a real calendar may already hold its
+    -- day's limit of 5 there (cycle 7, h8: Alex Morgan's seeded practice had 6 on Tue 22 Dec, so nothing was offered).
+    delete from public.coach_cal_items where coach_id = m.coach_id
+       and starts_at < (v_tue + 1 + time '00:00') at time zone v_zone and ends_at > (v_tue + time '00:00') at time zone v_zone;
     select count(*) into n from public._cal_free_times(m.coach_id, 'open', 30, 15, 15, 24, 4, 5, (v_tue + time '00:00') at time zone v_zone, (v_tue + time '23:59') at time zone v_zone) x
      where (x at time zone v_zone)::time not between time '10:00' and time '11:30';
     f := f || pg_temp.p99_eq('e nothing outside the pattern', n::text, '0');
