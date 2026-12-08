@@ -560,7 +560,7 @@ export function FilterPanel({ open, onClose, list, setList, count }) {
             </span>
           </div>
         ))}
-        <div className="cc-field"><TextField label="Name this view" value={name} maxLength={60} placeholder="e.g. Media clients" onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
+        <div className="cc-field"><TextField label="Name this view" value={name} maxLength={60} placeholder="e.g. Funded by an organisation" onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
         <div className="cc-acts"><Button variant="outline" onClick={save}>Save as a view</Button></div>
       </div>
@@ -612,7 +612,7 @@ export function AddGroupPanel({ open, onClose, onAdded }) {
   };
   return (
     <SlidePanel open={open} onClose={onClose} title="Add group" draftKey="group:new" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>Add group</Button></div>}>
-      <div className="cc-field"><TextField label="Name" value={name} maxLength={120} placeholder="e.g. Leadership team" onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
+      <div className="cc-field"><TextField label="Name" value={name} maxLength={120} placeholder="e.g. What the organisation calls them" onChange={(e) => { setName(e.target.value); setProblem(null); }} /></div>
       <div className="cc-field"><OrganisationChoice value={org} onChange={setOrg} newName={orgName} onNewName={setOrgName} /></div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>

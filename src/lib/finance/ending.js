@@ -1,4 +1,5 @@
 import { addDays } from '../time/index.js';
+import { owedMinor } from '../billing/money.js';
 
 // Ending an engagement early (Phase 6b run 2, step 6). Nothing here changes anything: it works out what each of Tim's
 // three choices would do, and the refund, for him to choose. Checked by tests/performance/finance-ending.test.mjs.
@@ -26,8 +27,8 @@ export const CHOICES = Object.freeze(['cancel', 'keep', 'invoice']);
 export function endEarly({ planned = [], invoices = [], endOn, noticeDays = 30, sessionsTotal = null, sessionsHeld = 0,
   sessionsCountedAsUsed = 0, priceMinor = 0, paidMinor = 0 }) {
   const left = [
-    ...(invoices || []).filter((i) => (i.status === 'draft' || i.status === 'sent') && Number(i.total_minor) > Number(i.paid_minor || 0))
-      .map((i) => ({ kind: 'invoice', id: i.id, status: i.status, day: i.due_on, amount: Number(i.total_minor) - Number(i.paid_minor || 0) })),
+    ...(invoices || []).filter((i) => (i.status === 'draft' || i.status === 'sent') && owedMinor(i) > 0)
+      .map((i) => ({ kind: 'invoice', id: i.id, status: i.status, day: i.due_on, amount: owedMinor(i) })),
     ...(planned || []).map((p) => ({ kind: 'instalment', n: p.n, day: p.day ?? p.draft_on, amount: Number(p.amount_minor) })),
   ];
   const cancellable = (x) => x.kind === 'instalment' || x.status === 'draft';

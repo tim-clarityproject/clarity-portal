@@ -362,7 +362,7 @@ export default function OrganisationPage() {
           <>
             <div className="cc-field"><TextField label="Name" value={contact.name} maxLength={120} autoComplete="off" onChange={(e) => { setContact({ ...contact, name: e.target.value }); setProblem(null); }} /></div>
             <div className="cc-field"><TextField label="Email" type="email" value={contact.email} autoComplete="off" onChange={(e) => { setContact({ ...contact, email: e.target.value }); setProblem(null); }} /></div>
-            <div className="cc-field"><TextField label="Role there" value={contact.job_title} maxLength={120} placeholder="e.g. HR director" onChange={(e) => setContact({ ...contact, job_title: e.target.value })} /></div>
+            <div className="cc-field"><TextField label="Role there" value={contact.job_title} maxLength={120} placeholder="e.g. Their job title" onChange={(e) => setContact({ ...contact, job_title: e.target.value })} /></div>
             <div className="cc-field"><span className="cc-field-label">For you, they are</span>
               <ChipRow label="For you, they are">{rolesNow().map((r) => <Chip key={r.value} pressed={contact.roles.includes(r.value)} onClick={() => setContact({ ...contact, roles: contact.roles.includes(r.value) ? contact.roles.filter((x) => x !== r.value) : [...contact.roles, r.value] })}>{r.label}</Chip>)}</ChipRow>
             </div>

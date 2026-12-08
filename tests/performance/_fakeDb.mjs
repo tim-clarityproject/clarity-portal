@@ -43,8 +43,14 @@ export function fakeDb(seed = {}) {
           // 061's credit_notes_within_paid: never more refunded and credited than was settled on the invoice.
           if (table === 'credit_notes') {
             const inv = (t.invoices || []).find((i) => i.id === row.invoice_id);
-            const before = rows.filter((c) => c.invoice_id === row.invoice_id).reduce((n, c) => n + Number(c.amount_minor), 0);
-            if (before + Number(row.amount_minor) > Number(inv?.paid_minor || 0)) return { data: null, error: { code: '23514', message: 'more than was settled' } };
+            // 111 (cycle 4, B25): a 'lowered' one only on a sent invoice, never more than is still owed; the others never
+            // more than was settled, never counting what was lowered.
+            const lowered = row.kind === 'lowered';
+            const before = rows.filter((c) => c.invoice_id === row.invoice_id && (c.kind === 'lowered') === lowered).reduce((n, c) => n + Number(c.amount_minor), 0);
+            if (lowered) {
+              const room = Number(inv?.total_minor || 0) - Number(inv?.paid_minor || 0);
+              if (inv?.status !== 'sent' || inv?.voided_at || before + Number(row.amount_minor) > room) return { data: null, error: { code: '23514', message: 'more than is still owed' } };
+            } else if (before + Number(row.amount_minor) > Number(inv?.paid_minor || 0)) return { data: null, error: { code: '23514', message: 'more than was settled' } };
           }
           if (clash(table, row, rows)) {
             if (op === 'upsert' && opts.ignoreDuplicates) continue;

@@ -120,7 +120,8 @@ export function refundRow(event, invoice, notes = []) {
   if (String(ch.currency || '').toUpperCase() !== currencyOf(invoice)) return null;
   const refunded = Number(ch.amount_refunded) || (ch.refunds?.data || []).reduce((n, r) => n + (Number(r.amount) || 0), 0);
   const kept = notes.filter((n) => n.kind === 'refund').reduce((n, c) => n + Number(c.amount_minor || 0), 0);
-  const credited = notes.reduce((n, c) => n + Number(c.amount_minor || 0), 0);
+  // A credit note that lowered it before it was settled (111, B25) gave nothing back.
+  const credited = notes.filter((n) => n.kind !== 'lowered').reduce((n, c) => n + Number(c.amount_minor || 0), 0);
   const amount = Math.min(refunded - kept, Number(invoice.paid_minor || 0) - credited);
   if (!(amount > 0)) return null;
   return { invoice_id: invoice.id, coach_id: invoice.coach_id, kind: 'refund', amount_minor: amount, currency: currencyOf(invoice),

@@ -46,10 +46,10 @@ export const GOAL_EXAMPLE = [
   'Run a half marathon in under two hours this spring.',
 ];
 export const PLACEHOLDER = {
-  goal: 'e.g. Cut our time to hire to 30 days by March',
-  cons: 'e.g. Hiring managers take a week to give feedback',
-  opps: 'e.g. Priya’s team already runs one-day loops',
-  opts: 'e.g. Agree a 48-hour feedback rule',
+  goal: 'e.g. A result you want, and by when',
+  cons: 'e.g. A fact that’s in the way',
+  opps: 'e.g. Something that’s already working',
+  opts: 'e.g. One thing you could try',
 };
 export const NOUN = { cons: 'constraint', opps: 'opportunity', opts: 'option' };
 export const REQUIRED = {

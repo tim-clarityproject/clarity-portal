@@ -431,7 +431,7 @@ export default function HealthCheckTool({
           {mark(at('objective'))}
           <TextBox
             ariaLabel="What’s your team trying to achieve?"
-            placeholder="e.g. Double recurring revenue by 2028"
+            placeholder="e.g. One result, with a date"
             value={draft.objective}
             maxLength={MAX_OBJECTIVE}
             onChange={(v) => onDraft((d) => ({ ...d, objective: clip(v.replace(/\n/g, ' '), MAX_OBJECTIVE) }), false)}
@@ -462,7 +462,7 @@ export default function HealthCheckTool({
             maxLength={MAX_ITEM}
             itemLabel={(n) => `Success Factor ${n}`}
             removeLabel={(n) => `Remove Success Factor ${n}`}
-            placeholder="e.g. Win enterprise customers in the US"
+            placeholder="e.g. Something that has to go right"
             addLabel="Add a Success Factor"
             removeAlways
             undo
@@ -530,7 +530,7 @@ export default function HealthCheckTool({
             max={MAX_PROJECTS}
             maxLength={MAX_ITEM}
             itemLabel={(n) => `Project ${n}`}
-            placeholder="e.g. New CRM roll-out"
+            placeholder="e.g. The project’s short name"
             addLabel="Add a project"
             removeAlways
             undo

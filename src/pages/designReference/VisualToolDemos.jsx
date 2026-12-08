@@ -113,7 +113,7 @@ export function FollowChoiceDemo() {
                   <ChipRow label="Questions to start from">
                     {STARTERS.map((words) => <Chip key={words} pressed={question === words} onClick={() => setQuestion(words)}>{words}</Chip>)}
                   </ChipRow>
-                  <TextBox lines="one" aria-labelledby={labelId} aria-describedby={hintId} placeholder="e.g. What would show me where I stand with the chair?" value={question} onChange={setQuestion} />
+                  <TextBox lines="one" aria-labelledby={labelId} aria-describedby={hintId} placeholder="e.g. What would show me where I stand?" value={question} onChange={setQuestion} />
                 </>
               )}
             </FollowQuestion>
@@ -124,7 +124,7 @@ export function FollowChoiceDemo() {
             <>
               <FollowQuestion label="What’s one small step you’ll take?" hint="Keep it small and clear.">
                 {({ labelId, hintId }) => (
-                  <TextBox lines="one" aria-labelledby={labelId} aria-describedby={hintId} placeholder="e.g. Ask the chair for 20 minutes before the next board meeting" value={step} onChange={setStep} />
+                  <TextBox lines="one" aria-labelledby={labelId} aria-describedby={hintId} placeholder="e.g. One step, with a day" value={step} onChange={setStep} />
                 )}
               </FollowQuestion>
               <TodoWhere options={WHERE_OPTIONS} value={where} onChange={setWhere} />

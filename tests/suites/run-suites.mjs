@@ -88,6 +88,8 @@ const SUITES = [
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
+  // Cycle 4, B25's run-through (working rule 13): three coaches lower what's owed or refund, at 390 and 1280.
+  { name: 'b25-runthrough', file: 'tests/coach/b25-runthrough.mjs', sent: true },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person

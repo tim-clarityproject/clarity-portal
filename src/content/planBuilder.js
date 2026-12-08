@@ -31,12 +31,8 @@ export const STRATEGY_IDEAS = {
   leader: ['Protect time for deep work', 'Grow my people', 'Lead calmly through change'],
 };
 
-/** The examples inside the first-sprint label box (Start a sprint uses them too). */
-export const SPRINT_LABEL_PLACEHOLDER = {
-  ceo: 'e.g. Q1, Merger year',
-  coach: 'e.g. Pre-season, In-season block 2',
-  leader: 'e.g. Q1, New team',
-};
+/** The example inside the sprint label box, the same for everyone (NEXT.md 7 Dec, 23:45). */
+export const SPRINT_LABEL_PLACEHOLDER = 'e.g. Q1, Autumn';
 
 /** "See an example" on the end-of-sprint review's "What worked best in this sprint?" (M6 EXM.worked). */
 export const REVIEW_WORKED_EXAMPLE = {

@@ -719,7 +719,7 @@ function Version({ store, start, team }) {
           <TextField
             className="hc-in-team-field"
             label="Team"
-            placeholder="e.g. Leadership team"
+            placeholder="e.g. The name everyone uses for it"
             autoComplete="off"
             maxLength={80}
             value={item.teamName}

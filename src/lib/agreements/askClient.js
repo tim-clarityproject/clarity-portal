@@ -30,6 +30,8 @@ const LOCAL_WRITES = {
   'billing.refund': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, kind: 'refund' }]
     : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'refund' }]),
   'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, kind: 'void' }],
+  // Lower what's owed (cycle 4, B25): the server's own code on the stand-in, Stripe stood in.
+  'billing.lower': (b) => ['billing', { invoiceId: b.invoiceId, amount: b.amount, reasonCode: b.reasonCode, tell: b.tell, kind: 'lower' }],
   // A draft's own page (cycle 2, B5): Send, Edit and Delete draft through the server's own code on the stand-in.
   'billing.send': (b) => (b.draftPage ? ['billing', { invoiceId: b.invoiceId, kind: 'send' }] : null),
   'billing.delete_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'delete_draft' }],

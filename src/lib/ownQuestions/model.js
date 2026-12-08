@@ -79,16 +79,17 @@ const WORRY = /\b(stress|worr|anxi|nervous|dread)/i;
 export const soundsLikeWorry = (text) => WORRY.test(String(text || ''));
 export const hintFor = (tool, wording) => (tool === 'daily_plan' && soundsLikeWorry(wording) ? WORRY_LINE : HINTS[tool] || '');
 
-/** The example inside the box, by role (Leader unless told). */
+/**
+ * The example inside the box: one per tool, the same for everyone. A
+ * placeholder is never specific to a role or sector (Tim, 7 Dec 2026, 23:41;
+ * NEXT.md 23:45); tests/performance/neutral-placeholders.test.mjs keeps it so.
+ */
 export const EXAMPLES = {
-  daily_plan: { leader: 'What would make today a win?', ceo: 'What decision matters most today?', coach: 'Who needs my full attention today?' },
-  daily_review: { leader: 'What did I learn about my team today?', ceo: 'What did I notice about the business today?', coach: 'Where did I listen best today?' },
-  weekly_debrief: { leader: 'Where did my team grow this week?', ceo: 'What did I spend my best hours on this week?', coach: 'What did I learn from my clients this week?' },
+  daily_plan: 'What would make today a win?',
+  daily_review: 'What did I learn today?',
+  weekly_debrief: 'What did I spend my best hours on this week?',
 };
-export const exampleFor = (tool, role) => {
-  const set = EXAMPLES[tool] || EXAMPLES.daily_review;
-  return `e.g. ${set[role === 'ceo' || role === 'coach' ? role : 'leader']}`;
-};
+export const exampleFor = (tool) => `e.g. ${EXAMPLES[tool] || EXAMPLES.daily_review}`;
 
 // Characters nobody can see (as sign-in rule 38's cleanName): taken out, so
 // a question of only those is no question.

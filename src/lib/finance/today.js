@@ -1,4 +1,5 @@
 import { incomeIn } from './income.js';
+import { owedMinor } from '../billing/money.js';
 import { targetFor } from './targets.js';
 import { monthKey, monthName } from './year.js';
 import { poundsWords } from './words.js';
@@ -31,4 +32,4 @@ export function todayFinanceLine({ today, lines, targets = [], cashShort = null,
 }
 
 /** How many sent invoices are overdue on `today`. */
-export const overdueCount = (invoices, today) => (invoices || []).filter((i) => i.status === 'sent' && i.due_on && i.due_on < today && Number(i.total_minor) > Number(i.paid_minor || 0) && !i.waived_at).length;
+export const overdueCount = (invoices, today) => (invoices || []).filter((i) => i.status === 'sent' && i.due_on && i.due_on < today && owedMinor(i) > 0 && !i.waived_at).length;

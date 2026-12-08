@@ -269,6 +269,38 @@ export function creditNoteEmail({ firstName, coachFirst, number, invoiceNumber, 
   };
 }
 
+/**
+ * The credit note email for an invoice lowered before it was settled (cycle 4, B25; Stripe's credit note on an open
+ * invoice): what came off, what's still to settle and by when, Stripe's page to settle it, and the credit note attached.
+ * `owedWords` the amount still owed ('' or null once nothing is), `dueDayWords` its due day.
+ */
+export function invoiceLoweredEmail({ firstName, coachFirst, number, invoiceNumber, amountWords, owedWords = null, dueDayWords = null, settleLink = null, reasonLine = null, coachee = null }) {
+  const inv = oneLine(invoiceNumber);
+  const cn = oneLine(number);
+  const amount = oneLine(amountWords);
+  if (!INVOICE_NUMBER.test(inv) || !cn || !amount) throw new Error('A credit note email needs the invoice’s number, the credit note’s and the amount.');
+  const coach = coachLine(coachFirst);
+  const owed = oneLine(owedWords);
+  const by = oneLine(dueDayWords);
+  const forWhom = organisationLine(coachee);
+  const link = owed && typeof settleLink === 'string' && /^https:\/\//i.test(settleLink) ? httpsOnly(settleLink) : null;
+  return {
+    brand: 'portal',
+    subject: owed ? `Invoice ${inv} is now ${owed}` : `Invoice ${inv} has nothing more to settle`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `I’ve taken ${amount} off invoice ${inv}.` },
+      { type: 'text', text: owed ? `${owed} is left to settle${by ? `, by ${by}` : ''}.` : 'There’s nothing more to settle on it.' },
+      oneLine(reasonLine) ? { type: 'text', text: oneLine(reasonLine) } : null,
+      forWhom ? { type: 'text', text: forWhom } : null,
+      link ? { type: 'button', label: coachee ? 'Settle the invoice' : 'Settle my invoice', href: link } : null,
+      { type: 'text', text: `Credit note ${cn} is attached for your records.` },
+      { type: 'text', text: coach },
+    ].filter(Boolean),
+    footer: footer(`You get this because invoice ${inv} was sent to you.`),
+  };
+}
+
 /** The void email: one line, nothing to settle. */
 export function invoiceVoidedEmail({ firstName, coachFirst, invoiceNumber, amountWords, coachee = null }) {
   const inv = oneLine(invoiceNumber);

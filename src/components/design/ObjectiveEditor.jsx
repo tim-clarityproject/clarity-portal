@@ -26,7 +26,7 @@ export default function ObjectiveEditor({
   onChange,
   onRemove,
   startLabel = 'Where are you now?',
-  placeholder = 'e.g. Coaching clients',
+  placeholder = 'e.g. A result you can count, with a target and a date',
   nameId,
 }) {
   const id = useId();

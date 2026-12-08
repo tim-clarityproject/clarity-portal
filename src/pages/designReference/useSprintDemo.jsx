@@ -31,12 +31,8 @@ const NEXT_TIME = {
   leader: 'Say no to one meeting a week that I don’t need to be in.',
 };
 
-const LABEL_EXAMPLE = {
-  ceo: 'e.g. Q1, Merger year',
-  coach: 'e.g. Pre-season, In-season block 2',
-  leader: 'e.g. Q1, New team',
-  other: 'e.g. Q1, Autumn',
-};
+// The same for everyone: a placeholder is never specific to a role (NEXT.md 7 Dec, 23:45).
+const LABEL_EXAMPLE = 'e.g. Q1, Autumn';
 
 function startingAnswers() {
   return {
@@ -108,7 +104,7 @@ function sprintSteps(a, set, role, openCalendar) {
               lines="one"
               value={a.label}
               onChange={(label) => set({ label })}
-              placeholder={LABEL_EXAMPLE[role] || LABEL_EXAMPLE.leader}
+              placeholder={LABEL_EXAMPLE}
             />
             <p className="ds-hint">Optional.</p>
           </div>

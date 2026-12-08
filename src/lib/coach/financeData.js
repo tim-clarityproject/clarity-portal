@@ -1,4 +1,4 @@
-import { currentReminders, moneyWords, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
+import { amountAfterCredits, currentReminders, moneyWords, owedMinor, payerToday, rateWords, invoiceNumber, shownInvoiceNumber, REMINDER_DAYS, stageOwed } from '../billing/money.js';
 import { associateMonth, minutesFromFunction, payReminderDue } from '../finance/associates.js';
 import { monthName } from '../finance/year.js';
 import { addDays, daysBetween, dayKeyWords, dayOfInstant } from '../time/index.js';
@@ -206,7 +206,8 @@ export function clientRowFacts(c, invoices = []) {
 export const invoiceNo = (inv) => shownInvoiceNumber(inv);
 /** Who an invoice is for, in words: the organisation, the client, or the payer's name. */
 export const invoiceWho = (inv, names = {}) => (inv?.organisation_id && names.org?.[inv.organisation_id]) || (inv?.profile_id && names.person?.[inv.profile_id]) || inv?.payer_name || '';
-const left = (inv) => Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0));
+// What's still owed, less any credit note that lowered it before it was settled (cycle 4, B25; 111).
+const left = (inv) => owedMinor(inv);
 // On receipt's 0 days stays 0 (termsDaysOf; the old `|| 14` showed it 14 days out: follow-up 14).
 const dueOf = (inv, today) => inv.due_on || addDays(today, termsDaysOf(inv));
 
@@ -287,7 +288,7 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
   for (const inv of invoices || []) {
     if (!inv || inv.status === 'void' || inv.waived_at) continue;
     // fromStripe: brought in by the Stripe history import (097), shown with a quiet "From Stripe".
-    const row = { id: inv.id, invoice: inv, fromStripe: inv.source === 'stripe_history', title: invoiceTitle(inv), number: invoiceNo(inv), who: invoiceWho(inv, names), amount: moneyWords(inv.status === 'paid' ? Number(inv.total_minor) : left(inv) || Number(inv.total_minor), inv.currency || 'GBP') };
+    const row = { id: inv.id, invoice: inv, fromStripe: inv.source === 'stripe_history', title: invoiceTitle(inv), number: invoiceNo(inv), who: invoiceWho(inv, names), amount: moneyWords(inv.status === 'paid' ? amountAfterCredits(inv) : left(inv) || amountAfterCredits(inv), inv.currency || 'GBP') };
     let group;
     if (inv.status === 'draft') { group = 'waiting'; row.when = draftDue(inv, today).row; row.sort = dueOf(inv, today); }
     else if (inv.status === 'sent' && left(inv) > 0) {

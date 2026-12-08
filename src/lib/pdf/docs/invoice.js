@@ -46,11 +46,14 @@ import { shownInvoiceLine } from '../../billing/invoiceLine.js';
  * @param {string} [o.coachName]         who it's from, under the business's name
  * @param {boolean} [o.inPortal]         the client can settle it in their portal (card and Apple Pay)
  * @param {string} [o.termsWords]        the payment terms in words, where they aren't a number of days ("Due on receipt")
+ * @param {{ number: string, amountMinor: number }[]} [o.credits]  credit notes that lowered it before it was settled
+ *   (cycle 4, B25; 111's 'lowered'): each its own row under the subtotal, as Stripe's invoice PDF lists them, and the
+ *   amount due less them
  */
 export function invoicePdf({
   number = null, issuedOn, dueOn, termsDays = 30, orgName, legalName = '', contact = '', address = '', email = '', poNumber = null,
   supplierNumber = null, theirReference = null, about = '', lines = [], currency = 'GBP', bank = null, timesheet = null, extraPages = 0,
-  business = null, coachName = '', inPortal = false, termsWords = '',
+  business = null, coachName = '', inPortal = false, termsWords = '', credits = [],
 }) {
   const biz = businessOf(business);
   // Four figures at least, as the approved 25 Nov PDF prints it (CLARITY-0151; the stored number is unchanged).
@@ -60,6 +63,9 @@ export function invoicePdf({
   const po = one(poNumber);
   const items = (lines || []).filter((l) => one(l.description) || Number(l.amount));
   const total = items.reduce((a, l) => a + (Number(l.amount) || 0), 0);
+  const lowering = (credits || []).filter((c) => Number(c?.amountMinor) > 0);
+  const lowered = Math.min(total, lowering.reduce((a, c) => a + Number(c.amountMinor), 0));
+  const due = total - lowered;
   const anyHours = items.some((l) => Number(l.minutes) > 0);
   const sameDay = dueOn && issuedOn && dueOn === issuedOn;
   const terms = one(termsWords) || (sameDay ? 'Due on receipt' : `${termsDays} days`);
@@ -135,11 +141,12 @@ export function invoicePdf({
         fromColumn(business, coachName),
         { label: 'Bill to', name: one(legalName) || who, lines: [one(contact), addressLine, one(email), one(theirReference) ? `Your reference: ${one(theirReference)}` : ''] },
       ] }] },
-      { title: 'Amount due', look: 'none', gapMm: 8, blocks: [{ type: 'due', label: 'Amount due', value: money(total, currency),
+      { title: 'Amount due', look: 'none', gapMm: 8, blocks: [{ type: 'due', label: 'Amount due', value: money(due, currency),
         note: [dueOn ? `Due ${longDay(dueOn)}` : '', po ? `Quote ${po}` : ''].filter(Boolean).join(' · ') }] },
       { title: 'Line items', look: 'none', gapMm: 7, blocks: [
         { type: 'table', title: 'Line items', ruled: true, columns, rows },
-        { type: 'totals', rows: [['Subtotal', money(total, currency)], vatRow(business)], grand: [`Total due (${currency})`, money(total, currency)] },
+        { type: 'totals', rows: [['Subtotal', money(total, currency)], vatRow(business),
+          ...lowering.map((c) => [`Credit note ${one(c.number) || ''}`.trim(), `−${money(Number(c.amountMinor), currency)}`])], grand: [`Total due (${currency})`, money(due, currency)] },
       ] },
       ...(payRows.length || notes.length ? [{ title: 'Payment details', look: 'none', gapMm: 7.4, blocks: [
         ...(payRows.length ? [{ type: 'pairs', label: 'Payment details', rows: payRows }] : []),

@@ -89,6 +89,7 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }
     if (asked.kind === 'paid_by_hand') return { ok: true, ...(await b.paidByHand(asked.id, asked.landedMinor ?? null)) };
     if (asked.kind === 'refund' || asked.kind === 'credit') return { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
+    if (asked.kind === 'lower') return { ok: true, ...(await b.lowerOwed(asked.id, asked.amount, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'void') return { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) };
     if (asked.kind === 'delete_draft') return { ok: true, ...(await b.deleteDraft(asked.id)) };
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }; }

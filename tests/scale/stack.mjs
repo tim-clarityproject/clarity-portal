@@ -225,7 +225,9 @@ async function standIn(req, res, path) {
     try {
       const ids = await myInvoiceIds(asCaller);
       const m = clientMoneyApi({ server });
-      const out = body.kind === 'credit_notes' ? await m.creditNotes(ids) : body.kind === 'credit_note_pdf' ? await m.creditNotePdf(ids, String(body.creditNoteId || '')) : null;
+      // The invoice's own PDF too (cycle 4, B25: a lowered invoice's credit notes and amount due on it).
+      const out = body.kind === 'credit_notes' ? await m.creditNotes(ids) : body.kind === 'credit_note_pdf' ? await m.creditNotePdf(ids, String(body.creditNoteId || ''))
+        : body.kind === 'invoice_pdf' ? await m.invoicePdf(ids, String(body.invoiceId || '')) : null;
       return send(res, out ? 200 : 404, out ? { ok: true, ...out } : { ok: false, message: 'not in the local stand-in' });
     } catch (e) {
       return send(res, 200, { ok: false, message: e?.calm ? e.message : 'That didn’t work. Try again in a moment.' });

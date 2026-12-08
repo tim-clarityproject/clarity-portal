@@ -1,6 +1,7 @@
 import { addDays } from '../time/index.js';
 import { invoicesFor } from '../billing/invoicePlan.js';
 import { termsDaysOf } from '../billing/dueDate.js';
+import { owedMinor } from '../billing/money.js';
 import { agreementSchedule } from '../agreements/settling.js';
 import { addMonths, monthKey } from './year.js';
 import { dayOnTimsClock } from './income.js';
@@ -93,7 +94,7 @@ export function openInvoices({ invoices = [], today, rates = {} }) {
   for (const i of invoices || []) {
     if (i.status !== 'draft' && i.status !== 'sent') continue;
     if (i.waived_at) continue;
-    const left = Math.max(0, Number(i.total_minor) - Number(i.paid_minor || 0));
+    const left = owedMinor(i);
     if (!left) continue;
     const due = i.due_on || addDays(today, termsDaysOf(i));
     const overdue = i.status === 'sent' && due < today;

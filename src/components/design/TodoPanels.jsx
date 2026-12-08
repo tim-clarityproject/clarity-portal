@@ -130,7 +130,7 @@ export function AddTodoPanel({ open, onClose, form, onFormChange, strategies, we
         <div className="ds-panel-form">
           {/* In a tool the eye is on its first step and its summary only (Tim, 13 Nov, 09:32), so not here. */}
           <div>
-            <TextBox ref={box} label="What needs doing?" who={tool ? undefined : 'me'} value={form.text} onChange={(text) => set({ text })} placeholder="e.g. Book a physio assessment" maxLength={TEXT_LIMIT} />
+            <TextBox ref={box} label="What needs doing?" who={tool ? undefined : 'me'} value={form.text} onChange={(text) => set({ text })} placeholder="e.g. A next step, starting with a verb" maxLength={TEXT_LIMIT} />
             {needs && !form.text.trim() && <div className="ds-panel-needs"><ErrorMessage>{TODO_NEEDS.text}</ErrorMessage></div>}
           </div>
           <div>
@@ -199,7 +199,7 @@ export function AddWinPanel({ open, onClose, form, onFormChange, strategies, day
           <p>It counts as done and is saved to your confidence bank.</p>
         </div>
         <div>
-          <TextBox ref={box} label="What did you do?" who="me" value={form.text} onChange={(text) => set({ text })} placeholder="e.g. Ran a workshop that led to two referrals" maxLength={TEXT_LIMIT} />
+          <TextBox ref={box} label="What did you do?" who="me" value={form.text} onChange={(text) => set({ text })} placeholder="e.g. Something you did, and what it led to" maxLength={TEXT_LIMIT} />
           {need(!form.text.trim(), WIN_NEEDS.text)}
         </div>
         <div>

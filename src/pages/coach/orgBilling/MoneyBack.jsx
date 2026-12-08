@@ -6,7 +6,7 @@ import { oneOffActions } from '../../../lib/agreements/duringAgreement';
 import { moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf } from '../../../lib/coach/store';
 import { shownInvoiceNumber } from '../../../lib/billing/money';
-import { REFUND_REASONS, amountBoxText, amountFromBox, refundRouteWords, tellName } from '../../../lib/billing/refundTell';
+import { LOWER_REASONS, REFUND_REASONS, amountBoxText, amountFromBox, lowerProblem, lowerRouteWords, lowerState, refundRouteWords, tellName } from '../../../lib/billing/refundTell';
 import { useCoachPortal } from '../parts';
 
 // Refund and Void on a one-off invoice, one flow wherever it's offered (cycle 4, B23): the invoice's own page
@@ -16,6 +16,11 @@ import { useCoachPortal } from '../parts';
 //     too. One amount box filled with everything that can still go back, as Stripe's refund is; a lower amount is a
 //     part refund. Why, picked (optional), and "Email Noor the credit note", ticked. One settled to the coach's bank is
 //     refunded from the bank and kept as a credit note (a credit with fromBank).
+//   - Lower what's owed (cycle 4, B25; NEXT.md 8 Dec 00:35 answer 2): while it's sent, settled in part or not at all, a
+//     credit note that takes an amount off what's still owed, as Stripe's credit note on an open invoice lowers its
+//     amount due. Never the refund path: nothing goes back. One amount box filled with all that's still owed, edited
+//     down; why picked; "Email Noor the credit note", ticked. All of it with nothing settled is a void instead, so the
+//     client never has two invoices.
 //   - Void: while it's sent and nothing of it is settled; "Tell Noor they don't need to settle this", ticked.
 // Each opens one check in place and goes only from its button; the server sends the email (live site only).
 //
@@ -25,13 +30,14 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const p = useCoachPortal();
   const toast = useToast();
   const busy = useRef(false);
-  const [checking, setChecking] = useState(null); // 'refund' | 'void' | null
+  const [checking, setChecking] = useState(null); // 'refund' | 'lower' | 'void' | null
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState(null);
   const [why, setWhy] = useState(null); // refundTell's REFUND_REASONS value, or none
   const [tell, setTell] = useState(true);
   const acts = oneOffActions({ invoice: inv, creditNotes: p.creditNotes || [], payments: rowsOf(p.state, 'payments') });
-  if (!inv) return { rows: [], check: null, acts };
+  const lowering = lowerState(inv);
+  if (!inv) return { rows: [], check: null, acts: { ...acts, canLower: false } };
   const currency = inv.currency || 'GBP';
   const number = shownInvoiceNumber(inv);
   const toOrg = inv.settles_to === 'organisation' || (Boolean(inv.organisation_id) && !inv.profile_id);
@@ -40,7 +46,7 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const tellWho = toOrg ? tellName(org?.name || inv.payer_name, true) : tellName(client?.name || inv.payer_name);
   const once = async (fn) => { if (busy.current) return; busy.current = true; try { await fn(); } finally { busy.current = false; } };
   const shut = () => { setChecking(null); setProblem(null); setTyped(''); setWhy(null); setTell(true); };
-  const open = (kind) => { setChecking(kind); setProblem(null); setWhy(null); setTell(true); setTyped(kind === 'refund' ? amountBoxText(acts.refundLeft, currency) : ''); };
+  const open = (kind) => { setChecking(kind); setProblem(null); setWhy(null); setTell(true); setTyped(kind === 'refund' ? amountBoxText(acts.refundLeft, currency) : kind === 'lower' ? amountBoxText(lowering.owed, currency) : ''); };
   // What the toast adds about the email: only that it went when the server says so.
   const emailWords = (answer, what) => {
     if (!tell) return '';
@@ -63,6 +69,17 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     const said = emailWords(answer, 'the credit note');
     shut();
     toast.saved({ message: `${answer.number ? `Refunded ${refundMoney}, with credit note ${answer.number}.` : `Refunded ${refundMoney}.`}${said}` });
+    after();
+  });
+  const lower = () => once(async () => {
+    const refused = lowerProblem(pence, lowering, currency);
+    if (refused) { setProblem(refused); return; }
+    const answer = await ask('billing', 'lower', { invoiceId: inv.id, amount: pence, tell, ...(why ? { reasonCode: why } : {}) });
+    if (!answer.ok) { setProblem(answer.message); return; }
+    const said = emailWords(answer, 'the credit note');
+    const left = Number(answer.owedMinor);
+    shut();
+    toast.saved({ message: `${refundMoney} taken off${answer.number ? `, with credit note ${answer.number}` : ''}. ${Number.isFinite(left) && left > 0 ? `${moneyText(left, currency)} is still owed.` : 'Nothing more is owed on it.'}${said}` });
     after();
   });
   const voidIt = () => once(async () => {
@@ -89,6 +106,21 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
         </div>
       </div>
     </div>
+  ) : checking === 'lower' ? (
+    <div className="cc-money-check">
+      <div role="group" aria-label={`Lower what’s owed on ${number || 'this invoice'}`}>
+        <TextField label="How much should come off?" inputMode="decimal" autoComplete="off" value={typed}
+          onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
+        <InlineChoice label="Why is it coming off?" options={LOWER_REASONS} value={why} onChange={(v) => setWhy(v === why ? null : v)} className="cc-money-why" />
+        <p className="cc-quiet">{lowerRouteWords()}</p>
+        <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Email ${tellWho} the credit note`}</Checkbox></div>
+        {problem && <ErrorMessage>{problem}</ErrorMessage>}
+        <div className="cc-money-check-acts">
+          <Button variant="outline" onClick={lower}>{refundMoney ? `Take off ${refundMoney}` : 'Take it off'}</Button>
+          <Button variant="text" onClick={shut}>Not now</Button>
+        </div>
+      </div>
+    </div>
   ) : checking === 'void' ? (
     <div className="cc-money-check">
       <div role="group" aria-label={`Void ${number || 'this invoice'}`}>
@@ -106,7 +138,8 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
 
   const rows = checking ? [] : [
     acts.canRefund && <Row key="refund" name="Refund" sub="All or part of it, with a credit note" value={<Chevron direction="right" />} onClick={() => open('refund')} />,
+    lowering.canLower && <Row key="lower" name="Lower what’s owed" sub="Take an amount off what’s still owed" value={<Chevron direction="right" />} onClick={() => open('lower')} />,
     acts.canVoid && <Row key="void" name="Void this invoice" sub="When it’s no longer owed" value={<Chevron direction="right" />} onClick={() => open('void')} />,
   ].filter(Boolean);
-  return { rows, check, acts };
+  return { rows, check, acts: { ...acts, canLower: lowering.canLower } };
 }
