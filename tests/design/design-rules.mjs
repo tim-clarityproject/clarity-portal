@@ -116,6 +116,9 @@
 //                   Next passes only when the frame says Next is blocked (data-skip="blocked": the step's check still has
 //                   something to say) or that it does another job (data-skip="leave": "Do this later" leaves the tool).
 //                   Also (B75, cycle 5): the tool's name in the top row drawn cut (it takes its short name, or wraps).
+// Cycle 6 (NEXT.md 8 Dec 04:25, small things):
+//   toast-clear     a shown toast over words, a control or a row a person can see: what lies under it in the stack (a
+//                   panel's scrim, the page's room for the toast, src/components/design/toastPlace.js) is not seen
 //
 // Starting points: client-audit-25nov.md's measuring script (Claude, 25 Nov) and the example pages' own checks.
 // Only the standard text size is held to the sizes (scale 1): larger device text grows them.
@@ -1366,6 +1369,49 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       const box = el.getBoundingClientRect();
       if (!(box.width > 0 && box.height > 0) || el.closest('[hidden],[inert],.ds-sr') || getComputedStyle(el).visibility === 'hidden') continue;
       if (el.scrollWidth > el.clientWidth + 1) say('tool-frame', `the tool's name "${(el.textContent || '').trim().slice(0, 40)}" is cut in its top row (its short name, or wrapped)`);
+    }
+  }
+
+  // toast-clear (cycle 6; NEXT.md 8 Dec 04:25): a toast never covers content or buttons. For each shown toast, every
+  // line of words, control or row whose box meets the toast's is looked at where they meet: if the first thing under
+  // the toast there (read from the stack, the toast's own layer left out) is that thing, the toast covers it.
+  // Self-contained (it runs in the page): the same reading as toastPlace.js's seenUnder.
+  {
+    const THINGS = 'button, a[href], input, select, textarea, [role=button], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=link], img, svg:not([aria-hidden=true]), canvas, video, .ds-li, .cc-row, [role=row], tr';
+    const meets = (a, b) => b.right > a.left + 1 && b.left < a.right - 1 && b.bottom > a.top + 1 && b.top < a.bottom - 1;
+    for (const t of document.querySelectorAll('.ds-toast--shown')) {
+      const box = t.getBoundingClientRect();
+      if (!(box.width > 0) || Number(getComputedStyle(t).opacity) < 0.05) continue;
+      const skip = t.closest('.ds-toast-region') || t;
+      const seenAt = (el, x, y) => {
+        for (const h of document.elementsFromPoint(x, y)) {
+          if (skip.contains(h)) continue;
+          return h === el || el.contains(h) || h.contains(el);
+        }
+        return false;
+      };
+      const seenIn = (el, r) => {
+        const x1 = Math.max(box.left, r.left) + 1; const x2 = Math.min(box.right, r.right) - 1;
+        const y1 = Math.max(box.top, r.top) + 1; const y2 = Math.min(box.bottom, r.bottom) - 1;
+        if (x2 < x1 || y2 < y1) return false;
+        return [[(x1 + x2) / 2, (y1 + y2) / 2], [x1, y1], [x2, y1], [x1, y2], [x2, y2]].some(([x, y]) => seenAt(el, x, y));
+      };
+      const toastWords = `"${(t.textContent || '').trim().slice(0, 36)}"`;
+      const covered = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!n.textContent.trim() || !el || skip.contains(el) || el.closest('script, style, noscript, template')) continue;
+        range.selectNodeContents(n);
+        if ([...range.getClientRects()].some((r) => meets(box, r) && seenIn(el, r))) covered.push(`"${n.textContent.trim().slice(0, 30)}"`);
+      }
+      for (const el of document.querySelectorAll(THINGS)) {
+        if (skip.contains(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && meets(box, r) && seenIn(el, r)) covered.push(`${el.tagName.toLowerCase()} ${name(el)}`);
+      }
+      if (covered.length) say('toast-clear', `the toast ${toastWords} covers ${[...new Set(covered)].slice(0, 3).join(', ')}`);
     }
   }
 

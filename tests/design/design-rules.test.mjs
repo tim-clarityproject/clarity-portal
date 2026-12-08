@@ -6,6 +6,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { designProblems } from './design-rules.mjs';
 
@@ -984,4 +985,54 @@ test('tool-frame: a tool name cut in the top row fails on a phone; its short nam
   assert.ok(!has(short, 'tool-frame'), all(short));
   const wrapped = await check(tool(NEXT, bar('Weekly performance debrief', ' ds-tool-name--wrap')), { phone: true });
   assert.ok(!has(wrapped, 'tool-frame'), all(wrapped));
+});
+
+// Cycle 6 (NEXT.md 8 Dec 04:25): a toast never covers content or buttons (toast-clear), and the shared placement
+// (src/components/design/toastPlace.js) always finds it a clear place: a free corner, or room the page keeps for it.
+const TOAST = (words = 'Added to today and this week.') => `<div class="ui-root ds-portal"><div class="ds-toast-region" role="status"><div class="ds-toast ds-toast--shown"><span class="ds-toast-text">${words}</span><button type="button" class="ds-toast-undo">Undo</button></div></div></div>`;
+const LONG = Array.from({ length: 40 }, (_, i) => `<div class="ds-li"><span class="ds-li-name">Row ${i + 1}</span><button class="ds-btn ds-btn--outline">Edit</button></div>`).join('');
+const placer = readFileSync(fileURLToPath(new URL('../../src/components/design/toastPlace.js', import.meta.url)), 'utf8');
+async function place() {
+  await tab.addScriptTag({ type: 'module', content: `${placer}\nwindow.__placed = placeToast({ region: document.querySelector('.ds-toast-region'), toast: document.querySelector('.ds-toast'), layer: document.querySelector('.ds-portal') });` });
+  await tab.waitForFunction(() => typeof window.__placed === 'function');
+  await tab.waitForTimeout(700);
+  return tab.evaluate(designProblems, { phone: false });
+}
+
+test('toast-clear: a toast over rows and their buttons fails, phone and laptop, light and dark', async () => {
+  for (const phone of [false, true]) {
+    for (const theme of ['light', 'dark']) {
+      const r = await check(`<main>${LONG}</main>${TOAST()}`, { phone, theme });
+      assert.ok(r.problems.some((p) => /^toast-clear: the toast "Added to today and this week\.Undo" covers /.test(p)), `${phone} ${theme}: ${r.problems.join('; ')}`);
+    }
+  }
+});
+
+test('toast-clear: a toast over nothing passes; what lies under a panel\'s scrim is not seen', async () => {
+  const empty = await check(`<main><div class="ds-li"><span class="ds-li-name">Only row</span></div></main>${TOAST()}`, { phone: true });
+  assert.deepEqual(empty.problems.filter((p) => p.startsWith('toast-clear')), []);
+  const scrim = await check(`<main>${LONG}</main><div class="ds-scrim" style="position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10"></div>${TOAST()}`, { phone: true });
+  assert.deepEqual(scrim.problems.filter((p) => p.startsWith('toast-clear')), []);
+});
+
+test('toast-clear: the shared placement makes room on a full phone page and on a laptop, so nothing is covered', async () => {
+  for (const [phone, width] of [[true, 390], [false, 1280]]) {
+    await check(`<main>${LONG}</main>${TOAST()}`, { phone, width });
+    await tab.evaluate(() => window.scrollTo(0, 400));
+    const before = await tab.evaluate(() => window.scrollY);
+    const r = await place();
+    assert.deepEqual(r.problems.filter((p) => p.startsWith('toast-clear')), [], `${width}: ${r.problems.join('; ')}`);
+    assert.ok(await tab.evaluate(() => window.scrollY) > before, 'what was under the toast scrolled up clear of it');
+    await tab.evaluate(() => window.__placed());
+    assert.equal(await tab.evaluate(() => document.querySelector('.ds-toast-strip')), null, 'put back as it goes');
+  }
+});
+
+test('toast-clear: on a laptop page with room beside its column the toast moves to the free corner, nothing scrolled', async () => {
+  await check(`<div class="ds-frame"><nav class="ds-frame-side"></nav><div class="ds-frame-main"><main style="max-width:520px">${LONG}</main></div></div>${TOAST()}`, { width: 1280 });
+  await tab.evaluate(() => window.scrollTo(0, 400));
+  const r = await place();
+  assert.deepEqual(r.problems.filter((p) => p.startsWith('toast-clear')), [], r.problems.join('; '));
+  assert.equal(await tab.evaluate(() => window.scrollY), 400);
+  assert.equal(await tab.evaluate(() => document.querySelector('.ds-toast-strip')), null);
 });

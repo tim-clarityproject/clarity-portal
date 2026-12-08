@@ -78,6 +78,9 @@ const SUITES = [
   // Cycle 2's own browser tests: Refund and Void told, the bugs B2 to B6, airports in the place search.
   { name: 'refund-void-tell', file: 'tests/coach/refund-void-tell.mjs', sent: true },
   { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
+  // Cycle 6 (h11; NEXT.md 8 Dec 04:25): a toast never covers content or buttons, on the pages this cycle found it did,
+  // at 1280 and 390, light and dark, the page at its top, half way and its end.
+  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } }] },
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
