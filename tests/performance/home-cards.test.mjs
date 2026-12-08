@@ -119,3 +119,15 @@ test('Your coaching: the agreement’s name, its price, then rows only', () => {
   assert.equal(coachingCard(null), null);
   assert.equal(sessionsWords([{ n: 12, minutes: 60 }]), '12 coaching sessions, 60 minutes');
 });
+
+// Cycle 7, h9 (C7-T2): the week's open debrief is always in What needs you, not only as the afternoon's suggestion, so a
+// person in the morning (or in another time zone) has a way to it from Home.
+test('What needs you lists the open weekly debrief with the day it closes, and nothing when there is none', () => {
+  const rows = homeNeeds({ debrief: { closesOn: '2026-12-09' }, today: '2026-12-08', zone: 'Europe/London' });
+  const row = rows.find((r) => r.key === 'debrief');
+  assert.ok(row, JSON.stringify(rows));
+  assert.equal(row.name, 'Your weekly debrief');
+  assert.equal(row.value, 'Open until Wed 9 Dec');
+  assert.equal(row.to, '/performance-sprint/debrief');
+  assert.equal(homeNeeds({ today: '2026-12-08', zone: 'Europe/London' }).some((r) => r.key === 'debrief'), false);
+});

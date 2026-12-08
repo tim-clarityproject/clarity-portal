@@ -192,6 +192,8 @@ const SUITES = [
   // Cycle 5: the test people's walks of Start a sprint, the Daily plan and the Daily review (B45, B48, B50, B52, "1 time
   // a week"): the walkers drive p18, p09, p13, p01 and p14 at their own sizes and the checks read their records.
   { name: 'persona-day', file: 'tests/personas/day-checks.mjs' },
+  // Cycle 7 (h9): the bugs the test people found in the debrief, the check-ins and the guest links, held to their fixes.
+  { name: 'persona-reviews', file: 'tests/personas/review-checks.mjs' },
   // Cycle 6 (h8): Start a sprint's Strategy, measure and impact chips, the start day, peak moments only when one falls in
   // the sprint, the plan page's Start a sprint; the Daily plan's no-plan to-dos (134), Habit label, Time chip (B99),
   // sleep from last night, the risk quoted, and the review's fixed way-of-being question and one went-well box.

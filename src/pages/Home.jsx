@@ -46,6 +46,7 @@ import { TODO_NEEDS } from '../components/design/TodoPanels';
 import { HOME } from '../content/pageLines/client';
 import Preparing from './Preparing';
 import { comingSessions, homeNeeds, homeUpcoming } from '../lib/performance/homeCards';
+import { m0DebriefWindow } from '../lib/scores/index.js';
 import { loadMySessions } from '../lib/coach/bookingActions';
 import { useAgreements } from './coaching/agreementData';
 import { nextInvoice, showsBilling } from '../lib/coaching/agreementRules';
@@ -477,6 +478,10 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   // Draft 6: "How did your conversation go?" from the day after a planned difficult conversation (the Friday pack, part 4).
   const conversations = useCachedLoad({ userId, name: `home-conversations:${today}`, load: () => loadRecentConversations(userId, today, addDayKeys(today, -8)), deps: [today] });
   const conversation = useMemo(() => howDueFrom(conversations.data, today, addDayKeys), [conversations.data, today]);
+  const debriefWeek = running && view?.debrief ? view.calendar?.weeks?.[view.debrief.week - 1] : null;
+  const debriefWindow = debriefWeek ? m0DebriefWindow(debriefWeek, today) : null;
+  const debriefNeed = running && view?.debrief && card?.key !== 'debrief' && person !== 'recovery'
+    ? { closesOn: debriefWindow?.closesOn || null } : null;
   const needs = homeNeeds({
     conversation,
     // A peak moment's review after is always reachable here, not only as the one suggestion (B91, cycle 5).
@@ -484,6 +489,8 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
     agreement: agreementWaiting ? { id: agreementWaiting.id, sentDay: agreementWaiting.sentAt ? getLocalDateKey(parseDbTimestamp(agreementWaiting.sentAt)) : null } : null,
     invoice,
     checkin: person !== 'new' || checkin?.first ? checkin : null,
+    // The open debrief, unless it is already the one suggestion (C7-T2).
+    debrief: debriefNeed,
     sessions: coming,
     prepWritten,
     news: coachingNew,
