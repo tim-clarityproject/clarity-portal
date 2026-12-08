@@ -369,7 +369,7 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B41 | Finances › Money's This month / quarter / year are three stacked boxes on a laptop where a joined switch fits | Finances | to do |
 | B42 | Per-session and ongoing clients read "0 of 0 to go", skewing "Fewest sessions to go first" | `sessionsLeft`, `model.js` | to do |
 | B45 | The progress line stalls on some steps and stops at 92 or 96 (walked before IPP3 merged: recheck) | guided tools | to do (recheck) |
-| B47 | The Team check's Add to-do is a dead end without Strategies; the commit is lost | team check | to do |
+| B47 | The Team check's Add to-do is a dead end without Strategies; the commit is lost | team check | built (cycle 5, h5: "Add a Strategy" in place in every tool's to-do panel and the Emotional wash, the next step kept; h5-tool-bugs b47, 3 people × 2 sizes) |
 | B48 | No plan: the Daily plan has 2 and the Daily review 3 steps that ask nothing (walked before IPP3 merged, which removes them: recheck) | Daily plan, Daily review | to do (recheck) |
 | B50 | Words typed under the way-of-being question with no rating showed as "Skipped" (seen once) | Daily review | to do |
 | B54 | An invite says "Sent" when the email didn't go | coach invites | to do |
@@ -378,9 +378,9 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B57 | Download my data makes 30 refused requests | export | to do |
 | B59 | "Lucerne" lists Lucena (Philippines) first | `placeSearch.js` | to do |
 | B61 | Guests says a tool was "Sent" when only a link was made | Guests | to do |
-| B62 | The Friday weekly review asks about energy twice | weekly debrief | to do |
-| B63 | A 4-week pause moves the end by 32 days, to a Friday (to check) | `endDate.js` | to do (check) |
-| B64 | Add client's set-up still draws "Step n of 5", a bottom Back and "Skip for now" beside Next (fails the new `tool-frame` check once open) | `ClientPanels.jsx` | to do |
+| B62 | The Friday weekly review asks about energy twice | weekly debrief | built (cycle 5, h5: it was the coach's Friday weekly review; energy asked only while unrated, `reviewAsksEnergy`; coach flows day-week, today.mjs, breakit odd) |
+| B63 | A 4-week pause moves the end by 32 days, to a Friday (to check) | `endDate.js` | checked (cycle 5, h5: as the rule says, a Friday end moves exactly 28 days; the 32 came from a seeded Monday end; pinned in agreements-end-date.test.mjs; the choice is For Claude) |
+| B64 | Add client's set-up still draws "Step n of 5", a bottom Back and "Skip for now" beside Next (fails the new `tool-frame` check once open) | `ClientPanels.jsx` | built (cycle 5, h5: the step frame, `setupBlocked`; h5-tool-bugs b64; addClient fast 0 of 116 before and after) |
 | B65 | A starting figure below zero is refused silently and the Objective dropped at Start (personas p11, p26) | plan builder | to do |
 | B66 | "Not sure? Answer 3 questions" cuts the Mission at 120 characters mid-phrase | `draftMission` | to do |
 | B67 | Home offers the Monthly review on day one, straight after building the plan (75 of 75 runs) | `homeSuggestion` | to do |
@@ -389,9 +389,9 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B70 | Every invoice page says "Settled …, by bank transfer" whatever the method | `sentRows`, `duringAgreement.js` | to do |
 | B71 | A part-settled invoice's page says "Settled: Not yet" | invoice page | to do |
 | B72 | At 390 the toast covers the new Amount due rows; the organisation panel shows "$2,000" where the page shows "US$1,000"; the lead page "$13,500" against the box's "US$13,500" | invoices, leads | to do |
-| B73 | The agreement page says "not signed" three times; the reminder line still says "in 3 days" after 3 days; the run-out line promises "reopen it in one step" with no such step | agreement page (B38's part) | to do |
+| B73 | The agreement page says "not signed" three times; the reminder line still says "in 3 days" after 3 days; the run-out line promises "reopen it in one step" with no such step | agreement page (B38's part) | built (cycle 5, h5: said once, the reminder on its real day, no reopen promise; cycle4-small b38) |
 | B74 | The value box opens with the cursor after "10480", so typing appends | money box | to do |
-| B75 | Long tool names cut on a phone ("WEEKLY PERFORMANCE DE…") in the new top row | `ToolFrame` | to do |
+| B75 | Long tool names cut on a phone ("WEEKLY PERFORMANCE DE…") in the new top row | `ToolFrame` | built (cycle 5, h5: the short name where the whole won't fit, else wrapped; the design check's tool-frame; h5-tool-bugs b75) |
 | B76 | The Daily review builds "How <your typed answer> were you today?" from the client's own words (sweep B49) | Daily review | to do (wording for Claude) |
-| B77 | Date boxes left in `ClientPanels.jsx:643`, `OrganisationPage.jsx`, the block of hours' "When?", the travel plan's two Day boxes (F32) and Leaves/Lands (F11) | FIELDS.md | to do |
+| B77 | Date boxes left in `ClientPanels.jsx:643`, `OrganisationPage.jsx`, the block of hours' "When?", the travel plan's two Day boxes (F32) and Leaves/Lands (F11) | FIELDS.md | built (cycle 5, h5: DatePicker and TimePick; check-fields lists none of these; h5-tool-bugs b77) |
 | T1 | Test-side: compare-m11 run 2 left out of the runner (64 listed differences to add); cal-breakit, day-breakit, sessions.mjs click `.cc-today-calls .ds-li`, gone; `tests/phase2/recovery.mjs` times out at sign-in; the old `tests/phase2/build-plan.mjs` is stale. (Fixed in cycle 4: cycle2-bugs' hard-coded date and its past session after midnight, fu17-booking's 09:00 on a Tuesday, day-flows' Weekly review step counter, compare-m11 run 4's B26 lines; the `next` zone and invoice drivers for SU's record row and B25) | tests | to do (the rest) |
