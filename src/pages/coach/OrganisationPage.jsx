@@ -51,7 +51,7 @@ export default function OrganisationPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
   const toast = useToast();
-  const { userId, coach, state, organisations, clients, groups, workshops, admin, todayKey, orgDeals, orgGrowth, leadStages, emails, emailLinks, settings, agreements = [], agreementVersions = [] } = useCoachPortal();
+  const { userId, coach, state, organisations, clients, groups, workshops, admin, todayKey, orgDeals, orgGrowth, leadStages, emails, emailLinks, settings, agreements = [], agreementVersions = [], isOwner } = useCoachPortal();
   const [editing, setEditing] = useState(false); // the organisation's record (follow-up 16)
   useStartStages(); // Room to grow adds to the pipeline, which needs its stages
   const org = organisations.find((o) => o.id === id) || null;
@@ -88,14 +88,19 @@ export default function OrganisationPage() {
   const engagements = rowsOf(state, 'engagements');
   const packs = rowsOf(state, 'engagement_packs');
   // Its people (follow-up 16): a client whose profile names it, or whose engagement it funds.
-  const funded = orgClients({ orgId: org.id, clients, engagements });
+  const funded = orgClients({ orgId: org.id, orgName: org.name, clients, engagements, agreements, versions: agreementVersions });
   const mine = funded.map((r) => r.profile);
+  // Coaching funded: an engagement naming it, or its agreement's people (B26).
+  const fundedRows = funded.filter((r) => r.engagement || r.agreementId);
   const theirs = admin.filter((a) => a.organisation_id === org.id && a.coach_id !== coach.id && a.status !== 'past');
   const here = groups.filter((g) => g.organisation_id === org.id);
   const usedAll = sessionsUsedTotal(funded, packs);
   const orgAgreements = agreementRows({ agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), organisationId: org.id, today: todayKey });
   const invoices = orgInvoices(rowsOf(state, 'invoices'), org.id, { today: todayKey });
-  const billTo = orgBillTo({ organisation: org, profile: rowsOf(state, 'org_billing_profiles').find((b) => b.organisation_id === org.id && b.coach_id === coach.id) || null, contacts: rowsOf(state, 'organisation_contacts').filter((c) => c.organisation_id === org.id) });
+  const billingProfile = rowsOf(state, 'org_billing_profiles').find((b) => b.organisation_id === org.id && b.coach_id === coach.id) || null;
+  const billTo = orgBillTo({ organisation: org, profile: billingProfile, contacts: rowsOf(state, 'organisation_contacts').filter((c) => c.organisation_id === org.id) });
+  // B26: the Billing card (OrgBillingLink, the owner's) already says where invoices go once a billing profile is kept.
+  const billingSaysWhere = Boolean(isOwner && billingProfile);
   const agreementRef = (id) => agreements.find((a) => a.id === id)?.reference || null;
   const people = mine.length + theirs.length;
   const seats = Number(org.seat_count) || 0;
@@ -218,7 +223,7 @@ export default function OrganisationPage() {
         <Card label="Details" link={{ children: 'Edit', onClick: () => setEditing(true), 'aria-label': `Edit ${org.name}`, 'aria-haspopup': 'dialog' }}>
           <div className="ds-rows-list">
             <PersonRow name="Billing contact" facts={[org.billing_contact || 'Not added yet']} />
-            <PersonRow name="Invoices go to" facts={[billTo.email || 'No email yet: add a billing email', billTo.name && billTo.name !== org.name ? billTo.name : null]} />
+            {!billingSaysWhere && <PersonRow name="Invoices go to" facts={[billTo.email || 'No email yet: add a billing email', billTo.name && billTo.name !== org.name ? billTo.name : null]} />}
             {org.address && <PersonRow name="Address" facts={[org.address.replace(/\s*\n\s*/g, ', ')]} />}
             <PersonRow name="Time zone" facts={org.time_zone ? [shownPlace(org.time_zone_place, org.time_zone), zoneNowWords(org.time_zone, new Date(), coachZoneOf(settings, deviceZone()))] : ['Not chosen yet']} />
             {org.notes && <PersonRow name="Notes" facts={[org.notes]} />}
@@ -230,17 +235,17 @@ export default function OrganisationPage() {
           {orgAgreements.length === 0 && <Empty>{`No agreement with ${org.name} is kept in the portal yet. New agreement makes one for them to sign.`}</Empty>}
           {orgAgreements.length > 0 && (
             <div className="ds-rows-list">
-              {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={[a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}
+              {orgAgreements.map((a) => <PersonRow key={a.id} name={a.name} facts={a.told ? [a.told, a.plainSub] : [a.sub]} when={a.value} href={a.to} onClick={() => navigate(a.to)} />)}
             </div>
           )}
         </Card>
 
         {/* The coaching it funds: each client, the sessions used and the agreement it sits under. */}
         <Card label="Coaching funded">
-          {funded.filter((r) => r.engagement).length === 0 && <Empty>{`No engagement names ${org.name} as its funder yet. Choose it under Funded by on a client’s engagement.`}</Empty>}
+          {fundedRows.length === 0 && <Empty>{`No engagement names ${org.name} as its funder yet. Choose it under Funded by on a client’s engagement.`}</Empty>}
           <div className="ds-rows-list">
-            {funded.filter((r) => r.engagement).map(({ profile: p, engagement: e }) => (
-              <PersonRow key={p.id} name={p.name} facts={[sessionsUsed(e, packs)?.words, e.funding_agreement_id ? `Under ${agreementRef(e.funding_agreement_id) || 'its agreement'}` : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
+            {fundedRows.map(({ profile: p, engagement: e, agreementId }) => (
+              <PersonRow key={p.id} name={p.name} facts={[e ? sessionsUsed(e, packs)?.words : null, agreementId ? `Under ${agreementRef(agreementId) || 'its agreement'}` : 'No agreement linked']} href={`/coach/clients/${p.id}`} onClick={() => navigate(`/coach/clients/${p.id}`)} />
             ))}
           </div>
         </Card>

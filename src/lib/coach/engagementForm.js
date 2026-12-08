@@ -114,7 +114,7 @@ export function draftProblem(d, { orgName = '' } = {}) {
  * engagement held before (an edit), or nothing (a new one; the usual length then stays the database's 60). `org` is
  * the funding organisation ({ id, name }) or null.
  */
-export function engagementRow(d, before, { coachId, profileId = null, groupId = null, org = null } = {}) {
+export function engagementRow(d, before, { coachId, profileId = null, groupId = null, org = null, today = null } = {}) {
   const keep = (field, column, fromForm) => (asks(d.kind, field) ? fromForm : (before ? before[column] ?? null : null));
   const minutes = keep('minutes', 'default_minutes', d.minutes);
   const funded = fundable(d.kind) && d.funder === 'org';
@@ -134,6 +134,10 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     price_minor: invoiced ? (d.price ?? null) : keep('price', 'price_minor', d.price ?? null),
     currency: asks(d.kind, 'price') || invoiced ? (d.price != null ? d.currency : null) : (before ? before.currency ?? null : null),
     invoicing: invoiced ? d.invoicing : null,
+    // Cycle 4, B12 (105): switching invoicing on starts it today ("Invoiced from"), so the sessions already held are
+    // never drafted by themselves (the one-time offer lists them); an engagement already invoiced keeps its day.
+    // Switched off, the day goes with it.
+    invoiced_from: invoiced ? ((before?.invoicing && before?.invoiced_from) || today || null) : null,
     organisation_id: funded && org ? org.id : null,
     funding_agreement_id: funded && org && d.agreementId ? d.agreementId : null,
     funded_by: funded ? (org ? String(org.name).slice(0, 120) : (d.fundedText || null)) : null,

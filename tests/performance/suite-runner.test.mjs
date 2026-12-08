@@ -29,8 +29,10 @@ test('the stand-in answers /__sql and /__exec', () => {
 
 test('the runner keeps to its own ports and never a hosted target', () => {
   const src = readFileSync(join(ROOT, 'tests/suites/run-suites.mjs'), 'utf8');
-  assert.match(src, /API_PORT = 54440/);
-  assert.match(src, /APP_PORT = 4357/);
+  // 54440 and 4357 by default; a helper's lane gives its own (cycle 4), always on 127.0.0.1.
+  assert.match(src, /API_PORT = Number\(process\.env\.SUITES_API_PORT\) \|\| 54440/);
+  assert.match(src, /APP_PORT = Number\(process\.env\.SUITES_APP_PORT\) \|\| 4357/);
+  assert.match(src, /const API = `http:\/\/127\.0\.0\.1:\$\{API_PORT\}`/);
   assert.match(src, /delete env\.HOSTED/);
   assert.match(src, /delete e\.VERCEL_ENV/);
 });

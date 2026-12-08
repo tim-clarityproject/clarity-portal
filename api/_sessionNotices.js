@@ -31,11 +31,19 @@ import { calendarLinks, eventDescription, eventTitle, movedSince, noticeJobs, se
 import { sessionNoticeEmail, sessionsCancelledEmail } from '../src/lib/email/emails.js';
 import { sessionIcs } from '../src/lib/oneClick/ics.js';
 import { isZone } from '../src/lib/time/index.js';
+import { recordServerError } from './_appErrors.js';
 
 const GOOGLE_EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 const isLink = (v) => /^https:\/\/[^\s<>"]+$/.test(String(v || '').trim());
 const ms = (v) => new Date(v).getTime();
 const retry = () => Object.assign(new Error('retry'), { retry: true });
+// What the server made for a call and must keep on its row (cycle 4, B27): carried on the notice's result when the
+// row's write is refused, so the retry (or a later move) uses the same Google event and Zoom meeting, never a second.
+const KEPT = ['google_event_id', 'google_calendar_id', 'meeting_id', 'meeting_link', 'notice_starts_at', 'notice_sent_at'];
+export const keptOf = (patch) => Object.fromEntries(KEPT.filter((k) => patch?.[k] != null).map((k) => [k, patch[k]]));
+/** The newest pending patch among a job's notice rows (their results from an earlier refused write). */
+export const pendingOf = (rows = []) => [...(rows || [])].filter((r) => r?.result?.pending && typeof r.result.pending === 'object')
+  .sort((a, b) => ms(b.created_at) - ms(a.created_at))[0]?.result.pending || null;
 
 /** Which outside services this server can use (no key is ever returned, only whether it is there). */
 export function servicesOf(env) {
@@ -55,7 +63,7 @@ export const serverClient = (env) => {
  * The notices' work, with everything it talks to given: `server` (the database, the server's key), `fetcher` (Google,
  * Zoom), `send` (one email: sendAs's shape), `now`, `origin` (the portal's own address, for the client's links).
  */
-export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, send = sendAs, now = () => new Date(), origin = 'https://portal.theclarityproject.co.uk' }) {
+export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, send = sendAs, now = () => new Date(), origin = 'https://portal.theclarityproject.co.uk', recordError = (message) => recordServerError(env, { route: 'session-notice', message }) }) {
   const services = servicesOf(env);
   const tokens = new Map();
 
@@ -143,6 +151,11 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
 
   // ---------------------------------------------------------------- who is told
   const one = async (q) => { const { data } = await q.maybeSingle(); return data || null; };
+  /** The newest pending patch kept on any of a call's notices, finished ones too (the tries ran out, then it moved). */
+  async function lastPending(itemId) {
+    const { data } = await server.from('coach_session_notices').select('result, created_at').eq('item_id', itemId).order('created_at', { ascending: false }).limit(20);
+    return pendingOf(data || []);
+  }
   const coachOf = (id) => one(server.from('coaches').select('id, full_name, display_first_name, email').eq('id', id));
   async function manageLinkFor({ coachId, profileId, sessionId, booking }) {
     if (booking?.guest_key && booking.source !== 'client') return `${origin}/book/mine/${booking.guest_key}`;
@@ -225,7 +238,8 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       return { step: 'cancelled_many', emailed, sessions: ahead.length };
     }
     if (job.kind === 'cancelled') {
-      const s = job.snapshot || {};
+      // A call whose event or meeting was made but not kept on its row (B27) still has them taken away.
+      const s = { ...(job.pending ? { google_event_id: job.pending.google_event_id, meeting_id: job.pending.meeting_id } : {}), ...Object.fromEntries(Object.entries(job.snapshot || {}).filter(([, v]) => v != null)) };
       const coach = await coachOf(s.coach_id || job.coachId);
       const token = coach ? await googleToken(coach.id) : null;
       if (s.meeting_id) await zoomGone(s.meeting_id);
@@ -243,6 +257,17 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     let item = await one(server.from('coach_cal_items').select('*').eq('id', job.itemId));
     if (!item) return { step: 'gone' };
     if (ms(item.starts_at) <= now().getTime()) return { step: 'past' };
+    // B27: what an earlier run made but couldn't keep on the row (a refused write) is this call's still: the same Google
+    // event and Zoom meeting are moved, never a second made, and a client already emailed about this time isn't again.
+    // Only this job's own pending says the client was already emailed; an older one only lends what the row lacks.
+    const pending = job.pending || (!item.google_event_id || !item.meeting_id ? await lastPending(item.id) : null);
+    const carried = {};
+    if (pending) {
+      const keys = ['google_event_id', 'google_calendar_id', ...((item.place_kind || 'zoom') === 'zoom' ? ['meeting_id', 'meeting_link'] : [])];
+      for (const k of keys) if (!item[k] && pending[k]) carried[k] = pending[k];
+      item = { ...item, ...carried };
+    }
+    const toldBefore = Boolean(job.pending?.notice_sent_at && job.pending.notice_starts_at && ms(job.pending.notice_starts_at) === ms(item.starts_at));
     const told = item.notice_starts_at || job.was;
     if (job.kind === 'moved' && told && !movedSince(told, item) && !job.from) return { step: 'same_time' };
     const coach = await coachOf(item.coach_id);
@@ -253,7 +278,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     const what = whatOf(item.kind, facts.callName);
     const clientName = people[0]?.name || item.title;
     const topic = zoomTopic({ clientName, coachFirst: coach.display_first_name });
-    const patch = {};
+    const patch = { ...carried };
     // A late move's new call takes over the old one's meeting and event.
     if (job.from) {
       if (!item.meeting_id && job.from.meeting_id) Object.assign(patch, { meeting_id: job.from.meeting_id, meeting_link: job.from.meeting_link || null });
@@ -274,16 +299,22 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     let invite = 'attached';
     if (token) {
       const body = sessionEvent({ item, people, what, coachName: coach.full_name || coach.display_first_name, coachFirst: coach.display_first_name, clientName, joinUrl: zoomLink, meetingId: item.meeting_id, manageLink });
-      const event = await googlePut(token, item.google_event_id, body, job.tell);
+      // Already told about this time (a retry after a refused write): Google changes the event quietly.
+      const event = await googlePut(token, item.google_event_id, body, job.tell && !toldBefore);
       const after = { ...item, google_event_id: event.id };
       Object.assign(patch, { google_event_id: event.id, google_calendar_id: event.organizer?.email || item.google_calendar_id || null, google_etag: syncMark(event.etag, after, facts.guests.map((g) => ({ ...g, item_id: item.id }))), google_synced_at: now().toISOString() });
       invite = 'google';
     }
 
     // 3. The email
-    const emailed = job.tell && people.length ? await email({ coach, people, kind: job.kind, what, item, was: job.kind === 'moved' ? told : null, zoomLink, manageLink, invite }) : 0;
-    Object.assign(patch, { notice_starts_at: item.starts_at, ...(emailed ? { notice_sent_at: now().toISOString() } : {}) });
-    await server.from('coach_cal_items').update(patch).eq('id', item.id);
+    const emailed = toldBefore ? 0 : job.tell && people.length ? await email({ coach, people, kind: job.kind, what, item, was: job.kind === 'moved' ? told : null, zoomLink, manageLink, invite }) : 0;
+    Object.assign(patch, { notice_starts_at: item.starts_at, ...(emailed ? { notice_sent_at: now().toISOString() } : toldBefore ? { notice_sent_at: job.pending.notice_sent_at } : {}) });
+    // B27: a refused write is recorded and the notice given back with what was made, so nothing is made twice.
+    const wrote = await server.from('coach_cal_items').update(patch).eq('id', item.id);
+    if (wrote?.error) {
+      await recordError(`A call's Google event, Zoom meeting and notice weren't kept on its row (${String(wrote.error.code || 'refused').slice(0, 20)})`);
+      throw Object.assign(new Error('write'), { retry: true, pending: keptOf(patch) });
+    }
     return { step: job.kind, emailed, google: invite === 'google' };
   }
 
@@ -298,13 +329,15 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       for (const job of noticeJobs(rows)) {
         job.coachId = rows.find((r) => job.ids.includes(r.id))?.coach_id;
         if (job.snapshot && (job.kind === 'cancelled' || job.kind === 'cancelled_many')) job.snapshot = { ...job.snapshot, coach_id: job.coachId };
+        job.pending = pendingOf(rows.filter((r) => job.ids.includes(r.id)));
         let result;
         let again = false;
         try {
           result = await tellCall(job);
         } catch (e) {
           again = e?.retry === true;
-          result = { step: 'stopped' };
+          const pending = e?.pending && Object.keys(e.pending).length ? e.pending : job.pending;
+          result = { step: 'stopped', ...(pending ? { pending } : {}) };
         }
         await server.rpc('session_notices_finish', { p_ids: job.ids, p_retry: again, p_result: result });
         done += 1;

@@ -57,17 +57,107 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const monthOf = (dayKey) => MONTHS[Number(String(dayKey).slice(5, 7)) - 1] || '';
 const s = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-/** The sessions of this engagement that count as used and aren't on a live invoice yet, oldest first. */
-export function sessionsToBill({ engagement, sessions = [], sources = [] }) {
+// ---------------------------------------------------------------- what Stripe already billed (cycle 4, B12)
+// An invoice brought in from Stripe (097's source 'stripe_history', scripts/import-stripe-history.mjs) has no session
+// link: it bills a period. It covers every session held up to the last day it names: its issue day, or a line's
+// period end when Stripe gave one (the import keeps it as the line's period_end). So a session inside a period already
+// billed in Stripe is never drafted again. A void or draft one bills nothing.
+const dayKey = (v) => (v ? String(v).slice(0, 10) : null);
+const imported = (i) => Boolean(i) && i.source === 'stripe_history' && i.status !== 'void' && i.status !== 'draft';
+
+/**
+ * The imported Stripe invoices that bill this engagement's payer: the client's own; with an organisation funding it,
+ * the organisation's and those of every client it funds (an organisation's Stripe customer may have been paired with
+ * any one of them).
+ */
+export function stripeHistoryOf({ engagement, invoices = [], engagements = [] }) {
+  const e = engagement;
+  if (!e) return [];
+  const org = e.organisation_id || null;
+  const people = new Set(org ? (engagements || []).filter((x) => x && x.organisation_id === org && x.profile_id).map((x) => x.profile_id) : []);
+  if (e.profile_id) people.add(e.profile_id);
+  return (invoices || []).filter((i) => imported(i) && ((i.profile_id && people.has(i.profile_id)) || (org && i.organisation_id === org)));
+}
+
+/** The last day the imported Stripe invoices bill (a day key), or null when there are none. */
+export function stripeCoveredTo(args) {
+  let last = null;
+  for (const i of stripeHistoryOf(args)) {
+    for (const d of [dayKey(i.issued_on), ...(Array.isArray(i.lines) ? i.lines.map((l) => dayKey(l?.period_end)) : [])]) {
+      if (d && (!last || d > last)) last = d;
+    }
+  }
+  return last;
+}
+
+/**
+ * What Stripe says the payer has settled, from the imported invoices: { amounts: [{ currency, minor }], since } with
+ * `since` the first imported invoice's day, or null with nothing settled.
+ */
+export function stripePaid(args) {
+  const by = new Map();
+  let since = null;
+  for (const i of stripeHistoryOf(args)) {
+    const minor = Number(i.paid_minor) || 0;
+    if (minor <= 0) continue;
+    const c = i.currency || 'GBP';
+    by.set(c, (by.get(c) || 0) + minor);
+    const d = dayKey(i.issued_on);
+    if (d && (!since || d < since)) since = d;
+  }
+  if (!by.size) return null;
+  return { amounts: [...by.entries()].map(([currency, minor]) => ({ currency, minor })), since };
+}
+
+/** "Harbour Rowing has paid £9,000 since February, from Stripe." (the year only outside today's). */
+export function stripePaidWords(paid, payer, today = '') {
+  if (!paid) return null;
+  const money = paid.amounts.map((a) => moneyText(a.minor, a.currency)).join(' and ');
+  const month = paid.since ? `${monthOf(paid.since)}${paid.since.slice(0, 4) !== String(today || '').slice(0, 4) ? ` ${paid.since.slice(0, 4)}` : ''}` : '';
+  return `${payer} has paid ${money}${month ? ` since ${month}` : ''}, from Stripe.`;
+}
+
+/**
+ * The sessions of this engagement that count as used and aren't billed yet, oldest first. Billed means on a live
+ * portal invoice (065's invoice_sources), or held inside a period an imported Stripe invoice covers (B12). From
+ * "Invoiced from" on (105's invoiced_from; none set, every session), plus the earlier ones the coach ticked in the
+ * one-time offer (earlier_invoiced). `zone` is the coach's: each session's day is read there.
+ */
+export function sessionsToBill({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London' }) {
   const e = engagement;
   if (!e) return [];
   const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at).map((x) => x.session_id));
+  const from = dayKey(e.invoiced_from);
+  const earlier = new Set(Array.isArray(e.earlier_invoiced) ? e.earlier_invoiced : []);
+  const covered = stripeCoveredTo({ engagement: e, invoices, engagements });
+  const dayOf = (x) => dayIn(zone, new Date(x.starts_at));
   return (sessions || []).filter((x) => counted(x) && !taken.has(x.id)
     // A session booked under this engagement is its own whenever it was; one with no engagement is the client's coaching
     // from the day the engagement starts (an older one belonged to whatever came before).
     && (x.engagement_id ? x.engagement_id === e.id
-      : x.profile_id && x.profile_id === e.profile_id && (x.kind || 'coaching') === 'coaching' && (!e.starts_on || String(x.starts_at) >= String(e.starts_on))))
+      : x.profile_id && x.profile_id === e.profile_id && (x.kind || 'coaching') === 'coaching' && (!e.starts_on || String(x.starts_at) >= String(e.starts_on)))
+    && (!covered || dayOf(x) > covered)
+    && (!from || dayOf(x) >= from || earlier.has(x.id)))
     .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+}
+
+/**
+ * The one-time offer (B12): once invoicing is switched on, the sessions held before "Invoiced from" that no invoice
+ * covers (a portal one or an imported Stripe one), none ticked, with what Stripe says the payer has settled. Null when
+ * there's nothing to offer, the offer was answered (earlier_invoiced kept), or the engagement isn't invoiced by session.
+ * { sessions: [{ id, day, outcome }], paid, payer }.
+ */
+export function earlierOffer({ engagement, sessions = [], sources = [], invoices = [], engagements = [], agreements = [], zone = 'Europe/London', payer = '' }) {
+  const e = engagement;
+  if (!e || !e.invoicing || e.invoicing === 'up_front' || e.status === 'ended' || e.kind === 'pro_bono') return null;
+  const from = dayKey(e.invoiced_from);
+  if (!from || Array.isArray(e.earlier_invoiced)) return null;
+  if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return null;
+  const list = sessionsToBill({ engagement: { ...e, invoiced_from: null, earlier_invoiced: null }, sessions, sources, invoices, engagements, zone })
+    .map((x) => ({ id: x.id, day: dayIn(zone, new Date(x.starts_at)), outcome: x.outcome }))
+    .filter((x) => x.day < from);
+  if (!list.length) return null;
+  return { sessions: list, paid: stripePaid({ engagement: e, invoices, engagements }), payer };
 }
 
 /** Whether this client's coaching is invoiced by a signed agreement that's running (its own schedule wins). */
@@ -81,7 +171,7 @@ const sponsorBills = (agreements, e) => Boolean(e.funding_agreement_id) && (agre
  * `lines` are New invoice's shape ({ description, quantity, unitMinor }), ready for the server's one-off invoice.
  * `today` is the coach's day key and `zone` their zone (each session's day is read there).
  */
-export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], today, zone = 'Europe/London', clientName = '' }) {
+export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '' }) {
   const e = engagement;
   if (!e || !e.invoicing || e.status === 'ended' || e.kind === 'pro_bono') return [];
   const unit = Number(e.price_minor);
@@ -106,7 +196,7 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
       whatFor: words, sessionIds: [], totalMinor: n * unit, day: e.starts_on || today, month: null, over: true }];
   }
 
-  const list = sessionsToBill({ engagement: e, sessions, sources });
+  const list = sessionsToBill({ engagement: e, sessions, sources, invoices, engagements, zone });
   if (!list.length) return [];
   if (e.invoicing === 'per_session') {
     return list.map((x) => {
