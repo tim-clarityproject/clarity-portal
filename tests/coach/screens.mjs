@@ -727,7 +727,7 @@ export const GROUPS = [
       ['coaching-nothing', '/coaching', null, { data: () => fromCoach({ nothing: true }) }],
       ['coaching-home', '/welcome', async (page) => { const line = page.locator('.ds-quiet-row').filter({ hasText: 'has sent something for you' }).first(); if (await line.count()) await line.scrollIntoViewIfNeeded(); }],
       // Run 3: the client's own sessions (with 051: book, move inside 24 hours, cancel; before it: one calm line).
-      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.coaching-times .ds-answer').first().click(); await settle(page, 300); }, { full: true }],
+      ['coaching-book', '/coaching', async (page) => { await page.getByRole('button', { name: 'Book a session', exact: true }).click(); await settle(page, 700); await page.locator('.cc-book-times .ds-answer').first().click(); await settle(page, 300); }, { full: true }],
       ['coaching-move-late', '/coaching', async (page) => { await page.getByRole('button', { name: /^Move the session/ }).first().click(); await settle(page, 700); }, { full: true }],
       ['coaching-cancel', '/coaching', async (page) => { await page.getByRole('button', { name: /^Cancel the session/ }).last().click(); await settle(page, 400); }, { full: true }],
       // Last: "not yet" is remembered on the device for an hour, so every screen after it would show the calm line.

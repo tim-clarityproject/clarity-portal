@@ -436,12 +436,20 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | C5-4 | Associate: "Funded by" dead end (can't make an organisation, nothing says so) | Add client | to do |
 | C5-5 | An agreement from a "When they book" engagement still asks "How often will you meet?" | agreement builder | to do |
 | C5-6 | Crowded calendar tiles cut to "Sa… Pat…" in a busy week at 1280 | coach Calendar | to do |
-| C5-7 | Google busy times load late, so a fast Book can miss a clash (2 booking scenarios) | Book a call | to do |
-| C5-8 | The client's public holiday isn't said for some zones (5 booking scenarios) | booking | to do |
-| C5-9 | My coaching's day strip cuts its last tab ("V…") at 390 | My coaching | to do |
+| C5-7 | Google busy times load late, so a fast Book can miss a clash (2 booking scenarios) | Book a call | built (cycle 6, h4: nothing offered until this visit's first load and the month on show are in, "Checking your calendar."; a clash found at Book offers the next free times in place; `booking-hunt` A, `booking-without-hunting.test`) |
+| C5-8 | The client's public holiday isn't said for some zones (5 booking scenarios) | booking | built (cycle 6, h4: a three-way or group session anchored to the booker now says the client's own holiday too (`holidayZonesFor`); 4 of the 5 were the scenarios' own mistake, Toronto on Martin Luther King Jr. Day, which isn't a Canadian holiday: the driver uses Good Friday for Canada and reads "That's … in …."; booking causes 5 to 0) |
+| C5-9 | My coaching's day strip cuts its last tab ("V…") at 390 | My coaching | built (cycle 6, h4: the strip of day pills is gone; My coaching uses the booking pages' month picker, `TimePicker`; `booking-hunt` C checks nothing is cut at 390 and 1280) |
 | C5-10 | The partner list says "Sent today" when nothing was emailed; Guests' "Tools sent" label vs "Link made" (now Leads, recheck) | partner, CM | to do |
 | C5-11 | "It's at home" looks chosen while a place is typed; the nearby-airport line repeats the city ("FLR Firenze") | peak moments, place search | to do |
 | C5-12 | `tests/coach/today.mjs` reads the top-left Back as a Back with words (84 test-side failures) | tests | to do (test-side) |
 | C5-13 | Withdraw the quote says "That didn't save" though it withdrew (stand-in?) | quotes | to do (check) |
 | C5-14 | 051's SQL test fails on 099's cut-off; 095's on seed part 6 | supabase tests | to do (test-side) |
 | C5-15 | `tests/cycle3-bugs/screens.mjs` B10 looks for Today's "An invoice for £1,746.66 is N days overdue." and its View the invoice; since B55 drafts the owed reminder, Today shows "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, 4 days overdue" instead. Teach the test the reminder row and check where it opens (the invoice, as B10 asked) | tests, Today | to do (first in cycle 6) |
+
+## Cycle 6, h4 (NEXT.md 8 Dec 08:35 answers 2 and 3)
+
+| Item | Decision | Area | Status |
+|---|---|---|---|
+| BK1 | Booking never makes people hunt or retry: the day picker greys days with no free time, the month's name jumps to any month (the name, then the month: 2 presses), only free times are offered so a clash can't be picked (Calendly), suggested times stay first. Book a call's month sits under the suggestions ("Or pick a day"; "Choose my own time" is gone), My coaching, the one-click link and the booking pages share `TimePicker` with `FreeMonth` | Book a call, My coaching, one-click, booking pages | built (cycle 6, h4: `booking-hunt` A and C, `booking-without-hunting.test`; booking fast job 0 to 12 of 35, book steps over the best tool 29 to 8, the 8 left: 5 one step over, the kind's drop-down (h3's answer boxes take a step), 3 groups or in person a month or more ahead) |
+| BK2 | "Who calls?" on phone sessions: "You call them" (starting choice) or "They call you" (the coach's mobile from Settings, Your details), as Calendly; the invite and the email say the right one | engagement form, Book a call, My coaching, one-click, server notices, 130 | built (cycle 6, h4: `booking-hunt` B and D, `session-notices.test`, `booking-without-hunting.test`, `supabase/130_who_calls_test.sql`; 130 waits for Tim) |
+

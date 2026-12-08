@@ -991,18 +991,35 @@ export function placeLine({ kind = 'zoom', place = null } = {}) {
   if (kind === 'in_person') return place ? `In person, at ${place}` : 'In person';
   return 'On Zoom';
 }
-/** The place as the client reads it: "Tim will call you on +44 7700 900123.", "It’s at Saltash Rowing Club.", or null on Zoom. */
-export function clientPlaceLine({ kind = 'zoom', place = null } = {}, coachFirst = '') {
-  const who = String(coachFirst || '').trim() || 'Your coach';
+/**
+ * Who calls on a phone session (130; cycle 6, Calendly's phone call): the coach rings the client ("You call them", the
+ * starting choice and every phone engagement before 130) or the client rings the coach's own mobile ("They call you").
+ */
+export const WHO_CALLS = Object.freeze([{ value: 'coach', label: 'You call them' }, { value: 'client', label: 'They call you' }]);
+export const whoCallsOf = (v) => (v === 'client' ? 'client' : 'coach');
+/** The coach's line under "They call you": the number the client rings, or where to add it (Settings › Your details). */
+export const theyCallLine = (mobile) => (String(mobile || '').trim()
+  ? `They'll call you on ${String(mobile).trim()}, your number in Settings.`
+  : 'Add your mobile in Settings, under Your details, so they have a number to call.');
+/** The place as the client reads it: "Tim will call you on +44 7700 900123.", "Call Tim on +44 7700 900123." (they call), "It’s at Saltash Rowing Club.", or null on Zoom. */
+export function clientPlaceLine({ kind = 'zoom', place = null, whoCalls = 'coach' } = {}, coachFirst = '') {
+  const named = String(coachFirst || '').trim();
+  const who = named || 'Your coach';
+  if (kind === 'phone' && whoCalls === 'client') return place ? `Call ${named || 'your coach'} on ${place}.` : `Call ${named || 'your coach'} at the time.`;
   if (kind === 'phone') return place ? `${who} will call you on ${place}.` : `${who} will call you.`;
   if (kind === 'in_person') return place ? `It’s at ${place}.` : 'It’s in person.';
   return null;
 }
-/** Where the engagement's sessions are (118): { kind: 'zoom' | 'phone' | 'in_person', place } (null place on Zoom). */
-export function engagementPlace(e) {
+/**
+ * Where the engagement's sessions are (118): { kind: 'zoom' | 'phone' | 'in_person', place, whoCalls } (null place on
+ * Zoom). When the client calls (130), the place is the number they ring, the coach's own mobile (`coachMobile`).
+ */
+export function engagementPlace(e, { coachMobile = null } = {}) {
   const kind = ENGAGEMENT_PLACES.includes(e?.place_kind) ? e.place_kind : 'zoom';
-  const place = kind === 'zoom' ? null : String(e?.place || '').replace(/\s+/g, ' ').trim() || null;
-  return { kind, place };
+  const whoCalls = kind === 'phone' ? whoCallsOf(e?.who_calls) : 'coach';
+  const typed = kind === 'zoom' ? null : String(e?.place || '').replace(/\s+/g, ' ').trim() || null;
+  const place = kind === 'phone' && whoCalls === 'client' ? String(coachMobile || '').trim() || null : typed;
+  return { kind, place, whoCalls };
 }
 export const SESSION_KINDS = { coaching: 'Coaching session', group: 'Group session', three_way: 'Three-way meeting', review: 'Review', chemistry: 'Discovery call', other: 'Session' };
 

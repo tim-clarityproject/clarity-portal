@@ -9,7 +9,7 @@ import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, INVOICING_LINES, invoicingOptions,
 import { possessive } from '../../lib/possessive';
 import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
-import { engagementToSave } from '../../lib/coach/day';
+import { engagementToSave, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
 import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
@@ -64,6 +64,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
   const lengthChoice = draft.minutes == null ? null : LENGTHS.includes(draft.minutes) ? String(draft.minutes) : 'other';
   const [alsoOpen, setAlsoOpen] = useState(false);
   const at = (k) => problemLine(problem, k);
+  const coachMobile = useCoachPortal().coach?.mobile || null;
   return (
     <>
       {showKind && <div className="cc-field" data-field="kind"><InlineChoice label="What kind of engagement?" options={KIND_ASKS} value={draft.kind} onChange={(v) => set({ kind: v })} /></div>}
@@ -106,7 +107,9 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       {need('place') && (
         <div className="cc-field" data-field="place">
           <InlineChoice label="Where are the sessions?" options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : v === 'phone' ? phone : '' })} />
-          {draft.placeKind === 'phone' && <div className="cc-field" data-field="place-detail"><TextField label="Their phone number" type="tel" value={draft.place || ''} maxLength={200} autoComplete="off" placeholder="Optional, for example +44 7700 900123" onChange={(e) => set({ place: e.target.value })} /></div>}
+          {draft.placeKind === 'phone' && <div className="cc-field" data-field="who-calls"><InlineChoice label="Who calls?" options={WHO_CALLS} value={draft.whoCalls || 'coach'} onChange={(v) => set({ whoCalls: v })} /></div>}
+          {draft.placeKind === 'phone' && (draft.whoCalls || 'coach') === 'coach' && <div className="cc-field" data-field="place-detail"><TextField label="Their phone number" type="tel" value={draft.place || ''} maxLength={200} autoComplete="off" placeholder="Optional, for example +44 7700 900123" onChange={(e) => set({ place: e.target.value })} /></div>}
+          {draft.placeKind === 'phone' && draft.whoCalls === 'client' && <p className="cc-note" data-field="place-detail">{theyCallLine(coachMobile)}</p>}
           {draft.placeKind === 'in_person' && <div className="cc-field" data-field="place-detail"><TextField label="Where is it?" value={draft.place || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ place: e.target.value })} /></div>}
           {at('place')}
         </div>

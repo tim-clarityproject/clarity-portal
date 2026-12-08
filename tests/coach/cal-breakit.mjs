@@ -48,6 +48,7 @@ import { accountId, APP, clearDevice, coachContext, frameMenu, frameMenuWords, m
 import { CAL, DAY, ID, seedClock, seedWithCal } from './seed.mjs';
 import { bookStore, guestStandIn } from './book-standin.mjs';
 import { addDays, instantAt, wallClock } from '../../src/lib/time/index.js';
+import { bookOwnTime } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
@@ -961,9 +962,7 @@ PARTS['b-double'] = async (role) => {
   const friWhen = await readyToBook(g, { name: 'Grace Liu', email: 'grace@example.invalid', time: '14:00' });
   await t.go('/coach/calendar/book');
   await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
-  await press(dialog(page), page, 'Choose my own time');
-  await pickDate(dialog(page), page, 'Day', D.nextFri);
-  await typeTime(dialog(page).getByLabel('Starts'), '14:00'); await settle(page, 400);
+  await bookOwnTime(dialog(page), page, D.nextFri, '14:00'); await settle(page, 400);
   await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 1200);
   const priya = store.rows.coach_cal_items.find((i) => i.title === 'Priya Nair' && same(i.starts_at, at(D.nextFri, '14:00')));
   pass(`${tag}: the coach books a client at Fri 14:00 while a guest's page still offers it`, Boolean(priya) && /Fri 27 Nov, 14:00/.test(friWhen), `${Boolean(priya)} ${friWhen} ${await dialog(page).locator('.cc-problem').textContent().catch(() => '')}`);
@@ -979,13 +978,10 @@ PARTS['b-double'] = async (role) => {
   pass(`${tag}: the guest books Fri 15:15 instead`, Boolean(grace) && same(grace.starts_at, at(D.nextFri, '15:15')), await g.words());
   await t.go('/coach/calendar/book');
   await pick(dialog(page), page, 'Who is it with', 'Sam Okafor');
-  await press(dialog(page), page, 'Choose my own time');
-  await pickDate(dialog(page), page, 'Day', D.nextFri);
-  await typeTime(dialog(page).getByLabel('Starts'), '15:15'); await settle(page, 400);
   const itemsBefore = store.rows.coach_cal_items.length;
-  await dialog(page).locator('.ds-dialog-foot .ds-btn--primary').click(); await settle(page, 1200);
-  const refusal = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
-  pass(`${tag}: the coach's own Book a call over a guest's booking is refused calmly (the page had loaded before the guest booked, then heard of it)`, store.rows.coach_cal_items.length === itemsBefore ? /^That overlaps .+\. Choose another time\.$/.test(refusal) : false, refusal || `saved: ${store.rows.coach_cal_items.length - itemsBefore} more items`);
+  // Cycle 6 (Calendly): the guest's time isn't offered once the page has heard of it; typed, it's taken as the next free one.
+  const tookOver = await bookOwnTime(dialog(page), page, D.nextFri, '15:15'); await settle(page, 400);
+  pass(`${tag}: the coach's own Book a call can't pick a guest's booked time (the page had loaded before the guest booked, then heard of it)`, tookOver !== '15:15' && store.rows.coach_cal_items.length === itemsBefore, String(tookOver));
   if (await page.locator('.ds-modal--shown').count()) await closePanel(page);
   await g.ctx.close();
 

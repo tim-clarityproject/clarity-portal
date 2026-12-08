@@ -181,9 +181,9 @@ try {
     // The first free time on or after the opened day (22 Dec may have no free hour for Elena's zone): never weeks later.
     check(`${tag}: the first suggestion is within two days of Tue 22 Dec`, days.length > 0 && days[0] >= 22 && days[0] <= 24, labels[0]);
     await shot(page, `b17-suggested-${tag}`);
-    await dialog(page).getByRole('button', { name: 'Choose my own time' }).click();
-    await settle(page, 400);
-    check(`${tag}: Choose my own time opens on Tue 22 Dec`, /Tue 22 Dec/.test(await dialog(page).innerText()), (await dialog(page).innerText()).slice(0, 300));
+    // Cycle 6: the month under the suggestions opens on the day's own month (Choose my own time is gone: the month is always there).
+    await dialog(page).locator('.cc-book-own[data-known="true"]').waitFor({ timeout: 15000 });
+    check(`${tag}: the month to pick a day opens on December 2026`, /^December 2026\./.test((await dialog(page).locator('.cc-book-own .ds-freemonth-title').getAttribute('aria-label')) || ''), (await dialog(page).locator('.cc-book-own').innerText()).slice(0, 200));
     await shot(page, `b17-own-time-${tag}`);
     await ctx.close();
 

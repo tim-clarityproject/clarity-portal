@@ -40,6 +40,39 @@ export async function pickDay(page, scope, key, rec) {
   return false;
 }
 
+/**
+ * Picks a day in Book a call's own month (cycle 6, FreeMonth): the month by its arrows (one press a month) or, two months
+ * or more away, by its name and then the month (2 presses, as a person would), then the day, which is pickable only when
+ * it has a free time. False when the day is greyed.
+ */
+export async function pickFreeDay(page, scope, key, rec) {
+  const box = scope.locator('.ds-freemonth').last();
+  await box.waitFor({ timeout: 15000 });
+  // C5-7: its days are pickable only once the calendar's busy times are in.
+  await scope.locator('[data-known="true"]').last().waitFor({ timeout: 20000 }).catch(() => {});
+  const want = `${key.slice(0, 7)}-01`;
+  const shown = async () => {
+    const words = (await box.locator('.ds-freemonth-title').getAttribute('aria-label')) || '';
+    const [name, year] = words.split('.')[0].split(' ');
+    return `${year}-${String(MONTHS.indexOf(name) + 1).padStart(2, '0')}-01`;
+  };
+  const gap = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
+  const n = gap(await shown(), want);
+  if (Math.abs(n) === 1) { await box.getByRole('button', { name: n > 0 ? 'Next month' : 'Previous month' }).click(); rec.step(n > 0 ? 'next month' : 'previous month'); }
+  else if (n !== 0) {
+    await box.locator('.ds-freemonth-title').click(); rec.step('opened the months');
+    const [y, m] = want.split('-').map(Number);
+    await box.getByRole('button', { name: new RegExp(`^${MONTHS[m - 1]} ${y}`) }).click(); rec.step('picked the month');
+  }
+  await scope.locator('[data-known="true"]').last().waitFor({ timeout: 20000 }).catch(() => {});
+  const d = new Date(`${key}T12:00:00Z`);
+  const label = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const day = box.locator(`.ds-cal button.ds-cal-day[aria-label^="${label}"]`).first();
+  if (!(await day.count()) || (await day.isDisabled())) return false;
+  await day.click(); rec.step('picked the day');
+  return true;
+}
+
 /** The day and time the scenario wants, in the client's zone, and the same instant on the coach's clock (London). */
 export function wantedTime(s, today) {
   const v = s.values;
@@ -49,7 +82,10 @@ export function wantedTime(s, today) {
   // Across the clocks changing: the next UK change (28 Mar 2027) or the client's own (the US 14 Mar, the southern 4 Apr).
   if (v.clocks === 'crosses_uk_change' || v.dates === 'across_clock_change') day = '2027-03-30';
   if (v.clocks === 'crosses_client_change') day = zone.startsWith('America/') ? '2027-03-16' : zone.startsWith('Australia/') || zone.startsWith('Pacific/') ? '2027-04-06' : '2027-03-30';
-  const holidays = { 'America/': '2027-01-18', 'Australia/': '2027-01-26', 'Pacific/': '2027-02-08', 'Asia/Kolkata': '2027-01-26', 'Asia/Dubai': '2027-12-02', 'Europe/': '2026-12-28' };
+  // A Canadian client's holiday is Canada's (Good Friday), never the US's Martin Luther King Jr. Day (C5-8: four of the
+  // five "holiday not said" scenarios were Toronto on 18 January, which isn't a holiday in Canada).
+  const canada = /^America\/(Toronto|Vancouver|Montreal|Edmonton|Winnipeg|Halifax|St_Johns|Regina)$/.test(zone);
+  const holidays = { 'America/': canada ? '2027-03-26' : '2027-01-18', 'Australia/': '2027-01-26', 'Pacific/': '2027-02-08', 'Asia/Kolkata': '2027-01-26', 'Asia/Dubai': '2027-12-02', 'Europe/': '2026-12-28' };
   if (v.holiday === 'client_holiday') day = Object.entries(holidays).find(([k]) => zone.startsWith(k))?.[1] || '2026-12-28';
   // A weekday, and an hour inside both days: the coach's 09:00 to 17:00 and the client's 08:00 to 20:00, where they meet.
   for (let i = 0; i < 7 && [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay()); i += 1) day = addDaysKey(day, 1);
@@ -125,13 +161,20 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   } else {
     const want = wantedTime(s, today);
     chosen = { words: `${want.day} ${want.coachTime}`, want };
-    await dlg.getByText('Choose my own time').click(); rec.step('Choose my own time');
-    const dp = dlg.getByRole('button', { name: /^When\?/ }).first();
-    await dp.click(); rec.step('opened the date');
-    if (!(await pickDay(page, page, want.day, rec))) rec.blocked('day-not-pickable', want.day);
-    // A clash set up first: the coach's own session (a calendar item) or a busy time from another Google calendar.
-    await typeTime(dlg.getByLabel('Starts', { exact: true }), want.coachTime); rec.step('typed the time');
-    state.want = want;
+    // Cycle 6: the month sits under the suggestions (Calendly; no "Choose my own time" step), any month one tap from its
+    // name, a day with no free time greyed.
+    if (!(await pickFreeDay(page, dlg, want.day, rec))) { rec.blocked('day-not-pickable', want.day); await page.keyboard.press('Escape'); return; }
+    // Only the day's free times are offered: a clash set up first (the coach's own session or a busy time from another
+    // Google calendar) can't be picked, so the time typed is taken as the next free one.
+    const starts = dlg.getByLabel('Starts', { exact: true });
+    await typeTime(starts, want.coachTime); rec.step('typed the time');
+    const took = await starts.getAttribute('data-time');
+    if (took && took !== want.coachTime) {
+      rec.note('clashAvoided', `${want.coachTime} isn't free, so the picker took ${took}`);
+      const at = instantIn(want.day, took, 'Europe/London');
+      chosen.words = `${want.day} ${took}`;
+      state.want = { ...want, at, coachTime: took, clientTime: wallIn(at, f.place.zone).time, wantedAt: want.at };
+    } else state.want = want;
   }
   // What is chosen as Book is pressed, read from the panel itself.
   await page.waitForTimeout(300);
@@ -140,7 +183,8 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     if (await on.count()) chosen.words = (await on.innerText()).replace(/\n+/g, ' · ');
   }
   rec.note('chosen', chosen.words);
-  const holidayLine = await dlg.innerText().then((t) => t.match(/[^\n]*(holiday|Day)[^\n]*/)?.[0] || null).catch(() => null);
+  // The holiday line reads "That’s … in …." (Good Friday has neither "holiday" nor "Day" in it).
+  const holidayLine = await dlg.innerText().then((t) => t.match(/[^\n]*(holiday|Day|That’s [^\n]+ in [^\n]+\.)[^\n]*/)?.[0] || null).catch(() => null);
   await page.waitForTimeout(300);
   await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click(); rec.step('Book the call');
   let closed = await until(async () => !(await dlg.isVisible()), 5000);
@@ -159,7 +203,7 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     closed = await until(async () => !(await dlg.isVisible()), 5000);
   }
   if (state.want && v.clash && v.clash !== 'none') {
-    if (closed) rec.wrong('clash-not-caught', `${state.want.coachTime} on ${state.want.day} clashes with ${v.clash === 'own_session' ? 'a session already there' : 'a busy time from Google'}, and was booked`);
+    if (closed && !state.want.wantedAt) rec.wrong('clash-not-caught', `${state.want.coachTime} on ${state.want.day} clashes with ${v.clash === 'own_session' ? 'a session already there' : 'a busy time from Google'}, and was booked`);
     else rec.note('clashRefused', await dlg.locator('.cc-problem, [role="alert"]').first().innerText().catch(() => ''));
   }
   // The scenario's own time taken (a clash it set up, or another scenario's session on the shared calendar): the next

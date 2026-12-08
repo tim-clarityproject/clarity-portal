@@ -1,18 +1,19 @@
 import { copyText } from '../../lib/copyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { Button, Dropdown, FreeMonth, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { monthOf, stepMonth } from '../../components/design/freeMonths';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import { supabase } from '../../lib/supabase';
-import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
 import { TextLink, useCoachPortal } from './parts';
 import { lengthOptions, useSessionOffer } from './sessionParts';
-import { SESSION_LENGTHS } from '../../lib/coach/day';
+import { SESSION_LENGTHS, theyCallLine, WHO_CALLS } from '../../lib/coach/day';
 import './booking.css';
 import { possessive } from '../../lib/possessive';
 
@@ -29,20 +30,22 @@ const WHERE = PLACES.map((p) => (p.value === 'phone' ? { ...p, label: 'By phone'
 const LENGTHS = BOOKING_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 const TRAVEL = [{ value: '0', label: 'None' }, ...[15, 30, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} minutes` }))];
 const FIRST_TIMES = 3;
-const day0 = '2000-01-01';
+// How far ahead Book a call's month list reaches: two years, as far as anyone books a coaching call by hand.
+const MONTHS_AHEAD = 23;
 
 const blank = (start, data) => {
   const client = start?.clientId ? data.clients.find((c) => c.id === start.clientId) : start?.title ? data.clients.find((c) => c.name.toLowerCase() === String(start.title).trim().toLowerCase()) : null;
   const group = start?.groupId ? data.groups.find((g) => g.id === start.groupId) : null;
   return {
-    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: 'coaching', where: null, location: null, travel: '0',
+    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: 'coaching', where: null, location: null, whoCalls: null, travel: '0',
     minutes: null, at: start?.starts_at || null, own: Boolean(start?.starts_at), more: FIRST_TIMES, often: 0, count: 6, paste: '', moved: {}, fixing: null,
+    ownMonth: null, ownDay: null, instead: [],
   };
 };
 
 /**
  * Book a call, in the side panel.
- * `fromDay` is the day the calendar was on (?day=): suggestions start there and Choose my own time opens on it (B17).
+ * `fromDay` is the day the calendar was on (?day=): suggestions start there and the month under them opens on its month (B17).
  * @param {{ cal: object, open: boolean, onClose: (day?: string) => void, start?: { title?, starts_at?, clientId?, groupId? }|null, onLink: (start) => void, onPoll?: (start) => void, fromDay?: string|null }} props
  */
 export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll, fromDay = null }) {
@@ -70,7 +73,11 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const suggested = ownKind && engagement ? offer.lengths[0] : null;
   const minutes = lengthChoices.includes(Number(d.minutes)) ? Number(d.minutes) : suggested || (group ? 90 : 60);
   const where = d.where || (ownKind ? offer.place.kind : 'zoom');
-  const location = d.location ?? (ownKind && where === offer.place.kind ? offer.place.place || '' : '');
+  // 130: who calls on a phone call, the engagement's choice first ("You call them" unless it says they call you).
+  const whoCalls = where === 'phone' ? (d.whoCalls || (ownKind && offer.place.kind === 'phone' ? offer.place.whoCalls : 'coach')) : 'coach';
+  const portal = useCoachPortal();
+  const coachMobile = String(portal.coach?.mobile || '').trim();
+  const location = whoCalls === 'client' ? coachMobile : d.location ?? (ownKind && where === offer.place.kind && offer.place.whoCalls !== 'client' ? offer.place.place || '' : '');
   const several = Boolean(group) || other || (client && SEVERAL_KINDS.includes(d.kind));
   const organisation = group ? cal.organisations.find((o) => o.id === group.organisation_id) || null : null;
   // A client call is anchored to the client's own zone; a three-way or a group to the booker's, or the organisation's main office.
@@ -90,26 +97,59 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const fixTimes = d.fixing != null && starts[d.fixing]
     ? suggestTimes(bookSuggestions({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(now.getTime(), starts[d.fixing].getTime() - 3 * 86400000)), days: 7 }), FIRST_TIMES) : [];
 
-  // A public holiday where the client is, said before anything is booked.
+  // A public holiday where the client is, said before anything is booked. A three-way meeting or a group session is
+  // anchored to the booker's zone, but the client is still where they are: their own country's holiday is said too
+  // (C5-8: a three-way or group session with a client in Iowa on Martin Luther King Jr. Day said nothing).
   const startsKey = starts.map((s) => s.getTime()).join(',');
+  const clientZone = client ? anchorZone({ client, coachZone }) : null;
+  const holidayZones = holidayZonesFor(zone, clientZone);
+  const zonesKey = holidayZones.join(',');
   useEffect(() => {
     let live = true;
     if (!open || !starts.length) { setHolidays([]); return undefined; }
-    Promise.all(starts.map((s) => holidayLineFor(s, zone).catch(() => null))).then((lines) => {
-      if (live) setHolidays(lines.map((line, i) => (line ? (starts.length > 1 ? `${dayKeyWords(wallClock(starts[i], zone).date)}: ${line}` : line) : null)).filter(Boolean));
+    const asks = starts.flatMap((s) => holidayZones.map((z) => ({ s, z })));
+    Promise.all(asks.map(({ s, z }) => holidayLineFor(s, z).catch(() => null))).then((lines) => {
+      if (!live) return;
+      const out = [];
+      lines.forEach((line, i) => {
+        if (!line) return;
+        const { s, z } = asks[i];
+        const said = starts.length > 1 ? `${dayKeyWords(wallClock(s, z).date)}: ${line}` : line;
+        if (!out.includes(said)) out.push(said);
+      });
+      setHolidays(out);
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, startsKey, zone]);
+  }, [open, startsKey, zonesKey]);
 
-  const ownDay = first ? wallClock(first, coachZone).date : opened.day;
-  // The chosen day's calendar is read before it's checked (cycle 5, found by the booking scenarios): a day weeks ahead of
-  // the calendar's own window was booked over the coach's own call there, its row not yet on the device.
-  const { userId: calUserId } = useCoachPortal();
-  const chosenDay = first ? ownDay : null;
-  useEffect(() => { if (open && chosenDay) ensureCalRange(calUserId, addDays(chosenDay, -1), addDays(chosenDay, 1)); }, [open, calUserId, chosenDay]);
-  const ownTime = first ? wallClock(first, coachZone).time : '';
-  const typeOwn = (day, time) => { const t = typedStart({ day, time, coachZone }); set({ at: t.start ? t.start.toISOString() : null, moved: {}, fixing: null }); };
+  // The day picked in the month (or, opened from a time on the calendar, that time's day); a suggestion picked leaves it empty.
+  const ownDay = d.ownDay || (d.own && first ? wallClock(first, coachZone).date : null);
+  // Cycle 6 (C5-7): nothing is offered until the calendar's busy times are known: this visit's first load (Google's
+  // busy times and the calendar's next four months come with it), and the month on show read in full (ensureCalRange),
+  // so a fast Book can never land on a clash that hadn't arrived yet.
+  const calUserId = portal.userId;
+  const firstLoaded = useCoachFirstLoaded(calUserId);
+  const todayMonth = monthOf(cal.todayKey);
+  const ownMonth = d.ownMonth || monthOf(ownDay || opened.day);
+  const [monthsIn, setMonthsIn] = useState(() => new Set());
+  useEffect(() => {
+    let live = true;
+    if (!open || !d.who) return undefined;
+    const last = addDays(stepMonth(ownMonth, 1), -1);
+    const mark = () => { if (live) setMonthsIn((was) => (was.has(ownMonth) ? was : new Set([...was, ownMonth]))); };
+    Promise.resolve(ensureCalRange(calUserId, ownMonth, last)).then(mark, mark);
+    return () => { live = false; };
+  }, [open, d.who, calUserId, ownMonth]);
+  const known = firstLoaded && monthsIn.has(ownMonth);
+  // Only free times are offered (Calendly): the month's free starts, by the coach's own day.
+  const monthFree = useMemo(() => (open && d.who && known ? freeTimesByDay(coachFreeStarts({ minutes, zone, coachZone, settings, data, now: cal.now, fromDay: ownMonth, toDay: addDays(stepMonth(ownMonth, 1), -1) }), coachZone) : new Map()),
+    [open, d.who, known, minutes, zone, coachZone, settings, data, cal.now, ownMonth]);
+  const dayTimes = ownDay ? monthFree.get(ownDay) || [] : [];
+  const ownTime = first && ownDay ? wallClock(first, coachZone).time : '';
+  const typeOwn = (day, time) => { const t = typedStart({ day, time, coachZone }); set({ at: t.start ? t.start.toISOString() : null, ownDay: day, moved: {}, fixing: null, instead: [] }); };
+  // A day picked keeps the time already chosen when it's free that day too; otherwise the time is picked next.
+  const pickOwnDay = (day) => { const times = monthFree.get(day) || []; if (ownTime && times.includes(ownTime)) typeOwn(day, ownTime); else set({ ownDay: day, at: null, moved: {}, fixing: null, instead: [] }); };
 
   const save = async () => {
     if (busy.current) return;
@@ -118,14 +158,22 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (!first) { setProblem(BOOKING_WORDS.pick); return; }
     if (where === 'in_person' && !location.trim()) { setProblem('Type where it is to carry on.'); return; }
     if (clashes.length) { setProblem(clashes.length === 1 ? 'One call clashes. Choose another time for it to carry on.' : 'Some calls clash. Choose another time for each to carry on.'); return; }
+    if (!firstLoaded) { setProblem(CHECKING_CALENDAR); return; }
     for (const s of starts) {
       const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy, todos: data.todos });
-      if (line) { setProblem(starts.length > 1 ? `${dayKeyWords(wallClock(s, coachZone).date)}: ${line}` : line); return; }
+      if (line) {
+        // The next free times that day and after, offered right there, so the coach picks one rather than tries again.
+        const day = wallClock(s, coachZone).date;
+        const instead = starts.length > 1 ? [] : suggestTimes(coachFreeStarts({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(cal.now.getTime(), s.getTime())), fromDay: day, toDay: addDays(day, 6) }), FIRST_TIMES);
+        setD((was) => ({ ...was, instead: instead.map((x) => x.toISOString()) }));
+        setProblem(starts.length > 1 ? `${dayKeyWords(day)}: ${line}` : line);
+        return;
+      }
     }
     busy.current = true;
     const plan = bookCallPlan({
       starts, minutes, zone, title: group?.name || client?.name || d.name.trim(), client, group, engagementId: ownKind ? engagement?.id || null : null, sessionKind: group ? 'group' : d.kind,
-      kind: other ? 'other' : 'client_call', placeKind: where, location: where !== 'zoom' ? location.trim() || null : null, travelMinutes: where === 'in_person' ? Number(d.travel) : 0, people: several ? read.people : [],
+      kind: other ? 'other' : 'client_call', placeKind: where, location: where !== 'zoom' ? location.trim() || null : null, whoCalls, travelMinutes: where === 'in_person' ? Number(d.travel) : 0, people: several ? read.people : [],
     }, cal.ctx);
     const ok = await cal.run(plan);
     busy.current = false;
@@ -159,9 +207,11 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         </div>
       )}
       <div className="cc-field"><InlineChoice label="Where?" form="pills" options={WHERE} value={where} onChange={(v) => set({ where: v, location: ownKind && v === offer.place.kind ? null : '' })} /></div>
-      {where === 'phone' && (
+      {where === 'phone' && <div className="cc-field"><InlineChoice label="Who calls?" form="pills" options={WHO_CALLS} value={whoCalls} onChange={(v) => set({ whoCalls: v, location: v === 'coach' && ownKind && offer.place.whoCalls !== 'client' ? null : d.location })} /></div>}
+      {where === 'phone' && whoCalls === 'coach' && (
         <div className="cc-field"><TextBox lines="one" label="Their phone number" placeholder="For example +44 7700 900123" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
       )}
+      {where === 'phone' && whoCalls === 'client' && <p className="cc-note">{theyCallLine(coachMobile)}</p>}
       {where === 'in_person' && (
         <>
           <div className="cc-field"><TextBox lines="one" label="Where is it?" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
@@ -173,25 +223,37 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         {suggested && client && <p className="cc-note">{suggestedLengthLine(suggested, client.name)}</p>}
       </div>
 
-      {d.who && !d.own && (
+      {d.who && !firstLoaded && <div className="cc-field"><p className="cc-quiet" role="status">{CHECKING_CALENDAR}</p></div>}
+      {d.who && firstLoaded && !d.own && (
         <div className="cc-field">
           {whenOptions.length > 0
-            ? <InlineChoice label="When?" form="rows" tick options={whenOptions} value={d.at} onChange={(v) => set({ at: v, moved: {}, fixing: null })} />
-            : <p className="cc-quiet">No free times in the next 2 weeks. Choose your own time.</p>}
+            ? <InlineChoice label="When?" form="rows" tick options={whenOptions} value={d.ownDay ? null : d.at} onChange={(v) => set({ at: v, ownDay: null, moved: {}, fixing: null, instead: [] })} />
+            : <p className="cc-quiet">No free times in the next 2 weeks. Pick a day below.</p>}
           {outside && whenOptions.length > 0 && <p className="cc-note">None of your working hours suits {firstName(name) || 'them'} where they are, so these are your nearest early and late times.</p>}
-          <div className="cc-acts">
-            {offered.length < free.length && offered.length >= d.more && <TextLink onClick={() => set({ more: d.more + 6 })}>Show more times</TextLink>}
-            <TextLink onClick={() => set({ own: true })}>Choose my own time</TextLink>
-          </div>
+          {offered.length < free.length && offered.length >= d.more && <div className="cc-acts"><TextLink onClick={() => set({ more: d.more + 6 })}>Show more times</TextLink></div>}
         </div>
       )}
-      {d.who && d.own && (
-        <div className="cc-field">
-          <div className="cc-two">
-            <DatePicker label="When?" value={ownDay} min={day0} format={(k) => dayKeyWords(k)} onChange={(k) => typeOwn(k, ownTime || '09:00')} />
-            <TimePick label="Starts" value={ownTime} onChange={(v) => typeOwn(ownDay, v)} />
-          </div>
-          <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null })}>Show suggested times</TextLink></div>
+      {/* Cycle 6: the month sits under the suggestions (Calendly), so any day is picked straight away, a day with no
+          free time greyed and the next months one tap from the month's name; only that day's free times are offered. */}
+      {d.who && firstLoaded && (
+        <div className="cc-field cc-book-own" role="group" aria-label={d.own ? 'When?' : 'Or pick a day'} data-known={known ? 'true' : 'false'}>
+          <span className="cc-field-label" aria-hidden="true">{d.own ? 'When?' : 'Or pick a day'}</span>
+          <FreeMonth
+            headingLevel={3}
+            month={ownMonth}
+            onMonth={(m) => set({ ownMonth: m })}
+            firstMonth={todayMonth}
+            lastMonth={stepMonth(todayMonth, MONTHS_AHEAD)}
+            today={cal.todayKey}
+            selected={ownDay}
+            available={(k) => known && monthFree.has(k)}
+            onSelect={pickOwnDay}
+          />
+          {!known && <p className="cc-quiet" role="status">{CHECKING_CALENDAR}</p>}
+          {known && ownDay && (dayTimes.length > 0
+            ? <TimePick label="Starts" value={ownTime} times={dayTimes} onChange={(v) => typeOwn(ownDay, v)} />
+            : <p className="cc-quiet">There are no free times on this day. Choose another day.</p>)}
+          {d.own && <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null, ownDay: null })}>Show suggested times</TextLink></div>}
         </div>
       )}
       {first && <p className="cc-book-read cc-book-both-clocks" aria-live="polite">{bookWhenWords(starts[0] || first, coachZone, zone)}</p>}
@@ -217,6 +279,11 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       ))}
       {holidays.map((line) => <p key={line} className="cc-book-read" role="status">{line}</p>)}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
+      {problem && d.instead.length > 0 && (
+        <div className="cc-field">
+          <InlineChoice label="The next free times" form="rows" tick options={d.instead.map((v) => { const w = suggestionWords(new Date(v), { coachZone, clientZone: several ? null : zone, name }); return { value: v, label: w.when, hint: w.theirs || undefined }; })} value={null} onChange={(v) => { const at = new Date(v); set({ at: v, ownDay: wallClock(at, coachZone).date, ownMonth: monthOf(wallClock(at, coachZone).date), moved: {}, fixing: null, instead: [] }); }} />
+        </div>
+      )}
     </SlidePanel>
   );
 }

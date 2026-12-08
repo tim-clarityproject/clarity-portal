@@ -1081,7 +1081,7 @@ export function newItem({ id, coachId, kind = 'other', calendar = 'work', title,
  * from a client's or a group's page gets it, so its reminders go (they go from the calendar's calls). Anchored to
  * `zone` (the client's own, or the coach's for a group); no guests, so adding it sends nothing. Null without a zone.
  */
-export function sessionCallItem(session, { id, title = '', zone, placeKind = null, location = null }) {
+export function sessionCallItem(session, { id, title = '', zone, placeKind = null, location = null, whoCalls = null }) {
   if (!session?.id || !isZone(zone)) return null;
   const starts = ms(session.starts_at);
   if (!Number.isFinite(starts)) return null;
@@ -1091,6 +1091,8 @@ export function sessionCallItem(session, { id, title = '', zone, placeKind = nul
     place_kind: ['zoom', 'phone', 'in_person'].includes(placeKind) ? placeKind : session.place ? 'in_person' : 'zoom',
     location: (placeKind === 'phone' || placeKind === 'in_person' ? clean(location) || null : null) || (placeKind !== 'phone' ? session.place || null : null),
     profile_id: session.group_id ? null : session.profile_id || null, group_id: session.group_id || null, session_id: session.id,
+    // 130: who calls on a phone call; null is the coach (the database fills it from the engagement when it comes with none).
+    ...(placeKind === 'phone' && whoCalls === 'client' ? { who_calls: 'client' } : {}),
   });
 }
 
@@ -1991,7 +1993,7 @@ export function travelItems(item, minutes, newId) {
  *   kind?: string, placeKind?: string, location?: string, travelMinutes?: number, people?: object[], notes?: string }} call
  * @param {{ coachId, newId, data?, invites?: boolean }} ctx
  */
-export function bookCallPlan({ starts, minutes, zone, title, client = null, group = null, engagementId = null, sessionKind = null, kind = 'client_call', placeKind = 'zoom', location = null, travelMinutes = 0, people = [], notes = null }, { coachId, newId, data = {}, invites = false, notices = false }) {
+export function bookCallPlan({ starts, minutes, zone, title, client = null, group = null, engagementId = null, sessionKind = null, kind = 'client_call', placeKind = 'zoom', location = null, travelMinutes = 0, people = [], notes = null, whoCalls = null }, { coachId, newId, data = {}, invites = false, notices = false }) {
   if (!starts?.length) return refused(BOOKING_WORDS.pick);
   if (!isZone(zone)) return refused(BOOKING_WORDS.zone);
   const save = [];
@@ -2005,6 +2007,7 @@ export function bookCallPlan({ starts, minutes, zone, title, client = null, grou
     const item = newItem({
       id: itemId, coachId, kind, title: title || group?.name || client?.name || 'Call', starts_at: iso(start), ends_at: iso(ms(start) + minutes * MIN), time_zone: zone, place_kind: placeKind,
       location: clean(location) || null, notes, profile_id: group ? null : client?.id || null, group_id: group?.id || null, session_id: sessionId,
+      ...(placeKind === 'phone' && whoCalls === 'client' ? { who_calls: 'client' } : {}),
     });
     save.push([T.items, item]);
     if (placeKind === 'in_person') for (const t of travelItems(item, travelMinutes, newId)) save.push([T.items, t]);
@@ -2747,6 +2750,49 @@ export function typedStart({ day, time, coachZone }) {
   if (!day || m == null) return { start: null, problem: 'Choose a day and a time to carry on.' };
   return { start: instantAt(day, hhmm(m), coachZone), problem: null };
 }
+
+/**
+ * The coach's own free starts between two of their days (cycle 6, NEXT.md 8 Dec 08:35 answer 3: "never make people hunt
+ * or retry"): every quarter hour from 06:00 to 22:00 on the coach's clock, any day of the week (Book a call is the
+ * coach's own choice, as Google Calendar lets them book a Saturday), that callProblem would take: nothing in the way,
+ * the gap either side of another call and the calls a day kept, a quarter hour where the client is, never in the past.
+ * Book a call greys a day with none and offers only these times, so a clash can't be picked (Calendly).
+ * @returns {Date[]}
+ */
+export function coachFreeStarts({ minutes, zone, coachZone, settings = null, data = {}, now, fromDay, toDay }) {
+  if (!fromDay || !toDay || toDay < fromDay) return [];
+  const wide = {};
+  for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
+  return freeTimes({
+    source: 'hours', minutes, from: instantAt(fromDay, '00:00', coachZone), to: instantAt(addDays(toDay, 1), '00:00', coachZone), now, coachZone, clientZone: zone, bookerZone: zone,
+    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], todos: data.todos || [],
+    noticeHours: 0, aheadWeeks: 520, earlyAndLate: true,
+  });
+}
+
+/** Free starts by the coach's own day: Map of day key -> ['HH:MM', …] on the coach's clock. */
+export function freeTimesByDay(starts, coachZone) {
+  const out = new Map();
+  for (const s of starts) {
+    const w = wallClock(s, coachZone);
+    if (!out.has(w.date)) out.set(w.date, []);
+    out.get(w.date).push(w.time);
+  }
+  return out;
+}
+
+/**
+ * The zones whose public holidays Book a call says (C5-8): the call's anchor and, when it differs, the client's own
+ * zone, so a three-way meeting or a group session anchored to the booker still says the client's holiday.
+ */
+export function holidayZonesFor(anchor, clientZone = null) {
+  const out = [];
+  for (const z of [clientZone, anchor]) if (z && isZone(z) && !out.some((o) => sameZone(o, z))) out.push(z);
+  return out;
+}
+
+/** "Checking your calendar.": said where the times go until the calendar's busy times are in (C5-7). */
+export const CHECKING_CALENDAR = 'Checking your calendar.';
 
 /** "Thu 19 Nov, 15:30 UK time · 9:30 am Chicago time", with both days when they differ: the line under a chosen time. */
 export const bookWhenWords = (start, coachZone, zone) => bothTimes(start, coachZone, zone);

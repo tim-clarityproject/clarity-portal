@@ -87,7 +87,7 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, also: [], placeKind: 'zoom', place: '', whoCalls: 'coach', price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
       split: null, instalments: null, depositPercent: null, restDue: null, sessionsAMonth: null };
   }
   return {
@@ -97,6 +97,7 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     minutes: e.default_minutes == null ? null : Number(e.default_minutes),
     also: Array.isArray(e.session_lengths) ? e.session_lengths.map(Number).filter((m) => m !== Number(e.default_minutes)) : [],
     placeKind: ['zoom', 'phone', 'in_person'].includes(e.place_kind) ? e.place_kind : 'zoom', place: e.place || '',
+    whoCalls: e.who_calls === 'client' ? 'client' : 'coach',
     price: e.price_minor == null ? null : Number(e.price_minor), currency: e.currency || currency,
     starts: e.starts_on || '', ends: e.ends_on || '',
     funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
@@ -177,7 +178,9 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     // 118: the lengths the client may book, the usual first (null: the usual length alone), and where the sessions are.
     session_lengths: asks(d.kind, 'minutes') ? (minutes != null && (d.also || []).length ? [minutes, ...[...new Set(d.also)].filter((m) => m !== minutes)].slice(0, 6) : null) : (before ? before.session_lengths ?? null : null),
     place_kind: asks(d.kind, 'place') ? (d.placeKind || 'zoom') : (before ? before.place_kind ?? null : null),
-    place: asks(d.kind, 'place') ? (d.placeKind && d.placeKind !== 'zoom' ? String(d.place || '').trim().slice(0, 200) || null : null) : (before ? before.place ?? null : null),
+    place: asks(d.kind, 'place') ? (d.placeKind && d.placeKind !== 'zoom' && !(d.placeKind === 'phone' && d.whoCalls === 'client') ? String(d.place || '').trim().slice(0, 200) || null : null) : (before ? before.place ?? null : null),
+    // 130: who calls on a phone engagement; null is the coach (You call them), so a row from before 130 never waits for it.
+    who_calls: asks(d.kind, 'place') ? (d.placeKind === 'phone' && d.whoCalls === 'client' ? 'client' : null) : (before ? before.who_calls ?? null : null),
     every_weeks: keep('every', 'every_weeks', d.every && d.every !== BOOK ? Number(d.every) : null),
     starts_on: keep('starts', 'starts_on', d.starts || null),
     ends_on: keep('ends', 'ends_on', d.ends || null),

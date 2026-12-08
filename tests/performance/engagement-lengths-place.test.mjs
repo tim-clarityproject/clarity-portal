@@ -35,9 +35,10 @@ test('the engagement’s lengths, the usual one first, and its place; with none,
   // Before 118: only 050's lengths.
   assert.deepEqual(engagementLengths({ default_minutes: 45 }, { wide: false }), [60, 30, 90]);
   assert.deepEqual(engagementLengths({ default_minutes: 90, session_lengths: [90, 45] }, { wide: false }), [90]);
-  assert.deepEqual(engagementPlace({ place_kind: 'phone', place: ' +44 7700  900123 ' }), { kind: 'phone', place: '+44 7700 900123' });
-  assert.deepEqual(engagementPlace({ place_kind: 'zoom', place: 'left over' }), { kind: 'zoom', place: null });
-  assert.deepEqual(engagementPlace({}), { kind: 'zoom', place: null });
+  // 130 (cycle 6): the place says who calls too, the coach unless the engagement says the client does.
+  assert.deepEqual(engagementPlace({ place_kind: 'phone', place: ' +44 7700  900123 ' }), { kind: 'phone', place: '+44 7700 900123', whoCalls: 'coach' });
+  assert.deepEqual(engagementPlace({ place_kind: 'zoom', place: 'left over' }), { kind: 'zoom', place: null, whoCalls: 'coach' });
+  assert.deepEqual(engagementPlace({}), { kind: 'zoom', place: null, whoCalls: 'coach' });
   assert.equal(placeLine({ kind: 'phone', place: '+44 7700 900123' }), 'By phone, on +44 7700 900123');
   assert.equal(placeLine({ kind: 'in_person', place: 'Saltash Rowing Club' }), 'In person, at Saltash Rowing Club');
   assert.equal(placeLine({ kind: 'zoom' }), 'On Zoom');
