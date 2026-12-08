@@ -48,15 +48,34 @@ async function kindFields({ page, s, rec, scope, state }) {
     if (!(await choose(scope, 'every', every, rec, 'how often'))) rec.workaround('frequency-not-offered', every);
   }
   if (await scope.locator('[data-field="minutes"]').count()) {
+    // Lengths that vary (the first 90 minutes, then 60): 60 the usual, 90 as another length they can book (item 61,
+    // cycle 5: "They can book other lengths too", Calendly's several durations), so one usual length is no longer kept.
     const length = v.length === 'varying' ? '60' : v.length;
-    if (v.length === 'varying') rec.workaround('one-usual-length-only', 'lengths vary within the engagement; one usual length kept');
     if (!(await choose(scope, 'minutes', `${length} min`, rec, 'the usual length'))) {
       await choose(scope, 'minutes', 'Other', rec, 'Other');
       await page.waitForTimeout(150);
       const got = await pickFrom(page, scope.locator('[data-field="minutes"]'), 'How long?', new RegExp(`^(${length} minutes|2 hours)$`), rec);
       if (!got.picked) rec.workaround('session-length-not-offered', `${length} minutes: ${(got.options || []).slice(0, 8).join(', ')}`);
     }
+    if (v.length === 'varying') {
+      const open = scope.getByRole('button', { name: 'They can book other lengths too' });
+      if (await open.count()) {
+        await open.click(); rec.step('other lengths too');
+        await scope.locator('[data-field="also"]').getByText('90 minutes', { exact: true }).click(); rec.step('90 minutes too');
+      } else rec.workaround('one-usual-length-only', 'lengths vary within the engagement; one usual length kept');
+    }
   }
+  // Where the sessions are (item 61, 118): Zoom is the form's own start; by phone or in person is picked, then its
+  // number or place typed.
+  if (await scope.locator('[data-field="place"]').count()) {
+    const mode = v.mode || 'zoom';
+    const label = { zoom: 'Zoom', phone: 'By phone', in_person: 'In person' }[mode];
+    if (!(await choose(scope, 'place', label, rec, `where: ${label}`))) rec.workaround('no-phone-sessions', `${label} isn't offered`);
+    if (mode !== 'zoom') {
+      const box = scope.locator('[data-field="place-detail"] input').first();
+      if (await box.count()) { await box.fill(mode === 'phone' ? (s.facts.person.mobile || '+447700900123') : 'Saltash Rowing Club boathouse'); rec.step(mode === 'phone' ? 'typed their number' : 'typed where'); }
+    }
+  } else if (v.mode === 'phone') rec.workaround('no-phone-sessions', 'the engagement can\'t say by phone');
   // The start: today by default; the 15th of next month when the scenario starts mid-month.
   if (v.lifecycle === 'mid_month_start' && (await scope.locator('[data-field="starts"]').count())) {
     await scope.locator('[data-field="starts"] button').first().click(); rec.step('opened Starts');

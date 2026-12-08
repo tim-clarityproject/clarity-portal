@@ -195,7 +195,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     let sent = 0;
     const minutes = Math.round((ms(item.ends_at) - ms(item.starts_at)) / 60000);
     const title = eventTitle({ what, clientName: people[0]?.name, coachFirst: coach.display_first_name });
-    const details = eventDescription({ what, coachName: coach.full_name || coach.display_first_name, minutes, joinUrl: zoomLink, place: item.location, manageLink });
+    const details = eventDescription({ what, coachName: coach.full_name || coach.display_first_name, minutes, joinUrl: zoomLink, place: item.location, placeKind: item.place_kind || 'zoom', coachFirst: coach.display_first_name, manageLink });
     const links = kind === 'cancelled' ? null : calendarLinks({ title, startsAt: item.starts_at, endsAt: item.ends_at, details, location: zoomLink || item.location || '' });
     for (const person of people) {
       let ics = null;
@@ -298,7 +298,8 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       const made = item.meeting_id ? (job.kind !== 'booked' ? await zoomMove(item, topic) : null) : (!item.meeting_link ? await zoomMake(item, topic) : null);
       if (made) { Object.assign(patch, made); item = { ...item, ...made }; }
     }
-    const zoomLink = isLink(item.meeting_link) ? item.meeting_link.trim() : null;
+    // Item 61: only a Zoom call has a join link; a phone call carries its number, in person its place (item.location).
+    const zoomLink = (item.place_kind || 'zoom') === 'zoom' && isLink(item.meeting_link) ? item.meeting_link.trim() : null;
     const manageLink = await manageLinkFor({ coachId: coach.id, profileId: item.profile_id, sessionId: item.session_id, booking: facts.booking });
 
     // 2. Google Calendar

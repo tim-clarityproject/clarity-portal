@@ -158,6 +158,7 @@ try {
     await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
+    await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
     await press(page, 'next');
     await until(async () => (await step(page)) === 'invoicing');
     await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
@@ -211,6 +212,7 @@ try {
     await page.getByRole('button', { name: 'Add an engagement' }).click();
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Weekly' }).click();
+    await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('180');
     await shot(page, '3-engagement-invoiced-monthly-390-light');

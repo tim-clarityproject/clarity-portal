@@ -128,7 +128,8 @@ try {
     check('2 a set number of sessions asks how many and how often', /How many sessions/.test(seen) && /How often/.test(seen) && /When they book/.test(seen) && !/Price of a session/.test(seen), seen.slice(0, 400));
     await panel.getByRole('radio', { name: 'A fixed period' }).click();
     seen = await panel.innerText();
-    check('2 a fixed period asks its start and end only', /Starts/.test(seen) && /Ends/.test(seen) && !/How often|Usual length|How many sessions/.test(seen), seen.slice(0, 400));
+    // Item 61 (cycle 5): every kind asks its usual length and where the sessions are, too.
+    check('2 a fixed period asks its start and end, its length and place, and no rhythm or count', /Starts/.test(seen) && /Ends/.test(seen) && /Usual length/.test(seen) && /Where are the sessions\?/.test(seen) && !/How often|How many sessions/.test(seen), seen.slice(0, 400));
     await panel.getByRole('radio', { name: 'Per session: books when they like' }).click();
 
     // ---------------------------------------------------------------- 3. Funded by: an organisation made in place

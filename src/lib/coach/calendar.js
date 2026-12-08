@@ -20,7 +20,7 @@ import {
   hourBeforeReminderAt, dayWords as zoneDayWords, timeWords, EARLY_AND_LATE_LABEL, GAP_MINUTES, zoneCountry,
 } from '../time/index.js';
 import { clean, cut, firstName, minutesWords, parseHours as parseHoursTyped, parsePeople } from './model.js';
-import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, TODO_DEFAULT_MINUTES, priorityOf, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
+import { SENT_LINE, SESSION_KINDS, SESSION_LENGTHS, sessionLengthOk, TODO_DEFAULT_MINUTES, priorityOf, WEEK_KEYS, daySpans, isLateCancellation, isLink, newSession, parseQuickAdd, workingDay } from './day.js';
 import { countFigure, countWords } from './numbers.js';
 import { futureSessionRows } from '../agreements/coolingOff.js';
 import { shownCallName } from '../callNames.js';
@@ -341,7 +341,7 @@ export function associateEntries(rows, { fromDay, toDay, coachZone, settings = n
   const out = [];
   for (const r of Array.isArray(rows) ? rows : []) {
     const startsAt = new Date(r?.starts_at);
-    const minutes = SESSION_LENGTHS.includes(Number(r?.minutes)) ? Number(r.minutes) : 60;
+    const minutes = sessionLengthOk(r?.minutes) ? Number(r.minutes) : 60;
     if (!r?.id || Number.isNaN(startsAt.getTime()) || startsAt >= to || startsAt.getTime() + minutes * MIN <= from.getTime()) continue;
     const coach = firstName(r.coach_first_name || '') || 'An associate';
     out.push(entry({
@@ -1024,13 +1024,15 @@ export function newItem({ id, coachId, kind = 'other', calendar = 'work', title,
  * from a client's or a group's page gets it, so its reminders go (they go from the calendar's calls). Anchored to
  * `zone` (the client's own, or the coach's for a group); no guests, so adding it sends nothing. Null without a zone.
  */
-export function sessionCallItem(session, { id, title = '', zone }) {
+export function sessionCallItem(session, { id, title = '', zone, placeKind = null, location = null }) {
   if (!session?.id || !isZone(zone)) return null;
   const starts = ms(session.starts_at);
   if (!Number.isFinite(starts)) return null;
   return newItem({
     id, coachId: session.coach_id, kind: 'client_call', title: title || 'Call', starts_at: iso(starts), ends_at: iso(starts + (Number(session.minutes) || 60) * MIN), time_zone: zone,
-    place_kind: session.place ? 'in_person' : 'zoom', location: session.place || null,
+    // Item 61 (118): the place the engagement says (a phone call's number as its location), else as the session says.
+    place_kind: ['zoom', 'phone', 'in_person'].includes(placeKind) ? placeKind : session.place ? 'in_person' : 'zoom',
+    location: (placeKind === 'phone' || placeKind === 'in_person' ? clean(location) || null : null) || (placeKind !== 'phone' ? session.place || null : null),
     profile_id: session.group_id ? null : session.profile_id || null, group_id: session.group_id || null, session_id: session.id,
   });
 }
@@ -1041,7 +1043,7 @@ export function allDayItem({ firstDay, lastDay = firstDay, zone, ...rest }) {
   return newItem({ ...rest, time_zone: zone, starts_at: instantAt(firstDay, '00:00', zone).toISOString(), ends_at: instantAt(addDays(last, 1), '00:00', zone).toISOString(), all_day: true, starts_on: firstDay, ends_on: last });
 }
 
-const sessionMinutes = (minutes, was) => (SESSION_LENGTHS.includes(minutes) ? minutes : was);
+const sessionMinutes = (minutes, was) => (sessionLengthOk(minutes) ? minutes : was);
 const whoGets = (e) => (e.item?.group_id || e.session?.group_id ? 'Everyone invited' : firstName(e.title));
 
 /**
@@ -1904,7 +1906,7 @@ export function bookCallPlan({ starts, minutes, zone, title, client = null, grou
   for (const start of starts) {
     const itemId = newId();
     let sessionId = null;
-    if ((client || group) && kind === 'client_call' && SESSION_LENGTHS.includes(minutes)) {
+    if ((client || group) && kind === 'client_call' && sessionLengthOk(minutes)) {
       sessionId = newId();
       save.push([T.sessions, newSession({ id: sessionId, coachId, profileId: client?.id || null, groupId: group?.id || null, engagementId, kind: sessionKind, startsAt: iso(start), minutes, place: placeKind === 'in_person' ? clean(location) || 'In person' : null })]);
     }
@@ -2547,8 +2549,19 @@ export const limitToSave = (booking, key, typed) => ({ ...(booking || {}), [key]
 
 // ---- Book a call
 
-/** What kind of session Book a call offers for one client; a group's is always its own. */
-export const BOOK_KINDS = [{ value: 'coaching', label: 'Coaching session' }, { value: 'three_way', label: 'Three-way meeting' }, { value: 'review', label: 'Review' }, { value: 'other', label: 'Session' }];
+/**
+ * What kind of session Book a call offers for one client, as Calendly's event types (SC6, cycle 5): a coaching session,
+ * a Discovery call (the session's kind 'chemistry') and a group session (others invited, anchored where it's booked)
+ * too. A group's is always its own. Only a coaching session counts against the engagement and takes its lengths.
+ */
+export const BOOK_KINDS = [
+  { value: 'coaching', label: 'Coaching session' }, { value: 'chemistry', label: 'Discovery call' }, { value: 'group', label: 'Group session' },
+  { value: 'three_way', label: 'Three-way meeting' }, { value: 'review', label: 'Review' }, { value: 'other', label: 'Session' },
+];
+/** A kind of call with others invited besides the client: anchored to the booker's zone, as a group's. */
+export const SEVERAL_KINDS = ['three_way', 'group'];
+/** A kind of session that isn't part of the client's engagement: it never counts against it, and has the usual lengths. */
+export const OUTSIDE_ENGAGEMENT = ['chemistry', 'group'];
 export const BOOK_WITH_SOMEONE_ELSE = 'someone_else';
 /** Who a call can be with: each client, each group, then someone who isn't a client (a single-use link's kind of call). */
 export function bookWhoChoices({ clients = [], groups = [] }) {

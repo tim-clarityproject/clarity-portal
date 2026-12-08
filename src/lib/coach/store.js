@@ -233,6 +233,9 @@ export const COLUMNS_104 = { agreements: ['engagement_id'], client_profiles: ['c
 // Columns only migration 105 adds (cycle 4, B12: "Invoiced from" and the one-time offer's answer): held on the device
 // until 105 is there, as 102's are (coach105Ready).
 export const COLUMNS_105 = { engagements: ['invoiced_from', 'earlier_invoiced'] };
+// Columns only migration 118 adds (item 61: the lengths a client may book and where the sessions are): held on the
+// device until 118 is there, as 105's are (coach118Ready). Until then only 30, 60 and 90 minutes are offered.
+export const COLUMNS_118 = { engagements: ['session_lengths', 'place_kind', 'place'] };
 // A 065 column holding its default (or nothing) is no change at all, so a row holding only that is sent whole as before.
 const DEFAULT_065 = { agreement_kind: 'sessions', approval: 'not_needed', send_as: 'agreement' };
 const isDefault065 = (c, v) => v == null || DEFAULT_065[c] === v || (c === 'overrides' && typeof v === 'object' && !Object.keys(v).length)
@@ -1298,6 +1301,33 @@ export async function coach105Ready() {
   return asking105;
 }
 export const coach105ReadyNow = () => ready105Now;
+let ready118Now = null;
+let asking118 = null;
+const NOT_YET_118_KEY = 'clarity-coach-118-not-yet';
+/** Whether migration 118 is there (item 61): asked as 105 is, by one of its columns (engagements.session_lengths). */
+export async function coach118Ready() {
+  if (ready118Now === true) return true;
+  if ((await coachReady()) !== true) return null;
+  if (notYet(NOT_YET_118_KEY)) { ready118Now = false; return false; }
+  if (!asking118) {
+    asking118 = (async () => {
+      try {
+        const { error } = await supabase.from('engagements').select('session_lengths').limit(1);
+        let there = null;
+        if (!error) there = true;
+        else if (error.code === '42703' || /column .* does not exist|could not find .* column/i.test(error.message || '')) there = false;
+        if (there === false) noteNotYet(true, NOT_YET_118_KEY);
+        if (there === true) noteNotYet(false, NOT_YET_118_KEY);
+        if (there !== null) ready118Now = there;
+        return there;
+      } catch {
+        return null;
+      }
+    })().finally(() => { asking118 = null; });
+  }
+  return asking118;
+}
+export const coach118ReadyNow = () => ready118Now;
 
 /** Is this table's home in the database yet? */
 async function tableThere(table) {
@@ -1334,7 +1364,8 @@ const forDb = (table, row) => Object.fromEntries(Object.entries(row).filter(([c]
   && !(ready101Now !== true && COLUMNS_101[table]?.includes(c))
   && !(ready102Now !== true && COLUMNS_102[table]?.includes(c))
   && !(ready104Now !== true && COLUMNS_104[table]?.includes(c))
-  && !(ready105Now !== true && COLUMNS_105[table]?.includes(c))));
+  && !(ready105Now !== true && COLUMNS_105[table]?.includes(c))
+  && !(ready118Now !== true && COLUMNS_118[table]?.includes(c))));
 export const rowForDb = forDb;
 /** Does this row hold something of 052's that the database can't take yet? */
 const heldBack = (table, row) => (crmReadyNow !== true && Boolean(CRM_COLUMNS[table]?.some((c) => row[c] != null && !(c === 'currency' && row[c] === 'GBP')
@@ -1344,7 +1375,8 @@ const heldBack = (table, row) => (crmReadyNow !== true && Boolean(CRM_COLUMNS[ta
   || (ready101Now !== true && Boolean(COLUMNS_101[table]?.some((c) => row[c] != null && row[c] !== '')))
   || (ready102Now !== true && Boolean(COLUMNS_102[table]?.some((c) => row[c] != null && row[c] !== '' && !(c === 'priority' && (row[c] === 4 || (row[c] === 1 && row.important))))))
   || (ready104Now !== true && Boolean(COLUMNS_104[table]?.some((c) => row[c] != null && row[c] !== '')))
-  || (ready105Now !== true && Boolean(COLUMNS_105[table]?.some((c) => row[c] != null && row[c] !== '')));
+  || (ready105Now !== true && Boolean(COLUMNS_105[table]?.some((c) => row[c] != null && row[c] !== '')))
+  || (ready118Now !== true && Boolean(COLUMNS_118[table]?.some((c) => row[c] != null && row[c] !== '')));
 
 // Rows whose own save is on its way: moveAcross leaves them alone, so a load straight after a new row never sends it a
 // second time while the first is in flight (a second upsert takes another agreement number; FX4, P4).
@@ -1358,6 +1390,7 @@ async function send(userId, table, row, { basedOn = null, fresh = false } = {}) 
   if (COLUMNS_102[table] && ready102Now !== true && COLUMNS_102[table].some((c) => row[c] != null)) await coach102Ready();
   if (COLUMNS_104[table] && ready104Now !== true && COLUMNS_104[table].some((c) => row[c] != null)) await coach104Ready();
   if (COLUMNS_105[table] && ready105Now !== true && COLUMNS_105[table].some((c) => row[c] != null)) await coach105Ready();
+  if (COLUMNS_118[table] && ready118Now !== true && COLUMNS_118[table].some((c) => row[c] != null)) await coach118Ready();
   const flightKey = `${userId}|${table}|${k}`;
   inFlight.add(flightKey);
   try {

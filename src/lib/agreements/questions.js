@@ -45,6 +45,8 @@ export const LENGTH_CHOICES = Object.freeze([
   { value: '90', label: 'All 90 minutes' },
   { value: '45', label: 'All 45 minutes' },
   { value: '30', label: 'All 30 minutes' },
+  // Item 61 (cycle 5): a 2-hour session is a length an engagement can say, so the agreement can say it too.
+  { value: '120', label: 'All 120 minutes' },
 ]);
 /** How often after any momentum phase (M28 version 6's words; the rhythm keeps its own). */
 export const OFTEN_CHOICES = Object.freeze([
@@ -54,7 +56,7 @@ export const OFTEN_CHOICES = Object.freeze([
   { value: 'As we agree', label: 'As you agree', hint: 'Counted as every 2 weeks for the end date' },
 ]);
 export const WHERE_CHOICES = Object.freeze([
-  { value: 'zoom', label: 'On Zoom' }, { value: 'inperson', label: 'In person' }, { value: 'either', label: 'Either, as suits' },
+  { value: 'zoom', label: 'On Zoom' }, { value: 'inperson', label: 'In person' }, { value: 'phone', label: 'By phone' }, { value: 'either', label: 'Either, as suits' },
 ]);
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');

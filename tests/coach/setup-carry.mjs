@@ -199,6 +199,7 @@ try {
     await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
+    await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
     await press(page, 'next');
     await until(async () => (await step(page)) === 'invoicing');
     // B29: funded by an organisation, it starts on Billed to the organisation; the other ways stay pickable.
@@ -217,14 +218,13 @@ try {
     await page.waitForURL(/\/coach\/agreements\/[0-9a-f-]{36}\/edit/, { timeout: 15000 }).catch(() => {});
     const qNow = async () => (await page.locator('.ds-tool-q').first().innerText().catch(() => '')).trim();
     const q1 = await until(qNow, 15000);
-    // Ongoing says every 2 weeks but not how long: the one thing the agreement asks, then its check.
-    check('X Make their agreement opens the agreement at the one thing her engagement doesn’t say', /^How many coaching sessions a month\?/.test(q1 || ''), q1);
-    await shot(page, 'x-agreement-asks-sessions-a-month-1280');
-    await page.waitForTimeout(450);
-    await page.getByRole('radio', { name: /^Up to 2 a month, 60 minutes each/ }).click();
-    if (!(await until(async () => /^Does this read right\?/.test(await qNow()), 2500))) await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click();
+    // Ongoing says every 2 weeks and, since item 61 (cycle 5), how long and where: nothing is left to ask, so the
+    // agreement opens at its check, saying 2 a month, 60 minutes each, on Zoom.
+    check('X Make their agreement opens the agreement at its check: the engagement says everything', /^Does this read right\?/.test(q1 || ''), q1);
+    await shot(page, 'x-agreement-opens-at-the-check-1280');
     const q2 = await until(async () => { const v = await qNow(); return /^Does this read right\?/.test(v) ? v : null; }, 8000);
-    check('X then the check, nothing else asked again', Boolean(q2), await qNow());
+    const firstCheck = await page.locator('main').innerText().catch(() => '');
+    check('X then the check, nothing else asked again, saying 2 a month, 60 minutes each, on Zoom', Boolean(q2) && /Up to 2 a month, 60 minutes each/.test(firstCheck) && /on Zoom/.test(firstCheck), firstCheck.slice(0, 400));
     layla = await client(X.email);
     employer = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(X.employer)}`))?.[0];
     club = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(X.club)}`))?.[0];
@@ -315,6 +315,7 @@ try {
     await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Weekly' }).click();
+    await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '45 min' }).click(); // item 61: every kind asks its length (hers is 45 minutes)
     await press(page, 'next');
     await until(async () => (await step(page)) === 'invoicing');
     check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
@@ -336,7 +337,8 @@ try {
 
     const ag = await newAgreement(page, harriet.id, { fee: 600, rsess: /^Up to 4 a month, 45 minutes each/ });
     check('Y New agreement opens on a phone', ag.opened, ag.stuck);
-    check('Y New agreement from her page asks only the sessions a month (weekly, but not how long), then the check', ag.questions.length === 2 && /^How many coaching sessions a month\?/.test(ag.questions[0] || '') && /^Does this read right\?/.test(ag.questions[1] || ''), `${ag.stuck || ''} ${ag.questions.join(' | ')}`);
+    // Item 61 (cycle 5): her engagement says weekly and 45 minutes, so the agreement has nothing left to ask.
+    check('Y New agreement from her page asks nothing her engagement says: it opens at the check', ag.questions.length === 1 && /^Does this read right\?/.test(ag.questions[0] || ''), ag.questions.join(' | '));
     check('Y never asked again: who funds, where she is, the currency, the fee', neverAsked(ag.questions, true).length === 0 && !ag.feeQuestion, neverAsked(ag.questions, true).join(' | '));
     check('Y the check reads in pounds, from London, £150 a session four times a month', /£600\/month/.test(ag.check) && /45 minutes/.test(ag.check) && /London/.test(ag.check) && ag.check.includes('Harriet settles in pounds.'), ag.check.slice(0, 900));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

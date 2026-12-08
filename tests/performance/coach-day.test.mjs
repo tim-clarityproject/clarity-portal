@@ -567,7 +567,10 @@ test('a moved session makes a new one at the new time with the same people, and 
   assert.equal(sessionCounts(moved), false);
   assert.deepEqual([made.id, made.starts_at, made.outcome, made.minutes, made.group_id, made.engagement_id, made.kind], ['n', at(19, 16), null, 90, 'g', 'eg', 'group']);
   assert.deepEqual(next, [{ session_id: 'n', profile_id: 'sam', engagement_id: 'e1' }, { session_id: 'n', profile_id: 'mia', engagement_id: null }]);
-  assert.equal(newSession({ id: 'x', coachId: 'c', profileId: 'p', startsAt: at(16), minutes: 45 }).minutes, 60, 'only 30, 60 or 90 minutes');
+  // Item 61 (118): any length 15 minutes to 4 hours in steps of 15 (45 and 120 kept); anything else is the usual hour.
+  assert.equal(newSession({ id: 'x', coachId: 'c', profileId: 'p', startsAt: at(16), minutes: 45 }).minutes, 45, '45 minutes is a session length');
+  assert.equal(newSession({ id: 'x', coachId: 'c', profileId: 'p', startsAt: at(16), minutes: 120 }).minutes, 120, '120 minutes is a session length');
+  assert.equal(newSession({ id: 'x', coachId: 'c', profileId: 'p', startsAt: at(16), minutes: 50 }).minutes, 60, 'only steps of 15');
 });
 
 test('a session written up as Moved takes its calendar call and travel time to the new time and the new session (run 8, functionality tester)', () => {

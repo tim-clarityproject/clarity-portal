@@ -147,6 +147,9 @@ const SUITES = [
     { tag: 'run3', env: { RUN: '3' } },
     { tag: 'run4', env: { RUN: '4' } },
   ] },
+  // Cycle 5, item 61 and SC6 (118): the engagement's lengths and place booked by the coach, the client and a link;
+  // a Discovery call and a group session from Book a call.
+  { name: 'item61-booking', file: 'tests/coach/item61-booking.mjs' },
 ];
 
 if (flag('list')) {

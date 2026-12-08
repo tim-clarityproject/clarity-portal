@@ -3,14 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, Stepper, TextBox, TextField, useToast } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
 import { supabase } from '../../lib/supabase';
-import { coachCalReadyNow, coachState, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, BOOK_KINDS, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
-import { TextLink } from './parts';
+import { TextLink, useCoachPortal } from './parts';
+import { lengthOptions, useSessionOffer } from './sessionParts';
+import { SESSION_LENGTHS } from '../../lib/coach/day';
 import './booking.css';
 import { possessive } from '../../lib/possessive';
 
@@ -22,7 +24,8 @@ import { possessive } from '../../lib/possessive';
 // before anything is booked. Every rule and word is calendar.js's. Nothing
 // here sends anything: an invite goes only once Google Calendar is connected.
 
-const WHERE = PLACES.filter((p) => p.value !== 'phone');
+// Item 61 (cycle 5): Zoom, phone or in person, the client's engagement choosing first (118).
+const WHERE = PLACES.map((p) => (p.value === 'phone' ? { ...p, label: 'By phone' } : p));
 const LENGTHS = BOOKING_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 const TRAVEL = [{ value: '0', label: 'None' }, ...[15, 30, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} minutes` }))];
 const FIRST_TIMES = 3;
@@ -32,7 +35,7 @@ const blank = (start, data) => {
   const client = start?.clientId ? data.clients.find((c) => c.id === start.clientId) : start?.title ? data.clients.find((c) => c.name.toLowerCase() === String(start.title).trim().toLowerCase()) : null;
   const group = start?.groupId ? data.groups.find((g) => g.id === start.groupId) : null;
   return {
-    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: 'coaching', where: 'zoom', location: '', travel: '0',
+    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: 'coaching', where: null, location: null, travel: '0',
     minutes: null, at: start?.starts_at || null, own: Boolean(start?.starts_at), more: FIRST_TIMES, often: 0, count: 6, paste: '', moved: {}, fixing: null,
   };
 };
@@ -59,9 +62,16 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const group = d.who.startsWith('g:') ? data.groups.find((g) => g.id === d.who.slice(2)) || null : null;
   const other = d.who === BOOK_WITH_SOMEONE_ELSE;
   const engagement = client ? rowsOf(state, 'engagements').filter((e) => e.profile_id === client.id && e.status === 'active').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0] || null : null;
-  const suggested = BOOKING_LENGTHS.includes(engagement?.default_minutes) ? engagement.default_minutes : null;
-  const minutes = Number(d.minutes) || suggested || (group ? 90 : 60);
-  const several = Boolean(group) || other || (client && d.kind === 'three_way');
+  // Item 61: a coaching session offers exactly the engagement's lengths, the usual first, at its place (Calendly's
+  // event type); a Discovery call, a group session or a call with someone else, the usual lengths.
+  const ownKind = client && !OUTSIDE_ENGAGEMENT.includes(d.kind);
+  const offer = useSessionOffer(ownKind ? engagement : null);
+  const lengthChoices = ownKind && engagement ? offer.lengths : offer.wide ? SESSION_LENGTHS : BOOKING_LENGTHS.filter((m) => [30, 60, 90].includes(m));
+  const suggested = ownKind && engagement ? offer.lengths[0] : null;
+  const minutes = lengthChoices.includes(Number(d.minutes)) ? Number(d.minutes) : suggested || (group ? 90 : 60);
+  const where = d.where || (ownKind ? offer.place.kind : 'zoom');
+  const location = d.location ?? (ownKind && where === offer.place.kind ? offer.place.place || '' : '');
+  const several = Boolean(group) || other || (client && SEVERAL_KINDS.includes(d.kind));
   const organisation = group ? cal.organisations.find((o) => o.id === group.organisation_id) || null : null;
   // A client call is anchored to the client's own zone; a three-way or a group to the booker's, or the organisation's main office.
   const zone = several ? anchorZone({ booker: group ? null : { time_zone: coachZone }, organisation, coachZone }) : anchorZone({ client, coachZone });
@@ -93,6 +103,11 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   }, [open, startsKey, zone]);
 
   const ownDay = first ? wallClock(first, coachZone).date : opened.day;
+  // The chosen day's calendar is read before it's checked (cycle 5, found by the booking scenarios): a day weeks ahead of
+  // the calendar's own window was booked over the coach's own call there, its row not yet on the device.
+  const { userId: calUserId } = useCoachPortal();
+  const chosenDay = first ? ownDay : null;
+  useEffect(() => { if (open && chosenDay) ensureCalRange(calUserId, addDays(chosenDay, -1), addDays(chosenDay, 1)); }, [open, calUserId, chosenDay]);
   const ownTime = first ? wallClock(first, coachZone).time : '';
   const typeOwn = (day, time) => { const t = typedStart({ day, time, coachZone }); set({ at: t.start ? t.start.toISOString() : null, moved: {}, fixing: null }); };
 
@@ -101,7 +116,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (!d.who) { setProblem('Choose who it’s with to carry on.'); return; }
     if (other && !d.name.trim()) { setProblem('Type their name to carry on.'); return; }
     if (!first) { setProblem(BOOKING_WORDS.pick); return; }
-    if (d.where === 'in_person' && !d.location.trim()) { setProblem('Type where it is to carry on.'); return; }
+    if (where === 'in_person' && !location.trim()) { setProblem('Type where it is to carry on.'); return; }
     if (clashes.length) { setProblem(clashes.length === 1 ? 'One call clashes. Choose another time for it to carry on.' : 'Some calls clash. Choose another time for each to carry on.'); return; }
     for (const s of starts) {
       const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy, todos: data.todos });
@@ -109,8 +124,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     }
     busy.current = true;
     const plan = bookCallPlan({
-      starts, minutes, zone, title: group?.name || client?.name || d.name.trim(), client, group, engagementId: engagement?.id || null, sessionKind: group ? 'group' : d.kind,
-      kind: other ? 'other' : 'client_call', placeKind: d.where, location: d.where === 'in_person' ? d.location : null, travelMinutes: d.where === 'in_person' ? Number(d.travel) : 0, people: several ? read.people : [],
+      starts, minutes, zone, title: group?.name || client?.name || d.name.trim(), client, group, engagementId: ownKind ? engagement?.id || null : null, sessionKind: group ? 'group' : d.kind,
+      kind: other ? 'other' : 'client_call', placeKind: where, location: where !== 'zoom' ? location.trim() || null : null, travelMinutes: where === 'in_person' ? Number(d.travel) : 0, people: several ? read.people : [],
     }, cal.ctx);
     const ok = await cal.run(plan);
     busy.current = false;
@@ -140,18 +155,21 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           <TextBox label={INVITED_LABEL} placeholder={INVITED_EXAMPLE} value={d.paste} maxLength={4000} onChange={(v) => set({ paste: v })} />
           {d.paste.trim() && <p className="cc-book-read" aria-live="polite">{[`${read.countWords} to invite.`, ...read.lines].join(' ')}</p>}
           <p className="cc-note">{group && organisation?.time_zone ? `It’s anchored to ${zoneLabel(zone)}, ${possessive(organisation.name)} main office.` : `It’s anchored to ${zoneLabel(zone)}, where you’re booking it.`}</p>
-          {onPoll && <div className="cc-acts"><TextLink onClick={() => onPoll({ title: name || '', minutes, placeKind: d.where, paste: d.paste, clientId: client?.id || null })}>Find a time with a poll</TextLink></div>}
+          {onPoll && <div className="cc-acts"><TextLink onClick={() => onPoll({ title: name || '', minutes, placeKind: where, paste: d.paste, clientId: client?.id || null })}>Find a time with a poll</TextLink></div>}
         </div>
       )}
-      <div className="cc-field"><InlineChoice label="Where?" form="pills" options={WHERE} value={d.where} onChange={(v) => set({ where: v })} /></div>
-      {d.where === 'in_person' && (
+      <div className="cc-field"><InlineChoice label="Where?" form="pills" options={WHERE} value={where} onChange={(v) => set({ where: v, location: ownKind && v === offer.place.kind ? null : '' })} /></div>
+      {where === 'phone' && (
+        <div className="cc-field"><TextBox lines="one" label="Their phone number" placeholder="For example +44 7700 900123" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
+      )}
+      {where === 'in_person' && (
         <>
-          <div className="cc-field"><TextBox lines="one" label="Where is it?" value={d.location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
+          <div className="cc-field"><TextBox lines="one" label="Where is it?" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>
           <div className="cc-field"><Dropdown label={TRAVEL_LABEL} options={TRAVEL} value={d.travel} onChange={(v) => set({ travel: v })} />{d.travel !== '0' && <p className="cc-note">{TRAVEL_HELP}</p>}</div>
         </>
       )}
       <div className="cc-field">
-        <InlineChoice label="How long?" options={LENGTHS} value={String(minutes)} onChange={(v) => set({ minutes: Number(v), at: d.own ? d.at : null, moved: {}, fixing: null })} />
+        <InlineChoice label="How long?" options={lengthOptions(lengthChoices)} value={String(minutes)} onChange={(v) => set({ minutes: Number(v), at: d.own ? d.at : null, moved: {}, fixing: null })} />
         {suggested && client && <p className="cc-note">{suggestedLengthLine(suggested, client.name)}</p>}
       </div>
 

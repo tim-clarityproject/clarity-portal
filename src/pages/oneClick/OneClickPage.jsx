@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, Card, Checkbox, Chevron, Figure, MoreLink, PageOpening, PdfDownload, Row, Rows, TextField } from '../../components/design';
+import { Button, Card, Checkbox, Chevron, Figure, InlineChoice, MoreLink, PageOpening, PdfDownload, Row, Rows, TextField } from '../../components/design';
 import MistakeLine from '../../components/agreements/MistakeLine';
 import SigningChoices from '../../components/agreements/SigningChoices';
 import { getLocalDateKey } from '../../lib/dateFormatter';
@@ -21,6 +21,7 @@ import {
   askChangeByLink, askLinkServer, bookByLink, cancelByLink, cutoffByLink, isToken, linkTimes, moveByLink, openLink, signByLinkHere,
 } from '../../lib/oneClick/asks';
 import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
+import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
 import {
   LINK, atWords, cancelNotice, cancelWhen, coachName, coolingLine, hoursLeftParts, hoursWords, lateMoveLine, movedLine, recapParagraphs, sessionOf,
   sessionWhen, usedLine, workWords,
@@ -311,22 +312,22 @@ function AgreementLink({ token, link, reload }) {
 
 // ---------------------------------------------------------------- times (book and move)
 
-function useLinkTimes(token, on, aheadWeeks = 4) {
+function useLinkTimes(token, on, aheadWeeks = 4, ask = null) {
   const [starts, setStarts] = useState(null);
   const load = useCallback(async () => {
     setStarts(null);
     try {
       const now = Date.now();
-      setStarts(await linkTimes(token, new Date(now), new Date(now + Math.min(45, aheadWeeks * 7) * DAY_MS)));
+      setStarts(await linkTimes(token, new Date(now), new Date(now + Math.min(45, aheadWeeks * 7) * DAY_MS), ask));
     } catch { setStarts([]); }
-  }, [token, aheadWeeks]);
+  }, [token, aheadWeeks, ask]);
   useEffect(() => { if (on) load(); }, [on, load]);
   return [starts, load];
 }
 
-function Picker({ token, on, zone, setZone, minutes, chosen, setChosen, aheadWeeks }) {
+function Picker({ token, on, zone, setZone, minutes, chosen, setChosen, aheadWeeks, ask = null }) {
   const [earlyLate, setEarlyLate] = useState(false);
-  const [starts] = useLinkTimes(token, on, aheadWeeks);
+  const [starts] = useLinkTimes(token, on, aheadWeeks, ask);
   return (
     <>
       {starts === null ? <div role="status" aria-label="Loading" /> : (
@@ -506,6 +507,9 @@ function SessionLink({ token, link, reload }) {
 
 // ---------------------------------------------------------------- booking the next session
 
+/** "on Zoom", "by phone", "in person": where a booking link's session is (item 61). */
+const PLACE_WORDS = { zoom: 'on Zoom', phone: 'by phone', in_person: 'in person' };
+
 function BookLink({ token, link }) {
   const b = link.book || {};
   const coachFirst = link.coach_first;
@@ -517,6 +521,11 @@ function BookLink({ token, link }) {
   const [round, setRound] = useState(0);
   const busy = useRef(false);
   const holiday = useHolidayLine(chosen, zone);
+  // Item 61 (118): the lengths the engagement offers, the usual first (several: picked here), and where it is.
+  const lengths = Array.isArray(b.lengths) ? b.lengths.map(Number).filter(sessionLengthOk) : [];
+  const [length, setLength] = useState(null);
+  const minutes = length || lengths[0] || b.minutes || 60;
+  const place = { kind: ['phone', 'in_person'].includes(b.place_kind) ? b.place_kind : 'zoom', place: b.place || null };
 
   if (booked) {
     return <Message title={LINK.bookedTitle} lines={[`${atWords(booked.starts_at, zone)}.`, emailed ? LINK.bookedInvite : null]} link={link} />;
@@ -539,7 +548,7 @@ function BookLink({ token, link }) {
     busy.current = true;
     setProblem(null);
     try {
-      const r = await bookByLink(token, chosen);
+      const r = await bookByLink(token, chosen, lengths.length > 1 ? minutes : null);
       const st = r.ok ? r.data?.status : null;
       if (st === 'booked') {
         setBooked(r.data);
@@ -552,14 +561,18 @@ function BookLink({ token, link }) {
         : st === 'settle_first' ? LINK.settleFirstLine : r.message || LINK.didntLoad);
     } catch { setProblem(failedWords()); } finally { busy.current = false; }
   };
-  const lines = [`Your next coaching session, ${b.minutes || 60} minutes on Zoom.`, LINK.dayThenTime];
+  const lines = [`Your next coaching session${lengths.length > 1 ? '' : `, ${minutes} minutes`} ${PLACE_WORDS[place.kind]}.`, LINK.dayThenTime];
   const next = sessionOf(b.next, b.total);
   return (
     <Frame>
       <PageOpening label={link.coach_full || null} title={LINK.bookTitle} line={lines[0]} />
       <p className="ds-open-line oc-line2">{lines[1]}</p>
       {b.bookable_from && <p className="cc-book-note">{coolingLine(b.bookable_from, zone)}</p>}
-      <Picker key={round} token={token} on zone={zone} setZone={setZone} minutes={b.minutes || 60} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} aheadWeeks={b.ahead_weeks || 4} />
+      {place.kind !== 'zoom' && <p className="cc-book-note">{clientPlaceLine(place, coachFirst)}</p>}
+      {lengths.length > 1 && (
+        <div className="cc-field oc-length"><InlineChoice label="How long?" options={lengths.map((m) => ({ value: String(m), label: `${m} minutes` }))} value={String(minutes)} onChange={(v) => { setLength(Number(v)); setChosen(null); setProblem(null); }} /></div>
+      )}
+      <Picker key={`${round}:${minutes}`} token={token} on zone={zone} setZone={setZone} minutes={minutes} ask={lengths.length > 1 ? minutes : null} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} aheadWeeks={b.ahead_weeks || 4} />
       {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
       {problem && <MistakeLine>{problem}</MistakeLine>}
       <div className="oc-acts"><Main onClick={book}>{LINK.bookButton}</Main></div>

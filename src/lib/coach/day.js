@@ -962,7 +962,43 @@ export const OUTCOMES = [
   { value: 'no_show', label: 'No-show' },
   { value: 'moved', label: 'Moved' },
 ];
-export const SESSION_LENGTHS = [30, 60, 90];
+// Item 61 (cycle 5, 118): a session is 15 minutes to 4 hours in steps of 15 (the lengths the engagement form picks
+// from); the usual ones are offered where no engagement says. 118's session_length_ok is the database's same rule.
+export const SESSION_LENGTHS = [30, 45, 60, 90, 120];
+export const sessionLengthOk = (m) => { const n = Number(m); return Number.isInteger(n) && n >= 15 && n <= 240 && n % 15 === 0; };
+/** The lengths before 118 is there (050's check). */
+export const OLD_SESSION_LENGTHS = [30, 60, 90];
+export const ENGAGEMENT_PLACES = ['zoom', 'phone', 'in_person'];
+/**
+ * The lengths a client may book in their engagement, the usual one first (118's _engagement_lengths): its own lengths,
+ * else its usual length, else the usual lengths with 60 first. `wide` false (118 not there yet): only 30, 60 and 90.
+ */
+export function engagementLengths(e, { wide = true } = {}) {
+  const ok = (m) => sessionLengthOk(m) && (wide || OLD_SESSION_LENGTHS.includes(Number(m)));
+  const own = Array.isArray(e?.session_lengths) ? [...new Set(e.session_lengths.map(Number).filter(ok))] : [];
+  if (own.length) return own;
+  if (e && ok(e.default_minutes)) return [Number(e.default_minutes)];
+  return (wide ? [60, 30, 45, 90, 120] : [60, 30, 90]);
+}
+/** "On Zoom", "By phone, on +44 7700 900123", "In person, at Saltash Rowing Club": a place as a line. */
+export function placeLine({ kind = 'zoom', place = null } = {}) {
+  if (kind === 'phone') return place ? `By phone, on ${place}` : 'By phone';
+  if (kind === 'in_person') return place ? `In person, at ${place}` : 'In person';
+  return 'On Zoom';
+}
+/** The place as the client reads it: "Tim will call you on +44 7700 900123.", "It’s at Saltash Rowing Club.", or null on Zoom. */
+export function clientPlaceLine({ kind = 'zoom', place = null } = {}, coachFirst = '') {
+  const who = String(coachFirst || '').trim() || 'Your coach';
+  if (kind === 'phone') return place ? `${who} will call you on ${place}.` : `${who} will call you.`;
+  if (kind === 'in_person') return place ? `It’s at ${place}.` : 'It’s in person.';
+  return null;
+}
+/** Where the engagement's sessions are (118): { kind: 'zoom' | 'phone' | 'in_person', place } (null place on Zoom). */
+export function engagementPlace(e) {
+  const kind = ENGAGEMENT_PLACES.includes(e?.place_kind) ? e.place_kind : 'zoom';
+  const place = kind === 'zoom' ? null : String(e?.place || '').replace(/\s+/g, ' ').trim() || null;
+  return { kind, place };
+}
 export const SESSION_KINDS = { coaching: 'Coaching session', group: 'Group session', three_way: 'Three-way meeting', review: 'Review', chemistry: 'Discovery call', other: 'Session' };
 
 /** Does a session count as one of the engagement's? (The database decides the same way: 050's session_counts.) */
@@ -1507,7 +1543,7 @@ export function instantFrom(dayKey, time, zone = shownZone()) {
 export function newSession({ id, coachId, profileId = null, groupId = null, engagementId = null, kind = null, startsAt, minutes = 60, place = null }) {
   return {
     id, coach_id: coachId, profile_id: groupId ? null : profileId, group_id: groupId, engagement_id: engagementId, kind: kind || (groupId ? 'group' : 'coaching'),
-    starts_at: startsAt, minutes: SESSION_LENGTHS.includes(Number(minutes)) ? Number(minutes) : 60, place: place || null,
+    starts_at: startsAt, minutes: sessionLengthOk(minutes) ? Number(minutes) : 60, place: place || null,
     outcome: null, waived: false, moved_to: null, written_up_at: null, recap: null, recap_sent_at: null, recap_sent_by: null,
   };
 }
@@ -1565,7 +1601,12 @@ export function callMovedWithSession(items, session, made) {
 export const heldWords = (engagement) => (engagement ? `${Number(engagement.sessions_held) || 0} held` : '');
 
 /** "60 minutes, Zoom": a session's length and where it is (a link reads as Zoom). */
-export const lengthPlace = (session) => `${session.minutes} minutes, ${isLink(session.place) || !clean(session.place) ? 'Zoom' : clean(session.place)}`;
+// Item 61 (118): a session's call (`items`, the calendar's) says when it is by phone; a session has only its place's name.
+export const lengthPlace = (session, items = []) => {
+  const call = (items || []).find((i) => i && i.session_id === session.id);
+  if (call?.place_kind === 'phone') return `${session.minutes} minutes, by phone`;
+  return `${session.minutes} minutes, ${isLink(session.place) || !clean(session.place) ? 'Zoom' : clean(session.place)}`;
+};
 /** Is this an https link (the only kind Join on Zoom opens)? */
 export const isLink = (value) => /^https:\/\/[^\s]+$/i.test(String(value || '').trim());
 

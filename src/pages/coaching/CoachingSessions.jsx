@@ -5,7 +5,8 @@ import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
 import { clockWords, deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, freeDays, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff, sociableStarts, EARLY_AND_LATE_LABEL } from '../../lib/coach/calendar';
-import { bookMySession, cancelMySession, loadMyBookingState, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCutoff, loadMySessions, loadMyTimes, moveMySession } from '../../lib/coach/bookingActions';
+import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
 // A client's own sessions on their Coaching page (Phase 6a run 3, step 4):
@@ -82,14 +83,33 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   // Booking that's closed is said before any times (FM1): a set of sessions all booked or used shows its line where
   // the times would be, never after a day and a time are chosen. A move is never closed this way.
   const [closed, setClosed] = useState(null); // null | 'none_left' | 'no_coach'
-  const openTimes = async (next, minutes = null) => {
-    setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null);
-    if (next.kind === 'book') {
-      const st = await loadMyBookingState();
-      if (st !== 'open') { setClosed(st); setStarts([]); return; }
-    }
+  // Item 61 (118): the lengths the engagement offers (the usual first) and where the sessions are, asked with the state.
+  const [offer, setOffer] = useState(null); // { lengths: number[], place_kind, place }
+  const [length, setLength] = useState(null);
+  const offerOf = (data) => {
+    const lengths = Array.isArray(data?.lengths) ? data.lengths.map(Number).filter(sessionLengthOk) : [];
+    return { lengths, place: { kind: ['phone', 'in_person'].includes(data?.place_kind) ? data.place_kind : 'zoom', place: data?.place || null } };
+  };
+  const loadTimes = async (minutes) => {
+    setStarts(null); setChosen(null);
     try { const now = Date.now(); setStarts((await loadMyTimes(new Date(now), new Date(now + MY_BOOKING_DAYS * DAY_MS), minutes)).data); } catch { setStarts([]); setProblem(NO_ANSWER); }
   };
+  const openTimes = async (next, minutes = null) => {
+    setMode(next); setChosen(null); setProblem(null); setStarts(null); setClosed(null);
+    let ask = minutes;
+    if (next.kind === 'book') {
+      let info = null;
+      try { info = await loadMyBookingInfo(); } catch { info = null; }
+      const st = info?.there && typeof info.data?.status === 'string' ? info.data.status : 'open';
+      if (st !== 'open') { setClosed(st); setStarts([]); return; }
+      const o = offerOf(info?.data);
+      setOffer(o);
+      ask = o.lengths[0] || null;
+      setLength(ask);
+    }
+    await loadTimes(ask);
+  };
+  const pickLength = (v) => { setLength(Number(v)); setProblem(null); loadTimes(Number(v)); };
   const done = async (words) => { setMode(null); setChosen(null); toast.show(words); await load(); };
   const once = async (work) => {
     if (busy.current) return;
@@ -98,7 +118,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   };
   const book = () => once(async () => {
     if (!chosen) { setProblem(BOOKING_WORDS.pick); return; }
-    const answer = await bookMySession(chosen);
+    const answer = await bookMySession(chosen, length);
     const status = answer.there ? answer.data?.status : 'not_ready';
     if (status === 'booked') { askNoticesNow(); await done('Booked'); return; }
     setProblem(bookingWords(status));
@@ -142,6 +162,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {state.data.map((s) => (
               <li key={s.session_id} className="coaching-session" data-session-row={s.session_id} data-past-cutoff={tooLate(s) ? 'true' : 'false'}>
                 <span className="coaching-session-when">{mySessionWords(s, zone)}</span>
+                {s.place_kind === 'phone' || s.place_kind === 'in_person' ? <span className="coaching-note">{clientPlaceLine({ kind: s.place_kind, place: s.location }, coachName)}</span> : null}
                 {s.meeting_link && /^https:\/\//.test(s.meeting_link) && <a className="ds-link" href={s.meeting_link} target="_blank" rel="noreferrer">Join on Zoom</a>}
                 {!mode && tooLate(s) && (
                   <span className="coaching-session-cutoff">
@@ -165,9 +186,13 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
           <div className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
             {!closed && <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>}
             {!closed && <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>}
+            {!closed && mode.kind === 'book' && offer && offer.lengths.length > 1 && (
+              <InlineChoice label="How long?" options={offer.lengths.map((m) => ({ value: String(m), label: `${m} minutes` }))} value={length == null ? null : String(length)} onChange={pickLength} />
+            )}
+            {!closed && mode.kind === 'book' && offer && offer.place.kind !== 'zoom' && <p className="coaching-note">{clientPlaceLine(offer.place, coachName)}</p>}
             {late && <p className="coaching-late" role="status">{late.line}</p>}
             {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
-              : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
+              : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
             <div className="coaching-acts">
               {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}

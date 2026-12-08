@@ -40,7 +40,7 @@ Severity: **stops a job**, **slows it**, or **polish**. Each row's fields are ma
 | F10 | Its day; The day (C-LEADPANELS-13, -21) | Coach Leads › next step, Add a to-do (`LeadPanels.jsx:90`, `:129`) | 1: dates typed | `DatePicker` (or quick add's day chips: today, tomorrow, next week) | slows it |
 | F11 | Leaves, Lands (P-TRAVELPLAN-03, -04) | Client Travel and jet lag plan (`TravelPlan.jsx:233`) | 1: date and time typed together, in the device's zone, not the airport's | `DatePicker` plus `TimePick`, each time in its airport's zone | slows it |
 | F12 | A date in a table cell; a board card's date field (C-PARTS-02, C-BOARDPAGE-04) | Coach Clients, Leads and Network tables' own date fields; Boards (`parts.jsx:278`, `BoardPage.jsx:338`) | 1: date typed | `CalendarPopover` from the cell | polish |
-| F13 | Where is it?; Location; Place (C-BOOKCALL-06, C-CALENDARPANELS-17, C-CLIENTPANELS-26) | Coach Book a call, an event, Add workshop | 1: an in-person place typed with nothing to pick | The place box offers recent places, the client's city and the coach's office, then free text (Google Calendar's location) | polish |
+| F13 | Where is it?; Location; Place (C-BOOKCALL-06, C-CALENDARPANELS-17, C-CLIENTPANELS-26, C-ENGAGEMENTPARTS-21) | Coach Book a call, an event, Add workshop | 1: an in-person place typed with nothing to pick | The place box offers recent places, the client's city and the coach's office, then free text (Google Calendar's location) | polish |
 | F14 | Who is it for? (C-BOOKCALL-17) | Coach Single-use link (`BookCall.jsx:274`) | 1: person typed; typing drops the client the link was made for | Search and pick from clients and leads, with "Someone new" | slows it |
 | F15 | Which organisation?; Organisation (C-LEADPANELS-03, -07) | Coach Leads › Add lead, Edit details | 1, 3: organisation typed, though organisations are records since follow-up 16 | `OrganisationPick` (search, or add in place) | slows it |
 | F16 | Who referred them? (C-LEADPANELS-05, -16) | Coach Leads › Add lead, Edit details | 1: referrer typed, linked to the Network only by an exact name match | Search and pick from the Network and clients, with "Someone new" | slows it |
@@ -787,6 +787,10 @@ Each table is one page or part, with its route where the router names it. **Hold
 | C-ENGAGEMENTPARTS-16 | How are they invoiced? | choice | InlineChoice (:151) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | C-ENGAGEMENTPARTS-17 | (none) | money | PriceField (:155) | Stripe Invoicing: amount with its currency |  | **Pass**: an amount typed, its currency beside it |
 | C-ENGAGEMENTPARTS-18 | Name · Optional, e.g. 6-month coaching | name | TextField (:234) | HubSpot: a name box | set | **Pass**: words only the person can write |
+| C-ENGAGEMENTPARTS-19 | Where are the sessions? | choice | InlineChoice | Calendly: an event type's location (Zoom, phone call, in person) |  | **Pass**: picked, nothing typed (item 61, 118) |
+| C-ENGAGEMENTPARTS-20 | Their phone number · Optional, for example +44 7700 900123 | phone | TextField | Calendly: the phone number for a phone call | set | **Pass**: a number only the coach can give |
+| C-ENGAGEMENTPARTS-21 | Where is it? | free text | TextField | Google Calendar: the location box | set | **Fail**: an in-person place typed with no suggestions, as Book a call's (F13) |
+| C-ENGAGEMENTPARTS-22 | Other lengths they can book | choice (length) | MultiChoice | Calendly: several durations on one event type |  | **Pass**: picked, nothing typed (item 61) |
 
 #### financeParts, `src/pages/coach/financeParts.jsx`
 

@@ -52,12 +52,14 @@ export const eventTitle = ({ what = 'coaching session', clientName = '', coachFi
  * The event's description, short and in the portal's voice. It goes to every guest, so the coach's own notes never
  * go in it.
  */
-export function eventDescription({ what = 'coaching session', coachName = '', minutes = null, joinUrl = null, place = '', manageLink = null }) {
+export function eventDescription({ what = 'coaching session', coachName = '', minutes = null, joinUrl = null, place = '', placeKind = 'zoom', coachFirst = '', manageLink = null }) {
   const length = Number.isInteger(minutes) && minutes > 0 ? `${minutes}-minute ` : '';
   const who = clean(coachName);
+  // Item 61: a phone call says who calls which number (no Zoom is made for it); in person, where.
+  const phone = placeKind === 'phone' ? (clean(place) ? `By phone: ${clean(coachFirst) || who || 'Your coach'} will call you on ${clean(place)}.` : 'By phone.') : '';
   return [
     `A ${length}${what}${who ? ` with ${who}` : ''}, booked through The Clarity Portal.`,
-    isLink(joinUrl) ? `Join on Zoom: ${joinUrl}` : clean(place) ? `Where: ${clean(place)}` : '',
+    isLink(joinUrl) ? `Join on Zoom: ${joinUrl}` : phone || (clean(place) ? `Where: ${clean(place)}` : ''),
     isLink(manageLink) ? `To move or cancel it: ${manageLink}` : '',
   ].filter(Boolean).join('\n\n');
 }
@@ -87,7 +89,7 @@ export function sessionEvent({ item, people = [], what, coachName = '', coachFir
   }
   return {
     summary: eventTitle({ what, clientName, coachFirst }),
-    description: eventDescription({ what, coachName, minutes, joinUrl: link, place: link ? '' : item.location, manageLink }),
+    description: eventDescription({ what, coachName, minutes, joinUrl: link, place: link ? '' : item.location, placeKind: item.place_kind || 'zoom', coachFirst, manageLink }),
     location: place,
     start: { dateTime: stampIn(item.starts_at, zone), timeZone: zone },
     end: { dateTime: stampIn(item.ends_at, zone), timeZone: zone },

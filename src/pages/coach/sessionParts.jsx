@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { DONT_RECORD } from '../../lib/agreements/signingChoices';
 import { useNavigate } from 'react-router-dom';
 import { Button, DatePicker, Dropdown, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
-import { rowsOf, saveRows } from '../../lib/coach/store';
+import { coach118Ready, coach118ReadyNow, rowsOf, saveRows } from '../../lib/coach/store';
 import { addDays, dayWords, firstName } from '../../lib/coach/model';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { deviceZone, isZone } from '../../lib/time/index.js';
-import { instantFrom, oneRecapWords, SESSION_KINDS, SESSION_LENGTHS, sessionRow, toWriteUp } from '../../lib/coach/day';
+import { engagementLengths, engagementPlace, instantFrom, oneRecapWords, placeLine, SESSION_KINDS, SESSION_LENGTHS, sessionLengthOk, sessionRow, toWriteUp } from '../../lib/coach/day';
 import { addSession } from '../../lib/coach/sessionActions';
 import { removePairs } from '../../lib/coach/todoActions';
+import { possessive } from '../../lib/possessive';
 import { Row, useCoachPortal } from './parts';
 import './sessions.css';
 
@@ -18,6 +19,20 @@ import './sessions.css';
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 export const LENGTHS = SESSION_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
+export const lengthOptions = (lengths) => lengths.map((m) => ({ value: String(m), label: `${m} minutes` }));
+
+/**
+ * The lengths and place a session with this engagement is offered (item 61, 118): exactly the engagement's own
+ * lengths, the usual one first, and its place; with no engagement the usual lengths, on Zoom. Until 118 is there only
+ * 30, 60 and 90 (050's check), as before. `keep`: a length already saved stays a choice (a session's own).
+ */
+export function useSessionOffer(engagement, keep = null) {
+  const [wide, setWide] = useState(() => coach118ReadyNow() !== false);
+  useEffect(() => { let live = true; coach118Ready().then((r) => { if (live && r != null) setWide(r !== false); }); return () => { live = false; }; }, []);
+  const lengths = engagementLengths(engagement, { wide });
+  if (sessionLengthOk(keep) && !lengths.includes(Number(keep))) lengths.push(Number(keep));
+  return { lengths, place: engagementPlace(engagement), wide };
+}
 const CLIENT_KINDS = ['coaching', 'three_way', 'review'].map((k) => ({ value: k, label: SESSION_KINDS[k] }));
 
 /** Runs a save, then says so with Undo for 10 seconds; an error says what happened, then what to do. */
@@ -90,7 +105,8 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
   const [kind, setKind] = useState('coaching');
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
-  const usual = engagement && SESSION_LENGTHS.includes(Number(engagement.default_minutes)) ? String(engagement.default_minutes) : '60';
+  const offer = useSessionOffer(group ? null : engagement);
+  const usual = String(offer.lengths[0]);
   useEffect(() => { if (open) { setDay(''); setTime(''); setMinutes(usual); setKind('coaching'); setProblem(null); } }, [open, usual]);
 
   const add = async () => {
@@ -104,6 +120,8 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
         made = await addSession(userId, {
           coachId: coach.id, profileId: profile?.id || null, groupId: group?.id || null, engagementId: engagement?.id || null,
           kind: group ? 'group' : kind, startsAt, minutes: Number(minutes),
+          // The engagement's place (item 61): a phone call carries the number, in person the place.
+          placeKind: group ? null : offer.place.kind, location: group ? null : offer.place.place,
           // Its call on the calendar (so it gets its reminders): the client's own zone, or the coach's for a group (as Book a call).
           title: group?.name || profile?.name || '', zone: (!group && isZone(profile?.time_zone)) ? profile.time_zone : coachZoneOf(settings, deviceZone()),
           members: group ? rowsOf(state, 'coach_group_members').filter((m) => m.group_id === group.id) : [], engagements: rowsOf(state, 'engagements'),
@@ -121,7 +139,10 @@ export function AddSessionPanel({ open, onClose, profile = null, group = null, e
         <TextField label="What time?" type="time" step={900} value={time} onChange={(e) => { setTime(e.target.value); setProblem(null); }} />
       </div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      <div className="cc-field"><InlineChoice label="How long is it?" form="pills" options={LENGTHS} value={minutes} onChange={setMinutes} /></div>
+      <div className="cc-field">
+        <InlineChoice label="How long is it?" form="pills" options={lengthOptions(offer.lengths)} value={minutes} onChange={setMinutes} />
+        {!group && engagement && profile?.name && <p className="cc-note">{`${placeLine(offer.place)}, as ${possessive(firstName(profile.name))} engagement says.`}</p>}
+      </div>
       {!group && <div className="cc-field"><Dropdown label="What kind is it?" options={CLIENT_KINDS} value={kind} onChange={setKind} /></div>}
     </SlidePanel>
   );

@@ -403,7 +403,9 @@ export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching se
   // 106: a poll's call says why the person gets it ("… asked which times suit you."), never "you booked".
   const footer = reason ? [oneLine(reason), EMAIL_SIGN_OFF] : brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
   const travel = frequentTraveller && kind !== 'cancelled' ? { type: 'text', text: TRAVELLER, quiet: true } : null;
-  const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` } : null;
+  // Item 61: in person says where; a phone call says who calls which number (no Zoom link is made for it).
+  const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` }
+    : placeKind === 'phone' && kind !== 'cancelled' ? { type: 'text', text: oneLine(place) ? `${name} will call you on ${oneLine(place)}.` : `${name} will call you.` } : null;
   const told = inviteLine(invite, kind);
   const inviteText = told ? { type: 'text', text: told } : null;
   if (kind === 'cancelled') {

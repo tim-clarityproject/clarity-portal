@@ -69,9 +69,9 @@ export default function ClientCards({ profile, first, next, last, sessions, enga
             <Empty action={past ? null : { children: 'Book a coaching session', onClick: onBook }}>No coaching session is booked yet.</Empty>
           ) : (
             <Rows>
-              {next && <Row name="Next session" sub={`${whenWords(next.starts_at, todayKey)}, ${lengthPlace(next)}`} value={countOf((held ?? 0) + 1)} onClick={() => onBrief(next.id)} label={`Next session, ${whenWords(next.starts_at, todayKey)}. Open the brief`} />}
+              {next && <Row name="Next session" sub={`${whenWords(next.starts_at, todayKey)}, ${lengthPlace(next, p.calItems)}`} value={countOf((held ?? 0) + 1)} onClick={() => onBrief(next.id)} label={`Next session, ${whenWords(next.starts_at, todayKey)}. Open the brief`} />}
               {!next && !past && <Row name="No session is booked" sub="Book the next one when it suits." onClick={onBook} label="Book a coaching session" />}
-              {last && <Row name="Last session" sub={`${lastDay}, ${lengthPlace(last)}`} value={countOf(held)} onClick={() => navigate(`/coach/sessions/${last.id}`)} label={`Last session, ${lastDay}. Open it`} />}
+              {last && <Row name="Last session" sub={`${lastDay}, ${lengthPlace(last, p.calItems)}`} value={countOf(held)} onClick={() => navigate(`/coach/sessions/${last.id}`)} label={`Last session, ${lastDay}. Open it`} />}
             </Rows>
           )}
         </Card>
