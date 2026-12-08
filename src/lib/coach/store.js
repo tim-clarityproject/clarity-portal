@@ -248,10 +248,14 @@ const isDefault065 = (c, v) => v == null || DEFAULT_065[c] === v || (c === 'over
   || (c === 'defaults' && typeof v === 'object' && !Object.keys(v).length);
 /** Whether this account is the owner, from the role this device last read (role.js keeps it) or the app's opening read. */
 function ownerHere(userId) {
+  return roleHere(userId) === 'owner';
+}
+/** The coach's role as this device knows it (kept, or the opening's answer), or null while it isn't known. */
+function roleHere(userId) {
   const kept = readJson(deviceKey('cache', userId, 'coach-role'));
-  if (kept && 'coach' in kept) return kept.coach?.role === 'owner';
+  if (kept && 'coach' in kept) return kept.coach?.role || null;
   const early = openingRole(userId);
-  return early ? early.role === 'owner' : false;
+  return early ? early.role || null : null;
 }
 // Columns only migration 052 adds to an older table: left out of a save until it is there. A row that holds one is
 // then only PART sent: it stays marked unsent, so the device's copy stays in front and the whole row goes once 052 is there.
@@ -920,15 +924,23 @@ function probe(table) {
   }
   return probes.get(table);
 }
-/** Starts every look that the device doesn't already know the answer to, all at once. */
-export function startProbes() {
+/**
+ * Starts every look that the device doesn't already know the answer to, all at once. B53 (cycle 6): 062's and 065's
+ * looks go out with the rest whenever the coach's role is known (kept, or the opening's answer), never one after
+ * another behind 061's: on a brand-new device they had made Clients wait two more rounds (4 in all, 5 s at 1.2 s a
+ * request; tests/coach/clients-first-paint.mjs).
+ */
+export function startProbes(userId = null) {
   const keys = [NOT_YET_KEY, DAY_NOT_YET_KEY, CAL_NOT_YET_KEY, CRM_NOT_YET_KEY, NOT_YET_059_KEY, NOT_YET_061_KEY];
   const known = [readyNow, dayReadyNow, calReadyNow, crmReadyNow, ready059Now, ready061Now];
   PROBE_TABLES.forEach((t, i) => { if (known[i] !== true && !notYet(keys[i])) probe(t); });
-  // 062 (Finances) is looked for beside them, but only by the owner's portal (coach062Ready).
-  if (ready062Now !== true && !notYet(NOT_YET_062_KEY) && ownerAsked) probe('finance_settings');
-  // 065 (agreements, quotes and invoicing) beside them too, for every coach (coach065Ready).
-  if (ready065Now !== true && !notYet(NOT_YET_065_KEY) && ready061Now === true) probe('agreement_extras');
+  // 062 (Finances) is looked for beside them: finance_settings by the owner's portal, associate_statements by an
+  // associate's (coach062Ready asks the same, and probe() hands it this answer).
+  const role = userId ? roleHere(userId) : null;
+  const owner = ownerAsked || role === 'owner';
+  if (ready062Now !== true && !notYet(NOT_YET_062_KEY) && (owner || role)) probe(owner ? 'finance_settings' : 'associate_statements');
+  // 065 (agreements, quotes and invoicing) beside them too, for every coach (coach065Ready), unless 061 is known not there.
+  if (ready065Now !== true && !notYet(NOT_YET_065_KEY) && ready061Now !== false && !notYet(NOT_YET_061_KEY)) probe('agreement_extras');
 }
 
 /**
@@ -2234,7 +2246,7 @@ export function loadCoach(userId, { again = false } = {}) {
   }
   const gen = generation;
   const run = (async () => {
-    startProbes();
+    startProbes(userId);
     const there = await coachReady();
     // Before 049 the device's copy is all there is, so it is whole: a page asking for something not in it says so,
     // never "Loading" for ever (the sessions suite, 2 Dec). An unanswered check (null) changes nothing.
