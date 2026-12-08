@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useCachedLoad } from './pageCache';
-import { setPortalPreparing, usePortalPreparing } from './portalPreparing';
+import { readCache, useCachedLoad } from './pageCache';
+import { setPortalCoached, setPortalPreparing, usePortalCoached, usePortalPreparing } from './portalPreparing';
 import { loadActivePlan, ownProfileRow } from './performance/api';
 import { loadMyCoach } from './performance/myCoach';
 import { loadAgreements } from './coaching/agreements';
@@ -61,8 +61,21 @@ export function useClientPreparing(userId) {
   useEffect(() => {
     if (!facts.data) return;
     setPortalPreparing(preparing);
-  }, [facts.data, preparing]);
+    if (facts.data.hasCoach != null) setPortalCoached(userId, facts.data.hasCoach);
+  }, [facts.data, preparing, userId]);
   return { preparing, known: Boolean(facts.data), coachName: facts.data?.coachName || null, firstName: facts.data?.firstName || null };
 }
 
 export { usePortalPreparing };
+
+/**
+ * Whether the menu shows My coaching (B125): the client has a coach and isn't still being prepared. The visit's own
+ * answer once a read has come back, else the device's copy of the facts, so a returning client's menu has it at once.
+ */
+export function useCoachedMenu(userId) {
+  const live = usePortalCoached(userId);
+  const preparing = usePortalPreparing();
+  if (preparing) return false;
+  if (live != null) return live;
+  return readCache(userId, PREPARING_CACHE)?.v?.hasCoach === true;
+}

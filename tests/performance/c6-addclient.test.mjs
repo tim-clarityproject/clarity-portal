@@ -40,7 +40,8 @@ test('2: the set-up has no "Skip for now"; Done and Make their agreement are its
   // Done drops a way of invoicing only when the coach never picked one nor typed a price (B29's start); otherwise it
   // says what's missing, so nothing picked is dropped quietly.
   assert.match(panel, /const invoicingUntouched = !eng\.invoicingPicked && eng\.price == null;/);
-  assert.match(panel, /set=\{\(c\) => setE\('invoicing' in c \? \{ \.\.\.c, invoicingPicked: true \} : c\)\}/);
+  // B124 (cycle 7): Per session's own start (invoicingDefault) isn't the coach's pick.
+  assert.match(panel, /set=\{\(c\) => setE\('invoicing' in c && !c\.invoicingDefault \? \{ \.\.\.c, invoicingPicked: true \} : c\)\}/);
 });
 
 test('4: an associate\'s asked organisation lets the set-up finish, the engagement keeping the name with no organisation', () => {

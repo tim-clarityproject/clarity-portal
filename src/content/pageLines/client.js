@@ -12,7 +12,7 @@ export const HOME = Object.freeze({
   needsAll: 'View all',
   upcomingLabel: 'Upcoming',
   upcomingNone: 'Nothing in the next few weeks.',
-  upcomingAll: 'View calendar',
+  upcomingAll: 'My coaching',
   logLabel: 'Log today',
   logLink: 'View your week',
   todayLabel: 'Today',

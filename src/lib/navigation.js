@@ -426,6 +426,18 @@ export function withCoachPortal(foot, isCoach) {
   const at = foot.findIndex((i) => i.key === 'account');
   return at < 0 ? [...foot, COACH_PORTAL_ITEM] : [...foot.slice(0, at), COACH_PORTAL_ITEM, ...foot.slice(at)];
 }
+/**
+ * My coaching (B125, NEXT.md 8 Dec 11:22): a coached client has "My coaching" (/coaching: their sessions, Book a session,
+ * summaries) straight after Home, so booking is never found only through Home's Upcoming. Someone with no coach never
+ * sees it, and nor does a client still being prepared (PREPARING_MENU has Home and My Account only).
+ */
+export const MY_COACHING_ITEM = { key: 'coaching', name: 'My coaching', to: '/coaching' };
+/** The menu's groups with My coaching added after Home, for a coached client; as they are for everyone else. */
+export function withMyCoaching(groups, coached) {
+  if (!coached || !groups.length) return groups;
+  const [top, ...rest] = groups;
+  return [[...top, MY_COACHING_ITEM], ...rest];
+}
 export const PREPARING_MENU = {
   groups: [DESKTOP_MENU.top],
   foot: DESKTOP_MENU.foot,
@@ -472,6 +484,7 @@ export function menuCurrent(pathname) {
   if (AREA_ROUTES.home.some((r) => matches(path, r))) return 'home';
   if (AREA_ROUTES.personal.some((r) => matches(path, r))) return 'dash';
   if (AREA_ROUTES.account.some((r) => matches(path, r))) return 'account';
+  if (matches(path, '/coaching')) return 'coaching';
   for (const key of ['plan', 'reset', 'review', 'interpersonal', 'strategic']) {
     const hub = HUBS[key];
     if (path === hub.path) return key;

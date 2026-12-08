@@ -6,11 +6,11 @@ import { AuthContext } from '../context/AuthContext';
 import { DesktopMenu, PhoneBar, TileMenu } from './design/Navigation';
 import PortalFrame from './design/Frame';
 import { usePortalPreparing } from '../lib/portalPreparing';
-import { useClientPreparing } from '../lib/clientPreparing';
+import { useClientPreparing, useCoachedMenu } from '../lib/clientPreparing';
 import { useCoachName } from './design/coachContext';
 import { usePhoneBarHidden } from './design/phoneBar';
 import { isNavPhone } from './design/pageLock';
-import { areaOf, DESKTOP_MENU, FRAME_MENU, menuAreas, menuCurrent, menuName, PREPARING_MENU, PRIVACY_PATH, TOOLS, withCoachPortal } from '../lib/navigation';
+import { areaOf, DESKTOP_MENU, FRAME_MENU, menuAreas, menuCurrent, menuName, PREPARING_MENU, PRIVACY_PATH, TOOLS, withCoachPortal, withMyCoaching } from '../lib/navigation';
 import { usePins } from '../lib/menuPins';
 import { SignOutLink, useSignOut } from './SignOut';
 import DesignHeader from './DesignHeader';
@@ -226,17 +226,19 @@ export function ClientFrame({ children }) {
   const signOutFlow = useSignOut();
   // Switching sides (follow-up 14, item 3): Coach portal above My Account, for someone with a coach row only.
   const isCoach = useKeptCoachRow(user?.id);
+  // B125: a coached client has My coaching after Home (never while still being prepared).
+  const coached = useCoachedMenu(user?.id);
   const menu = useMemo(() => {
     const source = preparing ? PREPARING_MENU : FRAME_MENU;
     const mark = (items) => items.map((it) => ({ ...it, current: it.key === row }));
     const pins = preparing ? [] : pinKeys.map((k) => ({ key: `pin-${k}`, name: menuName(k), to: TOOLS[k]?.to })).filter((p) => p.name && p.to);
-    const [home, ...rest] = source.groups.map(mark);
+    const [home, ...rest] = withMyCoaching(source.groups, coached && !preparing).map(mark);
     return {
       groups: [home, ...(pins.length ? [pins] : []), ...rest],
       foot: mark(withCoachPortal(source.foot, isCoach)),
       privacyHref: PRIVACY_PATH,
     };
-  }, [preparing, pinKeys, row, isCoach]);
+  }, [preparing, pinKeys, row, isCoach, coached]);
   const onGo = useCallback((item) => navigate(item.to, { replace: alreadyOn(item.to) }), [navigate]);
   // Once per device, quietly: whether this person is a coach, so a client who opens a coach portal address is sent
   // Home at once (ProtectedLayout), never shown a blank page while it's asked.

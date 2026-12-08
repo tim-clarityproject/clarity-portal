@@ -8,7 +8,10 @@
 //   2. with the server's key, the PDF in the 25 Nov agreement style is made from that record and kept, once
 //      (partner_agreement_pdf_keep: a second is never stored);
 //   3. only on the live site, the signed PDF is emailed to the partner and to the owner, once (partner_agreement_emailed
-//      claims it, so two tabs never send twice; a send that didn't go gives the claim back).
+//      claims it, so two tabs never send twice; a send that didn't go gives the claim back). B136 (NEXT.md 8 Dec 11:22):
+//      clause 10's "Each side gets a PDF copy by email" stands, as DocuSign emails the completed document to every party
+//      and 3 Dec 14:45 decided "emailed once to both": a signed contract is a record, not an alert, so follow-up 17's
+//      "alerts in the portal only" doesn't cover it. The owner's portal note stays too.
 // Answers { ok, pdf, emailed }. Signing stands whatever happens here: the first download makes a PDF from the same
 // record. Nothing is logged, and nothing technical goes back.
 import { asCaller, asServer, businessDetails, callerToken, supabaseKeys } from '../_agreementPdf.js';
@@ -66,11 +69,10 @@ export async function finishSigning({ env, token, version, caller = null, server
       if (record.partner_email) {
         sent.push(await send(env, { to: record.partner_email, ...withPdf(partnerAgreementSignedEmail({ firstName: record.partner_first, partyName: record.party_name, ownerFirst: record.owner_first || 'Tim' })) }));
       }
-      // Follow-up 17 (Tim, 7 Dec): the owner hears in the portal only (099's coach_event_note); the signed PDF is kept
-      // and listed on the partner's panel (coach-portal.md rule 57). Before 099 the email goes as it did.
-      const toldOwner = record.owner_email ? await noteForCoach(srv, { kind: 'other', title: `${record.party_name || record.signed_name || 'A partner'} signed the partner agreement`,
-        detail: `Version ${record.version}, signed by ${record.signed_name}, ${signedWhenPlace(record.signed_at, ZONE)}.`, itemKind: 'partner_agreement', item: rec.id }) : 'noted';
-      if (record.owner_email && toldOwner !== 'noted') {
+      // The owner's portal note (099's coach_event_note; Today and the bell) and the owner's signed copy by email (B136).
+      if (record.owner_email) {
+        await noteForCoach(srv, { kind: 'other', title: `${record.party_name || record.signed_name || 'A partner'} signed the partner agreement`,
+          detail: `Version ${record.version}, signed by ${record.signed_name}, ${signedWhenPlace(record.signed_at, ZONE)}.`, itemKind: 'partner_agreement', item: rec.id }).catch(() => null);
         sent.push(await send(env, { to: record.owner_email, ...withPdf(partnerAgreementSignedForOwnerEmail({
           ownerFirst: record.owner_first, signerName: record.signed_name, partyName: record.party_name, version: record.version, when: signedWhenPlace(record.signed_at, ZONE),
         })) }));

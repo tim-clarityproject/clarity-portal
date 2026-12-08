@@ -543,3 +543,18 @@ export function oneOffAsk(d, { due = 'in_14', send = false } = {}) {
     ...(d.part ? { part: d.part } : {}), ...(d.share ? { share: d.share } : {}),
   };
 }
+
+// ---------------------------------------------------------------- the price as the client books (B124; migration 140)
+/**
+ * The line on the booking's confirm step for a client charged per booking (NEXT.md 8 Dec 11:22, B124; Calendly shows
+ * the price when it takes payment): "£175 for 60 minutes, invoiced after the session." `price` is 140's answer
+ * ({ minor, currency }: my_booking_state's or a link's 'book'), only there for an engagement invoiced per session to the
+ * client themselves; null for packages, monthly, retainers and organisation-funded clients, so nothing shows. The
+ * drafted invoice is the price of a session whatever its length (engagementDrafts' per_session), so every length reads it.
+ */
+export function bookingPriceLine(price, minutes) {
+  const minor = Number(price?.minor);
+  const m = Number(minutes);
+  if (!price || !Number.isInteger(minor) || minor <= 0 || !price.currency || !Number.isInteger(m) || m <= 0) return null;
+  return `${moneyText(minor, price.currency)} for ${m} minutes, invoiced after the session.`;
+}

@@ -10,7 +10,7 @@ import { endEarlyProblem, extendOptions, pauseMove, pausePeople, pauseProblem, p
 import { ownSessions, refund14, sessionRanges, windowEnds } from '../../../lib/agreements/coolingOff';
 import { usedCount } from '../../../lib/agreements/sessionOutcome';
 import {
-  earlyEnd, endEarlyOptions, endEarlySentence, hoursState, whoOf, paidOn, pauseFromOptions, pauseToOptions, penceFrom, perSessionMinor, settledInvoices,
+  earlyEnd, endEarlyOptions, endEarlySentence, hoursState, whoOf, paidOn, pauseFromOptions, pauseToOptions, penceFrom, perSessionMinor, settledInvoices, refundCheckLine,
 } from '../../../lib/agreements/duringAgreement';
 import { dayIn, dayKeyWords } from '../../../lib/time/index.js';
 import { futureSessionsPlan } from '../../../lib/coach/calendar';
@@ -232,10 +232,12 @@ function pauseChangeFlow(how) {
 const useCancelPause = pauseChangeFlow('cancel');
 const useEndPause = pauseChangeFlow('today');
 
-function useRefund({ a, name, done }) {
+function useRefund({ a, name, done, invoiceId = null }) {
   const p = useCoachPortal();
   const list = settledInvoices(p.invoices, a.id, p.creditNotes);
-  const [invId, setInvId] = useState(list[0]?.id);
+  // B121: opened from a settled invoice's own page, that invoice is the one (Stripe's Refund sits on the invoice itself).
+  const chosen = invoiceId && list.some((i) => i.id === invoiceId) ? invoiceId : null;
+  const [invId, setInvId] = useState(chosen || list[0]?.id);
   const inv = list.find((i) => i.id === invId) || null;
   const [type, setType] = useState('refund');
   const [amount, setAmount] = useState('');
@@ -248,11 +250,13 @@ function useRefund({ a, name, done }) {
   const money = pence > 0 ? moneyText(pence, c) : '';
   const first = whoOf(a, name);
   const invWords = (i) => `${shownInvoiceNumber(i) || 'An invoice'}, ${moneyText(Number(i.paid_minor) || Number(i.total_minor) || 0, i.currency || 'GBP')}`;
+  // B122: the check says what has already gone back on it, as "How much?" does.
+  const invFact = inv ? refundCheckLine(inv) : '';
   const steps = [
-    list.length > 1 && {
+    list.length > 1 && !chosen && {
       key: 'invoice', question: 'Which invoice?',
       body: (next) => <Pick question="Which invoice?" options={list.map((i) => ({ value: i.id, label: invWords(i) }))} value={invId} onChange={(x) => { setInvId(x); setProblem(null); }} onNext={next} />,
-      check: inv ? `From ${invWords(inv)}, settled.` : '',
+      check: invFact,
     },
     {
       key: 'type', question: 'How should it go back?',
@@ -274,6 +278,8 @@ function useRefund({ a, name, done }) {
   return {
     name: 'Give money back',
     problem,
+    // The invoice it comes from, as the check's first line when it wasn't asked (one settled invoice, or opened from its page).
+    lead: inv && !steps.some((x) => x.key === 'invoice') ? [invFact] : null,
     empty: !inv ? 'Nothing has been settled on this agreement yet, so there’s nothing to give back.' : null,
     steps,
     say: type === 'refund' ? 'Stripe sends it back the way it was paid and keeps a credit note with the invoice.' : `It stays as credit against ${possessive(first)} next invoice, with a credit note.`,
@@ -436,9 +442,10 @@ function Flow({ useFlow, facts, onClose }) {
       {!last && step.body(next)}
       {last && (
         <>
-          {(steps.some((s) => s.check) || flow.facts) && (
+          {(steps.some((s) => s.check) || flow.facts || flow.lead) && (
             <Card className="ap-change ab-check">
               <Rows>
+                {(flow.lead || []).map((f) => <Row key={f} name={f} />)}
                 {steps.filter((s) => s.check).map((s) => (
                   <Row
                     key={s.key}

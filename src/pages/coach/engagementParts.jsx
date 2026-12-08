@@ -4,7 +4,7 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Te
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
@@ -360,6 +360,9 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   };
   const who = profile ? firstName(profile.name) : null;
   const save = async () => {
+    // B124: a client's engagement is never saved without how they're invoiced (asked beside the question).
+    const unasked = profile ? invoicingMissing(draft) : null;
+    if (unasked) { setProblem(unasked); return; }
     const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
     if (made.problem) { setProblem(made.problem); return; }
     if (await done(() => saveRows(userId, made.rows), before ? 'Saved' : 'Engagement added', made.undo)) setDraft(null);

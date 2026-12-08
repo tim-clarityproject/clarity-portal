@@ -194,6 +194,18 @@ export function settledInvoices(invoices, agreementId, creditNotes = []) {
     })
     .sort((a, b) => String(b.paid_at || b.issued_on || '').localeCompare(String(a.paid_at || a.issued_on || '')));
 }
+/**
+ * B122: the refund check's line for the invoice it comes from, with what has already gone back on it:
+ * "From PRACTICE-0031, £1,456.66, settled, £400 already given back." (`inv` is settledInvoices' row, with left_minor).
+ */
+export function refundCheckLine(inv) {
+  if (!inv) return '';
+  const c = inv.currency || 'GBP';
+  const settled = Number(inv.paid_minor) || Number(inv.total_minor) || 0;
+  const already = Math.max(0, settled - (Number.isFinite(Number(inv.left_minor)) ? Number(inv.left_minor) : settled));
+  return `From ${shownInvoiceNumber(inv) || 'an invoice'}, ${moneyText(settled, c)}, settled${already > 0 ? `, ${moneyText(already, c)} already given back` : ''}.`;
+}
+
 /** What a self-funded client has settled on this agreement (for the 14-day refund). */
 export const paidOn = (invoices, agreementId) => (invoices || []).filter((i) => i.agreement_id === agreementId && (i.status === 'paid' || Number(i.paid_minor) > 0))
   .reduce((a, i) => a + (Number(i.paid_minor) || (i.status === 'paid' ? Number(i.total_minor) || 0 : 0)), 0);
