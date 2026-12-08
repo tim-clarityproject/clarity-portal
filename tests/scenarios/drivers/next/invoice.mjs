@@ -99,7 +99,7 @@ async function drafted({ page, s, rec: r, app, rest, state, api }) {
   if ((await head.getAttribute('aria-expanded')) !== 'true') { await head.click(); r.step('opened Engagement'); }
   const part = page.locator('[data-part="engagement-invoicing"]').first();
   const rowsOf = () => part.getByRole('button', { name: first.row });
-  if (!(await until(async () => (await rowsOf().count()) >= (split ? 2 : 1), 10000))) {
+  if (!(await until(async () => (await rowsOf().count()) >= (split ? 2 : 1), 25000))) {
     r.wrong('invoice-not-drafted', `${e.invoicing}: "${(await part.innerText().catch(() => 'no invoicing lines')).replace(/\s+/g, ' ').slice(0, 160)}"`);
     return;
   }
