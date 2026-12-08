@@ -238,6 +238,27 @@ export async function runDay({ browser, report, parts }) {
       pass(`${tag}: Undo puts every to-do back where it was`, t3?.planned_on === YESTERDAY && t4?.planned_on === TOMORROW && t13?.planned_on === TOMORROW && !t13?.planned_time, `${t3?.planned_on} ${t4?.planned_on} ${t13?.planned_on} ${t13?.planned_time}`);
       pass(`${tag}: Undo takes the day’s plan away, and the offer is back`, !d?.planned_at && /Plan my day/.test(text) && /Today is 45 minutes over\./.test(text), JSON.stringify(d || null).slice(0, 100));
     }
+    // NEXT.md 8 Dec 00:07: Plan my day is never only what carried over or was planned before: its second step adds a
+    // to-do of today's own, which joins the day's to-dos to place (then Undo takes it away again, for what follows).
+    {
+      await take(page);
+      await press(page, 'Next');
+      await dialog(page).getByRole('button', { name: 'Add a to-do for today', exact: true }).click();
+      await settle(page, 400);
+      const qa = page.locator('.ds-qa').last();
+      await qa.getByLabel('What needs doing?').fill('Ring the venue about the projector');
+      await qa.getByRole('button', { name: 'Add to-do', exact: true }).click();
+      await settle(page, 800);
+      const row = (await t.rowsNow('coach_todos')).find((r) => r.title === 'Ring the venue about the projector') || null;
+      pass(`${tag}: Plan my day's second step adds a to-do of today's own`, row?.planned_on === TODAY, JSON.stringify(row ? { on: row.planned_on } : null));
+      await undo(page);
+      pass(`${tag}: ... and Undo takes it away`, !(await t.rowsNow('coach_todos')).some((r) => r.title === 'Ring the venue about the projector'));
+      await qa.getByRole('button', { name: 'Cancel', exact: true }).click().catch(() => {});
+      await settle(page, 300);
+      await closePanel(page);
+      await closePanel(page);
+      pass(`${tag}: ... the day isn't planned by it`, !(await dayRow())?.planned_at);
+    }
     await plan();
     await planned(', planned again');
 

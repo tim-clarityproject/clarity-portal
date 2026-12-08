@@ -322,6 +322,8 @@ if (run('taps')) {
       for (let i = 0; i < 10 && !/^\s*Performance Sprint\s*$/i.test(await heading(s.page)); i += 1) {
         const today = s.page.getByRole('radio', { name: /^Tomorrow|^Today/ });
         if (await today.count()) await today.first().click();
+        // Day one's commit can't be skipped (Stage D, Draft 11).
+        if (/What will you do on day one\?/.test(await heading(s.page))) await s.page.locator('.ds-guide-body textarea').first().fill('Book the first session');
         if (!(await advance(s.page))) break;
       }
       const start = s.page.getByRole('button', { name: 'Start my sprint' });

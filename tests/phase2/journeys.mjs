@@ -849,11 +849,20 @@ try {
   at = 'start habits';
   const carry = (name) => page.locator('.ds-carry-row').filter({ has: page.locator('.ds-carry-name', { hasText: new RegExp(`^${name}$`) }) });
   await carry('Practice runs').getByRole('radio', { name: 'Change it', exact: true }).click();
-  await carry('Practice runs').locator('.ds-habed').getByLabel('What’s the target?').fill('2');
+  // The target of a habit brought across is stepped, never typed (NEXT.md 8 Dec 00:07).
+  {
+    const ed = carry('Practice runs').locator('.ds-habed');
+    const value = ed.locator('.ds-stepper-value');
+    if (await value.count()) {
+      for (let i = 0; i < 20 && Number((await value.innerText()).trim()) !== 2; i += 1) {
+        await ed.getByRole('button', { name: Number((await value.innerText()).trim()) > 2 ? /One fewer: What’s the target\?/ : /One more: What’s the target\?/ }).click();
+      }
+    } else await ed.getByLabel('What’s the target?').fill('2');
+  }
   await carry('Energy').getByRole('radio', { name: 'Remove it', exact: true }).click();
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
-  await page.locator('.sprint-start-new textarea').first().fill('Workshop invitations');
-  await page.locator('.sprint-start-new').getByLabel('What’s the target?').fill('5');
+  // The list-row pattern (NEXT.md 8 Dec 00:07): typed, Enter, the next row ready.
+  await page.getByRole('textbox', { name: 'Add a habit' }).fill('Workshop invitations');
+  await page.keyboard.press('Enter');
   await next(page);
   // The sprint's peak moments (M18) come before Ready: none added here.
   at = 'start peak moments';

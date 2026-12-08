@@ -9,6 +9,8 @@ import { parseDbTimestamp } from '../dateFormatter';
 /** "Start from my last plan" (follow-up 14, item 4): in place of Build my plan for someone with earlier versions and no current plan. */
 export const START_FROM_LAST = 'Start from my last plan';
 export const FROM_LAST_ADDRESS = '/performance-plan/build?from=last';
+/** Beside it, never the only way in (NEXT.md 8 Dec 00:07): the builder with nothing carried across. */
+export const START_BLANK = 'Start a blank plan';
 
 const text = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));

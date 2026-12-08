@@ -7,14 +7,11 @@ import {
   AddLink,
   CardHead,
   Button,
-  Dropdown,
   PeakMomentList,
   PeakMomentRow,
   ErrorMessage,
   GuidedSummary,
   GuidedTool,
-  HabitEditor,
-  KeepChangeRow,
   Loading,
   PageOpening,
   SprintDial,
@@ -34,20 +31,19 @@ import { clearDraft, readDraft, useDraft } from '../../lib/drafts';
 import { isNetworkError } from '../../lib/connection';
 import { newId } from '../../lib/syncQueue';
 import { friendlyError } from '../../lib/friendlyError';
-import { loadSprintStart, makeSprintSummary, startSprint } from '../../lib/performance/api';
+import { loadSprintStart, makeSprintSummary, recordPlanVersion, saveStrategy, saveStrategyLink, startSprint } from '../../lib/performance/api';
 import {
-  IMPACTS,
   LABEL_MAX,
-  draftFromRows,
+  carrySources,
   earliestStart,
-  emptyHabit,
   finishDay,
   openRecovery,
   recoveriesEnded,
   recoveryToEnd,
   habitCountWords,
+  habitDraftOf,
   habitFromPlanRow,
-  habitMeasureLine,
+  planSnapshot,
   localToday,
   nextSprintNumber,
   pendingAction,
@@ -60,8 +56,7 @@ import {
   sprintStandard,
   sprintWeeks,
   startingSprint,
-  toMeasure,
-  withMeasure,
+  withPickedMeasure,
 } from '../../lib/performance';
 import {
   clearPendingStart,
@@ -74,6 +69,7 @@ import { SPRINT_LABEL_PLACEHOLDER, exampleRole } from '../../content/planBuilder
 import { usePeakMoments } from '../../lib/peakMoments/store';
 import { COMMIT_NEEDED, DAY_ONE_QUESTION, commitTodo } from '../../lib/performance/commitQuestions';
 import CommitTodo from './CommitTodo';
+import SprintHabitsStep from './SprintHabitsStep';
 import { metaItems, sprintMoments, whenWords } from '../../lib/peakMoments/model';
 import { addDays as addDayKey } from '../../lib/scores/dates.js';
 import '../peakMoments/peakMoments.css';
@@ -112,10 +108,6 @@ const START_ERROR = 'Your sprint didn’t start. Check your connection and try a
 // One start at a time for each pending record, even if the page is
 // mounted twice (a second tap, or React checking effects in development).
 const underWay = new Map();
-
-function focusSoon(id) {
-  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
-}
 
 export default function SprintStart() {
   const { user } = useContext(AuthContext);
@@ -345,7 +337,14 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
   const role = exampleRole(data.personSettings?.describes_you);
   const fixedStandard = data.fixedStandard ?? null;
   const planHabits = data.habits || [];
-  const strategies = data.strategies || [];
+  // The plan's Strategies, and any added in place from the habits step ("Add a Strategy", when there are none).
+  const [strategies, setStrategies] = useState(() => data.strategies || []);
+  const [links, setLinks] = useState(() => data.links || []);
+  const planRef = useRef({ ...data.plan, snapshot: data.latestVersion?.snapshot || null });
+  const sources = useMemo(
+    () => carrySources({ planHabits, lastSprintHabits: data.lastSprintHabits || [], strategies }),
+    [planHabits, data.lastSprintHabits, strategies],
+  );
   const name = 'Performance Sprint';
 
   // The answers start as M6 suggests (12 weeks, next Monday, 85%), or from
@@ -393,42 +392,52 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
   const weeks = sprintWeeks(sprint);
   const standard = sprintStandard(sprint, fixedStandard);
   const label = sprintLabel(draft.label, sprint.tpl);
-  const chosen = sprintHabitsFrom(planHabits, draft.carry, draft.added);
+  const chosen = sprintHabitsFrom([...sources.fromSprint, ...sources.fromPlan], draft.carry, draft.added);
   const peak = usePeakMoments(userId);
   const sprintDates = weeks && sprint.start ? { start: sprint.start, end: addDayKey(sprint.start, weeks * 7 - 1) } : null;
   const peakInSprint = sprintDates ? sprintMoments(peak.moments, sprintDates) : [];
 
   // ------------------------------------------------------------ habits
-  const habitDraft = (row) => draftFromRows({ habits: [row] }).habits[0];
-  const choose = (row, choice) => set((d) => {
-    const had = d.carry[row.id];
-    return { carry: { ...d.carry, [row.id]: { choice, edit: had?.edit || habitDraft(row) } } };
+  const choose = (src, choice) => set((d) => {
+    const had = d.carry[src.key];
+    return { carry: { ...d.carry, [src.key]: { choice, edit: had?.edit || habitDraftOf(src) } } };
   });
-  const changeEdit = (row, patch) => set((d) => {
-    const had = d.carry[row.id]?.edit || habitDraft(row);
-    const edit = patch.measure ? withMeasure({ ...had, ...patch }, patch.measure) : { ...had, ...patch };
-    return { carry: { ...d.carry, [row.id]: { choice: 'change', edit } } };
+  const changeEdit = (src, patch) => set((d) => {
+    const had = d.carry[src.key]?.edit || habitDraftOf(src);
+    const edit = patch.measure ? withPickedMeasure({ ...had, ...patch }, patch.measure) : { ...had, ...patch };
+    return { carry: { ...d.carry, [src.key]: { choice: 'change', edit } } };
   });
   const addTo = strategies.some((s) => s.id === draft.addTo) ? draft.addTo : strategies[0]?.id;
   const dayOneStrategy = strategies.some((s) => s.id === draft.dayOneStrategy) ? draft.dayOneStrategy : strategies[0]?.id || null;
-  const addHabit = () => {
-    if (!addTo) return;
-    const h = emptyHabit(newId(), addTo);
-    set((d) => ({ added: [...d.added, h] }));
-    focusSoon(`sprint-habit-${h.id}`);
-  };
+  const addHabit = (h) => set((d) => ({ added: [...d.added, h] }));
   const changeAdded = (id, patch) => set((d) => ({
-    added: d.added.map((h) => (h.id === id ? (patch.measure ? withMeasure({ ...h, ...patch }, patch.measure) : { ...h, ...patch }) : h)),
+    added: d.added.map((h) => (h.id === id ? (patch.measure ? withPickedMeasure({ ...h, ...patch }, patch.measure) : { ...h, ...patch }) : h)),
   }));
   const removeAdded = (h) => {
-    const at = draftRef.current.added.indexOf(h);
+    const at = draftRef.current.added.findIndex((x) => x.id === h.id);
     set((d) => ({ added: d.added.filter((x) => x.id !== h.id) }));
     toast.saved({
       message: 'Deleted',
       onUndo: () => set((d) => ({ added: [...d.added.slice(0, at), h, ...d.added.slice(at)] })),
     });
   };
-  const impactWord = (n) => `${IMPACTS.find((i) => i.value === n)?.label || 'Medium'} impact`;
+  // "Add a Strategy" in place (NEXT.md 8 Dec 00:07): saved to the plan as Edit my plan saves one (a major version,
+  // versions.js), then the step carries on with it chosen for the list.
+  const addStrategy = async (strategyName, objectiveIds) => {
+    const plan = planRef.current;
+    const row = { id: newId(), plan_id: plan.id, name: strategyName, description: null, sort_order: strategies.length, archived_at: null };
+    const newLinks = objectiveIds.map((objective_id) => ({ strategy_id: row.id, objective_id }));
+    const snap = (list, l) => planSnapshot({ mission: plan.mission, objectives: data.objectives || [], strategies: list, links: l, habits: planHabits });
+    const before = plan.snapshot || snap(strategies, links);
+    await saveStrategy(userId, plan.id, { id: row.id, name: row.name, description: null, sortOrder: row.sort_order }).save;
+    for (const oid of objectiveIds) await saveStrategyLink(userId, row.id, oid, true);
+    const after = snap([...strategies, row], [...links, ...newLinks]);
+    const v = await recordPlanVersion(userId, plan, { before, after });
+    planRef.current = { ...plan, major: v.major, minor: v.minor, snapshot: after };
+    setStrategies((list) => [...list, row]);
+    setLinks((l) => [...l, ...newLinks]);
+    set({ addTo: row.id, dayOneStrategy: row.id });
+  };
 
 
   // ------------------------------------------------------------ steps
@@ -474,62 +483,26 @@ function SprintFlow({ userId, data, today, number, running, proceed, onStart }) 
       key: 'habits',
       percent: 75,
       name: 'Habits',
-      label: 'From your plan',
-      question: 'Which habits are you bringing across?',
+      label: 'Habits',
+      question: 'What habits will you work on this sprint?',
       // The eye beside the question (rule 29d, Tim, 5 Nov).
       eye: <WhoSees audience="me" />,
       render: () => (
-        <div>
-          {planHabits.length ? (
-            <div className="ds-carry">
-              {planHabits.map((row) => {
-                const c = draft.carry[row.id];
-                return (
-                  <KeepChangeRow
-                    key={row.id}
-                    name={row.name}
-                    lines={[habitMeasureLine(toMeasure(row)), impactWord(row.impact)]}
-                    value={c?.choice || 'keep'}
-                    onChange={(choice) => choose(row, choice)}
-                  >
-                    <HabitEditor
-                      nameId={`sprint-habit-${row.id}`}
-                      habit={c?.edit || habitDraft(row)}
-                      onChange={(patch) => changeEdit(row, patch)}
-                    />
-                  </KeepChangeRow>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="plan-muted-lines">
-              <p className="plan-muted">Your plan has no habits yet.</p>
-              <p className="plan-muted">You can add one for this sprint here.</p>
-            </div>
-          )}
-          {addTo && <CardHead label="New habits for this sprint" as="h3" add={<AddLink label="Add a habit" onClick={addHabit} />} />}
-          {draft.added.length > 0 && (
-            <div className="plan-habits sprint-start-added">
-              {draft.added.map((h) => (
-                <div key={h.id} className="sprint-start-new">
-                  <Dropdown
-                    label="Which Strategy?"
-                    options={strategies.map((s) => ({ value: s.id, label: s.name }))}
-                    value={h.strategyId}
-                    onChange={(strategyId) => { changeAdded(h.id, { strategyId }); set({ addTo: strategyId }); }}
-                  />
-                  <HabitEditor
-                    nameId={`sprint-habit-${h.id}`}
-                    habit={h}
-                    onChange={(patch) => changeAdded(h.id, patch)}
-                    onRemove={() => removeAdded(h)}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          {!addTo && <p className="plan-muted sprint-start-gap">Add a Strategy to your plan first, then its habits.</p>}
-        </div>
+        <SprintHabitsStep
+          strategies={strategies}
+          objectives={data.objectives || []}
+          sources={sources}
+          carry={draft.carry}
+          onCarryChoose={choose}
+          onCarryEdit={changeEdit}
+          added={draft.added}
+          onAdd={addHabit}
+          onChangeAdded={changeAdded}
+          onRemoveAdded={removeAdded}
+          listStrategy={addTo}
+          onListStrategy={(addTo) => set({ addTo })}
+          onAddStrategy={addStrategy}
+        />
       ),
     },
     // Peak moments (M18; Phase 8b): which moments in this sprint need you

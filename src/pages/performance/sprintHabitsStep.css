@@ -1,0 +1,39 @@
+/* Start a sprint's habits step (SprintHabitsStep.jsx; NEXT.md 8 Dec 00:07): bring across as an extra above, then
+   the list of new habits as rows, with the box that adds the next one. Tokens only (design rule 2). */
+
+.ui-root .shs { display: flex; flex-direction: column; gap: var(--space-5); }
+.ui-root .shs-part { display: flex; flex-direction: column; gap: var(--space-3); }
+.ui-root .shs-part > .ds-card-head { margin: 0; }
+
+/* A row's chips: small grey words under the name, 16px between them, no dots (26 Oct rule 5). */
+.ui-root .shs-chips { display: flex; flex-wrap: wrap; column-gap: var(--space-3); row-gap: var(--space-1); }
+.ui-root .shs-chip { font-size: var(--fs-small); color: var(--text-2); white-space: nowrap; }
+
+/* The box that adds the next row: the shared 56px field (52 on a phone), as Quick add's. */
+.ui-root .shs-box {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--field-h);
+  padding: 0 var(--box-pad-x);
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  font-family: var(--font-body);
+  font-size: var(--fs-input);
+  color: var(--text);
+}
+.ui-root .shs-box::placeholder { color: var(--placeholder); opacity: 1; }
+.ui-root .shs-box:focus { border-color: var(--text); }
+.ui-root .shs-hint { margin: 0; }
+
+.ui-root .shs-none-line { margin: 0; color: var(--text-2); font-size: var(--fs-body); }
+.ui-root .shs-none > .ds-btn { align-self: flex-start; }
+
+.ui-root .shs-sheet { display: flex; flex-direction: column; gap: var(--space-4); }
+.ui-root .shs-delete { align-self: flex-start; }
+
+@media (max-width: 599px) {
+  .ui-root .shs-none > .ds-btn { align-self: stretch; }
+}

@@ -3,7 +3,7 @@ import { IconButton } from './Button';
 import { Choice } from './Choice';
 import Dropdown from './Dropdown';
 import FieldLabel from './FieldLabel';
-import { NumberField } from './LoggingRow';
+import { NumberField, Stepper } from './LoggingRow';
 import TextBox from './TextBox';
 import {
   HABIT_RATING_OPTIONS,
@@ -13,6 +13,7 @@ import {
   RATING_DIRECTIONS,
   UNIT_MAX,
   habitTargetHint,
+  typedNumber,
   targetSuffix,
 } from '../../lib/performance';
 import './design.css';
@@ -29,7 +30,17 @@ import './design.css';
 // onChange: (patch) => void; a new measure comes as { measure }, and the
 //           page sets its default per (withMeasure in src/lib/performance)
 // onRemove: the 45° crosshair (lists are rows, CLAUDE.md rule 30)
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = 'e.g. Something you’ll do each week', nameId }) {
+// pickTarget: a whole-number target is a stepper, never a box to type in (Start a sprint's habit sheet; NEXT.md 8 Dec
+//           00:07). An amount keeps its box (8,000 steps, 2.5 litres can't sensibly be stepped).
+// [min, max, first figure shown]
+const STEPPED = {
+  count: [1, 99, 3],
+  count_limit: [0, 99, 2],
+  yes_no_days_target: [1, 7, 5],
+  yes_no_days_limit: [0, 7, 2],
+};
+
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = 'e.g. Something you’ll do each week', nameId, pickTarget = false }) {
   const id = useId();
   const nameBox = nameId || `${id}-name`;
   const hint = habitTargetHint(h);
@@ -86,6 +97,22 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
                 value={h.target ? String(h.target) : null}
                 onChange={(target) => onChange({ target })}
               />
+            ) : pickTarget && STEPPED[h.measure] ? (
+            /* Picked, never typed (NEXT.md 8 Dec 00:07): a whole number a habit counts is stepped, in its own range. */
+            <>
+            <FieldLabel label="What’s the target?" id={`${id}-target-label`} />
+            <div className="ds-habed-target-box">
+              <Stepper
+                label="What’s the target?"
+                value={typedNumber(h.target)}
+                min={STEPPED[h.measure][0]}
+                max={STEPPED[h.measure][1]}
+                startFrom={STEPPED[h.measure][2]}
+                onChange={(n) => onChange({ target: String(n) })}
+                unit={suffix || undefined}
+              />
+            </div>
+            </>
             ) : (
             <>
             <FieldLabel label="What’s the target?" htmlFor={`${id}-target`} />
