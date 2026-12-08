@@ -76,6 +76,14 @@ new records' flags and counts with the old ones.
 - Build your plan, cycle 5 re-walk (8 Dec, h1-ipp): the same 26 people and 75 runs on the fixes B65 to B68, records in `runs/ipp-c5/`, "After cycle 5" in `reports/PERSONAS-ipp.md`.
 - Build your plan (the Individual Performance Plan): all 26 people, 75 runs, `reports/PERSONAS-ipp.md` (8 Dec, the
   state of `next` at c7b0808c, before the cycle 4 IPP fixes).
-- Not yet: Build your sprint (Start a sprint), the Daily plan, the Daily review, the weekly debrief, the check-ins, the
-  guest tools, every other tool, and the coach jobs (coach personas still to be written: a solo coach, an associate, a
-  partner).
+- Build your sprint (Start a sprint): all 26 people, two runs each (a first sprint; a second sprint with "Bring across",
+  or Tim's kind of converted plan for p01, p07, p11, p20 and p21; p18 with no Strategies, then no plan), 82 runs,
+  `reports/PERSONAS-sprint.md` (8 Dec, cycle 5). `walk-sprint.mjs`; each person's `sprint` answers.
+- The Daily plan and the Daily review, walked as one day (the plan, then the review the same day): all 26 people, two
+  days each (47 with a plan and a running sprint, 5 with no plan: p18 both runs, p09, p12 and p25 in run 2), 63 runs,
+  `reports/PERSONAS-daily.md` (8 Dec, cycle 5). `walk-day.mjs`; each person's `dailyPlan` and `dailyReview` answers.
+- The plans these walks start from are written straight onto the stand-in from each person's Build your plan answers
+  (`lib/seedPlan.mjs`: none, noStrategies, plan, after, converted, running). `summarise-days.mjs --tool sprint|day`
+  prints the facts; `day-checks.mjs` is the lasting browser check from these walks (suite runner `persona-day`).
+- Not yet: the weekly debrief, the check-ins, the guest tools, every other tool, and the coach jobs (coach personas
+  still to be written: a solo coach, an associate, a partner).

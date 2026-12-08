@@ -70,5 +70,44 @@
     "firstStep": "Send the three overdue invoices before lunch tomorrow"
   },
   "email": "persona-p16-adhd-creative-founder@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "4 weeks",
+    "label": "Cash month",
+    "start": "today",
+    "standard": "80%",
+    "newHabits": [
+      "Invoice before 5pm on ship days",
+      "One retainer pitch a week"
+    ],
+    "dayOne": "Send the three overdue invoices before lunch tomorrow",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "The Holloway brand shoot looked amazing",
+    "way": "Focused",
+    "weekTodos": [
+      "Three overdue invoices",
+      "Retainer deck for Holloway",
+      "Hire a producer"
+    ],
+    "pick": 3,
+    "add": "Reply to the Lumen brief",
+    "risk": "A shiny new idea at 11",
+    "response": "Write it in the ideas list and carry on"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": null,
+    "where": "Sent two invoices before lunch",
+    "wentWell": "Holloway liked the retainer idea",
+    "differently": "Invoices first thing",
+    "tomorrow": [
+      "Third invoice",
+      "Retainer deck"
+    ],
+    "onMind": "Lumen brief is tempting"
+  }
 }

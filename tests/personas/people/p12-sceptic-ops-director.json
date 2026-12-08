@@ -67,5 +67,39 @@
     "firstStep": "Ring Halden Tooling on Monday about the spindle date"
   },
   "email": "persona-p12-sceptic-ops-director@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [],
+    "dayOne": "Ring Halden Tooling on Monday about the spindle date",
+    "dayOneS": 1
+  },
+  "dailyPlan": {
+    "hours": 7,
+    "quality": "Good",
+    "grateful": "Line 2 back up",
+    "way": "Straight",
+    "weekTodos": [
+      "Halden spindle date",
+      "Production meeting format"
+    ],
+    "pick": 1,
+    "add": "",
+    "risk": "",
+    "response": ""
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "",
+    "wentWell": "Meeting done by 8:20",
+    "differently": "",
+    "tomorrow": [
+      "Chase Halden"
+    ],
+    "onMind": ""
+  }
 }

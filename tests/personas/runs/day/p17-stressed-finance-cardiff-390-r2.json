@@ -1,0 +1,690 @@
+{
+  "person": "p17-stressed-finance-cardiff",
+  "name": "Hannah Feltwell",
+  "size": 390,
+  "run": 2,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": true,
+    "quickAdd": true,
+    "editFromSummary": true,
+    "noRating": true
+  },
+  "startedAt": "2026-12-08T04:36:25.748Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 8,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 5 (wanted 5, started at 8)",
+        "how well: Poor"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 22
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 2,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-02.png",
+      "example": "DAILY PLAN Saved Daily plan What’s one thing you’re grateful for today? Hide the example The team stepping up while I was away last week. A sharp training session from the players in the rain yesterday. Breakfast with my kids before school. Next",
+      "humanSeconds": 26
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-03.png",
+      "example": "DAILY PLAN Saved Daily plan How do you want to be today? Hide the example Curious, not defensive Decisive Patient Next",
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Ask the CEO about a temp Ask for help earlier Audit request list Hire through the sector network",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Ask the CEO about a temp Ask for help earlier",
+        "Audit request list Hire through the sector network"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 1 of 2"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-04.png",
+      "options": [
+        "Ask the CEO about a temp Ask for help earlier",
+        "Audit request list Hire through the sector network"
+      ],
+      "humanSeconds": 17
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 2,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Ask for help earlier Hire through the sector network",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Ask for help earlier",
+        "Hire through the sector network"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Ask for help earlier\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-05.png",
+      "options": [
+        "Ask for help earlier",
+        "Hire through the sector network"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 53,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “I try to do the audit pack alone” happens, what will you do? Next Skip this step",
+      "humanSeconds": 41
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 5 hours, poor Edit Gratitude My sister's call last night Edit How you want to be Kind to myself Edit To-dos 1. Ask the CEO about a temp , Most important Edit Strategies of the day Ask for help earlier Edit Biggest risk I try to do the audit pack alone If it happens, ask the CEO before 10 Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 84,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 5 hours, poor Edit Gratitude My sister's call last night Edit How you want to be Kind to myself Edit To-dos 1. Ask the CEO about a temp , Most important Edit Strategies of the day Ask for help earlier Edit Biggest risk I try to do the audit pack alone If it happens, ask the CEO before 10 Edit Performance score this week so far Your score starts with your first log.",
+      "wentBack": true,
+      "humanSeconds": 33
+    },
+    {
+      "n": 8,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 5 hours, poor Edit Gratitude My sister's call last night Edit How you want to be Kind to myself Edit To-dos 1. Ask the CEO about a temp , Most important Edit Strategies of the day Ask for help earlier Edit Biggest risk I try to do the audit pack alone If it happens, ask the CEO before 10 Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 84,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-08.png",
+      "summary": "Daily plan This was your plan Sleep 5 hours, poor Edit Gratitude My sister's call last night Edit How you want to be Kind to myself Edit To-dos 1. Ask the CEO about a temp , Most important Edit Strategies of the day Ask for help earlier Edit Biggest risk I try to do the audit pack alone If it happens, ask the CEO before 10 Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 33
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Ask the CEO about a temp , most important Ask for help earlier Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 0 of 1"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-01.png",
+      "options": [
+        "Ask the CEO about a temp , most important Ask for help earlier"
+      ],
+      "humanSeconds": 19
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How kind to myself were you today?",
+      "questionLines": 2,
+      "progress": 13,
+      "body": "Poor Fair Good Very good Excellent Where did being kind to myself show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 29,
+      "taps": 2,
+      "typed": 21,
+      "pickers": 0,
+      "did": [
+        "left the rating unpicked",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-02.png",
+      "wayQuestion": "How kind to myself were you today?",
+      "whereLabel": "Where did being kind to myself show today?",
+      "humanSeconds": 27
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Log today",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "In bed by 23:00 0 of 4 days this week No Yes",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "No",
+        "Yes"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "read Log today"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-03.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 38,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 16,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-04.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 3,
+      "typed": 10,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-05.png",
+      "example": "DAILY REVIEW Saved Daily review 50% done: Differently What will you do differently tomorrow? Hide the example Leave ten minutes between calls, so I start each one ready. Watch the session back the same evening, not at the weekend. Put my phone in the other room before dinner. Next",
+      "humanSeconds": 19
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 2,
+      "progress": 63,
+      "body": "Ask for help earlier Hire through the sector network",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Ask for help earlier",
+        "Hire through the sector network"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-06.png",
+      "options": [
+        "Ask for help earlier",
+        "Hire through the sector network"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 63% done: Strategies Which of your Strategies moved today? This morning you said today would serve Ask for help earlier most. Ask for help earlier How much did “Ask for help earlier” move? Low Medium High Hire through the sector network Next",
+      "humanSeconds": 18
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 4,
+      "typed": 24,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-07.png",
+      "example": "DAILY REVIEW Saved Daily review 75% done: Tomorrow What will you do first tomorrow? Hide the example Call Evan before 09:00 about the referral. Talk to our captain about Saturday before training. Book the dentist before lunch. 1 2 3 What else is on your mind? Next",
+      "humanSeconds": 30
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "What you got done 0 of 1 done Edit How you showed up Kind to myself I asked for help once Edit What went well I asked for help Edit What you’d do differently Leave by 6 Edit How today aligned with your Strategies Ask for help earlier, Medium Edit Priorities for tomorrow 1. Audit list Edit Anything else on your mind Feeling behind Edit Performance score this week so far 0%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 86,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-08.png",
+      "summary": "What you got done 0 of 1 done Edit How you showed up Kind to myself I asked for help once Edit What went well I asked for help Edit What you’d do differently Leave by 6 Edit How today aligned with your Strategies Ask for help earlier, Medium Edit Priorities for tomorrow 1. Audit list Edit Anything else on your mind Feeling behind Edit Performance score this week so far 0%",
+      "showedUp": "How you showed up Kind to myself I asked for help once Edit",
+      "humanSeconds": 34
+    },
+    {
+      "n": 9,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Ask the CEO about a temp To-do Tomorrow starts with Audit list",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-09.png",
+      "humanSeconds": 16
+    }
+  ],
+  "events": [
+    {
+      "at": "plan summary",
+      "what": "Edit gratitude opened \"What’s one thing you’re grateful for today?\", foot Save my edit"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "My Mission Keep the charity's money safe so the services can keep running. TUESDAY 8 DECEMBER GOOD MORNING, HANNAH Start my monthly review Search everything LOG TODAY View your week In bed by 23:00 0 of 4 days this week No Yes Performance score this week Your score starts with your first log. TODAY How you want to be today Kind to myself Today’s Strategy Ask for help earlier Daily plan Done Daily review This evening Ask the CEO about a temp , most important Ask for help earlier Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Audit list”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-review-99-end.png"
+    },
+    "home": {
+      "text": "My Mission Keep the charity's money safe so the services can keep running. TUESDAY 8 DECEMBER YOUR DAY’S DONE, HANNAH Search everything PRIORITIES FOR TOMORROW Audit list They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week In bed by 23:00 0 of 4 days this week No Yes Performance score this week Your score starts with your first log. TODAY How you want to be today Kind to myself Today’s Strategy Ask for help earlier Ask the CEO about a temp , most important Ask for help earlier Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 5,
+        "sleep_quality": "very_poor",
+        "grateful_for": "My sister's call last night",
+        "way_of_being": "Kind to myself",
+        "biggest_risk": "I try to do the audit pack alone",
+        "risk_response": "Ask the CEO before 10",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": null,
+        "where_it_showed": "I asked for help once",
+        "went_well": "I asked for help",
+        "differently": "Leave by 6",
+        "tomorrow": [
+          "Audit list"
+        ],
+        "on_my_mind": "Feeling behind",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:36:49.288+00:00",
+        "created_at": "2026-12-08T04:36:42.992+00:00",
+        "updated_at": "2026-12-08T04:36:49.308+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Ask the CEO about a temp",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Audit request list",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Keep the charity's money safe so the services can keep running. TUESDAY 8 DECEMBER GOOD MORNING, HANNAH Start my daily plan Search everything LOG TODAY View your week In bed by 23:00 0 of 4 days this week No Yes Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "My Mission Keep the charity's money safe so the services can keep running. TUESDAY 8 DECEMBER GOOD MORNING, HANNAH Start my monthly review Search everything LOG TODAY View your week In bed by 23:00 0 of 4 days this week No Yes Performance score this week Your score starts with your first log. TODAY How you want to be today Kind to myself Today’s Strategy Ask for help earlier Daily plan Done Daily review This evening Ask the CEO about a temp , most important Ask for help earlier Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p17-stressed-finance-cardiff-390-r2-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 8,
+      "taps": 23,
+      "typedChars": 94,
+      "humanSeconds": 206,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100,
+        100
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "finished": true
+    },
+    "review": {
+      "screens": 9,
+      "taps": 17,
+      "typedChars": 71,
+      "humanSeconds": 198,
+      "progress": [
+        8,
+        13,
+        25,
+        38,
+        50,
+        63,
+        75,
+        88,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

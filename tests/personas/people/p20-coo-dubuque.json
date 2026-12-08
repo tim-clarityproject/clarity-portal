@@ -76,5 +76,42 @@
     "firstStep": "Ask the ER director for last month's flow data by Wednesday"
   },
   "email": "persona-p20-coo-dubuque@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Flow and clinic",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Clinic build check with the owner"
+    ],
+    "dayOne": "Ask the ER director for last month's flow data by Wednesday",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6.5,
+    "quality": "Fair",
+    "grateful": "Nurses who stayed in the snowstorm",
+    "way": "Steady",
+    "weekTodos": [
+      "ER flow data",
+      "Clinic build owner named",
+      "Stretch project for my VP"
+    ],
+    "pick": 2,
+    "add": "Budget variance reply",
+    "risk": "Back-to-back meetings",
+    "response": "Cancel the 3pm and walk the ER"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Very good",
+    "where": "Walked the ER at shift change",
+    "wentWell": "Flow data arrived",
+    "differently": "Say no to one meeting a day",
+    "tomorrow": [
+      "Name the clinic owner"
+    ],
+    "onMind": ""
+  }
 }

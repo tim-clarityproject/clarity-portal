@@ -74,5 +74,41 @@
     "firstStep": "Ask Margot for 20 minutes on Tuesday about my business case"
   },
   "email": "persona-p24-senior-associate-sydney@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Partnership case",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Write 300 words on my niche"
+    ],
+    "dayOne": "Ask Margot for 20 minutes on Tuesday about my business case",
+    "dayOneS": 1
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Margot's quick reply",
+    "way": "Confident",
+    "weekTodos": [
+      "Article draft on privacy class actions",
+      "Meeting with Margot"
+    ],
+    "pick": 2,
+    "add": "Billing for October",
+    "risk": "Partners dump urgent work at 5",
+    "response": "Ask what can wait until tomorrow"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Asked Margot directly",
+    "wentWell": "Margot agreed to sponsor",
+    "differently": "Write first thing",
+    "tomorrow": [
+      "Article draft"
+    ],
+    "onMind": "The partnership round"
+  }
 }

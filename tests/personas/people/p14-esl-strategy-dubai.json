@@ -78,5 +78,42 @@
     "firstStep": "Send the board secretary the meeting dates on Sunday"
   },
   "email": "persona-p14-esl-strategy-dubai@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Board meeting",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Prepare one story page each week"
+    ],
+    "dayOne": "Send the board secretary the meeting dates on Sunday",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6.5,
+    "quality": "Good",
+    "grateful": "My team finished the market study",
+    "way": "Clear",
+    "weekTodos": [
+      "Meet board member Mr Al-Habtoor",
+      "Story page for the logistics project",
+      "Interview two analysts"
+    ],
+    "pick": 2,
+    "add": "Send the agenda to the board secretary",
+    "risk": "Too many meetings, no time to write",
+    "response": "Write from 7 to 8 before the office"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Explained the project in one page",
+    "wentWell": "The board member understood quickly",
+    "differently": "Start writing earlier",
+    "tomorrow": [
+      "Analyst interviews"
+    ],
+    "onMind": ""
+  }
 }

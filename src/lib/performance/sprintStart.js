@@ -211,7 +211,32 @@ export function sprintHabitsFrom(sources = [], carry = {}, added = []) {
 export function quickHabit(id, name, strategyId) {
   const n = String(name || '').replace(/\s+/g, ' ').trim();
   if (!n || !strategyId) return null;
-  return { id, strategyId, name: Array.from(n).slice(0, NAME_MAX).join(''), measure: 'yes_no_days_target', target: '5', unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null };
+  return { id, strategyId, name: Array.from(n).slice(0, NAME_MAX).join(''), unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null, ...quickMeasure(n) };
+}
+
+const WORD_NUMBER = { one: 1, once: 1, two: 2, twice: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+const DAY = '(monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
+const ON_A_DAY = new RegExp(`\\b(on|every|each) ${DAY}s?\\b|\\b${DAY}s\\b`);
+
+/**
+ * How a habit typed in one line is measured, read from its own words, as Todoist reads "every week" (the persona walks
+ * of 8 Dec: "One retainer pitch a week" and the hint's own "3 training sessions a week" were filed as yes or no on 5
+ * days a week). A number of times a week counts them ("3 training sessions a week": 3 a week); once a week, "weekly",
+ * "every Friday" or "on Mondays" is yes or no once a week; anything else is yes or no each day, aiming for 5 days.
+ * The sheet still changes any of it.
+ */
+export function quickMeasure(words) {
+  const w = String(words || '').toLowerCase();
+  const weekly = /\bweek\b|\bweekly\b|\bfortnight(ly)?\b/.test(w);
+  const onDay = ON_A_DAY.test(w);
+  if (weekly) {
+    const m = w.match(/\b(\d+|one|once|two|twice|three|four|five|six|seven)\b(?:\s*x\b)?/);
+    const count = m ? (WORD_NUMBER[m[1]] ?? Number(m[1])) : null;
+    if (count && count > 1 && count <= 50) return { measure: 'count', target: String(count) };
+    return { measure: 'yes_no_weekly', target: '' };
+  }
+  if (onDay) return { measure: 'yes_no_weekly', target: '' };
+  return { measure: 'yes_no_days_target', target: '5' };
 }
 
 // A way to measure picked in a sheet starts its target at a figure that way takes (a count 3 a week, a limit 2, yes or

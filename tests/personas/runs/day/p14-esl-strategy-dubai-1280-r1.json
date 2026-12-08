@@ -1,0 +1,629 @@
+{
+  "person": "p14-esl-strategy-dubai",
+  "name": "Yusuf Al-Marzouqi",
+  "size": 1280,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": true,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:32:44.487Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 5,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 6.5 (wanted 6.5, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 20
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 33,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-02.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 5,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-03.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Meet board member Mr Al-Habtoor Meet every board member before the meeting Story page for the logistics project Make one clear story for each project Interview two analysts Hire analysts from the region Board member meetings Meet every board member before the meeting",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Meet board member Mr Al-Habtoor Meet every board member before the meeting",
+        "Story page for the logistics project Make one clear story for each project",
+        "Interview two analysts Hire analysts from the region",
+        "Board member meetings Meet every board member before the meeting"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 56,
+      "taps": 8,
+      "typed": 38,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 4",
+        "added \"Send the agenda to the board secretary\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-04.png",
+      "options": [
+        "Meet board member Mr Al-Habtoor Meet every board member before the meeting",
+        "Story page for the logistics project Make one clear story for each project",
+        "Interview two analysts Hire analysts from the region",
+        "Board member meetings Meet every board member before the meeting"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Meet board member Mr Al-Habtoor Meet every board member before the meeting Most important 2 Story page for the logistics project Make one clear story for each project Move to top 3 Send the agenda to the board secretary Make one clear story for each project Move to top Interview two analysts Hire analysts from the region Board member meetings Meet every board member before the meeting Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 52
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 1,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Meet every board member before the meeting Make one clear story for each project Hire analysts from the region",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Hire analysts from the region"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 33,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Meet every board member before the meeting\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-05.png",
+      "options": [
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Hire analysts from the region"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 70,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Too many meetings, no time to write” happens, what will you do? Next Skip this step",
+      "humanSeconds": 36
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6.5 hours, good Edit Gratitude My team finished the market study Edit How you want to be Clear Edit To-dos 1. Meet board member Mr Al-Habtoor , Most important 2. Story page for the logistics project 3. Send the agenda to the board secretary Edit Strategies of the day Meet every board member before the meeting Edit Biggest risk Too many meetings, no time to write If it happens, write from 7 to 8 before the office Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 102,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 6.5 hours, good Edit Gratitude My team finished the market study Edit How you want to be Clear Edit To-dos 1. Meet board member Mr Al-Habtoor , Most important 2. Story page for the logistics project 3. Send the agenda to the board secretary Edit Strategies of the day Meet every board member before the meeting Edit Biggest risk Too many meetings, no time to write If it happens, write from 7 to 8 before the office Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 46
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Meet board member Mr Al-Habtoor , most important Meet every board member before the meeting Story page for the logistics project Make one clear story for each project Send the agenda to the board secretary Make one clear story for each project Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 70,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 1 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-01.png",
+      "options": [
+        "Meet board member Mr Al-Habtoor , most important Meet every board member before the meeting",
+        "Story page for the logistics project Make one clear story for each project",
+        "Send the agenda to the board secretary Make one clear story for each project"
+      ],
+      "humanSeconds": 34
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How clear were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being clear show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 3,
+      "typed": 33,
+      "pickers": 0,
+      "did": [
+        "rated Good",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-02.png",
+      "wayQuestion": "How clear were you today?",
+      "whereLabel": "Where did being clear show today?",
+      "humanSeconds": 27
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 35,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-03.png",
+      "humanSeconds": 25
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 21,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-04.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Meet every board member before the meeting Make one clear story for each project Hire analysts from the region",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Hire analysts from the region"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 49,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-05.png",
+      "options": [
+        "Meet every board member before the meeting",
+        "Make one clear story for each project",
+        "Hire analysts from the region"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Meet every board member before the meeting most. Meet every board member before the meeting How much did “Meet every board member before the meeting” move? Low Medium High Make one clear story for each project Hire analysts from the region Next",
+      "humanSeconds": 26
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 2,
+      "typed": 18,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-06.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 1 of 3 done Edit How you showed up Clear, Good Explained the project in one page Edit What went well The board member understood quickly Edit What you’d do differently Start writing earlier Edit How today aligned with your Strategies Meet every board member before the meeting, Medium Edit Priorities for tomorrow 1. Analyst interviews Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 89,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-07.png",
+      "summary": "What you got done 1 of 3 done Edit How you showed up Clear, Good Explained the project in one page Edit What went well The board member understood quickly Edit What you’d do differently Start writing earlier Edit How today aligned with your Strategies Meet every board member before the meeting, Medium Edit Priorities for tomorrow 1. Analyst interviews Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "showedUp": "How you showed up Clear, Good Explained the project in one page Edit",
+      "humanSeconds": 41
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Story page for the logistics project To-do Send the agenda to the board secretary To-do Tomorrow starts with Analyst interviews",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 39,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-08.png",
+      "humanSeconds": 21
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, YUSUF My Mission Help our company grow with a clear strategy that everybody understands. Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Board member meetings 0 of 1 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY How you want to be today Clear Today’s Strategy Meet every board member before the meeting Daily plan Done Daily review This evening Meet board member Mr Al-Habtoor , most important Meet every board member before the meeting Story page for the logistics project Make one clear story for each project Send the agenda to the board secretary Make one clear story for each project Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Analyst interviews”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER YOUR DAY’S DONE, YUSUF My Mission Help our company grow with a clear strategy that everybody understands. Search everything PRIORITIES FOR TOMORROW Analyst interviews They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 1 weekly habit to do Board member meetings 0 of 1 this week Mo Tu We Th Su Performance score this week 50% TODAY How you want to be today Clear Today’s Strategy Meet every board member before the meeting Meet board member Mr Al-Habtoor , most important Meet every board member before the meeting Story page for the logistics project Make one clear story for each project Send the agenda to the board secretary Make one clear story for each project Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 6.5,
+        "sleep_quality": "fair",
+        "grateful_for": "My team finished the market study",
+        "way_of_being": "Clear",
+        "biggest_risk": "Too many meetings, no time to write",
+        "risk_response": "Write from 7 to 8 before the office",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 6,
+        "where_it_showed": "Explained the project in one page",
+        "went_well": "The board member understood quickly",
+        "differently": "Start writing earlier",
+        "tomorrow": [
+          "Analyst interviews"
+        ],
+        "on_my_mind": null,
+        "status": "finished",
+        "finished_at": "2026-12-08T04:33:07.299+00:00",
+        "created_at": "2026-12-08T04:33:02.174+00:00",
+        "updated_at": "2026-12-08T04:33:07.436+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Story page for the logistics project",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Interview two analysts",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Meet board member Mr Al-Habtoor",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Send the agenda to the board secretary",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, YUSUF My Mission Help our company grow with a clear strategy that everybody understands. Start my daily plan Search everything LOG TODAY View your week This week 1 weekly habit to do Board member meetings 0 of 1 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, YUSUF My Mission Help our company grow with a clear strategy that everybody understands. Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Board member meetings 0 of 1 this week Mo Tu We Th Su Performance score this week Your score starts with your first log. TODAY How you want to be today Clear Today’s Strategy Meet every board member before the meeting Daily plan Done Daily review This evening Meet board member Mr Al-Habtoor , most important Meet every board member before the meeting Story page for the logistics project Make one clear story for each project Send the agenda to the board secretary Make one clear story for each project Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p14-esl-strategy-dubai-1280-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 23,
+      "typedChars": 146,
+      "humanSeconds": 210,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 15,
+      "typedChars": 107,
+      "humanSeconds": 216,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

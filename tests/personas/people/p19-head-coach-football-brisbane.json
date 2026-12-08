@@ -88,5 +88,42 @@
     "firstStep": "Meet the leadership group after Tuesday training"
   },
   "email": "persona-p19-head-coach-football-brisbane@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "Finals run",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Leadership group check-in Mondays"
+    ],
+    "dayOne": "Meet the leadership group after Tuesday training",
+    "dayOneS": 3
+  },
+  "dailyPlan": {
+    "hours": 7,
+    "quality": "Very good",
+    "grateful": "The girls' effort on Saturday",
+    "way": "Composed",
+    "weekTodos": [
+      "Load plan with sports science",
+      "Leadership group meeting",
+      "Opposition analysis"
+    ],
+    "pick": 2,
+    "add": "Media call with the club",
+    "risk": "I over-coach at training",
+    "response": "Three coaching points, then let them play"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Good",
+    "where": "Kept to three points",
+    "wentWell": "Captain ran the warm-down",
+    "differently": "Check load numbers before training, not after",
+    "tomorrow": [
+      "Opposition video"
+    ],
+    "onMind": ""
+  }
 }

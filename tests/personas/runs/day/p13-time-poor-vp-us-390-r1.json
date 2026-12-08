@@ -1,0 +1,639 @@
+{
+  "person": "p13-time-poor-vp-us",
+  "name": "Marcus Deverell",
+  "size": 390,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": false,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:42:25.137Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 18,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 6 (wanted 5.5, started at 8)",
+        "how well: Fair"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 32
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 2,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 19,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-02.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 7,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-03.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Ride-along in Kansas City Ride along with my weakest reps Forecast call Hard stop at 6pm",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Ride-along in Kansas City Ride along with my weakest reps",
+        "Forecast call Hard stop at 6pm"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 29,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 1 of 2"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-04.png",
+      "options": [
+        "Ride-along in Kansas City Ride along with my weakest reps",
+        "Forecast call Hard stop at 6pm"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 2,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Ride along with my weakest reps Hard stop at 6pm",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Ride along with my weakest reps",
+        "Hard stop at 6pm"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Ride along with my weakest reps\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-05.png",
+      "options": [
+        "Ride along with my weakest reps",
+        "Hard stop at 6pm"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "nothing to say: left it empty"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-06.png",
+      "humanSeconds": 11
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6 hours, fair Edit Gratitude Kids' game Saturday Edit How you want to be Present Edit To-dos 1. Ride-along in Kansas City , Most important Edit Strategies of the day Ride along with my weakest reps Edit Biggest risk Skipped Add Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 65,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 6 hours, fair Edit Gratitude Kids' game Saturday Edit How you want to be Present Edit To-dos 1. Ride-along in Kansas City , Most important Edit Strategies of the day Ride along with my weakest reps Edit Biggest risk Skipped Add Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 22
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Ride-along in Kansas City , most important Ride along with my weakest reps Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 1 of 1"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-01.png",
+      "options": [
+        "Ride-along in Kansas City , most important Ride along with my weakest reps"
+      ],
+      "humanSeconds": 17
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How present were you today?",
+      "questionLines": 1,
+      "progress": 13,
+      "body": "Poor Fair Good Very good Excellent Where did being present show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 2,
+      "typed": 18,
+      "pickers": 0,
+      "did": [
+        "left the rating unpicked",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-02.png",
+      "wayQuestion": "How present were you today?",
+      "whereLabel": "Where did being present show today?",
+      "humanSeconds": 22
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Log today",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Home by 6:30 0 of 3 days this week No Yes",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "No",
+        "Yes"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "read Log today"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-03.png",
+      "humanSeconds": 11
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 38,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 13,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-04.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "left it empty"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-05.png",
+      "humanSeconds": 10
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 2,
+      "progress": 63,
+      "body": "Ride along with my weakest reps Hard stop at 6pm",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Ride along with my weakest reps",
+        "Hard stop at 6pm"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-06.png",
+      "options": [
+        "Ride along with my weakest reps",
+        "Hard stop at 6pm"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 63% done: Strategies Which of your Strategies moved today? This morning you said today would serve Ride along with my weakest reps most. Ride along with my weakest reps How much did “Ride along with my weakest reps” move? Low Medium High Hard stop at 6pm Next",
+      "humanSeconds": 17
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 8,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-07.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "What you got done 1 of 1 done Edit How you showed up Present Left at 6 for once Edit What went well KC rep closed Edit What you’d do differently Skipped Add How today aligned with your Strategies Ride along with my weakest reps, Medium Edit Priorities for tomorrow 1. Forecast Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 81,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-08.png",
+      "summary": "What you got done 1 of 1 done Edit How you showed up Present Left at 6 for once Edit What went well KC rep closed Edit What you’d do differently Skipped Add How today aligned with your Strategies Ride along with my weakest reps, Medium Edit Priorities for tomorrow 1. Forecast Edit Anything else on your mind Skipped Add Performance score this week so far 50%",
+      "showedUp": "How you showed up Present Left at 6 for once Edit",
+      "humanSeconds": 26
+    },
+    {
+      "n": 9,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Nothing is left open today. Tomorrow starts with Forecast",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-09.png",
+      "humanSeconds": 13
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "My Mission Win the region and be home for my kids. MONDAY 7 DECEMBER GOOD EVENING, MARCUS Start my wind down Not tonight Search everything LOG TODAY View your week Home by 6:30 0 of 3 days this week No Yes Performance score this week Your score starts with your first log. TODAY How you want to be today Present Today’s Strategy Ride along with my weakest reps Daily plan Done Daily review ~3 minutes Ride-along in Kansas City , most important Ride along with my weakest reps Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Tomorrow starts with “Forecast”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "My Mission Win the region and be home for my kids. MONDAY 7 DECEMBER YOUR DAY’S DONE, MARCUS Start my wind down Not tonight Search everything LOG TODAY View your week Home by 6:30 0 of 3 days this week No Yes Performance score this week 50% TODAY How you want to be today Present Today’s Strategy Ride along with my weakest reps Daily review Done Ride-along in Kansas City , most important Ride along with my weakest reps Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 6,
+        "sleep_quality": "poor",
+        "grateful_for": "Kids' game Saturday",
+        "way_of_being": "Present",
+        "biggest_risk": null,
+        "risk_response": null,
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-07",
+        "way_of_being_rating": null,
+        "where_it_showed": "Left at 6 for once",
+        "went_well": "KC rep closed",
+        "differently": null,
+        "tomorrow": [
+          "Forecast"
+        ],
+        "on_my_mind": null,
+        "status": "finished",
+        "finished_at": "2026-12-08T04:42:50.846+00:00",
+        "created_at": "2026-12-08T04:42:44.392+00:00",
+        "updated_at": "2026-12-08T04:42:51.019+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Forecast call",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Ride-along in Kansas City",
+          "week": 2,
+          "done": true
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Win the region and be home for my kids. MONDAY 7 DECEMBER GOOD EVENING, MARCUS Start my wind down Not tonight Search everything LOG TODAY View your week Home by 6:30 0 of 3 days this week No Yes Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review ~3 minutes Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Daily plan ~3 minutes\"",
+  "homeBetween": {
+    "text": "My Mission Win the region and be home for my kids. MONDAY 7 DECEMBER GOOD EVENING, MARCUS Start my wind down Not tonight Search everything LOG TODAY View your week Home by 6:30 0 of 3 days this week No Yes Performance score this week Your score starts with your first log. TODAY How you want to be today Present Today’s Strategy Ride along with my weakest reps Daily plan Done Daily review ~3 minutes Ride-along in Kansas City , most important Ride along with my weakest reps Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p13-time-poor-vp-us-390-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review ~3 minutes\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 28,
+      "typedChars": 26,
+      "humanSeconds": 126,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 9,
+      "taps": 14,
+      "typedChars": 39,
+      "humanSeconds": 152,
+      "progress": [
+        8,
+        13,
+        25,
+        38,
+        50,
+        63,
+        75,
+        88,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

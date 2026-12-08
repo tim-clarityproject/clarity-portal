@@ -82,5 +82,42 @@
     "firstStep": "Ask the bank office on Thursday for our ward's regulars list"
   },
   "email": "persona-p05-ward-leader@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Winter pressures",
+    "start": "next",
+    "standard": "80%",
+    "newHabits": [
+      "Leave on time twice a week"
+    ],
+    "dayOne": "Ask the bank office on Thursday for our ward's regulars list",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 5,
+    "quality": "Poor",
+    "grateful": "Bola covering my late shift",
+    "way": "Kind but firm",
+    "weekTodos": [
+      "Regulars list from the bank office",
+      "Return-to-work chat with Dee",
+      "Huddle board refresh"
+    ],
+    "pick": 2,
+    "add": "Datix follow-up for bay 3",
+    "risk": "Two sick calls before 7",
+    "response": "Ring the bank office first, then the site manager"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Kept the huddle to 10 minutes even on a bad morning",
+    "wentWell": "Dee came back and the chat went well",
+    "differently": "Eat before the 2pm board round",
+    "tomorrow": [
+      "Rota gaps for next week"
+    ],
+    "onMind": "I am tired"
+  }
 }

@@ -428,3 +428,29 @@ export function howYouWere(way, rating) {
   if (!word) return '';
   return `${(way || '').trim() || 'Today'}, ${word}`;
 }
+
+/**
+ * "How you showed up" on the review's summary: the way of being with its word ("Calm, Good"), or, when words were
+ * typed under the question with no word picked, the way of being alone, so the words (shown under it) are never
+ * hidden behind "Skipped" (B50, the persona walks of 8 Dec).
+ */
+export function howYouShowedUp(way, rating, where) {
+  const rated = howYouWere(way, rating);
+  if (rated) return rated;
+  return String(where || '').trim() ? (String(way || '').trim() || 'Today') : '';
+}
+
+/**
+ * The Daily plan's and Daily review's steps that ask something (NEXT.md 8 Dec 00:00, items 1 and 6; B48): with no plan
+ * the to-dos and Strategies steps don't show, and the review's Log today doesn't show while there's nothing to log a
+ * day at a time (no sprint, or only weekly habits, which are logged in the sprint whenever they happen).
+ * `view` is the tool's view (hasPlan, numbers); null while it loads, when every step stays.
+ */
+export function dayStepsAsked(steps, view) {
+  if (!view) return steps;
+  return steps.filter((s) => !(!view.hasPlan && ['do', 'strategy', 'strategies'].includes(s.key))
+    && !(s.key === 'numbers' && !(view.numbers || []).length));
+}
+
+/** A summary's rows for the questions asked: a row whose step didn't show isn't listed, never "Skipped" with an Add that opens nothing. */
+export const askedRows = (rows) => rows.filter((row) => row.step == null || row.step >= 0);

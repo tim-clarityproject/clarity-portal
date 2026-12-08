@@ -82,5 +82,42 @@
     "firstStep": "Tell SLT on Monday that reading is our one priority this half term"
   },
   "email": "persona-p06-head-teacher@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "Reading half term",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Drop-in to one phonics lesson"
+    ],
+    "dayOne": "Tell SLT on Monday that reading is our one priority this half term",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 7,
+    "quality": "Good",
+    "grateful": "Year 2 reading to the governors",
+    "way": "Present",
+    "weekTodos": [
+      "Phonics coaching with Mr Darby",
+      "Curriculum story draft for the deep dive",
+      "ECT workload check-in"
+    ],
+    "pick": 2,
+    "add": "Reply to the trust about the audit dates",
+    "risk": "A parent complaint takes the afternoon",
+    "response": "Book it for tomorrow 8:15 and keep today"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Very good",
+    "where": "Listened to three readers before assembly",
+    "wentWell": "Mr Darby tried the new sound mat",
+    "differently": "Write the curriculum story in the morning, not after school",
+    "tomorrow": [
+      "Deep dive practice with the English lead"
+    ],
+    "onMind": "Ofsted window opens next week"
+  }
 }

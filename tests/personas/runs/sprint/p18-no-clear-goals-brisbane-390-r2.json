@@ -1,0 +1,78 @@
+{
+  "person": "p18-no-clear-goals-brisbane",
+  "name": "Imogen Starling",
+  "size": 390,
+  "run": 2,
+  "state": "none",
+  "variant": {
+    "state": "none",
+    "examples": true,
+    "changeCarried": true,
+    "openSheet": true,
+    "editFromSummary": true
+  },
+  "startedAt": "2026-12-08T04:26:31.600Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "",
+      "question": "",
+      "questionLines": 0,
+      "progress": null,
+      "body": "My Mission Add your Mission when you’re ready Individual Performance Plan START A SPRINT Choose your habits and dates for the weeks ahead. A sprint carries out your plan. Build your plan first, and your first sprint starts from there. Build my plan",
+      "foot": [],
+      "placeholders": [],
+      "buttons": [
+        "Menu",
+        "My Mission Add your Mission when you’re ready",
+        "Search",
+        "Individual Performance Plan",
+        "Build my plan",
+        "Breathe"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 43,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "arrived on a page that isn't the tool"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p18-no-clear-goals-brisbane-390-r2-01-not-the-tool.png",
+      "pageText": "My Mission Add your Mission when you’re ready Individual Performance Plan START A SPRINT Choose your habits and dates for the weeks ahead. A sprint carries out your plan. Build your plan first, and your first sprint starts from there. Build my plan",
+      "humanSeconds": 16
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint/start",
+    "text": "My Mission Add your Mission when you’re ready Individual Performance Plan START A SPRINT Choose your habits and dates for the weeks ahead. A sprint carries out your plan. Build your plan first, and your first sprint starts from there. Build my plan",
+    "noTool": true
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD AFTERNOON, IMOGEN Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p18-no-clear-goals-brisbane-390-r2-00-home.png"
+  },
+  "planPage": {
+    "text": "My Mission Add your Mission when you’re ready Plan INDIVIDUAL PERFORMANCE PLAN Your plan isn’t set up yet. Ready to build your Individual Performance Plan? Build my plan",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p18-no-clear-goals-brisbane-390-r2-01-plan-page.png"
+  },
+  "wayIn": "typed /performance-sprint/start (no way in on Home or the plan page)",
+  "totals": {
+    "screens": 1,
+    "taps": 1,
+    "typedChars": 0,
+    "humanSeconds": 16,
+    "progress": [
+      null
+    ],
+    "flags": [],
+    "finished": true
+  }
+}

@@ -210,7 +210,8 @@ export function habitMeasureLine(habit) {
   switch (habit.measure) {
     case 'amount':
     case 'count':
-      return `${plainNumber(habit.target)}${unit ? ` ${unit}` : habit.measure === 'count' ? ' times' : ''} ${per(habit.targetPer)}`;
+      // "1 time a week", never "1 times" (the persona walks of 8 Dec).
+      return `${plainNumber(habit.target)}${unit ? ` ${unit}` : habit.measure === 'count' ? (Number(habit.target) === 1 ? ' time' : ' times') : ''} ${per(habit.targetPer)}`;
     case 'count_limit':
       return `No more than ${plainNumber(habit.limit)}${unit ? ` ${unit}` : ''} ${per(habit.limitPer)}`;
     case 'yes_no_days_limit':

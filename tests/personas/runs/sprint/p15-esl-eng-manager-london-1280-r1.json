@@ -1,0 +1,333 @@
+{
+  "person": "p15-esl-eng-manager-london",
+  "name": "Tomasz Wierzbicki",
+  "size": 1280,
+  "run": 1,
+  "state": "plan",
+  "variant": {
+    "state": "plan",
+    "examples": false,
+    "changeCarried": false,
+    "openSheet": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "startedAt": "2026-12-08T04:24:34.503Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "How long is this sprint?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started. What do you want to call it? Optional.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Q1, Autumn"
+      ],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 55,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 8 weeks",
+        "left the name empty"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-01-before.png",
+      "options": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other"
+      ],
+      "humanSeconds": 28
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-02-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 16
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What’s your performance standard this time?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 52,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-03-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 27
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What habits will you work on this sprint?",
+      "questionLines": 1,
+      "progress": 75,
+      "body": "FROM YOUR PLAN Releases per week 3 times a week Medium impact Keep it Change it Remove it NEW HABITS Which Strategy are they for? Smaller releases, more often For example, phone off by 21:00, or 3 training sessions a week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type a habit, then press Enter"
+      ],
+      "buttons": [
+        "Keep it",
+        "Change it",
+        "Remove it",
+        "Smaller releases, more often"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 60,
+      "taps": 3,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "added \"Incident review within 48 hours\" by typing and Enter"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-04-before.png",
+      "sections": [
+        "FROM YOUR PLAN",
+        "NEW HABITS"
+      ],
+      "carried": 1,
+      "chips": [
+        "Incident review within 48 hours Smaller releases, more often 5 days a week Medium impact"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-04-after.png",
+      "humanSeconds": 40
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When do you need to be at your best?",
+      "questionLines": 1,
+      "progress": 88,
+      "body": "PEAK MOMENTS IN THIS SPRINT",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a peak moment"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no peak moment to add: Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-05-before.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What will you do on day one?",
+      "questionLines": 1,
+      "progress": 94,
+      "body": "Which Strategy does it serve? Smaller releases, more often",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Smaller releases, more often"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 4,
+      "typed": 50,
+      "pickers": 1,
+      "did": [
+        "typed day one, for \"Smaller releases, more often\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-06-after.png",
+      "humanSeconds": 39
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 8 Length 8 weeks Edit Label None Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Incident review within 48 hours is for this sprint only. Edit Day one Agree release train with product on Monday standup Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 1280,
+      "words": 61,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-07-before.png",
+      "summary": "Weeks 8 Length 8 weeks Edit Label None Edit Starts Mon 14 Dec Edit Performance standard 85% Edit Habits 2 habits Incident review within 48 hours is for this sprint only. Edit Day one Agree release train with product on Monday standup Edit",
+      "humanSeconds": 30
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Feb 2027. Weeks 8 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-99-end.png",
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, TOMASZ My Mission Lead team that ships reliable software and where people learn every week. Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-99-home.png"
+    },
+    "saved": {
+      "sprints": [
+        {
+          "number": 1,
+          "start": "2026-12-14",
+          "weeks": 8,
+          "standard": 85,
+          "label": null,
+          "status": "running"
+        }
+      ],
+      "habits": [
+        "Releases per week",
+        "Incident review within 48 hours"
+      ],
+      "todos": [
+        {
+          "text": "Agree release train with product on Monday standup",
+          "week": 1
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, TOMASZ My Mission Lead team that ships reliable software and where people learn every week. Start a sprint Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p15-esl-eng-manager-london-1280-r1-00-home.png"
+  },
+  "wayIn": "Home: \"Start a sprint\"",
+  "totals": {
+    "screens": 7,
+    "taps": 15,
+    "typedChars": 81,
+    "humanSeconds": 195,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      88,
+      94,
+      100
+    ],
+    "flags": [],
+    "finished": true
+  }
+}

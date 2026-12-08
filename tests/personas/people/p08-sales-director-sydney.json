@@ -82,5 +82,43 @@
     "firstStep": "Book the Singapore recruiter call for Thursday 11:00"
   },
   "email": "persona-p08-sales-director-sydney@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Q1 APAC",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Pipeline review every Friday"
+    ],
+    "dayOne": "Book the Singapore recruiter call for Thursday 11:00",
+    "dayOneS": 1
+  },
+  "dailyPlan": {
+    "hours": 7,
+    "quality": "Very good",
+    "grateful": "Closing Brightwater last week",
+    "way": "Curious",
+    "weekTodos": [
+      "Ride-along on Josh's discovery call",
+      "Singapore recruiter brief",
+      "Deal review prep"
+    ],
+    "pick": 3,
+    "add": "Expense report from Melbourne",
+    "risk": "Head office pulls me into forecasting",
+    "response": "Send the forecast by 9 and block the rest"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Very good",
+    "where": "Asked Josh questions instead of telling him",
+    "wentWell": "Josh found the real budget owner",
+    "differently": "Prep deal reviews the night before",
+    "tomorrow": [
+      "Recruiter call 11:00",
+      "Deal review"
+    ],
+    "onMind": ""
+  }
 }

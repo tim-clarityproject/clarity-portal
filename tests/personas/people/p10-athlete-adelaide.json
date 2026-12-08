@@ -89,5 +89,43 @@
     "firstStep": "Set phone to sleep mode at 21:30 tonight"
   },
   "email": "persona-p10-athlete-adelaide@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "6 weeks",
+    "label": "Pre-selection block",
+    "start": "today",
+    "standard": "90%",
+    "newHabits": [
+      "Ice bath after hard sessions"
+    ],
+    "dayOne": "Set phone to sleep mode at 21:30 tonight",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 8,
+    "quality": "Very good",
+    "grateful": "Clean starts in the morning session",
+    "way": "Relaxed and sharp",
+    "weekTodos": [
+      "Race plan with the coach",
+      "Uni essay outline",
+      "Physio check"
+    ],
+    "pick": 2,
+    "add": "Book the bike fit",
+    "risk": "Too much phone at night",
+    "response": "Phone in the kitchen at 21:30"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Excellent",
+    "where": "Held the line in the last 1k",
+    "wentWell": "Hit the target splits",
+    "differently": "Eat earlier before the evening session",
+    "tomorrow": [
+      "Recovery ride",
+      "Essay paragraph"
+    ],
+    "onMind": ""
+  }
 }

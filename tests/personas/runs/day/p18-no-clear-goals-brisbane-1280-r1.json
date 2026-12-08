@@ -1,0 +1,445 @@
+{
+  "person": "p18-no-clear-goals-brisbane",
+  "name": "Imogen Starling",
+  "size": 1280,
+  "run": 1,
+  "state": "none",
+  "variant": {
+    "state": "none",
+    "examples": false,
+    "quickAdd": false,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:36:54.084Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 7.5 (wanted 7.5, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 14
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 31,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-02.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 2,
+      "typed": 4,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-03.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 77,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 76,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-04.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “I bury myself in client work again” happens, what will you do? Next Skip this step",
+      "humanSeconds": 35
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude A slow Sunday walk by the river Edit How you want to be Open Edit Biggest risk I bury myself in client work again If it happens, book one conversation before opening email Edit",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 50,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-05.png",
+      "summary": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude A slow Sunday walk by the river Edit How you want to be Open Edit Biggest risk I bury myself in client work again If it happens, book one conversation before opening email Edit",
+      "humanSeconds": 18
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How open were you today?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Poor Fair Good Very good Excellent Where did being open show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 3,
+      "typed": 33,
+      "pickers": 0,
+      "did": [
+        "rated Fair",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-01.png",
+      "wayQuestion": "How open were you today?",
+      "whereLabel": "Where did being open show today?",
+      "humanSeconds": 24
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 20,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 14,
+      "taps": 2,
+      "typed": 21,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-02.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 40,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 2,
+      "typed": 28,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-03.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 60,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 3,
+      "typed": 50,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-04.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 80,
+      "body": "How you showed up Open, Fair I asked Priya what she sees in me Edit What went well The coffee with Priya Edit What you’d do differently Write down what energised me Edit Priorities for tomorrow 1. Message a second partner Edit Anything else on your mind Maybe health is the thread Edit",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 67,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-05.png",
+      "summary": "How you showed up Open, Fair I asked Priya what she sees in me Edit What went well The coffee with Priya Edit What you’d do differently Write down what energised me Edit Priorities for tomorrow 1. Message a second partner Edit Anything else on your mind Maybe health is the thread Edit",
+      "showedUp": "How you showed up Open, Fair I asked Priya what she sees in me Edit",
+      "humanSeconds": 23
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Nothing is left open today. Tomorrow starts with Message a second partner",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 31,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-06.png",
+      "humanSeconds": 13
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, IMOGEN My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks. Your day is set.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Tomorrow starts with “Message a second partner”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, IMOGEN My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 7.5,
+        "sleep_quality": "fair",
+        "grateful_for": "A slow Sunday walk by the river",
+        "way_of_being": "Open",
+        "biggest_risk": "I bury myself in client work again",
+        "risk_response": "Book one conversation before opening email",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 4,
+        "where_it_showed": "I asked Priya what she sees in me",
+        "went_well": "The coffee with Priya",
+        "differently": "Write down what energised me",
+        "tomorrow": [
+          "Message a second partner"
+        ],
+        "on_my_mind": "Maybe health is the thread",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:37:12.243+00:00",
+        "created_at": "2026-12-08T04:37:08.327+00:00",
+        "updated_at": "2026-12-08T04:37:12.254+00:00",
+        "way_of_being": null
+      },
+      "todos": null
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, IMOGEN My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-00-home.png"
+  },
+  "wayIntoPlan": "typed /daily-plan",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, IMOGEN My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p18-no-clear-goals-brisbane-1280-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "typed /daily-review",
+  "totals": {
+    "plan": {
+      "screens": 5,
+      "taps": 11,
+      "typedChars": 111,
+      "humanSeconds": 98,
+      "progress": [
+        8,
+        31,
+        54,
+        77,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 6,
+      "taps": 12,
+      "typedChars": 132,
+      "humanSeconds": 124,
+      "progress": [
+        8,
+        20,
+        40,
+        60,
+        80,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

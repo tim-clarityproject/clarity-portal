@@ -1,0 +1,670 @@
+{
+  "person": "p26-golfer-uk",
+  "name": "Theo Marchetti-Lowe",
+  "size": 1280,
+  "run": 2,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": true,
+    "quickAdd": true,
+    "editFromSummary": true
+  },
+  "startedAt": "2026-12-08T04:46:02.563Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 7.5 (wanted 7.5, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 14
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 1,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 3,
+      "typed": 14,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-02.png",
+      "example": "DAILY PLAN Saved Daily plan What’s one thing you’re grateful for today? Hide the example The team stepping up while I was away last week. A sharp training session from the players in the rain yesterday. Breakfast with my kids before school. Next",
+      "humanSeconds": 16
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 16,
+      "taps": 3,
+      "typed": 7,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-03.png",
+      "example": "DAILY PLAN Saved Daily plan How do you want to be today? Hide the example Curious, not defensive Decisive Patient Next",
+      "humanSeconds": 14
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Putting session with Ray Routine on every putt Book flights for the swing Plan travel for recovery Putting drill sessions Routine on every putt",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Putting session with Ray Routine on every putt",
+        "Book flights for the swing Plan travel for recovery",
+        "Putting drill sessions Routine on every putt"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 37,
+      "taps": 8,
+      "typed": 12,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 3",
+        "added \"Sponsor post\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-04.png",
+      "options": [
+        "Putting session with Ray Routine on every putt",
+        "Book flights for the swing Plan travel for recovery",
+        "Putting drill sessions Routine on every putt"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Putting session with Ray Routine on every putt Most important 2 Book flights for the swing Plan travel for recovery Move to top 3 Sponsor post Plan travel for recovery Move to top Putting drill sessions Routine on every putt Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 32
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 1,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Routine on every putt Plan travel for recovery",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Routine on every putt",
+        "Plan travel for recovery"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Routine on every putt\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-05.png",
+      "options": [
+        "Routine on every putt",
+        "Plan travel for recovery"
+      ],
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 1,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 21,
+      "taps": 3,
+      "typed": 52,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Three-putts get in my head” happens, what will you do? Next Skip this step",
+      "humanSeconds": 28
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Making the cut Edit How you want to be Patient Edit To-dos 1. Putting session with Ray , Most important 2. Book flights for the swing 3. Sponsor post Edit Strategies of the day Routine on every putt Edit Biggest risk Three-putts get in my head If it happens, same routine on every putt Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 84,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Making the cut Edit How you want to be Patient Edit To-dos 1. Putting session with Ray , Most important 2. Book flights for the swing 3. Sponsor post Edit Strategies of the day Routine on every putt Edit Biggest risk Three-putts get in my head If it happens, same routine on every putt Edit Performance score this week so far Your score starts with your first log.",
+      "wentBack": true,
+      "humanSeconds": 27
+    },
+    {
+      "n": 8,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Making the cut Edit How you want to be Patient Edit To-dos 1. Putting session with Ray , Most important 2. Book flights for the swing 3. Sponsor post Edit Strategies of the day Routine on every putt Edit Biggest risk Three-putts get in my head If it happens, same routine on every putt Edit Performance score this week so far Your score starts with your first log.",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 84,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-08.png",
+      "summary": "Daily plan This was your plan Sleep 7.5 hours, good Edit Gratitude Making the cut Edit How you want to be Patient Edit To-dos 1. Putting session with Ray , Most important 2. Book flights for the swing 3. Sponsor post Edit Strategies of the day Routine on every putt Edit Biggest risk Three-putts get in my head If it happens, same routine on every putt Edit Performance score this week so far Your score starts with your first log.",
+      "humanSeconds": 27
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Putting session with Ray , most important Routine on every putt Book flights for the swing Plan travel for recovery Sponsor post Plan travel for recovery Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 54,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 2 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-01.png",
+      "options": [
+        "Putting session with Ray , most important Routine on every putt",
+        "Book flights for the swing Plan travel for recovery",
+        "Sponsor post Plan travel for recovery"
+      ],
+      "humanSeconds": 22
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How patient were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being patient show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 3,
+      "typed": 24,
+      "pickers": 0,
+      "did": [
+        "rated Good",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-02.png",
+      "wayQuestion": "How patient were you today?",
+      "whereLabel": "Where did being patient show today?",
+      "humanSeconds": 21
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 22,
+      "taps": 2,
+      "typed": 28,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-03.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 1,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 18,
+      "taps": 3,
+      "typed": 25,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-04.png",
+      "example": "DAILY REVIEW Saved Daily review 43% done: Differently What will you do differently tomorrow? Hide the example Leave ten minutes between calls, so I start each one ready. Watch the session back the same evening, not at the weekend. Put my phone in the other room before dinner. Next",
+      "humanSeconds": 19
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 1,
+      "progress": 57,
+      "body": "Routine on every putt Plan travel for recovery",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Routine on every putt",
+        "Plan travel for recovery"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 35,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-05.png",
+      "options": [
+        "Routine on every putt",
+        "Plan travel for recovery"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Routine on every putt most. Routine on every putt How much did “Routine on every putt” move? Low Medium High Plan travel for recovery Next",
+      "humanSeconds": 16
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 4,
+      "typed": 17,
+      "pickers": 0,
+      "did": [
+        "opened See an example"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-06.png",
+      "example": "DAILY REVIEW Saved Daily review 71% done: Tomorrow What will you do first tomorrow? Hide the example Call Evan before 09:00 about the referral. Talk to our captain about Saturday before training. Book the dentist before lunch. 1 2 3 What else is on your mind? Next",
+      "humanSeconds": 21
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 2 of 3 done Edit How you showed up Patient, Good Same routine on the 18th Edit What went well Holed out well inside 6 feet Edit What you’d do differently Warm up 10 minutes longer Edit How today aligned with your Strategies Routine on every putt, Medium Edit Priorities for tomorrow 1. Flights Edit Anything else on your mind Money list Edit Performance score this week so far 75%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 1280,
+      "words": 88,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-07.png",
+      "summary": "What you got done 2 of 3 done Edit How you showed up Patient, Good Same routine on the 18th Edit What went well Holed out well inside 6 feet Edit What you’d do differently Warm up 10 minutes longer Edit How today aligned with your Strategies Routine on every putt, Medium Edit Priorities for tomorrow 1. Flights Edit Anything else on your mind Money list Edit Performance score this week so far 75%",
+      "showedUp": "How you showed up Patient, Good Same routine on the 18th Edit",
+      "humanSeconds": 28
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Sponsor post To-do Tomorrow starts with Flights",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 26,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-08.png",
+      "humanSeconds": 12
+    }
+  ],
+  "events": [
+    {
+      "at": "plan summary",
+      "what": "Edit gratitude opened \"What’s one thing you’re grateful for today?\", foot Save my edit"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, THEO My Mission Play free, trust my process and earn a long career on tour. Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Putting drill sessions 0 of 5 this week Mo Tu We Th Fr Sa Su Performance score this week Your score starts with your first log. TODAY How you want to be today Patient Today’s Strategy Routine on every putt Daily plan Done Daily review This evening Putting session with Ray , most important Routine on every putt Book flights for the swing Plan travel for recovery Sponsor post Plan travel for recovery Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Flights”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-review-99-end.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER YOUR DAY’S DONE, THEO My Mission Play free, trust my process and earn a long career on tour. Search everything PRIORITIES FOR TOMORROW Flights They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 1 weekly habit to do Putting drill sessions 0 of 5 this week Mo Tu We Th Fr Sa Su Performance score this week 75% TODAY How you want to be today Patient Today’s Strategy Routine on every putt Putting session with Ray , most important Routine on every putt Book flights for the swing Plan travel for recovery Sponsor post Plan travel for recovery Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 7.5,
+        "sleep_quality": "fair",
+        "grateful_for": "Making the cut",
+        "way_of_being": "Patient",
+        "biggest_risk": "Three-putts get in my head",
+        "risk_response": "Same routine on every putt",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 6,
+        "where_it_showed": "Same routine on the 18th",
+        "went_well": "Holed out well inside 6 feet",
+        "differently": "Warm up 10 minutes longer",
+        "tomorrow": [
+          "Flights"
+        ],
+        "on_my_mind": "Money list",
+        "status": "finished",
+        "finished_at": "2026-12-08T04:46:32.828+00:00",
+        "created_at": "2026-12-08T04:46:26.042+00:00",
+        "updated_at": "2026-12-08T04:46:33.001+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Putting session with Ray",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Book flights for the swing",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Sponsor post",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, THEO My Mission Play free, trust my process and earn a long career on tour. Start my daily plan Search everything LOG TODAY View your week This week 1 weekly habit to do Putting drill sessions 0 of 5 this week Mo Tu We Th Fr Sa Su Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, THEO My Mission Play free, trust my process and earn a long career on tour. Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Putting drill sessions 0 of 5 this week Mo Tu We Th Fr Sa Su Performance score this week Your score starts with your first log. TODAY How you want to be today Patient Today’s Strategy Routine on every putt Daily plan Done Daily review This evening Putting session with Ray , most important Routine on every putt Book flights for the swing Plan travel for recovery Sponsor post Plan travel for recovery Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p26-golfer-uk-1280-r2-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 8,
+      "taps": 24,
+      "typedChars": 85,
+      "humanSeconds": 170,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100,
+        100
+      ],
+      "flags": [
+        "the same screen again after Next"
+      ],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 19,
+      "typedChars": 94,
+      "humanSeconds": 159,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

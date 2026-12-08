@@ -1,0 +1,335 @@
+{
+  "person": "p10-athlete-adelaide",
+  "name": "Leilani Ostrowski",
+  "size": 390,
+  "run": 1,
+  "state": "plan",
+  "variant": {
+    "state": "plan",
+    "examples": false,
+    "changeCarried": false,
+    "openSheet": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "startedAt": "2026-12-08T04:37:36.223Z",
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "How long is this sprint?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started. What do you want to call it? Optional.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. Q1, Autumn"
+      ],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 55,
+      "taps": 3,
+      "typed": 19,
+      "pickers": 0,
+      "did": [
+        "chose 6 weeks",
+        "called it \"Pre-selection block\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-01-before.png",
+      "options": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other"
+      ],
+      "humanSeconds": 31
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "progress": 25,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Today, Tue 8 Dec\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-02-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What’s your performance standard this time?",
+      "questionLines": 2,
+      "progress": 50,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 52,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 90%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-03-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What habits will you work on this sprint?",
+      "questionLines": 2,
+      "progress": 75,
+      "body": "FROM YOUR PLAN Sleep 8 hours Yes or no each day, aim for 6 days a week Medium impact Keep it Change it Remove it Mobility session 4 times a week Medium impact Keep it Change it Remove it Study blocks 3 times a week Medium impact Keep it Change it Remove it NEW HABITS Which Strategy are they for? Nail recovery between blocks For example, phone off by 21:00, or 3 training sessions a week.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Type a habit, then press Enter"
+      ],
+      "buttons": [
+        "Keep it",
+        "Change it",
+        "Remove it",
+        "Nail recovery between blocks"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 95,
+      "taps": 3,
+      "typed": 28,
+      "pickers": 0,
+      "did": [
+        "added \"Ice bath after hard sessions\" by typing and Enter"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-04-before.png",
+      "sections": [
+        "FROM YOUR PLAN",
+        "NEW HABITS"
+      ],
+      "carried": 3,
+      "chips": [
+        "Ice bath after hard sessions Nail recovery between blocks 5 days a week Medium impact"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-04-after.png",
+      "humanSeconds": 46
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "When do you need to be at your best?",
+      "questionLines": 2,
+      "progress": 88,
+      "body": "PEAK MOMENTS IN THIS SPRINT",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a peak moment"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "no peak moment to add: Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-05-before.png",
+      "humanSeconds": 12
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "What will you do on day one?",
+      "questionLines": 1,
+      "progress": 94,
+      "body": "Which Strategy does it serve? Nail recovery between blocks",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Nail recovery between blocks"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 4,
+      "typed": 40,
+      "pickers": 1,
+      "did": [
+        "typed day one, for \"Nail recovery between blocks\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-06-after.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/start",
+      "eyebrow": "START A SPRINT",
+      "question": "Performance Sprint",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Weeks 6 Length 6 weeks Edit Label Pre-selection block Edit Starts Today, Tue 8 Dec Edit Performance standard 90% Edit Habits 4 habits Ice bath after hard sessions is for this sprint only. Edit Day one Set phone to sleep mode at 21:30 tonight Edit",
+      "foot": [
+        "Start my sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 63,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-07-before.png",
+      "summary": "Weeks 6 Length 6 weeks Edit Label Pre-selection block Edit Starts Today, Tue 8 Dec Edit Performance standard 90% Edit Habits 4 habits Ice bath after hard sessions is for this sprint only. Edit Day one Set phone to sleep mode at 21:30 tonight Edit",
+      "humanSeconds": 22
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. Plan WEEK 1 OF 6 PERFORMANCE SPRINT This sprint runs from Tue 8 Dec to Mon 18 Jan 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score Your average appears after your first week. Length 6 weeks Performance standard 90% Take a recovery week LOG TODAY Today This week Tue 8 Dec Sleep 8 hours 0 of 6 days this week No Yes Mobility session 0 of 4 this week 0 Study blocks 0 of 3 this week 0 Ice bath after hard sessions 0 of 5 days this week No Yes TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Set phone to sleep mode at 21:30 tonight Nail recovery between blocks LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Saved. Your Performance Sprint starts Tue 8 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-99-end.png",
+    "home": {
+      "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER GOOD AFTERNOON, LEILANI Start my monthly review Search everything LOG TODAY View your week Sleep 8 hours 0 of 6 days this week No Yes Ice bath after hard sessions 0 of 5 days this week No Yes This week 2 weekly habits to do Mobility session 0 of 4 this week Tu We Th Fr Sa Mo Study blocks 0 of 3 this week Tu We Th Fr Sa Mo Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-99-home.png"
+    },
+    "saved": {
+      "sprints": [
+        {
+          "number": 1,
+          "start": "2026-12-08",
+          "weeks": 6,
+          "standard": 90,
+          "label": "Pre-selection block",
+          "status": "running"
+        }
+      ],
+      "habits": [
+        "Sleep 8 hours",
+        "Mobility session",
+        "Study blocks",
+        "Ice bath after hard sessions"
+      ],
+      "todos": [
+        {
+          "text": "Set phone to sleep mode at 21:30 tonight",
+          "week": 1
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Ride for Australia and be a teammate people trust in the big moments. TUESDAY 8 DECEMBER GOOD AFTERNOON, LEILANI Start a sprint Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-sprint/p10-athlete-adelaide-390-r1-00-home.png"
+  },
+  "wayIn": "Home: \"Start a sprint\"",
+  "totals": {
+    "screens": 7,
+    "taps": 16,
+    "typedChars": 87,
+    "humanSeconds": 185,
+    "progress": [
+      8,
+      25,
+      50,
+      75,
+      88,
+      94,
+      100
+    ],
+    "flags": [],
+    "finished": true
+  }
+}

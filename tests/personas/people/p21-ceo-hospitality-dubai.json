@@ -74,5 +74,41 @@
     "firstStep": "Call the headhunter on Monday about board members"
   },
   "email": "persona-p21-ceo-hospitality-dubai@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "",
+    "start": "next",
+    "standard": "80%",
+    "newHabits": [
+      "Call one board member each week"
+    ],
+    "dayOne": "Call the headhunter on Monday about board members",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Good",
+    "grateful": "Dinner with my brother",
+    "way": "Patient",
+    "weekTodos": [
+      "Headhunter call",
+      "Hotel GM review"
+    ],
+    "pick": 1,
+    "add": "Approve the Jumeirah budget",
+    "risk": "Family argument at lunch",
+    "response": "Talk business only in the office"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Kept calm with my brother",
+    "wentWell": "Headhunter has three names",
+    "differently": "Prepare before family lunch",
+    "tomorrow": [
+      "Read the three CVs"
+    ],
+    "onMind": ""
+  }
 }

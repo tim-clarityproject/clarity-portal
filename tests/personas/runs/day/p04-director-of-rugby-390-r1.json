@@ -1,0 +1,628 @@
+{
+  "person": "p04-director-of-rugby",
+  "name": "Ewan Calloway-Pryce",
+  "size": 390,
+  "run": 1,
+  "state": "running",
+  "variant": {
+    "state": "running",
+    "examples": false,
+    "quickAdd": true,
+    "editFromSummary": false,
+    "noRating": false
+  },
+  "startedAt": "2026-12-08T04:54:03.142Z",
+  "plan": [
+    {
+      "n": 1,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How did you sleep last night?",
+      "questionLines": 1,
+      "progress": 8,
+      "body": "Daily plan How did you sleep last night? How many hours? − 8 + How well? Poor Fair Good Very good Excellent",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "−",
+        "+",
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 5,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "hours 6.5 (wanted 6.5, started at 8)",
+        "how well: Good"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-01.png",
+      "sleepStart": 8,
+      "humanSeconds": 17
+    },
+    {
+      "n": 2,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s one thing you’re grateful for today?",
+      "questionLines": 2,
+      "progress": 23,
+      "body": "Daily plan What’s one thing you’re grateful for today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-02.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 3,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "How do you want to be today?",
+      "questionLines": 1,
+      "progress": 39,
+      "body": "Daily plan How do you want to be today? See an example",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 4,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-03.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 4,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What will you do today?",
+      "questionLines": 1,
+      "progress": 54,
+      "body": "Daily plan What will you do today? YOUR TO-DOS Set-piece review with the forwards coach Fix the set piece Pick two academy lads for the cup game Give academy lads real minutes Lunch with the owner Build trust with the owner Coffee with the owner Build trust with the owner",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Add a to-do",
+        "Set-piece review with the forwards coach Fix the set piece",
+        "Pick two academy lads for the cup game Give academy lads real minutes",
+        "Lunch with the owner Build trust with the owner",
+        "Coffee with the owner Build trust with the owner"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 54,
+      "taps": 8,
+      "typed": 26,
+      "pickers": 1,
+      "did": [
+        "chose 2 of 4",
+        "added \"Reply to the press officer\" with Quick add"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-04.png",
+      "options": [
+        "Set-piece review with the forwards coach Fix the set piece",
+        "Pick two academy lads for the cup game Give academy lads real minutes",
+        "Lunch with the owner Build trust with the owner",
+        "Coffee with the owner Build trust with the owner"
+      ],
+      "afterQuickAdd": "DAILY PLAN Saved Daily plan What will you do today? YOUR TO-DOS 1 Set-piece review with the forwards coach Fix the set piece Most important 2 Pick two academy lads for the cup game Give academy lads real minutes Move to top 3 Reply to the press officer Give academy lads real minutes Move to top Lunch with the owner Build trust with the owner Coffee with the owner Build trust with the owner Next",
+      "addedShows": true,
+      "addedChosen": true,
+      "humanSeconds": 46
+    },
+    {
+      "n": 5,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "Which of your Strategies does today move forward?",
+      "questionLines": 2,
+      "progress": 69,
+      "body": "Daily plan Which of your Strategies does today move forward? Fix the set piece Give academy lads real minutes Build trust with the owner",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Fix the set piece",
+        "Give academy lads real minutes",
+        "Build trust with the owner"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Fix the set piece\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-05.png",
+      "options": [
+        "Fix the set piece",
+        "Give academy lads real minutes",
+        "Build trust with the owner"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 6,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "What’s most likely to knock today off course?",
+      "questionLines": 2,
+      "progress": 85,
+      "body": "Daily plan What’s most likely to knock today off course? If it happens, what will you do?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this."
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 3,
+      "typed": 82,
+      "pickers": 0,
+      "did": [
+        "typed the risk and the answer to it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-06.png",
+      "responseQuestion": "DAILY PLAN Saving Daily plan What’s most likely to knock today off course? If “Another bad result in the papers” happens, what will you do? Next Skip this step",
+      "humanSeconds": 54
+    },
+    {
+      "n": 7,
+      "url": "/daily-plan",
+      "eyebrow": "DAILY PLAN",
+      "question": "This was your plan",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Daily plan This was your plan Sleep 6.5 hours, good Edit Gratitude Physios getting Tane back early Edit How you want to be Calm Edit To-dos 1. Set-piece review with the forwards coach , Most important 2. Pick two academy lads for the cup game 3. Reply to the press officer Edit Strategies of the day Fix the set piece Edit Biggest risk Another bad result in the papers If it happens, do the press call before training, then switch off Edit",
+      "foot": [
+        "Finish"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 86,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-07.png",
+      "summary": "Daily plan This was your plan Sleep 6.5 hours, good Edit Gratitude Physios getting Tane back early Edit How you want to be Calm Edit To-dos 1. Set-piece review with the forwards coach , Most important 2. Pick two academy lads for the cup game 3. Reply to the press officer Edit Strategies of the day Fix the set piece Edit Biggest risk Another bad result in the papers If it happens, do the press call before training, then switch off Edit",
+      "humanSeconds": 28
+    }
+  ],
+  "review": [
+    {
+      "n": 1,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of today’s to‑dos did you do?",
+      "questionLines": 2,
+      "progress": 8,
+      "body": "Set-piece review with the forwards coach , most important Fix the set piece Pick two academy lads for the cup game Give academy lads real minutes Reply to the press officer Give academy lads real minutes Did you do anything else on this week’s list? Show this week’s list",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Show this week’s list"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 64,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "ticked 1 of 3"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-01.png",
+      "options": [
+        "Set-piece review with the forwards coach , most important Fix the set piece",
+        "Pick two academy lads for the cup game Give academy lads real minutes",
+        "Reply to the press officer Give academy lads real minutes"
+      ],
+      "humanSeconds": 23
+    },
+    {
+      "n": 2,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "How calm were you today?",
+      "questionLines": 1,
+      "progress": 14,
+      "body": "Poor Fair Good Very good Excellent Where did being calm show today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 26,
+      "taps": 3,
+      "typed": 30,
+      "pickers": 0,
+      "did": [
+        "rated Fair",
+        "typed where it showed"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-02.png",
+      "wayQuestion": "How calm were you today?",
+      "whereLabel": "Where did being calm show today?",
+      "humanSeconds": 29
+    },
+    {
+      "n": 3,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What went well today?",
+      "questionLines": 1,
+      "progress": 29,
+      "body": "UNPLANNED WINS What else helped you perform today?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 22,
+      "taps": 2,
+      "typed": 31,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-03.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 4,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do differently tomorrow?",
+      "questionLines": 2,
+      "progress": 43,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 18,
+      "taps": 2,
+      "typed": 45,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-04.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 5,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Which of your Strategies moved today?",
+      "questionLines": 2,
+      "progress": 57,
+      "body": "Fix the set piece Give academy lads real minutes Build trust with the owner",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Fix the set piece",
+        "Give academy lads real minutes",
+        "Build trust with the owner"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-05.png",
+      "options": [
+        "Fix the set piece",
+        "Give academy lads real minutes",
+        "Build trust with the owner"
+      ],
+      "afterPick": "DAILY REVIEW Saved Daily review 57% done: Strategies Which of your Strategies moved today? This morning you said today would serve Fix the set piece most. Fix the set piece How much did “Fix the set piece” move? Low Medium High Give academy lads real minutes Build trust with the owner Next",
+      "humanSeconds": 17
+    },
+    {
+      "n": 6,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "What will you do first tomorrow?",
+      "questionLines": 1,
+      "progress": 71,
+      "body": "1 2 3 What else is on your mind?",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boxes": 4,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 22,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-06.png",
+      "humanSeconds": 24
+    },
+    {
+      "n": 7,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "This was your day",
+      "questionLines": 1,
+      "progress": 86,
+      "body": "What you got done 1 of 3 done Edit How you showed up Calm, Fair Did not bite in the press call Edit What went well Lineout hit 9 of 10 in training Edit What you’d do differently Tell the academy lads on Monday, not Thursday Edit How today aligned with your Strategies Fix the set piece, Medium Edit Priorities for tomorrow 1. Team selection meeting Edit Anything else on your mind Skipped Add Performance score this week so far 100%",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Edit",
+        "Add",
+        "How your Performance score is worked out"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.3,
+      "width": 390,
+      "words": 95,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-07.png",
+      "summary": "What you got done 1 of 3 done Edit How you showed up Calm, Fair Did not bite in the press call Edit What went well Lineout hit 9 of 10 in training Edit What you’d do differently Tell the academy lads on Monday, not Thursday Edit How today aligned with your Strategies Fix the set piece, Medium Edit Priorities for tomorrow 1. Team selection meeting Edit Anything else on your mind Skipped Add Performance score this week so far 100%",
+      "showedUp": "How you showed up Calm, Fair Did not bite in the press call Edit",
+      "humanSeconds": 30
+    },
+    {
+      "n": 8,
+      "url": "/daily-review",
+      "eyebrow": "DAILY REVIEW",
+      "question": "Ready to close the day?",
+      "questionLines": 1,
+      "progress": 100,
+      "body": "Moving to tomorrow Pick two academy lads for the cup game To-do Reply to the press officer To-do Tomorrow starts with Team selection meeting",
+      "foot": [
+        "Close my day"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Close my day\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-08.png",
+      "humanSeconds": 16
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "plan": {
+      "url": "/welcome",
+      "text": "My Mission Build a club the town is proud of that brings its own players through. TUESDAY 8 DECEMBER GOOD MORNING, EWAN Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Coffee with the owner Not yet this week TODAY How you want to be today Calm Today’s Strategy Fix the set piece Daily plan Done Daily review This evening Set-piece review with the forwards coach , most important Fix the set piece Pick two academy lads for the cup game Give academy lads real minutes Reply to the press officer Give academy lads real minutes Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks. Your day is set, and your to-dos are in this week’s sprint.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-plan-99-end.png"
+    },
+    "review": {
+      "url": "/daily-review",
+      "text": "DAILY REVIEW Daily review WORK’S DONE FOR TODAY Your open to-dos are on tomorrow’s list. Tomorrow starts with “Team selection meeting”. Back to Home",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-review-99-end.png"
+    },
+    "home": {
+      "text": "My Mission Build a club the town is proud of that brings its own players through. TUESDAY 8 DECEMBER YOUR DAY’S DONE, EWAN Search everything PRIORITIES FOR TOMORROW Team selection meeting They’re waiting in tomorrow’s daily plan. Edit my review LOG TODAY View your week This week 1 weekly habit to do Coffee with the owner Not yet this week Performance score this week 100% TODAY How you want to be today Calm Today’s Strategy Fix the set piece Set-piece review with the forwards coach , most important Fix the set piece Pick two academy lads for the cup game Give academy lads real minutes Reply to the press officer Give academy lads real minutes Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-99-home.png"
+    },
+    "saved": {
+      "day_plan": {
+        "sleep_hours": 6.5,
+        "sleep_quality": "fair",
+        "grateful_for": "Physios getting Tane back early",
+        "way_of_being": "Calm",
+        "biggest_risk": "Another bad result in the papers",
+        "risk_response": "Do the press call before training, then switch off",
+        "status": "finished"
+      },
+      "day_review": {
+        "local_date": "2026-12-08",
+        "way_of_being_rating": 4,
+        "where_it_showed": "Did not bite in the press call",
+        "went_well": "Lineout hit 9 of 10 in training",
+        "differently": "Tell the academy lads on Monday, not Thursday",
+        "tomorrow": [
+          "Team selection meeting"
+        ],
+        "on_my_mind": null,
+        "status": "finished",
+        "finished_at": "2026-12-08T04:54:27.9+00:00",
+        "created_at": "2026-12-08T04:54:22.548+00:00",
+        "updated_at": "2026-12-08T04:54:27.984+00:00",
+        "way_of_being": null
+      },
+      "todos": [
+        {
+          "text": "Pick two academy lads for the cup game",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Lunch with the owner",
+          "week": 2,
+          "done": false
+        },
+        {
+          "text": "Set-piece review with the forwards coach",
+          "week": 2,
+          "done": true
+        },
+        {
+          "text": "Reply to the press officer",
+          "week": 2,
+          "done": false
+        }
+      ]
+    }
+  },
+  "home": {
+    "text": "My Mission Build a club the town is proud of that brings its own players through. TUESDAY 8 DECEMBER GOOD MORNING, EWAN Start my daily plan Search everything LOG TODAY View your week This week 1 weekly habit to do Coffee with the owner Not yet this week TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-00-home.png"
+  },
+  "wayIntoPlan": "Home: \"Start my daily plan\"",
+  "homeBetween": {
+    "text": "My Mission Build a club the town is proud of that brings its own players through. TUESDAY 8 DECEMBER GOOD MORNING, EWAN Start my monthly review Search everything LOG TODAY View your week This week 1 weekly habit to do Coffee with the owner Not yet this week TODAY How you want to be today Calm Today’s Strategy Fix the set piece Daily plan Done Daily review This evening Set-piece review with the forwards coach , most important Fix the set piece Pick two academy lads for the cup game Give academy lads real minutes Reply to the press officer Give academy lads real minutes Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-daily/p04-director-of-rugby-390-r1-50-home-midday.png"
+  },
+  "wayIntoReview": "Home: \"Daily review This evening\"",
+  "totals": {
+    "plan": {
+      "screens": 7,
+      "taps": 23,
+      "typedChars": 143,
+      "humanSeconds": 198,
+      "progress": [
+        8,
+        23,
+        39,
+        54,
+        69,
+        85,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    },
+    "review": {
+      "screens": 8,
+      "taps": 15,
+      "typedChars": 128,
+      "humanSeconds": 201,
+      "progress": [
+        8,
+        14,
+        29,
+        43,
+        57,
+        71,
+        86,
+        100
+      ],
+      "flags": [],
+      "finished": true
+    }
+  }
+}

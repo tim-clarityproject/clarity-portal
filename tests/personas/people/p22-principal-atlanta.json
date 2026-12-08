@@ -68,5 +68,41 @@
     "firstStep": "Share the senior check-in list at Monday's admin meeting"
   },
   "email": "persona-p22-principal-atlanta@example.com",
-  "invented": true
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "Senior year",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Call two families a day"
+    ],
+    "dayOne": "Share the senior check-in list at Monday's admin meeting",
+    "dayOneS": 0
+  },
+  "dailyPlan": {
+    "hours": 6.5,
+    "quality": "Good",
+    "grateful": "Coach Davis taking on six seniors",
+    "way": "Warm",
+    "weekTodos": [
+      "Senior check-in list",
+      "Absence calls with the attendance clerk"
+    ],
+    "pick": 2,
+    "add": "District report",
+    "risk": "A fight in the cafeteria",
+    "response": "APs on lunch duty, I stay on plan"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Very good",
+    "where": "Greeted every senior at the door",
+    "wentWell": "Every senior now has an adult",
+    "differently": "Do absence calls before 10",
+    "tomorrow": [
+      "District report"
+    ],
+    "onMind": ""
+  }
 }
