@@ -1,7 +1,7 @@
-// Build your plan (mock-up M6, "Build your plan"): the examples, ideas
-// and box examples, each written for the role picked on "Which best
-// describes you?" (Tim, 23 Oct). Other gets the Leader version, so a CEO
-// never sees sport words. Word for word from M6 (EXM, IDEAS, MPH).
+// Build your plan (mock-up M6, "Build your plan"): the examples, each
+// written for the role picked on "Which best describes you?" (Tim, 23 Oct),
+// and the boxes' own examples, the same for everyone (Tim, 7 Dec 23:41).
+// Other gets the Leader version, so a CEO never sees sport words.
 
 /** The person's role (person_settings.describes_you) as the examples' key. */
 export function exampleRole(describesYou) {
@@ -17,19 +17,29 @@ export const MISSION_EXAMPLE = {
   leader: 'Lead a team that delivers under pressure and grows while doing it.',
 };
 
-/** The example inside the mission box. */
-export const MISSION_PLACEHOLDER = {
-  ceo: 'e.g. Lead a business people are proud to work for',
-  coach: 'e.g. Build a club that develops players and wins with integrity',
-  leader: 'e.g. Lead a team that delivers under pressure',
-};
+/**
+ * The examples inside the plan's boxes (Tim, 7 Dec 23:41: "We don't want specific text like that in textboxes unique to
+ * certain sectors"; NEXT.md 7 Dec 23:45): the same for everyone, the shape of a good answer, never someone's job. The
+ * role-based examples stay behind "See an example". Checked by tests/performance/ipp-placeholders.test.mjs.
+ */
+export const PLAN_PLACEHOLDERS = Object.freeze({
+  mission: 'e.g. The difference you want your work to make',
+  objective: 'e.g. A result you can count, with a target and a date',
+  strategy: 'e.g. A way of working you’ll keep doing',
+  habit: 'e.g. Something you’ll do each week',
+});
 
-/** Strategy ideas under "Need ideas?". Three per role (the reading list limit). */
-export const STRATEGY_IDEAS = {
-  ceo: ['Build a leadership team I can trust', 'Protect time for strategic work', 'Keep the board close'],
-  coach: ['Develop players through daily habits', 'Build trust with the owner', 'Make every session count'],
-  leader: ['Protect time for deep work', 'Grow my people', 'Lead calmly through change'],
-};
+/**
+ * The Strategies step's "See an example" (NEXT.md 8 Dec 00:00, item 5): three different examples together, never one
+ * chosen by role (Stage D), with the person's own words for [team] and [board] (src/lib/roleWords.js), so a head coach
+ * reads "squad" and "board or owners". They replace the fixed "Need ideas?" picks, which fitted neither every role
+ * nor the Objective they were offered under.
+ */
+export const STRATEGY_EXAMPLES = Object.freeze([
+  'Protect two mornings a week for thinking ahead',
+  'Grow my [team] through a short one-to-one each week',
+  'Keep my [board] close with a brief monthly update',
+]);
 
 /** The examples inside the first-sprint label box (Start a sprint uses them too). */
 export const SPRINT_LABEL_PLACEHOLDER = {

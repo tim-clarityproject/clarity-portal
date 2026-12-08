@@ -114,6 +114,9 @@ const SUITES = [
     { tag: 'day-left+finances', env: { PARTS: 'day-left,day-finances' } },
     { tag: 'day-client+move', env: { PARTS: 'day-client,day-move' } },
   ] },
+  // Cycle 4: Tim's IPP run (NEXT.md 8 Dec 00:00 items 1, 2, 4 and 5, 00:05 and 7 Dec 23:45): Objectives and Strategies
+  // as list rows, no dead-end habits step, the short Strategies question, neutral boxes, the converted plan's path.
+  { name: 'ipp-build-plan', file: 'tests/ipp/build-plan.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Every M11 screen against the built page (M11 v3.6 and seq 77 from ~/Downloads, as the file finds them). Run 2 (the
   // coaching day: Today, To-dos, the write-up) is left out until its lists in compare-m11-run2-screens.mjs are brought up
   // to follow-ups 14 to 18 (cycle 4 found 64 unlisted differences at owner 1440 alone, and screens.mjs' chooseTwo and

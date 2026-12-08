@@ -139,8 +139,9 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   // Schedule rows (a phone's week) are rows, not boxed controls; the coach calendar's tiles are calendar events (coach
   // rule 28: 4px corners, the peach client tile).
   // The Dashboard's folded rows (.dash-fold-h) and the coach portal's own list rows (.cc-row, .cc-timeline-row,
-  // .cc-auto-open, .cc-line) are hairline rows that open, as .ds-li (requests-b1 10, requests-b4 5, requests-b5 2).
-  const ROWS = '.ds-li, .cc-today-call, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line, .ds-search-row, .cc-jump-item';
+  // .cc-auto-open, .cc-line) are hairline rows that open, as .ds-li (requests-b1 10, requests-b4 5, requests-b5 2), and so
+  // is a ListRows row's name (.ds-lrow-name: NEXT.md 8 Dec 00:05), which opens the row's sheet.
+  const ROWS = '.ds-li, .cc-today-call, .ds-todo-open, .cc-todo-row, .cc-sched-row, .dash-fold-h, .cc-row, .cc-timeline-row, .cc-auto-open, .cc-line, .ds-search-row, .cc-jump-item, .ds-lrow-name';
   const CAL_TILES = '.cc-cal-tile, .cc-cal-more';
   const textNodesOf = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
   const lines = (el, fs) => {

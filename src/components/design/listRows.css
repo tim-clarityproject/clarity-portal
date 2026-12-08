@@ -1,0 +1,179 @@
+/* ListRows (ListRows.jsx): adding several things, one numbered row each, the new row's box at the foot. */
+
+.ui-root .ds-lrows {
+  display: grid;
+  gap: 0;
+}
+
+.ui-root .ds-lrows-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The grip's column, the number, then the row: the new row's box lines up under the names. */
+.ui-root .ds-lrow {
+  display: grid;
+  grid-template-columns: var(--tap-min) var(--space-4) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-2);
+  padding: var(--space-px6) 0;
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+/* With no grips (one row, or a list that doesn't move), the numbers stand on the content's left edge. */
+.ui-root .ds-lrows:not(.ds-lrows--grips) .ds-lrow { grid-template-columns: var(--space-4) minmax(0, 1fr); }
+.ui-root .ds-lrows:not(.ds-lrows--grips) .ds-lrow-grip-space { display: none; }
+.ui-root .ds-lrows:not(.ds-lrows--grips) .ds-lrow-n { text-align: left; }
+
+.ui-root .ds-lrow--new {
+  border-bottom: 0;
+  padding-top: var(--space-2);
+  align-items: center;
+}
+
+.ui-root .ds-lrow--dragging {
+  background: var(--raised);
+  border-radius: var(--radius-control);
+}
+
+.ui-root .ds-lrow-n {
+  font-family: var(--font-body);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: var(--fs-meta);
+  line-height: var(--tap-min);
+  color: var(--text-2);
+  text-align: right;
+}
+
+.ui-root .ds-lrow--new .ds-lrow-n { line-height: normal; }
+
+.ui-root .ds-lrow-grip {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--radius-control);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-root .ds-lrow--dragging .ds-lrow-grip { cursor: grabbing; }
+
+.ui-root .ds-lrow-grip:focus-visible {
+  outline: var(--focus-w) solid var(--coral-text);
+  outline-offset: calc(-1 * var(--space-px2));
+}
+
+/* Two thin lines, in the grey of small words: the familiar handle, drawn as the reference draws its marks. */
+.ui-root .ds-lrow-grip-mark {
+  display: block;
+  width: var(--space-px12);
+  height: var(--space-1);
+  border-top: var(--line-w-strong) solid var(--text-2);
+  border-bottom: var(--line-w-strong) solid var(--text-2);
+}
+
+.ui-root .ds-lrow-grip:hover .ds-lrow-grip-mark,
+.ui-root .ds-lrow-grip:focus-visible .ds-lrow-grip-mark { border-color: var(--text); }
+
+.ui-root .ds-lrow-body {
+  display: grid;
+  min-width: 0;
+}
+
+/* The name opens the row's sheet: the whole line, its chevron at the right end on the name's line. */
+.ui-root .ds-lrow-name {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-px10) 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-text);
+  line-height: var(--lh-option);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-root .ds-lrow-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .ui-root .ds-lrow-name:hover .ds-lrow-words { text-decoration: underline; text-underline-offset: var(--space-px3); }
+}
+
+.ui-root .ds-lrow-name:focus-visible {
+  outline: var(--focus-w) solid var(--coral-text);
+  outline-offset: var(--space-px2);
+  border-radius: var(--radius-control);
+}
+
+.ui-root .ds-lrow-chev { flex: none; color: var(--text-2); }
+
+.ui-root .ds-lrow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+/* A row's chip: a control in a row, so 40px drawn on a laptop and 44px on a phone (the controls rule), the control
+   radius, small grey words until it's set. */
+.ui-root .ds-lrow-chip {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chip-h);
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--field-line);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: var(--fs-note);
+  line-height: var(--lh-option);
+  color: var(--text-2);
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 40px drawn, at least 44px tapped on a laptop (4px each way: the name's button above takes its own edge's hits). */
+.ui-root .ds-lrow-chip::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) 0;
+}
+
+@media (max-width: 599px) {
+  .ui-root .ds-lrow-chip { min-height: var(--tap-min); }
+}
+
+.ui-root .ds-lrow-chip--set { color: var(--text); }
+
+.ui-root .ds-lrow-chip:hover { border-color: var(--text-2); color: var(--text); }
+
+.ui-root .ds-lrow-chip:focus-visible {
+  outline: var(--focus-w) solid var(--coral-text);
+  outline-offset: var(--space-px2);
+}
+
+.ui-root .ds-lrows-add { margin-top: var(--space-2); }
+
+.ui-root .ds-lrows-max { margin: var(--space-3) 0 0; }
+
+@media (forced-colors: active) {
+  .ui-root .ds-lrow-grip-mark { forced-color-adjust: none; border-color: CanvasText; }
+  .ui-root .ds-lrow-chip { border-color: CanvasText; }
+}

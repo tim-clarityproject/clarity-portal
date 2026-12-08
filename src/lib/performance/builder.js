@@ -601,3 +601,51 @@ export function draftMission({ known, serve, great }) {
   const at = cut.lastIndexOf(' ');
   return `${(at > 40 ? cut.slice(0, at) : cut).replace(/[,\s]+$/, '')}.`;
 }
+
+// ---------------------------------------------------------------- the list rows (NEXT.md 8 Dec, 00:05)
+
+/** An objective's target chip on its row: "12 to 30", "Fair to Very good", "Target 30", or "Add a target". */
+export function objectiveTargetChip(o) {
+  const rating = o.kind === 'rating';
+  const word = (v) => (rating ? ratingWord(typedNumber(v)) : plainNumber(typedNumber(v)));
+  const start = typedNumber(o.start);
+  const target = typedNumber(o.target);
+  if (start != null && target != null) return { set: true, words: `${word(o.start)} to ${word(o.target)}` };
+  if (target != null) return { set: false, words: `Target ${word(o.target)}` };
+  return { set: false, words: 'Add a target' };
+}
+
+/** An objective's date chip on its row: "By 31 Dec 2027" (a milestone's "Done by …"), or "Add a date". */
+export function objectiveDateChip(o, today) {
+  if (!o.date) return { set: false, words: 'Add a date' };
+  return { set: true, words: `${o.kind === 'milestone' ? 'Done by' : 'By'} ${shortDate(o.date, today)}` };
+}
+
+/** The day `months` months after a "YYYY-MM-DD" day, the day kept where the month has it ("By when?"'s quick picks). */
+export function monthsAfter(key, months) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  const first = new Date(y, m - 1 + months, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const out = new Date(first.getFullYear(), first.getMonth(), Math.min(d, last));
+  return `${out.getFullYear()}-${String(out.getMonth() + 1).padStart(2, '0')}-${String(out.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Reorders the part of a list that `ids` names, leaving everything else where it is: one objective's Strategies moved
+ * within the plan's whole list (their rows' sort order follows the whole list).
+ */
+export function reorderWithin(list, ids, from, to) {
+  const at = list.map((x, i) => (ids.includes(x.id) ? i : -1)).filter((i) => i >= 0);
+  const part = at.map((i) => list[i]);
+  if (from === to || from < 0 || to < 0 || from >= part.length || to >= part.length) return list;
+  const [item] = part.splice(from, 1);
+  part.splice(to, 0, item);
+  const out = [...list];
+  at.forEach((i, k) => { out[i] = part[k]; });
+  return out;
+}
+
+/** The habits step is in the plan only once there's a named Strategy to give habits to (NEXT.md 8 Dec 00:00, item 1). */
+export function hasHabitStep(draft) {
+  return (draft.strategies || []).some((s) => (s.name || '').trim());
+}
