@@ -25,6 +25,8 @@
 import { accountId, APP, clearDevice, coachContext, codesStandIn, frameMenu, frameMenuWords, ME, openFromMenu, openSearch, openTodoAdd, OTHER, seedDevice, settle, standIn } from './shared.mjs';
 import { DAY, ID, PRESSURE, seedClock, seedWithDay, SES, SHARED } from './seed.mjs';
 import { clearCoaching, clientContext, clientStandIn, fromCoach } from './client.mjs';
+import { spawnSync } from 'node:child_process';
+import { HOSTED } from '../target.mjs';
 
 // Sessions to go on a client's page (Polish 1, Stage C; M28 v6 "client"): the Coaching sessions card numbers the last
 // session held ("Last session … 4 of 12") and the next ("Next session … 5 of 12"); to go is the total less those held.
@@ -409,7 +411,8 @@ export async function runDay({ browser, report, parts }) {
     const toGo = async (total) => pageToGo(page, total);
 
     // ---- 4. The brief, from a call
-    await page.locator('.cc-today-calls .ds-li').first().click(); await settle(page, 900); // a session's row opens its brief
+    // A session's row opens its brief (follow-up 17, item 4: Today's sessions are SessionRow's buttons, no longer .ds-li).
+    await page.locator('.cc-today-calls .cc-today-call--open, .cc-today-calls .ds-li').first().click(); await settle(page, 900);
     {
       const text = await dialog(page).innerText();
       pass(`${tag}: the brief opens from the call, every section in order`, /Sam Okafor[\s\S]*Today, 12:30[\s\S]*60 minutes, Zoom[\s\S]*Prefers early calls[\s\S]*FOR THIS CALL[\s\S]*FROM LAST TIME[\s\S]*SINCE LAST TIME[\s\S]*COMING UP[\s\S]*YOUR NOTE FROM LAST TIME/i.test(text), flat(text).slice(0, 160));
@@ -471,7 +474,7 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: Send the summary says exactly what happened (${there ? 'the email server answered that it sent' : 'no email before 050'})`, (await toast(page)) === sentWords, await toast(page));
     {
       const text = await words(page);
-      pass(`${tag}: the page turns read-only, and Send can’t be pressed again`, text.includes('The summary has been sent, so this session stays as it is.') && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0);
+      pass(`${tag}: the page turns read-only, and Send can’t be pressed again`, text.includes('The summary has been sent, so this session stays as it is.') && (await page.locator('.cc-ses-bar').count()) === 0 && (await page.getByRole('combobox').count()) === 0 && (await page.locator('.cc-ses-act').count()) === 0, `${text.includes('The summary has been sent') ? 'said' : 'not said'}; bar ${await page.locator('.cc-ses-bar').count()}, comboboxes ${await page.getByRole('combobox').count()}, actions ${await page.locator('.cc-ses-act').count()}`);
       pass(`${tag}: the sent actions say where they went, and the unticked one that it wasn’t sent`, /Hand the Thursday list to Dr Osei\s+Goes to this week[\s\S]*Block 30 minutes after each list\s+Goes to the Backlog[\s\S]*Read the handover checklist\s+Not sent/.test(text), (text.match(/ACTIONS[\s\S]{0,220}/i) || [''])[0].replace(/\s+/g, ' '));
       const s = await session(EXTRA.priya);
       const acts = (await t.rowsNow('coach_session_actions')).filter((a) => a.session_id === EXTRA.priya).sort((a, b) => a.position - b.position);
@@ -590,12 +593,15 @@ export async function runDay({ browser, report, parts }) {
     await openFold(page, 'Sessions and summaries');
     await button(page, 'One more session held').click(); await settle(page, 800);
     pass(`${tag}: a count the coach types stands: 2 of 12 to go`, (await toast(page)) === 'Saved' && (await toGo(12)) === '2' && await hannahHeld(10), `${await toGo(12)} ${(await engagement(SES.eHannah))?.sessions_held}`);
+    // Follow-up 16 made "Funded by" an organisation picked from a search (engagementForm.js), so the edit here is the
+    // engagement's name, a field every kind keeps: the point is that any edit leaves the count alone.
+    const nameBefore = (await engagement(SES.eHannah))?.name ?? null;
     await page.getByRole('button', { name: 'End this engagement' }).locator('xpath=..').getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
-    await dialog(page).getByLabel('Funded by').fill('Wells and Co');
+    await dialog(page).getByLabel('Name', { exact: true }).fill('Wells and Co coaching');
     await dialog(page).getByRole('button', { name: 'Save my edit', exact: true }).click(); await settle(page, 900);
-    pass(`${tag}: editing the engagement keeps the count: still 2 of 12 to go`, (await engagement(SES.eHannah))?.funded_by === 'Wells and Co' && (await toGo(12)) === '2' && await hannahHeld(10), `${(await toast(page))}; ${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held, base ${(await engagement(SES.eHannah))?.sessions_held_base}`);
+    pass(`${tag}: editing the engagement keeps the count: still 2 of 12 to go`, (await engagement(SES.eHannah))?.name === 'Wells and Co coaching' && (await toGo(12)) === '2' && await hannahHeld(10), `${(await toast(page))}; ${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held, base ${(await engagement(SES.eHannah))?.sessions_held_base}`);
     await undo(page);
-    pass(`${tag}: and Undo of that edit keeps it too`, !(await engagement(SES.eHannah))?.funded_by && (await toGo(12)) === '2' && await hannahHeld(10), `${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held`);
+    pass(`${tag}: and Undo of that edit keeps it too`, ((await engagement(SES.eHannah))?.name ?? null) === nameBefore && (await toGo(12)) === '2' && await hannahHeld(10), `${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held`);
 
     // ---- 8. The guided close, to the end
     await openFold(page, 'More');
@@ -848,6 +854,13 @@ export async function runDay({ browser, report, parts }) {
   // ================================================================ step 14: the client's side, fed by what the coach really did
   async function clientPart(o) {
     const tag = `day-client, ${o.who}`;
+    // The client's Add takes one of their Strategies, so they need a plan: on a fresh local stand-in (the suite runner's)
+    // Sam has none, and the test project's invented plan is added the way it always was (scripts/seed-test-plan.mjs adds
+    // it only if there is none; cycle 4). Never on a hosted target.
+    if (!HOSTED) {
+      const seeded = spawnSync('node', ['scripts/seed-test-plan.mjs'], { cwd: new URL('../..', import.meta.url).pathname, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+      pass(`${tag}: setup, the client has a plan with Strategies`, seeded.status === 0, String(seeded.stderr).replace(/eyJ[\w.-]+/g, '<token>').slice(0, 200));
+    }
     // The test client's own sign-in, with every function its Coaching page calls answered from the coach's stand-in database.
     const clientCtx = await clientContext(browser, { size: 400, theme: 'light' });
     const client = await clientCtx.newPage();

@@ -43,6 +43,15 @@ const P1_BAR = 'Polish 1: the calendar’s bar is the month or week, previous an
 const P1_FOOT = 'Polish 1 (Tim’s walk, item 26): under the calendar its own switches, then one quiet “Calendar settings” link that opens Add to calendar, Working hours, Set my open times, Offer times by email and My calendars in place';
 const P1_BOOK = 'Polish 1 (Stage A, the booking page): the coach’s full name and the call’s name over one sentence, the one month grid (MonthGrid, rule 17) and the chosen day’s times under it, “Times are in … time.” with Change the time zone, and Continue (coach-portal.md rule 31’s Polish 1 note; migration 066)';
 const TIM = (why) => `left for Tim to decide: ${why}`;
+// Follow-up 16 (Tim, 7 Dec): every time zone is chosen in the one ZoneSearch, its result reading the place, the zone's
+// name, the time there and its offset.
+const ZONE_SEARCH = 'every time zone is chosen in the one ZoneSearch (follow-up 16, Tim, 7 Dec): “Search a city, airport, state, country or time zone”, the place chosen, and the zone’s name with its time and offset';
+// Follow-up 17 (Tim's 20 answers, 7 Dec): no session reminder emails; the cut-off for clients' own moves; Open for calls
+// as a weekly pattern; to-dos with a time can count as busy (follow-up 18).
+const FU17_BOOKING = 'follow-up 17 (Tim, 7 Dec): no session reminder emails, the cut-off for clients’ own moves and cancels, and Open for calls every week (coach-portal.md rule 59); “To-dos with a time count as busy” is follow-up 18’s (rule 60)';
+const NO_REMINDERS = 'no session reminder emails (follow-up 17, Tim, 7 Dec: the reminder switches are gone; coach-portal.md rule 59)';
+// Cycle 3's OH (NEXT.md 7 Dec, 20:35, item 7): Open for calls shows the weekly hours as one line, with Change.
+const OH = 'Open for calls shows its weekly hours as one line with Change, opening the weekly editor in a panel there (NEXT.md 7 Dec, 20:35, item 7; build list OH)';
 /** The built grid's tiles come in time order, day by day (how a keyboard and a screen reader meet them); M11's markup lists a day's calls, then own items, then family and held times. */
 const GRID_ORDER = [/./, 'the built grid lists each day’s tiles in time order, as a keyboard and a screen reader meet them; M11’s markup lists a day’s calls first, then the rest', null, { quiet: true, say: 'the order of a day’s tiles' }];
 const BAR_NAME = [/^name: .+: open the brief$/, 'the name on the bar opens the brief in place and says so to a screen reader (builder E’s report)'];
@@ -76,6 +85,7 @@ export const EVERYWHERE = {
   ],
   added: [
     ...THEY_NAMES,
+    [/^(.+ Time · \d{1,2}:\d\d( (am|pm))? \(GMT([−+]\d{1,2}(:\d\d)?)?\)|Search a city, airport, state, country or time zone|New York, US)$/, ZONE_SEARCH, null, { quiet: true, say: 'the time zone search and its chosen place' }],
     [/^(Your coaching sessions, calls and visits in one place\.|Add a session|Everything you plan to do is here, day by day\.|These are the times people outside can book a call with you\.|Set how your practice runs here: your details, booking, calendars and the rest\.|Your booking settings are here\.|Here are the times you offered Mia Torres and Paul Garner, and who can make each one\.)$/, P1_OPEN, null, { quiet: true, say: 'the page’s opening line and its main button' }],
     [/^(Show|All types|Month|Week)$/, P1_BAR, null, { quiet: true, say: 'Month, Week and Show' }],
     [/^name: (Previous|Next) (week|day|days|month)$/, `${P1_BAR}; the arrows are named for a screen reader`, null, { quiet: true, say: 'Previous and Next, named' }],
@@ -218,6 +228,7 @@ export const ROWS = [
       [/^(UK|\d\d:00)$/, GRID, null, { say: 'the two time columns' }],
       seeded(/^(Priya Nair|Jordan Reyes|Mia Torres|Marcus Bell|Sam Okafor)$/, 'next week holds the day seed’s sessions, drawn as busy'),
       ['Add open time', 'a row and panel to add a block by keyboard and on a phone, as well as by dragging (builder D’s report; rule 29)'],
+      [/^(No weekly hours yet\.|Change|name: Change your weekly hours for calls)$/, OH, null, { say: 'the weekly hours line and its Change' }],
       [/^(Mon|Tue|Wed|Thu|Fri) \d\d$/, 'on a phone Open for calls shows a day at a time, chosen from the week’s days (builder D’s report)', null, { on: 'p', say: 'the week’s days, to choose one' }],
     ],
     moved: [GRID_ORDER] },
@@ -235,12 +246,12 @@ export const ROWS = [
       ['Second time zone', 'Time zones', 'the prompt names this section Time zones, with the editable list (run 1)', { on: 'd' }],
       ['Text messages', null, 'nothing in the portal sends a text message (builder D’s report)'],
       ['Look', 'Appearance', 'Tim renamed the section Appearance (Stage D, item 12)', { on: 'd' }],
-      ['Email 24 hours before', 'Email the day before', 'the switch says when the email goes: the day before (tidy follow-up 3, run 6’s 26)'],
-      ['Your call with Tim is tomorrow at 9:00 your time.', 'is tomorrow at 09:00 UK time.', 'an email gives a clock time with its place, never “your time” (time zone rule 4; Emails rule 7); the test’s coaches are called Alex and Maya'],
-      [/^(Join on Zoom|Reschedule|Cancel)$/, null, '“What the email says” is the one line; the email’s own buttons are in the email (builder D’s report; the template is in /email-preview)', { say: 'the email’s Join on Zoom, Reschedule and Cancel' }],
+      [/^(Reminders|Email 1 hour before|Email 24 hours before|What the email says|Your call with Tim is tomorrow at 9:00 your time\.)$/, null, NO_REMINDERS, { say: 'Reminders, its two emails and what they say' }],
+      [/^(Join on Zoom|Reschedule|Cancel)$/, null, `${NO_REMINDERS}; the calendar invite carries Join on Zoom`, { say: 'the reminder email’s Join on Zoom, Reschedule and Cancel' }],
+      ['Note layouts', null, 'Note layouts are gone (cycle 3, NEXT.md 7 Dec: build list NL)', { on: 'd', who: 'owner' }],
     ],
     added: [
-      ['Each person reads the time in their own time zone.', 'the row’s one line of help (time zone rule 7)'],
+      [/^(Moving and cancelling|Clients can move or cancel a session themselves|After that, their Move and Cancel say to contact you\. No reminder emails go before sessions: the calendar invite reminds them\.|To-dos with a time count as busy|Booking pages and links won’t offer a time you’ve given a to-do\.|Open for calls every week|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Not open|Copy Monday to weekdays|Set the times your booking pages offer every week, or add one-off times on the week\.|name: (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday): Not open|name: Copy Monday to weekdays, Open for calls every week)$/, FU17_BOOKING, null, { say: 'Moving and cancelling, To-dos with a time count as busy, and Open for calls every week' }],
       ['Copy link', 'each booking page’s own link can be copied from its row (the prompt: each with its own link)'],
       ['Booking pages and single-use links offer only your Open for calls times.', 'the section’s one line of help (builder A’s report)'],
       ['Clients book their coaching sessions inside Clients’ booking hours, in Working hours.', 'the section’s second line of help, where the booking hours are set (bookingNote in src/lib/coach/calendar.js)', null, { on: 'd' }],

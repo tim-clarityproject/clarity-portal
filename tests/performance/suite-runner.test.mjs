@@ -16,7 +16,8 @@ test('every suite in the runner\'s table is a file in the repo', () => {
     const file = line.split(/\s+/)[1];
     assert.ok(existsSync(join(ROOT, file)), `${file} is missing`);
   }
-  for (const name of ['fu18-todos', 'fu16', 'app-errors', 'fu17-today-phone', 'fu17-booking', 'fu17-setup-invoicing', 'coach-auth-flows', 'code-required', 'bugs7dec-lane1', 'plan-offer', 'session-notices-e2e', 'coach-auth-breakit']) {
+  for (const name of ['fu18-todos', 'fu16', 'app-errors', 'fu17-today-phone', 'fu17-booking', 'fu17-setup-invoicing', 'coach-auth-flows', 'code-required', 'bugs7dec-lane1', 'plan-offer', 'session-notices-e2e', 'coach-auth-breakit',
+    'guest-links', 'copy-whole', 'open-for-calls-week', 'flows', 'compare-m11']) {
     assert.ok(out.some((l) => l.startsWith(`${name} `)), `${name} is in the table`);
   }
 });
@@ -29,8 +30,10 @@ test('the stand-in answers /__sql and /__exec', () => {
 
 test('the runner keeps to its own ports and never a hosted target', () => {
   const src = readFileSync(join(ROOT, 'tests/suites/run-suites.mjs'), 'utf8');
-  assert.match(src, /API_PORT = 54440/);
-  assert.match(src, /APP_PORT = 4357/);
+  assert.match(src, /DEFAULT_API_PORT = 54440/);
+  assert.match(src, /DEFAULT_APP_PORT = 4357/);
+  assert.match(src, /portOf\('api-port', 'SUITES_API_PORT', DEFAULT_API_PORT\)/);
+  assert.match(src, /portOf\('app-port', 'SUITES_APP_PORT', DEFAULT_APP_PORT\)/);
   assert.match(src, /delete env\.HOSTED/);
   assert.match(src, /delete e\.VERCEL_ENV/);
 });

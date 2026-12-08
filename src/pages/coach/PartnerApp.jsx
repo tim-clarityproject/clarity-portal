@@ -70,7 +70,7 @@ function List() {
   );
 }
 
-function Send() {
+function Send({ me = null }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [f, setF] = useState({ label: '', firstName: '', email: '' });
@@ -107,9 +107,10 @@ function Send() {
     } finally { setBusy(false); }
   };
   // One Copy that copies everything the person needs (Tim, 7 Dec, 20:18): the link and its code together, in the
-  // guest links' words ("Strategic Alignment Health Check: <link> Your access code: …").
+  // guest links' words, the sender named as a coach's guest link names its coach ("Strategic Alignment Health Check,
+  // from Rowan Pell: <link> Your access code: …"; cycle 4, tests/coach/copy-whole.mjs).
   const copy = async () => {
-    const words = linkAndCodeText({ toolLabel: HEALTH_CHECK_TOOL.label, url: made.link, code: made.code });
+    const words = linkAndCodeText({ toolLabel: HEALTH_CHECK_TOOL.label, fromName: me?.full_name || me?.display_first_name || '', url: made.link, code: made.code });
     if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('Couldn’t copy. Select it and copy it yourself.');
   };
   if (made) {
@@ -321,7 +322,7 @@ function PartnerSettings({ agreement }) {
 }
 
 /** The frame round a partner's pages: the menu holds Health Checks and Settings, then Sign out and Privacy. */
-export default function PartnerApp() {
+export default function PartnerApp({ me = null }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const signOut = useSignOut({ to: '/coach/sign-in' });
@@ -348,7 +349,7 @@ export default function PartnerApp() {
     body = (
       <Routes>
         <Route index element={<List />} />
-        <Route path="send" element={<Send />} />
+        <Route path="send" element={<Send me={me} />} />
         <Route path="health-checks/:token" element={<Results />} />
         <Route path="settings" element={<PartnerSettings agreement={agreement.data} />} />
         <Route path="*" element={<Navigate to="/coach" replace />} />

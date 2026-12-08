@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFrame, useFocusModeOn } from '../../components/design/Frame';
 import { usePhoneBarAskers } from '../../components/design/phoneBar';
@@ -26,28 +27,55 @@ const ITEMS = [
   { key: 'todos', label: 'To-dos', to: '/coach/todos' },
 ];
 
+/**
+ * A press this soon after the bar comes back into view is the second half of a double tap on what stood there before
+ * (the session page's Send the summary sits where Clients does: once sent, its bar goes and this one shows), so it is
+ * ignored, as ToolFrame's tap guard ignores one (cycle 4: a double tap on Send opened Clients). A press that is a
+ * click's second (`detail` 2 or more) is ignored too: nobody means to open the same section twice, and the bar's own
+ * moment can be measured only once it has been drawn.
+ */
+export const BAR_SHOWN_GUARD_MS = 400;
+
 export default function CoachPhoneBar({ pathname }) {
   const navigate = useNavigate();
   const { menuOpen, openMenu, closeMenu } = useFrame();
   const focus = useFocusModeOn();
   const askers = usePhoneBarAskers();
-  if (focus || askers > 1) return null;
+  const bar = useRef(null);
+  const shownAt = useRef(0);
+  const hidden = focus || askers > 1;
+  // When the bar is drawn again (CSS hides it while a page's own bar shows), the moment is kept for the guard.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    let seen = el.offsetHeight > 0;
+    const watch = new ResizeObserver(() => {
+      const now = el.offsetHeight > 0;
+      if (now && !seen) shownAt.current = Date.now();
+      seen = now;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [hidden]);
+  if (hidden) return null;
   const current = phoneBarCurrent(pathname, menuOpen);
+  const tooSoon = (e) => (e?.detail ?? 0) > 1 || Date.now() - shownAt.current < BAR_SHOWN_GUARD_MS;
   const go = (e, to) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
+    if (tooSoon(e)) return;
     closeMenu();
     navigate(to);
   };
   return (
-    <nav className="cc-phonebar cc-tabbar" aria-label="Coach sections" data-coach-tabbar="">
+    <nav ref={bar} className="cc-phonebar cc-tabbar" aria-label="Coach sections" data-coach-tabbar="">
       {ITEMS.map((it) => (
         <a key={it.key} href={it.to} className="cc-tab" aria-current={current === it.key ? 'page' : undefined} data-tab={it.key} onClick={(e) => go(e, it.to)}>
           {ICON[it.key]}
           <span className="cc-tab-words">{it.label}</span>
         </a>
       ))}
-      <button type="button" className="cc-tab" aria-expanded={menuOpen} aria-controls="ds-phone-menu" aria-current={current === 'more' && !menuOpen ? 'page' : undefined} data-tab="more" onClick={menuOpen ? closeMenu : openMenu}>
+      <button type="button" className="cc-tab" aria-expanded={menuOpen} aria-controls="ds-phone-menu" aria-current={current === 'more' && !menuOpen ? 'page' : undefined} data-tab="more" onClick={(e) => { if (tooSoon(e)) return; if (menuOpen) closeMenu(); else openMenu(); }}>
         {ICON.more}
         <span className="cc-tab-words">More</span>
       </button>

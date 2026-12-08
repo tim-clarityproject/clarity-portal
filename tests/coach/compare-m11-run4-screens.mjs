@@ -99,6 +99,11 @@ const CLOSED_MOVED = [/./, ASSOC, null, { quiet: true, maybe: true, say: 'the or
 const closed = (name, m11, built) => ({ name: `${name}, as an associate`, m11, built, who: 'associate',
   changes: [[/./, null, ASSOC, { say: `M11’s ${name}` }]], added: [[/./, `${ASSOC}: what shows is her own page`, null, { say: 'her own page' }]], moved: [CLOSED_MOVED] });
 
+// Later builds, met where they show (cycle 4, when the runner first held this comparison):
+const GUESTS = 'guest links for any tool (the Friday pack, part 3; migration 078): Guests in the menu, and Tools sent on a client’s or a lead’s page with “+ Add” named “Add a tool to send”';
+const OWN_PORTAL = 'switching sides (follow-up 14, Tim, 7 Dec): the coach menu has “My own portal” above Settings';
+const ORG_RECORD = 'organisations have a record (follow-up 16, Tim, 7 Dec): details (billing contact and email, time zone), its agreements, the coaching it funds and its invoices, each with its own calm line while empty, and an Organisations tab on Clients';
+
 const ORGPAGE = {
   changes: [[/^(Invested this year|£34,600|Price per seat|£32\/month)$/, null, FINANCES, { say: 'Invested this year, Price per seat' }], ['CLARITY-KESTREL Copy', 'No access code is set.', HASHED],
     seed(r(`^(Renews |Expires on )?${DAY}\\.?$`), null, 'the seed’s days are two days before M11’s', { say: 'Mon 8 Mar, Renews Mon 8 Mar' }),
@@ -110,7 +115,8 @@ const ORGPAGE = {
     [/^(HR|Invoices)$/, 'a contact’s role is one of the account map’s roles (crm-additions 9; builder A)', null, { say: 'HR, Invoices' }], seeded(/^(Chief executive|Group of 3|Seats|20|City|London|Edit)$/, 'the seed’s Sam, group and the organisation’s own details (run 1)', { say: 'Chief executive, Group of 3' }),
     [/^(Active|6-month coaching for Sam|7 of 12 sessions to go)$/, TIM('Agreements and proposals lists the engagements as well as the deals (run 1 listed the engagements there; builder D added the deals)'), null, { say: '6-month coaching for Sam, under Agreements and proposals' }],
     [/^name: Add an agreement or proposal$/, 'the card head’s “+ Add” is the 32px square named by what it adds (Stage C walk, 27 Nov)', null, { say: 'Add an agreement or proposal' }], ['Asked about team workshops', TIM('on a phone Who’s who keeps each contact’s note; M11’s phone leaves it out'), null, { on: 'p', maybe: true }], ['Owen’s coaching ends soon.', 'the seed holds no end day for Owen’s coaching on the device, so the line says “soon”'],
-    [/^(No access code is set\.|Make an access code)$/, HASHED], ['Prices and invoices arrive with Finances.', FINANCES], ['Delete', 'a document can be deleted, with Undo (run 1)'],
+    [/^(DETAILS|Billing contact|Not added yet|Invoices go to|.+@example\.invalid|Time zone|Not chosen yet|AGREEMENTS|No agreement with .+ is kept in the portal yet\. New agreement makes one for them to sign\.|COACHING FUNDED|No engagement names .+ as its funder yet\. Choose it under Funded by on a client’s engagement\.|INVOICES|No invoice has gone to .+ yet\.)$/, ORG_RECORD, null, { say: 'the organisation’s record: Details, Agreements, Coaching funded, Invoices' }],
+    [/^(No access code is set\.|Make an access code)$/, HASHED], ['Delete', 'a document can be deleted, with Undo (run 1)'],
     [/^name: (Edit .+|Delete .+|Offer the seats: .+|Plan a renewal: .+|Add to the pipeline: .+)$/, 'each Edit, Delete and Room to grow action is named for what it is about (5e rule 29am)', null, { say: 'Edit Dana Whitfield, Offer the seeds: …' }]],
   moved: [seeded(/./, 'the seed’s organisation has its rows in another order where M11’s next sessions and Owen aren’t there', { say: 'the order of the rows' })],
 };
@@ -142,6 +148,8 @@ export const EVERYWHERE = {
   ],
   added: [
     ...THEY_NAMES,
+    [/^(TOOLS SENT|Tools sent|No tool has been sent to .+ yet\.|name: Add a tool to send|Guests)$/, GUESTS, null, { quiet: true, say: 'Tools sent and Guests' }],
+    [/^My own portal$/, OWN_PORTAL, null, { quiet: true, say: 'My own portal' }],
     [/^(Add|name: Add (someone|lead|field|document|automation|client|a team from a spreadsheet)|Add a team from a spreadsheet)$/, P1_ADD, null, { quiet: true, say: '+ Add' }],
     [/(Discovery call|DISCOVERY CALL)/, P1_DISCOVERY, null, { quiet: true, say: 'Discovery call' }],
     [/^(Here are the people you keep in touch with, and who’s due a catch-up\.|Here are the people who might become clients, and the next step with each of them\.|Here are the people you coach there, and what you know about the organisation\.|See where things stand with .+, and the next step\.|Small jobs are done for you as leads move, and nothing is ever sent\.|Track anything that moves in stages, one card at a time\.|Here are the people you’ve coached, and when to check in with each of them\.|Here are the people you coach, and when you see each of them next\.|Set how your practice runs here: your details, booking, calendars and the rest\.|Your email settings are here\.|Your cards move across this board stage by stage\.|EVERYONE|YOUR AUTOMATIONS|ORGANISATION, .+|[A-Z ,]+, (NEW|CALL BOOKED|PROPOSAL SENT|DECIDING|WON)|\d+ stages, \d+ cards?|name: Sort: .+)$/, P1_OPEN, null, { quiet: true, say: 'the page’s opening, its line and its cards’ labels' }],
@@ -222,11 +230,9 @@ const ALL_ROWS = [
   { name: 'Boards: a new board', m11: 'bnew', part: 'sheet', built: 'boards-new', ...OWNER,
     changes: [['You can change the stages and fields at any time.', 'You can edit the stages and fields at any time.', '“Edit”, never “Change” (5e rule 29am)']] },
   // ---- emails, past clients, organisations, clients
-  { name: 'Settings: emails on timelines', m11: 'mail', built: 'settings-email', ...OWNER,
-    changes: [['Second time zone', 'Time zones', 'the prompt names this section Time zones (run 1)', { on: 'd', say: 'Second time zone, in the laptop’s list of sections (a phone opens one section full screen)' }], [/^(todo\.tim\.7kx2@in\.theclarityproject\.co\.uk|log\.tim@in\.theclarityproject\.co\.uk|Copy)$/, null, 'no inbound-email service is set up yet, so neither address is shown or copied until it is (builder B’s rule: anything not set up is off)', { say: 'the two addresses and Copy' }],
-      ['Log emails on timelines', null, TIM('the section’s rows are Forward emails to to-dos, Copy-in address, Connect Gmail and Log Gmail with clients and leads; M11 heads the second part “Log emails on timelines”')]],
-    added: [['This address is ready once the email service is set up.', 'the calm line until the inbound-email service exists (builder B’s report)'], ['Connect Gmail', 'the prompt: an optional Gmail connection'], [/^Gmail isn’t set up yet\./, 'Gmail’s connection needs Google’s review first (builder B’s “not built”)'],
-      [/^(Use stand-in addresses on this device|Use a stand-in Gmail on this device|For testing on this build\. Nothing leaves this tab\.)$/, 'the stand-in switches show only on builds that aren’t the live site (builder D’s report)', null, { say: 'Use stand-in addresses on this device' }]] },
+  // Settings › Email is hidden until the inbound-email service is on (INBOUND_EMAIL_ON in src/lib/coach/navigation.js;
+  // the bugs of 7 Dec, doc items 54 to 60), so M11's screen has no built screen for now.
+  { name: 'Settings: emails on timelines', m11: 'mail', why: 'Settings › Email is hidden until the inbound-email service is on (INBOUND_EMAIL_ON; the bugs of 7 Dec, doc items 54 to 60)' },
   { name: 'Past clients', m11: 'past', built: 'past', ...OWNER,
     changes: [seed(/^(Fenwick Partners|Brightline Media|Harbour City FC)$/, null, 'the seed’s past clients’ organisations'), seed(r(`^(Due|Ended) ${DAY}$`), null, 'the seed’s days', { say: 'Due Sat 12 Dec, Ended Fri 12 Jun' })],
     added: [seeded(r(`^(.+, )?Ended ${DAY}$|^Due ${DAY}$`), 'the seed’s days', { say: 'Self-funded, Ended Tue 18 Aug' }), ['Start a new engagement', 'a past client can start again from the list (run 2’s Past clients)'], ['Search past clients', 'the list can be searched (run 2’s Past clients)'],
@@ -242,7 +248,7 @@ const ALL_ROWS = [
     changes: [[/^(Renewals|Testimonials)$/, null, 'renewals and testimonials are Clients views of Finances, Phase 6b (crm-additions 10; M11 lists clren and cltest under Finances)', { say: 'Renewals, Testimonials' }], ['Message clients', null, 'there are no messages in the portal (coach rule 11)'],
       seed(/^(\d+|.+ to go|Today, \d\d:\d\d|Thu 19 Nov|Mon 23 Nov|Wed 25 Nov|Wed 18 Nov|Fri 20 Nov|Aldermoor performance unit|Session pack, no account yet|Nora Ellis|Pacific Arc|Hannah Wells|Quillmark|Caleb Hunt|Ridgeway Foods|Self-funded|Not booked)$/, null, 'run 1’s seed: its own clients, none with a session booked', { say: 'M11’s clients and their next sessions' }),
       [/^name: .+, .+$/, null, SPOKEN, { say: 'a card’s spoken name' }]],
-    added: [[/^(Everyone|More|Export|Search clients|name: More for .+)$/, TIM('on a phone run 1’s Clients keeps Everyone, Export, More on each card and Search; M11’s phone shows fewer (26 Oct rule 10)'), null, { on: 'p', say: 'Everyone, Export, More, Search on a phone' }], seeded(/^(\d+|Not booked|No engagement yet|.+ to go|Maya’s client)$/, 'run 1’s seed: its own clients, none with a session booked', { say: 'Not booked' }), ['Add team', 'M11 draws no link for adding a team; run 1’s link, worded “Add team” by rule 29 (no “a” or “an” in an Add)', null, { maybe: true }]],
+    added: [['Organisations', ORG_RECORD, null, { say: 'the Organisations tab' }], [/^(Everyone|More|Export|Search clients|name: More for .+)$/, TIM('on a phone run 1’s Clients keeps Everyone, Export, More on each card and Search; M11’s phone shows fewer (26 Oct rule 10)'), null, { on: 'p', say: 'Everyone, Export, More, Search on a phone' }], seeded(/^(\d+|Not booked|No engagement yet|.+ to go|Maya’s client)$/, 'run 1’s seed: its own clients, none with a session booked', { say: 'Not booked' }), ['Add team', 'M11 draws no link for adding a team; run 1’s link, worded “Add team” by rule 29 (no “a” or “an” in an Add)', null, { maybe: true }]],
     moved: [seeded(/./, 'run 1’s seed has its own clients, in its own order', { say: 'the order of the cards' })] },
   { name: 'Today, with Keep in touch', m11: 'todaykit', sections: ['Keep in touch'], built: 'today-keep-network', ...OWNER,
     changes: [...PEOPLE],
@@ -262,7 +268,6 @@ const ALL_ROWS = [
   net({ name: 'Network: Ready to archive?', m11: 'narcp', part: 'sheet', built: 'net-ready' }),
   net({ name: 'Network: the archive', m11: 'narchv', built: 'net-archive' }),
   net({ name: 'Network: one person, with contact, given and asked', m11: 'kitp', part: 'sheet', built: 'net-person',
-    changes: [['Network', null, 'the panel has no “Network” kicker above the role (builder E’s decision)']],
     added: [['iMessage', `${IMSG}: David’s is +1`], ['Merge with someone', 'Merge, as Leads has it, with Undo (tidy follow-up 3, run 6’s 36)']] }),
   net({ name: 'Network: one person, with ratings', m11: 'netrate', part: 'sheet', built: 'net-person-ratings' }),
   net({ name: 'Network: the map, Where to focus', m11: 'netmap', built: 'net-many-map' }),

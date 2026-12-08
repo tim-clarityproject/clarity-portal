@@ -743,7 +743,9 @@ if (has('associate')) {
   await seedDevice(page, me, seedRows());
   await open(page, '/coach');
 
-  pass('associate, phone: no phone bar; the crosshair in the header opens the menu', (await page.locator('.cc-phonebar').count()) === 0 && (await page.locator('.ds-mbtn:visible').first().isVisible())); // walk (WA): the coach's own phone header holds the crosshair; the frame's is hidden
+  // Follow-up 17, item 5 (Tim, 7 Dec) replaced the walk's "no phone bar": on a phone the coach side has its bottom bar
+  // (Today, Calendar, Clients, To-dos, More), and More opens the menu (fu17-today-phone.mjs checks the bar itself).
+  pass('associate, phone: the bottom bar is there and its More opens the menu', (await page.locator('.cc-phonebar').isVisible()) && (await page.locator('.cc-phonebar button[data-tab="more"]').isVisible()));
   const items = await frameMenuWords(page);
   pass('associate: their menu, with no Leads, Network or Finances', /^Today, Calendar, To-dos, (Needs you, )?Clients, .*Settings, Sign out$/.test(items.join(', ')) && !items.some((i) => /^(Leads|Network|Finances)$/.test(i)), items.join(', ')); // walk item 2: Needs you follows To-dos
   await openFromMenu(page, 'Settings');
