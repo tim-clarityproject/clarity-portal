@@ -522,19 +522,20 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B116 | The booking alert reads "booked Discovery call" with no time | alerts | to do |
 | B117 | An associate's empty Clients page tells her to add clients she can't add | Clients | to do |
 | B119 | A Choice custom field's options typed one per line in one box | Settings › Fields | to do |
-| B121 | A paid agreement invoice's own page has no Refund | invoice page | to do |
-| B122 | The refund check doesn't say what's already refunded | refunds | to do |
+| B120 | The agreement and refund check screens mix Edit and Change | check screens | built (already "Edit" on every check since cycle 6, CLAUDE.md 29am's note says so and `scripts/check-words.mjs` fails a Change opener; cycle 7, h4 checks it on the screen: suite R, every row's button is Edit) |
+| B121 | A paid agreement invoice's own page has no Refund | invoice page | built (cycle 7, h4: Give money back on the settled agreement invoice's page and Finances' panel opens the agreement's flow with it chosen; `c7-h4-booking-money` R 1280 and 390) |
+| B122 | The refund check doesn't say what's already refunded | refunds | built (cycle 7, h4: "From PRACTICE-0031, £1,456.66, settled, £400 already given back." leads the check; `c7-h4-booking-money.test`, suite R) |
 | B123 | Associate Today's This week says "0 of 15" twice and shows leads | Today | to do |
-| B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | to do (b) |
-| B125 | The client menu has no My coaching | client menu | to do |
+| B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | built (cycle 7, h4: Per session starts on Per session; Save asks beside the question; 140 and the confirm step's "£175 for 60 minutes, invoiced after the session."; suite E and C; migration 140 to run) |
+| B125 | The client menu has no My coaching | client menu | built (cycle 7, h4: My coaching after Home for a coached client; Upcoming's link reads My coaching; suite C) |
 | B126 | Finances' "This month so far" goes below zero after refunds | Finances | to do (b) |
 | B132 | Every saved Emotional wash is "Your wash" | Emotional wash | to do |
 | B133 | The Time audit has no commit step | Time audit | to do (b) |
 | B134 | Feedback and the Time audit open a "Name this…" panel, "My decisions" vs My plans | tools | to do (b) |
-| B136 | The partner agreement promises the owner the PDF by email; the owner is told in the portal only | legal | to do (b, Tim) |
-| B137 | `rpc/business_facts` answers 401 for a signed-out guest making a PDF | guest PDF | to do (check) |
+| B136 | The partner agreement promises the owner the PDF by email; the owner is told in the portal only | legal | built (cycle 7, h4: the owner is emailed the signed PDF too, the portal note stays; `partner-agreement.test`, suite P through the stand-in's /__partner-agreement) |
+| B137 | `rpc/business_facts` answers 401 for a signed-out guest making a PDF | guest PDF | built (cycle 7, h4: never asked while signed out; the footer's public facts; `c7-h4-booking-money.test`; no browser check of the guest PDF) |
 | C6-1 | "Time, if it has one" still on coach to-dos and other places; StrategyInPlace's "Add my Strategy" (04:25: "Time", "Add a Strategy") | words | built (cycle 6, lead: "Add a Strategy" and "Time"; check-words fails the old forms; `words.test`, `cycle4-small.test`) |
-| C6-2 | Invoice title says "Invoice refunded" while money is still owed | invoice page | to do |
+| C6-2 | Invoice title says "Invoice refunded" while money is still owed | invoice page | built (cycle 7, h4: "Invoice part refunded" while owed; suite O) |
 | C6-3 | cycle4-small b32: a lead's value "13,500" saved as 0, 500 or 3,500 (twice under load) | leads | to do (check) |
 | C6-4 | Answer boxes' 96px minimum cuts long labels ("120 minutes" in Book a call) | answer boxes | to do |
 | C6-5 | On a phone the Starts list opened from the panel's time runs under the panel's Save foot | calendar | to do |
