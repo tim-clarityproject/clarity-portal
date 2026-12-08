@@ -234,8 +234,9 @@ async function wash(p, width, run) {
     await settle(page, 300);
     const body = await text(page.locator('main, .plan-page').first());
     // The page reads times in the person's own zone; the seed's are this machine's clock, so read both back.
-    const seen = (body.match(/Today’s wash, \d{2}:\d{2}/g) || []);
-    check(`${tag} B132: two washes today are told apart by their times`, seen.length === 2 && seen[0] !== seen[1], body.slice(0, 400));
+    // Two on the person's same day carry their times; in a zone where they fall on two days (Brisbane), their days.
+    const seen = (body.match(/(Today|Yesterday)’s wash(, \d{2}:\d{2})?/g) || []);
+    check(`${tag} B132: two washes are told apart (by time on one day, else by day)`, seen.length === 2 && seen[0] !== seen[1] && (seen.every((x) => /^Today/.test(x)) ? seen.every((x) => /, \d\d:\d\d$/.test(x)) : true), body.slice(0, 400));
     check(`${tag}: never "Your wash" as a row's name`, !/Your wash/.test(body), body.slice(0, 400));
     await shot(page, `${tag}-my-plans`);
   } finally { await ctx.close(); }
