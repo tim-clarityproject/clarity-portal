@@ -15,12 +15,14 @@ import { copyWords } from './BookCall';
 import './booking.css';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { possessive } from '../../lib/possessive';
-
+import { useInviteNoticesReady } from '../../lib/coach/inviteReady';
+import { POLL_EMAILED, POLL_NOTE_TOLD } from '../../lib/coach/inviteNotice';
 // A poll (Phase 6a run 3; M11's "poll"): the times offered, as the coach
 // sees them or as each person asked does (their own zone), who can make
 // each, and Confirm, which turns the chosen time into the call and frees
 // the others at once. Each person has their own link: Copy it, or open the
-// drafted note in the coach's own email app. Nothing sends from here.
+// drafted note in the coach's own email app. Nothing sends from here: once 106 is there the server emails each person
+// their link and, on Confirm, the calendar invite (api/_inviteNotices.js, api/_sessionNotices.js).
 
 export default function PollPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
@@ -30,6 +32,7 @@ export default function PollPage() {
   const [tab, setTab] = useState('me');
   const [zoneFor, setZoneFor] = useState(null);
   const busy = useRef(false);
+  const told = useInviteNoticesReady();
   const poll = cal.polls.find((p) => p.id === id) || null;
   const back = <Back to="Calendar" onClick={() => navigate('/coach/calendar')} />;
   if (!poll) {
@@ -64,7 +67,7 @@ export default function PollPage() {
         <PageOpening label={callPlaceLine(poll.minutes || 60, poll.place_kind)} title={poll.title || joinNames(people.map((p) => p.name))} line={pollLine(poll.title ? joinNames(people.map((p) => p.name)) : null)} />
         {!isOpen && (
           <p className="cc-quiet" role="status">
-            {poll.status === 'confirmed' && confirmed ? `It’s confirmed for ${bookedWhenWords(confirmed.starts_at, cal.coachZone)}.` : poll.status === 'confirmed' ? 'It’s confirmed.' : 'This poll was cancelled, and its times are free again.'}
+            {poll.status === 'confirmed' && confirmed ? `It’s confirmed for ${bookedWhenWords(confirmed.starts_at, cal.coachZone)}.${told && people.some((p) => p.email) ? ' Everyone asked gets the calendar invite.' : ''}` : poll.status === 'confirmed' ? 'It’s confirmed.' : 'This poll was cancelled, and its times are free again.'}
             {poll.status === 'confirmed' && confirmed && <> <TextLink onClick={() => navigate(`/coach/calendar?view=day&day=${wallClock(confirmed.starts_at, cal.coachZone).date}`)}>Open that day</TextLink></>}
           </p>
         )}
@@ -86,16 +89,17 @@ export default function PollPage() {
           <div className="cc-poll-rows" role="list">
             {people.map((p) => (
               <div key={p.id} className="cc-poll-row cc-poll-row--person" role="listitem">
-                <span className="cc-poll-when"><b>{p.name}</b><small>{[p.voted_at ? 'Answered' : 'No answer yet', zoneLabel(tabs.find((t) => t.value === p.id)?.zone || cal.coachZone)].join(', ')}</small></span>
+                <span className="cc-poll-when"><b>{p.name}</b><small>{[p.voted_at ? 'Answered' : 'No answer yet', told && p.email && p.asked_at && !p.voted_at ? POLL_EMAILED : null, zoneLabel(tabs.find((t) => t.value === p.id)?.zone || cal.coachZone)].filter(Boolean).join(', ')}</small></span>
                 <span className="cc-poll-acts">
                   {isOpen && <TextLink aria-label={`Copy ${possessive(firstName(p.name))} link`} onClick={() => copy(p)}>Copy link</TextLink>}
-                  {isOpen && p.email && <a className="ds-link" href={mail(p)} aria-label={`Open the note to ${firstName(p.name)} in my email`}>Open in my email</a>}
+                  {/* 106: the server emails each person their link, so the drafted note is only for someone with no email. */}
+                  {isOpen && p.email && !told && <a className="ds-link" href={mail(p)} aria-label={`Open the note to ${firstName(p.name)} in my email`}>Open in my email</a>}
                   {isOpen && <TextLink aria-label={`Edit ${possessive(firstName(p.name))} time zone`} onClick={() => setZoneFor(p.id)}>Edit time zone</TextLink>}
                 </span>
               </div>
             ))}
           </div>
-          {isOpen && <p className="cc-note">Nothing is sent until you send it from your own email.</p>}
+          {isOpen && <p className="cc-note">{told ? POLL_NOTE_TOLD : 'Nothing is sent until you send it from your own email.'}</p>}
         </Part>
         {isOpen && <div className="cc-acts"><TextLink onClick={cancel}>Cancel the poll</TextLink></div>}
       </div>

@@ -397,10 +397,11 @@ export function sessionsCancelledEmail({ brand = 'portal', what = 'coaching sess
  * @param {'google'|'attached'|null} [o.invite]
  */
 export function sessionNoticeEmail({ kind, brand = 'portal', what = 'coaching session', coach, at, was = null, zone, minutes = null, placeKind = 'zoom', place = '', zoomLink = null, manageLink = null,
-  calendarLinks = null, invite = null, frequentTraveller = false, late = false, prep = false, preferencesLink = null }) {
+  calendarLinks = null, invite = null, frequentTraveller = false, late = false, prep = false, preferencesLink = null, reason = null }) {
   const name = oneLine(coach) || 'your coach';
   const call = callWords(what);
-  const footer = brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
+  // 106: a poll's call says why the person gets it ("… asked which times suit you."), never "you booked".
+  const footer = reason ? [oneLine(reason), EMAIL_SIGN_OFF] : brand === 'portal' ? sessionFooter(name, preferencesLink) : bookedFooter(call);
   const travel = frequentTraveller && kind !== 'cancelled' ? { type: 'text', text: TRAVELLER, quiet: true } : null;
   const where = placeKind === 'in_person' && oneLine(place) ? { type: 'text', text: `It’s at ${oneLine(place)}.` } : null;
   const told = inviteLine(invite, kind);
@@ -675,6 +676,138 @@ export function workshopFollowUpEmail({ title, words = '', surveyLink = null }) 
     footer: workshopFooter(title),
   };
 }
+
+// ---------------------------------------------------------------- a workshop's registrants, told (106; S12, FC11)
+// Luma's pattern: someone who registers gets a confirmation with the day and times on THEIR clock, where it is (the
+// place, or the join link only registrants see), "Add to calendar" links and an .ics invite attached, and a link to
+// cancel their place. If the workshop moves or is cancelled they are told the same way, the invite moving or coming
+// out of their calendar. Sent only by api/_inviteNotices.js from the live site, from the no-reply address named as the
+// coach, replying to the coach. A person on the waiting list has no invite until they're given a place.
+const JOIN_ZOOM = /^https:\/\/([a-z0-9-]+\.)*zoom\.us\//i;
+const JOIN_TEAMS = /^https:\/\/teams\.(microsoft|live)\.com\//i;
+/** The join button's words for a workshop's link: "Join on Zoom", "Join on Teams", or "Join online". */
+export const joinLabel = (link) => (JOIN_ZOOM.test(String(link || '')) ? 'Join on Zoom' : JOIN_TEAMS.test(String(link || '')) ? 'Join on Teams' : 'Join online');
+/** "3 hours", "90 minutes": a length in words. */
+const lengthWords = (minutes) => (minutes % 60 === 0 ? `${minutes / 60} ${minutes === 60 ? 'hour' : 'hours'}` : `${minutes} minutes`);
+/**
+ * "Thu 10 Dec at 4:30 am New York time, for 3 hours": the day and start on the reader's own clock, with the length (every
+ * clock time in an email carries its place's name, emails.md rule 7, as the session emails' "for 60 minutes").
+ */
+export const workshopSpanWords = (at, endsAt, zone) => {
+  const minutes = endsAt ? Math.round((new Date(endsAt).getTime() - new Date(at).getTime()) / 60000) : 0;
+  return `${dayWords(at, zone)} at ${timeWords(at, zone)}${minutes > 0 ? `, for ${lengthWords(minutes)}` : ''}`;
+};
+
+/**
+ * @param {object} o
+ * @param {'registered'|'waiting'|'moved'|'cancelled'} o.kind
+ * @param {boolean} [o.waiting]          a moved or cancelled email to someone on the waiting list (no invite, no join)
+ * @param {string} o.title               the workshop's title
+ * @param {Date|string} o.at             the workshop's start (a cancel's: the start it had)
+ * @param {Date|string} [o.endsAt]       its end
+ * @param {Date|string} [o.was]          a move's old start
+ * @param {string} o.zone                the READER's zone
+ * @param {string} [o.place]             where it is, in person
+ * @param {string} [o.joinLink]          the join link (an online workshop)
+ * @param {{ google?: string, outlook?: string }} [o.calendarLinks]
+ * @param {'attached'|null} [o.invite]   the .ics is attached
+ * @param {string} [o.cancelLink]        the person's own "Cancel my place" page
+ */
+export function workshopNoticeEmail({ kind, waiting = false, title, at, endsAt = null, was = null, zone, place = '', joinLink = null, calendarLinks = null, invite = null, cancelLink = null }) {
+  const name = oneLine(title) || 'The workshop';
+  const day = dayWords(at, zone);
+  const span = workshopSpanWords(at, endsAt, zone);
+  const onWaitingList = kind === 'waiting' || waiting;
+  const where = oneLine(place) && !joinLink ? { type: 'details', rows: [['Where', oneLine(place)]] } : null;
+  const join = joinLink && !onWaitingList ? { type: 'button', label: joinLabel(joinLink), href: joinLink } : null;
+  const inviteLine = invite === 'attached' ? { type: 'text', text: kind === 'cancelled' ? 'The cancellation is attached, so it comes out of your calendar.' : 'The calendar invite is attached.' } : null;
+  const adds = invite === 'attached' && kind !== 'cancelled' && calendarLinks ? [
+    calendarLinks.google ? { type: 'link', label: 'Add to Google Calendar', href: calendarLinks.google } : null,
+    calendarLinks.outlook ? { type: 'link', label: 'Add to Outlook', href: calendarLinks.outlook } : null,
+  ] : [];
+  const leave = cancelLink && kind !== 'cancelled' ? { type: 'link', label: onWaitingList ? 'Leave the waiting list' : 'Cancel my place', href: cancelLink } : null;
+  if (kind === 'cancelled') {
+    return {
+      brand: 'project',
+      subject: `${name} on ${day} is cancelled`,
+      blocks: [{ type: 'heading', text: `${name} on ${day} at ${timeWords(at, zone)} is cancelled.` }, inviteLine],
+      footer: workshopFooter(title),
+    };
+  }
+  if (kind === 'waiting') {
+    return {
+      brand: 'project',
+      subject: `You’re on the waiting list for ${name}`,
+      blocks: [
+        { type: 'heading', text: `You’re on the waiting list for ${name}.` },
+        { type: 'text', text: `It’s on ${span}.` },
+        { type: 'text', text: 'You’ll get an email if a place opens.' },
+        where,
+        leave,
+      ],
+      footer: workshopFooter(title),
+    };
+  }
+  if (kind === 'moved') {
+    return {
+      brand: 'project',
+      subject: `${name} has moved to ${day}`,
+      blocks: [
+        { type: 'heading', text: `${name} is now on ${span}.` },
+        was ? { type: 'text', text: `It was ${dayWords(was, zone)} at ${timeWords(was, zone)}.` } : null,
+        where,
+        join,
+        inviteLine,
+        ...adds,
+        leave,
+      ],
+      footer: workshopFooter(title),
+    };
+  }
+  return {
+    brand: 'project',
+    subject: `You’re registered for ${name}`,
+    blocks: [
+      { type: 'heading', text: `You have a place at ${name}.` },
+      { type: 'text', text: `It’s on ${span}.` },
+      where,
+      join,
+      inviteLine,
+      ...adds,
+      leave,
+    ],
+    footer: workshopFooter(title),
+  };
+}
+
+// ---------------------------------------------------------------- a poll's people, asked (106; S12, FM14)
+// Doodle's pattern: each person asked gets their own link by email, the times listed on THEIR clock. From the no-reply
+// address named as the coach, replying to the coach; sent only by api/_inviteNotices.js from the live site.
+/**
+ * @param {{ name?: string, coach: string, coachFull?: string, title: string, starts: Array<Date|string>, minutes?: number, zone: string, link: string }} o
+ *   `coach`: the coach's first name (the sign-off), `coachFull`: their full name (the opening line)
+ */
+export function pollAskedEmail({ name = '', coach, coachFull = '', title, starts = [], minutes = 60, zone, link }) {
+  const who = oneLine(coachFull) || oneLine(coach) || 'Your coach';
+  const what = oneLine(title) || 'a call';
+  const times = [...starts].sort((a, b) => new Date(a) - new Date(b));
+  const length = Number(minutes) || 60;
+  return {
+    brand: 'project',
+    subject: `Which times suit you for ${what}?`,
+    blocks: [
+      { type: 'heading', text: greeting(name) },
+      { type: 'text', text: `${who} would like to find a time for ${what}, for ${lengthWords(length)}.` },
+      { type: 'text', text: 'Which of these can you make?' },
+      { type: 'details', rows: times.map((at) => [dayWords(at, zone), timeWords(at, zone)]) },
+      { type: 'button', label: 'Choose my times', href: link, time: '~1 minute' },
+      signedBy(coach),
+    ],
+    footer: { lines: [`You get this because ${who} asked which times suit you.`, EMAIL_SIGN_OFF] },
+  };
+}
+/** The footer's first line for a poll's call, booked, moved or cancelled. */
+export const pollCallReason = (coachFull) => `You get this because ${oneLine(coachFull) || 'your coach'} asked which times suit you.`;
 
 // ---------------------------------------------------------------- Leading Ideas (templates only)
 const LEADING_IDEAS_HEADLINE = 'Your weekly fuel for leading under pressure.';

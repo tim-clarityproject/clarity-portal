@@ -9,6 +9,8 @@ import {
 import { busyOnce, TG } from '../../lib/coach/googleBusy';
 import { noticeOwned } from '../../lib/coach/sessionNotice';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
+import { pollCallIds } from '../../lib/coach/inviteNotice';
+import { inviteNoticesReady } from '../../lib/coach/inviteReady';
 
 // Google Calendar's and Zoom's own code (connect/index.js and server.js, with the stand-ins and the email adapters they
 // bring) is asked for only when a round or a status check needs it, never with the frame (tidy follow-up 4, part 1,
@@ -161,7 +163,9 @@ export function CalSync({ children }) {
       // The real Google Calendar reads the coach's main calendar, which is Work; the stand-in's events name their own.
       const calendars = w.realGoogle ? {} : { personal: 'personal', family: 'family' };
       // The real Google Calendar and Zoom leave the calls the server tells clients about to the server (095).
-      const owns = noticesRef.current ? (item) => noticeOwned(item) : () => false;
+      // 106: a confirmed poll's call is the server's too (its people get the invite), once the server says so.
+      const pollCalls = noticesRef.current && await inviteNoticesReady() ? pollCallIds(mine(T.polls)) : new Set();
+      const owns = noticesRef.current ? (item) => noticeOwned(item) || pollCalls.has(item.id) : () => false;
       const res = google
         ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars), owns: w.realGoogle || w.realZoom ? owns : () => false })
         : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent, owns: w.realZoom ? owns : () => false });

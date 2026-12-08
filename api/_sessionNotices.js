@@ -28,7 +28,7 @@ import { canSend, isMissingFunction, supabaseOf } from './_coachEmails.js';
 import { sendAs } from './_routes/coach-agreements.js';
 import { syncMark } from '../src/lib/coach/calendar.js';
 import { calendarLinks, eventDescription, eventTitle, movedSince, noticeJobs, sessionEvent, whatOf, zoomTopic } from '../src/lib/coach/sessionNotice.js';
-import { sessionNoticeEmail, sessionsCancelledEmail } from '../src/lib/email/emails.js';
+import { pollCallReason, sessionNoticeEmail, sessionsCancelledEmail } from '../src/lib/email/emails.js';
 import { sessionIcs } from '../src/lib/oneClick/ics.js';
 import { isZone } from '../src/lib/time/index.js';
 import { recordServerError } from './_appErrors.js';
@@ -165,13 +165,15 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
     }
     return profileId ? `${origin}/coaching` : null;
   }
-  /** The people a call tells: the client (or whoever booked it), then anyone invited; one each. */
-  function peopleOf({ client, booking, guests = [], itemZone }) {
+  /** The people a call tells: the client (or whoever booked it), then the people a poll asked (106: each on their own
+   * clock), then anyone invited; one each. */
+  function peopleOf({ client, booking, guests = [], itemZone, pollPeople = [] }) {
     const out = [];
     const seen = new Set();
     const add = (p) => { const email = oneAddress(p?.email).toLowerCase(); if (!email || seen.has(email)) return; seen.add(email); out.push({ ...p, email }); };
     if (client?.email) add({ name: client.name, email: client.email, cc: client.cc_email || null, zone: isZone(client.time_zone) ? client.time_zone : itemZone, frequentTraveller: client.frequent_traveller === true, brand: 'portal', prep: true });
     if (booking?.email) add({ name: booking.name, email: booking.email, zone: isZone(booking.time_zone) ? booking.time_zone : itemZone, brand: client ? 'portal' : 'project' });
+    for (const p of pollPeople) add({ name: p.name, email: p.email, zone: isZone(p.time_zone) ? p.time_zone : itemZone, brand: 'project', poll: true });
     for (const g of guests) add({ name: g.name, email: g.email, zone: itemZone, brand: 'project' });
     return out;
   }
@@ -183,7 +185,10 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       server.from('coach_cal_guests').select('name, email').eq('item_id', item.id).order('position').then((r) => r.data || []),
     ]);
     const callType = booking?.call_type_id ? await one(server.from('coach_call_types').select('name').eq('id', booking.call_type_id)) : null;
-    return { client, booking, guests, callName: callType?.name || '' };
+    // 106: a poll's confirmed call tells everyone the poll asked, each on their own clock.
+    const poll = await one(server.from('coach_polls').select('id, title').eq('confirmed_item_id', item.id).limit(1));
+    const pollPeople = poll ? ((await server.from('coach_poll_people').select('name, email, time_zone').eq('poll_id', poll.id).order('position')).data || []) : [];
+    return { client, booking, guests, callName: callType?.name || '', pollPeople };
   }
 
   async function email({ coach, people, kind, what, item, was, zoomLink, manageLink, invite, late = false }) {
@@ -205,6 +210,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
         kind, brand: person.brand, what, coach: coach.display_first_name, at: item.starts_at, was, zone: person.zone, minutes, placeKind: item.place_kind || 'zoom',
         place: item.location, zoomLink, manageLink: person === people[0] ? manageLink : null, calendarLinks: links, invite: invite === 'attached' && !ics ? null : invite,
         frequentTraveller: person.frequentTraveller === true, late, prep: person.prep === true && kind === 'booked',
+        reason: person.poll ? pollCallReason(coach.full_name || coach.display_first_name) : null,
       });
       const outcome = await send(env, { to: person.email, ...(person.cc ? { cc: person.cc } : {}), doc, fromName: coach.full_name || coach.display_first_name, replyTo: coach.email || null,
         files: ics ? [{ filename: kind === 'cancelled' ? 'cancel.ics' : 'invite.ics', content: Buffer.from(ics).toString('base64') }] : [] });
@@ -247,7 +253,7 @@ export function sessionNotices({ server, env = {}, fetcher = globalThis.fetch, s
       if (s.google_event_id && token) await googleGone(token, s.google_event_id, job.tell);
       if (!job.tell || !coach || ms(s.starts_at) <= now().getTime()) return { step: 'cancelled', emailed: 0 };
       const itemZone = isZone(s.time_zone) ? s.time_zone : 'Europe/London';
-      const people = peopleOf({ client: s.client, booking: s.booking, guests: s.guests || [], itemZone });
+      const people = peopleOf({ client: s.client, booking: s.booking, guests: s.guests || [], itemZone, pollPeople: s.poll?.people || [] });
       const item = { id: job.itemId, starts_at: s.starts_at, ends_at: s.ends_at, time_zone: itemZone, place_kind: s.place_kind, location: s.location };
       const manageLink = s.profile_id ? `${origin}/coaching` : null;
       const emailed = await email({ coach, people, kind: 'cancelled', what: whatOf(s.kind), item, zoomLink: null, manageLink: s.booking?.source === 'page' || s.booking?.source === 'link' ? null : manageLink,

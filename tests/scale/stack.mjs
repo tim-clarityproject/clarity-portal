@@ -382,6 +382,14 @@ const router = createServer(async (req, res) => {
       } catch (e) { send(res, 200, { error: String(e.message || e) }); }
       return;
     }
+    if (url.pathname === '/__notices' && req.method === 'POST') {
+      // The stand-in's /api/session-notice (S12, cycle 4): the server's own notices code against this database, Google,
+      // Zoom and the email stood in, each email written to STANDIN_SENT (tests/coach/notices-standin.mjs). Like the
+      // live route it takes nothing from the asker; `?google=1` stands in a connected Google Calendar.
+      const { noticesOnStandIn } = await import('../coach/notices-standin.mjs');
+      send(res, 200, await noticesOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, google: url.searchParams.get('google') === '1' }));
+      return;
+    }
     if (url.pathname === '/__plan') {
       // Replays one GET as the person in the Authorization header, with EXPLAIN ANALYZE.
       const target = url.searchParams.get('path');

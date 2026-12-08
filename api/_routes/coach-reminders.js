@@ -60,6 +60,7 @@ import { UUID, canSend, emailFrom, isMissingFunction, sendWithResend, supabaseOf
 import { portalOrigin } from '../_portalOrigin.js';
 import { NOT_ALLOWED, WRONG_METHOD, isScheduler } from './workshop-emails.js';
 import { sessionNotices } from '../_sessionNotices.js';
+import { inviteNotices } from '../_inviteNotices.js';
 import { callInOneHourEmail, callTomorrowEmail, groupSessionInOneHourEmail, groupSessionTomorrowEmail, sessionInOneHourEmail, sessionTomorrowEmail } from '../../src/lib/email/emails.js';
 import { remindersToSend } from '../../src/lib/coach/calendar.js';
 
@@ -199,6 +200,8 @@ async function remind(req, res, { on }) {
   // Follow-up 15 (095): any booking, move or cancel still waiting to be told goes first (the pages and 095's wake ask
   // straight away; this run is the net under them). Never stops the reminders.
   await sessionNotices({ server: admin, env, origin: portalOrigin(req.headers, env) }).run({ limit: 20 }).catch(() => null);
+  // 106: a workshop's registrants and a poll's people waiting to be told, the same way.
+  await inviteNotices({ server: admin, env, origin: portalOrigin(req.headers, env) }).run({ limit: 20 }).catch(() => null);
   if (!on) return reply(res, 200, { sent: 0, reason: 'off' });
   const now = new Date();
   const { data: coming, error } = await admin.rpc('cal_reminders_coming', { p_now: now.toISOString() });
