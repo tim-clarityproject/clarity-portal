@@ -1,20 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Bar, Button, Card, ChartTips, Chevron, DatePicker, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
 import { loadCoach, newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow } from '../../lib/coach/store';
 import { ask as askServer } from '../../lib/agreements/askClient';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
-import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
+import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf, amountProblem, poundsFromTyped, typedPounds } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
 import { useMoneyBack } from './orgBilling/MoneyBack';
-import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
+import { coachBilling, receiptProblem, uploadReceipt } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
-import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
+import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey, OUTGOING_GROUPS, PAID_BY_WORDS, paidByOf } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
@@ -688,6 +688,70 @@ export function InvoicePanels({ panel, onClose }) {
       <SwitchRow label={`Pause reminders for ${firstWord}`} note="For when you’ve agreed a later date." checked={Boolean(pause)} onChange={togglePause} />
       {moneyPart}
       {general}
+    </SlidePanel>
+  );
+}
+
+const EVERY_OPTIONS = [{ value: 'month', label: 'Each month' }, { value: 'quarter', label: 'Each quarter' }, { value: 'year', label: 'Each year' }];
+
+/** Add recurring outgoing and Add one-off cost (M11 C6), and editing either; Cash flow's, and the quick + on Today and
+ * Overview (NEXT.md 8 Dec 15:22 §2: the same panel wherever it opens). */
+export function OutgoingPanel({ panel, groups: given, onClose }) {
+  const { userId, coach, outgoings, outgoingGroups, todayKey } = useCoachPortal();
+  const groups = given || ((outgoingGroups || []).length ? outgoingGroups.map((g) => g.name) : [...OUTGOING_GROUPS]);
+  const done = useDone();
+  const [form, setForm] = useState(null);
+  const [problem, setProblem] = useState(null);
+  const once = panel?.kind === 'oneoff';
+  const before = panel?.id ? (outgoings || []).find((o) => o.id === panel.id) : null;
+  useEffect(() => {
+    if (!panel) { setForm(null); return; }
+    const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
+    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
+      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
+    setProblem(null);
+  }, [panel?.kind, panel?.id]);
+  if (!panel || !form) return null;
+  const save = async () => {
+    const amount = poundsFromTyped(form.amount);
+    if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
+    if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
+    if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
+    let receipt = before?.receipt_path || null;
+    if (form.file) {
+      try { receipt = await uploadReceipt(userId, form.file); } catch (error) { setProblem(error.message); return; }
+    }
+    const row = { ...(before || {}), id: before?.id || newId(), coach_id: coach.id, name: form.name.trim().slice(0, 120), group_name: form.group, amount_minor: amount, currency: 'GBP',
+      every: once ? 'once' : form.every, starts_on: form.day, ends_on: once ? null : (form.ends || null), receipt_path: receipt };
+    // Business or Me (146): sent once the column is known to be there (a row read back has it), or when it's Me; before
+    // 146 a Business outgoing saves as it always did, and the "Your pay" group reads as Me.
+    if (form.paidBy === 'me' || (outgoings || []).some((o) => 'paid_by' in o)) row.paid_by = form.paidBy;
+    const ok = await done(() => saveRow(userId, 'finance_outgoings', row), 'Saved.', () => (before ? saveRow(userId, 'finance_outgoings', before) : removeRow(userId, 'finance_outgoings', row.id)));
+    if (ok) onClose();
+  };
+  const remove = async () => {
+    const ok = await done(async () => { await removeRow(userId, 'finance_outgoings', before.id); return 'saved'; }, 'Deleted', () => saveRow(userId, 'finance_outgoings', before));
+    if (ok) onClose();
+  };
+  const title = once ? (before ? 'Edit one-off cost' : 'Add one-off cost') : (before ? 'Edit recurring outgoing' : 'Add recurring outgoing');
+  return (
+    <SlidePanel open onClose={onClose} title={title} draftKey={`fin-outgoing:${before?.id || (once ? 'new-once' : 'new')}`}
+      footer={<div className="cc-panel-foot">{before ? <TextLink onClick={remove}>Delete</TextLink> : <TextLink onClick={onClose}>Cancel</TextLink>}<Button variant="primary" onClick={save}>{before ? 'Save my edit' : once ? 'Add cost' : 'Add outgoing'}</Button></div>}>
+      {/* A one-off in a few taps on a phone (11:05 item 6): the amount first, today already picked, Business by default. */}
+      <div className="cc-field cc-two">
+        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
+        {once ? <DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} />
+          : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
+      </div>
+      <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
+      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} onChange={(v) => setForm({ ...form, group: v })} /></div>
+      <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
+      {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
+      {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}
+      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} /></div>}
+      {once && <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />}
+      {once && !form.file && before?.receipt_path && <p className="cc-note">A receipt is attached.</p>}
+      {problem && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>
   );
 }

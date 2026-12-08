@@ -32,8 +32,9 @@ import { poundsWords } from './words.js';
 //   that lowers the profit. `spendable` is cash less the pot.
 // - Low cash (NEXT.md 8 Dec 11:05 item 4): when a month-end in the next 3 months is below "Keep cash above" (2 months of
 //   outgoings until Tim sets it), Needs you and Today say one calm line, "Cash drops £1,200 below your £5,700 in
-//   February" (`cashWarning`), opening the four ways to close the gap (closeGap.js). Never from an empty forecast: with
-//   no bank balance or nothing expected in, `missing` says what to add instead (`forecastGaps`; 10:45 item 1).
+//   February" (`cashWarning`), opening the four ways to close the gap (closeGap.js). Never without a starting figure: with
+//   no bank balance `missing` says what to add instead (`forecastGaps`; 10:45 item 1). With a balance and nothing
+//   signed expected in it still warns, adding "Nothing signed is expected in yet" (15:22 §2).
 
 export const HORIZONS = Object.freeze([3, 6, 12]);
 const TAX_WORDS = /\b(tax|vat)\b/i;
@@ -101,10 +102,17 @@ export function taxPotSoFar({ today, startMonth = DEFAULT_YEAR_START_MONTH, sett
 /** The months the warning looks at: this month and the next 3 (11:05 item 4). */
 export const WARNING_MONTHS = 3;
 
+/** The words added to the warning when a balance is known but nothing signed is coming in (NEXT.md 8 Dec 15:22 §2). */
+export const NOTHING_SIGNED_IN = 'Nothing signed is expected in yet';
+
 /**
- * What an empty forecast is missing (10:45 item 1): the starting figure ("What's in the business account today?"), and
- * anything expected in (an invoice drafted, scheduled or sent, a signed agreement's instalment, repeating income).
- * @returns {{ noBalance: boolean, noIncome: boolean, missing: string|null }} missing is the one sentence to show, or null
+ * What the forecast is missing (10:45 item 1; changed by NEXT.md 8 Dec 15:22 §2). The starting figure ("What's in the
+ * business account today?") is the one thing a forecast can't do without: with no balance, `missing` says so and
+ * nothing warns. Nothing expected in (no invoice drafted, scheduled or sent, no signed agreement's instalment, no
+ * repeating income) no longer blocks it: a balance with only outgoings is a real forecast, and the case Tim most needs
+ * warning about (11:05: "that will incentivise me to get longer term agreements sorted"), so the forecast is known, the
+ * warning still shows, and `nothingIn` adds "Nothing signed is expected in yet" to it (`note` says it when nothing dips).
+ * @returns {{ noBalance: boolean, noIncome: boolean, nothingIn: boolean, missing: string|null, note: string|null }}
  */
 export function forecastGaps({ settings = {}, income = [] }) {
   const noBalance = settings.bank_balance_minor == null && !settings.bank_checked_at;
@@ -112,8 +120,9 @@ export function forecastGaps({ settings = {}, income = [] }) {
   let missing = null;
   if (noBalance && noIncome) missing = 'Add your bank balance and your clients’ signed agreements or invoices to see your cash ahead.';
   else if (noBalance) missing = 'Add your bank balance to see your cash ahead.';
-  else if (noIncome) missing = 'Nothing is expected in yet, so add your clients’ signed agreements or invoices to see your cash ahead.';
-  return { noBalance, noIncome, missing };
+  const nothingIn = !noBalance && noIncome;
+  const note = nothingIn ? `${NOTHING_SIGNED_IN}, so only what goes out is counted.` : null;
+  return { noBalance, noIncome, nothingIn, missing, note };
 }
 
 /**
@@ -121,13 +130,15 @@ export function forecastGaps({ settings = {}, income = [] }) {
  * cash above", the lowest of them, named with its gap: "Cash drops £1,200 below your £5,700 in February".
  * @returns {{ month: string, gap: number, cash: number, keepAbove: number, words: string, dipMonths: string[] }|null}
  */
-export function cashWarning({ rows = [], keepAbove = 0 }) {
+export function cashWarning({ rows = [], keepAbove = 0, nothingIn = false }) {
   const near = rows.slice(0, WARNING_MONTHS + 1).filter((r) => r.cash < keepAbove);
   if (!near.length) return null;
   const low = near.reduce((a, r) => (r.cash < a.cash ? r : a), near[0]);
   const gap = keepAbove - low.cash;
-  return { month: low.month, gap, cash: low.cash, keepAbove, dipMonths: near.map((r) => r.month),
-    words: `Cash drops ${poundsWords(gap)} below your ${poundsWords(keepAbove)} in ${monthName(low.month)}` };
+  const drop = `Cash drops ${poundsWords(gap)} below your ${poundsWords(keepAbove)} in ${monthName(low.month)}`;
+  // With nothing signed coming in, the line says so (15:22 §2), and Close the gap leads with renewals and leads.
+  return { month: low.month, gap, cash: low.cash, keepAbove, dipMonths: near.map((r) => r.month), nothingIn: Boolean(nothingIn),
+    words: nothingIn ? `${drop}. ${NOTHING_SIGNED_IN}` : drop };
 }
 
 /** The bank check is asked once a month: when the balance wasn't checked this month (or ever). */
@@ -223,8 +234,9 @@ export function cashFlow(a) {
     monthlyMinor: threeMonthAverage({ coachId: as.coach_id, rateMinor: Number(as.hourly_rate_minor) || 0, sessions, month: thisMonth, zone, noShowsPaid: settings.no_shows_paid, monthMinutes }) }));
   const goingOut = outgoingRows({ outgoings, today, associates: monthlyAssociates }).total;
   const keepAbove = settings.keep_above_minor != null ? Number(settings.keep_above_minor) : keepAboveDefault(goingOut);
-  // An empty forecast is never alarming (10:45 item 1; 11:05 item 4): with no starting figure, or nothing expected in,
-  // the forecast says what's missing, and nothing (Needs you, Today, a row's mark) raises an alarm from it.
+  // An empty forecast is never alarming (10:45 item 1; 11:05 item 4): with no starting figure the forecast says what's
+  // missing, and nothing (Needs you, Today, a row's mark) raises an alarm from it. A balance with only outgoings is a
+  // real forecast and still warns (15:22 §2).
   const gaps = forecastGaps({ settings, income });
   const known = !gaps.missing;
   let before = false;
@@ -237,10 +249,12 @@ export function cashFlow(a) {
     r.readout = `${end}, ${poundsWords(r.cash)}, in ${poundsWords(r.in)}${r.inSecured ? ` (${poundsWords(r.inSecured)} secured)` : ''}, out ${poundsWords(r.out)}`;
   }
   const low = rows.reduce((best, r) => (r.cash < best.cash ? r : best), rows[0]);
-  const warning = known ? cashWarning({ rows, keepAbove }) : null;
+  const warning = known ? cashWarning({ rows, keepAbove, nothingIn: gaps.nothingIn }) : null;
   return {
     known,
     missing: gaps.missing,
+    // A balance with nothing signed coming in: said under the chart when nothing dips (the warning says it when it does).
+    note: warning ? null : gaps.note,
     warning,
     cashNow: now.cash,
     end: rows.at(-1).cash,

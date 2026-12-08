@@ -12,7 +12,7 @@ import {
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
   whenWords, leadCalls, reviewAsksEnergy,
 } from '../../lib/coach/day';
-import { useFinance } from './financeParts';
+import { OutgoingPanel, useFinance } from './financeParts';
 import { CashWarningLine, CloseGapPanel } from './closeGap';
 import { PriorityFlag } from './todoAdd';
 import { TodoQuickAdd } from './todoParts';
@@ -91,10 +91,12 @@ export function ThisMonthCard() {
   // overdue invoices.
   const warning = model.cashChosen?.warning || null;
   const [gapOpen, setGapOpen] = useState(false);
+  // The quick + for a one-off cost (NEXT.md 8 Dec 15:22 §2, F1105-6): Cash flow's own panel, opened here in place.
+  const [costOpen, setCostOpen] = useState(false);
   const line = warning && model.line.urgent === warning.words ? { ...model.line, urgent: model.line.overdue || null } : model.line;
   const nothingYet = /^£0(\.00)?$/.test(String(line.paid || '').trim());
   return (
-    <Card label={COACH_TODAY.monthLabel} className="cc-part cc-today-month">
+    <Card label={COACH_TODAY.monthLabel} className="cc-part cc-today-month" add={{ label: 'Add a one-off cost', haspopup: 'dialog', onClick: () => setCostOpen(true) }}>
       {!nothingYet && <span className="ds-sr">{line.aria}</span>}
       {/* Never a bare £0 (rule 16; Tim's walk, item 9): the month with nothing settled yet says so in words. */}
       {nothingYet ? <p className="cc-today-month-none">{COACH_TODAY.monthNone}</p>
@@ -103,6 +105,7 @@ export function ThisMonthCard() {
       <CashWarningLine warning={warning} onOpen={() => setGapOpen(true)} className="cc-today-warn" />
       <MoreLink onClick={() => navigate('/coach/finances/cash-flow')}>{COACH_TODAY.monthLink}</MoreLink>
       <CloseGapPanel open={gapOpen} onClose={() => setGapOpen(false)} />
+      <OutgoingPanel panel={costOpen ? { kind: 'oneoff' } : null} onClose={() => setCostOpen(false)} />
     </Card>
   );
 }

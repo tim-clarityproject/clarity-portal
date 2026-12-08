@@ -84,7 +84,7 @@ test('the warning: only when a month-end in the next 3 dips below Keep cash abov
   assert.equal(f.cashFlow({ ...base, settings: { ...settings, bank_balance_minor: 1100000, keep_above_minor: 950000 } }).warning, null);
 });
 
-test('an empty forecast is never alarming: it says what’s missing (10:45 item 1)', () => {
+test('an empty forecast is never alarming: it says what’s missing (10:45 item 1); a balance alone still warns (15:22 §2)', async () => {
   const nothing = f.cashFlow({ today: TODAY, months: 12, settings: { tax_share_percent: 25, keep_above_minor: 570000 }, outgoings });
   assert.equal(nothing.known, false);
   assert.equal(nothing.missing, 'Add your bank balance and your clients’ signed agreements or invoices to see your cash ahead.');
@@ -93,9 +93,24 @@ test('an empty forecast is never alarming: it says what’s missing (10:45 item 
   const noBalance = f.cashFlow({ ...base, settings: { tax_share_percent: 0, keep_above_minor: 99900000 } });
   assert.equal(noBalance.missing, 'Add your bank balance to see your cash ahead.');
   assert.equal(noBalance.warning, null);
+  // A balance and only outgoings (15:22 §2): a real forecast that still warns, saying nothing signed is expected in.
   const noIncome = f.cashFlow({ today: TODAY, months: 6, settings: { ...settings, keep_above_minor: 99900000 }, outgoings });
-  assert.equal(noIncome.missing, 'Nothing is expected in yet, so add your clients’ signed agreements or invoices to see your cash ahead.');
-  assert.equal(noIncome.warning, null);
+  assert.equal(noIncome.known, true);
+  assert.equal(noIncome.missing, null);
+  assert.ok(noIncome.warning, 'a balance with only outgoings still warns');
+  assert.equal(noIncome.warning.nothingIn, true);
+  assert.match(noIncome.warning.words, /^Cash drops £[\d,]+ below your £999,000 in [A-Z][a-z]+\. Nothing signed is expected in yet$/);
+  assert.equal(noIncome.needsYou, `${noIncome.warning.words}.`);
+  assert.equal(noIncome.note, null);
+  assert.ok(noIncome.rows.some((r) => r.below));
+  // The same with a level it never dips under: no warning, and the quiet note says what's counted.
+  const noIncomeCalm = f.cashFlow({ today: TODAY, months: 6, settings: { ...settings, bank_balance_minor: 99900000, keep_above_minor: 100 }, outgoings });
+  assert.equal(noIncomeCalm.warning, null);
+  assert.equal(noIncomeCalm.note, 'Nothing signed is expected in yet, so only what goes out is counted.');
+  // Close the gap leads with renewals and leads when nothing signed is coming in.
+  const { closeGapWays } = await import('../../src/lib/finance/closeGap.js');
+  assert.deepEqual(closeGapWays({ today: TODAY, warning: noIncome.warning }).order, ['renewals', 'leads', 'owed', 'oneOffs']);
+  assert.deepEqual(closeGapWays({ today: TODAY, warning: { dipMonths: [] } }).order, ['owed', 'renewals', 'leads', 'oneOffs']);
   // Likely deals alone don't count as known income.
   assert.equal(f.forecastGaps({ settings, income: [{ kind: 'likely', pounds: 100 }] }).noIncome, true);
 });

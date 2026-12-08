@@ -15,6 +15,10 @@ import { poundsWords } from './words.js';
 // Nothing here saves or sends: the page does, through the same paths as everywhere else. Checked by
 // tests/performance/finance-close-gap.test.mjs.
 
+/** The panel's sections in order: as usual, and with nothing signed expected in (NEXT.md 8 Dec 15:22 §2). */
+export const WAYS_ORDER = Object.freeze(['owed', 'renewals', 'leads', 'oneOffs']);
+export const NOTHING_IN_ORDER = Object.freeze(['renewals', 'leads', 'owed', 'oneOffs']);
+
 /** The same day a month later, or that month's last day when it is shorter ("Move to a later month"). */
 export function laterMonthDay(day) {
   const next = addMonths(monthKey(day), 1);
@@ -29,7 +33,7 @@ export function laterMonthDay(day) {
  * @returns {{ owed: object[], renewals: object[], leads: object[], oneOffs: object[], count: number }}
  */
 export function closeGapWays({ today, warning, invoices = [], renewalRows = [], agreements = [], leads = [], leadStages = [], outgoings = [], nameOf = () => '' }) {
-  if (!warning) return { owed: [], renewals: [], leads: [], oneOffs: [], count: 0 };
+  if (!warning) return { owed: [], renewals: [], leads: [], oneOffs: [], count: 0, order: WAYS_ORDER };
   const owed = (invoices || [])
     .filter((i) => i.status === 'sent' && !i.waived_at && i.due_on && i.due_on < today && owedMinor(i) > 0)
     .sort((a, b) => String(a.due_on).localeCompare(String(b.due_on)))
@@ -67,5 +71,7 @@ export function closeGapWays({ today, warning, invoices = [], renewalRows = [], 
     .sort((a, b) => a.starts_on.localeCompare(b.starts_on))
     .map((o) => ({ id: o.id, title: o.name, facts: [`Due in ${monthName(monthKey(o.starts_on))}`], value: poundsWords(Number(o.amount_minor)), laterDay: laterMonthDay(o.starts_on) }));
 
-  return { owed, renewals, leads: followUp, oneOffs, count: owed.length + renewals.length + followUp.length + oneOffs.length };
+  // With nothing signed coming in (15:22 §2) the panel leads with what brings signed work: renewals, then leads.
+  const order = warning.nothingIn ? NOTHING_IN_ORDER : WAYS_ORDER;
+  return { owed, renewals, leads: followUp, oneOffs, count: owed.length + renewals.length + followUp.length + oneOffs.length, order };
 }

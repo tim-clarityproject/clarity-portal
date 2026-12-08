@@ -28,7 +28,7 @@ import { useNeedsYouItems } from './needsYou/NeedsYou';
 import { draftedInvoiceCount } from '../../lib/agreements/needsYou';
 import { TextLink, useCoachPortal } from './parts';
 import {
-  CashChart, download, FigRow, FinFigures, FinPart, IncomeChart, InvoicePanels, ReceiptField, settingsOf, useDone, useFinance, useSaveSettings, WhoPicker,
+  CashChart, download, FigRow, FinFigures, FinPart, IncomeChart, InvoicePanels, OutgoingPanel, ReceiptField, settingsOf, useDone, useFinance, useSaveSettings, WhoPicker,
 } from './financeParts';
 import { InvoicesTab, OtherTab, PricingTab } from './FinancesMore';
 import './todos.css';
@@ -167,6 +167,7 @@ function Overview() {
   const renew = renewalsLine(renewals({ today: todayKey, admin: fin.admin, coachId: fin.coach.id, engagements: rowsOf(fin.state, 'engagements'),
     agreements: fin.agreements, versions: fin.agreementVersions, orgDeals: fin.orgDeals, organisations: fin.organisations }));
   const repeatingMonthly = model.repeating.reduce((a, r) => a + r.amount_minor, 0);
+  const oneOffThisMonth = (fin.outgoings || []).filter((o) => o.every === 'once' && String(o.starts_on || '').slice(0, 7) === monthKey(todayKey)).reduce((a, o) => a + (Number(o.amount_minor) || 0), 0);
   const secured = securedAhead({ today: todayKey, invoices: fin.invoices || [], versions: model.versions, agreements: model.agreements, monthlyOut: model.cash.goingOut });
   const sectorOptions = [{ value: 'all', label: 'All income' }, ...sectors.map((s) => ({ value: s, label: s }))];
   const month = rows.month;
@@ -235,9 +236,16 @@ function Overview() {
         )}
       </FinPart>
 
+      {/* Going out, with the quick + for a one-off cost (NEXT.md 8 Dec 15:22 §2, F1105-6): Cash flow's own panel, here. */}
+      <FinPart title="Going out" add={<AddLink label="Add a one-off cost" haspopup="dialog" onClick={() => setPanel({ kind: 'oneoff' })} />}>
+        <FigRow title="Going out each month" facts={[model.cash.goingOut ? 'Recurring outgoings and your own costs' : 'Nothing going out each month yet.', oneOffThisMonth ? `${poundsWords(oneOffThisMonth)} in one-off costs this month` : null]} value={model.cash.goingOut ? poundsWords(model.cash.goingOut) : null}
+          onClick={() => navigate('/coach/finances/cash-flow')} label={`Going out each month${model.cash.goingOut ? `, ${poundsWords(model.cash.goingOut)}` : ''}. Open cash flow`} />
+      </FinPart>
+
       <TargetsPanel open={panel?.kind === 'targets'} onClose={() => setPanel(null)} />
       <CloseGapPanel open={panel?.kind === 'gap'} onClose={() => setPanel(null)} />
-      {panel && panel.kind !== 'targets' && panel.kind !== 'gap' && <InvoicePanels panel={panel} onClose={() => setPanel(null)} />}
+      <OutgoingPanel panel={panel?.kind === 'oneoff' ? panel : null} onClose={() => setPanel(null)} />
+      {panel && !['targets', 'gap', 'oneoff'].includes(panel.kind) && <InvoicePanels panel={panel} onClose={() => setPanel(null)} />}
     </>
   );
 }
@@ -569,7 +577,6 @@ function ExportPanel({ open, onClose, period, months }) {
 // ---------------------------------------------------------------- Cash flow (M11 C6)
 
 const HORIZON_OPTIONS = [{ value: '3', label: '3 months' }, { value: '6', label: '6 months' }, { value: '12', label: '12 months' }];
-const EVERY_OPTIONS = [{ value: 'month', label: 'Each month' }, { value: 'quarter', label: 'Each quarter' }, { value: 'year', label: 'Each year' }];
 
 function CashFlow() {
   const [likely, setLikely] = useState(false);
@@ -614,6 +621,8 @@ function CashFlow() {
         {/* An empty forecast says what's missing, with the one step to add it (10:45 item 1). */}
         {cash.missing && <Empty className="fin-missing" action={noBalance ? { children: 'Add your bank balance', onClick: () => setPanel({ kind: 'bank' }) } : { children: 'Add an invoice', onClick: () => navigate('/coach/finances/invoices') }}>{cash.missing}</Empty>}
         <CashWarningLine warning={cash.warning} onOpen={() => setPanel({ kind: 'gap' })} />
+        {/* A balance with nothing signed coming in and no dip (15:22 §2): said once, quietly. */}
+        {cash.note && <p className="cc-note fin-nothing-in">{cash.note}</p>}
         <div className="fin-ctl">
           <SegmentedControl label="How far ahead" options={HORIZON_OPTIONS} value={String(fin.months)} onChange={setMonths} />
           <TextLink aria-pressed={likely} onClick={() => setLikely((v) => !v)}>{likely ? 'Leave out likely deals' : 'Include likely deals'}</TextLink>
@@ -682,66 +691,6 @@ function GroupPanel({ panel, rows, onClose, onOpen, onAdd }) {
         return <FigRow key={it.name} title={it.name} value={monthlyWords(it.monthly)} onClick={o ? () => onOpen(o.id) : undefined} label={o ? `Edit ${it.name}` : undefined} />;
       })}
       <div className="cc-add"><AddButton onClick={onAdd}>Add recurring outgoing</AddButton></div>
-    </SlidePanel>
-  );
-}
-
-/** Add recurring outgoing and Add one-off cost (M11 C6), and editing either. */
-function OutgoingPanel({ panel, groups, onClose }) {
-  const { userId, coach, outgoings, todayKey } = useCoachPortal();
-  const done = useDone();
-  const [form, setForm] = useState(null);
-  const [problem, setProblem] = useState(null);
-  const once = panel?.kind === 'oneoff';
-  const before = panel?.id ? (outgoings || []).find((o) => o.id === panel.id) : null;
-  useEffect(() => {
-    if (!panel) { setForm(null); return; }
-    const firstOfNext = `${addMonths(monthKey(todayKey), 1)}-01`;
-    setForm(before ? { name: before.name, amount: typedPounds(before.amount_minor), every: before.every, group: before.group_name, day: before.starts_on, ends: before.ends_on || '', file: null, paidBy: paidByOf(before) }
-      : { name: '', amount: '', every: 'month', group: panel.group || (once ? 'Training and supervision' : 'Software'), day: once ? todayKey : firstOfNext, ends: '', file: null, paidBy: panel.me ? 'me' : 'business' });
-    setProblem(null);
-  }, [panel?.kind, panel?.id]);
-  if (!panel || !form) return null;
-  const save = async () => {
-    const amount = poundsFromTyped(form.amount);
-    if (!form.name.trim()) { setProblem('Type what it is to carry on.'); return; }
-    if (amount == null) { setProblem(amountProblem(form.amount, '95')); return; }
-    if (!once && form.ends && form.ends < form.day) { setProblem('Pick an end on or after the day it starts.'); return; }
-    let receipt = before?.receipt_path || null;
-    if (form.file) {
-      try { receipt = await uploadReceipt(userId, form.file); } catch (error) { setProblem(error.message); return; }
-    }
-    const row = { ...(before || {}), id: before?.id || newId(), coach_id: coach.id, name: form.name.trim().slice(0, 120), group_name: form.group, amount_minor: amount, currency: 'GBP',
-      every: once ? 'once' : form.every, starts_on: form.day, ends_on: once ? null : (form.ends || null), receipt_path: receipt };
-    // Business or Me (146): sent once the column is known to be there (a row read back has it), or when it's Me; before
-    // 146 a Business outgoing saves as it always did, and the "Your pay" group reads as Me.
-    if (form.paidBy === 'me' || (outgoings || []).some((o) => 'paid_by' in o)) row.paid_by = form.paidBy;
-    const ok = await done(() => saveRow(userId, 'finance_outgoings', row), 'Saved.', () => (before ? saveRow(userId, 'finance_outgoings', before) : removeRow(userId, 'finance_outgoings', row.id)));
-    if (ok) onClose();
-  };
-  const remove = async () => {
-    const ok = await done(async () => { await removeRow(userId, 'finance_outgoings', before.id); return 'saved'; }, 'Deleted', () => saveRow(userId, 'finance_outgoings', before));
-    if (ok) onClose();
-  };
-  const title = once ? (before ? 'Edit one-off cost' : 'Add one-off cost') : (before ? 'Edit recurring outgoing' : 'Add recurring outgoing');
-  return (
-    <SlidePanel open onClose={onClose} title={title} draftKey={`fin-outgoing:${before?.id || (once ? 'new-once' : 'new')}`}
-      footer={<div className="cc-panel-foot">{before ? <TextLink onClick={remove}>Delete</TextLink> : <TextLink onClick={onClose}>Cancel</TextLink>}<Button variant="primary" onClick={save}>{before ? 'Save my edit' : once ? 'Add cost' : 'Add outgoing'}</Button></div>}>
-      {/* A one-off in a few taps on a phone (11:05 item 6): the amount first, today already picked, Business by default. */}
-      <div className="cc-field cc-two">
-        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
-        {once ? <DatePicker label="When?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} />
-          : <Dropdown label="How often?" options={EVERY_OPTIONS} value={form.every} onChange={(v) => setForm({ ...form, every: v })} />}
-      </div>
-      <div className="cc-field"><TextField label={once ? 'What was it for?' : 'What is it?'} value={form.name} maxLength={120} placeholder={once ? 'Such as a conference ticket' : 'Such as Zoom'} autoComplete="off" onChange={(e) => { setForm({ ...form, name: e.target.value }); setProblem(null); }} /></div>
-      <div className="cc-field"><Dropdown label="Which group?" options={groups.map((g) => ({ value: g, label: g }))} value={form.group} onChange={(v) => setForm({ ...form, group: v })} /></div>
-      <div className="cc-field"><InlineChoice label="Who is it for?" options={[{ value: 'business', label: PAID_BY_WORDS.business }, { value: 'me', label: PAID_BY_WORDS.me }]} value={form.paidBy} onChange={(v) => setForm({ ...form, paidBy: v })} /></div>
-      {!once && <div className="cc-field"><DatePicker label="From when?" value={form.day} min="2000-01-01" onChange={(day) => setForm({ ...form, day })} /></div>}
-      {/* A recurring outgoing can end (10:45 item 6): left empty, it carries on. */}
-      {!once && <div className="cc-field"><DatePicker label="Until when?" value={form.ends || ''} min={form.day} placeholder="It carries on" clearLabel="It carries on" onChange={(ends) => { setForm({ ...form, ends: ends || '' }); setProblem(null); }} /></div>}
-      {once && <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />}
-      {once && !form.file && before?.receipt_path && <p className="cc-note">A receipt is attached.</p>}
-      {problem && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>
   );
 }
