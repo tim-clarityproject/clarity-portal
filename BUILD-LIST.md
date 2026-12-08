@@ -6,6 +6,23 @@ Every run takes the next items from here and updates their status. Follow-up fil
 **Lanes:** Lane 1 builds the items below in order (follow-ups 17 and 18 first). Lane 2 tests: the scenario baseline, the full sweep, and each built item against its pass test and scenario set. Both merge daily into `next` (from `main`); the full scenario set runs on `next` before Tim is asked to merge it.
 **Scenario sets** (`tests/scenarios/`, being built): AC = Add client (1,000 profiles), BK = booking (200+), IN = invoicing (200+), TD = to-dos (200+), TZ = time zones (200+). A fast subset runs in every code-changing run before its preview commit; the full set at the start of each session while a branch waits, and before any merge to main.
 
+## Tim's 10 main jobs (his own test before release; NEXT.md 8 Dec 10:20 item 4, confirmed 11:25)
+
+Tim walks these himself before anything is released to clients (working rule 10). Each must feel as good as the tool he'd otherwise use.
+
+| Job | What Tim does | Best tool | Where it stands (cycle 7) |
+|---|---|---|---|
+| J1 | Book, move and cancel a session | Google Calendar, Calendly | booking fast 32 of 35; F15, F17.1, SC3 built |
+| J2 | Add a client, including one an organisation funds, and one under an organisation's existing contract (11:25) | HubSpot, Stripe new customer | Add client fast 19 of 116; organisation season contracts (C7-1125) to do |
+| J3 | Send and chase an invoice | Stripe Invoicing | invoicing fast 50 of 55; STRIPE-PARITY.md SP-1 to SP-28 to mark |
+| J4 | Record an outgoing | Float | built in cycle 7 (h7: one-off panel, Business or Me); a quick + on Today to do |
+| J5 | See what came in and went out this month | Float, Stripe | built in cycle 7 (h7: money in and refunds apart, B126) |
+| J6 | Add and tick to-dos with dates | Todoist | to-dos fast 27 of 27 |
+| J7 | Check Today | Sunsama | F17.4 built |
+| J8 | Send a tool | — | built; Send a tool from Leads after the first (B170) to do |
+| J9 | Write up a session | Fathom | built (migration 080); B150 (no Write it up after a session) to do |
+| J10 | Set his hours | Google Calendar working hours | F15.9 built; B110, B111 built in cycle 7 |
+
 ## Built, on branches (to merge via `next`)
 
 | Id | What | Best tool | Pass test | Scenario set | Status |
@@ -510,7 +527,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 
 | Id | Bug | Where | Status |
 |---|---|---|---|
-| T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | partly (cycle 6, h11 and h12: the shared placement `toastPlace.js` keeps a toast where nothing is under it, else a free laptop corner, else the page makes room, and never draws over held bars or sheets; design check `toast-clear` and `tests/design/toast-clear.mjs` coach 180, client 180; cm-send-tool 35+35, flows day-plan 268. Missing: the walk by the real actions and the tools' summary screens, as test people) |
+| T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | built (cycle 7, h9: every toast walked by its real action at 390 and 1280, light and dark, the tools' summaries included; two fixed in Toast.jsx (placed again once a closing panel or sheet settles); toast-clear actions-coach 54+54, actions-client 36+36, coach 180, client 180) |
 | B108 | A lead who books from the Discovery call page sits in New with no next step | leads | built (cycle 7, h3: 138's `coach_bookings_lead_step`, Call booked with the call as the next step; `138_…_test.sql`, c7-lead-edit B) |
 | B109 | A lead's stage takes 4 presses on a phone; not one tap on the lead page | leads | built (cycle 7, h3: the stage bar, one tap with Undo; c7-lead-edit S) |
 | B110 | Notice needed is a ±1 counter: 24 to 48 hours is 24 presses | Settings › Booking | built (cycle 7, h5: every booking number a picked list saved at once with Undo, a booking page's own numbers too; `tests/performance/cycle7-h5-booking-settings.test.mjs` (10), `tests/coach/c7-h5.mjs` (56: PARTS limits, 1280 and 390, twice)) |
@@ -562,3 +579,129 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C7-1240-5 | Tests for a person, an organisation, a role at an organisation and a one-word name at 390 and 1280 | — | `lead-who.test`, c7-lead-edit K at both sizes | built (h3) |
 | C7-1245 | Click the thing to edit the thing on every record page | HubSpot, Notion, Todoist | `scripts/check-edit-in-place.mjs` (the build), `edit-in-place.test`, c7-lead-edit E and C | partly (h3: the lead's and the client's pages. Missing: session, invoice draft, to-do, organisation, contact, engagement, agreement draft, Settings rows and the client side) |
 
+## Cycle 7 (8 Dec): NEXT.md 09:25 to 13:30, and what the cycle found
+
+**Hotfixes (NEXT.md 13:00 and 13:30), from `main`, merged into `next`, not into main:**
+
+| Id | Decision | Best tool | Pass test | Status |
+|---|---|---|---|---|
+| HF1 | An account made before go-live (2026-12-07 10:40 UTC) never sees "still being prepared"; a converted plan's newest version shows as the plan, with Start from my last plan; a brand-new client still sees the preparing page (13:00) | — | `tests/performance/existing-clients-hotfix.test.mjs` 10/10; `tests/hotfix/existing-clients.mjs` 61/61 at 1280 and 390 (suite `existing-clients`) | built (branch `hotfix-existing-clients` 00028fb0, pushed, no preview yet; on `next`). Read-only count for Tim: `supabase/manual/hotfix_existing_clients_count.sql` |
+| HF2 | The app's day runs 04:00 to 03:59 London (`getAppDay`, `addAppDays`, `app_day()`), every "today" site moved (docs/app-day-sites.md), a build guard, priorities to the next app day; 137 re-dates reviews saved 00:00 to 03:59 (13:30) | — | `tests/performance/app-day.test.mjs` 12/12 (TZ UTC and Chicago), `app-day-guard.test` 3/3, `tests/app-day/home.mjs` 31/31, `supabase/137_app_day_test.sql` | built (branch `hotfix-app-day` 27d582b6, pushed, no preview yet; on `next`). 137 and `supabase/manual/app_day_counts.sql` for Tim |
+| HF3 | Clients abroad: each person's own zone for the app day (Claude's challenge, 13:30) | — | — | waiting for Tim |
+
+**Finances (10:20 item 2, 10:45, 11:05; FINANCES-CHECK.md):**
+
+| Id | Decision | Best tool | Pass test | Status |
+|---|---|---|---|---|
+| F1045-1 | An empty forecast never alarms; says what's missing; expected income only from invoices and signed agreements | Float | `finance-will-i-run-short.test`; `tests/coach/h7-finances.mjs` 35+35 | built (h7) |
+| F1045-4 | Cash flow chart labels never overlap (1280, 390) | Float | h7-finances | built (h7) |
+| F1045-5 | "Below £X" once, on the first dipping month | Float | h7-finances | built (h7) |
+| B126 | Money in and refunds apart ("£413 in · £800 refunded"), never a negative "so far" | Stripe dashboard | h7-finances; unit | built (h7) |
+| F1105-1 | Cash now: one starting figure with its date | Float | h7-finances | built (h7) |
+| F1105-2 | Money expected: drafts, scheduled invoices, signed agreements' invoices to come ("secured") | Float | unit, hand-calculated | partly (h7: organisation season contracts not built, so not counted) |
+| F1105-3 | Secured ahead on Overview and Cash flow | Float | h7-finances | built (h7) |
+| F1105-4 | The calm warning and Close the gap's four ways | Float | h7-finances | built (h7) |
+| F1105-5 | Business or Me per outgoing; profit counts Business only (146) | — | `146_…_test.sql`; unit | built (h7; migration 146) |
+| F1105-6 | A one-off cost in a few taps, optional receipt | Float | h7-finances | partly (h7: the panel is built; a + on Today and Overview isn't) |
+| F1105-7 | Accountant export, Monzo CSV, bank connection, VAT on outgoings | — | — | Later (11:05 item 7) |
+| FC | FINANCES-CHECK.md's other Partly and No rows | FreeAgent, Float | — | to do (each in FINANCES-CHECK.md, Need or Later proposed) |
+
+**Organisation contracts and currencies (11:25, 11:30, 11:35):**
+
+| Id | Decision | Best tool | Pass test | Status |
+|---|---|---|---|---|
+| C7-1125-1 | New organisation contract: season dates, hourly rate (pro rata), currency and fixed rate, instalments, planned sessions by kind; paste or upload the spreadsheet, weekday mismatches flagged | Harvest, Stripe | 11:25 item 7's tests | to do |
+| C7-1125-2 | Add client › "Part of an organisation's contract": that person's planned sessions draw down; booking link books against it, in their zone | Harvest | 11:25 item 7 | to do |
+| C7-1125-3 | Group sessions counted once against the contract | Harvest | 11:25 item 7 | to do |
+| C7-1125-4 | The contract's page: used, booked, left; instalments; Book the rest | Harvest | 11:25 item 7 | to do |
+| C7-1125-5 | Calm nudges on Today and Needs you; going over asks first | Harvest | 11:25 item 7 | to do |
+| C7-1125-6 | Unsent instalments of a signed contract count as secured in Finances | Float | 11:25 item 7 | to do |
+| C7-1125-7 | 30 organisation-contract scenarios in Add client's set, 20 in invoicing's | — | `npm run test:scenarios` | to do |
+| C7-1130 | 1 to 3 instalments a year in any proportions, "The rest", raise early in one tap; any currency (11:35 corrects 11:30) | Stripe Invoicing | 11:30's tests | to do |
+| C7-1135-1 | Currency picker on every invoice, instalment and draft: last used first, the usual six, Search all currencies | Stripe Invoicing | 11:35 item 6 | partly (SC1: 15 currencies; SP-3: all of Stripe's) |
+| C7-1135-2 | Amount from another currency: the contract's fixed rate, today's rate with source and time, or typed; rate saved | Stripe | 11:35 item 6 | to do |
+| C7-1135-3 | Each contract keeps its price currency; invoices show both ("US$3,246.25 (£2,450 at 1.325)") | Harvest | 11:35 item 6 | to do |
+| C7-1135-4 | Finances counts every invoice at its pound value (settled amount, else the rate used, "expected") | Float | 11:35 item 6 | to do |
+| C7-1135-5 | One Stripe customer can take several currencies (STRIPE-PARITY.md: yes, quoted; credit balance per currency) | Stripe | proof in the real-world run | answered (h8); proof waits for the real-world run |
+
+**Every Stripe invoicing option (11:45; STRIPE-PARITY.md, from the spec at 2024-06-20 and 17 docs pages):**
+
+| Id | What | Best tool | Pass test | Status |
+|---|---|---|---|---|
+| SP-1 | Send the payer's billing address (organisation record, client's address) to the Stripe customer, so Stripe's PDF and page show Bill to as the portal's does | Stripe Invoicing | Stripe test mode: the customer's `address` equals the organisation's. Stripe's PDF shows it. | proposed Need (for Claude to accept) |
+| SP-2 | Several To and CC addresses for invoice emails, the organisation's included (Stripe's "Emails to CC") | Stripe Invoicing | Invoice email to an organisation with two To and one CC, each received. | proposed Need (for Claude to accept) |
+| SP-3 | Every currency Stripe invoices in, searchable after the usual six (with SC1 and 11:35 item 1); `currency_ok()` widened | Stripe Invoicing | A ZAR and a MXN invoice drafted and sent in test mode. | proposed Need (for Claude to accept) |
+| SP-4 | A line's supply date or period (invoiceitems `period`), picked | Stripe Invoicing | The period shows on Stripe's PDF line. | proposed Later (for Claude to accept) |
+| SP-5 | Saved products and prices: lines picked from the coach's packages and prices (Stripe `price`), never retyped | Stripe Invoicing | A line picked from a saved price; Stripe's item names that price. | proposed Need (for Claude to accept) |
+| SP-6 | Discounts: per line and per invoice, by % or amount, as Stripe coupons; the 5% up front shown as a discount line on Stripe's invoice | Stripe Invoicing | Stripe's invoice shows the discount line and the right total. | proposed Need (for Claude to accept) |
+| SP-7 | Tax: tax rates or Stripe Tax, the account's tax ID, tax display, switched on with Settings' VAT registered | Stripe Invoicing | A 20% VAT invoice in test mode. | proposed Later (Need on VAT registration) (for Claude to accept) |
+| SP-8 | The client's or organisation's tax ID (VAT number) on the invoice header | Stripe Invoicing | `tax_ids` on the customer, shown on Stripe's PDF. | proposed Need for organisations (for Claude to accept) |
+| SP-9 | Memo on every invoice kind (instalments and organisations too), editable after Send (Stripe's Edit memo) | Stripe Invoicing | An instalment's memo on Stripe's page; edited after finalising. | proposed Need (for Claude to accept) |
+| SP-10 | Footer on New invoice too, and an account default footer (company number, VAT number) from Settings › Business | Stripe Invoicing | Stripe's PDF footer carries the company number. | proposed Need (for Claude to accept) |
+| SP-11 | The supplier number and their reference as Stripe custom fields (up to 4 with the PO), so Stripe's PDF matches the portal's | Stripe Invoicing | All three in `custom_fields` on Stripe's invoice. | proposed Need (for Claude to accept) |
+| SP-12 | An invoice date other than today (`effective_at`), picked | Stripe Invoicing | Stripe's PDF shows the picked date. | proposed Later (for Claude to accept) |
+| SP-13 | Payment terms: any number of days or an exact due date, picked (the usual three first) | Stripe Invoicing | A net 45 and an exact date invoice in test mode. | proposed Need (for Claude to accept) |
+| SP-14 | Delivery: charge a saved card or Direct Debit now (`/pay` with `payment_method`), and the Bacs switch | Stripe Invoicing | A card on file charged in test mode. | proposed Need (with Tim's Direct Debit decision) (for Claude to accept) |
+| SP-15 | Payment methods per invoice under More options (card, bank transfer in each currency Stripe allows, € with the payer's country, Bacs, SEPA and ACH Debit, PayPal where on) | Stripe Invoicing | A €, bank-transfer-only invoice shows SEPA transfer details. | proposed Need (for Claude to accept) |
+| SP-16 | Reminders before and on the due date as well as after, as Stripe's one-off reminders | Stripe Invoicing | A reminder drafted 3 days before due. | proposed Need (for Claude to accept) |
+| SP-17 | Organisation bank transfer details in the invoice's own currency (funding instructions for USD and EUR, not only GBP) | Stripe Invoicing | A US$ organisation invoice's email shows US bank details. | proposed Need (for Claude to accept) |
+| SP-18 | Preview before Send for every invoice kind: the PDF and the email (and Stripe's page after finalising, before emailing) | Stripe Invoicing | A one-off's preview equals the sent PDF and email byte for byte. | proposed Need (for Claude to accept) |
+| SP-19 | The payer's language (`preferred_locales`) | Stripe Invoicing | Stripe's PDF in French for a Canadian organisation. | proposed Later (for Claude to accept) |
+| SP-20 | One PDF: the portal's PDF and Stripe's PDF say the same things, or the portal sends Stripe's PDF (decide; 11:45 point 2) | Stripe Invoicing | The 20 side-by-side invoices of 11:45 step 3 match. | proposed Need (for Claude to accept) |
+| SP-21 | The payment link never expires on the client: refresh `hosted_invoice_url` before Copy link, before each reminder and from one-click links | Stripe Invoicing | An invoice 40 days past due: Copy link and the reminder open a live page. | proposed Need (for Claude to accept) |
+| SP-22 | Duplicate an invoice (all but credit notes) | Stripe Invoicing | Duplicate gives a draft with the same lines, currency, terms and fields. | proposed Need (for Claude to accept) |
+| SP-23 | Edit a sent invoice: a revision (`from_invoice`) where Stripe allows, the old one voided, with the client told | Stripe Invoicing | A sent one-off revised; Stripe shows the old version voided. | proposed Need (for Claude to accept) |
+| SP-24 | Mark uncollectible (write off), and its undo by settling | Stripe Invoicing | `mark_uncollectible` in test mode; Finances counts it as written off. | proposed Need (for Claude to accept) |
+| SP-25 | Credit notes as Stripe: by line quantity or amount, to the customer's credit balance (`credit_amount`), dated, and void a credit note | Stripe Invoicing | A credit to balance used on the next invoice in the same currency. | proposed Need (for Claude to accept) |
+| SP-26 | Send on a chosen day by itself (scheduled finalisation): needs a move to an API version with `automatically_finalizes_at` (basil or later), or the portal's own scheduled send | Stripe Invoicing | A draft scheduled for tomorrow is sent by itself. | proposed Need (version decision for Claude) (for Claude to accept) |
+| SP-27 | PDF page size A4 for Stripe's own PDF (`rendering[pdf][page_size]` or the account default) | Stripe Invoicing | Stripe's PDF for a UK client is A4. | proposed Need (for Claude to accept) |
+| SP-28 | The Dashboard walk in test mode: screenshots of every option and setting, checked against this file | Stripe Dashboard | This file updated with each screenshot. | proposed Need (interactive session) (for Claude to accept) |
+
+**Real-world proof (09:50) and the test project's migrations:**
+
+| Id | What | Status |
+|---|---|---|
+| RW1 | `TEST-MIGRATIONS-2026-12-08.sql`: 098 to 146 with their tests (h8's generator; 098 to 136 proven as one bundle on the stand-in by h8; 137, 138, 140, 142 and 146 added by the lead after the merge, each proven alone on the stand-in) | built, waiting for Tim to run it |
+| RW2 | The real-world run on the hosted test project (09:50) | waiting: the loop's own prompt forbids anything hosted, so it needs an interactive session or a changed loop prompt (For Claude) |
+
+**Sweep slice 2 (sweep-slice2-cycle7.md: 20 Right, 6 Clunky, 1 Wrong, C8 live only; C54 Clunky) and the test people (PERSONAS-cycle7.md):**
+
+| Id | Bug | Where | Status |
+|---|---|---|---|
+| C56 | A saved recovery code from the first set shown is refused on a new device: a proved lockout (item 69; scored Wrong) | sign-in | to do (first in cycle 8) |
+| B138 | The invite page talks to an invited coach as a client. | see sweep-slice2-cycle7.md | to do |
+| B139 | After Set my password, an invited coach lands on the client portal's Home. | see sweep-slice2-cycle7.md | to do |
+| B140 | The owner can't see whether an invited coach has set up, and can't resend the invite. | see sweep-slice2-cycle7.md | to do |
+| B141 | The agreement builder fills a session's price with a monthly package's price, in the wrong currency. | see sweep-slice2-cycle7.md | to do |
+| B142 | The Sent page shows a per-session agreement as "/month", and the check shows a 1:1 rate. | see sweep-slice2-cycle7.md | to do |
+| B143 | A package chosen after a per-session start keeps "invoiced after each session". | see sweep-slice2-cycle7.md | to do |
+| B144 | "Send it again" on an agreement invoice is offered, then refused, and there's no other way to chase. | see sweep-slice2-cycle7.md | to do |
+| B145 | (polish) The client page's line drops the article. | see sweep-slice2-cycle7.md | to do |
+| B146 | A workshop's confirmation promises a calendar invite that isn't there. | see sweep-slice2-cycle7.md | to do |
+| B147 | Leads can't be merged on a phone. | see sweep-slice2-cycle7.md | to do |
+| B148 | (polish, b) Missing exchange rates stop Sign and send with "Check your connection". | see sweep-slice2-cycle7.md | to do |
+| B149 | "Held before invoicing started … with no invoice" is untrue when the paid invoices aren't linked to sessions. (b, wording) | see sweep-slice2-cycle7.md | to do (b) |
+| B150 | Today's session panel offers Join on Zoom for a session that ended hours ago, and no Write it up. | see sweep-slice2-cycle7.md | to do |
+| B151 | Void and refund words (polish). | see sweep-slice2-cycle7.md | to do |
+| B152 | The second time zone reads differently in Settings and on the calendar (polish). | see sweep-slice2-cycle7.md | to do |
+| B153 | Plan my day's Your day shows an organisation twice ("Harbour Rowing · Harbour Rowing") for Elena's session (polish). | see sweep-slice2-cycle7.md | to do |
+| B154 | No way back into Plan my day after Start my day (polish, for Claude). | see sweep-slice2-cycle7.md | to do |
+| B155 | A client whose sessions a running organisation agreement already funds can be billed per session to the same organisation, with no warning. (b) | see sweep-slice2-cycle7.md | to do (b) |
+| B156 | B20 came back: the coach's own Mark as settled is shown as the client settling. | see sweep-slice2-cycle7.md | to do |
+| B157 | The coach code page asks for `coach_first_screen_lean` before the code, and fills the error log. | see sweep-slice2-cycle7.md | to do |
+| B158 | Client Details shows Tags with "Add", then a second unlabelled "+ Add" under it (polish). | see sweep-slice2-cycle7.md | to do |
+| B159 | The recovery codes page has different buttons by how you reached it (polish, part of item 69). | see sweep-slice2-cycle7.md | to do |
+| B160 | On a phone, the offline notice covers a tool's top row. | see sweep-slice2-cycle7.md | to do |
+| B161 | The Life balance review drops the first step for someone with no plan. | see sweep-slice2-cycle7.md | to do |
+| B162 | The first step's Strategy is filled in with one that doesn't apply. | see sweep-slice2-cycle7.md | to do |
+| B163 | The Life balance results show the date twice. | see sweep-slice2-cycle7.md | to do |
+| B164 | (b) The Life balance questions read wrong for some areas. | see sweep-slice2-cycle7.md | to do (b) |
+| B165 | (b) Switching from Pro to Executive promises a full refund within 14 days. | see sweep-slice2-cycle7.md | to do (b) |
+| B166 | A guest's next step doesn't reach the new account's week. | see sweep-slice2-cycle7.md | to do |
+| B167 | (polish) The Mission is saved two ways. | see sweep-slice2-cycle7.md | to do |
+| B168 | (polish) "How do you want to be today?" cuts a long answer with no notice. | see sweep-slice2-cycle7.md | to do |
+| B169 | (polish) The wind down's first screen has stray parts. | see sweep-slice2-cycle7.md | to do |
+| B170 | (coach side, outside this run) Send a tool disappears from Leads once one tool is sent. | see sweep-slice2-cycle7.md | to do |
+| B171 | (polish) A finished debrief still offers Finish my debrief. | see sweep-slice2-cycle7.md | to do |
+| C7-SW | Sweep slice 2 re-walked, C54's invite route in the stand-in (`standin-auth`, `c54-invite-coach`) | lane 2 | done (h10) |
+| M30 | Per-session engagement end to end (B124, B125 fixed) | lane 2 | re-walked: Right (h4, six walks, c01, c04, p08, p13, p15) |
