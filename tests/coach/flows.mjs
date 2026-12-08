@@ -24,14 +24,10 @@ import { accountId, APP, clearDevice, coachContext, frameMenu, frameMenuWords, m
 import { ADMIN_ROWS, ID, seedRows } from './seed.mjs';
 import { DAY_PARTS, runDay } from './day-flows.mjs';
 
-// Polish 1 (B4): "+ Add" by the list's label opens Quick Add; "Add their details too" opens the whole Add client form,
-// the name typed there carried over (cleared here, so the form starts as it always did).
+// Cycle 5 (r1): "+ Add" by the list's label opens Add client's set-up straight away (no Quick add first).
 async function openAddClient(page) {
   await page.locator('.ds-addlink[aria-label="Add a client"]').first().click(); // walk item 4: named by what it adds
-  await page.locator('#cc-add-client .ds-qa-box').fill('x');
-  await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await page.waitForTimeout(500);
-  await page.locator('.ds-modal--shown .ds-dialog').last().getByLabel('Name', { exact: true }).fill('');
 }
 
 
@@ -58,9 +54,9 @@ async function addClient(page, { name, email, tag, referred }) {
   if (referred) await p.getByLabel('Referred by').fill(referred);
   await p.getByRole('button', { name: 'Add client', exact: true }).click();
   await settle(page, 900);
-  // Follow-up 17, item 2: Add client saves them and the set-up carries on (where, who pays, engagement, invoicing);
+  // Follow-up 17, item 2: Add client saves them and the set-up carries on (who pays, engagement, invoicing);
   // closing it there opens their page, every other step left for later.
-  if (await panel(page).locator('[data-step="where"]').isVisible().catch(() => false)) { await page.keyboard.press('Escape'); await settle(page, 900); }
+  if (await panel(page).locator('[data-step="coaching"]').isVisible().catch(() => false)) { await page.keyboard.press('Escape'); await settle(page, 900); }
 }
 
 // ================================================================ the owner, with 049's tables answered

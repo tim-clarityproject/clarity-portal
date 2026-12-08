@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconButton, Loading, useIsPhone, useToast } from '../../components/design';
-import { AddLink, Card, CardHead, Empty, MoreLink, PageOpening, QuickAdd, SectionTabs } from '../../components/design/Blocks';
+import { AddLink, Card, CardHead, Empty, MoreLink, PageOpening, SectionTabs } from '../../components/design/Blocks';
 import { PEOPLE } from '../../content/pageLines/coach';
 import { whenWords } from '../../lib/coach/day';
 import { useToastAbove } from '../../components/design/toastAbove';
@@ -15,7 +15,7 @@ import {
 import { EditCell, MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal, useNarrowerThan } from './parts';
 import { BarDrop, ListBar, PersonRow } from './peopleParts';
 import { useClientRows } from './clientData';
-import { AddClientPanel, AddGroupPanel, AddTeamPanel, AddWorkshopPanel, ExportPanel, FilterPanel, MergePanel, useQuickAddClient } from './ClientPanels';
+import { AddClientPanel, AddGroupPanel, AddTeamPanel, AddWorkshopPanel, ExportPanel, FilterPanel, MergePanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import RenewalsTab from './Renewals';
 import OrganisationsTab from './OrganisationsTab';
@@ -164,11 +164,9 @@ export default function Clients() {
   }, [location.state?.open]);
   const [field, setField] = useState(null);
   const [mergePair, setMergePair] = useState(null);
-  // "+ Add" by the list's label opens Quick Add (polish 1, rule 10): a name and Enter; "Add their details too" opens
-  // the whole Add client form with the name carried over.
-  const [adding, setAdding] = useState(false);
-  const [addName, setAddName] = useState('');
-  const quickAddClient = useQuickAddClient();
+  // "+ Add" by the list's label opens Add client's set-up straight away (cycle 5, r1; F17.2 against Pipedrive's Add
+  // person): its first box is the name and Enter adds them, as Quick add's did, so going through Quick add first was a
+  // step that asked nothing new. (Polish 1's rule 10 Quick add stays for to-dos and other lists.)
 
   const { rows, packs, entries, values } = useClientRows();
   const ctx = useMemo(() => ({ fields, values, packs, entries, tags, organisations, now: new Date() }), [fields, values, packs, entries, tags, organisations]);
@@ -351,19 +349,7 @@ export default function Clients() {
 
   const who = viewName || (isOwner && coaches.length > 1 ? PEOPLE.everyone : PEOPLE.yourClients);
   const filterWords = filtersOn ? `Filter, ${filtersOn} on` : 'Filter';
-  const addLink = <AddLink label="Add a client" expanded={adding} controls="cc-add-client" onClick={() => setAdding((v) => !v)} />;
-  const quick = (
-    <QuickAdd
-      id="cc-add-client"
-      open={adding}
-      onClose={() => setAdding(false)}
-      placeholder={PEOPLE.quickName}
-      label="Add client: their name"
-      addLabel="Add client"
-      onAdd={async (name) => { await quickAddClient(name); }}
-      more={(name) => <TextLink onClick={() => { setAddName(name); setAdding(false); setPanel('add'); }}>{PEOPLE.quickMore}</TextLink>}
-    />
-  );
+  const addLink = <AddLink label="Add a client" haspopup="dialog" onClick={() => setPanel('add')} />;
   const people = (
     <>
       <ListBar
@@ -403,7 +389,7 @@ export default function Clients() {
       </PopMenu>
 
       {(layout === 'list' || shown.length === 0) && (
-        <Card label={who} add={addLink} quickAdd={quick} className="cc-plist-card">
+        <Card label={who} add={addLink} className="cc-plist-card">
           {rows.length === 0 && <Empty action={{ children: PEOPLE.addTeam, onClick: () => setPanel('team') }}>{PEOPLE.noClients}</Empty>}
           {rows.length > 0 && shown.length === 0 && <Empty>{PEOPLE.noMatch}</Empty>}
           {shown.length > 0 && (
@@ -421,7 +407,6 @@ export default function Clients() {
       {layout !== 'list' && shown.length > 0 && (
         <div className="cc-plist-head">
           <CardHead label={who} add={addLink} />
-          {quick}
         </div>
       )}
 
@@ -598,7 +583,7 @@ export default function Clients() {
           </Card>
         )}
       </div>
-      <AddClientPanel open={panel === 'add'} initialName={addName} onClose={() => { setPanel(null); setAddName(''); }} onAdded={(id, mine) => { if (mine) navigate(`/coach/clients/${id}`); else reloadCoaches(); }} />
+      <AddClientPanel open={panel === 'add'} onClose={() => setPanel(null)} onAdded={(id, mine) => { if (mine) navigate(`/coach/clients/${id}`); else reloadCoaches(); }} />
       <AddTeamPanel open={panel === 'team'} onClose={() => setPanel(null)} />
       <ExportPanel open={panel === 'export'} onClose={() => setPanel(null)} shown={shown} all={rows} ctx={ctx} />
       <FilterPanel open={panel === 'filter'} onClose={() => setPanel(null)} list={list} setList={setList} count={shown.length} />

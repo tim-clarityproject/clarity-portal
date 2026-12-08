@@ -266,7 +266,9 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
     // "Central" is Central Time first, as Google Calendar lists it: a name that is the words typed and "Time" leads.
     if (name === q || name === `${q} time`) add(860 + size(z), zonePlace(z), z, 'zone');
     else if (q.length >= 3 && words.every((w) => startsWord(name, w))) add((name.startsWith(q) ? 640 : 560) + size(z), zonePlace(z), z, 'zone');
-    if (!loaded && fold(zonePlace(z)).startsWith(q)) add(500, zonePlace(z), z, 'zone');
+    // Before the bundle is here, a zone's own city typed whole ("Phoenix") leads a zone whose long name only starts with
+    // it ("Phoenix Islands Time", Kanton): addClient-0011 kept Pacific/Kanton for a client in Phoenix, Arizona.
+    if (!loaded) { const city = fold(zonePlace(z)); if (city === q) add(870, zonePlace(z), z, 'zone'); else if (city.startsWith(q)) add(500, zonePlace(z), z, 'zone'); }
   }
 
   if (loaded) {

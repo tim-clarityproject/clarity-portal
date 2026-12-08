@@ -3,7 +3,7 @@ import { holdSelection, selectAll } from '../../lib/selectOnFocus';
 import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
 import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, INVOICING_LINES, invoicingOptions, MONTH_COUNTS, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
@@ -59,7 +59,7 @@ export const NO_ORG = { name: '', contact: '', email: '' };
 const problemLine = (problem, key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
 
 /** The kind of engagement and only its own fields (follow-up 16). `before`: the engagement being edited, or null. */
-export function KindFields({ draft, set, problem, before = null, showKind = true }) {
+export function KindFields({ draft, set, problem, before = null, showKind = true, phone = '' }) {
   const need = (f) => asks(draft.kind, f);
   const lengthChoice = draft.minutes == null ? null : LENGTHS.includes(draft.minutes) ? String(draft.minutes) : 'other';
   const [alsoOpen, setAlsoOpen] = useState(false);
@@ -105,7 +105,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
       )}
       {need('place') && (
         <div className="cc-field" data-field="place">
-          <InlineChoice label="Where are the sessions?" options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : '' })} />
+          <InlineChoice label="Where are the sessions?" options={PLACE_ASKS} value={draft.placeKind || 'zoom'} onChange={(v) => set({ placeKind: v, place: v === (draft.placeKind || 'zoom') ? draft.place : v === 'phone' ? phone : '' })} />
           {draft.placeKind === 'phone' && <div className="cc-field" data-field="place-detail"><TextField label="Their phone number" type="tel" value={draft.place || ''} maxLength={200} autoComplete="off" placeholder="Optional, for example +44 7700 900123" onChange={(e) => set({ place: e.target.value })} /></div>}
           {draft.placeKind === 'in_person' && <div className="cc-field" data-field="place-detail"><TextField label="Where is it?" value={draft.place || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ place: e.target.value })} /></div>}
           {at('place')}
@@ -116,6 +116,15 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
         <div className="cc-field cc-two">
           {need('starts') && <div data-field="starts"><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
           {need('ends') && <div data-field="ends"><DatePicker label="Ends" value={draft.ends || null} min={draft.starts || '2000-01-01'} onChange={(k) => set({ ends: k })} />{at('ends')}</div>}
+        </div>
+      )}
+      {/* Cycle 5 (r1): a fixed period's usual lengths are one tap each (the agreement's own 3, 6 and 12 months), the end
+          worked out from the start; a day of its own is still picked above. Six taps of "next month" was the way before. */}
+      {need('ends') && (
+        <div className="cc-field" data-field="runs">
+          <InlineChoice label="How long does it run?" options={RUN_MONTHS.map((n) => ({ value: String(n), label: n === 12 ? '1 year' : `${n} months` }))}
+            value={RUN_MONTHS.find((n) => draft.ends && draft.ends === endAfterMonths(draft.starts, n)) ? String(RUN_MONTHS.find((n) => draft.ends === endAfterMonths(draft.starts, n))) : null}
+            onChange={(v) => set({ ends: endAfterMonths(draft.starts, Number(v)) })} />
         </div>
       )}
     </>

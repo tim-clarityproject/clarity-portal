@@ -562,10 +562,14 @@ export const rowHours = (minutes) => { const h = Math.round((minutes / 60) * 100
 /** The bill-to block: the legal name, then the address, one line each. */
 export const billTo = (p, orgName) => [text(p?.legal_name) || orgName, ...String(p?.billing_address || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)];
 
-/** An organisation's billing profile as the form holds it, from its row (or a new one, starting from the organisation's own record: 098's billing email and address). */
+/**
+ * An organisation's billing profile as the form holds it, from its row (or a new one, starting from the organisation's own
+ * record: 098's billing email and address). B88 (cycle 5): an empty "Where do invoices go?" takes the billing email the
+ * organisation was given when it was made (Funded by, Add a client), so it's never asked twice.
+ */
 export function profileForm(row, org) {
   return {
-    legal: row?.legal_name ?? '', address: row?.billing_address ?? (org?.address || ''), email: row?.invoices_email ?? (org?.billing_email || ''), supplier: row?.supplier_number ?? '',
+    legal: row?.legal_name ?? '', address: row?.billing_address || org?.address || '', email: row?.invoices_email || org?.billing_email || '', supplier: row?.supplier_number ?? '',
     needsPo: Boolean(row?.needs_po), reference: row?.their_reference ?? '', rate: row?.hourly_rate_minor != null ? String(row.hourly_rate_minor / 100) : '',
     terms: row?.terms_days || 30, timesheet: Boolean(row?.timesheet), evidence: Boolean(row?.evidence_required), portal: Boolean(row?.supplier_portal),
     portalUrl: row?.portal_url ?? '', name: org?.name || '',

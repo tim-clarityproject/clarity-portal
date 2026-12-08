@@ -11,7 +11,7 @@
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
 import { isCurrency } from '../agreements/currency.js';
-import { invoicingOptions, invoicingProblem, restDueDefault, sessionsAMonthFor } from './engagementInvoice.js';
+import { addMonthsToDay, invoicingOptions, invoicingProblem, restDueDefault, sessionsAMonthFor } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
 export const KIND_ASKS = Object.freeze([
@@ -41,6 +41,10 @@ export const fundable = (kind) => kind !== 'pro_bono';
 
 /** Usual length: five buttons, then Other (item 61: 120 minutes is one of Tim's own lengths). */
 export const LENGTHS = Object.freeze([30, 45, 60, 90, 120]);
+/** A fixed period's usual lengths in months (the agreement builder's own), each one tap (cycle 5, r1). */
+export const RUN_MONTHS = Object.freeze([3, 6, 12]);
+/** The day a fixed period ends that runs `n` months from `starts` (a day key): the same day `n` months on, or null. */
+export const endAfterMonths = (starts, n) => (/^\d{4}-\d{2}-\d{2}/.test(String(starts || '')) && Number.isInteger(n) && n > 0 ? addMonthsToDay(starts, n) : null);
 /** Where the sessions are (118's engagements.place_kind). */
 export const PLACE_ASKS = Object.freeze([{ value: 'zoom', label: 'Zoom' }, { value: 'phone', label: 'By phone' }, { value: 'in_person', label: 'In person' }]);
 /** The other lengths a client may also book: the usual ones and any saved, never the usual length itself. */

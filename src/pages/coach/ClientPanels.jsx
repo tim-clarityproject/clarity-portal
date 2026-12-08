@@ -13,7 +13,7 @@ import {
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import { TextLink, useCoachPortal } from './parts';
 import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG, usePayerCurrency } from './engagementParts';
-import { asks, draftProblem, fundable, setupBlocked } from '../../lib/coach/engagementForm';
+import { fundable, setupBlocked } from '../../lib/coach/engagementForm';
 import { progressWidth, stepSkip } from '../../components/design/stepFrame';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
@@ -95,35 +95,34 @@ export function useQuickAddClient() {
 }
 
 // Add a client as a short guided set-up (follow-up 17, item 2; Tim, 7 Dec 2026; the Stripe and HubSpot new-customer
-// pattern): one panel, one question at a time, in the step frame (B64, cycle 5: the progress line, Back at the top left):
-//   1 Who are they?            name and email (and a mobile, who coaches them, tags, who referred them): Add client
-//                              saves them straight away, so nothing is lost if the panel closes after it;
-//   2 Where are they?          the time zone search (follow-up 16) and Frequent traveller;
-//   3 Who pays?                themselves, or an organisation picked or made in place, with its billing contact;
-//   4 What kind of engagement? the engagement form's own fields for that kind (follow-up 16, the same parts);
-//   5 How are they invoiced?   a package up front, monthly, per session or billed to the organisation, with the
-//                              price of a session (engagementInvoice.js drafts every invoice from it); then Done.
-// Every step after the first can be left: Next moves on with what's there, and where Next would be blocked (an
-// organisation chosen but not named, the kind's own fields, a way of invoicing that needs its price) "Skip for now"
-// shows beside it (setupBlocked). Each is on the client's page later (Details for the zone, Engagement for the rest).
-// Nothing is sent to the client: inviting them stays its own action on their page.
+// pattern, Pipedrive's Add person for the first step): one panel, opened straight from Add a client, in the step frame
+// (B64, cycle 5: the progress line):
+//   1 Who are they?   name and email, where they are (the time zone search, follow-up 16, and Frequent traveller), and a
+//                     mobile, where they work, who coaches them, tags and who referred them: Add client (or Enter)
+//                     saves them straight away, so nothing is lost if the panel closes after it;
+//   2 Their coaching  who pays (themselves, or an organisation picked or made in place, with its billing contact), the
+//                     engagement form's own fields for its kind (follow-up 16, the same parts), and how they're
+//                     invoiced with the price of a session (engagementInvoice.js drafts every invoice from it); then
+//                     Done, or Make their agreement.
+// Cycle 5 (r1, F17.2's steps against Pipedrive and Stripe): "Where are they?" joined the first step and "Who pays?" the
+// engagement's, so no step asks nothing new and no Next only moves on; Add a client no longer goes through Quick add
+// first (a name and Enter here is Quick add's own two steps). What's known is picked already and visibly: the currency
+// from the payer's place (B30), the usual length an hour (Google Calendar's default), their phone from their mobile.
+// The second step can be left: where Done would be refused, "Skip for now" shows beside it (setupBlocked). Each part is
+// on the client's page later (Details for the zone, Engagement for the rest). Nothing is sent to the client: inviting
+// them stays its own action on their page.
 // Inputs carry data-step and data-field, so a scenario runner can drive the set-up by name.
 export const SETUP_STEPS = Object.freeze([
   { key: 'who', title: 'Who are they?' },
-  { key: 'where', title: 'Where are they?' },
-  { key: 'pays', title: 'Who pays?' },
-  { key: 'kind', title: 'What kind of engagement?' },
-  { key: 'invoicing', title: 'How are they invoiced?' },
+  { key: 'coaching', title: 'Their coaching' },
 ]);
-const stepOf = (key) => SETUP_STEPS.findIndex((x) => x.key === key);
-// Where a problem found at Done sends the coach back to.
-const PROBLEM_STEP = { sessions: 'kind', every: 'kind', minutes: 'kind', starts: 'kind', ends: 'kind', org: 'pays', invoicing: 'invoicing' };
+// The usual length a new engagement starts on (Google Calendar's hour), still shown chosen and changed in one tap.
+export const SETUP_MINUTES = 60;
 
 export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const p = useCoachPortal();
   const { userId, coach, isOwner, coaches, tags, clients } = p;
   const done = useDone();
-  const toast = useToast();
   const reader = useReaderZone();
   const navigate = useNavigate();
   const payerOf = usePayerCurrency();
@@ -134,14 +133,20 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const [eng, setEng] = useState(null);
   const [newOrg, setNewOrg] = useState(NO_ORG);
   const [problem, setProblem] = useState(null);
-  const [noEngagement, setNoEngagement] = useState(false);
   const busy = useRef(false);
-  const madeEmployer = useRef(null);
   useEffect(() => {
     if (!open) return;
-    setF(start); setStep(0); setSaved(null); setEng(draftFrom(null)); setNewOrg(NO_ORG); setProblem(null); setNoEngagement(false); madeEmployer.current = null;
+    setF(start); setStep(0); setSaved(null); setEng({ ...draftFrom(null), minutes: SETUP_MINUTES }); setNewOrg(NO_ORG); setProblem(null);
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [open]);
+  // B30 (cycle 4): the price starts in the payer's own currency (a club in Iowa, US dollars) until one is picked by hand;
+  // with who pays on the same step as the price, it follows each change of payer as it is made.
+  useEffect(() => {
+    if (!eng || !saved || eng.currencyPicked) return;
+    const c = payerOf(eng, saved, newOrg);
+    if (c && c !== eng.currency) setEng((v) => (v.currencyPicked ? v : { ...v, currency: c }));
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [saved, eng?.funder, eng?.orgId, eng?.kind, eng?.currencyPicked, newOrg.name]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
   const setE = (change) => { setEng((v) => ({ ...v, ...change })); setProblem(null); };
   const active = coaches.filter((c) => c.active);
@@ -149,7 +154,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const finish = () => { onClose(); if (saved) onAdded?.(saved.id, saved.coach_id === coach.id); };
   const toStep = (n) => { setProblem(null); setStep(n); };
 
-  // Step 1: the client is saved at once (Undo removes them).
+  // Step 1: the client is saved at once, where they are included (Undo removes them).
   const addClient = async () => {
     if (busy.current) return;
     const name = clean(f.name);
@@ -174,7 +179,9 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
       if (same) employerId = same.id;
       else if (isOwner) { madeOrg = { id: newId(), name: clean(f.employerNew).slice(0, 120), created_by: userId }; employerId = madeOrg.id; }
     }
-    const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, mobile: mobile || null, ...(cc ? { cc_email: cc } : {}), organisation_id: employerId, time_zone: null, frequent_traveller: false, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
+    // B31 (cycle 4): an organisation made in place for where they work takes their zone as its own.
+    if (madeOrg && f.zone) Object.assign(madeOrg, { time_zone: f.zone, time_zone_place: f.zonePlace || null });
+    const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, mobile: mobile || null, ...(cc ? { cc_email: cc } : {}), organisation_id: employerId, time_zone: f.zone || null, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: Boolean(f.zone) && f.traveller, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
     const mine = f.coachId === coach.id;
     const links = mine ? f.tagIds.map((t) => ['coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id, coach_id: coach.id }]) : [];
     const ok = await done(async () => {
@@ -187,7 +194,6 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     });
     busy.current = false;
     if (!ok) return;
-    madeEmployer.current = madeOrg && mine ? madeOrg : null;
     setSaved(profile);
     // Who pays starts from where they work, so an employer who funds is never picked twice (another can be picked).
     if (employerId) setEng((v) => ({ ...v, orgId: v.orgId || employerId }));
@@ -198,33 +204,13 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     toStep(1);
   };
 
-  // Step 2: where they are, saved on their row.
-  const saveWhere = async (skipIt = false) => {
-    if (skipIt) { toStep(2); return; }
-    const next = { ...saved, time_zone: f.zone, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: f.traveller };
-    try {
-      await saveRow(userId, 'client_profiles', next);
-      // B31 (cycle 4): the organisation made in place at step 1 for where they work takes their zone as its own.
-      if (madeEmployer.current && f.zone && !madeEmployer.current.time_zone) {
-        madeEmployer.current = { ...madeEmployer.current, time_zone: f.zone, time_zone_place: f.zonePlace || null };
-        await saveRow(userId, 'organisations', madeEmployer.current).catch(() => {});
-      }
-      setSaved(next); toStep(2);
-    } catch { toast.error(SAVE_PROBLEM); }
-  };
-
-  // Steps 3 to 5 are one engagement, saved at Done with any organisation made in place (engagementParts.engagementSave).
+  // Step 2 is one engagement, saved at Done with any organisation made in place (engagementParts.engagementSave).
   const saveAll = async (draft, withEngagement, { agreement = false } = {}) => {
     if (busy.current) return;
     const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder, todayKey: p.todayKey };
     if (withEngagement) {
       const made = engagementSave({ draft, newOrg, before: null, profile: saved, ctx });
-      if (made.problem) {
-        setProblem(made.problem);
-        const back = made.problem.at === 'price' ? (asks(draft.kind, 'price') ? 'kind' : 'invoicing') : PROBLEM_STEP[made.problem.at];
-        if (back) setStep(stepOf(back));
-        return;
-      }
+      if (made.problem) { setProblem(made.problem); return; }
       busy.current = true;
       const ok = await done(() => saveRows(userId, made.rows), `${first} is set up`, made.undo);
       busy.current = false;
@@ -259,35 +245,28 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   };
 
   const k = SETUP_STEPS[step]?.key || 'who';
-  const next = () => {
-    if (k === 'where') { saveWhere(); return; }
-    if (k === 'pays' && eng.funder === 'org' && !eng.orgId && !clean(newOrg.name)) { setProblem({ at: 'org', line: 'Choose the organisation to carry on.' }); return; }
-    // B30 (cycle 4): the price starts in the payer's own currency (a club in Iowa, US dollars) until one is picked.
-    if (k === 'pays' && !eng.currencyPicked) { const c = payerOf(eng, saved, newOrg); if (c) setEng((v) => ({ ...v, currency: c })); }
-    // Next on the kind's step says what's missing there (its Skip for now shows beside it), rather than at Done.
-    if (k === 'kind') {
-      const wrong = setupBlocked('kind', { eng, newOrg, noEngagement: false }) ? draftProblem(eng, { orgName: newOrg.name }) : null;
-      if (wrong) { setProblem(wrong); return; }
-      setNoEngagement(false); toStep(stepOf('invoicing')); return;
-    }
-    if (k === 'invoicing') { saveAll(eng, !noEngagement); return; }
-    toStep(step + 1);
-  };
-  // The engagement needs its agreement unless there is none, or it is pro bono (nothing to sign for money).
-  const needsAgreement = k === 'invoicing' && !noEngagement && eng?.kind !== 'pro_bono';
+  // The engagement needs its agreement unless it is pro bono (nothing to sign for money).
+  const needsAgreement = k === 'coaching' && eng?.kind !== 'pro_bono';
+  const blockedAt = (key) => setupBlocked(key, { eng, newOrg, noEngagement: false });
+  // Skip for now: with the engagement itself complete, it is kept without a way of invoicing; otherwise only who pays.
   const skip = () => {
-    if (k === 'where') { saveWhere(true); return; }
-    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, split: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing, ...(v.currencyPicked ? {} : { currency: payerOf({ ...v, funder: 'self' }, saved) || v.currency }) })); setNewOrg(NO_ORG); toStep(step + 1); return; }
-    if (k === 'kind') { setNoEngagement(true); toStep(stepOf('invoicing')); return; }
-    if (k === 'invoicing') { saveAll({ ...eng, invoicing: null }, !noEngagement); }
+    if (!blockedAt('pays') && !blockedAt('kind')) { saveAll({ ...eng, invoicing: null }, true); return; }
+    if (blockedAt('pays')) { setEng((v) => ({ ...v, funder: 'self', orgId: null, split: null })); setNewOrg(NO_ORG); saveAll({ ...eng, funder: 'self', orgId: null, split: null }, false); return; }
+    saveAll(eng, false);
+  };
+  // Enter on the first step adds the client, as Quick add's Enter did (a list's or the time zone search's own Enter wins).
+  const onKeyDown = (e) => {
+    if (step !== 0 || e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.isComposing) return;
+    if (e.target?.tagName !== 'INPUT' || e.target.getAttribute('aria-expanded') === 'true') return;
+    e.preventDefault();
+    addClient();
   };
 
   const at = (key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
-  // B64 (cycle 5): the step frame (IPP3; stepFrame.js): no "Step n of 5", the progress line only forward and full on the
-  // last step, Back the chevron at the top left (from the third step: the client is saved at the first), and "Skip for
-  // now" only where Next would be blocked (the step's check still has something to say), never beside a Next that
-  // simply moves on.
-  const blocked = setupBlocked(k, { eng, newOrg, noEngagement });
+  // B64 (cycle 5): the step frame (IPP3; stepFrame.js): no "Step n of 2", the progress line only forward and full on the
+  // last step, no Back (the client is saved at the first step, and its details are edited on their page), and "Skip for
+  // now" only where Done would be refused (the step's check still has something to say).
+  const blocked = k === 'coaching' && (blockedAt('pays') || blockedAt('kind') || blockedAt('invoicing'));
   const skipShown = step > 0 && stepSkip({ hasNext: true, blocked }).show;
   const skipLink = skipShown ? <TextLink data-action="skip" data-skip="blocked" onClick={skip}>Skip for now</TextLink> : <span />;
   const shown = useRef(null);
@@ -297,24 +276,26 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
     : needsAgreement
       // The last step offers the next job, as HubSpot and Stripe do where you finish: Done beside it. Both finish.
-      ? <><Button variant="outline" data-action="done" onClick={next}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => saveAll(eng, true, { agreement: true })}>Make their agreement</Button></>
-      : <Button variant="primary" data-action={k === 'invoicing' ? 'done' : 'next'} onClick={next}>{k === 'invoicing' ? 'Done' : 'Next'}</Button>;
+      ? <><Button variant="outline" data-action="done" onClick={() => saveAll(eng, true)}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => saveAll(eng, true, { agreement: true })}>Make their agreement</Button></>
+      : <Button variant="primary" data-action="done" onClick={() => saveAll(eng, true)}>Done</Button>;
   return (
     <SlidePanel
       open={open}
       onClose={finish}
       title={step === 0 ? 'Add client' : `Setting up ${first}`}
-      onBack={step > 1 ? () => toStep(step - 1) : null}
+      onBack={null}
       progress={pct}
       draftKey={step === 0 ? 'client:new' : null}
       className="cc-setup"
       footer={<div className="cc-panel-foot cc-setup-foot">{skipLink}<span className="cc-setup-acts">{primary}</span></div>}
     >
-      <div data-step={k} className="cc-setup-step">
+      <div data-step={k} className="cc-setup-step" onKeyDown={onKeyDown}>
         {step === 0 && (
           <>
             <div className="cc-field" data-field="name"><TextField label="Name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
             <div className="cc-field" data-field="email"><TextField label="Email" type="email" value={f.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
+            <div className="cc-field" data-field="zone"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
+            {f.zone && <div className="cc-field" data-field="traveller"><SwitchRow label="Frequent traveller" note="Session emails say the calendar invite moves with them." checked={f.traveller} onChange={(on) => set({ traveller: on })} /></div>}
             <div className="cc-field" data-field="mobile"><TextField label="Mobile" type="tel" value={f.mobile} autoComplete="off" placeholder="Optional, with its country code" onChange={(e) => set({ mobile: e.target.value })} />{at('mobile')}</div>
             <div className="cc-field" data-field="cc-email"><TextField label="Copy emails to" type="email" value={f.ccEmail} autoComplete="off" placeholder="Optional, such as their assistant" onChange={(e) => set({ ccEmail: e.target.value })} />{at('cc-email')}</div>
             <div className="cc-field" data-field="employer">
@@ -334,18 +315,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
             <p className="cc-note">Nothing is sent to them. You invite them from their page when you’re ready.</p>
           </>
         )}
-        {k === 'where' && (
+        {k === 'coaching' && eng && (
           <>
-            <div className="cc-field" data-field="zone"><ZoneSearch label="Time zone" zone={f.zone} place={f.zonePlace} readerZone={reader} onChange={({ zone, place }) => set({ zone, zonePlace: place })} /></div>
-            <div className="cc-field" data-field="traveller"><SwitchRow label="Frequent traveller" note="Session emails say the calendar invite moves with them." checked={f.traveller} onChange={(on) => set({ traveller: on })} /></div>
+            <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
+            <KindFields draft={eng} set={setE} problem={problem} phone={saved?.mobile || ''} />
+            <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={setE} problem={problem} />
           </>
-        )}
-        {k === 'pays' && eng && <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />}
-        {k === 'kind' && eng && <KindFields draft={eng} set={setE} problem={problem} />}
-        {k === 'invoicing' && eng && (
-          noEngagement
-            ? <p className="cc-note">How they’re invoiced follows their engagement, so add one from their page first. Press Done to finish.</p>
-            : <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={setE} problem={problem} />
         )}
         {step > 0 && <p className="cc-note">{`You can do this later from ${possessiveOf(first)} page. Nothing is sent to ${first}.`}</p>}
       </div>

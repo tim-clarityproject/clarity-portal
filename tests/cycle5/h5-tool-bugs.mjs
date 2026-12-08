@@ -202,10 +202,11 @@ async function b64(width, n) {
     const addLink = page.locator('.ds-addlink[aria-label="Add a client"]').first();
     await addLink.waitFor({ timeout: 30000 });
     await addLink.click();
-    await page.locator('#cc-add-client .ds-qa-box').fill(who.name);
-    await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
+    // Cycle 5 (r1): Add a client opens the set-up straight away, in two steps: who they are (where they are with it),
+    // then their coaching (who pays, the engagement, how they're invoiced).
     const dlg = page.locator('.ds-modal--shown .ds-dialog').last();
     await dlg.locator('[data-step="who"]').waitFor();
+    await dlg.locator('[data-field="name"] input').fill(who.name);
     const widths = [];
     const look = async (step) => {
       await settle(page, 300);
@@ -216,68 +217,38 @@ async function b64(width, n) {
       const backTop = await dlg.locator('.ds-dialog-back').count();
       const skip = dlg.locator('[data-action="skip"]');
       const skipWhy = (await skip.count()) ? await skip.getAttribute('data-skip') : null;
-      check(`${tag} ${step}: no "Step n of 5", and the design check's tool-frame finds nothing`, !/Step \d of \d/.test(text) && frame.length === 0, `${text.slice(0, 80)} | ${frame.join('; ')}`);
+      check(`${tag} ${step}: no "Step n of 2", and the design check's tool-frame finds nothing`, !/Step \d of \d/.test(text) && frame.length === 0, `${text.slice(0, 80)} | ${frame.join('; ')}`);
       check(`${tag} ${step}: no Back at the foot`, !(await dlg.locator('.cc-setup-foot').getByText(/^Back$/).count()));
       await shot(page, `b64-${width}-${n}-${step}`);
       return { text, backTop, skipWhy };
     };
     let s = await look('who');
-    check(`${tag} who: no Back on the first step`, s.backTop === 0);
+    check(`${tag} who: no Back and no Skip on the first step`, s.backTop === 0 && s.skipWhy === null);
     await dlg.locator('[data-field="email"] input').fill(who.email);
-    await dlg.locator('[data-action="add-client"]').click();
-    await dlg.locator('[data-step="where"]').waitFor();
-    s = await look('where');
-    check(`${tag} where: Next alone (the client is saved; no Skip, no Back to undo the save)`, s.skipWhy === null && s.backTop === 0, JSON.stringify(s.skipWhy));
     const zone = dlg.locator('[data-field="zone"] input[role="combobox"]');
     await zone.fill(who.place);
     const opt = page.locator(`#${await zone.getAttribute('aria-controls')} [role="option"]`).first();
     await opt.waitFor({ timeout: 10000 }).catch(() => {});
     if (await opt.count()) await opt.click();
-    await dlg.locator('[data-action="next"]').click();
-    await dlg.locator('[data-step="pays"]').waitFor();
-    s = await look('pays');
-    check(`${tag} pays: Back is the chevron at the top left, and no Skip beside a Next that moves on`, s.backTop === 1 && s.skipWhy === null, `${s.backTop} ${s.skipWhy}`);
-    // An organisation chosen and not named: Next is blocked, so Skip for now shows beside it.
-    await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click();
-    s = await look('pays-org');
-    check(`${tag} pays: an organisation chosen but not named shows Skip for now (blocked)`, s.skipWhy === 'blocked', String(s.skipWhy));
-    await dlg.locator('[data-field="funder"]').getByRole('radio', { name: /themselves|They pay/i }).first().click().catch(() => {});
-    if ((await dlg.locator('[data-action="skip"]').count())) await dlg.locator('[data-action="skip"]').click();
-    else await dlg.locator('[data-action="next"]').click();
-    await dlg.locator('[data-step="kind"]').waitFor();
-    s = await look('kind');
-    check(`${tag} kind: nothing chosen yet, so Next is blocked and Skip for now shows`, s.skipWhy === 'blocked', String(s.skipWhy));
-    // Next pressed too early says what's missing there and stays.
-    await dlg.locator('[data-action="next"]').click();
+    await dlg.locator('[data-action="add-client"]').click();
+    await dlg.locator('[data-step="coaching"]').waitFor();
+    s = await look('coaching');
+    check(`${tag} coaching: no Back (the client is saved), and Skip for now because the kind's own answers are still to give`, s.backTop === 0 && s.skipWhy === 'blocked', `${s.backTop} ${s.skipWhy}`);
+    const pct = widths.at(-1);
+    check(`${tag} coaching: the progress line is full on the last step`, pct === 100, String(pct));
+    check(`${tag}: the progress line only ever moved forward`, widths.every((w, i) => i === 0 || w >= widths[i - 1]), widths.join(', '));
+    // Done pressed too early says what's missing there and stays.
+    await dlg.locator('[data-action="done"]').first().click();
     await settle(page, 300);
-    check(`${tag} kind: Next too early says what's missing, on this step`, (await dlg.locator('[data-step="kind"]').count()) === 1 && (await dlg.locator('.cc-problem').count()) > 0, (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
-    // Back at the top goes back a step, then Next comes forward again.
-    await dlg.locator('.ds-dialog-back').click();
-    await dlg.locator('[data-step="pays"]').waitFor();
-    check(`${tag}: Back at the top goes back a step`, true);
-    await dlg.locator('[data-action="next"]').click();
-    await dlg.locator('[data-step="kind"]').waitFor();
-    // Per session, which asks only its length and day.
-    await dlg.getByRole('radio', { name: /^Per session/ }).first().click().catch(() => {});
+    check(`${tag} coaching: Done too early says what's missing, on this step`, (await dlg.locator('[data-step="coaching"]').count()) === 1 && (await dlg.locator('.cc-problem').count()) > 0, (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
+    // Per session, which asks only its length (an hour already chosen), its place and its day.
+    await dlg.getByRole('radio', { name: /^Per session: books/ }).first().click();
     await settle(page, 200);
-    s = await look('kind-per-session');
-    if (s.skipWhy === 'blocked') {
-      // The usual length, if it's asked and still empty.
-      const len = dlg.getByRole('radio', { name: /^60 min/ }).first();
-      if (await len.count()) await len.click();
-    }
-    await dlg.locator('[data-action="next"]').click();
-    const atInvoicing = await until(async () => (await dlg.locator('[data-step="invoicing"]').count()) > 0, 6000);
-    check(`${tag} kind: filled in, Next moves on`, Boolean(atInvoicing), (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
-    if (atInvoicing) {
-      s = await look('invoicing');
-      const pct = widths.at(-1);
-      check(`${tag} invoicing: the progress line is full on the last step`, pct === 100, String(pct));
-      check(`${tag}: the progress line only ever moved forward, but for the Back pressed`, widths.filter((w, i) => i > 0 && w < widths[i - 1]).length <= 1, widths.join(', '));
-      await dlg.locator('[data-action="done"]').first().click();
-      const closed = await until(async () => !(await dlg.isVisible().catch(() => false)), 8000);
-      check(`${tag}: Done finishes the set-up`, Boolean(closed), (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
-    }
+    s = await look('coaching-per-session');
+    check(`${tag} coaching: per session, nothing else to give, so no Skip`, s.skipWhy === null, String(s.skipWhy));
+    await dlg.locator('[data-action="done"]').first().click();
+    const closed = await until(async () => !(await dlg.isVisible().catch(() => false)), 8000);
+    check(`${tag}: Done finishes the set-up`, Boolean(closed), (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
     const saved = await db.sql(`select name, time_zone from public.client_profiles where email = ${q(who.email)}`);
     check(`${tag}: ${who.name} is a client, with their zone`, saved.length === 1 && Boolean(saved[0].time_zone), JSON.stringify(saved));
     record.push({ part: 'b64', width, who: who.name, progress: widths });

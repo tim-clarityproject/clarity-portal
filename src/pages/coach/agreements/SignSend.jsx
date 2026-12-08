@@ -34,7 +34,9 @@ export default function SignSend() {
   const [busy, setBusy] = useState(false);
   const sendAs = params.get('as') === 'quote' ? 'quote' : 'agreement';
   const valid = Number(params.get('valid')) || 30;
-  useEffect(() => { if (saved === null) setMode('draw'); }, [saved]);
+  // Cycle 5 (r1; DocuSign's Adopt your signature): with no saved signature, it starts as their full name typed, ready to
+  // sign with in one press, with "Draw instead" beside it; without a full name on record, the pad to draw on.
+  useEffect(() => { if (saved === null) setMode(String(coach?.full_name || '').trim().length >= 3 ? 'typed' : 'draw'); }, [saved, coach?.full_name]);
   useEffect(() => { if (d.draft && note === null) setNote(d.draft.personal_note || ''); }, [d.draft, note]);
 
   const { agreement, draft, party } = d;

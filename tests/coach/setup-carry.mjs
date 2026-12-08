@@ -84,10 +84,10 @@ async function openSetUp(page, name) {
   await page.goto(`${APP}/coach/clients`);
   await page.waitForSelector('.cc-app');
   await settle(page, 1200);
+  // Cycle 5 (r1): Add a client opens the set-up straight away, its first box the name.
   await page.locator('.ds-addlink[aria-label="Add a client"]').first().click();
-  await page.locator('#cc-add-client .ds-qa-box').fill(name);
-  await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await panel(page).locator('[data-step="who"]').waitFor();
+  await panel(page).getByLabel('Name', { exact: true }).fill(name);
 }
 /** An organisation search box: type the name and make it in place ("Add “…”"). */
 async function makeOrg(page, box, name) {
@@ -183,25 +183,18 @@ try {
     await who.locator('[data-field="cc-email"] input').fill(X.assistant);
     await makeOrg(page, who.locator('[data-field="employer"] input[role="combobox"]'), X.employer);
     await shot(page, 'x-step1-assistant-and-works-at-1280');
-    await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
-    check('X Add client moves on to Where are they?', (await step(page)) === 'where');
     await zone(page, 'Dubai');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'pays');
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'coaching');
     await panel(page).getByRole('radio', { name: 'An organisation' }).click();
     const funded = panel(page).getByRole('combobox', { name: 'Funded by' });
     check('X who pays starts from where she works', (await funded.inputValue()) === X.employer, await funded.inputValue());
     await makeOrg(page, funded, X.club);
     await panel(page).getByRole('textbox', { name: 'Billing email' }).fill(X.billing);
     await shot(page, 'x-step3-funded-by-the-club-1280');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
     // B29: funded by an organisation, it starts on Billed to the organisation; the other ways stay pickable.
     const billed = panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' });
     check('X B29 a client funded by the club starts on Billed to the organisation', (await billed.getAttribute('aria-checked')) === 'true');
@@ -305,19 +298,13 @@ try {
     await panel(page).getByLabel('Email', { exact: true }).fill(Y.email);
     await panel(page).locator('[data-field="cc-email"] input').fill(Y.assistant);
     await shot(page, 'y-step1-assistant-390');
-    await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
     await zone(page, 'London');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'pays');
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'coaching');
     check('Y who pays is Harriet by default', (await panel(page).getByRole('radio', { name: /Harriet does/ }).getAttribute('aria-checked')) === 'true');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).getByRole('radio', { name: 'Weekly' }).click();
     await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '45 min' }).click(); // item 61: every kind asks its length (hers is 45 minutes)
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
     check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
     check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').innerText().catch(() => '')));
@@ -401,21 +388,15 @@ try {
     const { ctx, page } = await pageAs(OWNER);
     await openSetUp(page, Z.name);
     await panel(page).getByLabel('Email', { exact: true }).fill(Z.email);
-    await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
     await zone(page, 'Dubuque');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'pays');
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'coaching');
     await panel(page).getByRole('radio', { name: 'An organisation' }).click();
     await makeOrg(page, panel(page).getByRole('combobox', { name: 'Funded by' }), Z.club);
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('combobox', { name: 'How many sessions?' }).click();
     await page.getByRole('option', { name: '10 sessions', exact: true }).click();
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await panel(page).getByRole('radio', { name: '60 min' }).click();
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
     check('Z B29 funded by the club, it starts on Billed to the organisation', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).getAttribute('aria-checked')) === 'true');
     const cur = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
     check('Z B30 a club in Iowa starts on US dollars', /USD/.test(cur), cur);

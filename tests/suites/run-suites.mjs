@@ -98,6 +98,9 @@ const SUITES = [
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   { name: 'f173-invoicing-ways', file: 'tests/coach/f173-invoicing-ways.mjs', sent: true },
+  // F17.2 (cycle 5, r1): Add a client in two steps at the best tool's presses; Phoenix and Honolulu keep their own zones
+  // (addClient-0011); B88's billing email once.
+  { name: 'r1-add-client', file: 'tests/coach/r1-add-client.mjs' },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
   // their link and confirming sends the invite. Read back from STANDIN_SENT through the stand-in's POST /__notices.
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

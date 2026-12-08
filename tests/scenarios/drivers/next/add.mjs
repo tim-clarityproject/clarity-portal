@@ -1,11 +1,12 @@
-// Screen driver: Add client, as `next` draws it (8b38a746; follow-up 17, item 2, on follow-up 16's parts): Clients ›
-// Add a client › Quick add › "Add their details too" opens one guided panel, a question at a time, in the step frame (B64: the progress line, Back at the top left, Skip
-// for now only where Next would be blocked; the driver presses Next and Done by their data-action, as before):
-//   1 who    name, email and mobile; Add client saves them at once
-//   2 where  the time zone search (ZoneSearch: any city, state, country, abbreviation or zone name) and Frequent traveller
-//   3 pays   themselves, or an organisation picked from a search or made in place with its billing contact
-// Steps 4 and 5 (the engagement's kind and how they're invoiced) are the setup driver's. Pipedrive's Add person holds
-// the organisation too, so "who pays" is counted here, beside the name, as the best tool counts it (benchmarks.md).
+// Screen driver: Add client, as `next` draws it (cycle 5, r1; follow-up 17, item 2, on follow-up 16's parts): Clients ›
+// Add a client opens one guided panel straight away (no Quick add first), in the step frame (B64: the progress line;
+// Skip for now only where Done would be refused; the driver presses its buttons by their data-action):
+//   1 who       name, email, the time zone search (ZoneSearch: any city, state, country, abbreviation or zone name) and
+//               Frequent traveller, mobile, Copy emails to, Works at; Add client (or Enter) saves them at once
+//   2 coaching  who pays (themselves, or an organisation picked from a search or made in place with its billing
+//               contact), the engagement's kind and its fields, how they're invoiced: the setup driver's
+// Pipedrive's Add person holds the organisation too, so where they work is counted here, beside the name, as the best
+// tool counts it (benchmarks.md); who pays is counted with the engagement (Stripe's customer and subscription).
 // The panel's inputs carry data-step, data-field and data-action (ClientPanels.jsx), so they're reached by those.
 import { esc, until } from '../../lib/util.mjs';
 
@@ -73,7 +74,7 @@ export async function openFold(page, name, rec, what) {
 }
 
 /** Types an organisation's name in an organisation search and picks it, or makes it in place: two steps. */
-async function pickOrMake(page, box, name, rec, what) {
+export async function pickOrMake(page, box, name, rec, what) {
   await box.click();
   await box.fill(name); rec.step(`typed ${what}`);
   const list = page.locator(`#${await box.getAttribute('aria-controls')}`);
@@ -102,15 +103,26 @@ export default async function add({ page, s, rec, app, rest, state }) {
   const addLink = page.locator('.ds-addlink[aria-label="Add a client"]').first();
   await addLink.waitFor({ timeout: 30000 });
   await addLink.click(); rec.step('Add a client');
-  await page.locator('#cc-add-client .ds-qa-box').fill(p.name); rec.step('typed the name');
-  await page.getByRole('button', { name: 'Add their details too', exact: true }).click(); rec.step('Add their details too');
   const dlg = setupPanel(page);
   await dlg.locator('[data-step="who"]').waitFor();
 
-  // 1 Who are they?
-  const name = dlg.locator('[data-field="name"] input');
-  if ((await name.inputValue()) !== p.name) { await name.fill(p.name); rec.step('typed the name again'); }
+  // 1 Who are they? Name, email, where they are, and what else the scenario knows.
+  await dlg.locator('[data-field="name"] input').fill(p.name); rec.step('typed the name');
   await dlg.locator('[data-field="email"] input').fill(p.email); rec.step('typed the email');
+  const zoneBox = dlg.locator('[data-field="zone"] input[role="combobox"]');
+  await zoneBox.waitFor();
+  let found = await searchZone(page, zoneBox, f.place.search, rec, 'the place', f.place);
+  if (!found) {
+    found = await searchZone(page, zoneBox, f.place.region, rec, 'the region', f.place);
+    if (found) rec.workaround('zone-found-only-by-region', `${f.place.search} not found; ${f.place.region} was`);
+    else rec.workaround('zone-missing', `${f.place.label} (${f.place.zone}): neither "${f.place.search}" nor "${f.place.region}" finds a place`);
+  }
+  state.zoneWords = found?.words || null;
+  rec.note('zoneFound', found?.all || []);
+  if (f.place.away) {
+    const sw = dlg.locator('[data-field="traveller"]').getByRole('switch');
+    if (await sw.count()) { await sw.click(); rec.step('Frequent traveller'); } else rec.workaround('no-traveller-flag', f.place.label);
+  }
   if (p.mobile) {
     const mob = dlg.locator('[data-field="mobile"] input');
     if (await mob.count()) { await mob.fill(p.mobile); rec.step('typed the mobile'); } else rec.workaround('no-mobile-field', p.mobile);
@@ -132,42 +144,8 @@ export default async function add({ page, s, rec, app, rest, state }) {
     const problem = await dlg.locator('.cc-problem').first().innerText().catch(() => '');
     throw new Error(`Add client stayed on its first step: ${problem}`);
   }
-
-  // 2 Where are they? The search, by the client's own place.
-  const zoneBox = dlg.locator('[data-field="zone"] input[role="combobox"]');
-  await zoneBox.waitFor();
-  let found = await searchZone(page, zoneBox, f.place.search, rec, 'the place', f.place);
-  if (!found) {
-    found = await searchZone(page, zoneBox, f.place.region, rec, 'the region', f.place);
-    if (found) rec.workaround('zone-found-only-by-region', `${f.place.search} not found; ${f.place.region} was`);
-    else rec.workaround('zone-missing', `${f.place.label} (${f.place.zone}): neither "${f.place.search}" nor "${f.place.region}" finds a place`);
-  }
-  state.zoneWords = found?.words || null;
-  rec.note('zoneFound', found?.all || []);
-  if (f.place.away) {
-    const sw = dlg.locator('[data-field="traveller"]').getByRole('switch');
-    if (await sw.count()) { await sw.click(); rec.step('Frequent traveller'); } else rec.workaround('no-traveller-flag', f.place.label);
-  }
-  await press(page, 'next', rec, 'Next');
-
-  // 3 Who pays? Themselves (the default), or an organisation picked from a search or made in place.
-  await dlg.locator('[data-step="pays"]').waitFor();
-  const funderName = v.payer === 'sponsor' ? f.sponsor : f.organisation;
-  if (withOrg) {
-    // A shared cost (114): Who pays? Both, the organisation's share 50% by default (half each, the scenario's split).
-    if (v.payer === 'split') { await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click(); rec.step('Both'); }
-    else { await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click(); rec.step('An organisation'); }
-    const box = dlg.locator('[data-field="organisation"] input[role="combobox"]');
-    await box.waitFor();
-    // Who pays starts as where they work: picked again only when another organisation funds (a sponsor).
-    if ((await box.inputValue()) !== funderName) await pickOrMake(page, box, funderName, rec, 'the organisation');
-    // Its billing email, where its record has none: the invoices for this coaching go there (HubSpot's company record).
-    const billing = dlg.locator('[data-field="billing-email"] input');
-    if (await billing.count()) { await billing.fill(`accounts.s${f.n}@example.com`); rec.step('typed the billing email'); }
-  }
-  state.funder = ['organisation', 'split', 'sponsor'].includes(v.payer) ? funderName : null;
-  await press(page, 'next', rec, 'Next');
-  await dlg.locator('[data-step="kind"]').waitFor();
+  await dlg.locator('[data-step="coaching"]').waitFor();
+  state.withOrg = withOrg;
   state.clientId = null;
 
   // What was kept so far, read back as the coach.

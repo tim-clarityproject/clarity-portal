@@ -577,7 +577,7 @@ function OrgQuestion({ t, save, soon, organisations, ownOrg, portal, label }) {
     setFresh(false);
     const o = list.find((x) => x.id === v);
     const prof = profiles.find((p) => p.organisation_id === v) || null;
-    save({ ...t, organisationId: o.id, orgName: o.name, fundedBy: o.name, invoicesEmail: prof?.invoices_email || t.invoicesEmail || '', needsPO: prof ? Boolean(prof.needs_po) : t.needsPO });
+    save({ ...t, organisationId: o.id, orgName: o.name, fundedBy: o.name, invoicesEmail: prof?.invoices_email || o.billing_email || t.invoicesEmail || '', needsPO: prof ? Boolean(prof.needs_po) : t.needsPO });
     soon();
   };
   const value = fresh ? 'new' : t.organisationId || list.find((o) => o.name === t.orgName)?.id || null;
@@ -586,7 +586,8 @@ function OrgQuestion({ t, save, soon, organisations, ownOrg, portal, label }) {
       <Choose label={label} still value={value} onPick={choose} options={[
         ...list.map((o) => {
           const prof = profiles.find((p) => p.organisation_id === o.id);
-          return { value: o.id, label: o.name, hint: prof?.invoices_email ? <>Invoices to <span className="ds-address">{prof.invoices_email}</span></> : undefined };
+          const to = prof?.invoices_email || o.billing_email;
+          return { value: o.id, label: o.name, hint: to ? <>Invoices to <span className="ds-address">{to}</span></> : undefined };
         }),
         { value: 'new', label: 'A new organisation', hint: 'Add their details next' },
       ]} />

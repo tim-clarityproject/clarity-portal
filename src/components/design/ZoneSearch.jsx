@@ -25,17 +25,22 @@ export default function ZoneSearch({
   const [query, setQuery] = useState(null); // null: showing the chosen place
   const [active, setActive] = useState(0);
   const [, setLoadedAt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const input = useRef(null);
   const reader = readerZone || deviceZone();
   const now = useMemo(() => new Date(), [query]); // eslint-disable-line react-hooks/exhaustive-deps
   // Results from the 2nd letter (Tim, 7 Dec, 18:58).
   const open = query != null && query.trim().length >= 2;
-  const results = useMemo(() => (open ? searchPlaces(query, { now }) : []), [open, query, now, placesLoaded()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Results wait for the bundle of places (a moment, the first time only), so the list never re-sorts under the pointer
+  // or the keyboard as it arrives: addClient-0011 pressed "Phoenix · Mountain Standard Time" as the list changed and
+  // kept Kanton. Only if the bundle can't load are the zones' own names listed alone.
+  const ready = placesLoaded() || loadFailed;
+  const results = useMemo(() => (open && ready ? searchPlaces(query, { now }) : []), [open, ready, query, now, placesLoaded()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (query == null || placesLoaded()) return undefined;
     let live = true;
-    loadPlaces().then(() => { if (live) setLoadedAt(Date.now()); }).catch(() => {});
+    loadPlaces().then(() => { if (live) setLoadedAt(Date.now()); }).catch(() => { if (live) setLoadFailed(true); });
     return () => { live = false; };
   }, [query]);
 
@@ -95,7 +100,7 @@ export default function ZoneSearch({
             <span className="ds-zs-zone">{` · ${zoneNowWords(r.zone, now, reader)}`}</span>
           </div>
         )) : (
-          <p className="ds-zs-none" role="status">{placesLoaded() ? `Nothing matches “${query.trim()}”. Try a city, an airport’s code or a country.` : 'Looking…'}</p>
+          <p className="ds-zs-none" role="status">{ready ? `Nothing matches “${query.trim()}”. Try a city, an airport’s code or a country.` : 'Looking…'}</p>
         ))}
       </div>
     </div>

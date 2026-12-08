@@ -111,14 +111,12 @@ try {
     await page.waitForSelector('.cc-app');
     await settle(page, 1200);
     await page.locator('.ds-addlink[aria-label="Add a client"]').first().click();
-    await page.locator('#cc-add-client .ds-qa-box').fill(A.name);
-    await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
+    // Cycle 5 (r1): Add a client opens the set-up straight away; who pays is on its second step, with the engagement.
     await panel(page).locator('[data-step="who"]').waitFor();
+    await panel(page).getByLabel('Name', { exact: true }).fill(A.name);
     await panel(page).getByLabel('Email', { exact: true }).fill(A.email);
     await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
-    await press(page, 'skip');
-    await until(async () => (await step(page)) === 'pays');
+    await until(async () => (await step(page)) === 'coaching');
     const who = await panel(page).locator('[data-field="funder"]').getByRole('radio').allInnerTexts();
     check('A Who pays? offers the client, an organisation, or both', who.map((t) => t.trim()).join('|') === 'Kit does|An organisation|Both', who.join('|'));
     await panel(page).locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click();
@@ -129,12 +127,8 @@ try {
     const note = await panel(page).locator('[data-field="split"]').innerText();
     check('A the share is picked, and the page says each invoice is drafted twice', /60%/.test(note) && /drafted twice/.test(note), note);
     await shot(page, 'A-who-pays-both-1280');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
     await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
     await panel(page).locator('[data-field="every"]').getByRole('radio', { name: 'Fortnightly' }).click();
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
     const ways = (await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts()).map((t) => t.trim());
     check('A a shared cost is never "billed to the organisation" alone', !ways.includes('Billed to the organisation') && ways.includes('Monthly') && ways.includes('Each month in advance'), ways.join('|'));
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true }).click();

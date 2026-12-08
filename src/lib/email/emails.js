@@ -30,6 +30,11 @@ import { sessionWhenWords, timeWords, relativeDayWords, dayWords } from '../time
 import { possessive } from '../possessive.js';
 /** "Hi Sam," from a name, or "Hello," when there is none. */
 export const greeting = (name) => { const first = oneLine(name).split(' ')[0]; return first ? `Hi ${first},` : 'Hello,'; };
+/**
+ * B80 (cycle 5): a first name the coach typed as a first name ("Ana Lúcia", "Mary Kate") is greeted whole, never cut to
+ * its first word as a full name is by greeting().
+ */
+export const greetFirstName = (first) => { const whole = oneLine(first).replace(/\s+/g, ' ').trim().slice(0, 60); return whole ? `Hi ${whole},` : 'Hello,'; };
 /** A coach's sign-off: their first name, alone on the last line (draft-2: "Tim"). */
 const signedBy = (coach) => ({ type: 'text', text: oneLine(coach).slice(0, 60) || 'Your coach' });
 /** "on Zoom", "in person", "by phone". */
@@ -106,7 +111,7 @@ export function healthCheckLinkEmail({ firstName = '', coachFirst, link, code })
     brand: 'portal',
     subject: coach ? `Your Strategic Alignment Health Check from ${coach}` : 'Your Strategic Alignment Health Check',
     blocks: [
-      { type: 'heading', text: greeting(firstName) },
+      { type: 'heading', text: greetFirstName(firstName) },
       { type: 'text', text: 'Here’s the Health Check we talked about.' },
       { type: 'text', text: 'It takes ~15 minutes, and it gives your team one shared picture of where your time, energy and resource are going.' },
       { type: 'link', label: 'Your link', href: link },

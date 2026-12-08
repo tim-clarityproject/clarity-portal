@@ -4,7 +4,7 @@
 // agreement's questionnaire to its check and Sign and send (its place question now the one time zone search). For the
 // sets that don't add the client in the browser, the client page's Add engagement panel holds the same parts.
 // Records what can't be said truthfully, and checks what was kept and what the page asks the server to send.
-import { pickFrom, press, searchZone, setupPanel, stepOf } from './add.mjs';
+import { pickFrom, pickOrMake, searchZone, setupPanel } from './add.mjs';
 import { esc, until } from '../../lib/util.mjs';
 import { pickDay } from './booking.mjs';
 
@@ -29,6 +29,26 @@ async function choose(scope, field, name, rec, what) {
   if (!(await r.count())) return false;
   if ((await r.getAttribute('aria-checked')) !== 'true') { await r.click(); rec.step(what || `chose ${name}`); }
   return true;
+}
+
+/** Who pays (FundingFields, on the set-up's second step): themselves (the default), or an organisation picked or made. */
+async function pays({ page, s, rec, scope, state }) {
+  const f = s.facts;
+  const v = s.values;
+  const funderName = v.payer === 'sponsor' ? f.sponsor : f.organisation;
+  if (['organisation', 'split', 'sponsor'].includes(v.payer)) {
+    // A shared cost (114): Who pays? Both, the organisation's share 50% by default (half each, the scenario's split).
+    if (v.payer === 'split') { await scope.locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click(); rec.step('Both'); }
+    else { await scope.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click(); rec.step('An organisation'); }
+    const box = scope.locator('[data-field="organisation"] input[role="combobox"]');
+    await box.waitFor();
+    // Who pays starts as where they work: picked again only when another organisation funds (a sponsor).
+    if ((await box.inputValue()) !== funderName) await pickOrMake(page, box, funderName, rec, 'the organisation');
+    // Its billing email, where its record has none: the invoices for this coaching go there (HubSpot's company record).
+    const billing = scope.locator('[data-field="billing-email"] input');
+    if (await billing.count()) { await billing.fill(`accounts.s${f.n}@example.com`); rec.step('typed the billing email'); }
+    state.funder = funderName;
+  } else state.funder = null;
 }
 
 /** The engagement's own fields (KindFields): the kind, then only what that kind asks, every one picked. */
@@ -80,7 +100,9 @@ async function kindFields({ page, s, rec, scope, state }) {
     if (!(await choose(scope, 'place', label, rec, `where: ${label}`))) rec.workaround('no-phone-sessions', `${label} isn't offered`);
     if (mode !== 'zoom') {
       const box = scope.locator('[data-field="place-detail"] input').first();
-      if (await box.count()) { await box.fill(mode === 'phone' ? (s.facts.person.mobile || '+447700900123') : 'Saltash Rowing Club boathouse'); rec.step(mode === 'phone' ? 'typed their number' : 'typed where'); }
+      const want = mode === 'phone' ? (s.facts.person.mobile || '+447700900123') : 'Saltash Rowing Club boathouse';
+      // Their mobile, already on their record, is there already by phone (cycle 5, r1): typed only when it isn't.
+      if ((await box.count()) && (await box.inputValue()).replace(/\s/g, '') !== want.replace(/\s/g, '')) { await box.fill(want); rec.step(mode === 'phone' ? 'typed their number' : 'typed where'); }
     }
   } else if (v.mode === 'phone') rec.workaround('no-phone-sessions', 'the engagement can\'t say by phone');
   // The start: today by default; the 15th of next month when the scenario starts mid-month.
@@ -88,7 +110,9 @@ async function kindFields({ page, s, rec, scope, state }) {
     await scope.locator('[data-field="starts"] button').first().click(); rec.step('opened Starts');
     if (!(await pickDay(page, page, '2027-01-15', rec))) rec.blocked('day-not-pickable', '2027-01-15');
   }
-  if (await scope.locator('[data-field="ends"]').count()) {
+  // A fixed period of six months: one tap where the form offers its lengths (cycle 5, r1), else its end day picked.
+  if (await scope.locator('[data-field="runs"]').count()) await choose(scope, 'runs', '6 months', rec, 'runs 6 months');
+  else if (await scope.locator('[data-field="ends"]').count()) {
     await scope.locator('[data-field="ends"] button').first().click(); rec.step('opened Ends');
     if (!(await pickDay(page, page, '2027-06-30', rec))) rec.blocked('day-not-pickable', '2027-06-30');
   }
@@ -142,21 +166,13 @@ async function engagement(ctx) {
   const f = s.facts;
   let scope;
   if (state.inSetUp) {
-    // Steps 4 and 5 of the set-up, in the panel Add client left open.
+    // The set-up's second step (cycle 5, r1: who pays, the engagement and how they're invoiced on one step), in the
+    // panel Add client left open.
     scope = setupPanel(page);
-    await scope.locator('[data-step="kind"]').waitFor();
+    await scope.locator('[data-step="coaching"]').waitFor();
+    await pays({ ...ctx, scope });
     await kindFields({ ...ctx, scope });
-    if (state.kind === 'pay_as_you_go') await price({ ...ctx, scope });
-    await press(page, 'next', rec, 'Next');
-    // B64 (cycle 5, the step frame): Next on the kind's step says what's missing there and stays (it used to move on and
-    // send the coach back from Done), so a refusal is read here, as the one at Done is below.
-    if ((await stepOf(page)) === 'kind') {
-      const problem = await scope.locator('.cc-problem').first().innerText().catch(() => '');
-      rec.wrong('engagement-refused', problem || 'Next stayed on the kind’s step');
-      await page.keyboard.press('Escape');
-      return;
-    }
-    await scope.locator('[data-step="invoicing"]').waitFor();
+    // The price is asked once on this step (by the kind for per session, else with how they're invoiced).
     await invoicingFields({ ...ctx, scope });
     // Cycle 4 (NEXT.md 8 Dec 00:35, answer 1): the last step offers Make their agreement beside Done; a scenario with an
     // agreement to make takes it, and the agreement opens made from this engagement.
@@ -388,10 +404,12 @@ async function sign(page, rec, state) {
   await page.getByRole('button', { name: /^Sign and send/ }).click(); rec.step('Sign and send');
   await page.waitForURL(/\/sign/, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(800);
-  await page.getByRole('button', { name: 'Type instead' }).click(); rec.step('Type instead');
-  await page.waitForTimeout(300);
+  // Cycle 5 (r1): with no saved signature it starts as the coach's full name typed (DocuSign's Adopt your signature);
+  // "Type instead" and the typing only where it doesn't.
+  const typeInstead = page.getByRole('button', { name: 'Type instead' });
+  if ((await typeInstead.count()) && (await typeInstead.isVisible())) { await typeInstead.click(); rec.step('Type instead'); await page.waitForTimeout(300); }
   const box = page.locator('main input[type="text"], main input:not([type])').first();
-  if (await box.count()) { await box.fill('Alex Morgan'); rec.step('typed the signature'); }
+  if ((await box.count()) && !(await box.inputValue()).trim()) { await box.fill('Alex Morgan'); rec.step('typed the signature'); }
   const use = page.getByRole('button', { name: 'Use this signature' });
   if (await use.count() && await use.isVisible()) { await use.click(); rec.step('Use this signature'); }
   await page.waitForTimeout(450);

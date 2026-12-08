@@ -73,10 +73,17 @@ async function openSetUp(page, name) {
   await page.goto(`${APP}/coach/clients`);
   await page.waitForSelector('.cc-app');
   await settle(page, 1200);
+  // Cycle 5 (r1): Add a client opens the set-up straight away, its first box the name.
   await page.locator('.ds-addlink[aria-label="Add a client"]').first().click();
-  await page.locator('#cc-add-client .ds-qa-box').fill(name);
-  await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await panel(page).locator('[data-step="who"]').waitFor();
+  await panel(page).getByLabel('Name', { exact: true }).fill(name);
+}
+// The time zone search on the first step: types the place and picks the first row that starts with it.
+async function zone(page, typed) {
+  const box = panel(page).getByRole('combobox', { name: 'Time zone' });
+  await box.click(); await box.fill(typed);
+  await until(async () => (await page.locator('[role=listbox]:visible [role=option]').first().innerText().catch(() => '')).startsWith(typed));
+  await box.press('Enter');
 }
 const step = (page) => panel(page).locator('[data-step]').getAttribute('data-step');
 const press = (page, action) => panel(page).locator(`[data-action="${action}"]`).click();
@@ -87,37 +94,27 @@ try {
   {
     const { ctx, page } = await pageAs(OWNER);
     await openSetUp(page, A.name);
-    check('A the set-up opens at step 1 of 5 with the name typed in Quick add', /step 1 of 5/i.test(await panel(page).innerText()) && (await panel(page).getByLabel('Name', { exact: true }).inputValue()) === A.name);
+    check('A the set-up opens on its first step, the Add client panel, from one press', (await step(page)) === 'who' && /Add client/.test(await panel(page).innerText()));
     check('A step 1 says nothing is sent to them', (await panel(page).innerText()).includes('Nothing is sent to them.'));
     await panel(page).getByLabel('Email', { exact: true }).fill(A.email);
+    await zone(page, 'New York');
     await shot(page, '2-setup-step1-who-1280-light');
     await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
-    check('A Add client saves them and moves to Where are they?', (await step(page)) === 'where' && Boolean(await until(() => client(A.email))));
-    const box = panel(page).getByRole('combobox', { name: 'Time zone' });
-    await box.click(); await box.fill('New York');
-    await until(async () => (await page.locator('[role=listbox]:visible [role=option]').first().innerText().catch(() => '')).startsWith('New York'));
-    await box.press('Enter');
-    await shot(page, '2-setup-step2-zone-new-york-1280-light');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'pays');
-    check('A step 3 asks who pays, the client by default', (await panel(page).getByRole('radio', { name: /Jordan does/ }).getAttribute('aria-checked')) === 'true');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
+    await until(async () => (await step(page)) === 'coaching');
+    check('A Add client saves them, their zone with them, and moves to their coaching', (await step(page)) === 'coaching' && (await until(async () => (await client(A.email))?.time_zone === 'America/New_York')));
+    check('A who pays is asked first, the client by default', (await panel(page).getByRole('radio', { name: /Jordan does/ }).getAttribute('aria-checked')) === 'true');
+    check('A the usual length starts on an hour, shown chosen', (await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).getAttribute('aria-checked')) === 'true');
     await panel(page).getByRole('radio', { name: 'Per session: books when they like' }).click();
-    await panel(page).getByRole('radio', { name: '60 min' }).click();
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
-    await pick(page, 'Currency', 'USD');
     const kindText = await panel(page).innerText();
     check('A Per session asks only its length, price and start', /Usual length/.test(kindText) && /Price of a session/.test(kindText) && !/How many sessions|How often/.test(kindText), kindText.slice(0, 300));
-    await shot(page, '2-setup-step4-per-session-1280-light');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
+    check('A a New York client’s price starts in US dollars (B30)', /USD/.test(await panel(page).locator('[data-field="currency"]').first().innerText().catch(() => '')));
+    await shot(page, '2-setup-step2-coaching-1280-light');
     const ways = await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts();
     check('A a client who pays for themselves is offered monthly or per session (no package: Per session has no count; no organisation)', ways.join('|') === 'Monthly|Per session', ways.join('|'));
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Per session' }).click();
-    check('A the price is not asked twice', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 0);
-    await shot(page, '2-setup-step5-invoicing-1280-light');
+    check('A the price is asked once', (await panel(page).getByRole('textbox', { name: 'Price of a session' }).count()) === 1);
+    await shot(page, '2-setup-step2-invoicing-1280-light');
     await press(page, 'done');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     check('A Done opens their page', /\/coach\/clients\/[0-9a-f-]{36}/.test(page.url()), page.url());
@@ -135,38 +132,30 @@ try {
     const { ctx, page } = await pageAs(OWNER);
     await openSetUp(page, B.name);
     await panel(page).getByLabel('Email', { exact: true }).fill(B.email);
-    await press(page, 'add-client');
-    await until(async () => (await step(page)) === 'where');
-    const box = panel(page).getByRole('combobox', { name: 'Time zone' });
-    await box.click(); await box.fill('Dubuque');
-    await until(async () => (await page.locator('[role=listbox]:visible [role=option]').first().innerText().catch(() => '')).startsWith('Dubuque'));
-    await box.press('Enter');
+    await zone(page, 'Dubuque');
     await panel(page).getByRole('switch', { name: /Frequent traveller/ }).click().catch(async () => panel(page).getByText('Frequent traveller').click());
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'pays');
+    // Enter in a box adds the client, as Quick add's Enter did.
+    await panel(page).getByLabel('Email', { exact: true }).press('Enter');
+    await until(async () => (await step(page)) === 'coaching');
+    check('B Enter adds the client and moves to their coaching', (await step(page)) === 'coaching');
+    await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
+    await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await panel(page).getByRole('radio', { name: 'An organisation' }).click();
-    await press(page, 'next');
-    check('B Next with no organisation says what’s missing', (await panel(page).innerText()).includes('Choose the organisation to carry on.'));
+    await press(page, 'done');
+    check('B Done with no organisation says what’s missing', (await panel(page).innerText()).includes('Choose the organisation to carry on.'));
     const org = panel(page).getByRole('combobox', { name: 'Funded by' });
     await org.click(); await org.fill(B.club);
     await until(async () => (await page.locator('[role=listbox]:visible [role=option]').allInnerTexts()).some((t) => t.startsWith('Add “')));
     await org.press('Enter');
     await panel(page).getByRole('textbox', { name: 'Billing contact' }).fill(B.contact);
     await panel(page).getByRole('textbox', { name: 'Billing email' }).fill(B.billing);
-    await shot(page, '2-setup-step3-club-pays-1280-light');
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'kind');
-    await panel(page).getByRole('radio', { name: 'Ongoing' }).click();
-    await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
-    await panel(page).locator('[data-field="minutes"]').getByRole('radio', { name: '60 min' }).click(); // item 61: every kind asks its length
-    await press(page, 'next');
-    await until(async () => (await step(page)) === 'invoicing');
+    await shot(page, '2-setup-step2-club-pays-1280-light');
     await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
     await press(page, 'done');
     check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the price of a session to carry on.'));
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('200');
     await pick(page, 'Currency', 'USD');
-    await shot(page, '2-setup-step5-billed-to-club-1280-light');
+    await shot(page, '2-setup-step2-billed-to-club-1280-light');
     await press(page, 'done');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     ellie = await client(B.email);
@@ -188,14 +177,12 @@ try {
     await panel(page).getByLabel('Email', { exact: true }).fill(C.email);
     await shot(page, '2-setup-step1-who-390-light');
     await press(page, 'add-client');
-    for (const k of ['where', 'pays', 'kind']) {
-      await until(async () => (await step(page)) === k);
-      if (k === 'pays') await shot(page, '2-setup-step3-who-pays-390-light');
-      await press(page, 'skip');
-    }
-    await until(async () => (await step(page)) === 'invoicing');
-    check('C with the engagement skipped, invoicing waits for one', (await panel(page).innerText()).includes('add one from their page first'));
+    await until(async () => (await step(page)) === 'coaching');
+    await shot(page, '2-setup-step2-who-pays-390-light');
+    // Done before a kind's own answers says what's missing, and Skip for now shows beside it.
     await press(page, 'done');
+    check('C Done too early says what’s missing and offers Skip for now', (await panel(page).locator('.cc-problem').count()) > 0 && (await panel(page).locator('[data-action="skip"]').count()) === 1);
+    await press(page, 'skip');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     noor = await client(C.email);
     check('C only the name and email are kept', noor && !noor.time_zone && !noor.organisation_id && ((await rest(`engagements?select=id&profile_id=eq.${noor.id}`)) || []).length === 0);

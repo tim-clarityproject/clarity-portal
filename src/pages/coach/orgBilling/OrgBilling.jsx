@@ -71,6 +71,14 @@ export default function OrgBilling() {
     seen.current = row?.updated_at ?? null;
     if (!document.activeElement?.closest?.('input, textarea')) setForm(profileForm(row, org));
   }, [row, org]);
+  // B88 (cycle 5): opened straight from its address, the organisation's record can arrive after the first draw; its
+  // billing email and address then fill the boxes still empty, so nothing given before is asked again.
+  useEffect(() => {
+    if (!org) return;
+    const from = profileForm(row, org);
+    setForm((f) => ({ ...f, email: f.email || from.email, address: f.address || from.address, name: f.name || from.name }));
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [org?.id, org?.billing_email, org?.address]);
   useEffect(() => { if (!document.activeElement?.closest?.('input')) setPoNumber(po?.number || ''); }, [po?.number]);
   const saving = useRef(false);
 

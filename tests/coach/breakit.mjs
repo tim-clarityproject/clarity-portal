@@ -19,14 +19,10 @@ import { ADMIN_ROWS, ID, seedRows } from './seed.mjs';
 import { BREAK_PARTS, runDayBreak } from './day-breakit.mjs';
 import { BOARDS_ON } from '../../src/lib/coach/navigation.js';
 
-// Polish 1 (B4): "+ Add" by the list's label opens Quick Add; "Add their details too" opens the whole Add client form,
-// the name typed there carried over (cleared here, so the form starts as it always did).
+// Cycle 5 (r1): "+ Add" by the list's label opens Add client's set-up straight away (no Quick add first).
 async function openAddClient(page) {
   await page.locator('.ds-addlink[aria-label="Add a client"]').first().click(); // walk item 4: named by what it adds
-  await page.locator('#cc-add-client .ds-qa-box').fill('x');
-  await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await page.waitForTimeout(500);
-  await page.locator('.ds-modal--shown .ds-dialog').last().getByLabel('Name', { exact: true }).fill('');
 }
 
 
