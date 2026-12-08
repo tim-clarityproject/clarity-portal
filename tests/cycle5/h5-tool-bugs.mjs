@@ -124,12 +124,12 @@ async function b47(p, width, run) {
     const box = panel.getByLabel('What’s the Strategy?');
     await box.waitFor();
     // Pressed empty, it says what's missing and stays.
-    await panel.getByRole('button', { name: 'Add my Strategy' }).click();
+    await panel.getByRole('button', { name: 'Add a Strategy' }).click();
     await settle(page, 200);
-    check(`${tag}: Add my Strategy with nothing typed says what's missing`, /Type the Strategy to carry on\./.test(await panel.innerText()));
+    check(`${tag}: Add a Strategy with nothing typed says what's missing`, /Type the Strategy to carry on\./.test(await panel.innerText()));
     await box.fill(own.strategy);
     await shot(page, `${tag.replace(/ /g, '-')}-3-strategy`);
-    await panel.getByRole('button', { name: 'Add my Strategy' }).click();
+    await panel.getByRole('button', { name: 'Add a Strategy' }).click();
     const chosen = await until(async () => (await panel.innerText()).includes(own.strategy) && !(await panel.getByLabel('What’s the Strategy?').count()), 10000);
     check(`${tag}: the Strategy is added and chosen in place`, Boolean(chosen), (await panel.innerText()).slice(0, 300));
     const kept = await panel.locator('textarea, input[type=text]').first().inputValue().catch(() => '');

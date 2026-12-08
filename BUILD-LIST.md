@@ -504,12 +504,13 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C6-SW | Sweep slice 1 and cycle 5's leftovers | — | `sweep-slice1-cycle6.md` | — | done (32 scored: 18 Right, 13 Clunky, 1 Missing; C54 not scored) |
 | C6-CP | Coach personas c01 to c04 | — | `coach-personas.test` | — | built (h10) |
 | B130 | A saved tool's name and quoted answer cut mid-word | — | `title-cut-at-word.test` | — | built (h10) |
+| C6-X | Cross-merge fixes (h12): monthly-price drafting starts at "Invoiced from" and skips Stripe-imported months (`monthsToBill`); the toast never covers held content and is placed again when a panel opens; 11 tests brought up to decided changes | Stripe Invoicing, Material snackbar | `b12-invoiced-from.test`, cm-send-tool, flows day-plan, the 14 runs | AC, IN | built (cycle 6, h12) |
 
 **Bugs found in cycle 6, to fix first in cycle 7** (sweep slice 1 and the helpers):
 
 | Id | Bug | Where | Status |
 |---|---|---|---|
-| T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | to do (first) |
+| T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | partly (cycle 6, h11 and h12: the shared placement `toastPlace.js` keeps a toast where nothing is under it, else a free laptop corner, else the page makes room, and never draws over held bars or sheets; design check `toast-clear` and `tests/design/toast-clear.mjs` coach 180, client 180; cm-send-tool 35+35, flows day-plan 268. Missing: the walk by the real actions and the tools' summary screens, as test people) |
 | B108 | A lead who books from the Discovery call page sits in New with no next step | leads | to do |
 | B109 | A lead's stage takes 4 presses on a phone; not one tap on the lead page | leads | to do |
 | B110 | Notice needed is a ±1 counter: 24 to 48 hours is 24 presses | Settings › Booking | to do |
@@ -532,7 +533,7 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | B134 | Feedback and the Time audit open a "Name this…" panel, "My decisions" vs My plans | tools | to do (b) |
 | B136 | The partner agreement promises the owner the PDF by email; the owner is told in the portal only | legal | to do (b, Tim) |
 | B137 | `rpc/business_facts` answers 401 for a signed-out guest making a PDF | guest PDF | to do (check) |
-| C6-1 | "Time, if it has one" still on coach to-dos and other places; StrategyInPlace's "Add my Strategy" (04:25: "Time", "Add a Strategy") | words | to do (check after h9's change) |
+| C6-1 | "Time, if it has one" still on coach to-dos and other places; StrategyInPlace's "Add my Strategy" (04:25: "Time", "Add a Strategy") | words | built (cycle 6, lead: "Add a Strategy" and "Time"; check-words fails the old forms; `words.test`, `cycle4-small.test`) |
 | C6-2 | Invoice title says "Invoice refunded" while money is still owed | invoice page | to do |
 | C6-3 | cycle4-small b32: a lead's value "13,500" saved as 0, 500 or 3,500 (twice under load) | leads | to do (check) |
 | C6-4 | Answer boxes' 96px minimum cuts long labels ("120 minutes" in Book a call) | answer boxes | to do |
@@ -542,5 +543,5 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C6-8 | With no script the feedback summary has an empty band and Copy script stays the main button | feedback | to do |
 | C6-9 | Fixed periods offer "Add session pack" on the client page | client page | to do |
 | C6-10 | The Strategies screen's sections show both an empty box and "Add a Strategy" | plan builder | to do |
-| C6-11 | `cm-send-tool`'s clean-up check leaves 5 rows (on `next` before this cycle too) | tests | to do (test-side) |
+| C6-11 | `cm-send-tool`'s clean-up check leaves 5 rows (on `next` before this cycle too) | tests | built (cycle 6, h12: cm-send-tool 35/35 at both sizes on the final code, its clean-up check included) |
 | C6-12 | book-flows, week-flows, cal-breakit, coach screens.mjs, journeys, calm-rules not in the runner (edited, not run) | tests | to do (test-side) |
