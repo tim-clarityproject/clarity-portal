@@ -445,3 +445,17 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | C5-13 | Withdraw the quote says "That didn't save" though it withdrew (stand-in?) | quotes | to do (check) |
 | C5-14 | 051's SQL test fails on 099's cut-off; 095's on seed part 6 | supabase tests | to do (test-side) |
 | C5-15 | `tests/cycle3-bugs/screens.mjs` B10 looks for Today's "An invoice for £1,746.66 is N days overdue." and its View the invoice; since B55 drafts the owed reminder, Today shows "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, 4 days overdue" instead. Teach the test the reminder row and check where it opens (the invoice, as B10 asked) | tests, Today | to do (first in cycle 6) |
+
+## Cycle 6, helper h9-small-jobs (NEXT.md 08:35 answers 4 and 6; 04:25 answers 6, 7 and 11)
+| # | Decision | Where | Status |
+|---|---|---|---|
+| B92c6 | The peak review's next chance becomes a to-do, "Add to my to-dos" ticked once a day is picked (the 19:25 rule) | Peak moments (`useCommitTodo` tool 'peak', `peakTodoText`) | built (h9: `h9-client` b92, `h9-c6-client.test`) |
+| B100c6 | Give difficult feedback: only the day is required; "Time"; "No script this time." | Give difficult feedback | built (h9: `h9-client` b100) |
+| B46 | The Team check's commit gets its own day, the one date picker, never typed | Team check (`setCommitWhen`) | built (h9: `h9-client` b46; to-do from the commit not made: For Claude) |
+| B37 | Own questions: Enter adds, leaving the row keeps it, "Saved"; never on a pause | My Account › Questions | built (h9: `h9-client` b37) |
+| B51 | Your plan: "Renews on [day], £19/month" and, inside the 14 days, "Full refund until [day]" | Your plan (`renewLine`, `refundUntilLine`) | built (h9: `b51-b58`, `b51-b58-plans.test`) |
+| B58 | A paying member keeps their paid plan whatever their client set-up state | `isPreparing`, `paysOwnPlan` | built (h9: `b51-b58`) |
+| B44 | A lead stays a lead when sent a quote; accepting offers "Make [name] a client" | leads, quotes (136) | built (h9: `b44-lead-quote`, `b44-lead-quote.test`; 136 not run) |
+| B12org | The Stripe import pairs customers with organisations; the map can name one | `scripts/import-stripe-history.mjs` | built (h9: `stripe-history.test`, `tests/stripe-history/run-standin.mjs` organisations phase) |
+| S12b | Workshops: pasted attendees with "Email them the confirmation" ticked; a free place in Needs you with "Give it to [name]"; Cancel before Delete | workshops (135) | built (h9: `workshops-c6`, `workshops-c6.test`; 135 not run) |
+| B53 | Clients on a new device: first screen from one round of requests | coach start-up (`startProbes`, `readShare`) | partly (h9: 2 rounds, not 1: the role must be known first; `clients-first-paint`, `clients-one-round.test`) |
