@@ -138,6 +138,8 @@ try {
         check(`F ${at} the engagement keeps the package and the deposit amount`, e && e.price_per === 'package' && Number(e.price_minor) === 300000 && Number(e.deposit_minor) === 50000 && e.deposit_percent == null, JSON.stringify(e && { per: e.price_per, p: e.price_minor, dm: e.deposit_minor, dp: e.deposit_percent }));
         const drafts = await draftsOn(page, id);
         check(`F ${at} the client page drafts the £500 deposit and the £2,500 rest`, /£500/.test(drafts) && /£2,500/.test(drafts), drafts);
+        const main = await page.locator('main').innerText().catch(() => '');
+        check(`F ${at} the engagement says Package price, never Price of a session`, /Package price/.test(main) && !/Price of a session/.test(main), main.slice(0, 300));
         await shot(page, `F-${at}-client-page-drafts`);
       }
       // ---------------------------------------------------------------- O  ongoing at a monthly price, in advance
