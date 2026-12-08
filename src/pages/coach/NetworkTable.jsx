@@ -93,7 +93,7 @@ export default function NetworkTable({ archived, onArchive, onOpen, onPanel, cou
   const orgs = useMemo(() => (archived || kind === 'people' ? [] : orgsFound(organisations, full.search)), [archived, kind, organisations, full.search]);
   const orgOnly = !archived && kind === 'organisations';
   const merged = useMemo(() => withOrgRows(page.rows, orgs, { sort: full.sort, desc: full.desc, more: page.total > page.rows.length, narrowed: onlyNarrowed(full), archived }), [page.rows, page.total, orgs, full, archived]);
-  const countWords = archived ? count.words : kindCount(kind, count.words, { orgs: onlyNarrowed(full) ? 0 : orgs.length, allOrgs: organisations.length, searched: Boolean(full.search) });
+  const countWords = archived ? count.words : kindCount(kind, count.words, { orgs: onlyNarrowed(full) ? 0 : orgs.length, allOrgs: organisations.length, searched: Boolean(full.search), peopleFound: page.loaded ? page.total : null });
   const kinds = !archived && onKind ? <SegmentedControl label="Show" className="cc-net-kind" fit options={CONTACT_KINDS.map(([value, label]) => ({ value, label }))} value={kind} onChange={onKind} /> : null;
 
   /** A cell changed: the row is right at once, the change is kept, and Undo puts both back. False keeps the box open. */

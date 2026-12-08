@@ -509,20 +509,36 @@ function useAddCtx() {
  * Adding with the quick add's state: the button is never greyed out; with no words it says what's missing. Resolves the
  * new to-do, or null. Enter adds and keeps the box open for the next one (follow-up 18, Todoist's quick add).
  */
+/** How long an add with a "#" waits for the leads and clients that come after the first screen. */
+const LATE_WAIT_MS = 8000;
+
 function useAddTodo(state, defaults, shape = (t) => t) {
   const actions = useTodoActions();
+  const { whole } = useCoachPortal();
+  const latest = useRef(null);
+  latest.current = { state, actions, whole };
   const busy = useRef(false);
   return async () => {
     if (busy.current) return null;
     if (!state.todo.title) { state.setProblem(NEEDS_WORDS); state.box.current?.focus(); return null; }
     busy.current = true;
+    // "#name" is read against the clients, leads and lists, and leads and some clients arrive after the first screen.
+    // Pressed before they're in, a lead's name was kept as a new list of that name, and every later "#name" went to
+    // that list (cycle 6, h6: the full to-do set's 60 leads). So a "#" waits for the rest to arrive (a few seconds at
+    // most), then is read again.
+    if (!whole && /(^|\s)#\S/.test(state.text)) {
+      const end = Date.now() + LATE_WAIT_MS;
+      while (!latest.current.whole && Date.now() < end) await new Promise((r) => { setTimeout(r, 150); });
+      await new Promise((r) => { setTimeout(r, 0); });
+    }
+    const now = latest.current;
     // The box empties at once, as Todoist's does, so the next one can be typed straight away; it comes back only if
     // the to-do couldn't be kept (the save's own message says why).
-    const was = { text: state.text, picked: state.picked, todo: shape(state.todo) };
+    const was = { text: now.state.text || state.text, picked: now.state.text ? now.state.picked : state.picked, todo: shape(now.state.text ? now.state.todo : state.todo) };
     state.reset();
     state.box.current?.focus({ preventScroll: true });
     try {
-      const todo = await actions.add(was.todo, defaults);
+      const todo = await now.actions.add(was.todo, defaults);
       if (!todo) state.restore(was);
       return todo;
     } finally { busy.current = false; }

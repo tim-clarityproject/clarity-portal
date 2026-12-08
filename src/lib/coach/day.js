@@ -499,7 +499,10 @@ export function parseQuickAdd(text, { todayKey, lists = [], tags = [], clients =
       const list = lists.find((l) => sameName(l.name, name) && !l.finished_at);
       // A client by their whole name, their first name, or one word of their name that no other client shares (#Dubuque).
       const byWord = (rows) => (n === 1 ? rows.filter((c) => String(c.name || '').split(/\s+/).some((w) => sameName(w.replace(/[’']s$/i, ''), name))) : []);
-      const client = clients.find((c) => sameName(c.name, name) || (n === 1 && sameName(firstName(c.name), name)))
+      // A first name only when no other client has it (cycle 6, h6: "#Rosalind T. Dunmore-Blackthorn" typed before that
+      // client was on the page went to another Rosalind, and the rest of the name stayed in the title).
+      const byFirst = n === 1 ? clients.filter((c) => sameName(firstName(c.name), name)) : [];
+      const client = clients.find((c) => sameName(c.name, name)) || (byFirst.length === 1 ? byFirst[0] : null)
         || (byWord(clients).length === 1 ? byWord(clients)[0] : null);
       const lead = !list && !client ? (leads.find((c) => sameName(c.name, name)) || (byWord(leads).length === 1 ? byWord(leads)[0] : null)) : null;
       if (list || client || lead) {

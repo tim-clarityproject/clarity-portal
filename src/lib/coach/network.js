@@ -1283,10 +1283,16 @@ export function withOrgRows(rows = [], orgs = [], { sort = 'due', desc = false, 
 /** Whether a column's "Show only" is on (organisations have none of those columns' values). */
 export const onlyNarrowed = (state = {}) => ['focus', 'role', 'organisation', 'rhythm'].some((k) => onlyCount(state, k) > 0);
 
-/** The count above the list, for the kind: "40 people and 3 organisations", "3 organisations", "1 of 3 organisations". */
-export function kindCount(kind, peopleWords, { orgs = 0, allOrgs = 0, searched = false } = {}) {
+/**
+ * The count above the list, for the kind: "40 people and 3 organisations", "3 organisations", "1 of 3 organisations";
+ * searched, "1 of 40 people and 1 of 3 organisations", and a kind with nothing found is left out ("1 of 3
+ * organisations", never "0 of 40 people and …"; the run-through, cycle 6).
+ */
+export function kindCount(kind, peopleWords, { orgs = 0, allOrgs = 0, searched = false, peopleFound = null } = {}) {
   const orgWords = (n) => `${count(n)} ${n === 1 ? 'organisation' : 'organisations'}`;
-  if (kind === 'organisations') return searched ? `${count(orgs)} of ${orgWords(allOrgs)}` : orgWords(allOrgs);
+  const orgPart = searched ? `${count(orgs)} of ${orgWords(allOrgs)}` : orgWords(allOrgs);
+  if (kind === 'organisations') return orgPart;
   if (kind === 'people' || !orgs) return peopleWords;
-  return `${peopleWords} and ${orgWords(orgs)}`;
+  if (searched && peopleFound === 0) return orgPart;
+  return `${peopleWords} and ${searched ? orgPart : orgWords(orgs)}`;
 }

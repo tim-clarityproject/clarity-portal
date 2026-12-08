@@ -78,3 +78,22 @@ test('the client page\'s To-dos fold carries its add in the head, open or closed
   assert.match(panels, /<CalendarTodoAdd slot=\{slot\}/);
   assert.doesNotMatch(panels, /QUICK_KINDS\.map\(/);
 });
+
+test('"#First" is a client only when no other client has that first name; a full name always wins', () => {
+  const clients = [{ id: 'a', name: 'Rosalind T. Blackthorn' }, { id: 'b', name: 'Rosalind Okafor' }, { id: 'c', name: 'Corin Vale' }];
+  const p = (text) => parseQuickAdd(text, { todayKey: TODAY, clients });
+  assert.equal(p('Call back #Corin').profile_id, 'c');
+  assert.equal(p('Call back #Rosalind Okafor').profile_id, 'b');
+  assert.equal(p('Call back #Rosalind').profile_id, null, 'two Rosalinds: never the first one found');
+  // A full name not on the page yet never lands on another client who shares its first name.
+  const missing = p('Send the notes #Rosalind T. Dunmore');
+  assert.equal(missing.profile_id, null);
+  assert.equal(missing.title, 'Send the notes');
+});
+
+test('an add with "#" waits for the leads and clients that come after the first screen, then reads the words again', () => {
+  const parts = readFileSync(new URL('../../src/pages/coach/todoParts.jsx', import.meta.url), 'utf8');
+  assert.match(parts, /if \(!whole && \/\(\^\|\\s\)#\\S\/\.test\(state\.text\)\)/);
+  assert.match(parts, /const now = latest\.current;/);
+  assert.match(parts, /await now\.actions\.add\(was\.todo, defaults\)/);
+});

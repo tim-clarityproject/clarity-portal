@@ -60,7 +60,9 @@ test('a column\'s Show only and the archive are people only', () => {
 test('the count says both kinds in Everyone, one in People or Organisations', () => {
   assert.equal(kindCount('everyone', '40 people', { orgs: 3, allOrgs: 3 }), '40 people and 3 organisations');
   assert.equal(kindCount('everyone', '40 people', { orgs: 0, allOrgs: 3 }), '40 people');
-  assert.equal(kindCount('everyone', '1 of 40 people', { orgs: 1, allOrgs: 3, searched: true }), '1 of 40 people and 1 organisation');
+  assert.equal(kindCount('everyone', '1 of 40 people', { orgs: 1, allOrgs: 3, searched: true, peopleFound: 1 }), '1 of 40 people and 1 of 3 organisations');
+  // A search that finds only organisations never says "0 of 40 people".
+  assert.equal(kindCount('everyone', '0 of 40 people', { orgs: 1, allOrgs: 3, searched: true, peopleFound: 0 }), '1 of 3 organisations');
   assert.equal(kindCount('people', '40 people', { orgs: 3, allOrgs: 3 }), '40 people');
   assert.equal(kindCount('organisations', '40 people', { orgs: 3, allOrgs: 3 }), '3 organisations');
   assert.equal(kindCount('organisations', '40 people', { orgs: 1, allOrgs: 3, searched: true }), '1 of 3 organisations');

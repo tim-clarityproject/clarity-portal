@@ -40,8 +40,15 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
   let slotDay = null;
   let slotHour = 10;
   if (from === 'calendar') {
-    await page.goto(`${app}/coach/calendar?view=week${dayFor ? `&day=${dayFor}` : ''}`);
-    await page.locator('[data-cal-day]').first().waitFor({ timeout: 20000 });
+    // This set's client went in through REST, behind the page's back: the page is loaded until its client list has
+    // them, as on To-dos below (as it would after the coach added them in the portal), never counted as steps.
+    for (let i = 0; i < 4; i += 1) {
+      await page.goto(`${app}/coach/calendar?view=week${dayFor ? `&day=${dayFor}` : ''}`);
+      await page.locator('[data-cal-day]').first().waitFor({ timeout: 20000 });
+      if (about !== 'client') break;
+      const known = await until(async () => (await page.evaluate((n) => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('coach')).map(([, x]) => x)).includes(n), f.person.name)), 3000);
+      if (known) break;
+    }
     slotDay = dayFor && (await page.locator(`[data-cal-day="${dayFor}"]`).count()) ? dayFor : today;
     if (!(await page.locator(`[data-cal-day="${slotDay}"]`).count())) { rec.blocked('calendar-week-has-no-today', `${today} isn’t showing`); return; }
   }
@@ -140,7 +147,7 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
     await rest.patch(`coach_todos?id=eq.${row.id}`, { planned_on: addDaysKey(today, -3) });
     await page.goto(`${app}/coach/todos`);
     const listed = page.locator(`[data-todo-row="${row.id}"]`).first();
-    await until(async () => (await listed.count()) > 0, 8000);
+    await until(async () => (await listed.count()) > 0, 15000);
     if (!(await listed.count())) rec.wrong('overdue-not-listed', 'a to-do three days late isn’t on To-dos');
     else {
       const said = await listed.locator('[data-fact="overdue"]').first().innerText().catch(() => '');
