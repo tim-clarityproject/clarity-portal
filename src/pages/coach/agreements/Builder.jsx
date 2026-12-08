@@ -883,7 +883,7 @@ function QuoteCard({ t, onTerms, first }) {
 
 const NOTE_MAX = 1000;
 
-/** "Does this read right?": the plain sentences with Change, the standard terms, the note, and how it goes. */
+/** "Does this read right?": the plain sentences with Edit (never Change: NEXT.md 8 Dec 04:25 and 08:35), the standard terms, the note, and how it goes. */
 function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
@@ -900,7 +900,7 @@ function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote,
           )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Change ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Change</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Edit ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Edit</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />

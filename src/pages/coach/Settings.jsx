@@ -2,7 +2,7 @@ import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { AddButton, Button, Card, DatePicker, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Button, Card, Checkbox, DatePicker, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
 import { cleanTime, clockText } from '../../components/design/clockTimes';
 import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, todayIn, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
@@ -13,7 +13,7 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
 import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
-import { clean, countsSessions, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
+import { clean, countsSessions, coverState, dayWords, firstName, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
 import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
@@ -242,11 +242,17 @@ function CoverPanel({ draft, setDraft, others }) {
   const [problem, setProblem] = useState(null);
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Add cover" />;
   const set = (change) => { setDraft({ ...draft, ...change }); setProblem(null); };
+  const picked = clients.find((p) => p.id === draft.profile_id);
+  const coverFirst = picked ? firstName(picked.name) : '';
+  const whoFirst = coverFirst || 'them';
   const save = async () => {
     if (!draft.profile_id) { setProblem('Choose a client to carry on.'); return; }
     if (!draft.starts_on || !draft.ends_on) { setProblem('Choose the first and last day to carry on.'); return; }
     if (draft.ends_on < draft.starts_on) { setProblem('The last day comes after the first.'); return; }
-    const row = { id: newId(), coach_id: coach.id, cover_coach_id: draft.cover_coach_id, profile_id: draft.profile_id, starts_on: draft.starts_on, ends_on: draft.ends_on, client_agreed_at: null, created_by: userId };
+    // B82 (cycle 6; NEXT.md 8 Dec 08:35, answer 2): the portal doesn't ask the client (Later), so the coach asks them and
+    // ticks their yes. Until it's ticked the cover is kept waiting and never starts (049's rules give the cover coach
+    // nothing while client_agreed_at is empty), because another coach would see their notes.
+    const row = { id: newId(), coach_id: coach.id, cover_coach_id: draft.cover_coach_id, profile_id: draft.profile_id, starts_on: draft.starts_on, ends_on: draft.ends_on, client_agreed_at: draft.said_yes ? new Date().toISOString() : null, created_by: userId };
     await saved(() => saveRow(userId, 'coach_cover', row), { onUndo: () => removeRow(userId, 'coach_cover', row.id) }).catch(() => {});
     setDraft(null);
   };
@@ -259,7 +265,8 @@ function CoverPanel({ draft, setDraft, others }) {
         <DatePicker label="Last day" value={draft.ends_on} min={draft.starts_on || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ ends_on: k })} />
       </div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      <p className="cc-note">The client is asked first. Nothing is shared until they agree.</p>
+      <p className="cc-note" data-field="cover-ask">{`Ask ${whoFirst} first, then tick when they’ve said yes`}</p>
+      <div className="cc-field" data-field="cover-yes"><Checkbox checked={Boolean(draft.said_yes)} onChange={(on) => set({ said_yes: on })}>{`${coverFirst ? coverFirst : 'They'} said yes`}</Checkbox></div>
     </SlidePanel>
   );
 }

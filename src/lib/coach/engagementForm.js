@@ -146,7 +146,8 @@ const KIND_FIELDS = ['sessions', 'every', 'minutes', 'starts', 'ends'];
 export function setupBlocked(key, { eng, newOrg = null, noEngagement = false } = {}) {
   if (!eng) return false;
   const orgName = String(newOrg?.name || '').trim();
-  if (key === 'pays') return eng.funder === 'org' && !eng.orgId && !orgName;
+  // An associate's "Ask Tim to add …" (cycle 6, C5-4) names the organisation too: the set-up finishes with it waiting.
+  if (key === 'pays') return eng.funder === 'org' && !eng.orgId && !orgName && !String(eng.fundedText || '').trim();
   if (key !== 'kind' && key !== 'invoicing') return false;
   if (key === 'invoicing' && noEngagement) return false;
   const wrong = draftProblem(eng, { orgName });

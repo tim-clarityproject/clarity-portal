@@ -1770,9 +1770,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
+  /* Cycle 6 (NEXT.md 8 Dec 08:35): a picker list is solid from the moment it shows. It never fades in, since half-faded
+     it drew over the form with the form's words showing through (Add client's "How many sessions?"); only the short
+     slide stays. Hidden (opacity 0) only until Popover.jsx has placed it. */
   opacity: 0;
   transform: translateY(var(--space-2));
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition: transform var(--dur) var(--ease);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }

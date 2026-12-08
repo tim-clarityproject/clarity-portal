@@ -828,7 +828,8 @@
 /* ---------- Answer boxes: four or more short options (.choices, rule 7) ---------- */
 .ui-root .ds-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--choice-min), 1fr));
+  /* Never narrower than the longest label (--choice-chars, set by InlineChoice; cycle 6), so no box cuts its words. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--choice-min), calc(var(--choice-chars, 0) * 1ch + 2 * var(--space-px12) + 2 * var(--line-w)))), 1fr));
   gap: var(--space-2);
   max-width: var(--tool-max);
 }

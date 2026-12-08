@@ -571,8 +571,39 @@ function ErrorsBody({ item, close }) {
   };
 }
 
+// An associate asked the owner to add an organisation that funds their client (cycle 6, C5-4; orgAsks.js): Add makes it
+// (the owner's alone, 026), and 126's trigger links each engagement waiting for that name. Not now puts it off a day.
+function OrgAskBody({ item, close }) {
+  const p = useCoachPortal();
+  const toast = useToast();
+  const { mark } = useNeedsYouActs();
+  const busy = useRef(false);
+  const name = item.data?.name || '';
+  const add = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const row = { id: newId(), name: name.slice(0, 120), created_by: p.userId };
+    try {
+      await saveRow(p.userId, 'organisations', row);
+    } catch {
+      busy.current = false;
+      toast.error('That didn’t save. Check your connection and try again.');
+      return;
+    }
+    busy.current = false;
+    await mark(item, { message: `${name} is added`, undo: false });
+    loadCoach(p.userId, { again: true }).catch(() => {});
+    close();
+  };
+  return {
+    title: 'Add an organisation',
+    footer: <Foot left={<TextLink onClick={() => mark(item, { state: 'not_now', until: notNow(item, p.todayKey), message: 'Moved to tomorrow' }).then((ok) => ok && close())}>Not now</TextLink>}><Button variant="primary" data-action="add-org" onClick={add}>{`Add “${name}”`}</Button></Foot>,
+    body: (<><p className="ny-say">{`${item.title}.`}</p><p className="ny-hint">{`${item.line} Once it’s added, the coaching links to it. Its billing contact goes on its page.`}</p></>),
+  };
+}
+
 const BODIES = {
-  errors: ErrorsBody,
+  errors: ErrorsBody, org_ask: OrgAskBody,
   delivered: DeliveredBody, engagement_invoice: EngagementInvoiceBody, sign_reminder: SignReminderBody, first_payment: FirstPaymentBody, overdue: OverdueBody, hours: HoursBody,
   approval: ApprovalBody, po: PoBody, renew: RenewBody, price: PriceBody, change: ChangeBody, fx: FxBody,
 };
