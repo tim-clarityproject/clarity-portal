@@ -143,7 +143,7 @@ export function targetRows({ today, lines, targets, minimumMinor = 0, associateP
     // No bare zeros (the Part 5 UI tester): "None of £14,000 yet", never "£0 of £14,000".
     return { label, paid, target, figure: target > 0 ? (paid > 0 ? `${poundsWords(paid)} of ${poundsWords(target)}` : `None of ${poundsWords(target)} yet`) : poundsWords(paid),
       percent, percentWords: percent == null ? '' : `${percent}%`, detail: '', minimum: '', refunded, net,
-      inWords: refunded > 0 ? `${poundsWords(paid)} in · ${poundsWords(refunded)} refunded` : '', ...extra(paid, target, net) };
+      inWords: refunded > 0 ? (paid > 0 ? `${poundsWords(paid)} in · ${poundsWords(refunded)} refunded` : `${poundsWords(refunded)} refunded`) : '', ...extra(paid, target, net) };
   };
   const days = workingDaysWords(workingDaysLeft(today));
   return {

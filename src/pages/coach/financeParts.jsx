@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AddButton, Bar, Button, Card, ChartTips, Chevron, Figure, Dropdown, IconButton, InlineChoice, SlidePanel, SwitchRow, TextField, tipProps, useIsPhone, useToast } from '../../components/design';
 import { loadCoach, newId, noteRows, removeRow, rowNow, rowsOf, saveChange, saveRow } from '../../lib/coach/store';
 import { ask as askServer } from '../../lib/agreements/askClient';
@@ -14,7 +14,7 @@ import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
 import { moneyWords, owedMinor } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
-import { addMonths, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
+import { addMonths, cashAxisLabels, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
 import { TextLink, useCoachPortal, useGreyLineNow } from './parts';
 import { copyText, invoiceShareText } from '../../lib/oneClick/copy';
 
@@ -209,6 +209,8 @@ export function FinFigures({ items }) {
         <Card key={i.label} label={i.label} className="fin-fig-card">
           <Figure value={i.value} unit={i.unit || undefined} empty={i.empty} />
           {i.bar != null && <Bar value={i.bar} />}
+          {/* One quiet line under the figure (B126's "£413 in · £800 refunded", Secured ahead's day). */}
+          {i.note && <p className="cc-note fin-fig-note">{i.note}</p>}
         </Card>
       ))}
     </div>
@@ -305,16 +307,32 @@ export function CashChart({ cash }) {
   const x = (i) => (i / (pts.length - 1 || 1)) * 100;
   const y = (v) => 8 + (1 - (v - lo) / span) * 84;
   const line = pts.map((p, i) => `${x(i)},${y(p.value)}`).join(' ');
+  // The month labels never overlap (10:45 item 4: "Today" sat on "Dec"): which show is measured at the row's width.
+  const axis = useRef(null);
+  const [axisWidth, setAxisWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = axis.current;
+    if (!el) return undefined;
+    const measure = () => setAxisWidth(el.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const shown = cashAxisLabels(pts.map((p) => p.label), axisWidth || 320);
   return (
     <ChartTips className="fin-cash-wrap">
       <div className="fin-cash">
         <svg className="fin-chart-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <polyline className="fin-line fin-line--projected" points={line} vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="fin-keep" style={{ top: `${y(cash.keepAbove)}%` }}><span data-chart-label>{`Keep above ${moneyWords(Math.round(cash.keepAbove / 100) * 100)}`}</span></div>
+        {cash.known !== false && <div className="fin-keep" style={{ top: `${y(cash.keepAbove)}%` }}><span data-chart-label>{`Keep above ${moneyWords(Math.round(cash.keepAbove / 100) * 100)}`}</span></div>}
         {pts.map((p, i) => <span key={p.key} className={`fin-dot${i === 0 ? ' fin-dot--now' : ''}`} style={{ left: `${x(i)}%`, top: `${y(p.value)}%` }} {...readoutTip(p.readout)} />)}
       </div>
-      <div className="fin-cash-x" aria-hidden="true">{pts.map((p, i) => <span key={p.key} style={{ left: `${x(i)}%` }}>{p.label}</span>)}</div>
+      <div ref={axis} className="fin-cash-x" aria-hidden="true">
+        {pts.map((p, i) => <span key={p.key} className={i === 0 ? 'fin-x-first' : i === pts.length - 1 ? 'fin-x-last' : undefined} style={{ left: `${x(i)}%` }} hidden={!shown[i]}>{p.label}</span>)}
+      </div>
     </ChartTips>
   );
 }

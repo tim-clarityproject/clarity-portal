@@ -250,3 +250,4 @@
    the sessions as the shared list rows, a step below. */
 .ui-root .cc-today-weektotal { margin: 0; font-size: var(--fs-text); color: var(--text); }
 .ui-root .cc-today-weekrows { margin-top: var(--space-4); }
+.ui-root .cc-today-warn { margin: 0 0 var(--space-2); }
