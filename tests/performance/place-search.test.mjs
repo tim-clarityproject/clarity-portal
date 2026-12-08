@@ -138,3 +138,32 @@ test('the travel plan’s From and To and a peak moment’s “Where is it?” u
   assert.match(peak, /searchPlaces\(query/);
   assert.doesNotMatch(peak, /searchCities/);
 });
+
+test('B59: a well-known place leads under its other names ("Lucerne" is Luzern, never Lucena)', async () => {
+  await loadPlaces();
+  const cases = {
+    Lucerne: 'Luzern, Lucerne, CH', Luzern: 'Luzern, Lucerne, CH', Lucern: 'Luzern, Lucerne, CH',
+    Florence: 'Florence, Tuscany, IT', Firenze: 'Florence, Tuscany, IT',
+    Munich: 'Munich, Bavaria, DE', München: 'Munich, Bavaria, DE', Munchen: 'Munich, Bavaria, DE',
+    Cologne: 'Köln, North Rhine-Westphalia, DE', Köln: 'Köln, North Rhine-Westphalia, DE', Koln: 'Köln, North Rhine-Westphalia, DE',
+    Genf: 'Geneva, CH', Geneve: 'Geneva, CH', Berne: 'Bern, CH', Bale: 'Basel, Basel-City, CH', Nurnberg: 'Nuremberg, Bavaria, DE',
+    Wien: 'Vienna, AT', Antwerpen: 'Antwerp, Flanders, BE', Goteborg: 'Gothenburg, Västra Götaland, SE', Mailand: 'Milan, Lombardy, IT',
+  };
+  for (const [q, place] of Object.entries(cases)) assert.equal(first(q)?.place, place, q);
+  // Every other name points at a city the bundle has (a typo there would quietly find nothing).
+  const src = readFileSync(new URL('../../src/lib/time/placeSearch.js', import.meta.url), 'utf8');
+  const start = src.indexOf('const ALIASES = {');
+  const block = src.slice(start, src.indexOf('};', start));
+  const keys = [...block.matchAll(/(?:^|[\s,{])'?([a-z][a-z ]*)'?:\s*["']/g)].map((m) => m[1]);
+  assert.ok(keys.length > 40);
+  for (const q of keys) assert.ok(searchPlaces(q, { now: NOW }).some((r) => r.kind === 'city'), `alias ${q}`);
+});
+
+test('B59: a near spelling that is the region’s own name leads other near spellings, however big', async () => {
+  await loadPlaces();
+  // "Lucern" (one letter short) has no other name: the canton's name brings Luzern first by the rule alone.
+  assert.equal(first('Lucern')?.place, 'Luzern, Lucerne, CH');
+  // A bigger place still wins an exact match: "Florence" lists Tuscany before Florence, Alabama.
+  const fl = searchPlaces('Florence', { now: NOW }).map((r) => r.place);
+  assert.ok(fl.indexOf('Florence, Tuscany, IT') < fl.findIndex((p) => p.endsWith(', US')));
+});

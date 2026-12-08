@@ -104,7 +104,8 @@ try {
   await sendFrom({ tool: 'Give difficult feedback', email: `client@${DOMAIN}` });
   await card.getByText('Not opened yet.').first().waitFor({ timeout: 10000 }).catch(() => {});
   const cardWords = await card.innerText();
-  check('a client’s page: the row names the tool and where it stands', /Give difficult feedback/.test(cardWords) && /Sent \w{3} \d{1,2} \w{3}\. Not opened yet\./.test(cardWords));
+  check('a client’s page: the row names the tool and where it stands', /Give difficult feedback/.test(cardWords) && /Link made \w{3} \d{1,2} \w{3}\. Not opened yet\./.test(cardWords));
+  check('B61: a link the Portal didn’t email is never called Sent', !/\bSent \w{3} \d/.test(cardWords));
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await card.getByRole('button', { name: 'Copy the link and code to Give difficult feedback' }).first().click();
   await page.waitForTimeout(500);
@@ -172,7 +173,7 @@ try {
     check('Guests, Health Check: the link is the owner’s own, never a partner’s (its answers go to whoever sent it)', hcRow?.role === 'owner' && hcRow.partner_owned === false && hcRow.created_by === 'coach' && hcRow.client_label === 'Harbour Rowing', JSON.stringify(hcRow || {}));
     await page.locator('.cc-guests').getByText(`hc@${DOMAIN}`).first().waitFor({ timeout: 10000 }).catch(() => {});
     const hcList = await page.locator('.cc-guests').innerText();
-    check('Guests, Health Check: listed with the organisation and where it stands', hcList.includes('Strategic Alignment Health Check for Harbour Rowing. Sent') && hcList.includes('Not opened yet.'));
+    check('Guests, Health Check: listed with the organisation and where it stands', hcList.includes('Strategic Alignment Health Check for Harbour Rowing. Link made') && hcList.includes('Not opened yet.'));
     const hcFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
     check('Guests, Health Check: newest first', hcFirst.trim() === `hc@${DOMAIN}`, hcFirst);
     // A client's page offers only the guest tools.

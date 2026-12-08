@@ -95,8 +95,11 @@ await ctx.route(`${API}/rest/v1/coach_cal_items*`, async (route) => {
 });
 const page = await ctx.newPage();
 await page.goto(`${APP}/coach/calendar`);
-const write = await Promise.race([heldWrite, wait(20000).then(() => null)]);
-await check('2 the tab\'s Zoom round writes the call back from its own copy (held at the network)', () => { assert.ok(write, 'no write of the call from the tab within 20 seconds'); });
+// B28 (cycle 5): the device's Zoom stand-in leaves a call the server tells about to the server, as live's real Zoom does,
+// so the tab never writes it back at all (before, only a real connection did; the stand-in made a meeting of its own
+// and wrote the row back, which is how B21 was found). B21's guard (saveRowsBased) still stands behind it.
+const write = await Promise.race([heldWrite, wait(15000).then(() => null)]);
+await check('2 the tab\'s Zoom round leaves the server\'s call alone: no meeting of its own, no write of the call (B28)', () => { assert.equal(write, null, 'the tab wrote the call back'); });
 
 // 3  meanwhile: the server tells the client about the booking, and the coach moves the call from another device.
 const booked = ours(await tellNow({ api: API, coachId: ALEX.id, itemId: ITEM.id, email: GRACE.email, since: startedAt }));

@@ -198,6 +198,9 @@ async function sendInvite({ env, req, res, asCaller, userId, id }) {
   const email = emailFrom(clientInviteEmail({ origin, link, coach: await coachName(asCaller, userId), firstName: String(profile.name || '').trim().split(/\s+/)[0] || '' }));
   const went = await sendEach(env, [{ email: to }], () => email);
   if (!went) return reply(res, 502, { sent: false, message: DIDNT_SEND });
+  // B54 (123): only now is the invite marked as emailed, so Getting started says Sent only once the email went. Before
+  // 123 the function isn't there and the press alone reads as sent, as before; a refused mark never unsends the email.
+  try { await asCaller.rpc('client_invite_emailed', { p_profile: profile.id }); } catch { /* the email went all the same */ }
   return reply(res, 200, { sent: true, people: 1 });
 }
 

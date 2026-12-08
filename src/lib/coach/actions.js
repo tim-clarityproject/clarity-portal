@@ -188,13 +188,14 @@ export function inviteWords(first, answer) {
  */
 export async function inviteClient(userId, profile) {
   if (!profile.email) throw new Error('Add an email first.');
-  if ((await coachReady()) === true) {
-    await rpc('client_invite', { p_profile: profile.id });
-    await loadCoach(userId, { again: true });
-  } else {
-    await saveRow(userId, 'client_profiles', { ...profile, invited_at: new Date().toISOString() });
-  }
-  return coachSend({ kind: 'invite', profileId: profile.id });
+  const ready = (await coachReady()) === true;
+  if (ready) await rpc('client_invite', { p_profile: profile.id });
+  else await saveRow(userId, 'client_profiles', { ...profile, invited_at: new Date().toISOString() });
+  const answer = await coachSend({ kind: 'invite', profileId: profile.id });
+  // Read the row once the server has answered (B54): it marks the email as gone only after the provider said yes
+  // (123's invite_emailed_at), so Getting started says Sent only then, and says it didn't go otherwise.
+  if (ready) await loadCoach(userId, { again: true }).catch(() => {});
+  return answer;
 }
 
 /** What the coach reads after pressing Send the follow-up. `sent`: whether to read what has gone again. */

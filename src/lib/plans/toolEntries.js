@@ -48,7 +48,7 @@ export function sourcesOf(toolKey) {
   const list = Object.prototype.hasOwnProperty.call(TOOL_ENTRIES, toolKey) ? TOOL_ENTRIES[toolKey] : [];
   return list.map((s) => {
     const t = MY_TABLES.find((m) => m.table === s.table);
-    return { ...s, key: t?.key || 'user_id', folder: t?.folder || 'Entries', file: t?.file || s.table };
+    return { ...s, key: t?.key || 'user_id', order: t?.order || ['id'], folder: t?.folder || 'Entries', file: t?.file || s.table };
   });
 }
 
@@ -75,7 +75,7 @@ export async function toolRows(client, userId, toolKey) {
   const out = [];
   const skipped = [];
   for (const s of sourcesOf(toolKey)) {
-    const rows = await ownRows(client, s.table, s.key, userId, s.where);
+    const rows = await ownRows(client, s.table, s.key, userId, s.where, s.order);
     if (rows == null) skipped.push(s.file);
     // Belt and braces: only rows that are the person's own, whatever came back.
     else out.push({ source: s, rows: rows.filter((r) => r && r[s.key] === userId && (!s.where || r[s.where.col] === s.where.val)) });

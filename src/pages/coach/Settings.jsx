@@ -2,7 +2,8 @@ import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { cleanTime, clockText } from '../../components/design/clockTimes';
 import { clockOfInstant, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
 import ZoneSearch from '../../components/design/ZoneSearch';
@@ -259,20 +260,28 @@ function CoverPanel({ draft, setDraft, others }) {
 }
 
 // ---------------------------------------------------------------- Notifications
+const QUIET_WORDS = Object.freeze({
+  from: 'From', to: 'To',
+  both: 'Choose both times, or leave both empty for none.',
+  same: 'Choose a different time for To.',
+});
+/** Quiet hours' editor: From and To, each the one time picker, either left empty for none. */
+const quietEditor = ({ value, setValue }) => (
+  <div className="cc-two">
+    <TimePick label={QUIET_WORDS.from} optional value={value?.from || ''} onChange={(v) => setValue({ ...(value || {}), from: v || '' })} />
+    <TimePick label={QUIET_WORDS.to} optional value={value?.to || ''} onChange={(v) => setValue({ ...(value || {}), to: v || '' })} />
+  </div>
+);
 function Notifications() {
   const { settings, isOwner } = useCoachPortal();
   const saved = useSaved();
   const saveSettings = useSettingsSave();
   const set = (change, undo) => saved(() => saveSettings(change), { onUndo: () => saveSettings(undo) }).catch(() => {});
-  const quiet = settings.quiet_from && settings.quiet_to ? `${String(settings.quiet_from).slice(0, 5)} to ${String(settings.quiet_to).slice(0, 5)}` : '';
-  const parseQuiet = (text) => {
-    const m = /^\s*(\d{1,2})[:.](\d{2})\s*(?:to|-|–)\s*(\d{1,2})[:.](\d{2})\s*$/i.exec(text || '');
-    if (!m) return null;
-    const [h1, m1, h2, m2] = m.slice(1).map(Number);
-    if (h1 > 23 || h2 > 23 || m1 > 59 || m2 > 59) return null;
-    const p = (n) => String(n).padStart(2, '0');
-    return { quiet_from: `${p(h1)}:${p(m1)}`, quiet_to: `${p(h2)}:${p(m2)}` };
-  };
+  // B56 (cycle 5): quiet hours are two times picked as Google Calendar picks them (From and To, every 15 minutes),
+  // never typed, and the row's name is said once (the boxes are From and To).
+  const from = cleanTime(settings.quiet_from);
+  const to = cleanTime(settings.quiet_to);
+  const quiet = from && to ? { from, to } : { from: '', to: '' };
   return (
     <>
       {NOTIFICATION_KINDS.filter((k) => !k.owner || isOwner).map((k) => (
@@ -288,10 +297,10 @@ function Notifications() {
       <SettingRow
         label="Quiet hours"
         value={quiet}
-        words={quiet || 'None'}
-        editor={textEditor({ placeholder: '21:00 to 07:00' })}
-        check={(v) => (!clean(v) || parseQuiet(v) ? null : 'Type the hours like 21:00 to 07:00.')}
-        onSave={(v) => set(clean(v) ? parseQuiet(v) : { quiet_from: null, quiet_to: null }, { quiet_from: settings.quiet_from || null, quiet_to: settings.quiet_to || null })}
+        words={quiet.from ? `${clockText(quiet.from)} to ${clockText(quiet.to)}` : 'None'}
+        editor={quietEditor}
+        check={(v) => (Boolean(v?.from) === Boolean(v?.to) ? (v?.from && v.from === v.to ? QUIET_WORDS.same : null) : QUIET_WORDS.both)}
+        onSave={(v) => set(v?.from && v?.to ? { quiet_from: v.from, quiet_to: v.to } : { quiet_from: null, quiet_to: null }, { quiet_from: settings.quiet_from || null, quiet_to: settings.quiet_to || null })}
       />
       <p className="cc-note">The bell in the header keeps everything, whatever you choose here.</p>
     </>

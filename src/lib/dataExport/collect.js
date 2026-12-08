@@ -30,27 +30,21 @@ export const ownWhen = (v) => {
 const deviceZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 
 /**
- * All of one table's rows that are the person's own, a page at a time, in a steady order (by id, so pages never skip
- * or repeat a row). Null when it can't be read now; `cut` set when it stopped at MAX_ROWS.
+ * All of one table's rows that are the person's own, a page at a time, in a steady order (by `order`, the table's own
+ * key, `id` unless said, so pages never skip or repeat a row). Null when it can't be read now; `cut` set when it stopped
+ * at MAX_ROWS. One request a page: nothing is asked that the database would refuse (B57), so the errors log (100) never
+ * hears of an export.
  */
-export async function ownRows(client, table, key, id, where = null) {
+export async function ownRows(client, table, key, id, where = null, order = ['id']) {
   const out = [];
-  let ordered = true;
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let q = client.from(table).select('*').eq(key, id);
     if (where) q = q.eq(where.col, where.val);
-    if (ordered && typeof q.order === 'function') q = q.order('id', { ascending: true });
-    let { data, error } = await q.range(from, from + PAGE - 1);
-    // A table with no id column is read in the database's own order.
-    if (error && ordered && (error.code === '42703' || /column .*id.* does not exist/i.test(error.message || ''))) {
-      ordered = false;
-      let plain = client.from(table).select('*').eq(key, id);
-      if (where) plain = plain.eq(where.col, where.val);
-      ({ data, error } = await plain.range(from, from + PAGE - 1));
-    }
+    if (typeof q.order === 'function') for (const col of order) q = q.order(col, { ascending: true });
+    const { data, error } = await q.range(from, from + PAGE - 1);
     if (error) {
       // A table this database doesn't have (a migration not run yet) is simply not there: nothing to say.
-      if (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|Could not find the table/i.test(error.message || '')) return [];
+      if (error.code === '42P01' || error.code === 'PGRST205' || /relation .* does not exist|Could not find the table/i.test(error.message || '')) return [];
       return null;
     }
     out.push(...(data || []));
@@ -95,7 +89,7 @@ export async function collectMine({ client: given = null, userId, onStep = () =>
   step();
 
   for (const t of MY_TABLES) {
-    const rows = await ownRows(client, t.table, t.key || 'user_id', userId);
+    const rows = await ownRows(client, t.table, t.key || 'user_id', userId, null, t.order || ['id']);
     if (rows == null) skipped.push(`${t.folder}, ${t.file}`);
     else if (rows.cut) skipped.push(`${t.folder}, ${t.file}: the rows after the first ${MAX_ROWS.toLocaleString('en-GB')}`);
     else if (rows.length) {

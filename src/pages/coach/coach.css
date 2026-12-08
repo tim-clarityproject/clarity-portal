@@ -915,6 +915,9 @@ body:has(> #root .ui-root.cc-app) {
    row ends at the padding, with no divider under it. */
 .ui-root .cc-setpane.ds-card > :last-child:not(#_) { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; min-height: 0; }
 .ui-root .cc-setpane.ds-card > .ds-card-head + * { border-top: 0; }
+/* B56 (cycle 5): with no label (a section opened on a phone, its name the page's title), the first row has no line
+   over it and no empty band: the card starts with the row itself. */
+.ui-root .cc-setpane.ds-card > .ds-switchrow:first-child:not(#_) { border-top: 0; padding-top: 0; }
 /* One divider between two rows, never two stacked into a darker one (a row's line under it, a switch row's over it),
    and every row's second line 13px grey: the calm "not set up yet" line included (UI tester P12). */
 .ui-root .cc-setpane :is(.cc-line, .cc-addr, .cc-setrow, .ds-switchrow) + .ds-switchrow { border-top: 0; }

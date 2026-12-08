@@ -55,6 +55,9 @@ async function pageAs(email, { aal = false, before = null } = {}) {
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+  // B57 / S18 (cycle 5): every database read the page makes is answered, none refused (each refusal is an errors-log row).
+  page.refused = [];
+  page.on('response', (r) => { if (r.url().startsWith(API) && r.status() >= 400) page.refused.push(`${r.status()} ${r.url().slice(API.length).split('?')[0]}`); });
   return { ctx, page };
 }
 async function myDownload(page, name) {
@@ -81,6 +84,7 @@ try {
     check('1 their coaching: agreements, and the signed PDF where there is one', names.includes('Coaching/Agreements.json'), names.filter((n) => n.startsWith('Coaching')).join(' | '));
     check('1 no secret columns (tokens, codes, hashes)', !/"(token|link_token|code_hash|token_hash|link_code)"/.test(all));
     check('1 the page says it downloaded (and, on the stand-in, that the signed PDF couldn’t be read)', await page.getByText(/^Your data has downloaded/).count() > 0);
+    check('7 Sam’s export makes no refused request (B57)', page.refused.length === 0, page.refused.slice(0, 6).join(' | '));
     await ctx.close();
   }
 
@@ -102,6 +106,7 @@ try {
     const { file } = await myDownload(page, 'coach-own.zip');
     const names = listOf(file);
     check('3 a coach\'s own ZIP has none of their clients\' writing', !names.some((n) => textOf(file, n).includes(samMark) || textOf(file, n).includes(robinMark)));
+    check('7 the coach’s own export makes no refused request (B57)', page.refused.length === 0, page.refused.slice(0, 6).join(' | '));
     await ctx.close();
   }
 

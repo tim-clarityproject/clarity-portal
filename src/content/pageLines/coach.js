@@ -124,7 +124,8 @@ export const TODOS_LINE = 'Everything you plan to do is here, day by day.';
 export const todoListLine = (finished) => (finished ? 'This list is finished, and its to-dos stay here.' : 'This list holds your own to-dos.');
 export const SETTINGS_LINE = 'Set how your practice runs here: your details, booking, calendars and the rest.';
 // A section whose name doesn't read after "Your … settings" has its own line (fix list 2, the UI tester).
-const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.' };
+// B56 (cycle 5): Notifications says what the section is for, never "Your notifications settings are here.".
+const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.', Notifications: 'Choose what the bell tells you about, and when it stays quiet.' };
 export const settingsSectionLine = (label) => SECTION_LINES[label] || `Your ${label.charAt(0).toLowerCase()}${label.slice(1)} settings are here.`;
 export const BOARDS_LINE = 'Track anything that moves in stages, one card at a time.';
 export const boardPageLine = (shared) => (shared ? 'The cards on this board move through it stage by stage.' : 'Your cards move across this board stage by stage.');

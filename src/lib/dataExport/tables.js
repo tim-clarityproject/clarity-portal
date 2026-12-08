@@ -5,7 +5,12 @@
 // their own data never picks up a client's rows their coach rules let them read. Columns that hold a secret (a link's
 // token or code, a hash) are never written out.
 
-/** The person's own tables, by folder and file name. `key` is the column that names them ('user_id' unless said). */
+/**
+ * The person's own tables, by folder and file name. `key` is the column that names them ('user_id' unless said);
+ * `order` the table's own key, for a table with no `id` column (B57, cycle 5: each is read once in a steady order, never
+ * asked by an `id` it doesn't have and refused first; `tests/performance/data-export-reads.test.mjs` checks the list
+ * against the migrations).
+ */
 export const MY_TABLES = Object.freeze([
   // Writing and tool answers
   { folder: 'Writing', file: 'Journal', table: 'daily_journals' },
@@ -17,14 +22,14 @@ export const MY_TABLES = Object.freeze([
   { folder: 'Writing', file: 'Your own questions', table: 'own_questions' },
   { folder: 'Writing', file: 'Answers to your own questions', table: 'own_question_answers' },
   { folder: 'Writing', file: 'Questions your coach suggested', table: 'own_question_suggestions' },
-  { folder: 'Writing', file: 'Session preparation', table: 'session_prep' },
+  { folder: 'Writing', file: 'Session preparation', table: 'session_prep', order: ['user_id'] },
   // Plans
   { folder: 'Plans', file: 'Individual Performance Plan', table: 'performance_plans' },
   { folder: 'Plans', file: 'Plan versions', table: 'plan_versions' },
   { folder: 'Plans', file: 'Outcome Objectives', table: 'outcome_objectives' },
   { folder: 'Plans', file: 'Objective figures', table: 'objective_figures' },
   { folder: 'Plans', file: 'Strategies', table: 'plan_strategies' },
-  { folder: 'Plans', file: 'Strategies and objectives', table: 'strategy_objectives' },
+  { folder: 'Plans', file: 'Strategies and objectives', table: 'strategy_objectives', order: ['strategy_id', 'objective_id'] },
   { folder: 'Plans', file: 'Habits', table: 'habits' },
   { folder: 'Plans', file: 'Sprints', table: 'sprints' },
   { folder: 'Plans', file: 'Sprint habits', table: 'sprint_habits' },
@@ -32,7 +37,7 @@ export const MY_TABLES = Object.freeze([
   { folder: 'Plans', file: 'To-dos', table: 'todos' },
   { folder: 'Plans', file: 'To-do moves', table: 'todo_moves' },
   { folder: 'Plans', file: 'Wins', table: 'wins' },
-  { folder: 'Plans', file: 'Wins and Strategies', table: 'win_strategies' },
+  { folder: 'Plans', file: 'Wins and Strategies', table: 'win_strategies', order: ['win_id', 'strategy_id'] },
   { folder: 'Plans', file: 'Confidence bank', table: 'performance_evidence' },
   { folder: 'Plans', file: 'Work tagged to Strategies', table: 'tool_work_strategies' },
   { folder: 'Plans', file: 'Mission', table: 'missions' },
@@ -41,19 +46,19 @@ export const MY_TABLES = Object.freeze([
   { folder: 'Plans', file: 'Peak moments', table: 'peak_moments' },
   { folder: 'Plans', file: 'Travel plans', table: 'travel_plans' },
   { folder: 'Plans', file: 'Travel flights', table: 'travel_flights' },
-  { folder: 'Plans', file: 'Travel time away', table: 'travel_away' },
-  { folder: 'Plans', file: 'Travel plan moments', table: 'travel_plan_moments' },
-  { folder: 'Plans', file: 'Travel plan ticks', table: 'travel_ticks' },
+  { folder: 'Plans', file: 'Travel time away', table: 'travel_away', order: ['plan_id'] },
+  { folder: 'Plans', file: 'Travel plan moments', table: 'travel_plan_moments', order: ['plan_id', 'moment_id'] },
+  { folder: 'Plans', file: 'Travel plan ticks', table: 'travel_ticks', order: ['plan_id', 'day', 'step'] },
   { folder: 'Plans', file: 'Recovery', table: 'recovery_periods' },
   { folder: 'Plans', file: 'Recovery answers', table: 'recovery_recharge_answers' },
   { folder: 'Plans', file: 'Working patterns', table: 'working_patterns' },
   // Reviews and the days
   { folder: 'Reviews', file: 'Daily plans', table: 'day_plans' },
-  { folder: 'Reviews', file: 'Daily plan to-dos', table: 'day_plan_todos' },
-  { folder: 'Reviews', file: 'Daily plan Strategies', table: 'day_plan_strategies' },
+  { folder: 'Reviews', file: 'Daily plan to-dos', table: 'day_plan_todos', order: ['day_plan_id', 'todo_id'] },
+  { folder: 'Reviews', file: 'Daily plan Strategies', table: 'day_plan_strategies', order: ['day_plan_id', 'strategy_id'] },
   { folder: 'Reviews', file: 'Daily plan habits', table: 'day_plan_habits' },
   { folder: 'Reviews', file: 'Daily reviews', table: 'day_reviews' },
-  { folder: 'Reviews', file: 'Daily review Strategies', table: 'day_review_strategies' },
+  { folder: 'Reviews', file: 'Daily review Strategies', table: 'day_review_strategies', order: ['day_review_id', 'strategy_id'] },
   { folder: 'Reviews', file: 'Habit logs', table: 'habit_logs' },
   { folder: 'Reviews', file: 'Weekly debriefs', table: 'weekly_debriefs' },
   { folder: 'Reviews', file: 'Week scores', table: 'week_scores' },
@@ -67,12 +72,12 @@ export const MY_TABLES = Object.freeze([
   { folder: 'Check-ins', file: 'Monthly reviews', table: 'checkins' },
   { folder: 'Check-ins', file: 'Life balance check-ins', table: 'wheel_of_life_checkins' },
   { folder: 'Check-ins', file: 'Life balance areas', table: 'wheel_of_life_areas' },
-  { folder: 'Check-ins', file: 'Life balance settings', table: 'wheel_of_life_settings' },
+  { folder: 'Check-ins', file: 'Life balance settings', table: 'wheel_of_life_settings', order: ['user_id'] },
   { folder: 'Check-ins', file: 'Patterns', table: 'pattern_cards' },
   { folder: 'Check-ins', file: 'Pattern questions', table: 'pattern_questions' },
   // You
-  { folder: 'You', file: 'Settings', table: 'person_settings' },
-  { folder: 'You', file: 'What your coach sees', table: 'sharing_switches' },
+  { folder: 'You', file: 'Settings', table: 'person_settings', order: ['user_id'] },
+  { folder: 'You', file: 'What your coach sees', table: 'sharing_switches', order: ['part'] },
   { folder: 'You', file: 'What your coach sees, history', table: 'sharing_switch_history' },
   { folder: 'You', file: 'Plan', table: 'portal_subscriptions' },
   { folder: 'You', file: 'Signatures', table: 'signatures' },

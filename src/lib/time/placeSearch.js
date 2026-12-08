@@ -180,6 +180,10 @@ const ALIASES = {
   cologne: 'Köln', 'den haag': 'The Hague', moskva: 'Moscow', lisboa: 'Lisbon', roma: 'Rome', munchen: 'Munich', wien: 'Vienna',
   praha: 'Prague', firenze: 'Florence', venezia: 'Venice', milano: 'Milan', napoli: 'Naples', torino: 'Turin', geneve: 'Geneva',
   bruxelles: 'Brussels', brussel: 'Brussels', kobenhavn: 'Copenhagen', warszawa: 'Warsaw', athina: 'Athens', 'st petersburg': 'Saint Petersburg',
+  // B59 (cycle 5): the English and French names of Swiss, German and other European cities GeoNames keeps in their own
+  // language ("Lucerne" is Luzern, never Lucena in the Philippines).
+  lucerne: 'Luzern', genf: 'Geneva', berne: 'Bern', bale: 'Basel', nurnberg: 'Nuremberg', antwerpen: 'Antwerp', goteborg: 'Gothenburg',
+  mailand: 'Milan', venedig: 'Venice', 'den bosch': "'s-Hertogenbosch",
 };
 
 /** How many single-letter edits (a swap of two neighbours counting as one) turn a into b, or max + 1 once it's more than max. */
@@ -327,7 +331,10 @@ export function searchPlaces(query, { limit = 8, now = new Date() } = {}) {
         const head = c.key.slice(0, q.length);
         const cut = c.key.length > q.length + max ? editDistance(q, head, max) + (c.key[q.length] === ' ' ? 0 : 1) : max + 1;
         const d = Math.min(editDistance(q, c.key, max), cut);
-        if (d <= max) { fuzzy += 1; cityHit(150 - d * 50, c); }
+        // A near spelling of a city named after its region ("Lucerne" for Luzern, in the canton of Lucerne) leads the
+        // other near spellings, however big they are (B59): the region's own name is the other name people type.
+        const region = c.admin && fold(c.admin) === q ? 120 : 0;
+        if (d <= max) { fuzzy += 1; cityHit(150 - d * 50 + region, c); }
       }
       for (const a of loaded.airports) {
         let d = editDistance(q, a.cityKey, max);

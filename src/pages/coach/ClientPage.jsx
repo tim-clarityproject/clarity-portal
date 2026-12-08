@@ -17,7 +17,7 @@ import { clientLine } from '../../content/pageLines/coach';
 import './people.css';
 import { supabase } from '../../lib/supabase';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
-import { inviteRow } from '../../lib/coach/inviteLink';
+import { inviteRow, inviteWent } from '../../lib/coach/inviteLink';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { coach061ReadyNow, coachReadyNow, ensureClientSessions, keyOf, newId, removeRow, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { deleteClient, inviteClient, inviteWords, moveClient, NEEDS_049 } from '../../lib/coach/actions';
@@ -391,7 +391,10 @@ export default function ClientPage() {
     busy.current = true;
     try {
       const answer = await inviteClient(userId, profile);
-      toast.saved({ message: inviteWords(first, answer), long: true });
+      // B54 (cycle 5): the tick only when the email went (or a preview, which never sends); otherwise the toast has no
+      // tick, and Getting started says it didn't go with Send the invite.
+      if (answer?.sent || answer?.reason === 'preview') toast.saved({ message: inviteWords(first, answer), long: true });
+      else toast.error(inviteWords(first, answer));
       setPanel(null);
     } catch (error) { toast.error(error?.message || SAVE_PROBLEM); } finally { busy.current = false; }
   };
@@ -741,10 +744,10 @@ export default function ClientPage() {
       <SlidePanel
         open={panel === 'invite'}
         onClose={() => setPanel(null)}
-        title={profile.invited_at && !profile.user_id ? 'Send the invite again' : 'Invite to the portal'}
-        footer={<div className="cc-panel-foot"><TextLink onClick={() => setPanel(null)}>Not now</TextLink><Button variant="primary" onClick={invite}>{profile.invited_at && !profile.user_id ? 'Send it again' : `Invite ${first}`}</Button></div>}
+        title={inviteWent(profile) && !profile.user_id ? 'Send the invite again' : 'Invite to the portal'}
+        footer={<div className="cc-panel-foot"><TextLink onClick={() => setPanel(null)}>Not now</TextLink><Button variant="primary" onClick={invite}>{inviteWent(profile) && !profile.user_id ? 'Send it again' : `Invite ${first}`}</Button></div>}
       >
-        <p className="cc-quiet">{first} gets an email at <span className="ds-address">{profile.email}</span>, with a link to create their account. The link works for 7 days{profile.invited_at && !profile.user_id ? ', and the one sent before stops working' : ''}.</p>
+        <p className="cc-quiet">{first} gets an email at <span className="ds-address">{profile.email}</span>, with a link to create their account. The link works for 7 days{inviteWent(profile) && !profile.user_id ? ', and the one sent before stops working' : ''}.</p>
         <p className="cc-note">When {first} accepts in The Clarity Portal, their account joins this page and you become their coach.</p>
       </SlidePanel>
       <SlidePanel

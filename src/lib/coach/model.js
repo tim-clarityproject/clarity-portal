@@ -4,6 +4,7 @@
 // (tests/performance/coach-model.test.mjs).
 import { addDays as addZoneDays, instantAt, isZone, wallClock, zonePlace } from '../time/index.js';
 import { countFigure, countWords } from './numbers.js';
+import { inviteWent } from './inviteLink.js';
 
 const UNSEEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F­​-‏‪-‮⁠-⁤﻿]/g;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -711,7 +712,8 @@ export function gettingStarted(profile, { engagement = null, sessionsHeld = 0 } 
   const ticked = profile.getting_started || {};
   const rows = [
     { key: 'engagement', label: 'Engagement', done: Boolean(engagement) || ticked.engagement === true, auto: Boolean(engagement) },
-    { key: 'invited', label: 'Invite to the portal', done: Boolean(profile.user_id || profile.invited_at) || ticked.invited === true, auto: Boolean(profile.user_id || profile.invited_at) },
+    // B54 (cycle 5): an invite is done only once its email went (inviteWent, migration 123), never at the press alone.
+    { key: 'invited', label: 'Invite to the portal', done: Boolean(profile.user_id || inviteWent(profile)) || ticked.invited === true, auto: Boolean(profile.user_id || inviteWent(profile)) },
     { key: 'first_review', label: 'First check-in', done: ticked.first_review === true, auto: false },
     { key: 'first_session', label: 'First session', done: sessionsHeld > 0 || ticked.first_session === true, auto: sessionsHeld > 0 },
     { key: 'welcome_pack', label: 'Welcome pack', done: ticked.welcome_pack === true, auto: false },

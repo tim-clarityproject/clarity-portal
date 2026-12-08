@@ -103,6 +103,12 @@ const SUITES = [
   // Cycle 4: the older coach suites the runner hadn't held, and the browser proof of cycle 3's CW and OH.
   // guest-links needs seed part 6's owner's lead and the associate (Maya); its Health Check part needs 094.
   { name: 'guest-links', file: 'tests/coach/guest-links.mjs' },
+  // Cycle 5 (h6-small): B54 an invite says Sent only once its email went (123), B56 Settings › Notifications, B61 a made
+  // link is never "Sent", and S18 no refused request on those pages; then Download my data's reads (B57, FK18) and a
+  // Health Check partner's pages (FP3), each making no request the database refuses.
+  { name: 'cycle5-small', file: 'tests/coach/cycle5-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  { name: 'data-export', file: 'tests/dataExport/data-export.mjs' },
+  { name: 'partner', file: 'tests/partner/partner.mjs' },
   // CW: every one Copy copies the whole message, and the copied link and code open the tool signed out.
   { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // OH: Open for calls' weekly hours line, Change, Friday on, and the public page offering a Friday.

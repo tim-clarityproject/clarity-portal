@@ -65,7 +65,8 @@ const when = (iso, zone, today) => {
 };
 
 /**
- * Where a link stands, as one sentence: "Sent Mon 1 Dec. Not opened yet.", "Started, not finished yet.",
+ * Where a link stands, as one sentence: "Link made Mon 1 Dec. Not opened yet." (B61, cycle 5: the Portal emails no guest
+ * tool link, so only the link is known to be made; the coach copies it or emails it themselves), "Started, not finished yet.",
  * "Finished Tue 2 Dec.", "Finished, kept to themselves." (not shared with the coach), "Ended.", "The link has run out.".
  * Days on the coach's own clock (time-zones.md rule 12: the shown zone, or `zone`).
  */
@@ -76,7 +77,7 @@ export function guestLinkState(link, { zone = null, now = new Date(), today = nu
   const ends = link.expires_at ? parseDbTimestamp(link.expires_at) : null;
   if (ends && ends.getTime() <= new Date(now).getTime()) return 'The link has run out.';
   if (link.first_used_at) return 'Started, not finished yet.';
-  return `Sent ${when(link.created_at, zone, today)}. Not opened yet.`;
+  return `Link made ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 
 /** The person a link is for, as the coach's list names them: the first name the coach typed, else their email. */
@@ -115,7 +116,8 @@ export function emailItHref({ email, subject, body }) {
 
 /**
  * Where a coach's Health Check link stands, as one sentence (094's coach_hc_list), in the guest links' words:
- * "Sent Mon 7 Dec. Not opened yet.", "Started, not finished yet.", "Finished Tue 8 Dec.", "Finished, kept to themselves.",
+ * "Link made Mon 7 Dec. Not opened yet." (B61: the list keeps no record of whether the server emailed it, and nothing is
+ * emailed from a preview), "Started, not finished yet.", "Finished Tue 8 Dec.", "Finished, kept to themselves.",
  * "This link is switched off.".
  */
 export function healthCheckState(link, { zone = null, today = null } = {}) {
@@ -123,7 +125,7 @@ export function healthCheckState(link, { zone = null, today = null } = {}) {
   if (link.disabled) return 'This link is switched off.';
   if (link.status === 'complete') return link.shared === false ? 'Finished, kept to themselves.' : `Finished ${when(link.completed_at, zone, today)}.`;
   if (link.status === 'in_progress') return 'Started, not finished yet.';
-  return `Sent ${when(link.created_at, zone, today)}. Not opened yet.`;
+  return `Link made ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 
 /** A typed email that can be one. */

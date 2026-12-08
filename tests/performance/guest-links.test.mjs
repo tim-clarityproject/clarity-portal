@@ -22,7 +22,7 @@ test('only tools with a guest page can be sent, each with its time', () => {
 
 test('a link’s state line, one sentence for each stage', () => {
   setShownZone('Europe/London');
-  assert.equal(guestLinkState(base, { now: NOW }), 'Sent Tue 1 Dec. Not opened yet.');
+  assert.equal(guestLinkState(base, { now: NOW }), 'Link made Tue 1 Dec. Not opened yet.');
   assert.equal(guestLinkState({ ...base, first_used_at: '2026-12-01 10:00:00' }, { now: NOW }), 'Started, not finished yet.');
   assert.equal(guestLinkState({ ...base, first_used_at: '2026-12-01 10:00:00', finished_at: '2026-12-02 10:00:00' }, { now: NOW }), 'Finished Wed 2 Dec.');
   assert.equal(guestLinkState({ ...base, finished_at: '2026-12-02 10:00:00', shared: false }, { now: NOW }), 'Finished, kept to themselves.');
@@ -33,13 +33,13 @@ test('a link’s state line, one sentence for each stage', () => {
 test('days are on the coach’s own clock, never the device’s or UTC’s', () => {
   const late = { ...base, created_at: '2026-12-01 23:30:00' }; // 23:30 UTC on Tue 1 Dec
   setShownZone('Europe/London');
-  assert.equal(guestLinkState(late, { now: NOW }), 'Sent Tue 1 Dec. Not opened yet.');
+  assert.equal(guestLinkState(late, { now: NOW }), 'Link made Tue 1 Dec. Not opened yet.');
   setShownZone('America/New_York');
-  assert.equal(guestLinkState(late, { now: NOW }), 'Sent Tue 1 Dec. Not opened yet.');
-  assert.equal(guestLinkState(late, { now: NOW, zone: 'Asia/Tokyo' }), 'Sent Wed 2 Dec. Not opened yet.');
+  assert.equal(guestLinkState(late, { now: NOW }), 'Link made Tue 1 Dec. Not opened yet.');
+  assert.equal(guestLinkState(late, { now: NOW, zone: 'Asia/Tokyo' }), 'Link made Wed 2 Dec. Not opened yet.');
   // Another year shows its year.
   setShownZone('Europe/London');
-  assert.equal(guestLinkState({ ...base, created_at: '2025-12-01 09:00:00', expires_at: '2027-12-01 09:00:00' }, { now: NOW }), 'Sent Mon 1 Dec 2025. Not opened yet.');
+  assert.equal(guestLinkState({ ...base, created_at: '2025-12-01 09:00:00', expires_at: '2027-12-01 09:00:00' }, { now: NOW }), 'Link made Mon 1 Dec 2025. Not opened yet.');
 });
 
 test('the link’s address never carries their email (fix list 4, w)', () => {

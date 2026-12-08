@@ -162,13 +162,15 @@ export function CalSync({ children }) {
       const zoom = w.realZoom ? chosen.zoom : (w.useZoom ? stand.zoom : null);
       // The real Google Calendar reads the coach's main calendar, which is Work; the stand-in's events name their own.
       const calendars = w.realGoogle ? {} : { personal: 'personal', family: 'family' };
-      // The real Google Calendar and Zoom leave the calls the server tells clients about to the server (095).
+      // Google Calendar and Zoom leave the calls the server tells clients about to the server (095), the stand-ins as the
+      // real ones (B28, cycle 5): off the live site the stand-in's own /api/session-notice makes their Zoom meeting and
+      // Google event, as live's server does, so the device's stand-in never makes a second meeting of its own.
       // 106: a confirmed poll's call is the server's too (its people get the invite), once the server says so.
       const pollCalls = noticesRef.current && await inviteNoticesReady() ? pollCallIds(mine(T.polls)) : new Set();
       const owns = noticesRef.current ? (item) => noticeOwned(item) || pollCalls.has(item.id) : () => false;
       const res = google
-        ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars), owns: w.realGoogle || w.realZoom ? owns : () => false })
-        : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent, owns: w.realZoom ? owns : () => false });
+        ? await syncOnce({ adapters: { google, zoom }, items, guests, sessions, syncToken: meta.token, removed: meta.removed, editingId: editing.current, now: new Date(), coachZone: zone, coachId, newId, calendarOf: (event) => calendarOfEvent(event, calendars), owns })
+        : await zoomOnce({ zoom, items, removed: meta.removed, sent: meta.zoomSent, owns });
 
       // The coach may have changed a row while the round was away: their newer change is kept (calendar.js's syncRowOver).
       const now = coachState(userId);
