@@ -14,7 +14,7 @@ const BANK_WORDS = /,?\s*refunded from the bank:?\s*/i;
  *   currency?: string, kind: 'refund'|'credit', reason?: string|null, lines?: { description: string, amount: number }[],
  *   business?: object, coachName?: string }} o
  */
-export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = null, amountMinor, currency = 'GBP', kind = 'refund', reason = null, lines = null, business = null, coachName = '', cardLast4 = null }) {
+export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = null, amountMinor, currency = 'GBP', kind = 'refund', reason = null, lines = null, business = null, coachName = '', cardLast4 = null, owedMinor = null }) {
   const who = one(payerName) || 'Client';
   // Refund and Void, told (7 Dec): one refunded from the bank is kept as a credit whose reason starts "Refunded from the
   // bank" (coach-billing's refundOrCredit), so it reads as a refund by bank transfer, never a credit kept; its Why is the
@@ -23,6 +23,10 @@ export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = nul
   const why = one(String(reason || '').replace(BANK_WORDS, ' ').trim()) || null;
   const last4 = /^\d{4}$/.test(String(cardLast4 || '')) ? String(cardLast4) : null;
   const refunded = kind === 'refund' || bank;
+  // Cycle 4, B25: one made before the invoice was settled (111's 'lowered') takes the amount off what's owed: nothing
+  // was refunded or kept, and its next step says what's left to settle (`owedMinor`, when the server knows it).
+  const lowered = kind === 'lowered';
+  const left = Number.isFinite(Number(owedMinor)) && owedMinor != null ? Math.max(0, Number(owedMinor)) : null;
   const rows = (lines && lines.length ? lines : [{ description: invoiceNumber ? `Credit against invoice ${invoiceNumber}` : 'Credit', amount: amountMinor }])
     .map((l) => [{ text: one(l.description) }, money(l.amount, currency)]);
   return {
@@ -32,7 +36,7 @@ export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = nul
     who,
     confidential: false,
     business,
-    details: [refunded ? 'A refund' : 'A credit against your next coaching'],
+    details: [lowered ? `Taken off ${invoiceNumber ? `invoice ${one(invoiceNumber)}` : 'the invoice'} before it was settled` : refunded ? 'A refund' : 'A credit against your next coaching'],
     facts: [['Credit note', one(number)], ['Date', longDay(issuedOn)], ['Against invoice', one(invoiceNumber)]],
     date: issuedOn,
     subject: `Credit note ${one(number)} for ${who}`,
@@ -40,13 +44,15 @@ export function creditNotePdf({ number, issuedOn, payerName, invoiceNumber = nul
     sections: [
       { title: 'From and credit to', look: 'none', blocks: [{ type: 'parties', columns: [fromColumn(business, coachName), { label: 'Credit to', name: who, lines: [] }] }] },
       { title: 'Amount credited', look: 'none', gapMm: 7, blocks: [{ type: 'due', label: 'Amount credited', value: money(amountMinor, currency),
-        note: refunded ? 'Refunded' : 'Kept as a credit' }] },
+        note: lowered ? 'Taken off what’s owed' : refunded ? 'Refunded' : 'Kept as a credit' }] },
       { title: 'What it’s for', look: 'none', gapMm: 7, blocks: [
         { type: 'table', title: 'What it’s for', ruled: true, columns: [{ label: 'Description', width: 1 }, { label: 'Amount', mm: 30, align: 'right' }], rows },
         { type: 'totals', grand: [`Total credited (${currency})`, money(amountMinor, currency)] },
       ] },
       { title: 'Why', look: 'label', gapMm: 7, blocks: why ? [{ type: 'text', text: why }] : [] },
-      { title: 'What happens next', look: 'label', gapMm: 7, blocks: [{ type: 'text', text: bank
+      { title: 'What happens next', look: 'label', gapMm: 7, blocks: [{ type: 'text', text: lowered
+        ? `${money(amountMinor, currency)} comes off ${invoiceNumber ? `invoice ${one(invoiceNumber)}` : 'the invoice'}.${left == null ? '' : left > 0 ? ` ${money(left, currency)} is left to settle.` : ' There’s nothing more to settle on it.'}`
+        : bank
         ? `${money(amountMinor, currency)} is refunded by bank transfer.`
         : kind === 'refund'
           ? `${money(amountMinor, currency)} is refunded to ${last4 ? `the card ending ${last4}` : 'the card or account it was settled from'}. It usually arrives within 5 to 10 working days.`

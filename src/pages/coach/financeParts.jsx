@@ -11,7 +11,7 @@ import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
 import { useMoneyBack } from './orgBilling/MoneyBack';
 import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
-import { moneyWords } from '../../lib/billing/money';
+import { moneyWords, owedMinor } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
 import { invoiceCurrencyFor } from '../../lib/billing/invoiceCurrency';
 import { addMonths, DEFAULT_SECTORS, financialYear, monthKey } from '../../lib/finance/index.js';
@@ -544,7 +544,7 @@ export function InvoicePanels({ panel, onClose }) {
         {form && (
           <>
             <div className="cc-field"><WhoPicker label="Who is it for?" value={form.who} onChange={pickWho} />{at('who')}</div>
-            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
+            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
             {/* Every currency an agreement may be in (currency.js's one list), picked, never typed (SC1). */}
             <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
@@ -565,7 +565,7 @@ export function InvoicePanels({ panel, onClose }) {
         {form && (
           <>
             <p className="cc-quiet fin-meta">{who}</p>
-            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A keynote, a team day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
+            <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
             <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
             <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
@@ -601,7 +601,10 @@ export function InvoicePanels({ panel, onClose }) {
         {/* An invoice from before the portal, brought in by the Stripe history import (097): a quiet From Stripe. */}
         <p className="cc-quiet fin-meta">{[who, inv.source === 'stripe_history' ? 'From Stripe' : null].filter(Boolean).join('   ')}</p>
         {invoiceNo(inv) && <FigRow title="Invoice" value={invoiceNo(inv)} />}
-        <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')} />
+        <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')}
+          facts={[Number(inv.lowered_minor) > 0 ? `Lowered by ${moneyWords(Number(inv.lowered_minor), inv.currency || 'GBP')}` : null]} />
+        {/* Cycle 4, B25: a credit note made before it was settled lowers what's still owed, as Stripe's amount due. */}
+        {inv.status === 'sent' && (Number(inv.lowered_minor) > 0 || Number(inv.paid_minor) > 0) && <FigRow title="Amount due" value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />}
         {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />
           : inv.due_on ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}
         {moneyPart}
@@ -642,7 +645,7 @@ export function InvoicePanels({ panel, onClose }) {
     <SlidePanel open onClose={onClose} title={invoiceTitle(inv)}
       footer={<div className="cc-panel-foot"><TextLink onClick={copyLink}>Copy link</TextLink><Button variant="primary" onClick={remindNow}>{rem.unsure ? 'Send again' : 'Send a reminder now'}</Button></div>}>
       <p className="cc-quiet fin-meta">{[who, inv.due_on && inv.due_on < todayKey ? overdueWords(inv.due_on, todayKey) : null].filter(Boolean).join('   ')}</p>
-      <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0)), inv.currency || 'GBP')} />
+      <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} />
       {rem.unsure && <p className="cc-note">Check before sending again.</p>}
       <SwitchRow label={`Pause reminders for ${firstWord}`} note="For when you’ve agreed a later date." checked={Boolean(pause)} onChange={togglePause} />

@@ -330,6 +330,8 @@ export function tidyInvoice(raw) {
     currency: CURRENCY_LIST.includes(raw.currency) ? raw.currency : 'GBP',
     totalMinor: Math.max(0, whole(raw.total_minor) || 0),
     paidMinor: Math.max(0, whole(raw.paid_minor) || 0),
+    // What a credit note made before it was settled took off (111; cycle 4, B25); 0 before 111 runs.
+    loweredMinor: Math.max(0, whole(raw.lowered_minor) || 0),
     dueOn: DAY.test(raw.due_on || '') ? raw.due_on : null,
     paidAt: when(raw.paid_at),
     paidDay: when(raw.paid_at) ? getLocalDateKey(parseDbTimestamp(raw.paid_at)) : null,

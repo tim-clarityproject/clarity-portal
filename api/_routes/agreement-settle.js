@@ -81,8 +81,13 @@ export function clientMoneyApi({ server }) {
       const p = await profileOf(i.profile_id);
       const { pdfFrom, businessDetails } = await import('../_agreementPdf.js');
       const { invoicePdf } = await import('../../src/lib/pdf/docs/invoice.js');
+      // Cycle 4, B25: credit notes that lowered it before it was settled (111) are its rows and lower the amount due.
+      const { data: lowered } = Number(i.lowered_minor) > 0
+        ? await server.from('credit_notes').select('number, amount_minor, created_at').eq('invoice_id', i.id).eq('kind', 'lowered').order('created_at')
+        : { data: [] };
+      const credits = (lowered || []).map((c) => ({ number: c.number, amountMinor: Number(c.amount_minor) }));
       // The business's details (068) give the invoice its From and Payment details (bank), not only the footer.
-      const made = await pdfFrom(invoicePdf({ ...invoiceDoc(i, p), business: await businessDetails() }), p?.time_zone || 'Europe/London');
+      const made = await pdfFrom(invoicePdf({ ...invoiceDoc(i, p), credits, business: await businessDetails() }), p?.time_zone || 'Europe/London');
       return { pdf: Buffer.from(made.bytes).toString('base64'), fileName: made.fileName };
     },
     async creditNotes(ids) {

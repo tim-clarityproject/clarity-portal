@@ -13,6 +13,14 @@
 //   D 390   by card on the invoice page, all of it: "Invoice refunded", Stripe's credit note number (CLARITY-…-CN-01)
 //   E 390 and 1280  R2: Noor's My Account › Invoices: "AED 900, settled … · AED 900 refunded", the part-settled one
 //           "· AED 150 refunded", each credit note under its invoice
+//   F 1280  B25 (NEXT.md 8 Dec 00:35, answer 2): an unsettled AED 900 invoice's page offers Lower what's owed (and no
+//           Refund); its box is filled with AED 900.00; all of it is refused (void instead); AED 300 with "A discount
+//           agreed": Stripe's credit note (CN-01), the page reads "AED 900, lowered by AED 300" and Amount due AED 600,
+//           the email "Invoice CLARITY-… is now AED 600" with its PDF. Four steps after opening, as Stripe's.
+//   G 390   B25 from Finances › Invoices' panel on a part-settled one (AED 450 of 900 by card): the rest, AED 450, comes
+//           off; it's settled; the email says nothing more to settle; Refund then still offers the AED 450 settled
+//   H 390 and 1280  B25 on Noor's Invoices: "AED 600, due …" with its credit note under it ("Lowered by AED 300, …"),
+//           and the lowered-then-settled one "AED 450, settled …"; the invoice PDF downloads
 //
 //   node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs --only cycle4-refunds --api-port <API> --app-port <APP>
 // or by hand as tests/coach/refund-void-tell.mjs says. It writes to the snapshot; start the stand-in again to rerun.
@@ -71,8 +79,12 @@ await paidBy(byTransfer, 90000, 'customer_balance');
 const unsettled = await oneOff('Extra session', 30000);
 const byCard = await oneOff('Board pack review', 60000);
 await paidBy(byCard, 60000, 'card');
+// B25: one still owed in full, and one with half settled by card.
+const toLower = await oneOff('Leadership coaching, December', 90000);
+const partLower = await oneOff('Team workshop', 90000);
+await paidBy(partLower, 45000, 'card');
 const numberOf = (inv) => inv.stripe_number || String(inv.number || '');
-check('setup: four invoices sent and numbered', [partly, byTransfer, unsettled, byCard].every((i) => i?.status === 'sent' && numberOf(i)), JSON.stringify([partly?.status, byTransfer?.status]));
+check('setup: six invoices sent and numbered', [partly, byTransfer, unsettled, byCard, toLower, partLower].every((i) => i?.status === 'sent' && numberOf(i)), JSON.stringify([partly?.status, byTransfer?.status]));
 writeFileSync(SENT_FILE, '[]');
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });
@@ -198,6 +210,81 @@ try {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------- F  B25: Lower what's owed on the invoice page
+  {
+    const { ctx, page } = await pageAs(OWNER);
+    await openInvoice(page, toLower.id);
+    const money = page.locator('.cc-money-page');
+    const offer = money.getByRole('button', { name: /^Lower what’s owed/ }).first();
+    await until(async () => (await offer.count()) > 0, 10000);
+    check('F B25: an unsettled invoice offers Lower what’s owed', (await offer.count()) > 0, await money.innerText());
+    check('F nothing settled, so no Refund', (await money.getByRole('button', { name: /^Refund/ }).count()) === 0);
+    let steps = 0;
+    await offer.click(); steps += 1;
+    const box = page.getByLabel('How much should come off?');
+    check('F one amount box, filled with all that’s owed (AED 900.00)', (await box.inputValue()) === '900.00', await box.inputValue());
+    const check0 = page.locator('.cc-money-check');
+    await check0.getByRole('button', { name: /^Take off AED/ }).click();
+    check('F all of it is refused: void it instead', /That’s all of it, so void the invoice instead\./.test(await check0.innerText()), await check0.innerText());
+    await box.fill('300'); steps += 1;
+    const why = page.getByRole('radiogroup', { name: /Why is it coming off/ });
+    check('F why, by picking: four answers', (await why.getByRole('radio').count()) === 4, String(await why.getByRole('radio').count()));
+    await why.getByRole('radio', { name: 'A discount agreed' }).click(); steps += 1;
+    const tick = page.getByRole('checkbox', { name: 'Email Noor the credit note' });
+    check('F "Email Noor the credit note" is ticked by default', (await tick.getAttribute('aria-checked')) === 'true');
+    const line = await check0.locator('.cc-quiet').first().innerText();
+    check('F the line says it comes off what’s owed, never a refund', /comes off what’s still owed/.test(line) && !/refund|back the way/i.test(line), line);
+    await shot(page, 'F-lower-check-1280');
+    const before = sent().length;
+    await check0.getByRole('button', { name: /^Take off AED\s?300/ }).click(); steps += 1;
+    const amountDue = money.getByText(/^AED\s?600$/).first();
+    check('F the page shows Amount due AED 600', await until(async () => amountDue.isVisible().catch(() => false), 12000), await money.innerText());
+    const pageText = (await money.innerText()).replace(/\s+/g, ' ');
+    check('F the amount reads "AED 900, lowered by AED 300"', /AED\s?900, lowered by AED\s?300/.test(pageText), pageText);
+    check('F Stripe’s four steps after opening', steps === 4, String(steps));
+    const [note] = await notesOf(toLower);
+    check('F the credit note is kept as lowered, AED 300, Stripe’s number', note?.kind === 'lowered' && Number(note?.amount_minor) === 30000 && note?.number === `${numberOf(toLower)}-CN-01` && /^cn_standin_/.test(note?.stripe_id || ''), JSON.stringify(note));
+    check('F its row reads "Lowered by AED 300"', /Lowered by AED\s?300/.test(pageText) && pageText.includes(`Credit note ${note?.number}, A discount agreed`), pageText);
+    const [row] = await rest(`invoices?select=status,lowered_minor,paid_minor&id=eq.${toLower.id}`);
+    check('F the invoice is still sent, lowered by AED 300 (111)', row?.status === 'sent' && Number(row?.lowered_minor) === 30000 && Number(row?.paid_minor) === 0, JSON.stringify(row));
+    const mail = await mailAfter(before, /is now/);
+    const words = (mail?.words || []).join(' | ');
+    check('F the email’s subject: "Invoice CLARITY-… is now AED 600"', new RegExp(`^Invoice ${escape(numberOf(toLower))} is now AED\\s?600$`).test(mail?.subject || ''), mail?.subject);
+    check('F to Noor, with the credit note PDF', mail?.to === CLIENT && (mail?.files || []).some((f) => /\.pdf$/i.test(f)) && (mail?.fileBytes || [0])[0] > 1000, JSON.stringify([mail?.to, mail?.files, mail?.fileBytes]));
+    check('F it says what came off, what’s left and by when, why, and the settle button', words.includes(`I’ve taken AED 300 off invoice ${numberOf(toLower)}.`) && /AED\s?600 is left to settle, by [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}\./.test(words)
+      && words.includes('It’s the discount we agreed.') && words.includes('Settle my invoice') && words.includes(`Credit note ${note?.number} is attached for your records.`), words);
+    check('F never refund or pay in the email', !/refund|\bpay\b/i.test(words), words);
+    check('F the Void row is still there', (await money.getByRole('button', { name: /^Void this invoice/ }).count()) > 0);
+    await shot(page, 'F-lowered-1280');
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- G  B25 from the Finances panel, part settled
+  {
+    const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844 });
+    const panel = await openInPanel(page, partLower);
+    const offer = panel.getByRole('button', { name: /^Lower what’s owed/ }).first();
+    check('G the Finances panel offers Lower what’s owed beside Refund', (await offer.count()) > 0 && (await panel.getByRole('button', { name: /^Refund/ }).count()) > 0, (await panel.innerText()).slice(0, 500));
+    await offer.click();
+    const box = panel.getByLabel('How much should come off?');
+    check('G the box is filled with what’s still owed (AED 450.00)', (await box.inputValue()) === '450.00', await box.inputValue());
+    await shot(page, 'G-finances-lower-390');
+    const before = sent().length;
+    await panel.locator('.cc-money-check').getByRole('button', { name: /^Take off AED\s?450/ }).click();
+    const row = await until(async () => { const [r] = await rest(`invoices?select=status,lowered_minor,paid_minor&id=eq.${partLower.id}`); return r?.status === 'paid' ? r : null; }, 12000);
+    check('G the rest came off and it’s settled, with what was settled kept (AED 450)', row?.status === 'paid' && Number(row?.lowered_minor) === 45000 && Number(row?.paid_minor) === 45000, JSON.stringify(row));
+    const mail = await mailAfter(before, /nothing more to settle/);
+    check('G the email says there’s nothing more to settle, no settle button', mail?.to === CLIENT && (mail?.words || []).includes('There’s nothing more to settle on it.') && !(mail?.words || []).includes('Settle my invoice'), JSON.stringify(mail?.words));
+    await ctx.close();
+    const again = await pageAs(OWNER, { width: 390, height: 844 });
+    await openInvoice(again.page, partLower.id);
+    await again.page.locator('.cc-money-page').getByRole('button', { name: /^Refund/ }).first().click();
+    check('G Refund then offers the AED 450 settled, never what was lowered', (await again.page.getByLabel('How much should go back?').inputValue()) === '450.00', await again.page.getByLabel('How much should go back?').inputValue());
+    check('G no Lower what’s owed once it’s settled', (await again.page.locator('.cc-money-page').getByRole('button', { name: /^Lower what’s owed/ }).count()) === 0);
+    await again.page.screenshot({ path: `${SHOTS}/G-after-390.png` });
+    await again.ctx.close();
+  }
+
   // ---------------------------------------------------------------- E  R2: Noor's own Invoices
   for (const [width, height] of [[390, 844], [1280, 900]]) {
     const { ctx, page } = await pageAs(CLIENT, { width, height });
@@ -218,6 +305,34 @@ try {
     const at = order.findIndex((t) => t === numberOf(partly));
     check(`E ${width} the credit note sits under its invoice`, at >= 0 && order[at + 1] === `Credit note ${cn?.number}`, JSON.stringify(order));
     await shot(page, `E-client-invoices-${width}`);
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- H  B25 on Noor's own Invoices
+  for (const [width, height] of [[390, 844], [1280, 900]]) {
+    const { ctx, page } = await pageAs(CLIENT, { width, height });
+    await page.goto(`${APP}/my-account/invoices`);
+    await settle(page, 1500);
+    const list = page.locator('.cl-page .ds-list').first();
+    const typeOf = async (inv) => String(await list.locator('li').filter({ hasText: numberOf(inv) }).first().locator('.ds-row-type').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+    await until(async () => /AED/.test(await typeOf(toLower)), 10000);
+    const owed = await typeOf(toLower);
+    check(`H ${width} the lowered invoice reads "AED 600, due …"`, /^AED\s?600, due [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/.test(owed), owed);
+    const done = await typeOf(partLower);
+    check(`H ${width} the lowered-then-settled one reads "AED 450, settled …"`, /^AED\s?450, settled /.test(done), done);
+    const order = await list.locator('.ds-row-title').allInnerTexts();
+    const [cn] = await notesOf(toLower);
+    const at = order.findIndex((t) => t === numberOf(toLower));
+    check(`H ${width} its credit note sits under it`, at >= 0 && order[at + 1] === `Credit note ${cn?.number}`, JSON.stringify(order));
+    const cnType = String(await list.locator('li').filter({ hasText: `Credit note ${cn?.number}` }).first().locator('.ds-row-type').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+    check(`H ${width} the credit note reads "Lowered by AED 300, …"`, /^Lowered by AED\s?300, /.test(cnType), cnType);
+    if (width === 1280) {
+      const pdf = await fetch(`${API}/standin/v1/settle`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(await session(CLIENT)).access_token}` }, body: JSON.stringify({ kind: 'invoice_pdf', invoiceId: toLower.id }) }).then((r) => r.json()).catch(() => null);
+      check('H the invoice PDF is made for Noor', Boolean(pdf?.ok && String(pdf?.pdf || '').length > 1000), JSON.stringify(pdf)?.slice(0, 200));
+      // Kept beside the shots, to read its words (pdfminer: "Credit note CLARITY-…-CN-01", "−AED 300.00", "AED 600.00").
+      if (pdf?.ok) writeFileSync(`${SHOTS}/H-lowered-invoice.pdf`, Buffer.from(pdf.pdf, 'base64'));
+    }
+    await shot(page, `H-client-invoices-${width}`);
     await ctx.close();
   }
 } catch (e) {

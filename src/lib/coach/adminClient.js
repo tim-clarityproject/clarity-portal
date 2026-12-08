@@ -2,7 +2,7 @@
 // (049's coach_admin_clients: name, coach, organisation, status, the engagement and its sessions), each agreement's
 // business facts (064's coach_admin_agreements) and the client's invoices, which the owner reads already. Never notes,
 // About them, files, tags, fields or anything of the coaching.
-import { moneyWords } from '../billing/money.js';
+import { moneyWords, owedMinor } from '../billing/money.js';
 import { dayKeyWords, dayOfInstant } from '../time/index.js';
 import { invoiceNo, invoiceTitle } from './financeData.js';
 import { ENGAGEMENT_KINDS } from './model.js';
@@ -45,7 +45,7 @@ export function adminInvoiceLines({ invoices = [], profileId, agreementIds = [],
     .filter((i) => i && i.status !== 'void' && (i.profile_id === profileId || (i.agreement_id && theirs.has(i.agreement_id))))
     .sort((a, b) => String(b.issued_on || b.created_at || '').localeCompare(String(a.issued_on || a.created_at || '')))
     .map((i) => {
-      const left = Math.max(0, Number(i.total_minor) - Number(i.paid_minor || 0));
+      const left = owedMinor(i);
       const state = i.status === 'paid' ? `Settled${dayOf(i.paid_at) ? ` ${dayKeyWords(dayOf(i.paid_at), yr)}` : ''}`
         : i.status === 'draft' ? 'Waiting to send'
           : i.due_on && i.due_on < todayKey && left > 0 ? `Overdue since ${dayKeyWords(i.due_on, yr)}`

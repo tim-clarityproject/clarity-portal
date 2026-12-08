@@ -6,7 +6,7 @@ import { canChoose, sixUpFront } from '../agreements/upfront.js';
 import { currentEnd, earlyEnd, isSigned, sessionsIn } from '../agreements/duringAgreement.js';
 import { quoteNumber } from '../agreements/quote.js';
 import { NOT_YET } from '../agreements/status.js';
-import { shownInvoiceNumber } from '../billing/money.js';
+import { owedMinor, shownInvoiceNumber } from '../billing/money.js';
 
 // The coach's money screens (Polish 1, Stage C, C2; M28 version 6: "client", "sent", "needs"): the words of a client's
 // Agreements and Money cards, worked out from the coach's own rows. Pure, so tests/performance/coach-money.test.mjs
@@ -108,7 +108,7 @@ export function agreementRows({ agreements = [], versions = [], quotes = [], ope
 /** Is something already on its way to this client (a draft, a version or a quote waiting), so nothing new starts? */
 export const somethingWaiting = (rows) => rows.some((r) => ['draft', 'sent', 'quote'].includes(r.state));
 
-const remaining = (i) => Math.max(0, Number(i.total_minor || 0) - Number(i.paid_minor || 0));
+const remaining = (i) => owedMinor(i); // less a credit note that lowered it (cycle 4, B25)
 const sumBy = (list, amount) => {
   const by = new Map();
   for (const i of list) {

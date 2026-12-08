@@ -316,7 +316,11 @@ export function hoursView(raw, today) {
 /** An invoice row on My Account, Invoices (s-payments): its words, whether it's overdue, and what it offers. */
 export function invoiceRow(inv, today) {
   const c = CURRENCY_LIST.includes(inv.currency) ? inv.currency : 'GBP';
-  const amount = moneyText(inv.totalMinor, c);
+  // Cycle 4, B25: a credit note made before it was settled lowers the invoice, as Stripe's page shows it: a settled one
+  // reads what it came to, one still to settle what's still owed.
+  const lowered = Math.max(0, Number(inv.loweredMinor) || 0);
+  const owed = Math.max(0, (Number(inv.totalMinor) || 0) - (Number(inv.paidMinor) || 0) - lowered);
+  const amount = moneyText(inv.status === 'paid' ? Math.max(0, (Number(inv.totalMinor) || 0) - lowered) : owed, c);
   if (inv.status === 'paid') {
     const day = inv.paidDay || null;
     return { id: inv.id, number: inv.number, meta: day ? `${amount}, settled ${yearIf(day, today)}` : `${amount}, settled`, settled: true, overdue: false, url: inv.hostedUrl, currency: c };

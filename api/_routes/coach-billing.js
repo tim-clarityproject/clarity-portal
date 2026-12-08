@@ -33,7 +33,7 @@ import { asCallerClient, canSend, emailFrom, sendOutcome, supabaseOf } from '../
 import { maySend } from '../_guestEmails.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
-import { INVOICE_NUMBER, moneyWords, shownInvoiceNumber } from '../../src/lib/billing/money.js';
+import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../../src/lib/billing/money.js';
 import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
@@ -46,7 +46,7 @@ import { clientCustomerOf } from '../../src/lib/billing/clientCustomer.js';
 import { cleanName } from '../../src/lib/coaching/agreementRules.js';
 import { orgBillTo } from '../../src/lib/coach/orgBillTo.js';
 import { ownSettleNote } from '../../src/lib/coach/events.js';
-import { invoicePaymentIntent, isBankTransfer, reasonCode, reasonForClient, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
+import { invoicePaymentIntent, isBankTransfer, lowerReasonCode, lowerReasonForClient, lowerReasonWords, lowerState, reasonCode, reasonForClient, reasonWords, refundWay, stripeCreditNoteNumber, stripeCreditReason, stripeLowerReason, stripeRefundReason, tellRecipient } from '../../src/lib/billing/refundTell.js';
 // Phase 6b run 3 (065)
 import { forStorage } from '../../src/lib/agreements/clauses.js';
 import { isCurrency, moneyText } from '../../src/lib/agreements/currency.js';
@@ -73,7 +73,7 @@ const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft'];
+  'delete_draft', 'edit_draft', 'lower'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
@@ -206,6 +206,18 @@ export function askedFor(body, now = new Date()) {
     if (b.kind === 'credit' && b.fromBank === true) out.fromBank = true;
   }
   if (b.kind === 'void' && b.tell === true) out.tell = true;
+  // Cycle 4, B25: lower what's owed on a sent invoice (Stripe's credit note on an open invoice): the amount, why picked
+  // (refundTell's LOWER_REASONS, never the refund's), and whether to email the credit note.
+  if (b.kind === 'lower') {
+    const amount = strictMinor(b.amount);
+    if (amount == null) return null;
+    out.amount = amount;
+    if (b.reasonCode != null && b.reasonCode !== '') {
+      if (!lowerReasonCode(b.reasonCode)) return null;
+      out.reasonCode = b.reasonCode;
+    }
+    if (b.tell === true) out.tell = true;
+  }
   return out;
 }
 
@@ -628,13 +640,14 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (inv.status === 'paid') return { status: 'paid' };
       if (inv.status !== 'sent') { const e = new Error('Only an invoice that has been sent can be settled.'); e.status = 409; throw e; }
       const currency = currencyOf(inv);
-      const amount = inv.total_minor - inv.paid_minor;
+      // What's still owed, less any credit note that lowered it before it was settled (cycle 4, B25; 111).
+      const amount = owedMinor(inv);
       if (currency !== 'GBP' && !(Number.isInteger(landedMinor) && landedMinor > 0)) { const e = new Error('Type what landed in pounds to carry on.'); e.status = 400; throw e; }
       await stripe.markPaidByHand(inv.stripe_invoice_id);
       const at = now().toISOString();
       await server.from('payments').insert({ invoice_id: inv.id, coach_id: coach.id, amount_minor: amount, currency, landed_gbp_minor: currency === 'GBP' ? amount : landedMinor,
         added_by_coach: true, paid_at: at });
-      await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: inv.total_minor, updated_at: at }).eq('id', inv.id);
+      await server.from('invoices').update({ status: 'paid', paid_at: at, paid_minor: (Number(inv.paid_minor) || 0) + amount, updated_at: at }).eq('id', inv.id);
       await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
       // The paid trigger (099) told the coach "<client> settled invoice …"; it was their own Mark as settled, so the note
       // says so and is already read (cycle 3, B20). Best effort: the invoice is settled either way.
@@ -656,8 +669,9 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
      */
     async refundOrCredit(invoiceId, kind, amount, reason, opts = {}) {
       const inv = await mine('invoices', invoiceId);
-      const { data: notes } = await server.from('credit_notes').select('amount_minor').eq('invoice_id', inv.id);
-      const left = inv.paid_minor - (notes || []).reduce((n, c) => n + Number(c.amount_minor), 0);
+      const { data: notes } = await server.from('credit_notes').select('amount_minor, kind').eq('invoice_id', inv.id);
+      // A credit note that lowered it before it was settled (111, B25) gave nothing back, so it never counts here.
+      const left = inv.paid_minor - (notes || []).filter((c) => c.kind !== 'lowered').reduce((n, c) => n + Number(c.amount_minor), 0);
       // Cycle 4, B24: up to what was actually settled, a part payment on an invoice still sent included (Stripe refunds
       // the payment it took); never a voided one, never more than was settled.
       const settledSome = inv.status === 'paid' || (inv.status === 'sent' && !inv.voided_at && Number(inv.paid_minor) > 0);
@@ -726,6 +740,87 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const emailed = await this._creditNoteEmail(inv, { ...note, kind, amount_minor: amount, currency: inv.currency, reason: kept },
         { code, paymentIntent: pay?.stripe_id || null, byBankTransfer: isBankTransfer(pay?.method) }).catch(() => 'failed');
       return { ...out, ...tellAnswer(emailed) };
+    },
+
+    /**
+     * Lower what's owed (cycle 4, B25; NEXT.md 8 Dec 00:35 answer 2): a credit note on a sent invoice before it's
+     * settled, as Stripe's credit note on an open invoice lowers its amount due. Never the refund path: no refund_amount,
+     * no out_of_band_amount, no credit_amount, and nothing goes back. The portal's note (kind 'lowered') is kept first,
+     * with the invoice locked by 111's check (never more than is still owed, only while it's sent), then Stripe makes its
+     * own; if Stripe refuses, the note goes again. Lowering all that's left of a part-settled invoice settles it, as
+     * Stripe marks it paid; all of one nobody has settled is a void instead (lowerState), so it stays one invoice.
+     * `opts`: `reasonCode` (LOWER_REASONS), `tell` (the credit note emailed to whoever the invoice went to; live only).
+     */
+    async lowerOwed(invoiceId, amount, opts = {}) {
+      const inv = await mine('invoices', invoiceId);
+      const state = lowerState(inv);
+      if (!state.canLower) { const e = new Error('Only an invoice still owed can be lowered.'); e.status = 409; e.calm = true; throw e; }
+      if (amount > state.owed) { const e = new Error(`That’s more than is still owed (${moneyText(state.owed, inv.currency || 'GBP')}).`); e.status = 409; e.calm = true; throw e; }
+      if (amount === state.owed && state.wholeIsVoid) { const e = new Error('That’s all of it, so void the invoice instead.'); e.status = 409; e.calm = true; throw e; }
+      const code = lowerReasonCode(opts.reasonCode);
+      const kept = lowerReasonWords(code);
+      const { data: note, error: keepError } = await server.from('credit_notes')
+        .insert({ invoice_id: inv.id, coach_id: coach.id, kind: 'lowered', amount_minor: amount, currency: inv.currency, reason: kept }).select('id, number').maybeSingle();
+      if (keepError || !note) { const e = new Error('That’s more than is still owed on this invoice.'); e.status = 409; e.calm = true; throw e; }
+      let stripeNote = null;
+      try {
+        // Only invoice, amount, memo and reason: on an open invoice Stripe's credit note lowers what's due.
+        stripeNote = await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: kept || 'Lowered before it was settled', reason: stripeLowerReason(code) }, `lowered:${note.id}`);
+      } catch (err) {
+        await server.from('credit_notes').delete().eq('id', note.id);
+        throw err;
+      }
+      if (stripeNote?.id) {
+        const number = stripeCreditNoteNumber(stripeNote);
+        const { error: numberError } = await server.from('credit_notes').update({ stripe_id: stripeNote.id, ...(number ? { number } : {}) }).eq('id', note.id);
+        if (!numberError && number) note.number = number;
+        else if (numberError && number) await server.from('credit_notes').update({ stripe_id: stripeNote.id }).eq('id', note.id);
+      }
+      // What's been taken off in all, from the notes themselves (111's trigger keeps the invoice's copy the same).
+      const { data: now0 } = await server.from('invoices').select('*').eq('id', inv.id).maybeSingle();
+      const { data: loweredNotes } = await server.from('credit_notes').select('amount_minor').eq('invoice_id', inv.id).eq('kind', 'lowered');
+      const loweredNow = (loweredNotes || []).reduce((n, c) => n + (Number(c.amount_minor) || 0), 0);
+      const after = { ...(now0 || inv), lowered_minor: Math.max(loweredNow, Number(now0?.lowered_minor) || 0) };
+      const owed = owedMinor(after);
+      let status = after.status;
+      if (owed === 0 && after.status === 'sent') {
+        // Stripe marks it paid once nothing is due; the portal says so now rather than waiting for its message.
+        const at = now().toISOString();
+        await server.from('invoices').update({ status: 'paid', paid_at: at, updated_at: at }).eq('id', inv.id).eq('status', 'sent');
+        await server.from('invoice_reminders').delete().eq('invoice_id', inv.id).is('sent_at', null);
+        status = 'paid';
+        // The paid trigger (099) told the coach it was settled; it was their own credit note, so the note is read.
+        try {
+          await server.from('coach_notifications').update({ read_at: at }).eq('item_kind', 'invoice').eq('item_id', inv.id).eq('kind', 'payment').is('read_at', null);
+        } catch { /* the note stays */ }
+      }
+      const out = { kind: 'lowered', number: note.number || null, owedMinor: owed, status };
+      if (!opts.tell) return out;
+      const emailed = await this._loweredEmail(after, { ...note, amount_minor: amount, currency: inv.currency, reason: kept }, { code, owed }).catch(() => 'failed');
+      return { ...out, ...tellAnswer(emailed) };
+    },
+
+    /** The lowered invoice's credit note emailed: what came off, what's left to settle, Stripe's page, the PDF attached. */
+    async _loweredEmail(inv, note, { code = null, owed = 0 } = {}) {
+      if (!maySend(env) || !canSend(env)) return 'skipped';
+      const who = await this._tellWho(inv);
+      if (!who.to) return 'no_address';
+      const number = shownInvoiceNumber(inv);
+      const currency = note.currency || inv.currency || 'GBP';
+      const { invoiceLoweredEmail } = await import('../../src/lib/email/billingEmails.js');
+      const { creditNoteFile } = await import('../_agreementPdf.js');
+      const made = await creditNoteFile({ number: note.number, issuedOn: dayIn(who.zone, now()), payerName: who.name || inv.payer_name || '',
+        invoiceNumber: number || null, amountMinor: Number(note.amount_minor), currency, kind: 'lowered', reason: note.reason || null, owedMinor: owed }, who.zone);
+      const files = [{ filename: made.fileName, content: Buffer.from(made.bytes).toString('base64') }];
+      const outcome = await send(env, {
+        to: who.to,
+        doc: invoiceLoweredEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), number: note.number, invoiceNumber: number,
+          amountWords: moneyWords(Number(note.amount_minor), currency), owedWords: owed > 0 ? moneyWords(owed, currency) : null,
+          dueDayWords: owed > 0 && inv.due_on ? dayKeyWords(inv.due_on) : null, settleLink: inv.hosted_url || null,
+          reasonLine: lowerReasonForClient(code), coachee: who.coachee }),
+        fromName: senderName(who.me), replyTo: who.me?.email || null, files,
+      });
+      return outcome === 'sent' ? 'sent' : outcome === 'skipped' ? 'skipped' : 'failed';
     },
 
     /** The reader of an invoice's refund or void email (refundTell's tellRecipient) and the coach who signs it. */
@@ -1338,7 +1433,7 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
   }
   const doc = invoiceReminderEmail({
     stage: reminder.stage, firstName: String(invoice.payer_name || '').split(/\s+/)[0] || '', number: shownInvoiceNumber(invoice),
-    amountWords: moneyWords(invoice.total_minor - invoice.paid_minor, invoice.currency), dueDayWords: dayKeyWords(invoice.due_on),
+    amountWords: moneyWords(owedMinor(invoice), invoice.currency), dueDayWords: dayKeyWords(invoice.due_on),
     settleByWords: by?.words || null, coachFirst: me?.display_first_name || '', settleLink: invoice.hosted_url, coachee, poNumber: invoice.po_number,
     toOrganisation: invoice.settles_to === 'organisation',
     // The days overdue on the day it goes, on the payer's own clock (Stage D, F3).
@@ -1401,6 +1496,7 @@ export default async function handler(req, res, env = process.env) {
     if (asked.kind === 'refund' || asked.kind === 'credit') return reply(res, 200, { ok: true, ...(await b.refundOrCredit(asked.id, asked.kind, asked.amount, asked.reason, tellOpts(asked))) });
     if (asked.kind === 'delete_draft') return reply(res, 200, { ok: true, ...(await b.deleteDraft(asked.id)) });
     if (asked.kind === 'edit_draft') { const kept = await b.editDraft(asked); return reply(res, 200, { ok: true, ...kept, invoice: await b.invoiceRow(kept.id) }); }
+    if (asked.kind === 'lower') return reply(res, 200, { ok: true, ...(await b.lowerOwed(asked.id, asked.amount, tellOpts(asked))), invoice: await b.invoiceRow(asked.id) });
     if (asked.kind === 'void') return reply(res, 200, { ok: true, ...(await b.voidInvoice(asked.id, { tell: asked.tell === true })), invoice: await b.invoiceRow(asked.id) });
     // Only the live site ever sends: a preview claims nothing, so a reminder pressed there is still waiting on the live site.
     if (!maySend(env) || !canSend(env)) return reply(res, 200, { ok: false, reason: 'preview' });

@@ -1,5 +1,6 @@
 import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
-import { hasInvoiceNumber, shownInvoiceNumber } from '../billing/money.js';
+import { hasInvoiceNumber, owedMinor, shownInvoiceNumber } from '../billing/money.js';
+import { moneyText } from './currency.js';
 import { parseDbTimestamp } from '../dateFormatter.js';
 import { at80, blockMinutes, used as usedMinutes } from './hours.js';
 import { deliveredToInvoice, perSession } from './delivered.js';
@@ -216,7 +217,7 @@ export const reminderToOffer = (invoice, reminders = [], today, now = null) => w
 /** Whether a reminder for this payer is paused (061's invoice_reminder_pauses). */
 export const remindersPaused = (invoice, pauses = []) => (pauses || []).some((p) => (invoice.organisation_id && invoice.settles_to === 'organisation'
   ? p.organisation_id === invoice.organisation_id : p.profile_id === invoice.profile_id));
-const left = (inv) => Math.max(0, (Number(inv.total_minor) || 0) - (Number(inv.paid_minor) || 0));
+const left = (inv) => owedMinor(inv);
 
 /**
  * Whether an overdue invoice is in Needs you: only once its reminder is drafted and waiting for Send (Tim, Stage E,
@@ -598,6 +599,17 @@ export function sentRows({ invoice, profile, orgName = '', pages = null, today }
     { label: 'Settled', value: invoice.status === 'paid' ? `${invoice.paid_at && dayOfStamp(invoice.paid_at) === today ? 'Today' : invoice.paid_at ? dayKeyWords(dayOfStamp(invoice.paid_at), { year: true, today }) : 'Settled'}, by bank transfer`
       : invoice.status === 'void' || invoice.voided_at ? 'Voided, nothing is owed' : overdueWords(invoice, today) || 'Not yet', done: invoice.status === 'paid' },
   ];
+  // Cycle 4, B25: what it's for in all and, once a credit note has lowered it or part is settled, the amount due (what's still owed)
+  // (Stripe's own invoice page shows both). An invoice with no total kept (an older test row) shows neither.
+  const total = Number(invoice.total_minor) || 0;
+  if (total > 0 && invoice.status !== 'void' && !invoice.voided_at) {
+    const currency = invoice.currency || 'GBP';
+    const lowered = Number(invoice.lowered_minor) || 0;
+    const at = rows.findIndex((r) => r.label === 'Settled');
+    const extra = [{ label: 'Amount', value: lowered > 0 ? `${moneyText(total, currency)}, lowered by ${moneyText(lowered, currency)}` : moneyText(total, currency), done: true }];
+    if (invoice.status === 'sent' && (lowered > 0 || Number(invoice.paid_minor) > 0)) extra.push({ label: 'Amount due', value: moneyText(owedMinor(invoice), currency), done: false });
+    rows.splice(at, 0, ...extra);
+  }
   if (profile?.supplier_portal) rows.splice(2, 0, { label: 'Their supplier portal', value: invoice.portal_uploaded_at ? 'Uploaded' : 'Upload it there too, reminder in Needs you', done: Boolean(invoice.portal_uploaded_at) });
   return rows.filter((r) => r.value).map((r) => ({ ...r, done: r.done ?? (r.label === 'Sent to' || r.label === 'Attached' || r.label === 'Due') }));
 }
@@ -616,7 +628,8 @@ export { selfFunded, dayOfStamp };
 export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
   const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false };
   if (!invoice || invoice.agreement_id || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
-  const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id).reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
+  // A credit note that lowered what was owed (111's 'lowered'; B25) gave nothing back, so it never counts here.
+  const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id && c.kind !== 'lowered').reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
   // Cycle 4, B24: what was actually settled, a part payment on an invoice still sent included (Stripe refunds the
   // payment it took, whatever is still owed); a voided invoice offers nothing.
   const voided = invoice.status === 'void' || Boolean(invoice.voided_at);

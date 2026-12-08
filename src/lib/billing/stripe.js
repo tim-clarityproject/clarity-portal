@@ -474,6 +474,14 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
         out_of_band_amount: !refundAmount && outOfBand ? amount : null, refund_amount: refundAmount || null, refund: null };
       // As Stripe: a credit note with refund_amount refunds the invoice's own charge.
       if (refundAmount && inv?.payment_intent) cn.refund = (await api.refund({ paymentIntent: inv.payment_intent, amount: refundAmount }, null)).id;
+      // As Stripe: one on an open invoice with neither refund_amount nor out_of_band_amount lowers what's due (cycle 4,
+      // B25), and an invoice with nothing left due is paid.
+      if (!refundAmount && !outOfBand && inv?.status === 'open') {
+        inv.amount_due = Math.max(0, (inv.amount_due || 0) - amount);
+        inv.pre_payment_credit_notes_amount = (inv.pre_payment_credit_notes_amount || 0) + amount;
+        cn.type = 'pre_payment';
+        if (inv.amount_due === 0) { inv.status = 'paid'; inv.status_transitions = { paid_at: t() }; emit('invoice.paid', inv); }
+      }
       s.creditNotes.push(cn);
       if (idem) (s.idem ||= new Map()).set(idem, cn);
       return cn;

@@ -79,6 +79,15 @@ export function shownInvoiceNumber(inv) {
   return Number.isInteger(n) && n >= FIRST_INVOICE_NUMBER ? `CLARITY-${n}` : '';
 }
 
+/**
+ * What is still owed on an invoice (cycle 4, B25; Stripe's amount remaining): its total, less what was settled and what
+ * credit notes made before it was settled took off (111's `lowered_minor`; 0 before 111 runs). The one sum every list,
+ * page, email and reminder reads, never total less paid alone. A refund never changes it.
+ */
+export const owedMinor = (inv) => Math.max(0, (Number(inv?.total_minor) || 0) - (Number(inv?.paid_minor) || 0) - (Number(inv?.lowered_minor) || 0));
+/** The invoice's amount once credit notes have lowered it (Stripe's amount due before any payment): total less lowered. */
+export const amountAfterCredits = (inv) => Math.max(0, (Number(inv?.total_minor) || 0) - (Number(inv?.lowered_minor) || 0));
+
 /** The number in "CLARITY-1243", or null. */
 export function invoiceNumberOf(text) {
   const m = /^CLARITY-(\d{4,9})$/.exec(String(text || ''));

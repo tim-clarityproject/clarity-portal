@@ -59,7 +59,8 @@ export const notesOf = (invoice, creditNotes = []) => (creditNotes || [])
  * is none, part or all of what was settled. B1: a part refund is never "in full".
  */
 export function refundState(invoice, creditNotes = []) {
-  const back = notesOf(invoice, creditNotes).reduce((n, c) => n + (Number(c.amount_minor) || 0), 0);
+  // A credit note made before it was settled (111's 'lowered') lowered what was owed: nothing went back.
+  const back = notesOf(invoice, creditNotes).filter((c) => c.kind !== 'lowered').reduce((n, c) => n + (Number(c.amount_minor) || 0), 0);
   const settled = Number(invoice?.paid_minor) || (invoice?.status === 'paid' ? Number(invoice?.total_minor) || 0 : 0);
   const state = back <= 0 ? 'none' : settled > 0 && back >= settled ? 'full' : 'part';
   return { back, settled, left: Math.max(0, settled - back), state };
@@ -83,7 +84,8 @@ export function creditNoteRows(invoice, creditNotes = [], dayOf = () => '') {
   return notesOf(invoice, creditNotes).filter((c) => c.number).map((c) => {
     const money = moneyText(Number(c.amount_minor) || 0, c.currency || invoice?.currency || 'GBP');
     const day = c.created_at ? dayOf(c.created_at) : '';
-    return { id: c.id, number: c.number, words: `${c.kind === 'credit' && !/bank/i.test(String(c.reason || '')) ? 'Credited' : 'Refunded'} ${money}${day ? `, ${day}` : ''}`, reason: c.reason || null };
+    const verb = c.kind === 'lowered' ? 'Lowered by' : c.kind === 'credit' && !/bank/i.test(String(c.reason || '')) ? 'Credited' : 'Refunded';
+    return { id: c.id, number: c.number, words: `${verb} ${money}${day ? `, ${day}` : ''}`, reason: c.reason || null, kind: c.kind };
   });
 }
 
@@ -196,4 +198,63 @@ export function sentInvoiceNote(invoice, { imported = false } = {}) {
   if (imported) return 'From Stripe: this invoice came in with your Stripe history.';
   if (!invoice || invoice.status !== 'sent' || invoice.voided_at) return null;
   return 'Their bank transfer is matched to this invoice by Stripe.';
+}
+
+/* ------------------------------------------------------------------ Lower what's owed (cycle 4, B25)
+ * NEXT.md 8 Dec 00:35, answer 2: a credit note on an invoice not yet settled lowers what's owed, as Stripe's credit note
+ * on an open invoice does (its amount due goes down; no money moves). Never the refund path: no refund_amount, no
+ * out_of_band_amount, no credit_amount, and a refund never counts what was lowered (111 keeps the two apart).
+ * The check is the refund's own shape (MoneyBack.jsx): one amount box filled with all that's still owed and edited down,
+ * why picked, and "Email Noor the credit note" ticked.
+ */
+
+/** Why it's lowered, picked (optional). */
+export const LOWER_REASONS = Object.freeze([
+  { value: 'not_held', label: 'Session not held' },
+  { value: 'discount', label: 'A discount agreed' },
+  { value: 'mistake', label: 'A mistake on the invoice' },
+  { value: 'other', label: 'Other' },
+]);
+const LOWER_CODES = new Set(LOWER_REASONS.map((r) => r.value));
+/** A lowering reason code the server accepts, or null. */
+export const lowerReasonCode = (v) => (typeof v === 'string' && LOWER_CODES.has(v) ? v : null);
+/** The coach's words for it, kept on the credit note and its PDF; null for none. */
+export const lowerReasonWords = (code) => LOWER_REASONS.find((r) => r.value === code)?.label || null;
+/** Stripe's closest credit note reason: a session not held or a discount is an order change; a mistake or Other, none. */
+export const stripeLowerReason = (code) => (code === 'not_held' || code === 'discount' ? 'order_change' : null);
+/** What the reader is told about why (the email): one sentence, or null. */
+export function lowerReasonForClient(code) {
+  if (code === 'not_held') return 'It’s for a session that wasn’t held.';
+  if (code === 'discount') return 'It’s the discount we agreed.';
+  if (code === 'mistake') return 'It puts right a mistake on the invoice.';
+  return null;
+}
+
+/**
+ * Whether an invoice can be lowered, and by how much: sent, not voided, outside an agreement, not from the Stripe
+ * import, with something still owed. All that's left only when part is already settled (Stripe then marks it paid); with
+ * nothing settled, all that's left is a void (`wholeIsVoid`), so the number never changes and the client never has two.
+ */
+export function lowerState(invoice) {
+  const none = { canLower: false, owed: 0, max: 0, wholeIsVoid: false };
+  if (!invoice || invoice.agreement_id || invoice.source === 'stripe_history' || invoice.stripe_history_id) return none;
+  if (invoice.status !== 'sent' || invoice.voided_at) return none;
+  const owed = Math.max(0, (Number(invoice.total_minor) || 0) - (Number(invoice.paid_minor) || 0) - (Number(invoice.lowered_minor) || 0));
+  if (!(owed > 0)) return none;
+  const wholeIsVoid = !(Number(invoice.paid_minor) > 0);
+  return { canLower: true, owed, max: owed, wholeIsVoid };
+}
+
+/** The line under the lowering check: what happens, in one sentence each. */
+export function lowerRouteWords() {
+  return 'It comes off what’s still owed, and Stripe’s page shows the new amount. A credit note is kept with the invoice.';
+}
+
+/** The refusal for an amount past what's allowed, or null when it's fine. */
+export function lowerProblem(pence, state, currency = 'GBP') {
+  if (pence == null) return 'Type how much should come off to carry on.';
+  if (!(pence > 0)) return `Type an amount in ${currency}, like ${amountBoxText(state.owed, currency)}.`;
+  if (pence > state.owed) return `That’s more than is still owed (${moneyText(state.owed, currency)}).`;
+  if (pence === state.owed && state.wholeIsVoid) return 'That’s all of it, so void the invoice instead.';
+  return null;
 }

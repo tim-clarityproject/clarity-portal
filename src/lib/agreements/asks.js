@@ -54,6 +54,9 @@ export const ASKS = Object.freeze({
     // 061's own refund and credit, asked through here too so a build that isn't the live site has their stand-in (P14).
     refund: { who: 'coach', body: 'invoiceId, amount, reason?, reasonCode? (not_held|duplicate|requested|other), tell?', answer: 'kind, number, emailed?, noEmail?, notLive?' },
     credit: { who: 'coach', body: 'invoiceId, amount, reason?, reasonCode?, tell?, fromBank?', answer: 'kind, number, emailed?, noEmail?, notLive?' },
+    // Cycle 4, B25: a credit note on a sent invoice before it's settled lowers what's owed (Stripe's credit note on an open
+    // invoice); never a refund.
+    lower: { who: 'coach', body: 'invoiceId, amount, reasonCode? (not_held|discount|mistake|other), tell?', answer: 'kind, number, owedMinor, status, emailed?, noEmail?, notLive?' },
     // FM10 (7 Dec): Void a sent one-off invoice nobody has settled any of (Stripe's void).
     void: { who: 'coach', body: 'invoiceId, tell?', answer: 'status, invoice, emailed?, noEmail?, notLive?' },
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
@@ -131,6 +134,7 @@ export const STAND_INS = Object.freeze({
     updated_price: () => ({ versionId: null, sentAt: today() }),
     refund: () => ({ kind: 'refund', number: null }),
     credit: () => ({ kind: 'credit', number: null }),
+    lower: () => ({ kind: 'lowered', number: null }),
     void: () => ({ status: 'void' }),
     delete_draft: () => ({ status: 'deleted' }),
     edit_draft: () => ({ status: 'draft' }),

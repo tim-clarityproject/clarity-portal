@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { shownInvoiceNumber } from '../../../lib/billing/money';
+import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, InlineChoice, SlidePanel, TextBox, TextField, useToast } from '../../../components/design';
 import { Card } from '../../../components/design/Blocks';
@@ -248,7 +248,7 @@ function FirstPaymentBody({ item, close }) {
   // The agreement's first payment, whichever version it was made from (an amendment's is the first signing's).
   const first = (p.invoices || []).find((i) => i.agreement_id === v?.agreement_id && (i.instalment_n ?? 1) === 1 && i.status !== 'void'
     && (i.kind === 'first_payment' || i.kind === 'deposit' || i.kind === 'instalment'));
-  const amount = first ? moneyText(Math.max(0, Number(first.total_minor) - Number(first.paid_minor || 0)), first.currency || 'GBP') : '';
+  const amount = first ? moneyText(owedMinor(first), first.currency || 'GBP') : '';
   const doc = useMemo(() => safeDoc(() => firstPaymentReminderEmail({ firstName: firstOf(name), coachFirst: p.coach.display_first_name || 'Tim', link: 'https://portal.theclarityproject.co.uk/coaching', amountWords: amount })), [name, p.coach.display_first_name, amount]);
   return MailBody({ item, close, doc, title: `Reminder for ${firstOf(name)}`, sentWords: `Reminder sent to ${firstOf(name)}`,
     sendAsk: { route: 'agreements', kind: 'send_first_payment_reminder', body: { versionId: item.data.versionId } } });
@@ -264,7 +264,7 @@ function OverdueBody({ item, close }) {
   const org = inv?.settles_to === 'organisation' ? p.organisations.find((o) => o.id === inv.organisation_id) : null;
   const client = p.clients.find((c) => c.id === inv?.profile_id);
   const first = firstOf(org ? (inv?.payer_name || org.name) : client?.name || inv?.payer_name);
-  const left = inv ? Math.max(0, Number(inv.total_minor) - Number(inv.paid_minor || 0)) : 0;
+  const left = inv ? owedMinor(inv) : 0;
   const doc = useMemo(() => (inv && r ? safeDoc(() => invoiceReminderEmail({
     stage: r.stage, firstName: first, number: shownInvoiceNumber(inv), amountWords: moneyText(left, inv.currency || 'GBP'), dueDayWords: inv.due_on ? dayKeyWords(inv.due_on, { year: true, today: p.todayKey }) : '',
     settleByWords: r.settle_by ? dayKeyWords(r.settle_by, { year: true, today: p.todayKey }) : null, coachFirst: p.coach.display_first_name || 'Tim', settleLink: inv.hosted_url || 'https://invoice.stripe.com/',
