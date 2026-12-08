@@ -119,7 +119,9 @@ try {
     await shot(page, `b10-reminder-${tag}`);
     await view.click();
     check(`${tag}: it opens /coach/invoices/<that invoice>`, await until(async () => page.url().endsWith(`/coach/invoices/${overdue.id}`)), page.url());
-    check(`${tag}: the invoice's own page, with its number and Mark as settled`, await waitText(page, /PRACTICE-0036/) && /Mark as settled/.test(await textOf(page)));
+    // The reminder's panel names the invoice too, so wait for the invoice's own page (its Mark as settled) first.
+    const ownPage = await until(async () => (await page.locator('.cc-money-page [data-action="mark-settled"]').count()) > 0, 15000);
+    check(`${tag}: the invoice's own page, with its number and Mark as settled`, ownPage && /PRACTICE-0036/.test(await page.locator('.cc-money-page').innerText()));
     check(`${tag}: never the client's history search`, !/results? for|Search Chloe/.test(await textOf(page)));
     await shot(page, `b10-invoice-${tag}`);
 

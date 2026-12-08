@@ -115,6 +115,16 @@ try {
       await box.locator('[data-action="settle-yes"]').click();
       const t = await until(async () => { const x = await toastText(page); return /Marked as settled/.test(x) ? x : null; }, 6000);
       check(`A ${tag}: the toast says the day and the way, with Undo`, /Marked as settled: Today, by cheque\./.test(String(t || '')) && /Undo/.test(String(t || '')), t);
+      await page.waitForTimeout(500);
+      // A toast never covers content: the Settled row, with its day and way, stays clear of it.
+      const covered = await page.evaluate(() => {
+        const t = document.querySelector('.ds-toast')?.getBoundingClientRect();
+        const name = [...document.querySelectorAll('.cc-money-facts *')].find((el) => el.children.length === 0 && (el.textContent || '').trim() === 'Settled');
+        const r = name?.closest('.ds-li, [class*="fact"]')?.getBoundingClientRect() || name?.getBoundingClientRect();
+        if (!t || !r) return null;
+        return !(r.bottom <= t.top || r.top >= t.bottom);
+      });
+      check(`A ${tag}: the toast doesn't cover the Settled row`, covered === false, String(covered));
       const pending = await until(async () => { const r = await row(inv); return r?.settle_due_at ? r : null; }, 4000);
       check(`A ${tag}: the server keeps the pending mark at once (127)`, Boolean(pending) && pending.status === 'sent' && pending.settle_pending?.method === 'cheque', JSON.stringify([pending?.status, pending?.settle_pending]));
       const words = await pageText(page);
