@@ -14,11 +14,11 @@ const eng = (over = {}) => ({ id: 'e1', coach_id: 'c1', profile_id: 'p1', kind: 
 const session = (id, at, over = {}) => ({ id, coach_id: 'c1', profile_id: 'p1', engagement_id: 'e1', kind: 'coaching', starts_at: at, minutes: 60, outcome: 'held', ...over });
 
 test('the ways offered follow the kind and who pays', () => {
-  assert.deepEqual(invoicingOptions('sessions', 'self').map((o) => o.value), ['up_front', 'monthly', 'per_session']);
+  assert.deepEqual(invoicingOptions('sessions', 'self').map((o) => o.value), ['up_front', 'instalments', 'deposit', 'monthly', 'monthly_advance', 'per_session']);
   assert.deepEqual(invoicingOptions('pay_as_you_go', 'self').map((o) => o.value), ['monthly', 'per_session']);
-  assert.deepEqual(invoicingOptions('ongoing', 'org').map((o) => o.value), ['monthly', 'per_session', 'organisation']);
+  assert.deepEqual(invoicingOptions('ongoing', 'org').map((o) => o.value), ['monthly', 'monthly_advance', 'per_session', 'organisation']);
   assert.deepEqual(invoicingOptions('pro_bono', 'self'), []);
-  assert.equal(invoicingOptions('sessions', 'org')[3].label, 'Billed to the organisation');
+  assert.equal(invoicingOptions('sessions', 'org')[6].label, 'Billed to the organisation');
 });
 
 test('once chosen, a way needs the price of a session (and a package its count); not chosen is fine', () => {

@@ -11,7 +11,7 @@
 // organisation's own agreement when there is one; "Funded by" keeps the organisation's name for everything that reads it.
 // Plain rules with no window: tests/performance/engagement-form.test.mjs.
 import { isCurrency } from '../agreements/currency.js';
-import { invoicingOptions, invoicingProblem } from './engagementInvoice.js';
+import { invoicingOptions, invoicingProblem, restDueDefault, sessionsAMonthFor } from './engagementInvoice.js';
 
 /** What each kind is called in the form: words that say what it means (the stored kinds are unchanged). */
 export const KIND_ASKS = Object.freeze([
@@ -74,7 +74,8 @@ export const SESSION_COUNTS = Object.freeze(Array.from({ length: 50 }, (_, i) =>
  */
 export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
   if (!e) {
-    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null };
+    return { id, kind: 'sessions', name: '', sessions: null, every: null, minutes: null, price: null, currency, starts: today || '', ends: '', funder: 'self', orgId: null, agreementId: null, invoicing: null,
+      split: null, instalments: null, depositPercent: null, restDue: null, sessionsAMonth: null };
   }
   return {
     id: e.id, kind: e.kind || 'sessions', name: e.name || '',
@@ -86,6 +87,12 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
     fundedText: e.organisation_id ? null : e.funded_by || null,
     invoicing: e.invoicing || null,
+    // 114: a split's organisation share, and what each way of invoicing asks.
+    split: e.split_percent == null ? null : Number(e.split_percent),
+    instalments: e.instalments == null ? null : Number(e.instalments),
+    depositPercent: e.deposit_percent == null ? null : Number(e.deposit_percent),
+    restDue: e.rest_due_on || null,
+    sessionsAMonth: e.sessions_a_month == null ? null : Number(e.sessions_a_month),
   };
 }
 
@@ -103,7 +110,9 @@ export function draftProblem(d, { orgName = '' } = {}) {
   if (fundable(d.kind) && d.funder === 'org' && !d.orgId && !String(orgName || '').trim() && !d.fundedText) return { at: 'org', line: 'Choose the organisation to carry on.' };
   // How they're invoiced (follow-up 17, item 3): optional, but once chosen it needs the price of a session (and a
   // package up front its count), so every invoice is drafted from here with nothing typed twice.
-  const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: fundable(d.kind) ? d.funder : 'self' });
+  const funded = fundable(d.kind) && d.funder === 'org';
+  const inv = invoicingProblem({ invoicing: d.invoicing, kind: d.kind, sessions: d.sessions, price: d.price, funder: funded ? 'org' : 'self', split: funded ? d.split ?? null : null,
+    instalments: d.instalments, depositPercent: d.depositPercent, sessionsAMonth: d.sessionsAMonth ?? sessionsAMonthFor(d.every) });
   if (inv) return inv;
   if (d.invoicing && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   return null;
@@ -118,7 +127,9 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
   const keep = (field, column, fromForm) => (asks(d.kind, field) ? fromForm : (before ? before[column] ?? null : null));
   const minutes = keep('minutes', 'default_minutes', d.minutes);
   const funded = fundable(d.kind) && d.funder === 'org';
-  const invoiced = Boolean(d.invoicing) && invoicingOptions(d.kind, funded ? 'org' : 'self').some((o) => o.value === d.invoicing);
+  const split = funded && Number.isInteger(d.split) && d.split >= 1 && d.split <= 99 ? d.split : null;
+  const invoiced = Boolean(d.invoicing) && invoicingOptions(d.kind, funded ? 'org' : 'self', { split: Boolean(split) }).some((o) => o.value === d.invoicing);
+  const way = invoiced ? d.invoicing : null;
   const row = {
     ...(before || {}),
     id: d.id, coach_id: coachId, profile_id: profileId, group_id: groupId, kind: d.kind,
@@ -141,6 +152,12 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
     organisation_id: funded && org ? org.id : null,
     funding_agreement_id: funded && org && d.agreementId ? d.agreementId : null,
     funded_by: funded ? (org ? String(org.name).slice(0, 120) : (d.fundedText || null)) : null,
+    // 114: funded by the organisation and the client together, and what the way of invoicing chosen asks (only its own).
+    split_percent: split && org ? split : null,
+    instalments: way === 'instalments' ? d.instalments : null,
+    deposit_percent: way === 'deposit' ? d.depositPercent : null,
+    rest_due_on: way === 'deposit' ? (d.restDue || restDueDefault(d.starts, today)) : null,
+    sessions_a_month: way === 'monthly_advance' ? (d.sessionsAMonth ?? sessionsAMonthFor(d.every)) : null,
     status: before?.status || 'active',
   };
   // A period's end before its start can't be saved (049's check); an end kept from before a kind change is dropped then.

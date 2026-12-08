@@ -428,7 +428,12 @@ create table if not exists public.invoice_sources (
   check ((session_id is null) or (time_entry_id is null))
 );
 comment on table public.invoice_sources is 'Each coaching session or logged time an invoice was drawn from (065). One live invoice for each (voiding releases it), so nothing is invoiced twice.';
-create unique index if not exists invoice_sources_session_once on public.invoice_sources (session_id) where session_id is not null and released_at is null;
+-- 114 replaces this index with one for each session and payer's share (a split engagement); a rerun leaves 114's alone.
+do $i$ begin
+  if to_regclass('public.invoice_sources_session_share_once') is null then
+    create unique index if not exists invoice_sources_session_once on public.invoice_sources (session_id) where session_id is not null and released_at is null;
+  end if;
+end $i$;
 create unique index if not exists invoice_sources_entry_once on public.invoice_sources (time_entry_id) where time_entry_id is not null and released_at is null;
 create index if not exists invoice_sources_invoice_idx on public.invoice_sources (invoice_id);
 

@@ -4,7 +4,8 @@ import OrganisationPick from './OrganisationPick';
 import {
   agreementChoiceWords, asks, asksPrice, draftOf, draftProblem, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
-import { INVOICING_LINES, invoicingOptions } from '../../lib/coach/engagementInvoice';
+import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, INVOICING_LINES, invoicingOptions, MONTH_COUNTS, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
+import { possessive } from '../../lib/possessive';
 import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
 import { engagementToSave } from '../../lib/coach/day';
@@ -117,7 +118,15 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
   return (
     <div className="cc-field" data-field="funder">
       {/* B29 (cycle 4): an organisation funding starts on "Billed to the organisation"; the other ways stay pickable. */}
-      <InlineChoice label={question} options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }]} value={draft.funder} onChange={(v) => set({ funder: v, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) })} />
+      {/* 114 (cycle 5, F17.3): Both, an organisation and the client sharing the cost, each invoiced for its own share. */}
+      <InlineChoice
+        label={question}
+        options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }, { value: 'both', label: 'Both' }]}
+        value={draft.funder === 'org' && draft.split ? 'both' : draft.funder}
+        onChange={(v) => set(v === 'both'
+          ? { funder: 'org', split: draft.split || 50, ...(draft.invoicing === 'organisation' ? { invoicing: null } : {}) }
+          : { funder: v, split: null, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) })}
+      />
       {draft.funder === 'org' && (
         <>
           <div className="cc-field" data-field="organisation">
@@ -138,7 +147,14 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
             ? <div className="cc-field" data-field="funding-agreement"><InlineChoice label="Under which agreement?" options={[...agreements.map((a) => ({ value: a.id, label: agreementChoiceWords(a) })), { value: '', label: 'None yet' }]} value={draft.agreementId || ''} onChange={(v) => set({ agreementId: v || null })} /></div>
             : <p className="cc-note">{`${orgs.find((o) => o.id === draft.orgId)?.name || 'This organisation'} has no agreement in the portal yet. Make one from its page, then link it here.`}</p>)}
           {problemLine(problem, 'org')}
-          <p className="cc-note">{`Invoices for this coaching go to the organisation, and ${who || 'the client'} never sees the money.`}</p>
+          {draft.split ? (
+            <div className="cc-field" data-field="split">
+              <Dropdown label={`How much does ${orgs.find((o) => o.id === draft.orgId)?.name || newOrg.name || 'the organisation'} pay?`} options={SPLIT_PERCENTS.map((n) => ({ value: String(n), label: `${n}%` }))}
+                value={String(draft.split)} onChange={(v) => set({ split: Number(v) })} />
+              {problemLine(problem, 'split')}
+              <p className="cc-note">{`Each invoice is drafted twice: the organisation’s share to its billing contact, and ${who ? possessive(who) : 'the client’s'} share to ${who || 'them'}.`}</p>
+            </div>
+          ) : <p className="cc-note">{`Invoices for this coaching go to the organisation, and ${who || 'the client'} never sees the money.`}</p>}
         </>
       )}
     </div>
@@ -150,7 +166,9 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
  * with the price of a session (asked here unless the kind asks it already). Nothing to choose for pro bono.
  */
 export function InvoicingFields({ draft, set, problem }) {
-  const options = invoicingOptions(draft.kind, fundable(draft.kind) ? draft.funder : 'self');
+  const funded = fundable(draft.kind) && draft.funder === 'org';
+  const { todayKey } = useCoachPortal();
+  const options = invoicingOptions(draft.kind, funded ? 'org' : 'self', { split: funded && Boolean(draft.split) });
   if (!options.length) return <p className="cc-note">Pro bono coaching isn’t invoiced.</p>;
   const ownPrice = asks(draft.kind, 'price');
   return (
@@ -161,7 +179,31 @@ export function InvoicingFields({ draft, set, problem }) {
         {problemLine(problem, 'invoicing')}
       </div>
       {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
-      {draft.invoicing === 'up_front' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
+      {['up_front', 'instalments', 'deposit'].includes(draft.invoicing) && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
+      {/* 114: what each way asks, every answer picked (how many instalments, the deposit and the rest's day, sessions a month). */}
+      {draft.invoicing === 'instalments' && (
+        <div className="cc-field" data-field="instalments">
+          <Dropdown label="How many instalments?" placeholder="Choose how many" options={INSTALMENT_COUNTS.map((n) => ({ value: String(n), label: `${n} instalments` }))}
+            value={draft.instalments ? String(draft.instalments) : null} onChange={(v) => set({ instalments: Number(v) })} />
+          {problemLine(problem, 'instalments')}
+        </div>
+      )}
+      {draft.invoicing === 'deposit' && (
+        <>
+          <div className="cc-field" data-field="deposit">
+            <InlineChoice label="Deposit" options={DEPOSIT_PERCENTS.map((n) => ({ value: String(n), label: `${n}%` }))} value={draft.depositPercent ? String(draft.depositPercent) : null} onChange={(v) => set({ depositPercent: Number(v) })} />
+            {problemLine(problem, 'deposit')}
+          </div>
+          <div className="cc-field" data-field="rest-due"><DatePicker label="The rest is due" value={draft.restDue || restDueDefault(draft.starts, todayKey)} min={draft.starts || '2000-01-01'} onChange={(k) => set({ restDue: k })} /></div>
+        </>
+      )}
+      {draft.invoicing === 'monthly_advance' && (
+        <div className="cc-field" data-field="month-count">
+          <Dropdown label="Sessions a month" options={MONTH_COUNTS.map((n) => ({ value: String(n), label: n === 1 ? '1 session' : `${n} sessions` }))}
+            value={String(draft.sessionsAMonth ?? sessionsAMonthFor(draft.every))} onChange={(v) => set({ sessionsAMonth: Number(v) })} />
+          {problemLine(problem, 'month-count')}
+        </div>
+      )}
       {draft.invoicing && <p className="cc-note">Every invoice is drafted for you to check, and nothing is sent until you press Send.</p>}
     </>
   );
