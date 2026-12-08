@@ -143,6 +143,8 @@ export function healthCheckState(link, { zone = null, today = null } = {}) {
   if (link.disabled) return 'This link is switched off.';
   if (link.status === 'complete') return link.shared === false ? 'Finished, kept to themselves.' : `Finished ${when(link.completed_at, zone, today)}.`;
   if (link.status === 'in_progress') return 'Started, not finished yet.';
+  // 132 (C5-10): once the server's email went, the row says so, as a tool link's does ("Emailed Tue 8 Dec.").
+  if (link.emailed_at) return `Link made ${when(link.created_at, zone, today)}. Emailed ${when(link.emailed_at, zone, today)}. Not opened yet.`;
   return `Link made ${when(link.created_at, zone, today)}. Not opened yet.`;
 }
 

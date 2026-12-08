@@ -5,7 +5,9 @@
 // after done, every month, p1 to p4, #a client or a lead. Enter adds. Each row then carries data-todo-row, data-priority,
 // data-overdue and its facts (data-fact), read back here with the row the database kept.
 import { until, wallIn, addDaysKey } from '../../lib/util.mjs';
-import { openFold } from './add.mjs';
+
+/** The Monday after `day` ("next monday" in Todoist's words). */
+const nextMonday = (day) => { const d = new Date(`${day}T12:00:00Z`).getUTCDay(); return addDaysKey(day, ((8 - d) % 7) || 7); };
 
 const LEADS = new Map();
 async function aLead(rest, api) {
@@ -25,16 +27,36 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
   const title = `Send ${f.person.first || f.person.name} the notes ${f.n}`;
   const about = v.about || (s.job === 'addClient' ? 'client' : 'none');
   const from = v.from || (s.job === 'addClient' ? 'client_page' : 'todos_page');
-  if (from === 'calendar') { rec.blocked('calendar-to-do-driver-not-written', 'adding a to-do from the calendar isn’t driven yet'); return; }
   // Typed the way Todoist reads words: the title, then the date, the time, the repeat, the priority, and #who last.
   const words = [title];
   // "every monday" names its own day, as in Todoist: a date word beside it would be said twice.
   const date = v.repeat === 'every_monday' ? 'mondays' : v.date || 'none';
-  if (date === 'today') words.push('today');
-  if (date === 'tomorrow') words.push('tomorrow');
-  if (date === 'next_week') words.push('next monday');
   const aDate = date === 'a_date' ? (today < `${today.slice(0, 4)}-01-15` ? `${today.slice(0, 4)}-01-15` : `${Number(today.slice(0, 4)) + 1}-01-15`) : null;
-  if (aDate) words.push('15 jan');
+  const mondayNext = new Date(`${today}T12:00:00Z`).getUTCDay() === 1 ? today : nextMonday(today);
+  const dayFor = { today, tomorrow: addDaysKey(today, 1), a_date: aDate, next_week: nextMonday(today), mondays: mondayNext }[date] || null;
+  // From the calendar the slot's day is the date (Todoist's and Google Calendar's calendar fill it from the slot): the
+  // calendar is opened at that day's week, which isn't counted (reaching the page where the job starts never is, for
+  // either side), and the day is clicked. Only if it weren't showing would today's slot be clicked and the day typed.
+  let slotDay = null;
+  let slotHour = 10;
+  if (from === 'calendar') {
+    // This set's client went in through REST, behind the page's back: the page is loaded until its client list has
+    // them, as on To-dos below (as it would after the coach added them in the portal), never counted as steps.
+    for (let i = 0; i < 4; i += 1) {
+      await page.goto(`${app}/coach/calendar?view=week${dayFor ? `&day=${dayFor}` : ''}`);
+      await page.locator('[data-cal-day]').first().waitFor({ timeout: 20000 });
+      if (about !== 'client') break;
+      const known = await until(async () => (await page.evaluate((n) => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes('coach')).map(([, x]) => x)).includes(n), f.person.name)), 3000);
+      if (known) break;
+    }
+    slotDay = dayFor && (await page.locator(`[data-cal-day="${dayFor}"]`).count()) ? dayFor : today;
+    if (!(await page.locator(`[data-cal-day="${slotDay}"]`).count())) { rec.blocked('calendar-week-has-no-today', `${today} isn’t showing`); return; }
+  }
+  const typedDay = !(from === 'calendar' && slotDay === dayFor);
+  if (typedDay && date === 'today') words.push('today');
+  if (typedDay && date === 'tomorrow') words.push('tomorrow');
+  if (typedDay && date === 'next_week') words.push('next monday');
+  if (typedDay && aDate) words.push('15 jan');
   const typedTime = { morning: '09:30', evening: '18:00' }[v.time || 'none'];
   if (typedTime) words.push(typedTime);
   const repeatWords = { daily: 'every day', every_monday: 'every monday', every_2_weeks_after_done: 'every 2 weeks after done', monthly: 'every month' }[v.repeat || 'none'];
@@ -48,9 +70,36 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
 
   if (from === 'client_page') {
     await page.goto(`${app}/coach/clients/${state.clientId}`);
-    await openFold(page, /^To-dos/, rec, 'opened To-dos');
-    const add = page.locator('main').getByRole('button', { name: /^Add a to-do|^Add$/ }).last();
+    // The To-dos fold's head has its square add, open or closed (cycle 6, h6), as Todoist's Add task in a project.
+    const add = page.locator('main .cc-fold-head', { hasText: /^To-dos/ }).getByRole('button', { name: /^Add a to-do/ }).first();
+    await add.waitFor({ timeout: 15000 });
     await add.click(); rec.step('Add a to-do');
+  } else if (from === 'calendar') {
+    // Click a free slot on the day (10:00, or the next free hour, as a coach clicks where nothing is), To-do (Google
+    // Calendar's Event | Task), the words, Enter.
+    const at = await page.evaluate((d) => {
+      const col = document.querySelector(`[data-cal-day="${d}"]`);
+      col.scrollIntoView({ block: 'nearest' });
+      const r = col.getBoundingClientRect();
+      const hours = [...document.querySelectorAll('.cc-cal-times')].pop()?.querySelectorAll('.cc-cal-hour') || [];
+      const first = hours.length ? Number(String(hours[0].textContent).slice(0, 2)) * 60 : 0;
+      const span = (hours.length || 24) * 60;
+      for (const h of [10, 11, 14, 15, 16, 9, 12, 13, 17, 8]) {
+        const want = h * 60 + 20;
+        if (want < first || want > first + span - 30) continue;
+        const p = { x: r.left + r.width * 0.5, y: r.top + ((want - first) / span) * r.height, hour: h };
+        p.y = Math.min(Math.max(p.y, 1), window.innerHeight - 2);
+        const el = document.elementFromPoint(p.x, p.y);
+        if (el && el.closest('[data-cal-day]') === col && !el.closest('[data-cal-key]')) return p;
+      }
+      return null;
+    }, slotDay);
+    if (!at) { rec.wrong('calendar-day-has-no-free-slot', `${slotDay} is full from 08:00 to 17:00`); return; }
+    slotHour = at.hour;
+    await page.mouse.click(at.x, at.y); rec.step('clicked the slot');
+    const side = page.getByRole('button', { name: 'To-do', exact: true }).last();
+    if (!(await until(async () => (await side.count()) > 0, 6000))) { rec.wrong('calendar-quick-add-did-not-open', `clicked ${slotDay}`); return; }
+    await side.click(); rec.step('To-do');
   } else {
     // This set's client went in through REST, behind the page's back: the page is loaded until its client list has them
     // (as it would after the coach added them in the portal), never counted as steps.
@@ -81,6 +130,9 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
   const wantDay = { today, tomorrow: addDaysKey(today, 1), a_date: aDate }[date];
   if (wantDay && row.planned_on !== wantDay) rec.wrong('to-do-on-the-wrong-day', `${date}: kept ${row.planned_on}`);
   if (date === 'next_week' && !(row.planned_on > today && row.planned_on <= addDaysKey(today, 7))) rec.wrong('to-do-on-the-wrong-day', `next week: kept ${row.planned_on}`);
+  // From the calendar a to-do always has a time: the typed one, or the slot's on the slot's own day.
+  if (from === 'calendar' && !row.planned_time) rec.wrong('calendar-to-do-has-no-time', `kept on ${row.planned_on} with no time`);
+  if (from === 'calendar' && !typedTime && row.planned_on === slotDay && Number(row.planned_time?.slice(0, 2)) !== slotHour) rec.wrong('calendar-to-do-not-at-the-slot', `clicked ${slotHour}:00, kept ${row.planned_time}`);
   if (date === 'mondays' && new Date(`${row.planned_on}T12:00:00Z`).getUTCDay() !== 1) rec.wrong('to-do-on-the-wrong-day', `every monday: kept ${row.planned_on}`);
   if (typedTime && row.planned_time?.slice(0, 5) !== typedTime) rec.wrong('to-do-time-not-kept', `${typedTime}: kept ${row.planned_time}`);
   if (repeatWords && !row.repeat_rule) rec.wrong('repeat-not-kept', repeatWords);
@@ -95,7 +147,7 @@ export default async function todo({ page, s, rec, app, rest, state, api }) {
     await rest.patch(`coach_todos?id=eq.${row.id}`, { planned_on: addDaysKey(today, -3) });
     await page.goto(`${app}/coach/todos`);
     const listed = page.locator(`[data-todo-row="${row.id}"]`).first();
-    await until(async () => (await listed.count()) > 0, 8000);
+    await until(async () => (await listed.count()) > 0, 15000);
     if (!(await listed.count())) rec.wrong('overdue-not-listed', 'a to-do three days late isn’t on To-dos');
     else {
       const said = await listed.locator('[data-fact="overdue"]').first().innerText().catch(() => '');

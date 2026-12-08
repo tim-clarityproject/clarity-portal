@@ -391,6 +391,9 @@ body:has(> #root .ui-root.cc-app) {
 .ui-root .cc-fold-head h2 > .ds-who { margin: calc(-1 * var(--space-px10)) 0 calc(-1 * var(--space-px10)) var(--space-px2); }
 .ui-root .cc-fold-sum { font-size: var(--fs-note); color: var(--text-2); text-align: right; pointer-events: none; overflow-wrap: anywhere; }
 .ui-root .cc-fold-mark { pointer-events: none; display: inline-flex; color: var(--text-2); }
+/* A fold with its own square add in the head (cycle 6, h6): the add sits above the row's tap area. */
+.ui-root .cc-fold-head--add { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.ui-root .cc-fold-add-sq { position: relative; z-index: 1; display: inline-flex; align-items: center; }
 /* A closed fold's summary that hasn't come yet (rule 49): the quiet turning crosshair in its place, never "None". */
 .ui-root .cc-fold-loading { display: inline-flex; justify-content: flex-end; align-items: center; }
 /* The agreement's full text in its side panel (Phase 6b run 1): each section's title, then its sentences. */
@@ -728,6 +731,9 @@ body:has(> #root .ui-root.cc-app) {
   .ui-root .cc-fold-head { grid-template-columns: minmax(0, 1fr) auto; }
   .ui-root .cc-fold-sum { grid-column: 1; grid-row: 2; text-align: left; }
   .ui-root .cc-fold-mark { grid-column: 2; grid-row: 1; }
+  .ui-root .cc-fold-head--add { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .ui-root .cc-fold-head--add .cc-fold-add-sq { grid-column: 2; grid-row: 1; }
+  .ui-root .cc-fold-head--add .cc-fold-mark { grid-column: 3; }
 
   .ui-root .cc-pick { display: none; }
   .ui-root .cc-picking .cc-pick-row { display: grid; grid-template-columns: var(--tap-min) minmax(0, 1fr); align-items: center; }

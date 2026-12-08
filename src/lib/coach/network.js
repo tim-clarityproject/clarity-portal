@@ -1066,10 +1066,11 @@ export const menuCount = (counts) => { const n = Number(counts?.due) || 0; retur
 // =============================================================================
 
 /** Network's address for a tab, the archive, or one person's panel (a page never writes its own). */
-export function networkPath({ tab = 'actions', archived = false, person = null } = {}) {
+export function networkPath({ tab = 'actions', archived = false, person = null, kind = null } = {}) {
   const q = new URLSearchParams();
   if (tab && tab !== 'actions') q.set('tab', tab);
   if (archived) { q.set('tab', 'table'); q.set('archived', '1'); }
+  if (!archived && tab === 'table' && kind && kind !== 'everyone') q.set('kind', kind);
   if (person) q.set('person', person);
   const s = q.toString();
   return `/coach/contacts${s ? `?${s}` : ''}`;
@@ -1238,3 +1239,60 @@ export function networkMergePlan(a, b) {
 }
 /** `choices` ({ field: 'a' | 'b' }) as network_merge's p_values: the fields taken from the one merged away. */
 export const networkMergeValues = (choices) => Object.fromEntries(Object.entries(choices || {}).filter(([, v]) => v === 'b').map(([k]) => [k, true]));
+
+
+// ---------------------------------------------------------------- Contacts as one list (CM; NEXT.md 8 Dec 08:35, answer 2)
+// People and organisations in one list (Tim, 7 Dec 20:30), with a Kind filter: Everyone, People, Organisations. Not a
+// fourth view: Actions, Table and Map are layouts, and the kind narrows the Table. An organisation row opens its page.
+
+export const CONTACT_KINDS = [['everyone', 'Everyone'], ['people', 'People'], ['organisations', 'Organisations']];
+/** The kind in the address (`?kind=`), Everyone when it's missing or unknown. */
+export const contactKindOf = (value) => (CONTACT_KINDS.some(([k]) => k === value) ? value : 'everyone');
+const fold = (v) => clean(v).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const byName = (a, b) => String(a || '').localeCompare(String(b || ''), 'en-GB', { sensitivity: 'base' });
+
+/** The organisations a search finds (by name, billing contact or billing email), A to Z. */
+export function orgsFound(orgs = [], search = '') {
+  const q = fold(search);
+  return orgs
+    .filter((o) => !q || [o.name, o.billing_contact, o.billing_email].some((v) => fold(v).includes(q)))
+    .sort((a, b) => byName(a.name, b.name));
+}
+
+/**
+ * Everyone's rows: the page of people the table has, with the organisations among them as rows of their own
+ * ({ org } beside the people's rows). Sorted by name, an organisation stands where its name falls among the people
+ * loaded so far (the rest wait for "Show 50 more"); sorted by anything else, organisations have no value for it and
+ * come after everyone, as a spreadsheet's empty cells do, once the last page is in. A column's "Show only" narrows to
+ * people, so organisations step out while one is on; the archive is people only.
+ * @param {object[]} rows the people loaded
+ * @param {object[]} orgs the organisations found (orgsFound)
+ * @param {{ sort?: string, desc?: boolean, more?: boolean, narrowed?: boolean, archived?: boolean }} how
+ */
+export function withOrgRows(rows = [], orgs = [], { sort = 'due', desc = false, more = false, narrowed = false, archived = false } = {}) {
+  const people = rows.map((p) => ({ person: p }));
+  if (archived || narrowed || !orgs.length) return people;
+  const list = orgs.map((o) => ({ org: o }));
+  if (sort !== 'name') return more ? people : [...people, ...list];
+  const sign = desc ? -1 : 1;
+  const last = rows.length ? rows[rows.length - 1].name : null;
+  const shown = list.filter(({ org }) => !more || last == null || sign * byName(org.name, last) <= 0);
+  return [...people, ...shown].sort((a, b) => sign * byName((a.person || a.org).name, (b.person || b.org).name));
+}
+
+/** Whether a column's "Show only" is on (organisations have none of those columns' values). */
+export const onlyNarrowed = (state = {}) => ['focus', 'role', 'organisation', 'rhythm'].some((k) => onlyCount(state, k) > 0);
+
+/**
+ * The count above the list, for the kind: "40 people and 3 organisations", "3 organisations", "1 of 3 organisations";
+ * searched, "1 of 40 people and 1 of 3 organisations", and a kind with nothing found is left out ("1 of 3
+ * organisations", never "0 of 40 people and …"; the run-through, cycle 6).
+ */
+export function kindCount(kind, peopleWords, { orgs = 0, allOrgs = 0, searched = false, peopleFound = null } = {}) {
+  const orgWords = (n) => `${count(n)} ${n === 1 ? 'organisation' : 'organisations'}`;
+  const orgPart = searched ? `${count(orgs)} of ${orgWords(allOrgs)}` : orgWords(allOrgs);
+  if (kind === 'organisations') return orgPart;
+  if (kind === 'people' || !orgs) return peopleWords;
+  if (searched && peopleFound === 0) return orgPart;
+  return `${peopleWords} and ${searched ? orgPart : orgWords(orgs)}`;
+}

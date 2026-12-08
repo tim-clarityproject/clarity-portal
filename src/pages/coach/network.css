@@ -148,3 +148,8 @@
   .ui-root .cc-net-dot--keep_close .cc-net-o, .ui-root .cc-net-dot--maintain .cc-net-o { fill: CanvasText; }
   .ui-root .cc-net-dot--keep_close .cc-net-num, .ui-root .cc-net-dot--maintain .cc-net-num { fill: Canvas; }
 }
+
+/* Contacts as one list (CM; 8 Dec 08:35): the Kind filter above the search, and an organisation's row named as one. */
+.ui-root .cc-net-kind { margin: var(--space-px22) 0 0; }
+.ui-root .cc-net-kind + .cc-net-ctl { margin-top: var(--space-px14); }
+.ui-root .cc-net-kind-tag { display: block; margin-top: var(--space-px2); font-size: var(--fs-note); font-weight: var(--fw-regular); color: var(--text-2); }

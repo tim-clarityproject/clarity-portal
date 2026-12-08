@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, SlidePanel, TextBox, TextField, useToast } from '../../components/design';
 import ZoneSearch from '../../components/design/ZoneSearch';
@@ -66,18 +66,27 @@ export function OrganisationPanel({ open, onClose, org = null, onSaved }) {
   );
 }
 
+/** Each organisation's facts as its row shows them ("2 clients", "6 sessions used", its place), by id. */
+export function useOrgFacts() {
+  const { organisations, clients, state, agreements = [], agreementVersions = [] } = useCoachPortal();
+  return useMemo(() => {
+    const engagements = rowsOf(state, 'engagements');
+    const packs = rowsOf(state, 'engagement_packs');
+    return new Map(organisations.map((o) => {
+      const people = orgClients({ orgId: o.id, orgName: o.name, clients, engagements, agreements, versions: agreementVersions });
+      const used = sessionsUsedTotal(people, packs);
+      return [o.id, [people.length ? countWords(people.length, 'client') : 'No clients yet', used ? `${countWords(used, 'session')} used` : null, o.time_zone_place || o.city || null]];
+    }));
+  }, [organisations, clients, state, agreements, agreementVersions]);
+}
+
 /** Clients' Organisations tab (the owner's): each organisation with its clients and sessions used, opening its page. */
 export default function OrganisationsTab() {
-  const { organisations, clients, state, agreements = [], agreementVersions = [] } = useCoachPortal();
+  const { organisations } = useCoachPortal();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const engagements = rowsOf(state, 'engagements');
-  const packs = rowsOf(state, 'engagement_packs');
-  const rows = [...organisations].sort((a, b) => a.name.localeCompare(b.name)).map((o) => {
-    const people = orgClients({ orgId: o.id, orgName: o.name, clients, engagements, agreements, versions: agreementVersions });
-    const used = sessionsUsedTotal(people, packs);
-    return { o, facts: [people.length ? countWords(people.length, 'client') : 'No clients yet', used ? `${countWords(used, 'session')} used` : null, o.time_zone_place || o.city || null] };
-  });
+  const facts = useOrgFacts();
+  const rows = [...organisations].sort((a, b) => a.name.localeCompare(b.name)).map((o) => ({ o, facts: facts.get(o.id) || [] }));
   return (
     <>
       <Card label="Organisations" add={<AddLink label="Add an organisation" onClick={() => setAdding(true)} />}>

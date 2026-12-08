@@ -104,6 +104,14 @@ try {
   const token = link.trim().split('/').pop();
   await page.goto(`${APP}/coach`, { waitUntil: 'networkidle' });
   check('the browser: the list shows it', (await page.locator('main').innerText()).includes('Harbour Rowing'));
+  // C5-10 (cycle 6; 132): nothing is emailed from the stand-in, so the row says the link was made, never "Sent".
+  const harbourRow = () => page.locator('main').locator('button, a, [role="button"]', { hasText: 'Harbour Rowing' }).first().innerText().catch(() => '');
+  const rowWords = await harbourRow();
+  check('the browser: a link nobody emailed reads "Link made today", never "Sent today"', rowWords.includes('Link made today, not started yet.') && !(await page.locator('main').innerText()).includes('Sent today'), rowWords);
+  await exec(`update public.alignment_sessions set link_emailed_at = now() where token = '${token}'`);
+  await page.reload({ waitUntil: 'networkidle' });
+  const emailedWords = await harbourRow();
+  check('the browser: once the server marks it emailed (132), it reads "Sent today"', emailedWords.includes('Sent today, not started yet.'), emailedWords);
 
   // The guest's welcome says who sent it.
   const guest = await browser.newContext({ viewport: { width: 390, height: 844 } });

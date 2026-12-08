@@ -331,3 +331,8 @@
 .ui-root .cc-cal-foot-views { align-items: center; }
 .ui-root .cc-cal-settings-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); }
 .ui-root .cc-cal-settings { margin-top: 0; }
+
+/* The quick add's Event | To-do switch (cycle 6, h6; Google Calendar's Event | Task) and its To-do side. */
+.ui-root .cc-cal-quick-side { margin: 0 0 var(--space-px12); }
+.ui-root .cc-cal-quick-todo .cc-qa-chips, .ui-root .cc-cal-quick-todo .ds-chip-row { flex-wrap: wrap; }
+.ui-root .cc-cal-quick-go--end { justify-content: flex-end; }
