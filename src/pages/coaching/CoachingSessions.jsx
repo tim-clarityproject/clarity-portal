@@ -8,6 +8,7 @@ import { deviceZone, zoneLabel } from '../../lib/time/index.js';
 import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
 import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
+import { bookingPriceLine } from '../../lib/coach/engagementInvoice';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
 
 // A client's own sessions on their Coaching page (Phase 6a run 3, step 4):
@@ -73,7 +74,8 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const [length, setLength] = useState(null);
   const offerOf = (data) => {
     const lengths = Array.isArray(data?.lengths) ? data.lengths.map(Number).filter(sessionLengthOk) : [];
-    return { lengths, place: { kind: ['phone', 'in_person'].includes(data?.place_kind) ? data.place_kind : 'zoom', place: data?.place || null } };
+    // B124 (140): the price of a session, only for a client charged per booking.
+    return { lengths, place: { kind: ['phone', 'in_person'].includes(data?.place_kind) ? data.place_kind : 'zoom', place: data?.place || null }, price: data?.price || null };
   };
   const loadTimes = async (minutes) => {
     setStarts(null); setChosen(null);
@@ -178,6 +180,10 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
             {late && <p className="coaching-late" role="status">{late.line}</p>}
             {closed ? <p className="coaching-ask-line" role="status">{bookingWords(closed)}</p>
               : starts === null ? <div role="status" aria-label="Loading" /> : <Times starts={starts} zone={zone} minutes={mode.session?.minutes || length || 60} chosen={chosen} onChoose={(s) => { setChosen(s); setProblem(null); }} />}
+            {/* B124: the confirm step says what the session costs, as Calendly's does when it takes payment. */}
+            {!closed && mode.kind === 'book' && chosen && offer && bookingPriceLine(offer.price, length || 60) && (
+              <p className="coaching-note" data-line="booking-price">{bookingPriceLine(offer.price, length || 60)}</p>
+            )}
             {problem && <p className="coaching-problem" role="alert">{problem}</p>}
             <div className="coaching-acts">
               {mode.kind === 'book' && !closed && <Button variant="outline" onClick={book}>{chosen ? bookButtonWords(chosen, zone) : 'Book my session'}</Button>}

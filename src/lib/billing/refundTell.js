@@ -67,11 +67,15 @@ export function refundState(invoice, creditNotes = []) {
   return { back, settled, left: Math.max(0, settled - back), state };
 }
 
-/** The invoice page's title: voided, refunded, part refunded, settled or sent. */
+/** The invoice page's title: voided, refunded (never while anything is owed), part refunded, settled or sent. */
 export function invoiceTitle(invoice, creditNotes = []) {
   if (!invoice) return 'Invoice';
   if (invoice.status === 'void' || invoice.voided_at) return 'Invoice voided';
   const { state } = refundState(invoice, creditNotes);
+  // C6-2: while money is still owed on it (a part payment refunded puts it back on what's owed, 128), it is never
+  // "Invoice refunded" over an amount due, as Stripe keeps such an invoice Open: at most part refunded (cycle 4's B24
+  // title for a part payment refunded), its rows saying what went back and its Amount due what's still owed.
+  if (state !== 'none' && invoice.status !== 'paid' && owedMinor(invoice) > 0) return 'Invoice part refunded';
   if (state === 'full') return 'Invoice refunded';
   if (state === 'part') return 'Invoice part refunded';
   return invoice.status === 'paid' ? 'Invoice settled' : 'Invoice sent';

@@ -4,9 +4,9 @@ import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, Te
 import OrganisationPick from './OrganisationPick';
 import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
-  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
+  agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, invoicingMissing, engagementRow, fundable, fundingAgreements, howOften, keepPriceUnit, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
-import { DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
+import { agreementBills, DEPOSIT_PERCENTS, INSTALMENT_COUNTS, invoicingLine, invoicingOptions, MONTH_COUNTS, PRICE_LABELS, priceUnit, restDueDefault, sessionsAMonthFor, SPLIT_PERCENTS } from '../../lib/coach/engagementInvoice';
 import { possessive } from '../../lib/possessive';
 import { CURRENCY_LIST, moneyText, toMajor, toMinor } from '../../lib/agreements/currency';
 import { clean, firstName, isEmail } from '../../lib/coach/model';
@@ -353,6 +353,8 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Engagement" />;
   const set = (change) => {
     const next = { ...draft, ...change };
+    // A way of invoicing the coach picks is theirs (B124): only the form's own start is `invoicingDefault`.
+    if ('invoicing' in change && !change.invoicingDefault) next.invoicingDefault = false;
     // Who pays changed on a new engagement: its currency follows them until one is picked by hand (B30).
     if (!before && !next.currencyPicked && ('funder' in change || 'orgId' in change)) next.currency = payerOf(next, profile, newOrg) || next.currency;
     setDraft(next);
@@ -360,8 +362,19 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   };
   const who = profile ? firstName(profile.name) : null;
   const save = async () => {
-    const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
-    if (made.problem) { setProblem(made.problem); return; }
+    // B124: a client's engagement is never saved without how they're invoiced (asked beside the question), unless their
+    // own signed agreement bills them (drafting from the engagement stops then: engagementDrafts' agreementBills).
+    const agreementsNow = p.agreements || rowsOf(state, 'agreements');
+    const billedElsewhere = profile && (agreementBills(agreementsNow, profile.id)
+      || (draft.agreementId && agreementsNow.some((a) => a.id === draft.agreementId && a.status === 'signed')));
+    const unasked = profile && !billedElsewhere ? invoicingMissing(draft) : null;
+    // Billed by their agreement, Per session's own start (the form's, not the coach's) is let go: the agreement bills.
+    const toSave = billedElsewhere && draft.invoicingDefault && draft.invoicing === 'per_session' && draft.price == null ? { ...draft, invoicing: null } : draft;
+    // The line that says what's missing is brought into view (on a phone it sits far above the Save foot).
+    const showProblem = (x) => { setProblem(x); requestAnimationFrame(() => document.querySelector('.ds-panel .cc-problem, [role="dialog"] .cc-problem')?.scrollIntoView?.({ block: 'center', behavior: 'auto' })); };
+    if (unasked) { showProblem(unasked); return; }
+    const made = engagementSave({ draft: toSave, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
+    if (made.problem) { showProblem(made.problem); return; }
     if (await done(() => saveRows(userId, made.rows), before ? 'Saved' : 'Engagement added', made.undo)) setDraft(null);
   };
   return (

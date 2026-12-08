@@ -1,0 +1,374 @@
+{
+ "tag": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280",
+ "coach": "Joaquín Hallorann",
+ "coachSize": 390,
+ "person": "Tomasz Wierzbicki",
+ "size": 1280,
+ "zone": "Europe/London",
+ "found": {
+  "invoicingStartsOn": [
+   "Per session"
+  ],
+  "engagement": {
+   "id": "00f97684-3f3b-43c7-af9a-6f1b1ca746d8",
+   "kind": "pay_as_you_go",
+   "invoicing": "per_session",
+   "price_minor": 25000,
+   "currency": "USD"
+  },
+  "menu": [
+   "Home",
+   "My coaching",
+   "Dashboard",
+   "Plan",
+   "Reset",
+   "Review",
+   "Interpersonal",
+   "Strategic",
+   "Breathe",
+   "My Account",
+   "Privacy"
+  ],
+  "price": "US$250 for 60 minutes, invoiced after the session.",
+  "bookButton": "Book Fri 11 Dec, 10:15",
+  "booked": {
+   "id": "04c03c14-9338-44b5-b34d-9819903e5a7e",
+   "starts_at": "2026-12-11T10:15:00+00:00",
+   "minutes": 60
+  },
+  "ready": "Coaching session, Mon 7 Dec, US$250",
+  "sendButton": "Send the invoice",
+  "invoice": {
+   "status": "sent",
+   "total_minor": 25000,
+   "currency": "USD",
+   "engagement_id": "00f97684-3f3b-43c7-af9a-6f1b1ca746d8"
+  }
+ },
+ "coachAdd": {
+  "screens": [
+   {
+    "name": "add-client",
+    "url": "/coach/clients",
+    "words": "ADD CLIENT Name Email Time zone Mobile Copy emails to Works at Coach You Referred by Nothing is sent to them. You invite them from their page when you’re ready. Add client",
+    "buttons": [
+     "Add client"
+    ],
+    "taps": 1,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-coach-01-add-client.png"
+   },
+   {
+    "name": "coaching-step",
+    "url": "/coach/clients",
+    "words": "SETTING UP TOMASZ Who pays for Tomasz’s coaching? Tomasz does An organisation Both What kind of engagement? A set number of sessions A fixed period Ongoing Per session: books when they like Pro bono How many sessions? Choose how many How often? Weekly Fortnightly Monthly When they book Usual length 30 min 45 min 60 min 90 min 120 min Other They can book other lengths too Where are the sessions? Zoom By phone In person Starts Tue 8 Dec How are they invoiced? A package up front A package in instalments A deposit, then the rest Monthly Each month in advance Per session You can do this later from Tomasz’s page. Nothing is sent to Tomasz. Done Make their agreement",
+    "buttons": [
+     "They can book other lengths too",
+     "Tue 8 Dec",
+     "Done",
+     "Make their agreement"
+    ],
+    "taps": 3,
+    "typed": 55,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-coach-02-coaching-step.png"
+   },
+   {
+    "name": "per-session-priced",
+    "url": "/coach/clients",
+    "words": "SETTING UP TOMASZ Who pays for Tomasz’s coaching? Tomasz does An organisation Both What kind of engagement? A set number of sessions A fixed period Ongoing Per session: books when they like Pro bono Usual length 30 min 45 min 60 min 90 min 120 min Other They can book other lengths too Where are the sessions? Zoom By phone In person Price of a session Currency USD Starts Tue 8 Dec How are they invoiced? Monthly Per session An invoice drafted after each session is held. Every invoice is drafted for you to check, and nothing is sent until you press Send. You can do this later from Tomasz’s page. Nothing is sent to Tomasz. Done Make their agreement",
+    "buttons": [
+     "They can book other lengths too",
+     "Tue 8 Dec",
+     "Done",
+     "Make their agreement"
+    ],
+    "taps": 7,
+    "typed": 58,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-coach-03-per-session-priced.png"
+   },
+   {
+    "name": "client-page",
+    "url": "/coach/clients/082ccb08-a847-42da-8fba-223609aa5a66",
+    "words": "Today Calendar Clients To-dos More Clients CLIENT SINCE DECEMBER 2026 TOMASZ WIERZBICKI Tomasz is based in London, England, UK. New agreement No consent to note health details GETTING STARTED Engagement Done Invite to the portal Not sent yet Send the invite First check-in Tick as done First session Tick as done Welcome pack Tick as done AGREEMENTS No agreement for Tomasz is kept in the portal yet. COACHING SESSIONS Calendar No coaching session is booked yet. Book a coaching session MONEY Nothing settled yet. Nothing owed Up to date CONTACT persona-p15-mxeuc5vs@example.com LINKS TO SEND Booking page For their next session Copy link Each link opens one thing for Tomasz, with no sign-in. The emails carry the same links. TOOLS SENT No tool has been sent to Tomasz yet. PROGRESS SESSIONS AND SUMMARIES 0 held PRIVATE NOTES TO-DOS FILES ENGAGEMENT Per session ABOUT TOMASZ DETAILS MORE Suggest a question, view as client, close, export or delete Tomasz is set up Undo",
+    "buttons": [
+     "More",
+     "Clients",
+     "New agreement",
+     "Send the invite",
+     "Tick as done",
+     "Tick as done",
+     "Tick as done",
+     "Calendar",
+     "Book a coaching session",
+     "Copy link",
+     "PROGRESS",
+     "SESSIONS AND SUMMARIES",
+     "PRIVATE NOTES",
+     "TO-DOS",
+     "FILES",
+     "ENGAGEMENT",
+     "ABOUT TOMASZ",
+     "DETAILS",
+     "MORE",
+     "Undo"
+    ],
+    "taps": 8,
+    "typed": 58,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-coach-04-client-page.png"
+   }
+  ],
+  "taps": 8,
+  "typed": 58,
+  "errors": []
+ },
+ "profileId": "082ccb08-a847-42da-8fba-223609aa5a66",
+ "engagementId": "00f97684-3f3b-43c7-af9a-6f1b1ca746d8",
+ "client": {
+  "screens": [
+   {
+    "name": "home",
+    "url": "/welcome",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, SAMIR My Mission Add your Mission when you’re ready Start my first check-in Search everything TODAY Daily plan ~3 minutes Daily review This evening YOUR PLAN You’ll build your plan with your coach in your first session. My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet Start on my own How the system fits together Get help with something WHAT NEEDS YOU , 2 View all Your first check-in ~6 minutes Alex has sent something for you. UPCOMING My coaching Nothing in the next few weeks.",
+    "buttons": [
+     "Sign out",
+     "Start my first check-in",
+     "Search everything",
+     "Daily plan ~3 minutes",
+     "Daily review This evening",
+     "Start on my own",
+     "How the system fits together",
+     "Get help with something",
+     "View all",
+     "Your first check-in ~6 minutes",
+     "Alex has sent something for you.",
+     "My coaching"
+    ],
+    "taps": 0,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-01-home.png"
+   },
+   {
+    "name": "menu",
+    "url": "/welcome",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD AFTERNOON, SAMIR My Mission Add your Mission when you’re ready Start my first check-in Search everything TODAY Daily plan ~3 minutes Daily review This evening YOUR PLAN You’ll build your plan with your coach in your first session. My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet Start on my own How the system fits together Get help with something WHAT NEEDS YOU , 2 View all Your first check-in ~6 minutes Alex has sent something for you. UPCOMING My coaching Nothing in the next few weeks.",
+    "buttons": [
+     "Sign out",
+     "Start my first check-in",
+     "Search everything",
+     "Daily plan ~3 minutes",
+     "Daily review This evening",
+     "Start on my own",
+     "How the system fits together",
+     "Get help with something",
+     "View all",
+     "Your first check-in ~6 minutes",
+     "Alex has sent something for you.",
+     "My coaching"
+    ],
+    "taps": 0,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-02-menu.png"
+   },
+   {
+    "name": "my-coaching",
+    "url": "/coaching",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy MY COACHING Your coaching agreements, sessions and invoices are all here. FROM YOUR COACH Alex has invited you to work together in The Clarity Portal. Accepting makes Alex your coach here, and they see only what you share. Accept Not now FOR NEXT TIME What do you want to talk about next time? Alex sees this before your next session. Save YOUR SESSIONS No sessions are booked with Alex yet. Book a session",
+    "buttons": [
+     "Sign out",
+     "Accept",
+     "Not now",
+     "Save",
+     "Book a session"
+    ],
+    "taps": 1,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-03-my-coaching.png"
+   },
+   {
+    "name": "times",
+    "url": "/coaching",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy MY COACHING Your coaching agreements, sessions and invoices are all here. FROM YOUR COACH Alex has invited you to work together in The Clarity Portal. Accepting makes Alex your coach here, and they see only what you share. Accept Not now FOR NEXT TIME What do you want to talk about next time? Alex sees this before your next session. Save YOUR SESSIONS Choose a time with Alex. The times are in UK time. December 2026 M T W T F S S 30 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 1 2 3 FRIDAY 11 DECEMBER 10:15 10:30 10:45 11:00 11:15 11:30 11:45 14:15 14:30 14:45 15:00 15:15 15:30 15:45 16:00 Book my session Not now",
+    "buttons": [
+     "Sign out",
+     "Accept",
+     "Not now",
+     "Save",
+     "December 2026",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25"
+    ],
+    "taps": 2,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-04-times.png"
+   },
+   {
+    "name": "confirm",
+    "url": "/coaching",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy MY COACHING Your coaching agreements, sessions and invoices are all here. FROM YOUR COACH Alex has invited you to work together in The Clarity Portal. Accepting makes Alex your coach here, and they see only what you share. Accept Not now FOR NEXT TIME What do you want to talk about next time? Alex sees this before your next session. Save YOUR SESSIONS Choose a time with Alex. The times are in UK time. December 2026 M T W T F S S 30 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 1 2 3 FRIDAY 11 DECEMBER 10:15 10:30 10:45 11:00 11:15 11:30 11:45 14:15 14:30 14:45 15:00 15:15 15:30 15:45 16:00 US$250 for 60 minutes, invoiced after the session. Book Fri 11 Dec, 10:15 Not now",
+    "buttons": [
+     "Sign out",
+     "Accept",
+     "Not now",
+     "Save",
+     "December 2026",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25"
+    ],
+    "taps": 3,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-05-confirm.png"
+   },
+   {
+    "name": "booked",
+    "url": "/coaching",
+    "words": "Home My coaching Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy MY COACHING Your coaching agreements, sessions and invoices are all here. FROM YOUR COACH Alex has invited you to work together in The Clarity Portal. Accepting makes Alex your coach here, and they see only what you share. Accept Not now FOR NEXT TIME What do you want to talk about next time? Alex sees this before your next session. Save YOUR SESSIONS Fri 11 Dec, 10:15 UK time, 1 hour Move Cancel Book a session Booked",
+    "buttons": [
+     "Sign out",
+     "Accept",
+     "Not now",
+     "Save",
+     "Move",
+     "Cancel",
+     "Book a session"
+    ],
+    "taps": 4,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-client-06-booked.png"
+   }
+  ],
+  "taps": 4,
+  "typed": 0,
+  "errors": []
+ },
+ "invoice": {
+  "screens": [
+   {
+    "name": "ready-to-invoice",
+    "url": "/coach/clients/082ccb08-a847-42da-8fba-223609aa5a66",
+    "words": "Today Calendar Clients To-dos More Clients CLIENT SINCE DECEMBER 2026 TOMASZ WIERZBICKI Tomasz is based in London, England, UK. New agreement No consent to note health details GETTING STARTED Engagement Done Invite to the portal Done First check-in Tick as done First session Done Welcome pack Tick as done AGREEMENTS No agreement for Tomasz is kept in the portal yet. COACHING SESSIONS Calendar No session is booked Book the next one when it suits. Last session Mon 7 Dec, 60 minutes, Zoom MONEY Nothing settled yet. Nothing owed Up to date CONTACT persona-p15-mxeuc5vs@example.com LINKS TO SEND Booking page For their next session Copy link Each link opens one thing for Tomasz, with no sign-in. The emails carry the same links. TOOLS SENT No tool has been sent to Tomasz yet. PROGRESS SESSIONS AND SUMMARIES 1 held PRIVATE NOTES TO-DOS FILES ENGAGEMENT Kind Per session Booked as 60 minutes, on Zoom Price of a session US$250 Starts Sun 6 Dec Invoiced Per session Invoiced from Sun 6 Dec Ready to invoice Coaching session, Mon 7 Dec, US$250 Edit Add session pack End this engagement ABOUT TOMASZ DETAILS MORE Suggest a question, view as client, close, export or delete",
+    "buttons": [
+     "More",
+     "Clients",
+     "New agreement",
+     "Tick as done",
+     "Tick as done",
+     "Calendar",
+     "No session is booked Book the next one when it suits.",
+     "Last session Mon 7 Dec, 60 minutes, Zoom",
+     "Copy link",
+     "PROGRESS",
+     "SESSIONS AND SUMMARIES",
+     "PRIVATE NOTES",
+     "TO-DOS",
+     "FILES",
+     "ENGAGEMENT",
+     "Sun 6 Dec",
+     "Coaching session, Mon 7 Dec, US$250",
+     "Edit",
+     "Add session pack",
+     "End this engagement",
+     "ABOUT TOMASZ",
+     "DETAILS",
+     "MORE"
+    ],
+    "taps": 1,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-invoice-01-ready-to-invoice.png"
+   },
+   {
+    "name": "review",
+    "url": "/coach/clients/082ccb08-a847-42da-8fba-223609aa5a66",
+    "words": "INVOICE Tomasz Wierzbicki Per session, drafted from the engagement To persona-p15-mxeuc5vs@example.com Tomasz Wierzbicki Coaching session, Mon 7 Dec US$250 Total US$250 When is it due? In 14 days In 30 days On receipt It goes from you by email, with Stripe’s page to settle it and the PDF attached. Keep as a draft Send the invoice",
+    "buttons": [
+     "Keep as a draft",
+     "Send the invoice"
+    ],
+    "taps": 2,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-invoice-02-review.png"
+   },
+   {
+    "name": "sent",
+    "url": "/coach/clients/082ccb08-a847-42da-8fba-223609aa5a66",
+    "words": "Today Calendar Clients To-dos More Clients CLIENT SINCE DECEMBER 2026 TOMASZ WIERZBICKI Tomasz is based in London, England, UK. New agreement No consent to note health details GETTING STARTED Engagement Done Invite to the portal Done First check-in Tick as done First session Done Welcome pack Tick as done AGREEMENTS No agreement for Tomasz is kept in the portal yet. COACHING SESSIONS Calendar No session is booked Book the next one when it suits. Last session Mon 7 Dec, 60 minutes, Zoom MONEY Nothing settled yet. US$250 owed Invoice CLARITY-17726 Due Tue 22 Dec CONTACT persona-p15-mxeuc5vs@example.com LINKS TO SEND Booking page For their next session Copy link Each link opens one thing for Tomasz, with no sign-in. The emails carry the same links. TOOLS SENT No tool has been sent to Tomasz yet. PROGRESS SESSIONS AND SUMMARIES 1 held PRIVATE NOTES TO-DOS FILES ENGAGEMENT Kind Per session Booked as 60 minutes, on Zoom Price of a session US$250 Starts Sun 6 Dec Invoiced Per session Invoiced from Sun 6 Dec Nothing is waiting to be invoiced. Edit Add session pack End this engagement ABOUT TOMASZ DETAILS MORE Suggest a question, view as client, close, export or delete Invoice for US$250 sent to persona-p15-mxeuc5vs@example.com",
+    "buttons": [
+     "More",
+     "Clients",
+     "New agreement",
+     "Tick as done",
+     "Tick as done",
+     "Calendar",
+     "No session is booked Book the next one when it suits.",
+     "Last session Mon 7 Dec, 60 minutes, Zoom",
+     "US$250 owed Invoice CLARITY-17726 Due Tue 22 Dec",
+     "Copy link",
+     "PROGRESS",
+     "SESSIONS AND SUMMARIES",
+     "PRIVATE NOTES",
+     "TO-DOS",
+     "FILES",
+     "ENGAGEMENT",
+     "Sun 6 Dec",
+     "Edit",
+     "Add session pack",
+     "End this engagement",
+     "ABOUT TOMASZ",
+     "DETAILS",
+     "MORE"
+    ],
+    "taps": 3,
+    "typed": 0,
+    "shot": "m30-03-c04-coach-abroad-390-p15-esl-eng-manager-london-1280-invoice-03-sent.png"
+   }
+  ],
+  "taps": 3,
+  "typed": 0,
+  "errors": []
+ }
+}

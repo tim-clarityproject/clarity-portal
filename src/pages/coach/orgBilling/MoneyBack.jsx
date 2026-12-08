@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, Chevron, ErrorMessage, FieldLabel, InlineChoice, useToast } from '../../../components/design';
 import { selectOnFocus } from '../../../lib/selectOnFocus';
 import { Row } from '../../../components/design/Blocks';
 import { ask } from '../../../lib/agreements/askClient';
-import { oneOffActions } from '../../../lib/agreements/duringAgreement';
+import { oneOffActions, settledInvoices } from '../../../lib/agreements/duringAgreement';
 import { CURRENCY, moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf } from '../../../lib/coach/store';
 import { owedMinor, shownInvoiceNumber } from '../../../lib/billing/money';
@@ -40,6 +41,7 @@ import '../money/money.css';
 export function useMoneyBack(inv, { onDone = null } = {}) {
   const p = useCoachPortal();
   const toast = useToast();
+  const navigate = useNavigate();
   const busy = useRef(false);
   const [checking, setChecking] = useState(null); // 'refund' | 'lower' | 'void' | null
   const [typed, setTyped] = useState('');
@@ -188,8 +190,15 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     </div>
   ) : null;
 
+  // B121: a settled agreement invoice gives money back through its agreement's own Give money back (credit or refund,
+  // with the agreement's rules), opened with this invoice already chosen; × or Finish come back here. Stripe puts Refund
+  // on the invoice itself, so the invoice's page and Finances' panel never leave the coach hunting for the agreement.
+  const agreementBack = inv.agreement_id && !inv.settling
+    ? (settledInvoices(p.invoices, inv.agreement_id, p.creditNotes || []).find((i) => i.id === inv.id)?.left_minor || 0) > 0 : false;
   // A Mark as settled waiting for its Undo (127): nothing else until the server has settled it.
   const rows = checking || inv.settling ? [] : [
+    agreementBack && <Row key="give-back" name="Give money back" sub="A refund or credit, with a credit note" value={<Chevron direction="right" />} data-action="give-money-back"
+      onClick={() => navigate(`/coach/agreements/${inv.agreement_id}?change=refund&invoice=${encodeURIComponent(inv.id)}`, { state: { fromPage: true } })} />,
     acts.canRefund && <Row key="refund" name="Refund" sub="All or part of it, with a credit note" value={<Chevron direction="right" />} onClick={() => open('refund')} />,
     lowering.canLower && <Row key="lower" name="Lower what’s owed" sub="Take an amount off what’s still owed" value={<Chevron direction="right" />} onClick={() => open('lower')} />,
     acts.canVoid && <Row key="void" name="Void this invoice" sub="When it’s no longer owed" value={<Chevron direction="right" />} onClick={() => open('void')} />,

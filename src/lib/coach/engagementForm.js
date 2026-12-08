@@ -102,7 +102,9 @@ export function draftOf(e, { id, today, currency = 'GBP' } = {}) {
     starts: e.starts_on || '', ends: e.ends_on || '',
     funder: e.organisation_id || e.funded_by ? 'org' : 'self', orgId: e.organisation_id || null, agreementId: e.funding_agreement_id || null,
     fundedText: e.organisation_id ? null : e.funded_by || null,
-    invoicing: e.invoicing || null,
+    // B124: a client who books when they like is invoiced per session unless the coach picked another way.
+    invoicing: e.invoicing || (e.kind === PER_SESSION_KIND ? 'per_session' : null),
+    ...(!e.invoicing && e.kind === PER_SESSION_KIND ? { invoicingDefault: true } : {}),
     // 114: a split's organisation share, and what each way of invoicing asks.
     split: e.split_percent == null ? null : Number(e.split_percent),
     instalments: e.instalments == null ? null : Number(e.instalments),
@@ -136,6 +138,19 @@ export function draftProblem(d, { orgName = '' } = {}) {
   if (inv) return inv;
   if (d.invoicing && !isCurrency(d.currency)) return { at: 'price', line: 'Choose a currency to carry on.' };
   return null;
+}
+
+/** The kind a client books when they like (B124): invoiced per session from the start. */
+export const PER_SESSION_KIND = 'pay_as_you_go';
+/**
+ * B124 (NEXT.md 8 Dec 11:22): "How are they invoiced?" can never be left empty. Save on the engagement form asks for it
+ * in one line beside the question (draftProblem's shape, at 'invoicing'); pro bono has nothing to choose.
+ */
+export function invoicingMissing(d) {
+  if (!d || d.invoicing) return null;
+  const funded = fundable(d.kind) && d.funder === 'org';
+  if (!invoicingOptions(d.kind, funded ? 'org' : 'self', { split: funded && Boolean(d.split) }).length) return null;
+  return { at: 'invoicing', line: 'Choose how they’re invoiced to carry on.' };
 }
 
 // The kind's own fields, where a problem keeps the set-up's kind step from moving on (draftProblem's `at`).
@@ -222,6 +237,11 @@ export function engagementRow(d, before, { coachId, profileId = null, groupId = 
  * empty, so a session's price is never kept as a month's or a package's: the patch, with `price: null` when the unit moves.
  */
 export function keepPriceUnit(d, patch) {
+  // B124 (NEXT.md 8 Dec 11:22): "Per session: books when they like" starts on Per session (picked, and can be changed),
+  // so "How are they invoiced?" is never left empty for it. `invoicingDefault` says the form chose it, not the coach.
+  if (patch.kind === PER_SESSION_KIND && !('invoicing' in patch) && !invoicingOptions(PER_SESSION_KIND, d.funder === 'org' ? 'org' : 'self', { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
+    patch = { ...patch, invoicing: 'per_session', invoicingDefault: true };
+  }
   const next = { ...d, ...patch };
   const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
   const now = next.invoicing ? priceUnit(next.kind, next.invoicing) : 'session';

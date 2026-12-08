@@ -22,6 +22,7 @@ import {
 } from '../../lib/oneClick/asks';
 import { cutoffButton, cutoffLine, cutoffMessage, pastCutoff } from '../../lib/coach/calendar';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
+import { bookingPriceLine } from '../../lib/coach/engagementInvoice';
 import {
   LINK, atWords, cancelNotice, cancelWhen, coachName, coolingLine, hoursLeftParts, hoursWords, lateMoveLine, movedLine, recapParagraphs, sessionOf,
   sessionWhen, usedLine, workWords,
@@ -577,6 +578,8 @@ function BookLink({ token, link }) {
       )}
       <Picker key={`${round}:${minutes}`} token={token} on zone={zone} setZone={setZone} minutes={minutes} ask={lengths.length > 1 ? minutes : null} chosen={chosen} setChosen={(c) => { setChosen(c); setProblem(null); }} aheadWeeks={b.ahead_weeks || 4} />
       {holiday && <p className="cc-book-read" role="status">{holiday}</p>}
+      {/* B124 (140): once a time is chosen, what the session costs, for a client charged per booking (Calendly's way). */}
+      {chosen && bookingPriceLine(b.price, minutes) && <p className="cc-book-note" data-line="booking-price">{bookingPriceLine(b.price, minutes)}</p>}
       {problem && <MistakeLine>{problem}</MistakeLine>}
       <div className="oc-acts"><Main onClick={book}>{LINK.bookButton}</Main></div>
       {next && <p className="cc-book-note oc-after">{`Session ${next}.`}</p>}

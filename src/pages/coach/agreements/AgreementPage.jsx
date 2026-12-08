@@ -156,7 +156,7 @@ export default function AgreementPage() {
     return (
       <div className="cc-page">
         <div className="cc-col ap-page">
-          <AgreementChange kind={change} onClose={closeChange} a={a} v={v} t={t} name={name} end={end} today={today} signed={signDay} sessions={sessions} firstV={firstV} zone={zone} />
+          <AgreementChange kind={change} onClose={closeChange} invoiceId={params.get('invoice')} a={a} v={v} t={t} name={name} end={end} today={today} signed={signDay} sessions={sessions} firstV={firstV} zone={zone} />
         </div>
       </div>
     );

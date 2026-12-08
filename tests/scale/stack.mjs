@@ -406,6 +406,16 @@ const router = createServer(async (req, res) => {
       send(res, 200, await noticesOnStandIn({ base: `http://127.0.0.1:${PORT}`, serviceKey: SERVICE, google: url.searchParams.get('google') === '1' }));
       return;
     }
+    if (url.pathname === '/__partner-agreement' && req.method === 'POST') {
+      // B136: the stand-in's /api/partner-agreement: the server's own finishing of a partner's signing, as the partner in
+      // the Authorization header, the two emails (partner and owner, each with the PDF) written to STANDIN_SENT
+      // (tests/partner/partner-agreement-standin.mjs).
+      const { partnerAgreementOnStandIn } = await import('../partner/partner-agreement-standin.mjs');
+      const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
+      const b = JSON.parse(String(await readBody(req)) || '{}');
+      send(res, 200, await partnerAgreementOnStandIn({ base: `http://127.0.0.1:${PORT}`, token: tok, serviceKey: SERVICE, version: b.version }));
+      return;
+    }
     if (url.pathname === '/__plan') {
       // Replays one GET as the person in the Authorization header, with EXPLAIN ANALYZE.
       const target = url.searchParams.get('path');
