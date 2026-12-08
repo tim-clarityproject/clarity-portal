@@ -41,13 +41,15 @@ const STEPPED = {
   yes_no_days_limit: [0, 7, 2],
 };
 
-export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false }) {
+// only: 'measure' draws just how it's measured and its target (Start a sprint's measure chip, cycle 6).
+export default function HabitEditor({ habit: h, onChange, onRemove, placeholder = PLAN_PLACEHOLDERS.habit, nameId, pickTarget = false, only = null }) {
   const id = useId();
   const nameBox = nameId || `${id}-name`;
   const hint = habitTargetHint(h);
   const suffix = targetSuffix(h);
   return (
     <div className="ds-habed">
+      {only !== 'measure' && (<>
       <FieldLabel label="What will you do?" htmlFor={nameBox} />
       <div className="ds-objed-head">
         <TextBox
@@ -60,6 +62,7 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
         />
         {onRemove && <IconButton label="Remove this habit" onClick={onRemove} />}
       </div>
+      </>)}
       <Dropdown
         label="How will you measure it?"
         options={HABIT_MEASURES.map((m) => ({ value: m.value, label: m.label, hint: m.hint }))}
@@ -134,14 +137,14 @@ export default function HabitEditor({ habit: h, onChange, onRemove, placeholder 
             )}
           </div>
         )}
-        <div className="ds-habed-impact">
+        {only !== 'measure' && <div className="ds-habed-impact">
           <Choice
             label="How much impact?"
             options={IMPACTS}
             value={h.impact}
             onChange={(impact) => onChange({ impact })}
           />
-        </div>
+        </div>}
       </div>
     </div>
   );

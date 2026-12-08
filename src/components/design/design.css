@@ -11727,3 +11727,8 @@
   word-spacing: 0.1em;
   overflow-wrap: break-word;
 }
+
+/* A pick row with something under it, outside its button (MultiChoice after; the Daily plan's Time chip, B99, cycle 6). */
+.ui-root .ds-pick-item { display: grid; gap: var(--space-2); }
+.ui-root .ds-pick-after { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); padding: 0 var(--row-pad-x); }
+.ui-root .ds-pick-after .ds-tp { flex: 1 1 100%; max-width: var(--row-max-w); }

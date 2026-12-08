@@ -173,3 +173,6 @@
 
 /* Log today's Poor to Excellent, the phone rows, the week's day boxes and the 2px bar are LoggingRow's own
    rules now (design.css, Polish 1 Stage B block; requests-b1 6 and 13). */
+
+/* The weekly habits' sentence inside Home's This week fold (cycle 6): 13px grey, over the rows. */
+.ui-root .home-fold-sentence { margin: 0 0 var(--space-2); font-size: var(--fs-small); color: var(--text-2); }

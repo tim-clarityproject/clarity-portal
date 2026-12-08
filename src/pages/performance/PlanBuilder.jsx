@@ -26,7 +26,6 @@ import {
   clearGuideDraft,
   dayLabel,
   dayTimeWords,
-  nextMondayKey,
   useToast,
   LoadError,
 } from '../../components/design';
@@ -75,6 +74,7 @@ import {
   sprintWeeks,
   unfinishedObjectivesProblem,
   startingSprint,
+  suggestedStart,
   switchIsOn,
   versionLabel,
   withMeasure,
@@ -195,7 +195,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
   // objective, the first sprint as M6 suggests it, and the old mission
   // (the live portal's) to start from, if there was one.
   const [initial] = useState(() => {
-    const d = draftFromRows(data, { planId: newId(), sprint: startingSprint(nextMondayKey(today)) });
+    const d = draftFromRows(data, { planId: newId(), sprint: startingSprint(suggestedStart(today)) });
     // From the newest earlier version (follow-up 14, item 4): its Mission, Strategies and their actions as habits.
     if (building && start) {
       if (!d.mission && start.mission) d.mission = start.mission;

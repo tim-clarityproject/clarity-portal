@@ -226,7 +226,7 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
   // A to-do made this morning from a wind-down thought: source
   // sleep_wind_down once 039 has run, other_tool before (CHOICE, step 6).
   const fromWindDown = (t) => WIND_DOWN_SOURCES.includes(t.source) && t.created_on === date;
-  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
+  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || []), ...(d.plan ? [] : d.backlogTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
   const chosenTodos = new Set((d.dayTodos || []).map((t) => t.todo_id));
 
   // This week's open to-dos (as the sprint lists them), and today's own.
@@ -236,6 +236,13 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
       if (t.movedOut) continue;
       if (t.done && !chosenTodos.has(t.id)) continue;
       open.push({ id: t.id, text: t.text, strategyName: t.strategyName, rolledFrom: t.rolledFrom });
+    }
+  } else if (!d.plan) {
+    // No plan yet (cycle 6, NEXT.md 8 Dec 04:25 answer 9): the day's own to-dos, listed in the Daily plan with no
+    // Strategy (134), each kept on its day (planned_on) so Home shows it today.
+    for (const t of d.backlogTodos || []) {
+      if (t.deleted_at || t.planned_on !== date || (t.done_on && t.done_on !== date && !chosenTodos.has(t.id))) continue;
+      open.push({ id: t.id, text: t.text, strategyName: '', rolledFrom: null, own: true });
     }
   } else {
     for (const t of d.looseTodos || []) {
@@ -279,7 +286,9 @@ export function dayPlanView(d, { date, local = {}, windDown = [] }) {
     if (row?.source === 'plan_my_day' && row.created_on === date) return 'New to-do today';
     return t.rolledFrom ? `Rolled over from week ${t.rolledFrom}` : 'To-do this week';
   };
-  const asOption = (t) => (t.backlog
+  const asOption = (t) => (t.own
+    ? { value: `todo:${t.id}`, label: t.text, detail: '', tags: [], kind: 'todo', id: t.id, group: 'week', time: todoRows.get(t.id)?.planned_time || null }
+    : t.backlog
     ? { value: `todo:${t.id}`, label: t.text, detail: t.strategyName, tags: ['In your backlog'], kind: 'todo', id: t.id, group: 'backlog' }
     : { value: `todo:${t.id}`, label: t.text, detail: t.strategyName, tags: [tagFor(t)], kind: 'todo', id: t.id, group: 'week' });
   const rest = open.filter((t) => !used.has(t.id));
@@ -389,6 +398,22 @@ export function sleepWords(a) {
 /** The risk's follow-up line in the summary: "If it happens, block 11:00 …" (no colon, writing rules). */
 /** The Daily plan's risk question (Stage D, Draft 11: one question where there were two). */
 export const RISK_QUESTION = 'What’s most likely to knock today off course?';
+/**
+ * Where the Daily plan's sleep counter starts (cycle 6): the last answer this past week (`last`, half hours, 0 to the
+ * counter's top), else the sleep target's middle in half hours.
+ */
+export function sleepStart(last, target = { from: 7, to: 9 }) {
+  const n = Number(last);
+  if (last != null && last !== '' && Number.isFinite(n) && n >= 0 && n <= SLEEP_MAX_HOURS) return Math.round(n * 2) / 2;
+  return Math.round(((target.from + target.to) / 2) * 2) / 2;
+}
+
+/** The optional time chip on a chosen to-do (B99, cycle 6; NEXT.md 8 Dec 04:25 answer 12: "Time"). */
+export const TIME_LABEL = 'Time';
+/** The no-plan Daily plan's list-row box (cycle 6, 04:25 answer 9). */
+export const OWN_TODO_BOX = 'Type a to-do, then press Enter';
+/** The small label on a weekly habit among the day's to-dos (cycle 6). */
+export const HABIT_LABEL = 'Habit';
 /** The small grey word on the first of the day's to-dos (Draft 11; no stars). */
 export const MOST_IMPORTANT = 'Most important';
 /** Said under the commit box when Next is pressed with a risk typed and no answer (the screen itself can be skipped, Stage E). */
@@ -406,9 +431,11 @@ export function responseQuestion(risk) {
   return `If “${t}” happens, what will you do?`;
 }
 
+// Their answer quoted exactly as typed (cycle 6, NEXT.md 8 Dec 08:35 answer 4): "Slack off until 11" is the app, not a
+// verb, and nothing can tell the two apart, so the words are never re-cased.
 export function ifItHappens(response) {
-  const t = (response || '').trim();
-  return t ? `If it happens, ${ownWordsInSentence(t)}` : '';
+  const t = (response || '').replace(/\s+/g, ' ').trim();
+  return t ? `If it happens, “${t}”` : '';
 }
 
 /**

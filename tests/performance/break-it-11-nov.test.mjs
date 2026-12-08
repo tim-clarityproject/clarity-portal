@@ -63,12 +63,10 @@ test('a call has ended by 20:00 to the second: half a minute over is too late', 
   assert.deepEqual([wallClock(last, L).hour, wallClock(last, L).minute], [19, 45]);
 });
 
-test('the review’s question keeps the capital of "I"', () => {
-  assert.equal(wayQuestion('I am calm'), 'How I am calm were you today?');
-  assert.equal(wayQuestion('I’m present'), 'How I’m present were you today?');
-  assert.equal(wayQuestion('Intentional'), 'How intentional were you today?');
-  assert.equal(wayQuestion('Calm under pressure.'), 'How calm under pressure were you today?');
-  assert.equal(wayQuestion('CEO-like'), 'How CEO-like were you today?');
+test('the review’s question is fixed, never built from their words (B76 / B49, cycle 6)', () => {
+  for (const w of ['I am calm', 'I’m present', 'Intentional', 'Calm under pressure.', 'CEO-like', 'finish the Q1 budget draft']) {
+    assert.equal(wayQuestion(w), 'How well did you live this today?');
+  }
   assert.equal(wayQuestion('?!'), 'How was today?');
 });
 

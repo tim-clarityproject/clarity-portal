@@ -1214,7 +1214,7 @@ export async function loadDayPlan(userId, date) {
   // Strategies inside its read, the last review's Strategies inside
   // its own read, and its day's Strategies with the days it can be.
   const dayPart = (async () => {
-    const [planRow, earlier, reviewRow, role, coach, recentPlans] = await Promise.all([
+    const [planRow, earlier, reviewRow, role, coach, recentPlans, lastSleepRow] = await Promise.all([
       one(supabase.from('day_plans').select(DAY_PLAN_WITH).eq('user_id', userId).eq('local_date', date).limit(1)),
       rows(supabase.from('day_plans').select('local_date, way_of_being').eq('user_id', userId)
         .lt('local_date', date).not('way_of_being', 'is', null).order('local_date', { ascending: false }).limit(30)),
@@ -1224,14 +1224,18 @@ export async function loadDayPlan(userId, date) {
       loadMyCoach().catch(() => null),
       rows(supabase.from('day_plans').select('id, local_date, day_plan_strategies(strategy_id)').eq('user_id', userId)
         .lt('local_date', date).gte('local_date', dayBefore(date, 3))),
+      // The last sleep answer this past week, where the counter starts (cycle 6, NEXT.md 8 Dec 08:35 answer 4).
+      one(supabase.from('day_plans').select('local_date, sleep_hours').eq('user_id', userId)
+        .lt('local_date', date).gte('local_date', dayBefore(date, 7)).not('sleep_hours', 'is', null)
+        .order('local_date', { ascending: false }).limit(1)),
     ]);
     const [dayPlan, dayTodos, dayStrategies] = planApart(planRow);
     const { day_review_strategies: reviewStrategies = [], ...lastReview } = reviewRow || {};
     const reviewDay = reviewRow ? recentPlans.find((p) => p.local_date === reviewRow.local_date) : null;
     const reviewDayStrategies = reviewDay ? [{ id: reviewDay.id, day_plan_strategies: reviewDay.day_plan_strategies || [] }] : [];
-    return { dayPlan, earlier, lastReview: reviewRow ? lastReview : null, role, coach, dayTodos, dayStrategies, reviewStrategies: reviewStrategies || [], reviewDayStrategies };
+    return { dayPlan, earlier, lastReview: reviewRow ? lastReview : null, role, coach, dayTodos, dayStrategies, reviewStrategies: reviewStrategies || [], reviewDayStrategies, lastSleepRow };
   })();
-  const [page, { dayPlan, earlier, lastReview, role, coach, dayTodos, dayStrategies, reviewStrategies, reviewDayStrategies }] = await Promise.all([
+  const [page, { dayPlan, earlier, lastReview, role, coach, dayTodos, dayStrategies, reviewStrategies, reviewDayStrategies, lastSleepRow }] = await Promise.all([
     loadSprintPage(userId),
     dayPart,
   ]);
@@ -1255,6 +1259,7 @@ export async function loadDayPlan(userId, date) {
       : null,
     planStrategies,
     looseTodos,
+    lastSleepHours: lastSleepRow?.sleep_hours == null ? null : Number(lastSleepRow.sleep_hours),
     describesYou: role?.describes_you || null,
     coach,
   };

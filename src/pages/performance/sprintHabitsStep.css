@@ -5,9 +5,6 @@
 .ui-root .shs-part { display: flex; flex-direction: column; gap: var(--space-3); }
 .ui-root .shs-part > .ds-card-head { margin: 0; }
 
-/* A row's chips: small grey words under the name, 16px between them, no dots (26 Oct rule 5). */
-.ui-root .shs-chips { display: flex; flex-wrap: wrap; column-gap: var(--space-3); row-gap: var(--space-1); }
-.ui-root .shs-chip { font-size: var(--fs-small); color: var(--text-2); white-space: nowrap; }
 
 /* The box that adds the next row: the shared 56px field (52 on a phone), as Quick add's. */
 .ui-root .shs-box {
@@ -37,3 +34,12 @@
 @media (max-width: 599px) {
   .ui-root .shs-none > .ds-btn { align-self: stretch; }
 }
+
+/* Cycle 6: each new habit's row is its name (opening the sheet) and its chips, each a picker whose choices open under
+   the row (Todoist's task chips; NEXT.md 8 Dec 08:35 answer 4), drawn as the shared list rows' (listRows.css). */
+.ui-root .shs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ui-root .shs-list > .shs-row { display: flex; flex-direction: column; padding: var(--space-px6) 0; border-bottom: var(--line-w) solid var(--line); }
+.ui-root .shs-chips { padding-bottom: var(--space-2); }
+.ui-root .ds-lrow-chip.shs-chip[aria-expanded='true'] { color: var(--text); border-color: var(--text); }
+.ui-root .ds-lrow-chip.shs-chip--needs { color: var(--text); border-color: var(--text-2); }
+.ui-root .shs-pick { padding: var(--space-px12) 0 var(--space-3); border-top: var(--line-w) solid var(--line-soft); }

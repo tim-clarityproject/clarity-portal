@@ -208,9 +208,9 @@ export function sprintHabitsFrom(sources = [], carry = {}, added = []) {
  * as it is in the list: yes or no each day, 5 days a week, medium impact. Each is a chip on the row, changed with a
  * picker in its sheet. Null when there is no name or no Strategy.
  */
-export function quickHabit(id, name, strategyId) {
+export function quickHabit(id, name, strategyId, { pickLater = false } = {}) {
   const n = String(name || '').replace(/\s+/g, ' ').trim();
-  if (!n || !strategyId) return null;
+  if (!n || (!strategyId && !pickLater)) return null;
   return { id, strategyId, name: Array.from(n).slice(0, NAME_MAX).join(''), unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null, ...quickMeasure(n) };
 }
 
@@ -273,6 +273,65 @@ export function habitChips(h, strategies = []) {
   }
   chips.push(`${['Low', 'Medium', 'High'][(h.impact ?? 2) - 1] || 'Medium'} impact`);
   return chips;
+}
+
+/**
+ * A habit's chips as the row draws them, each its own picker (cycle 6, NEXT.md 8 Dec 08:35 answer 4 and 04:25 answer 8:
+ * the Strategy picked on the row, the measure and the impact each a chip changed by picking): `strategy` only when
+ * there is more than one Strategy ("Pick a Strategy" while none is picked), `measure` and `impact` always.
+ * @returns {{ strategy: string|null, needsStrategy: boolean, measure: string, impact: string }}
+ */
+export function habitChipParts(h, strategies = []) {
+  const many = strategies.length > 1;
+  const s = strategies.find((x) => x.id === h.strategyId);
+  const rest = habitChips({ ...h }, []);
+  return {
+    strategy: many ? (s ? s.name : PICK_STRATEGY) : null,
+    needsStrategy: many && !s,
+    measure: rest[0],
+    impact: rest[rest.length - 1],
+  };
+}
+export const PICK_STRATEGY = 'Pick a Strategy';
+
+/** The habits step's mistake when a new habit has no Strategy yet (Next is held until it has one). */
+export function strategyMissing(added = [], strategies = []) {
+  if (strategies.length < 2) return null;
+  const live = new Set(strategies.map((s) => s.id));
+  const h = added.find((x) => !live.has(x.strategyId));
+  return h ? { id: h.id, message: `Pick a Strategy for “${h.name}” to carry on.` } : null;
+}
+
+/**
+ * The summary's line for a habit added in this sprint (cycle 6, NEXT.md 8 Dec 04:25 answer 8: the summary and the
+ * behaviour agree). It isn't added to the plan, and the next sprint's "Bring across from your last sprint" lists it,
+ * ticked, so the line says exactly that.
+ */
+export function addedHabitLine(name) {
+  return `“${name}” isn’t added to your plan. Your next sprint offers to bring it across.`;
+}
+
+/**
+ * The day a new sprint is suggested to start (cycle 6, NEXT.md 8 Dec 08:35 answer 4: "the start is picked from Today
+ * and next Monday, with Today first from Monday to Wednesday"; the persona walks found 22 of 26 waiting six days):
+ * today from Monday to Wednesday, next Monday from Thursday to Sunday. `earliest` (the day after a sprint finished
+ * today) wins over today.
+ */
+export function suggestedStart(today, earliest = null) {
+  const [y, m, d] = today.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 Sunday
+  const ahead = ((8 - dow) % 7) || 7;
+  const monday = shiftDay(today, ahead);
+  const early = dow >= 1 && dow <= 3;
+  if (early && !(earliest && earliest > today)) return today;
+  return monday;
+}
+
+/** Whether Today leads the start choices (Monday to Wednesday). */
+export function todayFirst(today) {
+  const [y, m, d] = today.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return dow >= 1 && dow <= 3;
 }
 
 /** "8 habits", "1 habit", "None". */

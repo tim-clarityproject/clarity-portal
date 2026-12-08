@@ -83,9 +83,12 @@ export function freshenReviewCopy(review, plan) {
 }
 
 /** "How calm under pressure were you today?" (M5), answered in the five words, never 1 to 10 (Tim, 10 Nov, 23:22). */
+// B76 / B49 (NEXT.md 8 Dec 04:25 answer 11): one fixed question, never built from the person's own words ("How kind to
+// myself were you today?", "How finish the Q1 budget draft were you today?"); their words sit in the soft panel under it.
+export const WAY_QUESTION = 'How well did you live this today?';
 export function wayQuestion(way) {
   const w = (way || '').trim().replace(/[.!?]+$/, '');
-  return w ? `How ${lowerFirst(w)} were you today?` : 'How was today?';
+  return w ? WAY_QUESTION : 'How was today?';
 }
 
 /** The morning's reminder (M5): both Strategies of the day, by name. */
@@ -202,9 +205,9 @@ export function weeklySentence(habits = []) {
 }
 
 /** "Where did being calm under pressure show today?" (rule 64: the question names it). */
-export function whereQuestion(way) {
-  const w = (way || '').trim().replace(/[.!?]+$/, '');
-  return w ? `Where did being ${lowerFirst(w)} show today?` : 'Where did it show today?';
+// Their words are in the panel above, so the second question doesn't repeat them (the persona walks of 8 Dec).
+export function whereQuestion() {
+  return 'Where did it show today?';
 }
 
 /**
@@ -313,7 +316,7 @@ export function dayReviewView(d, { date, planLocal = {}, local = {} }) {
   const plan = dayPlanView(d, { date, local: planLocal });
   const sprint = sprintPageView(d, { today: date });
   const running = plan.running;
-  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
+  const todoRows = new Map([...(d.todos || []), ...(d.looseTodos || []), ...(d.plan ? [] : d.backlogTodos || [])].filter((t) => !t.deleted_at).map((t) => [t.id, t]));
   const habitRows = new Map((running ? sprint.habits : []).map((h) => [h.id, h]));
   const measureOf = (id) => {
     const setting = running ? settingForWeek(d.sprintSettings || [], id, sprint.current) : null;
@@ -448,7 +451,11 @@ export function howYouShowedUp(way, rating, where) {
  */
 export function dayStepsAsked(steps, view) {
   if (!view) return steps;
-  return steps.filter((s) => !(!view.hasPlan && ['do', 'strategy', 'strategies'].includes(s.key))
+  // With no plan the Daily plan still lists the day's own to-dos (cycle 6, 04:25 answer 9), so its 'do' step stays; the
+  // review asks which were done only when there were some (its view has `today`).
+  const reviewWithNone = Array.isArray(view.today) && !view.today.length;
+  return steps.filter((s) => !(!view.hasPlan && ['strategy', 'strategies'].includes(s.key))
+    && !(!view.hasPlan && s.key === 'do' && reviewWithNone)
     && !(s.key === 'numbers' && !(view.numbers || []).length));
 }
 

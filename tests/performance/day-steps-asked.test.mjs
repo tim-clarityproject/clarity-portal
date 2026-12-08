@@ -8,11 +8,10 @@ import { askedRows, dayStepsAsked, howYouShowedUp } from '../../src/lib/performa
 import { habitMeasureLine } from '../../src/lib/performance/words.js';
 import { ifItHappens } from '../../src/lib/performance/dayPlan.js';
 
-test('the risk\'s answer keeps an acronym and "I" as typed (LaToya\'s "APs on lunch duty")', () => {
-  assert.equal(ifItHappens('APs on lunch duty, I stay on plan'), 'If it happens, APs on lunch duty, I stay on plan');
-  assert.equal(ifItHappens('CEO first, then the board'), 'If it happens, CEO first, then the board');
-  assert.equal(ifItHappens('I’ll ring the engineer'), 'If it happens, I’ll ring the engineer');
-  assert.equal(ifItHappens('Ring the engineer first thing'), 'If it happens, ring the engineer first thing');
+test('the risk\'s answer is quoted exactly as typed (cycle 6: Kofi\'s "Slack off until 11", LaToya\'s "APs")', () => {
+  assert.equal(ifItHappens('APs on lunch duty, I stay on plan'), 'If it happens, “APs on lunch duty, I stay on plan”');
+  assert.equal(ifItHappens('Slack off until 11'), 'If it happens, “Slack off until 11”');
+  assert.equal(ifItHappens('Ring the engineer first thing'), 'If it happens, “Ring the engineer first thing”');
   assert.equal(ifItHappens('  '), '');
 });
 
@@ -20,9 +19,12 @@ const keys = (steps) => steps.map((s) => s.key);
 const PLAN = ['sleep', 'peak', 'gratitude', 'be', 'do', 'strategy', 'risk', 'summary'].map((key) => ({ key }));
 const REVIEW = ['do', 'be', 'numbers', 'well', 'differently', 'strategies', 'tomorrow', 'summary', 'close'].map((key) => ({ key }));
 
-test('B48: with no plan, the to-dos and Strategies steps never show', () => {
-  assert.deepEqual(keys(dayStepsAsked(PLAN, { hasPlan: false, numbers: [] })), ['sleep', 'peak', 'gratitude', 'be', 'risk', 'summary']);
-  assert.deepEqual(keys(dayStepsAsked(REVIEW, { hasPlan: false, numbers: [] })), ['be', 'well', 'differently', 'tomorrow', 'summary', 'close']);
+test('B48 and cycle 6: with no plan the Strategies steps never show; the plan still lists the day\'s own to-dos', () => {
+  // 04:25 answer 9: a person with no plan lists today's to-dos in the Daily plan (filed to no Strategy, 134).
+  assert.deepEqual(keys(dayStepsAsked(PLAN, { hasPlan: false, numbers: [] })), ['sleep', 'peak', 'gratitude', 'be', 'do', 'risk', 'summary']);
+  // The review asks which were done only when there were some.
+  assert.deepEqual(keys(dayStepsAsked(REVIEW, { hasPlan: false, numbers: [], today: [] })), ['be', 'well', 'differently', 'tomorrow', 'summary', 'close']);
+  assert.deepEqual(keys(dayStepsAsked(REVIEW, { hasPlan: false, numbers: [], today: [{ key: 'todo:t1' }] })), ['do', 'be', 'well', 'differently', 'tomorrow', 'summary', 'close']);
 });
 
 test('B48: Log today shows only when something is logged a day at a time', () => {
