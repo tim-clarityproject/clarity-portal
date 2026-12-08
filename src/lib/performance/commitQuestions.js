@@ -14,6 +14,8 @@ export const MONDAY_QUESTION = 'What will you do first on Monday?';
 export const COMMIT_NEEDED = 'Type what you’ll do to carry on.';
 /** Build your plan's first step without its day (B68, cycle 5), as the Meeting planner's commit says it. */
 export const FIRST_DAY_NEEDED = 'Choose a day to carry on.';
+/** Build your plan's first step with no Strategy in the plan yet (cycle 6): one is added in place, under the step. */
+export const FIRST_STRATEGY_NEEDED = 'Add a Strategy for your first step to carry on.';
 /** The to-do's Strategy, asked only when the plan has more than one. */
 export const COMMIT_STRATEGY = 'Which Strategy does it serve?';
 

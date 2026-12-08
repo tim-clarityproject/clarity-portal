@@ -20,6 +20,15 @@
 //               is picked ("Choose a day to carry on." without one), and picked for today with the sprint from next
 //               Monday it waits in the Backlog with its day, shows under Home's Today, and is ticked done there; Home
 //               offers no monthly review on the day the plan was built
+//   cycle6      (NEXT.md 8 Dec 04:25 answers 1 and 2, 08:35 answer 4; C5-1 to C5-3) each Objective row's kind chip opens
+//               its sheet; the date chip's four quick picks and the calendar's month-and-year jump (any month in one
+//               tap); "Saved" never shows over an unfinished Objective, and the saving tip is on the Mission step; one
+//               Strategies screen with a section per Objective, a row added in a section filed under it, ideas only
+//               behind See an example (CEO, Head coach, Leader); a habit's "Medium impact" chip; "Your first sprint"
+//               is one screen of four rows, Edit opening a sheet; a plan with no Strategies still gets its first step,
+//               with "Add a Strategy" in place; the plan page reads "aiming for … (started at …)" at 0% on day one; Home
+//               for a day-old account has no monthly review in What needs you (C5-2), and its label's text never reads
+//               "· ," (C5-3)
 // Taps and seconds for adding 3 objectives with their targets and dates are printed (the report's before and after).
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54710 APP_URL=http://127.0.0.1:4717 SIZES=390 \
@@ -33,7 +42,7 @@ const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54710';
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4717').replace(/\/$/, '');
 if (!/127\.0\.0\.1|localhost/.test(API)) { console.error('This suite runs on the local stand-in only.'); process.exit(2); }
 const SIZES = (process.env.SIZES || '1280,390').split(',').map(Number);
-const PARTS = new Set((process.env.PARTS || 'objectives,strategies,nodeadend,finish,converted,boxes,cycle5').split(','));
+const PARTS = new Set((process.env.PARTS || 'objectives,strategies,nodeadend,finish,converted,boxes,cycle5,cycle6').split(','));
 const SHOTS = process.env.SHOTS || null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
@@ -127,7 +136,8 @@ async function addObjectives(page, names, counter) {
 /** Sets a row's target and date through its chips (a sheet with two figures, then a quick pick), counting taps. */
 async function setTargetAndDate(page, i, name, now, target, counter) {
   const row = page.locator('.ds-lrows-list .ds-lrow').nth(i);
-  await row.locator('.ds-lrow-chip').first().click(); counter.taps += 1;
+  // Cycle 6: the kind chip ("Number") comes first, then the target chip, then the date chip.
+  await row.locator('.ds-lrow-chip').nth(1).click(); counter.taps += 1;
   const sheet = page.getByRole('dialog', { name });
   await sheet.waitFor();
   const inputs = sheet.locator('input');
@@ -138,7 +148,7 @@ async function setTargetAndDate(page, i, name, now, target, counter) {
   await row.locator('.ds-lrow-chip').last().click(); counter.taps += 1;
   const dates = page.getByRole('dialog', { name });
   await dates.waitFor();
-  await dates.getByText(/^In a year, /).click(); counter.taps += 1;
+  await dates.getByRole('button', { name: /^End of next year, / }).click(); counter.taps += 1;
   await dates.waitFor({ state: 'hidden' });
 }
 
@@ -179,7 +189,7 @@ try {
       for (let i = 0; i < 3; i += 1) await setTargetAndDate(page, i, names[i], figures[i][0], figures[i][1], counter);
       const ms = Date.now() - t0;
       const chips = await page.locator('.ds-lrows-list .ds-lrow').first().locator('.ds-lrow-chip').allInnerTexts();
-      check(`${tag} objectives: the chips read the target and the date`, chips[0] === '4 to 10' && /^By \d{1,2} [A-Z][a-z]{2} \d{4}$/.test(chips[1]), JSON.stringify(chips));
+      check(`${tag} objectives: the chips read the kind, the target and the date`, chips[0] === 'Number' && chips[1] === '4 to 10' && /^By 31 Dec \d{4}$/.test(chips[2]), JSON.stringify(chips));
       check(`${tag} objectives: no date is typed (no date box on the step)`, await page.locator('.ds-guide-tool input[type=date]').count() === 0);
       console.log(`  TAPS ${tag}: 3 objectives with targets and dates: ${counter.taps} taps and ${counter.chars} characters typed, ${ms} ms in the browser; estimated ${Math.round(counter.taps * 1.2 + counter.chars * 0.3)} s for a person (1.2 s a tap, 0.3 s a character)`);
       await shot(page, `${tag}-objectives-3-set`);
@@ -197,7 +207,7 @@ try {
       await page.getByRole('button', { name: 'Undo' }).click();
       await page.waitForTimeout(250);
       check(`${tag} objectives: Undo puts it back in its place, with its figures`, JSON.stringify(await rowNames(page)) === JSON.stringify(names)
-        && (await page.locator('.ds-lrows-list .ds-lrow').nth(1).locator('.ds-lrow-chip').first().innerText()) === '62 to 75', JSON.stringify(await rowNames(page)));
+        && (await page.locator('.ds-lrows-list .ds-lrow').nth(1).locator('.ds-lrow-chip').nth(1).innerText()) === '62 to 75', JSON.stringify(await rowNames(page)));
 
       // move: the arrow keys on the grip, then a drag back
       await page.locator('.ds-lrows-list .ds-lrow-grip').nth(2).focus();
@@ -234,44 +244,48 @@ try {
       await next(page);
       await page.waitForTimeout(300);
       const q = await question(page);
-      check(`${tag} strategies: the question is short`, q.trim() === 'How will you achieve this?', q);
-      check(`${tag} strategies: the Objective in the statement panel under it`, (await page.locator('.ds-guide-tool .ds-statement').innerText()).includes(names[0]));
+      check(`${tag} strategies: one screen for every objective, its question short`, q.trim() === 'How will you achieve each of these?', q);
+      const heads = await page.locator('.plan-strategy-head').allInnerTexts();
+      check(`${tag} strategies: a section per objective, named by it (Todoist's sections)`, JSON.stringify(heads) === JSON.stringify(names), JSON.stringify(heads));
       check(`${tag} strategies: no fixed "Need ideas?" picks`, await page.getByText('Need ideas?').count() === 0 && await page.getByText('Grow my people').count() === 0);
       await page.getByRole('button', { name: 'See an example' }).click();
       const examples = await page.locator('.ds-guide-examples li').allInnerTexts();
-      check(`${tag} strategies: See an example shows three, in the person's own words`, examples.length === 3 && examples.some((x) => /my team/.test(x)), JSON.stringify(examples));
+      check(`${tag} strategies: See an example shows three, one for each of CEO, Head coach and Leader`, examples.length === 3 && examples.some((x) => /business/.test(x)) && examples.some((x) => /match/.test(x)) && examples.some((x) => /my team/.test(x)), JSON.stringify(examples));
       await shot(page, `${tag}-strategies-1`);
       const t = page.locator('[id^=plan-strategy-new-]').first();
       if (PARTS.has('nodeadend')) {
-        // No Strategies anywhere: Next, Next, Next goes to the working days, never a habits page with nothing to do.
-        await next(page); await page.waitForTimeout(250);
-        await next(page); await page.waitForTimeout(250);
-        const after = await question(page);
+        // No Strategies anywhere: Next goes to the first sprint, never a habits page with nothing to do.
         await next(page); await page.waitForTimeout(250);
         const days = await question(page);
-        check(`${tag} nodeadend: the Strategies steps are one per objective`, after.trim() === 'How will you achieve this?', after);
-        check(`${tag} nodeadend: with no Strategy, no habits step: straight to the working days`, /Which days do you work/.test(days), days);
+        check(`${tag} nodeadend: with no Strategy, no habits step: straight to the first sprint`, /Does your first sprint look right/.test(days), days);
         check(`${tag} nodeadend: no "Add a Strategy first" anywhere`, await page.getByText('Add a Strategy first').count() === 0);
         await back(page); await page.waitForTimeout(250);
-        check(`${tag} nodeadend: Back from the days comes back to the Strategies`, (await question(page)).trim() === 'How will you achieve this?');
-        await back(page); await page.waitForTimeout(250);
-        await back(page); await page.waitForTimeout(250);
+        check(`${tag} nodeadend: Back from the first sprint comes back to the Strategies`, (await question(page)).trim() === 'How will you achieve each of these?');
       }
       await t.click();
       await page.keyboard.type('Hold a short one-to-one with each person every week');
       await page.keyboard.press('Enter');
       await page.waitForTimeout(150);
       check(`${tag} strategies: a Strategy added with Enter is a row`, JSON.stringify(await rowNames(page)) === JSON.stringify(['Hold a short one-to-one with each person every week']), JSON.stringify(await rowNames(page)));
-      check(`${tag} strategies: "Add a Strategy" under the list`, await page.getByRole('button', { name: 'Add a Strategy' }).count() === 1);
+      check(`${tag} strategies: "Add a Strategy" under the list it adds to`, await page.locator('.plan-strategy-section').first().getByRole('button', { name: 'Add a Strategy' }).count() === 1);
       check(`${tag} strategies: no add far from the list (no + in the head)`, await page.locator('.ds-guide-tool .ds-add-sq, .ds-guide-tool [aria-label="Add a Strategy"].ds-addlink').count() === 0);
       await shot(page, `${tag}-strategies-1-added`);
       await designOf(page, tag, 'a Strategies step');
-      // the second objective's step offers it
-      await next(page); await page.waitForTimeout(250);
-      check(`${tag} strategies: the next objective's step offers it`, await page.getByText('Which of your Strategies help this?').count() === 1);
-      await page.locator('.plan-pick', { hasText: 'Hold a short one-to-one' }).click();
-      check(`${tag} strategies: one tap links it to this objective too`, JSON.stringify(await rowNames(page)) === JSON.stringify(['Hold a short one-to-one with each person every week']));
-      await next(page); await page.waitForTimeout(250);
+      // a row added in another section is filed under that objective
+      const third = page.locator('.plan-strategy-section').nth(2).locator('[id^=plan-strategy-new-]');
+      await third.click();
+      await page.keyboard.type('Keep every one-to-one in the diary');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      check(`${tag} strategies: a row added in the third section is under the third objective`, JSON.stringify(await page.locator('.plan-strategy-section').nth(2).locator('.ds-lrow-words').allInnerTexts()) === JSON.stringify(['Keep every one-to-one in the diary']));
+      // serving a second objective is picked in the Strategy's sheet
+      await page.locator('.plan-strategy-section').first().locator('.ds-lrow-name').first().click();
+      const ss = page.getByRole('dialog', { name: 'Hold a short one-to-one with each person every week' });
+      await ss.waitFor();
+      await ss.getByRole('button', { name: names[1], exact: true }).click();
+      await ss.getByRole('button', { name: 'Done', exact: true }).click();
+      await ss.waitFor({ state: 'hidden' });
+      check(`${tag} strategies: ticked in its sheet, it shows in the second section too`, (await page.locator('.plan-strategy-section').nth(1).locator('.ds-lrow-words').allInnerTexts()).includes('Hold a short one-to-one with each person every week'));
       await next(page); await page.waitForTimeout(250);
       check(`${tag} strategies: with a Strategy, the habits step follows`, /What will you do each week/.test(await question(page)), await question(page));
 
@@ -280,6 +294,8 @@ try {
         const reached = await untilQuestion(page, /What will you do first/);
         if (reached) { await page.locator('.ds-guide-tool textarea').first().fill('Send the one-to-one invites for next week'); await pickToday(page); }
         await untilQuestion(page, /Your plan and first sprint/);
+        const ready = await page.locator('.ds-guide').innerText();
+        check(`${tag} finish: Ready says which objectives each Strategy serves`, /Releases shipped on time and Team engagement score/.test(ready) || /Serves/.test(ready), ready.slice(0, 300));
         await shot(page, `${tag}-ready`);
         await page.waitForTimeout(500);
         await page.getByRole('button', { name: 'Start my first sprint' }).click();
@@ -296,7 +312,7 @@ try {
         await page.goto(`${APP}/performance-plan/edit`);
         await untilQuestion(page, /What 2 to 4 results/);
         check(`${tag} edit: the saved objectives are the rows, in order`, JSON.stringify(await rowNames(page)) === JSON.stringify(names), JSON.stringify(await rowNames(page)));
-        await page.locator('.ds-lrows-list .ds-lrow').first().locator('.ds-lrow-chip').first().click();
+        await page.locator('.ds-lrows-list .ds-lrow').first().locator('.ds-lrow-chip').nth(1).click();
         const sheet = page.getByRole('dialog', { name: names[0] });
         check(`${tag} edit: a saved objective's sheet asks where it started`, await sheet.getByText('Where did you start?').count() === 1);
         await sheet.locator('input').nth(1).fill('12');
@@ -339,11 +355,12 @@ try {
       await setTargetAndDate(page, 1, 'Revenue', '300000', '450000', counter);
       await next(page); await page.waitForTimeout(300);
       seen.push((await question(page)).trim());
-      check(`${tag} converted: each objective's step offers the old Strategies`, await page.getByText('Which of your Strategies help this?').count() === 1
-        && await page.locator('.plan-pick', { hasText: 'Win work through referrals' }).count() === 1);
+      const first = page.locator('.plan-strategy-section').first();
+      check(`${tag} converted: each objective's section offers the old Strategies ("Also in your plan")`, await first.getByText('Also in your plan').count() === 1
+        && await first.locator('.plan-pick', { hasText: 'Win work through referrals' }).count() === 1);
       await shot(page, `${tag}-converted-strategies`);
-      await page.locator('.plan-pick', { hasText: 'Win work through referrals' }).click();
-      check(`${tag} converted: one tap makes it this objective's row`, JSON.stringify(await rowNames(page)) === JSON.stringify(['Win work through referrals']), JSON.stringify(await rowNames(page)));
+      await first.locator('.plan-pick', { hasText: 'Win work through referrals' }).click();
+      check(`${tag} converted: one tap makes it this objective's row`, JSON.stringify(await first.locator('.ds-lrow-words').allInnerTexts()) === JSON.stringify(['Win work through referrals']), JSON.stringify(await first.locator('.ds-lrow-words').allInnerTexts()));
       for (let n = 0; n < 12; n += 1) {
         await next(page); await page.waitForTimeout(250);
         const q = (await question(page)).trim();
@@ -352,7 +369,7 @@ try {
         if (/What will you do first/.test(q)) { await page.locator('.ds-guide-tool textarea').first().fill('Ask one past client for an introduction'); await pickToday(page); }
       }
       check(`${tag} converted: the old actions arrive as habits (the habits step asks about a Strategy)`, seen.some((q) => /What will you do each week to deliver/.test(q)), JSON.stringify(seen));
-      check(`${tag} converted: no step repeats the one before it`, seen.every((q, i) => i === 0 || q !== seen[i - 1] || q === 'How will you achieve this?'), JSON.stringify(seen));
+      check(`${tag} converted: no step repeats the one before it`, seen.every((q, i) => i === 0 || q !== seen[i - 1]), JSON.stringify(seen));
       console.log(`  SCREENS ${tag} converted: ${seen.length} (${seen.join(' | ')})`);
       await ctx.close();
     }
@@ -375,7 +392,7 @@ try {
       check(`${tag} boxes: the Strategy box's example is neutral`, strategyBox === 'e.g. A way of working you’ll keep doing', strategyBox);
       await page.getByRole('button', { name: 'See an example' }).click();
       const examples = await page.locator('.ds-guide-examples li').allInnerTexts();
-      check(`${tag} boxes: a head coach's examples use the sport words (squad, board or owners)`, examples.some((x) => /squad/.test(x)) && examples.some((x) => /board or owners/.test(x)), JSON.stringify(examples));
+      check(`${tag} boxes: See an example has one written for a head coach among its three`, examples.length === 3 && examples.some((x) => /match/.test(x)), JSON.stringify(examples));
       await ctx.close();
     }
 
@@ -408,7 +425,7 @@ try {
       // B65: a starting figure below zero is kept, and the objective is saved at Start.
       await addObjectives(page, ['Excess return vs benchmark (bps)'], { taps: 0, chars: 0 });
       const row = page.locator('.ds-lrows-list .ds-lrow').first();
-      await row.locator('.ds-lrow-chip').first().click();
+      await row.locator('.ds-lrow-chip').nth(1).click();
       const sheet = page.getByRole('dialog', { name: 'Excess return vs benchmark (bps)' });
       await sheet.waitFor();
       const figs = sheet.locator('input.ds-num-input');
@@ -416,22 +433,25 @@ try {
       check(`${tag} B65: "-40" stays in the box`, await figs.nth(0).inputValue() === '-40', await figs.nth(0).inputValue());
       await figs.nth(0).fill('−0.4'); // the true minus, as a pasted figure
       check(`${tag} B65: the true minus becomes "-"`, await figs.nth(0).inputValue() === '-0.4', await figs.nth(0).inputValue());
-      const sign = sheet.getByRole('button', { name: 'Make the figure now above zero' });
-      check(`${tag} B65: "Make it above zero" shows on a phone only (its keypad has no minus)`, (await sign.isVisible().catch(() => false)) === phone);
+      // Cycle 6: a chip, "Below zero", pressed while the figure is below zero (never "Make it below zero").
+      const sign = sheet.getByRole('button', { name: 'Below zero, the figure now', exact: true });
+      check(`${tag} B65: the "Below zero" chip shows on a phone only (its keypad has no minus)`, (await sign.isVisible().catch(() => false)) === phone);
+      check(`${tag} cycle6: no "Make it below zero" sentence`, await sheet.getByText(/Make it (below|above) zero/).count() === 0);
       if (phone) {
+        check(`${tag} cycle6: the chip reads "Below zero", pressed for -0.4`, (await sign.innerText()).trim() === 'Below zero' && (await sign.getAttribute('aria-pressed')) === 'true');
         await sign.click();
-        check(`${tag} B65: the phone's sign link turns it over`, await figs.nth(0).inputValue() === '0.4');
-        await sheet.getByRole('button', { name: 'Make the figure now below zero' }).click();
+        check(`${tag} B65: the phone's chip turns it over`, await figs.nth(0).inputValue() === '0.4' && (await sign.getAttribute('aria-pressed')) === 'false');
+        await sign.click();
       }
       await figs.nth(0).fill('-40');
       await figs.nth(1).fill('200');
       await shot(page, `${tag}-c5-negative-sheet`);
       await sheet.getByRole('button', { name: 'Done' }).click();
       await sheet.waitFor({ state: 'hidden' });
-      check(`${tag} B65: the chip reads "-40 to 200"`, (await row.locator('.ds-lrow-chip').first().innerText()).trim() === '-40 to 200', await row.locator('.ds-lrow-chip').first().innerText());
+      check(`${tag} B65: the chip reads "-40 to 200"`, (await row.locator('.ds-lrow-chip').nth(1).innerText()).trim() === '-40 to 200', await row.locator('.ds-lrow-chip').nth(1).innerText());
       await row.locator('.ds-lrow-chip').last().click();
       const dates = page.getByRole('dialog', { name: 'Excess return vs benchmark (bps)' });
-      await dates.getByText(/^In a year, /).click();
+      await dates.getByRole('button', { name: /^End of next year, / }).click();
       await dates.waitFor({ state: 'hidden' });
       await next(page); await page.waitForTimeout(300);
       await page.locator('[id^=plan-strategy-new-]').first().fill('Write the thesis before every trade');
@@ -472,7 +492,150 @@ try {
         // B67: no monthly review on day one.
         const words = await page.locator('main, .ui-root').first().innerText();
         check(`${tag} B67: Home offers no monthly review on the day the plan was built`, !/monthly review/i.test(words), words.slice(0, 400));
+        // B69: the plan page reads "aiming for 200 (started at -40)" at 0%, never "-40 of 200".
+        await page.goto(`${APP}/performance-plan`);
+        await page.waitForTimeout(2500);
+        const plan = await page.locator('.ui-root').first().innerText();
+        check(`${tag} B69: the plan page reads "aiming for 200 (started at -40)"`, /aiming for 200 \(started at -40\)/.test(plan) && !/-40 of 200/.test(plan), plan.slice(0, 400));
+        const bar = await page.locator('.ds-objective-bar > span').first().evaluate((el) => el.style.width).catch(() => null);
+        check(`${tag} B69: day one's bar is at 0%`, bar === '0%', bar);
       }
+      await ctx.close();
+    }
+
+    // ---------------------------------------------------------------- cycle 6 (04:25 answers 1 and 2, 08:35 answer 4)
+    if (PARTS.has('cycle6')) {
+      await emptyPlan();
+      await exec(`delete from public.todos where user_id = '${uid}'; delete from public.sprints where user_id = '${uid}'; delete from public.checkins where user_id = '${uid}';`);
+      await setPerson('ceo_executive', 'GB', 'Europe/London');
+      const { ctx, page } = await open(width);
+      await page.waitForSelector('.ds-guide-question');
+      const taps = { n: 0 };
+      // C5-1: the saving tip is on the Mission step, never over an unsaved Objective.
+      check(`${tag} C5-1: "Everything saves as you go." is on the Mission step`, await page.locator('.ds-guide-tip').filter({ hasText: 'Everything saves as you go.' }).count() === 1);
+      await page.getByRole('textbox', { name: 'My Mission' }).fill('Run a business people are proud to work for');
+      await next(page); await page.waitForTimeout(500);
+      check(`${tag} C5-1: no saving tip on the Objectives step`, await page.locator('.ds-guide-tip').count() === 0);
+      await addObjectives(page, ['Late deliveries a month'], { taps: 0, chars: 0 });
+      await page.waitForTimeout(1200);
+      check(`${tag} C5-1: "Saved" never shows over an Objective that isn't saved yet`, await page.locator('.ds-guide .ds-status--saved').count() === 0);
+      const row = page.locator('.ds-lrows-list .ds-lrow').first();
+      // The kind chip.
+      const kindChip = row.locator('.ds-lrow-chip').first();
+      check(`${tag} cycle6: each Objective row has a kind chip, "Number" to start`, (await kindChip.innerText()).trim() === 'Number');
+      await kindChip.click();
+      const ks = page.getByRole('dialog', { name: 'Late deliveries a month' });
+      await ks.waitFor();
+      await ks.getByRole('radio', { name: 'I’ll rate it from Poor to Excellent' }).click();
+      await ks.getByRole('button', { name: 'Done', exact: true }).click();
+      await ks.waitFor({ state: 'hidden' });
+      check(`${tag} cycle6: the kind is changed by picking in its sheet`, (await kindChip.innerText()).trim() === 'Poor to Excellent');
+      await kindChip.click();
+      await ks.waitFor();
+      await ks.getByRole('radio', { name: 'I’ll track a number' }).click();
+      await ks.getByRole('button', { name: 'Done', exact: true }).click();
+      await ks.waitFor({ state: 'hidden' });
+      // Lower is better from the figures alone (B69): 12 now, 4 the target.
+      await row.locator('.ds-lrow-chip').nth(1).click();
+      const ts = page.getByRole('dialog', { name: 'Late deliveries a month' });
+      await ts.waitFor();
+      await ts.locator('input').nth(0).fill('12');
+      await ts.locator('input').nth(1).fill('4');
+      check(`${tag} B69: no question about which way is better`, await ts.getByText(/better/i).count() === 0);
+      await ts.getByRole('button', { name: 'Done', exact: true }).click();
+      await ts.waitFor({ state: 'hidden' });
+      // The date: four quick picks (three in December), and the month-and-year jump.
+      await row.locator('.ds-lrow-chip').last().click(); taps.n += 1;
+      const dsh = page.getByRole('dialog', { name: 'Late deliveries a month' });
+      await dsh.waitFor();
+      await page.waitForTimeout(400);
+      const quick = (await dsh.locator('.plan-date-chips .ds-lrow-chip').allInnerTexts()).map((x) => x.trim());
+      const december = new Date().getMonth() === 11;
+      check(`${tag} cycle6: the date's quick picks are chips`, JSON.stringify(quick) === JSON.stringify(december ? ['In 3 months', 'In 6 months', 'End of next year'] : ['In 3 months', 'In 6 months', 'End of this year', 'End of next year']), JSON.stringify(quick));
+      await shot(page, `${tag}-c6-date-chips`);
+      await dsh.locator('.ds-cal-title-jump').click(); taps.n += 1;
+      check(`${tag} cycle6: the month title opens the 12 months of its year`, await dsh.locator('.ds-cal-month-pick').count() === 12);
+      await shot(page, `${tag}-c6-month-jump`);
+      const y = new Date().getFullYear() + 1;
+      await dsh.getByRole('button', { name: 'Next year', exact: true }).click(); taps.n += 1;
+      await dsh.getByRole('button', { name: `March ${y}`, exact: true }).click(); taps.n += 1;
+      await dsh.locator(`.ds-cal-grid button[aria-label^="15 March ${y}"]`).click(); taps.n += 1;
+      await dsh.waitFor({ state: 'hidden' });
+      check(`${tag} cycle6: 15 March next year in ${taps.n} taps from the chip (one tap to any month)`, (await row.locator('.ds-lrow-chip').last().innerText()).trim() === `By 15 Mar ${y}`, await row.locator('.ds-lrow-chip').last().innerText());
+      console.log(`  TAPS ${tag}: a date 15 months away: ${taps.n} taps (before: 1 + 15 "Next month" + 1)`);
+      await page.waitForTimeout(1200);
+      check(`${tag} C5-1: "Saved" shows once the Objective is complete and saved`, await page.locator('.ds-guide .ds-status--saved').count() === 1);
+      await addObjectives(page, ['Customer complaints'], { taps: 0, chars: 0 });
+      await setTargetAndDate(page, 1, 'Customer complaints', '30', '10', { taps: 0, chars: 0 });
+
+      // One Strategies screen, a section each; nothing added: the first sprint follows.
+      await next(page); await page.waitForTimeout(400);
+      check(`${tag} cycle6: one Strategies screen with a section per Objective`, await page.locator('.plan-strategy-section').count() === 2);
+      check(`${tag} cycle6: no Strategy ideas inline`, await page.locator('.plan-pick').count() === 0);
+      await shot(page, `${tag}-c6-strategies`);
+      await next(page); await page.waitForTimeout(400);
+      check(`${tag} cycle6: "Your first sprint" is one screen`, /Does your first sprint look right/.test(await question(page)), await question(page));
+      const rowsNow = (await page.locator('.ds-guide-summary-row .ds-guide-summary-label').allInnerTexts()).map((x) => x.trim());
+      check(`${tag} cycle6: its four rows are the working days, length, start and standard`, JSON.stringify(rowsNow) === JSON.stringify(['Working days', 'Length', 'Starts', 'Performance standard']), JSON.stringify(rowsNow));
+      check(`${tag} cycle6: each row has Edit`, await page.locator('.ds-guide-summary-row').getByRole('button', { name: /^Edit/ }).count() === 4);
+      await shot(page, `${tag}-c6-first-sprint`);
+      await page.locator('.ds-guide-summary-row').filter({ hasText: 'Length' }).getByRole('button', { name: /^Edit/ }).click();
+      const ls = page.getByRole('dialog', { name: 'How long is your first Performance Sprint?' });
+      await ls.waitFor();
+      await shot(page, `${tag}-c6-length-sheet`);
+      await ls.getByRole('radio', { name: '8 weeks' }).click();
+      await ls.getByRole('button', { name: 'Done', exact: true }).click();
+      await ls.waitFor({ state: 'hidden' });
+      check(`${tag} cycle6: Edit opens its picker in a sheet and the row shows the choice`, /8 weeks/.test(await page.locator('.ds-guide-summary-row').filter({ hasText: 'Length' }).innerText()));
+      check(`${tag} cycle6: still on the same screen after the sheet`, /Does your first sprint look right/.test(await question(page)));
+
+      // No Strategies: the first step is still asked, with "Add a Strategy" in place.
+      await next(page); await page.waitForTimeout(400);
+      check(`${tag} cycle6: a plan with no Strategies still gets its first step`, /What will you do first/.test(await question(page)), await question(page));
+      await page.locator('.ds-guide-tool textarea').first().fill('Ring the three worst-hit customers');
+      await pickToday(page);
+      await next(page); await page.waitForTimeout(400);
+      check(`${tag} cycle6: Next says a Strategy is needed for it`, /Add a Strategy for your first step to carry on\./.test(await page.locator('.ds-guide').innerText()));
+      check(`${tag} cycle6: the line names the Objective it's for`, /Your first step serves a Strategy for “Late deliveries a month”/.test(await page.locator('.ds-guide').innerText()));
+      await page.locator('.ds-guide-tool').getByRole('button', { name: 'Add a Strategy', exact: true }).click();
+      await page.locator('.ds-guide-tool textarea, .ds-guide-tool input[type=text]').last().fill('Fix the root cause of every late load');
+      await page.locator('.ds-guide-tool').getByRole('button', { name: /^Add (my|a) Strategy$/ }).last().click();
+      await page.waitForTimeout(400);
+      await shot(page, `${tag}-c6-first-step-strategy`);
+      check(`${tag} cycle6: the step's words stay`, (await page.locator('.ds-guide-tool textarea').first().inputValue()) === 'Ring the three worst-hit customers');
+      await next(page); await page.waitForTimeout(500);
+      check(`${tag} cycle6: then it moves on to Ready`, /Your plan and first sprint/.test(await question(page)), await question(page));
+      await page.getByRole('button', { name: 'Start my first sprint' }).click();
+      await page.waitForURL(/performance-sprint/, { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(2500);
+      const todo = (await sql(`select t.text, s.name from public.todos t join public.plan_strategies s on s.id = t.strategy_id where t.user_id = '${uid}' and t.text = 'Ring the three worst-hit customers'`))[0];
+      check(`${tag} cycle6: the first step is a to-do under the new Strategy`, todo?.name === 'Fix the root cause of every late load', JSON.stringify(todo));
+      const linked = await sql(`select o.name from public.strategy_objectives so join public.outcome_objectives o on o.id = so.objective_id join public.plan_strategies s on s.id = so.strategy_id where s.user_id = '${uid}' and s.name = 'Fix the root cause of every late load'`);
+      check(`${tag} cycle6: the Strategy is filed under the first Objective`, linked.length === 1 && linked[0].name === 'Late deliveries a month', JSON.stringify(linked));
+      const sw = (await sql(`select length_weeks from public.sprints where user_id = '${uid}' order by created_at desc limit 1`))[0];
+      check(`${tag} cycle6: the sprint takes the length edited in its sheet`, Number(sw?.length_weeks) === 8, JSON.stringify(sw));
+
+      // B69 on the plan page: 12 now, aiming for 4: lower is better, at 0% on day one.
+      await page.goto(`${APP}/performance-plan`);
+      await page.waitForTimeout(2500);
+      const plan = await page.locator('.ui-root').first().innerText();
+      check(`${tag} B69: "12, aiming for 4 (started at 12)"`, /aiming for 4 \(started at 12\)/.test(plan) && !/12 of 4/.test(plan), plan.slice(0, 400));
+
+      // C5-2 and C5-3 on Home, a day-old account with its plan made today.
+      await page.goto(`${APP}/welcome`);
+      await page.waitForTimeout(3000);
+      const needs = page.locator('.home-needs');
+      const label = await needs.locator('.ds-label').first().innerText().catch(() => '');
+      check(`${tag} C5-3: What needs you's label never reads "· ,"`, !/·/.test(label), label);
+      check(`${tag} C5-2: no monthly review in What needs you on day one`, !/monthly review/i.test(await needs.innerText().catch(() => '')), await needs.innerText().catch(() => ''));
+      // The standing client has a coach, so the first check-in (which never waits) is listed: What needs you works,
+      // and its label's text reads "What needs you, N" (C5-3), the dot drawn by CSS.
+      check(`${tag} C5-2: a coaching client's first check-in is listed (it never waits)`, /Your first check-in/.test(await needs.innerText().catch(() => '')));
+      const n = await needs.locator('.ds-li').count();
+      check(`${tag} C5-3: the label's text reads "What needs you, ${n}"`, new RegExp(`^what needs you ?, ?${n}$`, 'i').test(label.replace(/\s+/g, ' ').trim()), label);
+      const drawn = await needs.locator('.ds-label').first().evaluate((el) => { const c = el.querySelector('.home-count-dot'); return c ? getComputedStyle(c, '::before').content : ''; });
+      check(`${tag} C5-3: the dot is still drawn`, /·/.test(drawn), drawn);
+      await shot(page, `${tag}-c6-home-needs`);
       await ctx.close();
     }
   }

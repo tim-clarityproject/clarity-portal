@@ -48,14 +48,17 @@ test('item 1: no habits step until a Strategy has a name', () => {
   assert.equal(hasHabitStep({ strategies: [{ name: '  ' }] }), false);
   assert.equal(hasHabitStep({ strategies: [{ name: 'Win work through referrals' }] }), true);
   const builder = read('src/pages/performance/PlanBuilder.jsx');
-  assert.match(builder, /hasHabitStep\(draft\) \? \[habitsStep\] : \[\]/);
+  // Cycle 6: a Strategy added in place on the first step never pushes a habits step in behind the person.
+  assert.match(builder, /hasHabitStep\(\{ strategies: draft\.strategies\.filter\(\(x\) => !x\.fromFirstStep\) \}\) \? \[habitsStep\] : \[\]/);
   assert.doesNotMatch(builder, />Add a Strategy first\.</);
 });
 
 test('item 4: the Strategies question is short, with the Objective in the statement panel', () => {
   const builder = read('src/pages/performance/PlanBuilder.jsx');
-  assert.match(builder, /question: o \? 'How will you achieve this\?'/);
-  assert.match(builder, /statement: o \? o\.name\.trim\(\)/);
+  // Cycle 6: one Strategies screen; with one Objective it is quoted in the statement panel, with several each is its
+  // section's heading.
+  assert.match(builder, /question: named\.length > 1 \? 'How will you achieve each of these\?' : 'How will you achieve this\?'/);
+  assert.match(builder, /statement: named\.length === 1 \? named\[0\]\.name\.trim\(\)/);
   assert.doesNotMatch(builder, /How will you achieve “\$\{/);
 });
 

@@ -1782,3 +1782,18 @@
 .ui-root .plan-sheet-cal {
   margin-top: var(--space-4);
 }
+
+/* Build your plan's one Strategies screen (cycle 6): a section for each Outcome Objective, its name as a small grey
+   label over its own rows, 32px between sections. */
+.ui-root .plan-strategy-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+/* The Objective's own words, as typed: the label's size and grey, never turned into capitals (a person's "bps" stays). */
+.ui-root .plan-strategy-head {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: normal;
+}

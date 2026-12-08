@@ -17,7 +17,7 @@ export default function CommitTodo({ question, text, onText, strategies = [], st
       {onDate && (
         <div className={`d6-when-row${onTime ? ' d6-when-row--two' : ''}`}>
           <DatePicker label="Which day?" value={date || ''} onChange={onDate} min={todayKey()} />
-          {onTime && <TimePick label="Time, if it has one" optional value={time || ''} onChange={onTime} />}
+          {onTime && <TimePick label="Time" optional value={time || ''} onChange={onTime} />}
         </div>
       )}
       {options.length > 1 && (

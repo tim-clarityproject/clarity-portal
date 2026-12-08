@@ -5,7 +5,6 @@ import Chevron from './Chevron';
 import { Bar } from './Stat';
 import ChartTips from './ChartTips';
 import { pushLayer } from './layers';
-import { Button } from './Button';
 import { flipSign } from '../../lib/performance/builder';
 import './design.css';
 
@@ -58,17 +57,20 @@ export function NumberField({ value, onChange, unit, label, decimals = false, ma
 
 // Under a NumberField that takes a minus (B65, cycle 5): a phone's number keypad has no minus key, so a quiet link
 // turns the figure's sign over, as a calculator's +/− key does. Shown on touch screens only (a keyboard has the key).
+// Cycle 6 (NEXT.md 8 Dec 08:35, wording): a chip, "Below zero", pressed while the figure is below zero, never the
+// sentence "Make it below zero".
 export function SignLink({ value, onChange, name }) {
   const below = String(value ?? '').trim().startsWith('-');
   return (
-    <Button
-      variant="text"
-      className="ds-num-sign"
-      aria-label={below ? `Make ${name} above zero` : `Make ${name} below zero`}
+    <button
+      type="button"
+      className={`ds-lrow-chip ds-num-sign${below ? ' ds-lrow-chip--set' : ''}`}
+      aria-pressed={below}
+      aria-label={`Below zero, ${name}`}
       onClick={() => onChange(flipSign(value))}
     >
-      {below ? 'Make it above zero' : 'Make it below zero'}
-    </Button>
+      Below zero
+    </button>
   );
 }
 

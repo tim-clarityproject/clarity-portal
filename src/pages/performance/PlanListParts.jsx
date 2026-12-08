@@ -1,21 +1,27 @@
-import { useState } from 'react';
 import {
   Button,
   CalendarGrid,
   Choice,
   FieldLabel,
+  MultiChoice,
   NumberField,
+  RowChip,
   SignLink,
   ObjectiveEditor,
   Sheet,
   SlidePanel,
+  SprintLengthChoice,
+  SprintStartChoice,
+  StandardChoice,
   TextBox,
 } from '../../components/design';
 import { todayKey } from '../../components/design/dates';
 import {
   NAME_MAX,
+  OBJECTIVE_KINDS,
   OBJECTIVE_RATING_OPTIONS,
-  monthsAfter,
+  WORKING_DAY_OPTIONS,
+  objectiveQuickDates,
   ratingOption,
   shortDate,
 } from '../../lib/performance';
@@ -60,36 +66,81 @@ export function ObjectiveTargetSheet({ objective: o, open, onClose, onChange, st
   );
 }
 
-/** The date chip's sheet: "By when?" with three quick picks, and the calendar for any other day. */
+/**
+ * The date chip's sheet (cycle 6; NEXT.md 8 Dec 08:35 answer 4): "By when?" with four quick picks as chips (In 3
+ * months, In 6 months, End of this year, End of next year), each one tap, and the calendar under them for any other
+ * day, its month title opening a month-and-year jump so any month is one tap away (Google Calendar's and iOS's).
+ */
 export function ObjectiveDateSheet({ objective: o, open, onClose, onChange }) {
-  const [calendar, setCalendar] = useState(false);
   if (!o) return null;
   const today = todayKey();
-  const picks = [3, 6, 12].map((n) => ({ value: monthsAfter(today, n), months: n }));
+  const picks = objectiveQuickDates(today);
   const label = o.kind === 'milestone' ? 'Done by when?' : 'By when?';
   const pick = (date) => {
     onChange({ date });
-    setCalendar(false);
     onClose();
   };
-  const leave = () => { setCalendar(false); onClose(); };
   return (
-    <Sheet open={open} onClose={leave} eyebrow="Outcome Objective" title={o.name.trim()}>
+    <Sheet open={open} onClose={onClose} eyebrow="Outcome Objective" title={o.name.trim()}>
+      <FieldLabel label={label} />
+      <div className="plan-date-chips" role="group" aria-label={label}>
+        {picks.map((p) => (
+          <RowChip key={p.key} set={o.date === p.value} aria-pressed={o.date === p.value} label={`${p.label}, ${shortDate(p.value, today)}`} onClick={() => pick(p.value)}>
+            {p.label}
+          </RowChip>
+        ))}
+      </div>
+      <div className="plan-sheet-cal">
+        <CalendarGrid value={o.date || null} min={today} onPick={pick} focusRef={null} jump />
+      </div>
+    </Sheet>
+  );
+}
+
+/** The kind chip's sheet (cycle 6): how the objective is tracked, picked; the figures it keeps stay. */
+export function ObjectiveKindSheet({ objective: o, open, onClose, onChange }) {
+  if (!o) return null;
+  const kind = OBJECTIVE_KINDS.find((k) => k.value === o.kind) || OBJECTIVE_KINDS[0];
+  return (
+    <Sheet open={open} onClose={onClose} eyebrow="Outcome Objective" title={o.name.trim()} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <Choice
-        label={label}
+        label="How will you track it?"
         form="rows"
-        options={[
-          ...picks.map((p) => ({ value: p.value, label: `${p.months === 12 ? 'In a year' : `In ${p.months} months`}, ${shortDate(p.value, today)}` })),
-          { value: 'other', label: 'Another day' },
-        ]}
-        value={calendar ? 'other' : picks.some((p) => p.value === o.date) ? o.date : (o.date ? 'other' : null)}
-        onChange={(v) => (v === 'other' ? setCalendar(true) : pick(v))}
+        options={OBJECTIVE_KINDS.map((k) => ({ value: k.value, label: k.label }))}
+        value={o.kind}
+        onChange={(next) => { if (next !== o.kind) onChange({ kind: next }); }}
       />
-      {(calendar || (o.date && !picks.some((p) => p.value === o.date))) && (
-        <div className="plan-sheet-cal">
-          <CalendarGrid value={o.date || null} min={today} onPick={pick} focusRef={null} />
+      <div className="ds-objed-lines">
+        {kind.lines.map((line) => <p key={line} className="ds-hint">{line}</p>)}
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * "Your first sprint" (cycle 6; NEXT.md 8 Dec 04:25 answer 1): each of its four rows' Edit opens its picker here, in a
+ * sheet, as Apple's Settings opens a setting: the working days, the length, the start and the standard.
+ */
+const FIRST_SPRINT_PARTS = Object.freeze({
+  days: 'Which days do you work?',
+  length: 'How long is your first Performance Sprint?',
+  start: 'When does it start?',
+  standard: 'What’s your performance standard?',
+});
+export function FirstSprintSheet({ part, open, onClose, workingDays, onWorkingDays, sprint, onSprint, fixedStandard }) {
+  if (!part) return null;
+  const title = FIRST_SPRINT_PARTS[part];
+  return (
+    <Sheet open={open} onClose={onClose} eyebrow="Your first sprint" title={title} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+      {part === 'days' && (
+        <div className="plan-days">
+          <MultiChoice ariaLabel={title} options={WORKING_DAY_OPTIONS} values={workingDays} onChange={onWorkingDays} />
+          {!workingDays.length && <p className="ds-hint">Pick at least 1 day.</p>}
         </div>
       )}
+      {part === 'length' && <SprintLengthChoice sprint={sprint} onChange={onSprint} label={title} />}
+      {part === 'start' && <SprintStartChoice sprint={sprint} onChange={onSprint} label={title} />}
+      {part === 'standard' && <StandardChoice sprint={sprint} onChange={onSprint} fixed={fixedStandard} />}
     </Sheet>
   );
 }
@@ -115,8 +166,13 @@ export function ObjectiveSheet({ objective: o, open, onClose, onChange, onDelete
   );
 }
 
-/** A Strategy in the side panel (tapping its row): its words, with Delete (or taking it off this objective only). */
-export function StrategySheet({ strategy: s, open, onClose, onChange, onDelete, servesOthers = false }) {
+/**
+ * A Strategy in the side panel (tapping its row): its words and, when the plan has more than one Outcome Objective,
+ * which of them it serves, picked (cycle 6: the one Strategies screen files it under its section's Objective; one that
+ * serves another as well is ticked here, Todoist's "move to section" kept as a pick), with Delete (or taking it off
+ * this objective only).
+ */
+export function StrategySheet({ strategy: s, open, onClose, onChange, onDelete, servesOthers = false, objectives = [] }) {
   if (!s) return null;
   return (
     <SlidePanel
@@ -138,6 +194,14 @@ export function StrategySheet({ strategy: s, open, onClose, onChange, onDelete, 
         value={s.name}
         onChange={(name) => onChange({ name })}
       />
+      {(objectives.length > 1 || (objectives.length === 1 && !(s.objectiveIds || []).includes(objectives[0].id))) && (
+        <MultiChoice
+          label="Which Outcome Objectives does it serve?"
+          options={objectives.map((o) => ({ value: o.id, label: o.name.trim() }))}
+          values={s.objectiveIds || []}
+          onChange={(objectiveIds) => { if (objectiveIds.length) onChange({ objectiveIds }); }}
+        />
+      )}
     </SlidePanel>
   );
 }
