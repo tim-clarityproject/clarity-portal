@@ -22,7 +22,7 @@ import {
 } from '../../src/lib/performance/builder.js';
 import { checkinPrompt, monthlyReviewOpen, oneMonthAfter } from '../../src/lib/performance/checkin.js';
 import { firstTodoPlace, pendingStart } from '../../src/lib/performance/sprintStart.js';
-import { backlogForToday } from '../../src/lib/performance/sprintPage.js';
+import { backlogForToday, sprintPageView } from '../../src/lib/performance/sprintPage.js';
 
 
 // ---------------------------------------------------------------- B65
@@ -173,4 +173,21 @@ test('B68: Home lists a Backlog to-do on its own day while no sprint runs', () =
   };
   const today = backlogForToday(d, '2026-12-10');
   assert.deepEqual(today.map((x) => [x.id, x.done, x.strategyName]), [['t1', false, 'Daily safety huddle'], ['t4', true, 'Daily safety huddle']]);
+});
+
+test('B68: a sprint that hasn’t started shows its week 1 to-dos with their day (the first step picked for Monday)', () => {
+  const d = {
+    sprint: { id: 'sp', number: 1, start_on: '2026-12-14', length_weeks: 12, standard: 85 },
+    strategies: [{ id: 's1', name: 'Board rhythm' }],
+    todos: [
+      { id: 't1', sprint_id: 'sp', planned_week: 1, text: 'Book the board dates', strategy_id: 's1', planned_on: '2026-12-14', planned_time: null },
+      { id: 't2', sprint_id: 'sp', planned_week: 2, text: 'Later', strategy_id: 's1' },
+      { id: 't3', sprint_id: 'sp', planned_week: 1, text: 'Gone', strategy_id: 's1', deleted_at: '2026-12-08T10:00:00' },
+    ],
+    backlogTodos: [],
+    recoveries: [],
+  };
+  const v = sprintPageView(d, { today: '2026-12-08' });
+  assert.equal(v.state, 'future');
+  assert.deepEqual(v.weekOne, [{ id: 't1', text: 'Book the board dates', strategyName: 'Board rhythm', plannedOn: '2026-12-14', plannedTime: null }]);
 });

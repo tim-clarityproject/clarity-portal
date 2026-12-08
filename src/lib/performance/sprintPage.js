@@ -459,7 +459,12 @@ export function sprintPageView(d, { today }) {
   const dates = { start: sprint.start_on, end: lastDay, text: `${dayName(sprint.start_on, today)} to ${dayName(lastDay, today)}` };
   if (today < sprint.start_on) {
     // No week can take a to-do yet, so the Backlog shows on its own, as with no sprint.
-    return { ...base, state: 'future', dates, startsOn: dayName(sprint.start_on, today), backlog: backlogTodos(d) };
+    // Its week 1 to-dos show too (B68, cycle 5): Build your plan's first step picked for the sprint's first week was
+    // nowhere on the page people land on after Start.
+    const names = new Map((d.strategies?.length ? d.strategies : d.planStrategies || []).map((s) => [s.id, s.name]));
+    const weekOne = (d.todos || []).filter((t) => t.sprint_id === sprint.id && t.planned_week === 1 && !t.deleted_at && !t.done_on)
+      .map((t) => ({ id: t.id, text: t.text, strategyName: names.get(t.strategy_id) || '', plannedOn: t.planned_on || null, plannedTime: t.planned_time || null }));
+    return { ...base, state: 'future', dates, startsOn: dayName(sprint.start_on, today), backlog: backlogTodos(d), weekOne };
   }
   // Recovery (M15): the sprint is paused. Its finished weeks keep their
   // scores, which the page hides unless "Show my results" is tapped.

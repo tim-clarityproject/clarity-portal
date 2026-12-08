@@ -514,6 +514,9 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
       // (item 5: the fixed "Need ideas?" picks fitted neither every role nor the Objective); what a Strategy is sits
       // behind the ⓘ on the first, a term a client may not know.
       example: STRATEGY_EXAMPLES.map((x) => roleFill(x)),
+      // The part's name over the question, so the ⓘ on the first stands beside the term it explains (the cycle-5 walk: it
+      // stood alone on its own line once the eyebrow went).
+      label: 'Strategies',
       info: k === 0 ? 'Strategies are medium to long-term approaches to achieving your objectives.' : undefined,
       render: () => (
         <div>

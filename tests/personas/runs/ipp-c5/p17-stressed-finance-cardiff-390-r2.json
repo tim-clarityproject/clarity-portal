@@ -1,0 +1,518 @@
+{
+  "person": "p17-stressed-finance-cardiff",
+  "name": "Hannah Feltwell",
+  "size": 390,
+  "run": 2,
+  "startedAt": "2026-12-08T05:16:41.052Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 3,
+      "typed": 63,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-01-before.png",
+      "example": "BUILD YOUR PLAN Build your plan 8% done: Mission What’s your Mission? Hide the example Lead with clarity so the business grows and the best people want to stay. Be the coach every player wants to play for, and win the right way. Lead a team that delivers under pressure and grows while doing it. Not sure? Answer 3 questions Save my Mission",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-01-after.png",
+      "humanSeconds": 47
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 22,
+      "typed": 43,
+      "pickers": 2,
+      "did": [
+        "objective 1: Audit signed off (milestone)",
+        "objective 2: Finance team posts filled (number)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-02-before.png",
+      "chips": [
+        "Done by 8 Mar 2027",
+        "4 to 6 By 28 May 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-02-after.png",
+      "humanSeconds": 71
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 4,
+      "typed": 20,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "added Strategy \"Ask for help earlier\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-03-before.png",
+      "example": "BUILD YOUR PLAN Saved Build your plan 25% done: Audit signed off How will you achieve this? “Audit signed off” Hide the example Protect two mornings a week for thinking ahead Grow my team through a short one-to-one each week Keep my board close with a brief monthly update 1 Next",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-03-after.png",
+      "humanSeconds": 27
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Ask for help earlier",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Ask for help earlier"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 3,
+      "typed": 31,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Hire through the sector network\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-04-before.png",
+      "ideas": [
+        "Ask for help earlier"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-04-after.png",
+      "humanSeconds": 35
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Ask for help earlier”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Ask for help earlier YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Ask for help earlier",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "skipped habits"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-05-before.png",
+      "humanSeconds": 16
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-06-before.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 6 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-07-before.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-08-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 15
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 75%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-09-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 23
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Ask for help earlier",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Ask for help earlier"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 38,
+      "taps": 4,
+      "typed": 45,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-14 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-10-before.png",
+      "firstDay": "2026-12-14",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-10-after.png",
+      "humanSeconds": 49
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 6 Outcome Objectives Audit signed off Milestone, by 8 Mar 2027 Finance team posts filled 4 now, target 6, by 28 May 2027 Edit Strategies Ask for help earlier Serves Audit signed off Hire through the sector network Serves Finance team posts filled Edit Habits Not yet Edit Working days Monday to Friday Edit Length 6 weeks Edit Starts Mon 14 Dec Edit Performance standard 75% Edit First step Tell the CEO on Monday the audit needs a temp Mon 14 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.8,
+      "width": 390,
+      "words": 112,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit\" on the summary to go back and look again"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-11-before.png",
+      "summary": "Weeks 6 Outcome Objectives Audit signed off Milestone, by 8 Mar 2027 Finance team posts filled 4 now, target 6, by 28 May 2027 Edit Strategies Ask for help earlier Serves Audit signed off Hire through the sector network Serves Finance team posts filled Edit Habits Not yet Edit Working days Monday to Friday Edit Length 6 weeks Edit Starts Mon 14 Dec Edit Performance standard 75% Edit First step Tell the CEO on Monday the audit needs a temp Mon 14 Dec Edit",
+      "humanSeconds": 43
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1 Audit signed off Done by 8 Mar 2027 2 Finance team posts filled 4 to 6 By 28 May 2027 3 Add another",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my edit"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Move Outcome Objective 1, Audit signed off",
+        "Audit signed off",
+        "Done by 8 Mar 2027",
+        "Move Outcome Objective 2, Finance team posts filled",
+        "Finance team posts filled",
+        "4 to 6",
+        "By 28 May 2027",
+        "Add another"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 53,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-12-before.png",
+      "humanSeconds": 23
+    },
+    {
+      "n": 13,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 6 Outcome Objectives Audit signed off Milestone, by 8 Mar 2027 Finance team posts filled 4 now, target 6, by 28 May 2027 Edit Strategies Ask for help earlier Serves Audit signed off Hire through the sector network Serves Finance team posts filled Edit Habits Not yet Edit Working days Monday to Friday Edit Length 6 weeks Edit Starts Mon 14 Dec Edit Performance standard 75% Edit First step Tell the CEO on Monday the audit needs a temp Mon 14 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.8,
+      "width": 390,
+      "words": 112,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-13-before.png",
+      "summary": "Weeks 6 Outcome Objectives Audit signed off Milestone, by 8 Mar 2027 Finance team posts filled 4 now, target 6, by 28 May 2027 Edit Strategies Ask for help earlier Serves Audit signed off Hire through the sector network Serves Finance team posts filled Edit Habits Not yet Edit Working days Monday to Friday Edit Length 6 weeks Edit Starts Mon 14 Dec Edit Performance standard 75% Edit First step Tell the CEO on Monday the audit needs a temp Mon 14 Dec Edit",
+      "humanSeconds": 43
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"What 2 to 4 results would show your Mission is moving?\" from the summary"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Keep the charity's money safe so the services can keep running. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 24 Jan 2027. Weeks 6 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-99-end.png",
+    "plan": {
+      "text": "My Mission Keep the charity's money safe so the services can keep running. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Keep the charity's money safe so the services can keep running. OUTCOME OBJECTIVES Outcome Objective 1 By 8 Mar 2027 Audit signed off Mark as done Edit this objective Outcome Objective 2 By 28 May 2027 Finance team posts filled 4of 6 Edit this objective STRATEGIES Serves 1 Ask for help earlier Serves 2 Hire through the sector network See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Keep the charity's money safe so the services can keep running. TUESDAY 8 DECEMBER GOOD MORNING, HANNAH Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": false,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": true,
+    "ideas": true,
+    "editFromSummary": true,
+    "skipHabits": true,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, HANNAH Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p17-stressed-finance-cardiff-390-r2-00-home.png"
+  },
+  "totals": {
+    "screens": 13,
+    "taps": 47,
+    "typedChars": 202,
+    "humanSeconds": 427,
+    "flags": [],
+    "finished": true
+  }
+}

@@ -1,0 +1,479 @@
+{
+  "person": "p20-coo-dubuque",
+  "name": "Carla Weissmann-Diaz",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T05:04:43.264Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 2,
+      "typed": 78,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-01-after.png",
+      "humanSeconds": 51
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 45,
+      "typed": 62,
+      "pickers": 3,
+      "did": [
+        "objective 1: Median ER wait (minutes) (number)",
+        "objective 2: Rural clinic opened (milestone)",
+        "objective 3: Successor ready (rating)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-02-before.png",
+      "chips": [
+        "74 to 59 By 28 Oct 2027",
+        "Done by 28 Aug 2027",
+        "Fair to Very good By 7 Dec 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-02-after.png",
+      "humanSeconds": 111
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 3,
+      "typed": 28,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Fix patient flow from triage\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-03-after.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Fix patient flow from triage",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Fix patient flow from triage"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 36,
+      "taps": 3,
+      "typed": 30,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"One owner for the clinic build\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-04-before.png",
+      "ideas": [
+        "Fix patient flow from triage"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-04-after.png",
+      "humanSeconds": 32
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Fix patient flow from triage One owner for the clinic build",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Fix patient flow from triage",
+        "One owner for the clinic build"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 3,
+      "typed": 32,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Give my VP real stretch projects\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-05-before.png",
+      "ideas": [
+        "Fix patient flow from triage",
+        "One owner for the clinic build"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-05-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Fix patient flow from triage”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Fix patient flow from triage YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Fix patient flow from triage",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 33,
+      "taps": 9,
+      "typed": 28,
+      "pickers": 2,
+      "did": [
+        "habit \"Walk the ER at shift change\" (count) under \"Fix patient flow from triage\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-06-after.png",
+      "humanSeconds": 47
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-07-before.png",
+      "humanSeconds": 11
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-08-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Mon 7 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Mon 7 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-09-before.png",
+      "options": [
+        "Today, Mon 7 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Fix patient flow from triage",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Fix patient flow from triage"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 39,
+      "taps": 4,
+      "typed": 59,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-09 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-11-before.png",
+      "firstDay": "2026-12-09",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-11-after.png",
+      "humanSeconds": 53
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Median ER wait (minutes) 74 now, target 59, by 28 Oct 2027 Rural clinic opened Milestone, by 28 Aug 2027 Successor ready Fair now, target Very good, by 7 Dec 2027 Edit Strategies Fix patient flow from triage Serves Median ER wait (minutes) One owner for the clinic build Serves Rural clinic opened Give my VP real stretch projects Serves Successor ready Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask the ER director for last month's flow data by Wednesday Wed 9 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2,
+      "width": 390,
+      "words": 138,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Median ER wait (minutes) 74 now, target 59, by 28 Oct 2027 Rural clinic opened Milestone, by 28 Aug 2027 Successor ready Fair now, target Very good, by 7 Dec 2027 Edit Strategies Fix patient flow from triage Serves Median ER wait (minutes) One owner for the clinic build Serves Rural clinic opened Give my VP real stretch projects Serves Successor ready Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask the ER director for last month's flow data by Wednesday Wed 9 Dec Edit",
+      "humanSeconds": 41
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Make care in our region faster, safer and kinder, and leave leaders behind me. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan BACKLOG Ask the ER director for last month's flow data by Wednesday Wed 9 Dec Fix patient flow from triage Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Make care in our region faster, safer and kinder, and leave leaders behind me. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Make care in our region faster, safer and kinder, and leave leaders behind me. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Oct 2027 Median ER wait (minutes) 74of 59 Edit this objective Outcome Objective 2 By 28 Aug 2027 Rural clinic opened Mark as done Edit this objective Outcome Objective 3 By 7 Dec 2027 Successor ready Fairtarget Very good Edit this objective STRATEGIES Serves 1 Fix patient flow from triage Serves 2 One owner for the clinic build Serves 3 Give my VP real stretch projects See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Make care in our region faster, safer and kinder, and leave leaders behind me. MONDAY 7 DECEMBER GOOD EVENING, CARLA Start my wind down Not tonight Search everything TODAY Daily plan ~3 minutes Daily review ~3 minutes Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready MONDAY 7 DECEMBER GOOD EVENING, CARLA Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p20-coo-dubuque-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 12,
+    "taps": 77,
+    "typedChars": 317,
+    "humanSeconds": 461,
+    "flags": [],
+    "finished": true
+  }
+}

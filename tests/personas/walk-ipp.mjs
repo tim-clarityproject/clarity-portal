@@ -240,6 +240,8 @@ async function walk(p, w, run) {
       if (after && after.question === q && after.mistakes.length) { rec.flags.push(`mistake after Next: ${after.mistakes.join(' | ')}`); rec.mistakeAfterNext = after.mistakes; }
       return after;
     };
+    // Skip where the screen has one; an optional step left empty has Next alone since cycle 4 (Next and Skip are never together).
+    const skipOrNext = async () => { const sk = col.getByRole('button', { name: /^Skip/ }); if (await sk.count()) { await sk.first().click(); rec.taps += 1; await page.waitForTimeout(700); } else { await page.waitForTimeout(450); await col.locator('.ds-guide-next').first().click(); rec.taps += 1; await page.waitForTimeout(700); } };
     const openExample = async () => {
       const ex = col.getByRole('button', { name: 'See an example' });
       if (await ex.count()) { await ex.first().click(); rec.taps += 1; await page.waitForTimeout(300); rec.example = clean(await col.innerText()).slice(0, 800); rec.did.push('opened See an example'); }
@@ -249,12 +251,12 @@ async function walk(p, w, run) {
       if (/Mission\?$/.test(q) && variant.skipMission) {
         rec.did.push('skipped the Mission');
         log.screens.push(rec);
-        await col.getByRole('button', { name: /^Skip/ }).first().click(); rec.taps += 1; await page.waitForTimeout(700);
+        await skipOrNext();
       } else if (/^How will you achieve/.test(q) && variant.skipStrategies) {
         strategyStepCount += 1;
         rec.did.push('skipped this Strategy step');
         log.screens.push(rec);
-        await col.getByRole('button', { name: /^Skip/ }).first().click(); rec.taps += 1; await page.waitForTimeout(700);
+        await skipOrNext();
       } else if (/Mission\?$/.test(q)) {
         if (variant.examples) await openExample();
         const box = col.getByRole('textbox').first();
