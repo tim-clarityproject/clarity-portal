@@ -47,9 +47,9 @@ export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
   const [problem, setProblem] = useState(null);
   useEffect(() => {
     if (!open) return;
-    // A name typed in Quick add or the board's add: a person's name opens Add a person with it; anything else is searched.
-    const seed = String(initialName || '').trim();
-    setF(seed && looksLikePerson(seed) ? { ...start, adding: true, ...(() => { const p = splitPerson(seed); return { first: p.first_name || '', last: p.last_name || '' }; })() } : { ...start, seedQuery: seed });
+    // A name typed in Quick add or the board's add is searched in Who?, never guessed as a person or an organisation
+    // ("Dubuque Fighting Saints" reads like a name): the coach picks, and Add a person fills in what was typed.
+    setF({ ...start, seedQuery: String(initialName || '').trim() });
     setProblem(null);
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [open]);
@@ -282,7 +282,7 @@ export function NextStepPanel({ lead, onClose }) {
   };
   return (
     <SlidePanel open onClose={onClose} title="Next step" draftKey={`lead-next:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Save my edit</Button></div>}>
-      <div className="cc-field"><TextField label="What’s the next step?" value={f.next_step || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next_step: e.target.value })} /></div>
+      <div className="cc-field"><TextField label="Next step" value={f.next_step || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next_step: e.target.value })} /></div>
       <div className="cc-field cc-two" data-field="next-step-when">
         <DatePicker label="Its day" value={f.next_step_on || null} min={f.next_step_on && f.next_step_on < todayKey ? f.next_step_on : todayKey} format={(k) => dayKeyWords(k)} onChange={(k) => set({ next_step_on: k })} />
         {f.next_step_on && <TimePick label="Time" optional value={f.next_step_time || ''} onChange={(v) => set({ next_step_time: v })} />}

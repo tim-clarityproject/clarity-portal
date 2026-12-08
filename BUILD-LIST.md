@@ -511,8 +511,8 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | Id | Bug | Where | Status |
 |---|---|---|---|
 | T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | partly (cycle 6, h11 and h12: the shared placement `toastPlace.js` keeps a toast where nothing is under it, else a free laptop corner, else the page makes room, and never draws over held bars or sheets; design check `toast-clear` and `tests/design/toast-clear.mjs` coach 180, client 180; cm-send-tool 35+35, flows day-plan 268. Missing: the walk by the real actions and the tools' summary screens, as test people) |
-| B108 | A lead who books from the Discovery call page sits in New with no next step | leads | to do |
-| B109 | A lead's stage takes 4 presses on a phone; not one tap on the lead page | leads | to do |
+| B108 | A lead who books from the Discovery call page sits in New with no next step | leads | built (cycle 7, h3: 138's `coach_bookings_lead_step`, Call booked with the call as the next step; `138_…_test.sql`, c7-lead-edit B) |
+| B109 | A lead's stage takes 4 presses on a phone; not one tap on the lead page | leads | built (cycle 7, h3: the stage bar, one tap with Undo; c7-lead-edit S) |
 | B110 | Notice needed is a ±1 counter: 24 to 48 hours is 24 presses | Settings › Booking | to do |
 | B111 | Two notice settings for sessions, unexplained | Settings › Booking | to do |
 | B112 | Past the cut-off the client is told "contact Alex" with no way to contact | client booking | to do |
@@ -545,3 +545,15 @@ Every decision in those two entries is a row here (rule 3). Each "built" row had
 | C6-10 | The Strategies screen's sections show both an empty box and "Add a Strategy" | plan builder | to do |
 | C6-11 | `cm-send-tool`'s clean-up check leaves 5 rows (on `next` before this cycle too) | tests | built (cycle 6, h12: cm-send-tool 35/35 at both sizes on the final code, its clean-up check included) |
 | C6-12 | book-flows, week-flows, cal-breakit, coach screens.mjs, journeys, calm-rules not in the runner (edited, not run) | tests | to do (test-side) |
+
+## Cycle 7, h3 (NEXT.md 8 Dec 12:40 and 12:45)
+
+| Id | Decision | Best tool | Pass test | Status |
+|---|---|---|---|---|
+| C7-1240-1 | Never the first word of something that isn't a person's name: a lead is named by its person's first name, else the organisation's whole name, else the whole title (leads, and the client record a lead becomes) | Pipedrive | `lead-who.test` (every sentence for the four kinds; the sweep: nothing in src takes a lead name's first word), c7-lead-edit K | built (h3; 138) |
+| C7-1240-2 | The lead's title edited in place: tap, type, Enter or away saves, Escape puts it back, Saved with Undo | HubSpot | c7-lead-edit T | built (h3) |
+| C7-1240-3 | A lead can be a person, an organisation or both; Add lead's Who? searches contacts and organisations, Add "…" as an organisation, Add a person (first, last, role); a role with no name says "name not known yet"; the title starts as the organisation with the role; a name added later switches the words to the first name | Pipedrive | `lead-who.test`, `138_…_test.sql`, c7-lead-edit W and E | built (h3; 138) |
+| C7-1240-4 | One action shape on the lead page: Log a call; one row (Add note, Book a call, Send a tool, Send a quote, New agreement); More (Mark as won, Mark as cold, Booking link, Delete) | Pipedrive | c7-lead-edit A | built (h3) |
+| C7-1240-5 | Tests for a person, an organisation, a role at an organisation and a one-word name at 390 and 1280 | — | `lead-who.test`, c7-lead-edit K at both sizes | built (h3) |
+| C7-1245 | Click the thing to edit the thing on every record page | HubSpot, Notion, Todoist | `scripts/check-edit-in-place.mjs` (the build), `edit-in-place.test`, c7-lead-edit E and C | partly (h3: the lead's and the client's pages. Missing: session, invoice draft, to-do, organisation, contact, engagement, agreement draft, Settings rows and the client side) |
+

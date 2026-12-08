@@ -77,7 +77,8 @@ try {
     await page.getByRole('heading', { name }).first().waitFor();
     await settle(page);
     await shot(page, `Q1-${size}-lead`);
-    await page.getByText(`Send ${first} a quote`).first().click();
+    // Cycle 7, h3 (12:40 item 4): Send a quote is in the lead page's one row of actions.
+    await page.locator('[data-part="lead-actions"]').getByText('Send a quote', { exact: true }).click();
     await page.waitForURL(/\/coach\/agreements\/[^/]+\/edit/, { timeout: 30000 }).catch(() => {});
     await settle(page, 1200);
     const body1 = await page.locator('body').innerText();

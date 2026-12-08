@@ -202,7 +202,7 @@ try {
       await settle(page, 300);
       await page.getByRole('button', { name: /^Next step, / }).click();
       check(`E ${size}: the next step opens its sheet`, await until(() => page.getByRole('dialog', { name: 'Next step' }).isVisible().catch(() => false), 5000));
-      await page.getByLabel('What’s the next step?').fill('Send the team offer');
+      await page.getByRole('dialog', { name: 'Next step' }).getByLabel('Next step', { exact: true }).fill('Send the team offer');
       await page.getByRole('button', { name: 'Save my edit' }).click();
       check(`E ${size}: the next step saves`, await until(async () => (await leadRow(ids.role)).next_step === 'Send the team offer'));
       await shot(page, `E-${size}-details`);
