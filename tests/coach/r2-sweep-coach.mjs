@@ -89,7 +89,9 @@ async function walk(run, who, width) {
   // ---- B84: the lead's Booking link opens the single-use link straight away, a Discovery call, for them.
   await page.goto(`${APP}/coach/leads/${lead.id}`); await settle(page, 1500);
   await screen(page, who.full, width, 'lead page');
-  await page.locator('.cc-lead-acts').getByText('Booking link', { exact: true }).click(); await settle(page, 900);
+  // Cycle 7, h3 (12:40 item 4): Booking link is in the lead page's More.
+  await page.getByRole('button', { name: /^More for / }).click(); await settle(page, 300);
+  await page.getByRole('menuitem', { name: 'Booking link' }).click(); await settle(page, 900);
   const panel = page.getByRole('dialog').filter({ hasText: 'Single-use link' }).last();
   const panelWords = (await panel.innerText().catch(() => '')).replace(/\s+/g, ' ');
   check(`${tag}: B84 the lead's Booking link opens the single-use link, on a Discovery call`, /What’s it for\?\s*Discovery call/.test(panelWords), panelWords.slice(0, 200));

@@ -7,7 +7,7 @@ import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/co
 import { logActivity } from '../../lib/coach/actions';
 import { leadMerge, leadUnmerge } from '../../lib/coach/crmData';
 import { emailBody } from '../../lib/coach/networkData';
-import { canFavourite, FAVOURITES_FULL, fieldValue, fieldWords, firstName } from '../../lib/coach/model';
+import { canFavourite, FAVOURITES_FULL, fieldValue, fieldWords } from '../../lib/coach/model';
 import { canReadXlsx, xlsxBytes, xlsxTable } from '../../lib/coach/xlsx';
 import {
   COLD_CHECKS, COLD_REASONS, crmProblem, csvTable, duplicateWords, emailPanel, EMPTY_LEAD_FILTERS, EXPORT_FORMATS, EXPORT_HELP, exportName, exportWhat, followUpDays, hasHeadingRow,
@@ -18,6 +18,12 @@ import {
 import { TextLink, useCoachPortal } from './parts';
 import { SAVE_PROBLEM, useLeadActions, useLeadData } from './leadParts';
 import { countWords } from '../../lib/coach/numbers';
+import { leadFirst, leadTitleDefault, looksLikePerson, splitPerson } from '../../lib/coach/leadWho';
+import { findOrganisations } from '../../lib/coach/engagementForm';
+import { networkPageOf } from '../../lib/coach/networkData';
+import { searchQuery } from '../../lib/coach/network';
+import FieldLabel from '../../components/design/FieldLabel';
+import '../../components/design/zoneSearch.css';
 
 // The Leads pages' panels (M11 seq 77): Add lead, Edit details, Log a call
 // with what you learned, Add note, Where a lead is, Mark as cold, Edit
@@ -31,27 +37,161 @@ const calm = (error) => crmProblem(error);
 const Problem = ({ line }) => (line ? <p className="cc-problem" role="alert">{line}</p> : null);
 
 // ---------------------------------------------------------------- Add lead
+const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+
 export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
+  const { isOwner, organisations = [] } = useCoachPortal();
   const actions = useLeadActions();
-  const start = { name: initialName, email: '', organisation: '', source: 'referral', referredBy: '' };
+  const start = { person: null, org: null, adding: false, first: '', last: '', role: '', title: '', titleTyped: false, email: '', source: 'referral', referredBy: '' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
-  useEffect(() => { if (open) { setF(start); setProblem(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    // A name typed in Quick add or the board's add is searched in Who?, never guessed as a person or an organisation
+    // ("Dubuque Fighting Saints" reads like a name): the coach picks, and Add a person fills in what was typed.
+    setF({ ...start, seedQuery: String(initialName || '').trim() });
+    setProblem(null);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [open]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
+  const orgName = f.org?.name || '';
+  const personFirst = f.person ? splitPerson(f.person.name).first_name || '' : f.first;
+  const personLast = f.person ? splitPerson(f.person.name).last_name || '' : f.last;
+  const role = f.person ? f.person.role || f.role : f.role;
+  const title = f.titleTyped ? f.title : leadTitleDefault({ firstName: personFirst, lastName: personLast, role, organisation: orgName });
   const add = async () => {
-    const answer = await actions.add(f);
+    if (!f.person && !f.org && !clean(f.first) && !clean(f.last) && !clean(f.role)) { setProblem({ at: 'who', error: WHO_NEEDED }); return; }
+    if (!clean(title)) { setProblem({ at: 'title', error: 'Type what to call this lead to carry on.' }); return; }
+    const answer = await actions.add({
+      name: title, email: f.email || f.person?.email || '', organisation: orgName, source: f.source, referredBy: f.referredBy,
+      newOrganisation: f.org && !f.org.id ? orgName : null,
+      extra: {
+        first_name: clean(personFirst) || null, last_name: clean(personLast) || null, job_title: clean(role).slice(0, 120) || null,
+        organisation_id: f.org?.id || null, network_person_id: f.person?.id || null, phone: f.person?.phone || null,
+      },
+    });
     if (answer?.error) { setProblem(answer); return; }
     if (answer) { onClose(); onAdded?.(answer); }
   };
   const at = (key) => (problem?.at === key ? <Problem line={problem.error} /> : null);
   return (
     <SlidePanel open={open} onClose={onClose} title="Add lead" draftKey="lead:new" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>Add lead</Button></div>}>
-      <div className="cc-field"><TextField label="Who is it?" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
+      {/* NEXT.md 8 Dec 12:40 item 3 (Pipedrive): who the lead is, a person, an organisation or both, found in one search. */}
+      <div className="cc-field" data-field="who">
+        <LeadWhoSearch
+          isOwner={isOwner} organisations={organisations} person={f.person} org={f.org} adding={f.adding} seed={f.seedQuery || ''}
+          onPerson={(p) => set({ person: p, adding: false, org: f.org || (p.organisation_id ? { id: p.organisation_id, name: organisations.find((o) => o.id === p.organisation_id)?.name || p.organisation || '' } : p.organisation ? { id: null, name: p.organisation } : null), email: f.email || p.email || '' })}
+          onOrg={(o) => set({ org: o })}
+          onAddPerson={(typed) => { const p = typed.length >= 2 && looksLikePerson(typed) ? splitPerson(typed) : { first_name: '', last_name: '' }; set({ adding: true, person: null, first: p.first_name || f.first, last: p.last_name || f.last }); }}
+          onDropPerson={() => set({ person: null, adding: false, first: '', last: '', role: '' })}
+          onDropOrg={() => set({ org: null })}
+        />
+        {at('who')}
+      </div>
+      {f.adding && !f.person && (
+        <>
+          <div className="cc-field cc-two">
+            <TextField label="First name" value={f.first} maxLength={60} autoComplete="off" onChange={(e) => set({ first: e.target.value })} />
+            <TextField label="Last name" value={f.last} maxLength={60} autoComplete="off" onChange={(e) => set({ last: e.target.value })} />
+          </div>
+          <div className="cc-field"><TextField label="Role" value={f.role} maxLength={120} autoComplete="off" onChange={(e) => set({ role: e.target.value })} />
+            {!clean(f.first) && !clean(f.last) && <p className="cc-note">A role is enough when you don’t know their name yet.</p>}
+          </div>
+        </>
+      )}
+      <div className="cc-field"><TextField label="What should this lead be called?" value={title} maxLength={120} autoComplete="off" onChange={(e) => set({ title: e.target.value, titleTyped: true })} />{at('title')}{at('name')}</div>
       <div className="cc-field"><TextField label="What’s their email?" type="email" value={f.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
-      <div className="cc-field"><TextField label="Which organisation?" value={f.organisation} maxLength={120} autoComplete="off" onChange={(e) => set({ organisation: e.target.value })} /></div>
       <div className="cc-field"><Dropdown label="Where did they come from?" options={LEAD_SOURCES.map(([value, label]) => ({ value, label }))} value={f.source} onChange={(v) => set({ source: v })} /></div>
       {f.source === 'referral' && <div className="cc-field"><TextField label="Who referred them?" value={f.referredBy} maxLength={120} autoComplete="off" onChange={(e) => set({ referredBy: e.target.value })} /></div>}
     </SlidePanel>
+  );
+}
+
+const WHO_NEEDED = 'Choose who it is, or add a person or an organisation, to carry on.';
+
+/**
+ * "Who?" (12:40 item 3; Pipedrive's deal person and organisation): one search across the coach's contacts and
+ * organisations. Picking a contact brings their organisation with them; "Add “…” as an organisation" and "Add a
+ * person" are always offered for what's typed. What's chosen shows as a line with its own Remove, and the box stays
+ * to add the other half. The same combobox as the time zone search: Up and Down, Enter, Escape, 44px rows.
+ */
+function LeadWhoSearch({ isOwner, organisations, person, org, adding, seed, onPerson, onOrg, onAddPerson, onDropPerson, onDropOrg }) {
+  const { userId, todayKey } = useCoachPortal();
+  const boxId = 'lead-who';
+  const [query, setQuery] = useState(null);
+  const [active, setActive] = useState(0);
+  const [people, setPeople] = useState([]);
+  const input = useRef(null);
+  useEffect(() => { if (seed) setQuery(seed); }, [seed]);
+  const typed = String(query || '').trim();
+  const open = query != null;
+  useEffect(() => {
+    if (!open || !isOwner || person || typed.length < 2) { setPeople([]); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      networkPageOf(userId, searchQuery(typed, todayKey)).then((page) => { if (live) setPeople((page?.rows || []).filter((r) => !r.archived_at && !r.merged_into).slice(0, 5)); }, () => { if (live) setPeople([]); });
+    }, 200);
+    return () => { live = false; clearTimeout(t); };
+  }, [open, typed, isOwner, person, userId, todayKey]);
+  const orgs = useMemo(() => (open && !org && typed ? findOrganisations(organisations, typed, 5) : []), [open, org, typed, organisations]);
+  const exactOrg = orgs.some((o) => o.name.toLowerCase() === typed.toLowerCase());
+  const options = [
+    ...(person ? [] : people.map((p) => ({ key: `p:${p.id}`, label: p.name, sub: ['Contact', [p.role, p.organisation].filter(Boolean).join(', ')].filter(Boolean).join(' · '), go: () => onPerson(p) }))),
+    ...orgs.map((o) => ({ key: `o:${o.id}`, label: o.name, sub: 'Organisation', go: () => onOrg({ id: o.id, name: o.name }) })),
+    ...(!org && typed && !exactOrg ? [{ key: 'new-org', label: `Add “${typed}” as an organisation`, go: () => onOrg({ id: null, name: typed.slice(0, 120) }) }] : []),
+    ...(!person && !adding ? [{ key: 'new-person', label: 'Add a person', sub: 'First name, last name and role', go: () => onAddPerson(typed) }] : []),
+  ];
+  const pick = (o) => { o.go(); setQuery(null); setActive(0); input.current?.blur(); };
+  const chosen = [person && { key: 'person', words: person.name, sub: 'Person', drop: onDropPerson }, org && { key: 'org', words: org.name, sub: org.id ? 'Organisation' : 'A new organisation, made when you add the lead', drop: onDropOrg }].filter(Boolean);
+  const label = chosen.length || adding ? (person || adding ? 'Add their organisation' : 'Add a person at it') : 'Who?';
+  const done = (person || adding) && org;
+  return (
+    <div className="ds-zs cc-who">
+      {chosen.length > 0 && (
+        <ul className="cc-who-chosen" aria-label="Who this lead is">
+          {chosen.map((c) => (
+            <li key={c.key}><span><span className="cc-who-name">{c.words}</span> <span className="cc-who-sub">{c.sub}</span></span><TextLink aria-label={`Remove ${c.words}`} onClick={c.drop}>Remove</TextLink></li>
+          ))}
+        </ul>
+      )}
+      {!done && (
+        <>
+          <FieldLabel label={label} htmlFor={boxId} />
+          <input
+            ref={input}
+            id={boxId}
+            type="text"
+            role="combobox"
+            className="ds-field ds-zs-box"
+            autoComplete="off"
+            spellCheck={false}
+            aria-autocomplete="list"
+            aria-expanded={open && options.length > 0}
+            aria-controls={`${boxId}-list`}
+            aria-activedescendant={open && options[active] ? `${boxId}-o${active}` : undefined}
+            placeholder={isOwner ? 'Search your contacts and organisations' : 'Search your organisations'}
+            value={query ?? ''}
+            onFocus={() => { if (query == null) setQuery(''); setActive(0); }}
+            onBlur={() => setQuery(null)}
+            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && options.length) { e.preventDefault(); setActive((a) => Math.min(options.length - 1, a + 1)); }
+              else if (e.key === 'ArrowUp' && options.length) { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+              else if (e.key === 'Enter' && open) { e.preventDefault(); if (options[active]) pick(options[active]); }
+              else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setQuery(null); input.current?.blur(); }
+            }}
+          />
+          <div className="ds-zs-list" id={`${boxId}-list`} role="listbox" aria-label="People and organisations found" hidden={!open || options.length === 0}>
+            {open && options.map((o, i) => (
+              <div key={o.key} id={`${boxId}-o${i}`} role="option" aria-selected={i === active} className={`ds-zs-option${i === active ? ' ds-zs-option--on' : ''}`}
+                onMouseDown={(e) => { e.preventDefault(); pick(o); }} onMouseMove={() => { if (i !== active) setActive(i); }}>
+                <span className="ds-zs-place">{o.label}</span>{o.sub && <span className="ds-zs-zone">{o.sub}</span>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -114,6 +254,44 @@ export function EditLeadPanel({ lead, onClose }) {
   );
 }
 
+// ---------------------------------------------------------------- The next step (cycle 7, h3)
+/**
+ * The next step, opened by tapping it on the lead's page (NEXT.md 8 Dec 12:45 item 3: a sheet only for what changes
+ * together): what it is, its day (the portal's date picker) and its time (TimePick), and No day. Everything else on
+ * the lead is edited in place.
+ */
+export function NextStepPanel({ lead, onClose }) {
+  const { todayKey } = useCoachPortal();
+  const actions = useLeadActions();
+  const [f, setF] = useState({});
+  const id = lead?.id || null;
+  useEffect(() => {
+    if (!lead) return;
+    setF({ next_step: lead.next_step || '', next_step_on: lead.next_step_on || '', next_step_time: lead.next_step_time ? String(lead.next_step_time).slice(0, 5) : '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  if (!lead) return <SlidePanel open={false} onClose={onClose} title="Next step" />;
+  const set = (change) => setF((v) => ({ ...v, ...change }));
+  const save = async () => {
+    const answer = await actions.details(lead, {
+      name: lead.name, organisation: lead.organisation || '', job_title: lead.job_title || '', email: lead.email || '', phone: lead.phone || '',
+      value: lead.value == null ? '' : String(lead.value), currency: lead.currency || 'GBP', source: lead.source, referred_by: lead.referred_by || '', notes: lead.notes || '',
+      next_step: f.next_step, next_step_on: f.next_step_on, next_step_time: f.next_step_time,
+    });
+    if (answer && !answer.error) onClose();
+  };
+  return (
+    <SlidePanel open onClose={onClose} title="Next step" draftKey={`lead-next:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Save my edit</Button></div>}>
+      <div className="cc-field"><TextField label="Next step" value={f.next_step || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next_step: e.target.value })} /></div>
+      <div className="cc-field cc-two" data-field="next-step-when">
+        <DatePicker label="Its day" value={f.next_step_on || null} min={f.next_step_on && f.next_step_on < todayKey ? f.next_step_on : todayKey} format={(k) => dayKeyWords(k)} onChange={(k) => set({ next_step_on: k })} />
+        {f.next_step_on && <TimePick label="Time" optional value={f.next_step_time || ''} onChange={(v) => set({ next_step_time: v })} />}
+      </div>
+      {f.next_step_on && <div className="cc-acts"><TextLink onClick={() => set({ next_step_on: '', next_step_time: '' })}>No day</TextLink></div>}
+    </SlidePanel>
+  );
+}
+
 // ---------------------------------------------------------------- Log a call, with what you learned
 export function LogCallPanel({ lead, onClose }) {
   const { leadStages, callTypes, todayKey } = useCoachPortal();
@@ -138,7 +316,7 @@ export function LogCallPanel({ lead, onClose }) {
     if (answer) onClose();
   };
   return (
-    <SlidePanel open onClose={onClose} title={`Log a call with ${firstName(lead.name) || 'this lead'}`} draftKey={`lead-call:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Save the call</Button></div>}>
+    <SlidePanel open onClose={onClose} title={`Log a call with ${leadFirst(lead) || 'this lead'}`} draftKey={`lead-call:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Save the call</Button></div>}>
       <div className="cc-field"><TextBox label="How did it go?" value={f.how || ''} maxLength={6000} onChange={(v) => set({ how: v })} /></div>
       <div className="cc-field"><TextField label="What happens next?" value={f.next || ''} maxLength={200} autoComplete="off" onChange={(e) => set({ next: e.target.value })} /></div>
       <div className="cc-field"><Dropdown label="When?" options={days.map((d) => ({ value: d.value, label: d.label }))} value={f.when} onChange={(v) => set({ when: v })} /></div>
@@ -170,7 +348,7 @@ export function LeadNotePanel({ lead, onClose }) {
   };
   return (
     <SlidePanel open onClose={onClose} title="Add note" draftKey={`lead-note:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Add my note</Button></div>}>
-      <div className="cc-field"><TextBox label={`What do you want to remember about ${firstName(lead.name) || 'this lead'}?`} value={text} maxLength={6000} onChange={(v) => { setText(v); setProblem(null); }} /></div>
+      <div className="cc-field"><TextBox label={`What do you want to remember about ${leadFirst(lead) || 'this lead'}?`} value={text} maxLength={6000} onChange={(v) => { setText(v); setProblem(null); }} /></div>
       <Problem line={problem} />
     </SlidePanel>
   );
@@ -208,7 +386,7 @@ export function ColdPanel({ lead, onClose, onDone }) {
     if (answer) { onClose(); onDone?.(); }
   };
   return (
-    <SlidePanel open onClose={onClose} title={`Mark ${firstName(lead.name) || 'this lead'} as cold`} draftKey={`lead-cold:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Mark as cold</Button></div>}>
+    <SlidePanel open onClose={onClose} title={`Mark ${leadFirst(lead) || 'this lead'} as cold`} draftKey={`lead-cold:${lead.id}`} footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Mark as cold</Button></div>}>
       <div className="cc-field"><Dropdown label="What happened?" options={COLD_REASONS.map(([value, label]) => ({ value, label }))} value={f.reason} onChange={(v) => set({ reason: v })} /></div>
       {f.reason === 'else' && <div className="cc-field"><TextField label="What happened, in your words?" value={f.text} maxLength={300} autoComplete="off" onChange={(e) => set({ text: e.target.value })} /></div>}
       <div className="cc-field"><Dropdown label="When should you check in again?" options={COLD_CHECKS.map(([value, label]) => ({ value, label }))} value={f.check} onChange={(v) => set({ check: v })} /></div>

@@ -224,9 +224,9 @@ export const MenuLabel = ({ children }) => <p className="cc-pop-label">{children
  * A value edited in place: it reads as text until it is chosen, then a box
  * opens with the quiet grey edge and the cursor at the end of the text.
  * Enter or leaving the box saves; Escape puts it back.
- * @param {{ kind: 'text'|'number'|'date'|'choice', options?: string[] }} props
+ * @param {{ kind: 'text'|'number'|'date'|'choice'|'long', options?: (string|{ value: string, label: string })[], required?: boolean }} props
  */
-export function EditCell({ label, value, words, kind = 'text', options = [], empty = 'Add', money = false, onSave }) {
+export function EditCell({ label, value, words, kind = 'text', options = [], empty = 'Add', money = false, required = false, onSave }) {
   const [editing, setEditing] = useState(false);
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState(false);
@@ -240,7 +240,7 @@ export function EditCell({ label, value, words, kind = 'text', options = [], emp
     // A money value is chosen whole, so typing replaces it (cycle 5, B74; Stripe's amount box).
     if (money) { try { box.current.select(); } catch { /* none */ } return; }
     // The cursor goes to the end; nothing is selected (Tim, 18 Nov).
-    if (kind === 'text' || kind === 'number') {
+    if (kind === 'text' || kind === 'number' || kind === 'long') {
       const end = box.current.value.length;
       try { box.current.setSelectionRange(end, end); } catch { /* a number box has no selection */ }
     }
@@ -272,11 +272,31 @@ export function EditCell({ label, value, words, kind = 'text', options = [], emp
     );
   }
   if (kind === 'choice') {
+    // Options are words, or { value, label } (cycle 7, h3: a lead's source and currency, picked in place).
     return (
       <select ref={box} className="cc-cell-input" aria-label={label} value={typed} onChange={(e) => finish(e.target.value)} onBlur={() => finish(typed, false)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(typed, false); } }}>
-        <option value="">None</option>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {!required && <option value="">None</option>}
+        {options.map((o) => (typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o} value={o}>{o}</option>))}
       </select>
+    );
+  }
+  if (kind === 'long') {
+    // Notes (NEXT.md 8 Dec 12:45): Enter is a new line; leaving the box, or Cmd or Ctrl and Enter, saves; Escape puts it back.
+    return (
+      <textarea
+        ref={box}
+        className="cc-cell-input cc-cell-input--long"
+        aria-label={label}
+        aria-invalid={problem || undefined}
+        rows={Math.min(12, Math.max(3, String(typed).split('\n').length + 1))}
+        value={typed}
+        onChange={(e) => { setTyped(e.target.value); setProblem(false); }}
+        onBlur={() => finish(typed)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(typed); }
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(typed, false); }
+        }}
+      />
     );
   }
   return (
@@ -293,6 +313,55 @@ export function EditCell({ label, value, words, kind = 'text', options = [], emp
       onKeyDown={(e) => {
         if (e.key === 'Enter') { e.preventDefault(); finish(typed); }
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(typed, false); }
+      }}
+    />
+  );
+}
+
+/**
+ * A record's title edited in place (NEXT.md 8 Dec 12:40 item 2 and 12:45; HubSpot's record name): tap or click the
+ * name and it becomes its box, in the title's own size and place, so nothing on the page moves. Enter or leaving the
+ * box saves (the page's toast says Saved, with Undo); Escape puts it back. `onSave(typed)` returns false to keep the
+ * box open (a name left empty).
+ */
+export function EditTitle({ value, label = 'Name', maxLength = 120, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [typed, setTyped] = useState('');
+  const box = useRef(null);
+  const again = useRef(null);
+  const done = useRef(false);
+  useLayoutEffect(() => {
+    if (!editing || !box.current) return;
+    box.current.focus();
+    const end = box.current.value.length;
+    try { box.current.setSelectionRange(end, end); } catch { /* none */ }
+  }, [editing]);
+  const start = () => { done.current = false; setTyped(String(value || '')); setEditing(true); };
+  const finish = (keep) => {
+    if (done.current) return;
+    const next = String(typed).replace(/\s+/g, ' ').trim();
+    if (keep && next !== String(value || '').trim()) {
+      if (onSave(next) === false) return;
+    }
+    done.current = true;
+    setEditing(false);
+    requestAnimationFrame(() => again.current?.focus({ preventScroll: true }));
+  };
+  if (!editing) {
+    return <button type="button" ref={again} className="cc-title-edit" aria-label={`${label}, ${value}. Edit`} onClick={start}>{value}</button>;
+  }
+  return (
+    <input
+      ref={box}
+      className="cc-title-input"
+      aria-label={label}
+      maxLength={maxLength}
+      value={typed}
+      onChange={(e) => setTyped(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
       }}
     />
   );

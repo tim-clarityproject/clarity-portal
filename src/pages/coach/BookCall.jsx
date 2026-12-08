@@ -37,7 +37,7 @@ const blank = (start, data) => {
   const client = start?.clientId ? data.clients.find((c) => c.id === start.clientId) : start?.title ? data.clients.find((c) => c.name.toLowerCase() === String(start.title).trim().toLowerCase()) : null;
   const group = start?.groupId ? data.groups.find((g) => g.id === start.groupId) : null;
   return {
-    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: 'coaching', where: null, location: null, whoCalls: null, travel: '0',
+    who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: !client && !group && start?.kind === 'chemistry' ? 'chemistry' : 'coaching', where: null, location: null, whoCalls: null, travel: '0',
     minutes: null, at: start?.starts_at || null, own: Boolean(start?.starts_at), more: FIRST_TIMES, often: 0, count: 6, paste: '', moved: {}, fixing: null,
     ownMonth: null, ownDay: null, instead: [],
   };

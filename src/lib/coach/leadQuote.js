@@ -5,7 +5,7 @@
 // opens the lead, and once the quote is accepted the lead's page offers "Make [name] a client" (Mark as won, joined to
 // that same record, so nothing is made twice). Before 136 the old way stands: the lead becomes a client first.
 
-import { firstName } from './model.js';
+import { leadFirst, leadPerson } from './leadWho.js';
 
 /** Is this lead open (not won, not merged away)? */
 const openLead = (l) => Boolean(l && !l.won_at && !l.won_profile_id && !l.merged_into);
@@ -31,7 +31,7 @@ export function quoteLeadOf(leads, profileId) {
  */
 export function quoteProfileFor(lead, { id, mobile = null, userId = null } = {}) {
   return {
-    id, coach_id: lead.coach_id, user_id: null, name: lead.name, email: lead.email || null, mobile, organisation_id: lead.organisation_id || null,
+    id, coach_id: lead.coach_id, user_id: null, name: leadPerson(lead)?.full || lead.name, email: lead.email || null, mobile, organisation_id: lead.organisation_id || null,
     job_title: lead.job_title || null, city: null, time_zone: lead.time_zone || null, frequent_traveller: false, referred_by: lead.referred_by || null,
     status: 'active', stage: 'starting', getting_started: {}, last_contact_on: lead.last_contact_on || null, invited_at: null, ended_on: null,
     merged_into: null, ...(userId ? { created_by: userId } : {}),
@@ -73,7 +73,7 @@ export function leadQuoteState({ lead, agreements = [], quotes = [] }) {
 
 /** The lead page's line and action for its quote (B44). */
 export function leadQuoteWords(lead, state) {
-  const first = firstName(lead?.name) || 'This lead';
+  const first = leadFirst(lead) || 'This lead';
   if (state === 'accepted') return { line: `${first} accepted your quote.`, action: `Make ${first} a client` };
   if (state === 'sent') return { line: `${first} hasn't accepted your quote yet.`, action: null };
   if (state === 'draft') return { line: `Your quote for ${first} isn't sent yet.`, action: null };
@@ -81,4 +81,4 @@ export function leadQuoteWords(lead, state) {
 }
 
 /** Mark as won's toast when the lead's quote record becomes the client (its agreement is already there). */
-export const wonFromQuoteToast = (lead) => `Won. ${firstName(lead?.name) || 'This lead'} is now a client.`;
+export const wonFromQuoteToast = (lead) => `Won. ${leadFirst(lead) || 'This lead'} is now a client.`;

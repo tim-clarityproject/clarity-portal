@@ -112,7 +112,6 @@ export const ALLOWED = [
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'place', match: /^Place\b/, row: 'C-CLIENTPANELS-26', bug: 'B-F13' },
   // A person or organisation typed, not searched and picked.
   { file: 'src/pages/coach/BookCall.jsx', rule: 'person', match: /^Who is it for\?$/, row: 'C-BOOKCALL-17', bug: 'B-F14' },
-  { file: 'src/pages/coach/LeadPanels.jsx', rule: 'person', match: /^Which organisation\?$/, row: 'C-LEADPANELS-03', bug: 'B-F15' },
   { file: 'src/pages/coach/LeadPanels.jsx', rule: 'person', match: /^Organisation$/, row: 'C-LEADPANELS-07', bug: 'B-F15' },
   { file: 'src/pages/coach/LeadPanels.jsx', rule: 'person', match: /^Who referred them\?$/, count: 2, row: 'C-LEADPANELS-05, C-LEADPANELS-16', bug: 'B-F16' },
 ];

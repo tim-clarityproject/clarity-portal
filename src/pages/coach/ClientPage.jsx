@@ -32,7 +32,7 @@ import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
 import { clientHistory, FIRST_RESULTS, historyByMeaning, historyMeaningKey, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
 import './leads.css';
 import { engagementLengths, engagementPlace, engagementToSave, heldWords, lengthPlace, placeLine, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
-import { Back, Detail, EditCell, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
+import { Back, Detail, EditCell, EditTitle, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
 import { AddSessionPanel, SessionRows } from './sessionParts';
 import { QuickAddPanel, TodoList, TodoPanel } from './todoParts';
 import { currentEngagement } from './clientData';
@@ -40,7 +40,7 @@ import { findClientShare } from '../../lib/coach/clientShare';
 import { agreementFold, agreementSections } from '../../lib/coach/agreements';
 import { signingWords } from '../../lib/billing/agreementText';
 import { coachZoneOf } from '../../lib/coach/calendar';
-import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone } from '../../lib/time';
+import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, zonePlace } from '../../lib/time';
 import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import NameNote from './NameNote';
@@ -101,6 +101,28 @@ export function bookedAsWords(engagement) {
   const lengths = engagementLengths(engagement);
   const place = placeLine(engagementPlace(engagement));
   return `${lengths.length > 1 ? `${lengths.slice(0, -1).join(', ')} or ${lengths[lengths.length - 1]}` : lengths[0]} minutes, ${place.charAt(0).toLowerCase()}${place.slice(1)}`;
+}
+
+// ---------------------------------------------------------------- A time zone edited in place (12:45)
+/**
+ * The client's time zone as a value ("Chicago · 08:14"), or "Add" in grey; tapped, ZoneSearch opens right there with
+ * the cursor in it, and picking a place saves it (Saved, with Undo). Escape or leaving the search puts it back.
+ */
+function ZoneCell({ profile, readerZone, onChange }) {
+  const [editing, setEditing] = useState(false);
+  const wrap = useRef(null);
+  useEffect(() => { if (editing) wrap.current?.querySelector('input')?.focus(); }, [editing]);
+  const zone = profile.time_zone || null;
+  const words = zone ? `${profile.time_zone_place || zonePlace(zone)} · ${clockOfInstant(new Date().toISOString(), zone)}` : '';
+  if (!editing) {
+    return <button type="button" className={`cc-cell${words ? '' : ' cc-cell--empty'}`} aria-label={`Time zone, ${words || 'empty'}. Edit`} onClick={() => setEditing(true)}>{words || 'Add'}</button>;
+  }
+  return (
+    <div ref={wrap} className="cc-org-cell" onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget)) setTimeout(() => setEditing(false), 0); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') setTimeout(() => setEditing(false), 0); }}>
+      <ZoneSearch label="Time zone" zone={zone} place={profile.time_zone_place || null} readerZone={readerZone} onChange={(picked) => { setEditing(false); onChange(picked); }} />
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- About them
@@ -427,6 +449,14 @@ export default function ClientPage() {
     return true;
   };
 
+  // 12:45: About's partner, children and other notes saved in place, with Undo.
+  const saveAbout = (change) => {
+    const row = { profile_id: profile.id, coach_id: coach.id, birthday_day: null, birthday_month: null, partner: null, children: null, other: null, ...(about || {}), ...change };
+    return done(() => saveRow(userId, 'client_about', row), 'Saved', () => (about ? saveRow(userId, 'client_about', about) : removeRow(userId, 'client_about', keyOf('client_about', row))));
+  };
+  // An engagement's details change together (its kind decides which it asks: follow-up 16), so a tap on one opens its form.
+  const engCell = (label, words) => <button type="button" className="cc-cell" aria-haspopup="dialog" aria-label={`${label}, ${words || 'empty'}. Edit the engagement`} onClick={() => setEngDraft(draftFrom(engagement))}>{words || 'Add'}</button>;
+
   const coachZone = coachZoneOf(settings, deviceZone());
   // Fix list 1 (a; the functionality tester): "Add the email" and the Contact card's details open Details, bring it
   // into view and put the cursor's focus on its Email cell, rather than opening it far below with nothing seen to happen.
@@ -459,7 +489,7 @@ export default function ClientPage() {
         <Back onClick={() => navigate(profile.status === 'past' ? '/coach/clients/past' : '/coach/clients')} to={profile.status === 'past' ? 'Past clients' : 'Clients'} />
         <PageOpening
           label={[profile.status === 'past' ? 'Past client' : since ? `Client since ${since}` : null, !isOwner && org ? org.name : null, profile.status === 'paused' ? 'Paused' : null].filter(Boolean).join(', ') || null}
-          title={profile.name}
+          title={<EditTitle label="Client’s name" value={profile.name} onSave={(typed) => { if (!typed) { toast.show('Type their name to carry on.'); return false; } save({ name: typed.slice(0, 120) }); return true; }} />}
           line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city || profile.time_zone_place })}
           action={newAgreement ? <Button variant="primary" onClick={() => navigate(`/coach/agreements/new?for=client:${profile.id}`)}>New agreement</Button>
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
@@ -660,13 +690,13 @@ export default function ClientPage() {
                 <Fold title="Engagement" open={Boolean(folds.eng)} onToggle={() => toggle('eng')} summary={engagementWords}>
                   {engagement ? (
                     <>
-                      <Detail label="Kind">{ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label}</Detail>
-                      {engagement.name && <Detail label="Name">{shownEngagementName(engagement.name)}</Detail>}
-                      {sessions && <Detail label="Coaching sessions">{`${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`}</Detail>}
+                      <Detail label="Kind" edit>{engCell('Kind', ENGAGEMENT_KINDS.find((k) => k.value === engagement.kind)?.label)}</Detail>
+                      {engagement.name && <Detail label="Name" edit>{engCell('Name', shownEngagementName(engagement.name))}</Detail>}
+                      {sessions && <Detail label="Coaching sessions" edit>{engCell('Coaching sessions', `${sessions.total} of ${engagement.default_minutes} minutes${engagement.every_weeks ? `, every ${engagement.every_weeks === 1 ? 'week' : `${engagement.every_weeks} weeks`}` : ''}`)}</Detail>}
                       {/* Item 61 (118): the lengths the client books and where, as their engagement says. */}
-                      <Detail label="Booked as">{bookedAsWords(engagement)}</Detail>
+                      <Detail label="Booked as" edit>{engCell('Booked as', bookedAsWords(engagement))}</Detail>
                       {credit && <Detail label="Time credit">{`${minutesWords(credit.total)}, ${minutesWords(credit.left)} left`}</Detail>}
-                      {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]}>{moneyText(Number(engagement.price_minor), engagement.currency)}</Detail>}
+                      {engagement.price_minor != null && engagement.currency && <Detail label={PRICE_LABELS[unitOfRow(engagement)]} edit>{engCell(PRICE_LABELS[unitOfRow(engagement)], moneyText(Number(engagement.price_minor), engagement.currency))}</Detail>}
                       {engagement.funded_by && (
                         <Detail label="Funded by">
                           {isOwner && engagement.organisation_id && organisations.some((o) => o.id === engagement.organisation_id)
@@ -674,12 +704,11 @@ export default function ClientPage() {
                             : engagement.funded_by}
                         </Detail>
                       )}
-                      {engagement.starts_on && <Detail label="Starts">{dayWords(engagement.starts_on, todayKey)}</Detail>}
-                      {engagement.ends_on && <Detail label="Ends">{dayWords(engagement.ends_on, todayKey)}</Detail>}
-                      {engagement.invoicing && <Detail label="Invoiced">{INVOICING.find((o) => o.value === engagement.invoicing)?.label}</Detail>}
+                      {engagement.starts_on && <Detail label="Starts" edit>{engCell('Starts', dayWords(engagement.starts_on, todayKey))}</Detail>}
+                      {engagement.ends_on && <Detail label="Ends" edit>{engCell('Ends', dayWords(engagement.ends_on, todayKey))}</Detail>}
+                      {engagement.invoicing && <Detail label="Invoiced" edit>{engCell('Invoiced', INVOICING.find((o) => o.value === engagement.invoicing)?.label)}</Detail>}
                       {isOwner && <EngagementInvoicing engagement={engagement} profile={profile} />}
                       <div className="cc-acts">
-                        <TextLink onClick={() => setEngDraft(draftFrom(engagement))}>Edit</TextLink>
                         <TextLink onClick={() => setPanel('pack')}>Add session pack</TextLink>
                         <TextLink onClick={() => done(() => saveRow(userId, 'engagements', asKept({ ...engagement, status: 'ended' })), 'Engagement ended', () => saveRow(userId, 'engagements', asKept(engagement)))}>End this engagement</TextLink>
                       </div>
@@ -692,12 +721,12 @@ export default function ClientPage() {
                   )}
                 </Fold>
                 <Fold title={`About ${first}`} eye={<Eye sentence="Only you can see this." />} open={Boolean(folds.about)} onToggle={() => toggle('about')} summary={about?.birthday_day ? `Birthday ${birthdayWords(about.birthday_month, about.birthday_day)}` : ''}>
-                  {about?.birthday_day && <Detail label="Birthday">{birthdayWords(about.birthday_month, about.birthday_day)}</Detail>}
-                  {about?.partner && <Detail label="Partner">{about.partner}</Detail>}
-                  {about?.children && <Detail label="Children">{about.children}</Detail>}
-                  {about?.other && <Detail label="Other">{about.other}</Detail>}
+                  {/* 12:45: each edited where it shows; the birthday's day and month change together, in their own sheet. */}
                   {!about && <p className="cc-quiet">A birthday, the people who matter to them, anything you want to remember.</p>}
-                  <div className="cc-acts"><TextLink onClick={() => setPanel('about')}>Edit</TextLink></div>
+                  <Detail label="Birthday" edit><button type="button" className={`cc-cell${about?.birthday_day ? '' : ' cc-cell--empty'}`} aria-haspopup="dialog" aria-label={`Birthday, ${about?.birthday_day ? birthdayWords(about.birthday_month, about.birthday_day) : 'empty'}. Edit`} onClick={() => setPanel('about')}>{about?.birthday_day ? birthdayWords(about.birthday_month, about.birthday_day) : 'Add'}</button></Detail>
+                  <Detail label="Partner" edit><EditCell label="Partner" value={about?.partner || ''} onSave={(typed) => { saveAbout({ partner: clean(typed).slice(0, 120) || null }); return true; }} /></Detail>
+                  <Detail label="Children" edit><EditCell label="Children" value={about?.children || ''} onSave={(typed) => { saveAbout({ children: clean(typed).slice(0, 240) || null }); return true; }} /></Detail>
+                  <Detail label="Other" edit><EditCell label="Other" kind="long" value={about?.other || ''} onSave={(typed) => { saveAbout({ other: String(typed || '').trim().slice(0, 2000) || null }); return true; }} /></Detail>
                 </Fold>
                 <Fold title="Details" open={Boolean(folds.det)} onToggle={() => toggle('det')} summary={tagNames.join(', ')}>
                   <Detail label="Email" edit><EditCell label="Email" value={profile.email || ''} onSave={saveText('email', (v) => isEmail(v.toLowerCase()), 'That email doesn’t look right. Check it and try again.')} /></Detail>
@@ -705,13 +734,13 @@ export default function ClientPage() {
                   <Detail label="Role" edit><EditCell label="Role" value={profile.job_title || ''} onSave={saveText('job_title')} /></Detail>
                   <Detail label="City" edit><EditCell label="City" value={profile.city || ''} onSave={saveText('city')} /></Detail>
                   <Detail label="Referred by" edit><EditCell label="Referred by" value={profile.referred_by || ''} onSave={saveText('referred_by')} /></Detail>
+                  <Detail label="Time zone" edit><ZoneCell profile={profile} readerZone={coachZoneOf(settings, deviceZone())} onChange={({ zone, place }) => save({ time_zone: zone, time_zone_place: place })} /></Detail>
                   {fields.map((f) => {
                     const v = fieldValue(f, values, profile.id);
                     return <Detail key={f.id} label={f.name} edit><EditCell label={f.name} value={v} words={fieldWords(f, v, todayKey)} kind={f.kind} options={f.options || []} onSave={(typed) => saveField(f, typed)} /></Detail>;
                   })}
                   <Detail label="Tags" edit><button type="button" className={`cc-cell${tagNames.length ? '' : ' cc-cell--empty'}`} aria-label={`Tags, ${tagNames.join(', ') || 'none'}. Edit`} onClick={() => setPanel('tags')}>{tagNames.join(', ') || 'Add'}</button></Detail>
                   <div className="cc-fold-add"><AddLink square={false} label="Add a field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })} /></div>
-                  <div className="cc-field"><ZoneSearch label="Time zone" zone={profile.time_zone || null} place={profile.time_zone_place || null} readerZone={coachZoneOf(settings, deviceZone())} onChange={({ zone, place }) => save({ time_zone: zone, time_zone_place: place })} /></div>
                   <div className="cc-field"><SwitchRow label="Frequent traveller" note={`Session emails say the calendar invite moves with ${first}.`} checked={profile.frequent_traveller === true} onChange={(on) => save({ frequent_traveller: on })} /></div>
                   {profile.status !== 'past' && <div className="cc-field"><SwitchRow label="Paused" note="A paused client stays in your list, in the board’s Paused column." checked={profile.status === 'paused'} onChange={(on) => save({ status: on ? 'paused' : 'active' })} /></div>}
                 </Fold>

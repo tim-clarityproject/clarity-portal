@@ -96,7 +96,7 @@ export function SendToolPanel({ open, onClose, onMade, person = null, newName = 
   const people = usePeople(find, open && !person && !made, picked);
   const chosen = person || (who && who !== NEW ? picked : null);
   const isNew = who === NEW;
-  const first = isNew ? personFirst(f.name) : personFirst(chosen?.name);
+  const first = isNew ? personFirst(f.name) : chosen?.first || personFirst(chosen?.name);
   // A lead or contact with no email on their record gives it here once; a client's is their sign-in, in their details.
   const needsEmail = isNew || (chosen && !chosen.email && chosen.kind !== 'client');
   const clientNoEmail = chosen && !chosen.email && chosen.kind === 'client';
@@ -184,7 +184,7 @@ export function SendToolPanel({ open, onClose, onMade, person = null, newName = 
 
   const whoOptions = [...people.list.map((p) => ({ value: p.key, label: p.name, hint: p.kindWord })), ...(isOwner ? [{ value: NEW, label: GUEST_WORDS.someoneNew }] : [])];
   return (
-    <SlidePanel open={open} onClose={onClose} title={person ? GUEST_WORDS.sendTo(personFirst(person.name)) : GUEST_WORDS.send} draftKey={draftKey}
+    <SlidePanel open={open} onClose={onClose} title={person ? GUEST_WORDS.sendTo(person.first || personFirst(person.name)) : GUEST_WORDS.send} draftKey={draftKey}
       footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={make}>{GUEST_WORDS.make}</Button></div>}>
       {!person && (
         <div className="cc-field cc-send-who">
@@ -249,16 +249,23 @@ export function SendToolHost() {
  * Tools sent, on a client's, a lead's or a contact's page: the tools sent to them, each with where it stands, Copy
  * link and code, Email it and End this link, and the Health Checks sent to their email; the head's square add sends one.
  */
-export default function SendTool({ person, part = null }) {
+// `sendOpen` and `onSendOpen` (cycle 7, h3): a page whose own action row offers Send a tool opens the panel from there,
+// and the card then keeps no square add of its own (the same action once per screen). `person.first`: how the page
+// names them (a lead's leadFirst), else their name's first word.
+export default function SendTool({ person, part = null, sendOpen, onSendOpen }) {
   const ids = { profileId: person.kind === 'client' ? person.id : null, leadId: person.kind === 'lead' ? person.id : null, personId: person.kind === 'contact' ? person.id : null };
   const { links, loading, message, reload } = useGuestLinks(ids);
   const { links: hcAll, reload: reloadHc } = useHealthCheckLinks();
   const email = String(person.email || '').trim().toLowerCase();
   const hcLinks = email ? hcAll.filter((h) => String(h.email || '').trim().toLowerCase() === email) : [];
-  const [sending, setSending] = useState(false);
+  const [ownSending, setOwnSending] = useState(false);
+  const controlled = typeof onSendOpen === 'function';
+  const sending = controlled ? Boolean(sendOpen) : ownSending;
+  const setSending = controlled ? onSendOpen : setOwnSending;
   const actions = useGuestLinkActions({ onChanged: reload });
-  const first = personFirst(person.name);
-  if (message && !links.length) return null; // before 078 is on the database, or not theirs: nothing to show
+  const first = person.first || personFirst(person.name);
+  // Before 078 is on the database, or not theirs: nothing to show (a page's own Send a tool still opens its panel).
+  if (message && !links.length) return controlled ? <SendToolPanel open={sending} onClose={() => setSending(false)} onMade={() => { reload(); reloadHc(); }} person={person} draftKey={`send-tool:${person.id}`} /> : null;
   const none = !loading && links.length === 0 && hcLinks.length === 0;
   const rows = (
     <>
@@ -288,7 +295,7 @@ export default function SendTool({ person, part = null }) {
   }
   return (
     <>
-      <Card label={GUEST_WORDS.label} className="cc-links-card cc-tools-sent" add={<AddLink label={GUEST_WORDS.addSquare} haspopup="dialog" onClick={() => setSending(true)} />}>
+      <Card label={GUEST_WORDS.label} className="cc-links-card cc-tools-sent" add={controlled ? undefined : <AddLink label={GUEST_WORDS.addSquare} haspopup="dialog" onClick={() => setSending(true)} />}>
         {none && <Empty>{GUEST_WORDS.noneFor(first)}</Empty>}
         {rows}
       </Card>

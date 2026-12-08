@@ -243,7 +243,8 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
       // name does (DG's leftover: "Maintain my availability to do good work" at 1024).
       // A coach phone bar item (.cc-tab; follow-up 17, item 5) is an icon over its one word, the tab bar's own pattern;
       // its word never wraps (nowrap, ending in "…").
-      if (el.matches('textarea, input, select, .ds-answer:not(.ds-answer--box), [role=radio].ds-answer, [role=radio].ds-bt-ans, .ds-stile-btn, .cc-tab') || el.closest(`.ds-rows, .ds-row, ${ROWS}, ${CAL_TILES}`)) continue; // a saved-items row (ListRow, .ds-row) is a row: its type line may wrap
+      // A record's title edited in place (.cc-title-edit; NEXT.md 8 Dec 12:45) is the page's title, wrapping as a title does.
+      if (el.matches('textarea, input, select, .ds-answer:not(.ds-answer--box), [role=radio].ds-answer, [role=radio].ds-bt-ans, .ds-stile-btn, .cc-tab, .cc-title-edit') || el.closest(`.ds-rows, .ds-row, ${ROWS}, ${CAL_TILES}`)) continue; // a saved-items row (ListRow, .ds-row) is a row: its type line may wrap
       const w = words(el);
       if (!w || w.length > 60) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize);
@@ -1030,7 +1031,8 @@ export function designProblems({ phone = false, scale = 1, route = null, tools =
   // The sentence should hold the action as its link (InlineLink), or not name it at all.
   const offered = new Set();
   for (const el of top.querySelectorAll('a[href], button, [role=button]')) {
-    if (!vis(el) || el.matches(ANSWER) || el.closest('nav, [role=menu], .ds-menu, .ds-dmenu')) continue;
+    // A value edited in place (.cc-cell, .cc-title-edit; NEXT.md 8 Dec 12:45) is the value itself, not an action.
+    if (!vis(el) || el.matches(ANSWER) || el.matches('.cc-cell, .cc-title-edit') || el.closest('nav, [role=menu], .ds-menu, .ds-dmenu')) continue;
     const w = (el.innerText || '').replace(/\s+/g, ' ').trim();
     if (w.split(' ').length >= 3 && /^[A-Z]/.test(w)) offered.add(w);
   }

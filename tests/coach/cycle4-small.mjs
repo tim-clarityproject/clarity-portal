@@ -381,10 +381,11 @@ try {
       const { ctx, page } = await pageAs(OWNER, { width, height: width < 600 ? 844 : 900 });
       await page.goto(`${APP}/coach/leads/${lead.id}`);
       await settle(page, 1000);
-      await tap(page, page.getByRole('button', { name: /^Edit details/ }).first());
+      // Cycle 7, h3 (12:45): the next step is tapped where it shows and opens its own sheet (Edit details went).
+      await tap(page, page.getByRole('button', { name: /^Next step, / }).first());
       const panel = panelOf(page);
       await panel.waitFor();
-      check(`b32 ${width}: no browser date box in Edit details`, (await panel.locator('input[type=date]').count()) === 0);
+      check(`b32 ${width}: no browser date box in the next step's sheet`, (await panel.locator('input[type=date]').count()) === 0);
       const step = panel.getByLabel('Next step', { exact: true });
       await step.fill('Send the proposal');
       // The day from the portal's own picker: next Thursday.
@@ -398,18 +399,19 @@ try {
       check(`b32 ${width}: once a day is picked, its time is TimePick`, (await time.count()) === 1 && (await panel.locator('input[type=time]').count()) === 0);
       await tap(page, time);
       await tap(page, page.getByRole('option', { name: '14:30', exact: true }));
-      // The value with its currency, picked.
-      // As a person does: into the box, everything in it chosen, the new figure typed over it.
-      const value = panel.getByLabel('Value', { exact: true });
-      await tap(page, value);
-      await page.keyboard.press('ControlOrMeta+A');
-      await page.keyboard.type('13500');
-      await tap(page, panel.locator('[data-field="currency"] button, [data-field="currency"] [role=combobox]').first());
-      await tap(page, page.getByRole('option', { name: 'USD', exact: true }));
-      await page.waitForTimeout(500);
       await panel.locator('[data-field="next-step-when"]').scrollIntoViewIfNeeded().catch(() => {});
       await shot(page, 'b32-lead-next-step', `edit-details-${width}`);
       await tap(page, panel.getByRole('button', { name: 'Save my edit' }));
+      // Cycle 7, h3 (12:45): the value and its currency are edited where they show, in the lead's Details.
+      await settle(page, 600);
+      await tap(page, page.getByRole('button', { name: /^Value, / }).first());
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('13500');
+      await page.keyboard.press('Enter');
+      await settle(page, 600);
+      await tap(page, page.getByRole('button', { name: /^Currency, / }).first());
+      await page.locator('select.cc-cell-input').selectOption('USD');
+      await settle(page, 600);
       const key = `${thu.getFullYear()}-${String(thu.getMonth() + 1).padStart(2, '0')}-${String(thu.getDate()).padStart(2, '0')}`;
       const saved = await until(async () => { const [r] = await rest(`coach_leads?select=next_step,next_step_on,next_step_time,value,currency&id=eq.${lead.id}`); return r?.next_step_on === key && String(r?.next_step_time || '').startsWith('14:30') ? r : null; }, 10000);
       check(`b32 ${width}: saved: the step, its day ${key} and 14:30`, Boolean(saved) && saved.next_step === 'Send the proposal', JSON.stringify(saved));

@@ -357,7 +357,7 @@ Each table is one page or part, with its route where the router names it. **Hold
 |---|---|---|---|---|---|---|
 | C-LEADPANELS-01 | Who is it? | name | TextField (:46) | HubSpot: a name box | set | **Pass**: a new lead's name; nobody to pick yet |
 | C-LEADPANELS-02 | What’s their email? | email | TextField (:47) | Gmail: an address box that checks the address |  | **Pass**: typed contact for someone new; checked on save |
-| C-LEADPANELS-03 | Which organisation? | short text | TextField (:48) | Notion: a one-line box | set | **Fail**: a lead's organisation typed, not picked from Organisations (OrganisationPick) (F15) |
+| C-LEADPANELS-03 | Which organisation? | short text | TextField (:48) | Notion: a one-line box | set | **Fixed (cycle 7, h3)**: Add lead's "Who?" searches contacts and organisations in one box, with "Add “…” as an organisation" and "Add a person" (12:40 item 3); the lead page's Organisation row is OrganisationPick in place (F15) |
 | C-LEADPANELS-04 | Where did they come from? | choice | Dropdown (:49) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | C-LEADPANELS-05 | Who referred them? | name | TextField (:50) | HubSpot: a name box | set | **Fail**: the referrer typed and matched only by exact name to the Network (F16) |
 | C-LEADPANELS-06 | Name | name | TextField (:81) | HubSpot: a name box | set | **Pass**: words only the person can write |

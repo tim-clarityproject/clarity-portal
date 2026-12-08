@@ -141,7 +141,8 @@ try {
   await page.goto(`${APP}/coach/leads/${lead}`, { waitUntil: 'networkidle' });
   const leadCard = page.locator('.cc-tools-sent');
   await leadCard.waitFor({ timeout: 20000 });
-  await sendFrom({ tool: 'Get unstuck', email: null });
+  // Cycle 7, h3 (12:40 item 4): a lead's page sends a tool from its one row of actions (the card keeps no add of its own).
+  await sendFrom({ tool: 'Get unstuck', email: null, opener: 'Send a tool' });
   await leadCard.getByText('Get unstuck').first().waitFor({ timeout: 10000 }).catch(() => {});
   check('a lead’s page: the link shows in Tools sent', (await leadCard.innerText()).includes('Get unstuck'));
   const leadRow = (await sql(`select count(*)::int as n from public.guest_links where lead_id = '${lead}' and created_at >= '${STARTED}'`))[0]?.n;

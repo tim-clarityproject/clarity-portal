@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
 import { Button, PageHeader } from '../../components/design';
@@ -6,16 +6,18 @@ import { AddLink, Card, Empty, PageOpening, Row } from '../../components/design/
 import { leadLine } from '../../content/pageLines/coach';
 import './people.css';
 import { newId } from '../../lib/coach/store';
-import { clean, fieldValue, fieldWords, firstName, isEmail, quickContacts } from '../../lib/coach/model';
+import { clean, fieldValue, fieldWords, isEmail, quickContacts } from '../../lib/coach/model';
 import { mobileForLinks } from '../../lib/coach/network';
-import { bookingLines, cameFromRow, coldRows, discoveryRows, isWonLead, LEAD_GONE, leadCard, leadOwnFields, leadTimeline, readiness, whereTitle } from '../../lib/coach/crm';
-import { Back, Detail, EditCell, InlineLink, TextLink, TimelineRow, useCoachPortal } from './parts';
-import { useLeadActions, useLeadData, useStartStages } from './leadParts';
-import { ColdPanel, EditLeadPanel, EmailPanel, LeadNotePanel, LogCallPanel, WherePanel } from './LeadPanels';
+import { bookingLines, coldRows, discoveryRows, isWonLead, LEAD_GONE, LEAD_SOURCES, leadCard, leadOwnFields, leadTimeline, readiness, sourceWords, whereTitle } from '../../lib/coach/crm';
+import { leadFirst, leadOrgName, leadPerson, leadWhoLine } from '../../lib/coach/leadWho';
+import { CURRENCY_LIST } from '../../lib/agreements/currency';
+import OrganisationPick from './OrganisationPick';
+import { Back, Detail, EditCell, EditTitle, InlineLink, MenuItem, PopMenu, TextLink, TimelineRow, useCoachPortal } from './parts';
+import { MORE, StageBar, useLeadActions, useLeadData, useStartStages } from './leadParts';
+import { ColdPanel, EmailPanel, LeadNotePanel, LogCallPanel, NextStepPanel, WherePanel } from './LeadPanels';
 import { TagsPanel } from './ClientPanels';
 import { FieldPanel } from './Settings';
 import './leads.css';
-import { AgreementButtons } from './agreements/AgreementStart';
 import SendTool from './SendTool';
 import { rowsOf } from '../../lib/coach/store';
 import { leadQuoteState, leadQuoteWords } from '../../lib/coach/leadQuote';
@@ -37,7 +39,10 @@ export default function LeadPage() {
   useStartStages();
   const { stages, open, values, tagNames, ctx } = useLeadData();
   const actions = useLeadActions();
-  const [panel, setPanel] = useState(null); // 'edit' | 'call' | 'note' | 'where' | 'cold' | 'tags'
+  const [panel, setPanel] = useState(null); // 'next' | 'call' | 'note' | 'where' | 'cold' | 'tags'
+  const [menu, setMenu] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
+  const moreRef = useRef(null);
   const [mail, setMail] = useState(null);
   const [field, setField] = useState(null);
 
@@ -61,7 +66,7 @@ export default function LeadPage() {
     );
   }
 
-  const first = firstName(lead.name) || 'This lead';
+  const first = leadFirst(lead, organisations) || 'This lead';
   const card = leadCard(lead, ctx);
   const won = isWonLead(lead, stages);
   const cold = Boolean(lead.cold_at);
@@ -69,9 +74,10 @@ export default function LeadPage() {
   const client = lead.won_profile_id ? clients.find((c) => c.id === lead.won_profile_id) || null : null;
   const contacts = quickContacts({ email: lead.email, mobile: mobileForLinks(lead.phone) });
   const coldRow = cold ? coldRows([lead], todayKey)[0] : null;
-  const from = cameFromRow(lead);
   const ready = readiness(lead);
   const names = tagNames(lead);
+  const person = leadPerson(lead);
+  const who = leadWhoLine(lead, organisations);
   // B44: the lead's quote, while the lead stays a lead; once accepted, Make [name] a client is the page's main button.
   const lq = leadQuoteState({ lead, agreements: portal.agreements || [], quotes: rowsOf(portal.state, 'agreement_quotes') });
   const lqWords = leadQuoteWords(lead, lq.state);
@@ -86,20 +92,45 @@ export default function LeadPage() {
     actions.saveLead(lead, { ...lead, [key]: (key === 'email' ? v.toLowerCase() : v) || null });
     return true;
   };
+  const sources = [...LEAD_SOURCES.map(([value, label]) => ({ value, label })), ...(LEAD_SOURCES.some(([k]) => k === lead.source) ? [] : [{ value: lead.source || 'other', label: sourceWords(lead) }])];
+  const bookName = person?.full || lead.name;
+  // 12:40 item 4: one main button (Log a call, or Make [name] a client once a quote is accepted), one row of the rest,
+  // and More for what is done once (Mark as won, Mark as cold, Booking link, Delete). Edit details went (12:45 item 3):
+  // every detail is edited where it shows, the next step in its own small sheet.
+  const quoteFree = lq.state === 'none';
+  const more = [
+    !won && !cold && !lqWords.action && { key: 'won', label: 'Mark as won', go: () => actions.won(lead) },
+    !won && !cold && { key: 'cold', label: 'Mark as cold', go: () => setPanel('cold') },
+    !won && { key: 'link', label: 'Booking link', go: () => navigate('/coach/calendar', { state: { link: { forName: bookName, forEmail: lead.email || '', purpose: 'discovery' } } }) },
+    { key: 'delete', label: 'Delete', go: async () => { if (await actions.remove(lead)) navigate(cold ? '/coach/leads/cold' : '/coach/leads'); } },
+  ].filter(Boolean);
 
   return (
     <div className="cc-page">
       <div className="cc-col cc-people">
         <Back to={cold ? 'Cold leads' : 'Leads'} onClick={() => navigate(cold ? '/coach/leads/cold' : '/coach/leads')} />
         <PageOpening
-          label={[org ? null : lead.organisation, lead.job_title, cold ? 'Cold' : card.stage].filter(Boolean).join(', ')}
-          title={lead.name}
-          line={leadLine({ first, won, cold })}
+          label={cold ? 'Cold lead' : won ? 'Won' : 'Lead'}
+          title={<EditTitle label="Lead’s name" value={lead.name} onSave={(typed) => actions.title(lead, typed)} />}
+          line={who ? `${who}.` : leadLine({ first, won, cold })}
           action={lqWords.action && !cold
             ? <Button variant="primary" onClick={makeClient}>{lqWords.action}</Button>
             : <Button variant="primary" onClick={() => setPanel('call')}>Log a call</Button>}
         />
-        {org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{org.name}</TextLink></div>}
+        <div className="cc-lead-acts" data-part="lead-actions">
+          {lqWords.action && !cold && <TextLink onClick={() => setPanel('call')}>Log a call</TextLink>}
+          <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
+          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: bookName, kind: 'chemistry' } })}>Book a call</TextLink>}
+          <TextLink aria-haspopup="dialog" onClick={() => setSendOpen(true)}>Send a tool</TextLink>
+          {quoteFree && !won && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}&as=quote`)}>Send a quote</TextLink>}
+          {quoteFree && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}`)}>New agreement</TextLink>}
+          <button type="button" ref={moreRef} className="cc-round cc-lead-more" aria-haspopup="menu" aria-expanded={menu} aria-label={`More for ${lead.name}`} onClick={() => setMenu(true)}>{MORE}</button>
+          <PopMenu open={menu} onClose={() => setMenu(false)} anchorRef={moreRef} title="More">
+            {more.map((m) => <MenuItem key={m.key} onClick={() => { setMenu(false); m.go(); }}>{m.label}</MenuItem>)}
+          </PopMenu>
+        </div>
+        {!won && !cold && <StageBar lead={lead} stages={stages} first={first} onMove={(st) => actions.moveStage(lead, st)} />}
+        {org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{`Open ${org.name}`}</TextLink></div>}
         {contacts.length > 0 && (
           <div className="cc-links">
             {contacts.map((c) => <a key={c.key} className="ds-link" href={c.href} target={c.key === 'whatsapp' ? '_blank' : undefined} rel={c.key === 'whatsapp' ? 'noreferrer' : undefined}>{c.label}</a>)}
@@ -114,22 +145,16 @@ export default function LeadPage() {
         {lqWords.line && (
           <p className="cc-quiet cc-lead-line"><span>{lqWords.line}</span>{quoteOpen && <TextLink onClick={() => navigate(quoteOpen)}>{lq.state === 'draft' ? 'Carry on the quote' : lq.state === 'sent' ? 'Open the quote' : 'Open the agreement'}</TextLink>}</p>
         )}
-        <div className="cc-lead-acts">
-          {lqWords.action && !cold && <TextLink onClick={() => setPanel('call')}>Log a call</TextLink>}
-          <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
-          {!won && !cold && !lqWords.action && <TextLink onClick={() => actions.won(lead)}>Mark as won</TextLink>}
-          {!won && <TextLink onClick={() => navigate('/coach/calendar', { state: { link: { forName: lead.name, forEmail: lead.email || '', purpose: 'discovery' } } })}>Booking link</TextLink>}
-        </div>
         {!won && !cold && (
           <Card label="Next step" className="cc-lead-nextbox">
-            <Row name={card.next.step || 'None yet'} sub={[card.next.when, card.quiet].filter(Boolean).join('. ') || null} />
+            {/* Tapped, the next step opens its own small sheet: what, its day and its time change together (12:45 item 3). */}
+            <button type="button" className="cc-lead-next" aria-haspopup="dialog" aria-label={`Next step, ${card.next.step || 'none yet'}. Edit`} onClick={() => setPanel('next')}>
+              <Row name={card.next.step || 'Add'} sub={[card.next.when, card.quiet].filter(Boolean).join('. ') || null} className={card.next.step ? undefined : 'cc-lead-next--empty'} />
+            </button>
           </Card>
         )}
-        {/* Phase 6b run 3: Group B's Send a quote. Cycle 6, B44: the lead stays a lead when sent a quote (136); while
-            one is under way its line above leads to it, so nothing new starts here. */}
-        {lq.state === 'none' && <AgreementButtons kind="lead" id={lead.id} name={lead.name} />}
-        {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
-        <SendTool person={{ kind: 'lead', key: `lead:${lead.id}`, id: lead.id, name: lead.name, email: lead.email || null, organisation: lead.organisation || null }} />
+        {/* The Friday pack, part 3 (078): Tools sent; its Send a tool is the row's above (one way to one thing). */}
+        <SendTool person={{ kind: 'lead', key: `lead:${lead.id}`, id: lead.id, name: lead.name, first, email: lead.email || null, organisation: leadOrgName(lead, organisations) || null }} sendOpen={sendOpen} onSendOpen={setSendOpen} />
 
         {!won && (
           <Card label={whereTitle(lead)} link={{ children: 'Edit', onClick: () => setPanel('where'), 'aria-label': `Edit where ${first} is` }}>
@@ -150,24 +175,35 @@ export default function LeadPage() {
           </div>
         </Card>
 
+        {/* 12:45: every value here is edited where it shows (tap it; Enter or away saves, Escape puts it back, Undo in the
+            toast); empty ones read "Add". tests/performance/edit-in-place.test.mjs lists any that isn't. */}
         <Card label="Details" add={<AddLink label="Add a field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })} />}>
+          <Detail label="Person" edit><EditCell label="Person’s name" value={person?.full || ''} onSave={(typed) => actions.person(lead, typed)} /></Detail>
+          <Detail label="Role" edit><EditCell label="Role" value={lead.job_title || ''} onSave={saveText('job_title')} /></Detail>
+          <Detail label="Organisation" edit>
+            {isOwner ? <OrgCell lead={lead} organisations={organisations} onPick={(pick) => actions.organisation(lead, pick, organisations)} />
+              : <EditCell label="Organisation" value={lead.organisation || ''} onSave={saveText('organisation')} />}
+          </Detail>
           <Detail label="Email" edit><EditCell label="Email" value={lead.email || ''} onSave={saveText('email', (v) => isEmail(v.toLowerCase()), 'That email doesn’t look right. Check it and try again.')} /></Detail>
           <Detail label="Phone" edit><EditCell label="Phone" value={lead.phone || ''} onSave={saveText('phone')} /></Detail>
-          <Detail label={from.label}>{from.personId && isOwner ? <InlineLink onClick={() => navigate(`/coach/contacts?person=${from.personId}`)}>{from.value}</InlineLink> : from.value}</Detail>
-          <Detail label="Value" edit><EditCell label="Value" money value={lead.value == null ? '' : String(lead.value)} words={card.valueWords} empty="Not set yet" onSave={(typed) => actions.value(lead, typed)} /></Detail>
+          <Detail label="Where they came from" edit><EditCell label="Where they came from" kind="choice" required options={sources} value={lead.source || 'other'} words={sources.find((o) => o.value === (lead.source || 'other'))?.label} onSave={(v) => { actions.saveLead(lead, { ...lead, source: v, referred_by: v === 'referral' ? lead.referred_by : null, referred_by_person: v === 'referral' ? lead.referred_by_person : null }); return true; }} /></Detail>
+          {(lead.source === 'referral' || clean(lead.referred_by)) && (
+            <Detail label="Referred by" edit>
+              <EditCell label="Referred by" value={lead.referred_by || ''} onSave={(typed) => { actions.saveLead(lead, { ...lead, referred_by: clean(typed).slice(0, 120) || null, referred_by_person: null }); return true; }} />
+              {lead.referred_by_person && isOwner && <InlineLink onClick={() => navigate(`/coach/contacts?person=${lead.referred_by_person}`)}>In your contacts</InlineLink>}
+            </Detail>
+          )}
+          <Detail label="Value" edit><EditCell label="Value" money value={lead.value == null ? '' : String(lead.value)} words={card.valueWords} empty="Add" onSave={(typed) => actions.value(lead, typed)} /></Detail>
+          <Detail label="Currency" edit><EditCell label="Currency" kind="choice" required options={CURRENCY_LIST} value={lead.currency || 'GBP'} onSave={(v) => { actions.saveLead(lead, { ...lead, currency: v }); return true; }} /></Detail>
           {leadOwnFields(leadFields).map((f) => {
             const v = fieldValue(f, values, lead.id);
             return <Detail key={f.id} label={f.name} edit><EditCell label={f.name} value={v} words={fieldWords(f, v, todayKey)} kind={f.kind} options={f.options || []} onSave={(typed) => actions.field(lead, f, typed, values)} /></Detail>;
           })}
           <Detail label="Tags" edit><button type="button" className={`cc-cell${names.length ? '' : ' cc-cell--empty'}`} aria-label={`Tags, ${names.join(', ') || 'none'}. Edit`} onClick={() => setPanel('tags')}>{names.join(', ') || 'Add'}</button></Detail>
-          {lead.notes && <Detail label="Notes">{lead.notes}</Detail>}
-          <div className="cc-acts">
-            <TextLink onClick={() => setPanel('edit')}>Edit details</TextLink>
-            {!won && !cold && <TextLink onClick={() => setPanel('cold')}>Mark as cold</TextLink>}
-          </div>
+          <Detail label="Notes" edit><EditCell label="Notes" kind="long" value={lead.notes || ''} onSave={(typed) => { actions.saveLead(lead, { ...lead, notes: String(typed || '').trim().slice(0, 6000) || null }); return true; }} /></Detail>
         </Card>
       </div>
-      <EditLeadPanel lead={panel === 'edit' ? lead : null} onClose={() => setPanel(null)} />
+      <NextStepPanel lead={panel === 'next' ? lead : null} onClose={() => setPanel(null)} />
       <LogCallPanel lead={panel === 'call' ? lead : null} onClose={() => setPanel(null)} />
       <LeadNotePanel lead={panel === 'note' ? lead : null} onClose={() => setPanel(null)} />
       <WherePanel lead={panel === 'where' ? lead : null} onClose={() => setPanel(null)} />
@@ -175,6 +211,31 @@ export default function LeadPage() {
       <TagsPanel kind="lead" profile={panel === 'tags' ? lead : null} onClose={() => setPanel(null)} />
       <EmailPanel email={mail} onClose={() => setMail(null)} />
       <FieldPanel draft={field} setDraft={setField} appliesTo="lead" />
+    </div>
+  );
+}
+
+/**
+ * The lead's organisation, edited in place (12:45): its name (or "Add" in grey) until tapped, then the organisation
+ * search right there; picking one, or making one, saves. Escape or leaving the search puts it back.
+ */
+function OrgCell({ lead, organisations, onPick }) {
+  const [editing, setEditing] = useState(false);
+  const wrap = useRef(null);
+  const name = leadOrgName(lead, organisations);
+  useEffect(() => {
+    if (!editing) return;
+    const box = wrap.current?.querySelector('input');
+    box?.focus();
+  }, [editing]);
+  if (!editing) {
+    return <button type="button" className={`cc-cell${name ? '' : ' cc-cell--empty'}`} aria-label={`Organisation, ${name || 'empty'}. Edit`} onClick={() => setEditing(true)}>{name || 'Add'}</button>;
+  }
+  return (
+    <div ref={wrap} className="cc-org-cell" onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget)) setTimeout(() => setEditing(false), 0); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') setTimeout(() => setEditing(false), 0); }}>
+      <OrganisationPick label="Organisation" organisations={organisations} value={lead.organisation_id || null} newName={lead.organisation_id ? '' : lead.organisation || ''} canAdd
+        onPick={(pick) => { setEditing(false); onPick(pick); }} />
     </div>
   );
 }
