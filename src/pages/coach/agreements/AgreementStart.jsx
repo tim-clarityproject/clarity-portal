@@ -10,7 +10,8 @@ import { possessive } from '../../../lib/possessive';
 import { Back, TextLink, useCoachPortal } from '../parts';
 import { useLeadActions } from '../leadParts';
 import { SAVE_PROBLEM, useRates } from './builderParts';
-import { carryInto, draftMoney, engagementFor } from '../../../lib/agreements/fromEngagement';
+import { agreementKindFor, carryInto, draftMoney, engagementFor, openingQuestion } from '../../../lib/agreements/fromEngagement';
+import { asQuestionnaire, questionKeys } from '../../../lib/agreements/questions';
 import { rateOf } from '../../../lib/coach/agreementBuilder';
 import './builder.css';
 import MistakeLine from '../../../components/agreements/MistakeLine';
@@ -62,15 +63,20 @@ export default function AgreementStart() {
     if (busy.current) return;
     busy.current = true;
     setProblem(null);
-    const pkg = (organisation && !profile ? packages.find((p) => p.agreement_kind === 'team') : packages.find((p) => p.agreement_kind !== 'team')) || packages[0] || null;
+    // Made from the client's engagement, its own kind of package (a set number of sessions or a fixed period: set
+    // sessions; ongoing or per session: a retainer), so the agreement says what the engagement already does.
+    const engagementFirst = profile ? (params.get('engagement') && rowsOf(state, 'engagements').find((e) => e.id === params.get('engagement') && e.profile_id === profile.id))
+      || engagementFor(rowsOf(state, 'engagements'), profile.id) : null;
+    const wanted = agreementKindFor(engagementFirst);
+    const pkg = (organisation && !profile ? packages.find((p) => p.agreement_kind === 'team')
+      : (wanted && packages.find((p) => p.agreement_kind === wanted)) || packages.find((p) => p.agreement_kind !== 'team')) || packages[0] || null;
     // An organisation's client starts from the organisation's billing profile, where it has one (P5).
     const theirOrg = profile?.organisation_id ? organisations.find((o) => o.id === profile.organisation_id) || null : null;
     const billingRow = theirOrg ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === theirOrg.id && r.coach_id === coach.id) || null : null;
     const billing = theirOrg && billingRow ? { organisation: theirOrg, row: billingRow, po: openPo(purchaseOrders, theirOrg.id) } : null;
     // Made from the client's engagement (cycle 3, C-setup): its payer, currency, length and rhythm, and the client's
     // place, carried in and not asked again; the agreement linked to it (104's engagement_id), so one piece of coaching.
-    const engagement = profile ? (params.get('engagement') && rowsOf(state, 'engagements').find((e) => e.id === params.get('engagement') && e.profile_id === profile.id))
-      || engagementFor(rowsOf(state, 'engagements'), profile.id) : null;
+    const engagement = engagementFirst;
     const funder = engagement?.organisation_id ? organisations.find((o) => o.id === engagement.organisation_id) || null : null;
     const funderBilling = funder ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === funder.id && r.coach_id === coach.id) || null : null;
     const make = (ids) => {
@@ -78,7 +84,7 @@ export default function AgreementStart() {
       if (!profile) return made;
       const cur = engagement?.currency || funderBilling?.currency || 'GBP';
       const rate = rateOf(rates, cur);
-      const carried = carryInto(made.version.terms, { engagement, profile, funder, billingRow: funderBilling, rate: rate.unitsPerGbp });
+      const carried = carryInto(made.version.terms, { engagement, profile, funder, billingRow: funderBilling, rate: rate.unitsPerGbp, today: todayKey });
       const agreement = { ...made.agreement, ...(engagement ? { engagement_id: engagement.id } : {}), ...(funder ? { organisation_id: funder.id } : {}) };
       // Today's rate goes with a version in another currency (061's check); until it's read, pounds in the columns.
       const { terms, columns: money } = draftMoney(carried, rateOf(rates, carried.currency || 'GBP').unitsPerGbp);
@@ -100,7 +106,7 @@ export default function AgreementStart() {
           }
         }
       } catch { /* opened as it was */ }
-      navigate(`/coach/agreements/${again.id}/edit`, { replace: true });
+      navigate(`/coach/agreements/${again.id}/edit${openAt(v ? make({ agreementId: again.id, versionId: v.id }).version.terms : null)}`, { replace: true });
       return;
     }
     const draft = make({ agreementId: newId(), versionId: newId() });
@@ -115,12 +121,20 @@ export default function AgreementStart() {
         const now = rowNow(userId, 'agreements', { id: draft.agreement.id });
         if (data?.reference && now) noteRows(userId, [['agreements', { ...now, reference: data.reference }]]);
       } catch { /* kept as it is: the next load brings the reference */ }
-      navigate(`/coach/agreements/${draft.agreement.id}/edit`, { replace: true });
+      navigate(`/coach/agreements/${draft.agreement.id}/edit${openAt(draft.version.terms)}`, { replace: true });
     } catch {
       busy.current = false;
       setProblem(SAVE_PROBLEM);
       toast.error(SAVE_PROBLEM);
     }
+  };
+  // Made from the engagement, the agreement opens at its check (or the fee, when the engagement holds no price): the
+  // DocuSign template's review, every sentence with its Change (fromEngagement.js's openingQuestion).
+  const openAt = (terms) => {
+    if (!terms || asQuote) return '';
+    const t = asQuestionnaire(terms);
+    const at = openingQuestion(t, questionKeys(t, { forOrg: !profile }));
+    return at ? `?q=${at.q}${at.fromCheck ? `&from=check&ask=${at.ask.join(',')}` : ''}` : '';
   };
   // While only a first screen is here, the money pages' one (walk item 14) already holds every table a new draft is made
   // from (the agreements, their versions, packages, billing profiles and purchase orders): it starts at once.

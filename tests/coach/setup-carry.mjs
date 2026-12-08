@@ -8,6 +8,13 @@
 //   Y  at 390: Harriet Penrose, in London, pays for herself, her assistant copied; Ongoing, weekly, invoiced monthly at
 //      £150. New agreement is made from her engagement (self-funded, pounds, never asked who funds); her first invoice
 //      is in pounds, to her, with her assistant copied.
+//   Cycle 4 (NEXT.md 8 Dec 00:35, answer 1; B29, B30, B31): X's set-up starts on Billed to the organisation in dirhams
+//      (the club made in place takes her zone), its last step's Make their agreement opens the agreement at the one thing
+//      the engagement doesn't say (the sessions a month), then the check, priced from the engagement (AED 900 a
+//      session, 2 a month), whose Edit changes her record's price there and then. Y's Done finishes on her page; her
+//      agreement asks only the sessions a month; the check's Edit moves her to Paris on her record. Z at 1280: Wren
+//      Halloway in Dubuque, funded by a rowing club made in place (it takes Dubuque's zone), starts on Billed to the
+//      organisation in US dollars; with no price yet the agreement asks the fee once, in US dollars, then the check.
 //
 //   POSTGREST_BIN=… STANDIN_SENT=<file> node tests/scale/stack.mjs --snapshot <parts 5 and 6> --port 54600 &
 //   (a build against http://127.0.0.1:54600 served by tests/phase4/serve-build.mjs on 4617)
@@ -37,6 +44,7 @@ const tag = Date.now().toString(26).replace(/[0-9]/g, (d) => 'qrstuvwxyz'[d]).sl
 const X = { name: `Layla Farouk ${tag}`, email: `layla.${tag}@example.com`, assistant: `office.layla.${tag}@example.com`,
   employer: `Halvorsen Analytics ${tag}`, club: `Qasr Falcons Club ${tag}`, billing: `accounts.${tag}@falcons.example.com` };
 const Y = { name: `Harriet Penrose ${tag}`, email: `harriet.${tag}@example.com`, assistant: `pa.harriet.${tag}@example.com` };
+const Z = { name: `Wren Halloway ${tag}`, email: `wren.${tag}@example.com`, club: `Dubuque Rowing Club ${tag}` };
 
 let pass = 0; let fail = 0;
 const results = [];
@@ -102,7 +110,7 @@ async function pickCurrency(page, code) {
  * New agreement from the client's page, walked to "Does this read right?" pressing Next on what the engagement filled
  * in, as a coach checking it would. Returns { id, questions, check, feeQuestion }.
  */
-async function newAgreement(page, profileId, { fee }) {
+async function newAgreement(page, profileId, { fee, rsess = null }) {
   await page.goto(`${APP}/coach/clients/${profileId}`);
   await page.waitForSelector('.cc-app');
   await settle(page, 1500);
@@ -121,6 +129,9 @@ async function newAgreement(page, profileId, { fee }) {
     if (/^What’s your fee each month|^What’s the programme’s total|^What’s the fee for the work/.test(now)) {
       out.feeQuestion = now;
       await page.locator('main input').first().fill(String(fee));
+    } else if (/^How many coaching sessions a month\?/.test(now) && rsess) {
+      await page.getByRole('radio', { name: rsess }).first().click();
+      await until(async () => (await q()) !== now, 2500);
     } else if (/purchase order/.test(now)) {
       await page.getByRole('radio', { name: /^No/ }).first().click();
     } else if (/^Who’s the sponsor at|^Who signs for/.test(now)) {
@@ -130,7 +141,7 @@ async function newAgreement(page, profileId, { fee }) {
       if (await em.count()) await em.fill(`samira.${tag}@falcons.example.com`);
     }
     if ((await q()) === now) {
-      await page.getByRole('button', { name: /^Next$/ }).last().click();
+      await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click();
       await until(async () => (await q()) !== now, 4000);
     }
   }
@@ -147,8 +158,15 @@ const hold = async (who, at) => {
   const e = (await rest(`engagements?select=id&profile_id=eq.${who.id}`))[0];
   return (await rest('coach_sessions', { method: 'POST', body: { coach_id: owner.id, profile_id: who.id, engagement_id: e.id, kind: 'coaching', starts_at: at, minutes: 60, outcome: 'held', written_up_at: new Date().toISOString() } }))?.[0];
 };
-const lastMonth = (() => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(12); d.setUTCHours(10, 0, 0, 0); return d.toISOString(); })();
-const earlierToday = () => new Date(Date.now() - 3 * 3600000).toISOString().replace(/:\d{2}\.\d{3}Z$/, ':00.000Z');
+// A session held earlier today, never yesterday: invoicing switched on today starts today (105's Invoiced from, B12), so
+// a session from before it is never drafted. Just after midnight "3 hours ago" was yesterday (the cycle 4 driver
+// artefact), so it is a few minutes past midnight then (UTC midnight is the London day in winter and summer alike).
+const earlierToday = () => {
+  const now = Date.now();
+  const midnight = Date.parse(`${new Date(now).toISOString().slice(0, 10)}T00:00:00Z`);
+  const at = Math.max(now - 3 * 3600000, Math.min(midnight + 60000, now - 60000));
+  return new Date(at).toISOString().replace(/\.\d{3}Z$/, '.000Z');
+};
 
 try {
   // ---------------------------------------------------------------- X  Dubai, works at one company, funded by a club
@@ -183,11 +201,30 @@ try {
     await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
     await press(page, 'next');
     await until(async () => (await step(page)) === 'invoicing');
-    await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
+    // B29: funded by an organisation, it starts on Billed to the organisation; the other ways stay pickable.
+    const billed = panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' });
+    check('X B29 a client funded by the club starts on Billed to the organisation', (await billed.getAttribute('aria-checked')) === 'true');
+    check('X B29 the other ways are still there to pick', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).count()) === 1);
+    // B30: the price starts in the payer's own currency (a club made in place from a Dubai client is in Dubai: B31).
+    const curShown = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
+    check('X B30 the price starts in UAE dirhams, the club’s own', /AED/.test(curShown), curShown);
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('900');
-    await pickCurrency(page, 'AED');
-    await press(page, 'done');
-    await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
+    // The last step offers the next job: Make their agreement (the main button), Done beside it.
+    const make = panel(page).locator('[data-action="make-agreement"]');
+    check('X the last step offers Make their agreement, with Done beside it', (await make.isVisible()) && (await panel(page).locator('[data-action="done"]').isVisible()) && /ds-btn--primary|primary/.test(await make.getAttribute('class') || ''), await make.getAttribute('class'));
+    await shot(page, 'x-step5-make-their-agreement-1280');
+    await make.click();
+    await page.waitForURL(/\/coach\/agreements\/[0-9a-f-]{36}\/edit/, { timeout: 15000 }).catch(() => {});
+    const qNow = async () => (await page.locator('.ds-tool-q').first().innerText().catch(() => '')).trim();
+    const q1 = await until(qNow, 15000);
+    // Ongoing says every 2 weeks but not how long: the one thing the agreement asks, then its check.
+    check('X Make their agreement opens the agreement at the one thing her engagement doesn’t say', /^How many coaching sessions a month\?/.test(q1 || ''), q1);
+    await shot(page, 'x-agreement-asks-sessions-a-month-1280');
+    await page.waitForTimeout(450);
+    await page.getByRole('radio', { name: /^Up to 2 a month, 60 minutes each/ }).click();
+    if (!(await until(async () => /^Does this read right\?/.test(await qNow()), 2500))) await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click();
+    const q2 = await until(async () => { const v = await qNow(); return /^Does this read right\?/.test(v) ? v : null; }, 8000);
+    check('X then the check, nothing else asked again', Boolean(q2), await qNow());
     layla = await client(X.email);
     employer = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(X.employer)}`))?.[0];
     club = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(X.club)}`))?.[0];
@@ -197,42 +234,65 @@ try {
     check('X Works at is the company, apart from Funded by (the club)', Boolean(employer && club) && layla?.organisation_id === employer.id && engX?.organisation_id === club.id && employer.id !== club.id, JSON.stringify([layla?.organisation_id, engX?.organisation_id]));
     check('X the engagement is billed to the club in AED, AED 900 a session, every 2 weeks', engX?.invoicing === 'organisation' && engX?.currency === 'AED' && engX?.price_minor === 90000 && engX?.every_weeks === 2, JSON.stringify(engX));
     check('X the club keeps its billing email', club?.billing_email === X.billing, JSON.stringify(club));
-
-    const ag = await newAgreement(page, layla.id, { fee: 4500 });
-    check('X New agreement opens its first question (it didn’t for an organisation’s client before cycle 4)', ag.opened, ag.stuck);
-    check('X the questions run to Does this read right?', /^Does this read right\?/.test(ag.questions[ag.questions.length - 1] || ''), `${ag.stuck || ''} ${ag.questions.join(' | ')}`);
-    check('X never asked again: who funds, which organisation, where she is, the currency, pounds first', neverAsked(ag.questions).length === 0, neverAsked(ag.questions).join(' | '));
-    check('X the fee is asked in UAE dirhams', /in UAE dirhams\?$/.test(ag.feeQuestion), ag.feeQuestion);
-    check('X the check reads in dirhams, from Dubai, funded by the club', /AED/.test(ag.check) && /Dubai/.test(ag.check) && ag.check.includes(X.club), ag.check.slice(0, 900));
+    check('X B31 the club made in place takes her zone as its own', club?.time_zone === 'Asia/Dubai', JSON.stringify([club?.time_zone, club?.time_zone_place]));
+    check('X B31 the company she works at, made in place, takes her zone too', employer?.time_zone === 'Asia/Dubai', employer?.time_zone);
+    await settle(page, 800);
+    let checkText = await page.locator('main').innerText();
+    check('X the check reads in dirhams, from Dubai, funded by the club', /AED/.test(checkText) && /Dubai/.test(checkText) && checkText.includes(X.club), checkText.slice(0, 900));
+    check('X the check shows the record: where she is and who settles, in what', checkText.includes('Based in Dubai') && checkText.includes(`${X.club} settles in UAE dirhams.`), checkText.slice(0, 900));
+    check('X the price is the engagement’s, in its own unit: AED 900 a session, 2 a month', /AED 1,800\/month/.test(checkText), checkText.match(/[^\n]*\/month[^\n]*/)?.[0]);
     await shot(page, 'x-agreement-check-1280');
-    const [agRow] = rows(await rest(`agreements?select=*&id=eq.${ag.id}`));
-    const [ver] = rows(await rest(`agreement_versions?select=*&agreement_id=eq.${ag.id}&order=version.desc&limit=1`));
+    // Edit on the record: the sheet over the check, the price changed there, the record and the check both follow.
+    await page.locator('[data-action="edit-record"]').click();
+    const sheet = panel(page);
+    await sheet.locator('[data-field="zone"]').waitFor();
+    check('X Edit opens where she is, who pays, how she’s invoiced and the price in one sheet', (await sheet.locator('[data-field="funder"]').count()) === 1 && (await sheet.locator('[data-field="invoicing"]').count()) === 1 && (await sheet.locator('[data-field="price"]').count()) === 1);
+    await shot(page, 'x-record-sheet-1280');
+    // As a person edits a figure already there: into the box, select it, type the new one.
+    const priceBox = sheet.getByRole('textbox', { name: 'Price of a session' });
+    await priceBox.click();
+    await page.waitForTimeout(200);
+    await priceBox.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await priceBox.pressSequentially('950');
+    check('X the price box holds the new figure as typed', (await priceBox.inputValue()) === '950', await priceBox.inputValue());
+    await sheet.locator('[data-action="save-record"]').click();
+    await until(async () => !(await sheet.isVisible().catch(() => false)), 6000);
+    const back = (await page.locator('.ds-tool-q').first().innerText().catch(() => '')).trim();
+    checkText = await page.locator('main').innerText();
+    check('X saving comes back to the check, its price following the record', /^Does this read right\?/.test(back) && /AED 1,900\/month/.test(checkText), `${back} ${checkText.match(/[^\n]*\/month[^\n]*/)?.[0]}`);
+    const engX2 = await until(async () => { const r = (await rest(`engagements?select=*&id=eq.${engX?.id}`))?.[0]; return r?.price_minor === 95000 ? r : null; }, 8000);
+    check('X the edit changed her record (the engagement’s price of a session)', engX2?.price_minor === 95000 && engX2?.currency === 'AED', JSON.stringify(engX2));
+    const agId = page.url().match(/agreements\/([0-9a-f-]{36})/)?.[1];
+    await settle(page, 1200);
+    const [agRow] = rows(await rest(`agreements?select=*&id=eq.${agId}`));
+    const [ver] = rows(await rest(`agreement_versions?select=*&agreement_id=eq.${agId}&order=version.desc&limit=1`));
     check('X the agreement is linked to her engagement and names the club', agRow?.engagement_id === engX?.id && agRow?.organisation_id === club?.id && agRow?.profile_id === layla.id, JSON.stringify(agRow));
     const money = NO_RATES ? ver?.currency === 'GBP' && ver?.fx_rate == null && ver?.terms?.currency === 'AED' : ver?.currency === 'AED' && Number(ver?.fx_rate) > 0;
     check(NO_RATES ? 'X with no rate yet, the version keeps pounds in its columns and AED in its terms' : 'X the version is in AED with today’s rate, her zone and the club as funder', money && ver?.terms?.clientZone === 'Asia/Dubai' && ver?.terms?.funder === 'org' && ver?.funded_by === X.club, JSON.stringify({ c: ver?.currency, fx: ver?.fx_rate, tc: ver?.terms?.currency, z: ver?.terms?.clientZone, f: ver?.terms?.funder, by: ver?.funded_by }));
+    check('X the version keeps the engagement’s price: AED 950 a session, AED 1,900 a month, a retainer', ver?.terms?.kind === 'retainer' && ver?.terms?.retainer?.feeMinor === 190000, JSON.stringify(ver?.terms?.retainer));
     await ctx.close();
   }
-
-  // The club's first invoice: her session last month, drafted from the engagement, reviewed and sent.
+  // The club's first invoice: her session earlier today, drafted from the engagement, reviewed and sent.
   {
-    await hold(layla, lastMonth);
+    await hold(layla, earlierToday());
     const { ctx, page } = await pageAs(OWNER);
-    await page.goto(`${APP}/coach/needs-you`);
+    // This month's draft waits on her page (Needs you lists a month's once the month is over: engagementInvoice.js's `over`).
+    await page.goto(`${APP}/coach/clients/${layla.id}`);
     await page.waitForSelector('.cc-app');
-    await settle(page, 2000);
-    const row = page.getByRole('button', { name: new RegExp(`Invoice ready for (${X.club}|${X.name})`) }).first();
-    const detail = page.locator('[data-review="engagement-invoice"]', { hasText: X.billing });
-    const there = async () => (await detail.isVisible().catch(() => false)) || (await row.isVisible().catch(() => false));
-    if (!(await until(there, 30000))) { await page.reload(); await settle(page, 2000); await until(there, 30000); }
-    check('X the club’s draft is in Needs you', await there());
-    if (!(await detail.isVisible().catch(() => false))) await row.click();
-    await settle(page, 800);
-    const t = await page.locator('[data-review="engagement-invoice"]').last().innerText().catch(() => '');
+    await settle(page, 1500);
+    if (!(await page.locator('[data-part="engagement-invoicing"]').isVisible().catch(() => false))) await page.getByRole('button', { name: /^Engagement/ }).first().click();
+    const part = page.locator('[data-part="engagement-invoicing"]');
+    const there = await part.getByRole('button', { name: /Review the invoice/ }).first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+    check('X the club’s draft waits on her page', there);
+    await part.getByRole('button', { name: /Review the invoice/ }).first().click();
+    const review = panel(page).locator('[data-review="engagement-invoice"]');
+    await review.waitFor();
+    const t = await review.innerText();
     check('X the review is in dirhams, to the club’s billing email', /AED/.test(t) && t.includes(X.billing), t);
     await shot(page, 'x-first-invoice-review-1280');
-    await page.locator('[data-action="send-invoice"]').last().click();
+    await panel(page).locator('[data-action="send-invoice"]').click();
     const inv = await until(async () => (await rest(`invoices?select=*&organisation_id=eq.${club.id}&status=eq.sent`))?.[0], 15000);
-    check('X the first invoice is the club’s, in AED, for her coaching', inv?.currency === 'AED' && inv?.settles_to === 'organisation' && inv?.payer_email === X.billing && inv?.profile_id === layla.id && inv?.total_minor === 90000, JSON.stringify(inv));
+    check('X the first invoice is the club’s, in AED, for her coaching', inv?.currency === 'AED' && inv?.settles_to === 'organisation' && inv?.payer_email === X.billing && inv?.profile_id === layla.id && inv?.total_minor === 95000, JSON.stringify(inv));
     check('X its email went to the club, never to Layla', sent().some((m) => m.to === X.billing) && sent().every((m) => m.to !== X.email));
     await ctx.close();
   }
@@ -257,30 +317,57 @@ try {
     await panel(page).getByRole('radio', { name: 'Weekly' }).click();
     await press(page, 'next');
     await until(async () => (await step(page)) === 'invoicing');
+    check('Y paying herself, nothing is picked for how she’s invoiced', (await panel(page).locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').count()) === 0);
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly' }).click();
+    check('Y B30 her price starts in pounds (London)', /GBP/.test(await panel(page).locator('[data-field="currency"]').innerText().catch(() => '')));
     await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('150');
+    const foot = panel(page).locator('.cc-setup-foot');
+    const footFits = await foot.evaluate((el) => [...el.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && b.scrollWidth <= b.clientWidth + 1; }));
+    check('Y at 390 the foot’s Done and Make their agreement fit, their words whole', footFits);
+    await shot(page, 'y-step5-done-and-make-390');
+    // Done finishes the set-up too: her page.
     await press(page, 'done');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     harriet = await client(Y.email);
     engY = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${harriet?.id}`))?.[0]);
+    check('Y Done finishes the set-up on her page', /\/coach\/clients\//.test(page.url()), page.url());
     check('Y her zone is London, her assistant copied, no organisation', harriet?.time_zone === 'Europe/London' && harriet?.cc_email === Y.assistant && !harriet?.organisation_id, JSON.stringify([harriet?.time_zone, harriet?.cc_email, harriet?.organisation_id]));
     check('Y the engagement is hers, in pounds, invoiced monthly at £150', !engY?.organisation_id && engY?.currency === 'GBP' && engY?.price_minor === 15000 && engY?.invoicing === 'monthly', JSON.stringify(engY));
 
-    const ag = await newAgreement(page, harriet.id, { fee: 600 });
+    const ag = await newAgreement(page, harriet.id, { fee: 600, rsess: /^Up to 4 a month, 45 minutes each/ });
     check('Y New agreement opens on a phone', ag.opened, ag.stuck);
-    check('Y the questions run to Does this read right?', /^Does this read right\?/.test(ag.questions[ag.questions.length - 1] || ''), `${ag.stuck || ''} ${ag.questions.join(' | ')}`);
-    check('Y never asked again: who funds, where she is, the currency', neverAsked(ag.questions, true).length === 0, neverAsked(ag.questions, true).join(' | '));
-    check('Y the check reads in pounds, from London', /£/.test(ag.check) && /London/.test(ag.check), ag.check.slice(0, 900));
+    check('Y New agreement from her page asks only the sessions a month (weekly, but not how long), then the check', ag.questions.length === 2 && /^How many coaching sessions a month\?/.test(ag.questions[0] || '') && /^Does this read right\?/.test(ag.questions[1] || ''), `${ag.stuck || ''} ${ag.questions.join(' | ')}`);
+    check('Y never asked again: who funds, where she is, the currency, the fee', neverAsked(ag.questions, true).length === 0 && !ag.feeQuestion, neverAsked(ag.questions, true).join(' | '));
+    check('Y the check reads in pounds, from London, £150 a session four times a month', /£600\/month/.test(ag.check) && /45 minutes/.test(ag.check) && /London/.test(ag.check) && ag.check.includes('Harriet settles in pounds.'), ag.check.slice(0, 900));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check('Y no sideways scroll at 390', !wide);
     await shot(page, 'y-agreement-check-390');
+    // Edit on the record at 390: she moves to Paris; her record and the check follow, the pounds stay (her engagement's).
+    await page.locator('[data-action="edit-record"]').click();
+    const sheet = panel(page);
+    await sheet.locator('[data-field="zone"]').waitFor();
+    const zbox = sheet.getByRole('combobox', { name: 'Time zone' });
+    await zbox.click(); await zbox.fill('Paris');
+    await until(async () => (await listed(page).first().innerText().catch(() => '')).startsWith('Paris'));
+    await zbox.press('Enter');
+    await shot(page, 'y-record-sheet-390');
+    const sheetWide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check('Y the record sheet has no sideways scroll at 390', !sheetWide);
+    await sheet.locator('[data-action="save-record"]').click();
+    await until(async () => !(await sheet.isVisible().catch(() => false)), 6000);
+    const t2 = await page.locator('main').innerText();
+    check('Y back on the check, it says Paris, still in pounds', /^Does this read right\?/m.test(t2) && t2.includes('Based in Paris') && /£600\/month/.test(t2), t2.slice(0, 600));
+    const moved = await until(async () => { const r = await client(Y.email); return r?.time_zone === 'Europe/Paris' ? r : null; }, 8000);
+    check('Y the edit changed her record (her zone)', moved?.time_zone === 'Europe/Paris', moved?.time_zone);
+    await settle(page, 1200);
     const [agRow] = rows(await rest(`agreements?select=*&id=eq.${ag.id}`));
     const [ver] = rows(await rest(`agreement_versions?select=*&agreement_id=eq.${ag.id}&order=version.desc&limit=1`));
     check('Y the agreement is linked to her engagement, self-funded, no organisation', agRow?.engagement_id === engY?.id && !agRow?.organisation_id && ver?.terms?.funder === 'self' && !ver?.funded_by, JSON.stringify({ e: agRow?.engagement_id, o: agRow?.organisation_id, f: ver?.terms?.funder }));
-    check('Y the version is in pounds, in her zone', ver?.currency === 'GBP' && ver?.terms?.clientZone === 'Europe/London', JSON.stringify({ c: ver?.currency, z: ver?.terms?.clientZone }));
+    check('Y the version is in pounds, in her new zone', ver?.currency === 'GBP' && ver?.terms?.clientZone === 'Europe/Paris', JSON.stringify({ c: ver?.currency, z: ver?.terms?.clientZone }));
+    // Put her back in London for the invoice below (its email words don't depend on it; her record does).
+    await rest(`client_profiles?id=eq.${harriet.id}`, { method: 'PATCH', body: { time_zone: 'Europe/London', time_zone_place: 'London, UK' } });
     await ctx.close();
   }
-
   // Her first invoice: this month's session, the month's draft on her page, sent to her with her assistant copied.
   {
     await hold(harriet, earlierToday());
@@ -302,6 +389,48 @@ try {
     check('Y the first invoice is hers, in GBP, £150', inv?.currency === 'GBP' && inv?.settles_to === 'client' && inv?.total_minor === 15000 && Boolean(inv?.engagement_id), JSON.stringify(inv));
     const mail = sent().find((m) => m.to === Y.email);
     check('Y the invoice email went to Harriet with her assistant copied', mail?.cc === Y.assistant, JSON.stringify(mail || sent().slice(-2)));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- Z  Dubuque, Iowa, funded by a rowing club, no price yet
+  // B29, B30 and B31 together: a club made in place from a Dubuque client is in Dubuque, its client starts on Billed to the
+  // organisation in US dollars; with no price yet, the agreement asks it once, in US dollars, then goes back to the check.
+  {
+    const { ctx, page } = await pageAs(OWNER);
+    await openSetUp(page, Z.name);
+    await panel(page).getByLabel('Email', { exact: true }).fill(Z.email);
+    await press(page, 'add-client');
+    await until(async () => (await step(page)) === 'where');
+    await zone(page, 'Dubuque');
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'pays');
+    await panel(page).getByRole('radio', { name: 'An organisation' }).click();
+    await makeOrg(page, panel(page).getByRole('combobox', { name: 'Funded by' }), Z.club);
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'kind');
+    await panel(page).getByRole('combobox', { name: 'How many sessions?' }).click();
+    await page.getByRole('option', { name: '10 sessions', exact: true }).click();
+    await panel(page).getByRole('radio', { name: 'Fortnightly' }).click();
+    await panel(page).getByRole('radio', { name: '60 min' }).click();
+    await press(page, 'next');
+    await until(async () => (await step(page)) === 'invoicing');
+    check('Z B29 funded by the club, it starts on Billed to the organisation', (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).getAttribute('aria-checked')) === 'true');
+    const cur = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
+    check('Z B30 a club in Iowa starts on US dollars', /USD/.test(cur), cur);
+    await shot(page, 'z-step5-billed-to-the-club-in-usd-1280');
+    // No price agreed yet: Skip for now saves the engagement as it is.
+    await panel(page).locator('[data-action="skip"]').click();
+    await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
+    const wren = await until(() => client(Z.email));
+    const theClub = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(Z.club)}`))?.[0];
+    check('Z B31 the club made in place from a Dubuque client takes her zone', theClub?.time_zone === 'America/Chicago' && /Dubuque/.test(theClub?.time_zone_place || ''), JSON.stringify([theClub?.time_zone, theClub?.time_zone_place]));
+    const engZ = await until(async () => (await rest(`engagements?select=*&profile_id=eq.${wren?.id}`))?.[0]);
+    check('Z the engagement holds no price, funded by the club', engZ?.organisation_id === theClub?.id && engZ?.price_minor == null, JSON.stringify(engZ));
+    const ag = await newAgreement(page, wren.id, { fee: 3200 });
+    check('Z with no price, the agreement asks the fee once, in US dollars', ag.questions[0] && /^What’s your fee each month, in US dollars\?$/.test(ag.questions[0]) && ag.questions.filter((x) => /fee/.test(x)).length === 1, ag.questions.join(' | '));
+    check('Z it never asks who funds, where she is or the currency', neverAsked(ag.questions).length === 0, neverAsked(ag.questions).join(' | '));
+    check('Z then it is back at the check, in US dollars, 10 sessions every 2 weeks', /^Does this read right\?/.test(ag.questions[ag.questions.length - 1] || '') && /US\$/.test(ag.check) && /10 sessions \(every 2 weeks\)/.test(ag.check) && ag.check.includes(`${Z.club} settles in US dollars.`), `${ag.questions.join(' | ')} ${ag.check.slice(0, 700)}`);
+    await shot(page, 'z-agreement-check-1280');
     await ctx.close();
   }
 } catch (e) {

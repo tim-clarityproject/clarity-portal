@@ -39,8 +39,13 @@ export async function heldSessions(rest, { coachId, profileId, n, startsOn = nul
   const out = [];
   // An engagement that starts later (the 15th of next month) has its first session held on that day, at 10:00 and on.
   const from = startsOn && startsOn > today() ? new Date(`${startsOn}T10:00:00Z`).getTime() + (n + 2) * 3600000 : Date.now();
+  // Never before the engagement's first day (cycle 4, the driver artefact): just after midnight UTC "2 hours ago" was
+  // yesterday, before an engagement starting today (and before 105's Invoiced from), so nothing was drafted. Then the
+  // sessions sit a few minutes into the day instead, still before now. UTC midnight is inside the London day all year.
+  const first = Date.parse(`${startsOn && startsOn > today() ? startsOn : today()}T00:00:00Z`);
   for (let i = 0; i < n; i += 1) {
-    const at = new Date(from - (2 + i) * 3600000);
+    const back = from - (2 + i) * 3600000;
+    const at = new Date(back >= first ? back : Math.min(first + (n - i) * 60000, Date.now() - (i + 1) * 30000));
     const [row] = await rest.post('coach_sessions', { id: randomUUID(), coach_id: coachId, profile_id: profileId, kind: 'coaching', starts_at: at.toISOString(), minutes: 60, place: 'Zoom', outcome: 'held' });
     out.push(row);
   }

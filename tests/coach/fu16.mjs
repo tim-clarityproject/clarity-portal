@@ -182,7 +182,8 @@ try {
     await until(async () => (await optionTexts(page))[0]?.startsWith('Dubuque'));
     await zone.press('Enter');
     await panel.getByRole('button', { name: 'Save my edit' }).click();
-    const o = await until(async () => { const r = await rest(`organisations?select=time_zone,time_zone_place&id=eq.${orgId}`); return r[0]?.time_zone ? r[0] : null; });
+    // Cycle 4, B31: made in place from a client, it already has the client's zone, so this waits for the edit's own.
+    const o = await until(async () => { const r = await rest(`organisations?select=time_zone,time_zone_place&id=eq.${orgId}`); return r[0]?.time_zone === 'America/Chicago' ? r[0] : null; });
     check('4 the organisation’s time zone is kept with its place', o?.time_zone === 'America/Chicago' && o?.time_zone_place === 'Dubuque, Iowa, US', JSON.stringify(o));
     await settle(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-organisation-page-1280-light.png`, fullPage: true });

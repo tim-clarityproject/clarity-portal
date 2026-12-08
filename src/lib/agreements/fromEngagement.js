@@ -1,10 +1,11 @@
-import { isZone } from '../time/index.js';
+import { isZone, zoneCountry } from '../time/index.js';
 import { placeLabel } from './places.js';
 import { kindOf } from './terms.js';
 import { gbpValue } from './fx.js';
-import { CURRENCY } from './currency.js';
-import { momentumWeeks, rhythmOf } from './endDate.js';
+import { CURRENCY, unitMinor } from './currency.js';
+import { rhythmOf, suggestEnd } from './endDate.js';
 import { recount } from './questions.js';
+import { keepTotal } from './pricing.js';
 
 // New agreement made from the client's engagement (cycle 3, C-setup; Claude's ruling of 7 Dec, 20:35: "fewer steps comes
 // from not asking twice"). The engagement Add a client set up already says who pays, in which currency, how long the
@@ -34,16 +35,73 @@ export function carriedCurrency({ engagement = null, billingRow = null } = {}) {
   return { currency: 'GBP', known: false };
 }
 
+// ---------------------------------------------------------------- the payer's own currency (cycle 4, B30)
+// A club in Iowa settles in US dollars: the currency starts at the payer's own, read from where the payer is, as the
+// portal already reads a country from a zone for public holidays and clock changes (src/lib/time's zoneCountry). The
+// payer is the funding organisation (its billing profile's currency, then its country, the place picked for its zone,
+// then its zone), else the client (their country, place, zone). An organisation with nothing to say where it is takes
+// the client's (B31: one made in place takes the client's zone anyway). Only the 15 currencies an agreement can be in.
+
+/** ISO countries to their currency, for the 15 (currency.js), the euro area in full. */
+const ISO_CURRENCY = Object.freeze({
+  GB: 'GBP', IM: 'GBP', JE: 'GBP', GG: 'GBP', US: 'USD', PR: 'USD', CA: 'CAD', AU: 'AUD', NZ: 'NZD', CH: 'CHF', LI: 'CHF', AE: 'AED',
+  SG: 'SGD', HK: 'HKD', SE: 'SEK', NO: 'NOK', DK: 'DKK', ZA: 'ZAR', JP: 'JPY',
+  ...Object.fromEntries(['IE', 'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'AT', 'FI', 'PT', 'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'MT', 'CY', 'HR', 'MC', 'AD', 'SM', 'VA'].map((c) => [c, 'EUR'])),
+});
+// A country written out in a place ("Dubai, United Arab Emirates", the agreement's older list) read as its letters.
+const NAMED_COUNTRY = Object.freeze({ 'united kingdom': 'GB', uk: 'GB', usa: 'US', 'united states': 'US', canada: 'CA', australia: 'AU', 'new zealand': 'NZ',
+  switzerland: 'CH', 'united arab emirates': 'AE', uae: 'AE', singapore: 'SG', 'hong kong': 'HK', sweden: 'SE', norway: 'NO', denmark: 'DK',
+  'south africa': 'ZA', japan: 'JP', ireland: 'IE', france: 'FR', germany: 'DE', spain: 'ES', italy: 'IT', netherlands: 'NL', belgium: 'BE',
+  austria: 'AT', finland: 'FI', portugal: 'PT', greece: 'GR', luxembourg: 'LU' });
+/** The country a place picked reads as: "Dubuque, Iowa, US" → 'US', "Leeds, UK" → 'GB', "Dubai, United Arab Emirates" → 'AE'. */
+export function placeCountry(place) {
+  const last = String(place || '').split(',').pop().trim();
+  if (!last || !String(place).includes(',')) return NAMED_COUNTRY[last.toLowerCase()] || null;
+  if (/^[A-Z]{2}$/.test(last)) return last === 'UK' ? 'GB' : last;
+  return NAMED_COUNTRY[last.toLowerCase()] || null;
+}
+/** The currency a record's place says: { country, time_zone_place, time_zone } (a client's or an organisation's), or null. */
+export function currencyOfPlace(r) {
+  if (!r) return null;
+  for (const country of [r.country, placeCountry(r.time_zone_place), isZone(r.time_zone) ? zoneCountry(r.time_zone) : null]) {
+    if (!country) continue;
+    // A country outside the 15 has no currency to start from: the coach's own pounds then.
+    return ISO_CURRENCY[country] || null;
+  }
+  return null;
+}
+/**
+ * The payer's own currency (B30): with an organisation funding, its billing profile's, else its place's, else the
+ * client's place's; a client paying, their place's. Null when nothing says (the coach's own pounds then).
+ */
+export function payerCurrency({ funder = null, billingRow = null, profile = null } = {}) {
+  const ok = (c) => (c && CURRENCY[c] ? c : null);
+  if (funder) return ok(billingRow?.currency) || currencyOfPlace(funder) || currencyOfPlace(profile);
+  return currencyOfPlace(profile);
+}
+
 const RHYTHM_OF_WEEKS = { 1: 'Weekly', 2: 'Every 2 weeks', 4: 'Monthly' };
+// How the engagement is invoiced, as the agreement settles it (engagementInvoice.js's INVOICING; questions.js's settle).
+const SETTLE_OF = Object.freeze({ up_front: 'full', monthly: 'equal', organisation: 'equal', per_session: 'delivered' });
+/** The agreement's kind an engagement is made into: a set number of sessions or a fixed period, set sessions; ongoing or per session, a retainer. */
+export function agreementKindFor(engagement) {
+  const k = engagement?.kind;
+  if (k === 'sessions' || k === 'fixed_period') return 'sessions';
+  if (k === 'ongoing' || k === 'pay_as_you_go') return 'retainer';
+  return null;
+}
 
 /**
  * The terms filled from the engagement and the client's record. `o`: { engagement, profile, funder (the organisation
  * that funds, from engagement.organisation_id), billingRow (that organisation's billing profile, or null), rate (units
  * of the currency per £1, for the £ side of the limit) }. Returns the next terms with `carried` saying what came across.
  */
-export function carryInto(t, { engagement = null, profile = null, funder = null, billingRow = null, rate = null } = {}) {
+export function carryInto(t, { engagement = null, profile = null, funder = null, billingRow = null, rate = null, today = null, keepStart = false } = {}) {
   const next = { ...t };
-  const carried = { ...(t.carried || {}) };
+  // Carried afresh from the records as they are now (the check's Edit saves them, then carries again): nothing an
+  // older carry said is kept once the records no longer say it.
+  const { price: _p, priced: _pd, settle: _s, sessions: _n, months: _m, minutes: _mi, often: _o, currency: _c, payer: _py, engagementId: _e, ...kept } = t.carried || {};
+  const carried = { ...kept };
   // Where the client is: their record's zone and the place picked with it (follow-up 16).
   if (profile && isZone(profile.time_zone)) {
     next.clientZone = profile.time_zone;
@@ -71,8 +129,11 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
     next.fundedBy = null;
     carried.payer = true;
   }
-  // The currency, priced in it from the start (never pounds first, then theirs).
-  const cur = carriedCurrency({ engagement, billingRow: engagement.organisation_id ? billingRow : null });
+  // The currency, priced in it from the start (never pounds first, then theirs): the engagement's, the funding
+  // organisation's billing profile's, else the payer's own from where they are (B30), so it is never asked.
+  const said = carriedCurrency({ engagement, billingRow: engagement.organisation_id ? billingRow : null });
+  const own = said.known ? null : payerCurrency({ funder: engagement.organisation_id ? funder : null, billingRow, profile });
+  const cur = said.known ? said : own ? { currency: own, known: true } : said;
   if (cur.known) {
     carried.currency = cur.currency;
     if (cur.currency !== (next.currency || 'GBP')) {
@@ -80,25 +141,107 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
       next.fxRate = null;
     }
     next.localMode = cur.currency === 'GBP' ? null : 'own';
-    if (cur.currency !== 'GBP') next.gbpMinor = gbpValue(mainOf(next), cur.currency, rate) ?? next.gbpMinor ?? 0;
   }
   // How long and how often, where the engagement says (a set number of sessions, a fixed period, per session).
-  if (Number(engagement.default_minutes) > 0) carried.minutes = Number(engagement.default_minutes);
+  // The usual length only where the engagement asks it (a set number of sessions, per session): any other kind keeps the
+  // database's 60 without anyone having said it, so the agreement asks it instead (openingQuestion).
+  if (Number(engagement.default_minutes) > 0 && ['sessions', 'pay_as_you_go'].includes(engagement.kind)) carried.minutes = Number(engagement.default_minutes);
   if (RHYTHM_OF_WEEKS[engagement.every_weeks]) carried.often = RHYTHM_OF_WEEKS[engagement.every_weeks];
-  return withCarriedShape({ ...next, carried });
+  // A set number of sessions is that many; a fixed period runs its months (NEXT.md 8 Dec 00:35, answer 1).
+  if (engagement.kind === 'sessions' && Number(engagement.sessions_total) > 0) carried.sessions = Number(engagement.sessions_total);
+  if (engagement.kind === 'fixed_period' && engagement.starts_on && engagement.ends_on) carried.months = nearestTerm(engagement.starts_on, engagement.ends_on);
+  // The start the engagement says, unless it has already passed (the draft starts today then).
+  if (!keepStart && engagement.starts_on && engagement.starts_on >= (today || next.startsOn || engagement.starts_on)) next.startsOn = engagement.starts_on;
+  // The price it already holds is never asked again: the price of a session in its currency, and how it's invoiced.
+  if (Number(engagement.price_minor) > 0 && CURRENCY[engagement.currency] && engagement.currency === (next.currency || 'GBP')) {
+    carried.price = { minor: Number(engagement.price_minor), currency: engagement.currency };
+  }
+  if (SETTLE_OF[engagement.invoicing]) carried.settle = SETTLE_OF[engagement.invoicing];
+  const shaped = withCarriedShape({ ...next, carried });
+  if (cur.known && cur.currency !== 'GBP') shaped.gbpMinor = gbpValue(mainOf(shaped), cur.currency, rate) ?? (carried.price ? 0 : shaped.gbpMinor ?? 0);
+  return shaped;
 }
 
-/** The session length and rhythm the engagement says, put back after a package fills the rest. */
+/**
+ * The whole months from a start to an end (day keys), at least 1: a fixed period's own, and the months a set number of
+ * sessions spans, so its month's share times its months is its whole price (never a 6-month term for 3½ months).
+ */
+export function nearestTerm(starts, ends) {
+  const [y1, m1, d1] = String(starts).split('-').map(Number);
+  const [y2, m2, d2] = String(ends).split('-').map(Number);
+  const months = (y2 - y1) * 12 + (m2 - m1) + (d2 - d1) / 30;
+  return Math.min(24, Math.max(1, Math.ceil(months - 0.1)));
+}
+
+const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
+/**
+ * What the engagement says, put back after a package fills the rest: the session length and rhythm, a set number of
+ * sessions or a fixed period's months, how it's settled, and its price (withCarriedPrice, through recount).
+ */
 export function withCarriedShape(t) {
   const c = t.carried || {};
-  if (kindOf(t) !== 'sessions') return t;
+  const k = kindOf(t);
+  if (k === 'retainer') {
+    let next = t;
+    // Its length, and how many a month where the engagement says how often (else 2, asked: openingQuestion).
+    if (c.minutes) {
+      const n = RETAINER_A_MONTH[c.often] || Number(/^Up to (\d+) a month/.exec(t.retainer?.sessions || '')?.[1]) || 2;
+      const m = c.minutes || 60;
+      next = { ...next, retainer: { ...(t.retainer || {}), sessions: `Up to ${n} a month, ${m} minutes${n > 1 ? ' each' : ''}` } };
+    }
+    if (c.settle) next = { ...next, retainer: { ...(next.retainer || {}), invoice: c.settle === 'delivered' ? 'delivered' : 'monthly' } };
+    return withCarriedPrice(next);
+  }
+  if (k !== 'sessions') return t;
   let next = t;
   if (c.minutes && Array.isArray(t.blocks) && t.blocks.length) {
     const n = t.blocks.reduce((s, b) => s + (Number(b?.n) || 0), 0) || 1;
     next = { ...next, blocks: [{ n, minutes: c.minutes }] };
   }
-  if (c.often) next = { ...next, rhythm: rhythmOf(momentumWeeks(t.rhythm), c.often) };
+  // How often the engagement says, with no momentum phase it didn't ask for (one can be added at the check's Change).
+  if (c.often) next = { ...next, rhythm: rhythmOf(0, c.often) };
+  if (c.months) next = { ...next, months: c.months };
+  // A set number of sessions: the shortest term that holds them all (the count itself is the engagement's: recount).
+  if (c.sessions) {
+    const start = next.startsOn || '2027-01-04';
+    next = { ...next, months: nearestTerm(start, suggestEnd(start, c.sessions, next.rhythm)) };
+  }
+  // A package named for its months ("Leadership Sprint, 3 months") says the months it now runs.
+  if ((c.sessions || c.months) && /, \d+ months?$/.test(String(next.coaching || ''))) {
+    next = { ...next, coaching: String(next.coaching).replace(/, \d+ months?$/, `, ${next.months} ${Number(next.months) === 1 ? 'month' : 'months'}`) };
+  }
+  // Settled as the engagement is invoiced; a package up front at its own price, so no up-front discount is added to it.
+  if (c.settle) next = { ...next, settle: c.settle, ...(c.settle === 'full' && c.price ? { offerUpfront: false } : {}) };
   return recount(next);
+}
+
+/**
+ * The engagement's price of a session, in the agreement's own unit (NEXT.md 8 Dec 00:35, answer 1): set sessions are
+ * that price for each of their sessions (the whole package, its month's share shown), a retainer that price for each
+ * session a month. Only while the agreement is in the price's currency; any other kind (a block of hours, a piece of
+ * work, a team) keeps its own fee, asked. Called by recount, so a term, rhythm or length changed later reprices it.
+ */
+export function withCarriedPrice(t) {
+  const p = t?.carried?.price;
+  const k = kindOf(t);
+  if (!p || p.currency !== (t.currency || 'GBP') || (k !== 'sessions' && k !== 'retainer')) return t;
+  let next;
+  if (k === 'retainer') {
+    const n = Number(/Up to (\d+)/.exec(t.retainer?.sessions || '')?.[1]) || 2;
+    next = { ...t, retainer: { ...(t.retainer || {}), feeMinor: p.minor * n } };
+  } else {
+    const n = (t.blocks || []).reduce((s, b) => s + Math.max(0, Math.floor(Number(b?.n) || 0)), 0) || 1;
+    const total = p.minor * n;
+    if (t.priceMode === 'monthly') {
+      const unit = unitMinor(p.currency);
+      next = keepTotal({ ...t, monthlyMinor: Math.round(total / (Number(t.months) || 6) / unit) * unit }, total);
+    } else next = { ...t, totalMinor: total };
+  }
+  const after = mainOf(next);
+  // The £ side (the check's "your £…"): from today's rate when the draft has it, else left for the rate to fill.
+  if (p.currency === 'GBP') next.gbpMinor = after;
+  else next.gbpMinor = Number(t.fxRate) > 0 ? gbpValue(after, p.currency, Number(t.fxRate)) : 0;
+  return next;
 }
 
 function mainOf(t) {
@@ -113,16 +256,49 @@ function mainOf(t) {
 /** Whether the fee is asked in the client's own currency (carried from a record and not pounds). */
 export const feeInTheirs = (t) => Boolean(t?.carried?.currency) && t.carried.currency !== 'GBP' && (t.currency || 'GBP') === t.carried.currency;
 
-/** The questions the carried facts answer already: { tz, cur, local, payer, org }. */
+/** Whether the terms take their price from the engagement (a set-sessions or retainer agreement in the price's currency). */
+export const pricedByEngagement = (t) => {
+  const p = t?.carried?.price;
+  const k = kindOf(t);
+  return Boolean(p) && p.currency === (t.currency || 'GBP') && (k === 'sessions' || k === 'retainer');
+};
+
+/** The questions the carried facts answer already: { tz, cur, local, payer, org, fee, settle }. */
 export function answeredByRecords(t) {
   const c = t?.carried || {};
+  const k = kindOf(t);
+  const fee = pricedByEngagement(t);
   return {
     tz: Boolean(c.zone) && Boolean(t.clientZone),
     cur: Boolean(c.currency),
-    local: feeInTheirs(t),
+    local: feeInTheirs(t) || (fee && (t.currency || 'GBP') !== 'GBP'),
     payer: Boolean(c.payer),
     org: Boolean(c.payer) && (t.funder !== 'org' || Boolean(t.organisationId)),
+    fee,
+    settle: Boolean(c.settle) && (k === 'sessions' || k === 'retainer'),
   };
+}
+
+/**
+ * Where an agreement made from the engagement opens (DocuSign's send from a template, Stripe's saved price): at the
+ * check when the records and the package answer everything, else at the one thing they can't (the fee, when the
+ * engagement holds no price), which goes back to the check. Null: the questions from the first, as before (no
+ * engagement, or a kind it isn't made into).
+ */
+export function openingQuestion(t, keys) {
+  const c = t?.carried || {};
+  if (!c.engagementId) return null;
+  const k = kindOf(t);
+  if (k !== 'sessions' && k !== 'retainer') return null;
+  // What the engagement doesn't hold is asked, and only that: how often and how long (a fixed period or ongoing
+  // engagement doesn't say), the sessions a month for a retainer, and the fee when it has no price.
+  const ask = [];
+  if (k === 'sessions' && !c.often) ask.push('often');
+  if (k === 'sessions' && !c.minutes) ask.push('len');
+  if (k === 'retainer' && !(c.often && c.minutes)) ask.push('rsess');
+  ask.push('fee');
+  const list = ask.filter((x) => keys.includes(x));
+  return list.length ? { q: list[0], fromCheck: true, ask: list } : { q: 'check', fromCheck: false, ask: [] };
 }
 
 /**

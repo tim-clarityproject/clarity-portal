@@ -9,7 +9,7 @@ import { blankTerms, kindOf, selfFunded, PLACES as PLACE_WORDS } from './terms.j
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
-import { answeredByRecords, feeInTheirs } from './fromEngagement.js';
+import { answeredByRecords, feeInTheirs, pricedByEngagement, withCarriedPrice } from './fromEngagement.js';
 import { gbpValue } from './fx.js';
 
 // The agreement builder as a questionnaire, one question per screen (Polish 1, Stage C; M28 version 6, "build"; Tim,
@@ -75,18 +75,20 @@ export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
   // What the client's record and engagement say already is never asked again (fromEngagement.js; Claude, 7 Dec 20:35).
   const known = pkgMode ? {} : answeredByRecords(t);
   const who = pkgMode || k === 'team' || forOrg ? [] : [...(known.payer ? [] : ['payer']), ...(funded ? [...(known.org ? [] : ['org']), 'sponsor', 'po'] : [])];
-  const money = (prices) => [...prices, ...(pkgMode ? [] : [...(known.cur ? [] : ['cur']), ...(fx && !known.local ? ['local'] : [])])];
+  // The engagement's price is never asked again (its fee, and the figure they see), nor how it's invoiced.
+  const money = (prices) => [...(known.fee ? prices.filter((p) => p !== 'fee') : prices), ...(pkgMode ? [] : [...(known.cur ? [] : ['cur']), ...(fx && !known.local ? ['local'] : [])])];
+  const settle = known.settle ? [] : ['settle'];
   const tz = pkgMode || known.tz ? [] : ['tz'];
   const head = pkgMode ? ['pname'] : [...who, 'offer'];
   const tail = pkgMode ? ['pnote'] : ['check'];
-  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
+  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), ...settle, 'extras', 'notice', ...tail];
   if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), 'settle', 'notice', ...tail];
   if (k === 'hours') return [...head, 'work', ...money(['rate', 'fee']), 'owner', ...tail];
   if (k === 'team') {
     return [...head, ...(pkgMode ? [] : ['sponsor', 'invoices', 'po', 'people', 'start']), 'tsess', 'often', ...tz, ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
   }
   return [...head, ...(pkgMode ? [] : ['start']), 'mom', ...(momentumWeeks(t.rhythm) ? ['mlen'] : []), 'often', 'term', 'len', 'where', ...tz,
-    ...money(['fee']), 'settle', ...(pkgMode ? [] : ['disc']), 'extras', 'notice', 'after', ...tail];
+    ...money(['fee']), ...settle, ...(pkgMode ? [] : ['disc']), 'extras', 'notice', 'after', ...tail];
 }
 
 /** The first question of a group (Change on the check opens it). */
@@ -239,7 +241,9 @@ export function asQuestionnaire(t) {
   if (next.portal === undefined) next.portal = true;
   if (k === 'sessions') {
     if (next.priceMode !== 'monthly') {
-      const months = [3, 6, 12].includes(Number(next.months)) ? Number(next.months) : 6;
+      // Made from the engagement, its own months (the months its sessions or its period span), whatever they are.
+      const own = (next.carried?.sessions || next.carried?.months) && Number(next.months) >= 1 && Number(next.months) <= 24;
+      const months = own || [3, 6, 12].includes(Number(next.months)) ? Number(next.months) : 6;
       // A month's fee in whole units of the currency (a total of £5,840 over 3 months reads £1,947 a month).
       // Its total is kept exactly (F5): the month's fee is what the coach reads, the total what is invoiced.
       const total = base(t);
@@ -258,12 +262,14 @@ export function asQuestionnaire(t) {
 
 /** The coaching sessions and the end date, worked out again from the start, the rhythm, the term and the length. */
 export function recount(t) {
-  if (kindOf(t) !== 'sessions' || t.priceMode !== 'monthly') return t;
-  const n = sessionsInTerm(t.startsOn || SAMPLE_START, t.rhythm, Number(t.months) || 6);
+  if (kindOf(t) !== 'sessions' || t.priceMode !== 'monthly') return withCarriedPrice(t);
+  // A set number of sessions made from the engagement is that many, whatever the term (fromEngagement.js).
+  const n = Number(t.carried?.sessions) > 0 ? Number(t.carried.sessions) : sessionsInTerm(t.startsOn || SAMPLE_START, t.rhythm, Number(t.months) || 6);
   const blocks = blocksFor(lengthOf(t), n);
   const next = { ...t, blocks };
   if (t.startsOn) { next.endsOn = suggestEnd(t.startsOn, blocks, t.rhythm); next.endsPicked = false; }
-  return next;
+  // The engagement's price of a session follows the count (never asked again).
+  return withCarriedPrice(next);
 }
 
 /** The client's figure worked out again from the £ figure (the way it was chosen; their own figure stays). */
@@ -308,7 +314,7 @@ export function answer(t, key, value, ctx = {}) {
     case 'where': return { ...t, place: value };
     case 'oplace': return { ...t, place: value, oneoff: { ...(t.oneoff || {}), place: value } };
     case 'tz': return { ...t, clientZone: value?.zone || null, basedIn: text(value?.label) || placeLabel(value?.zone) || null };
-    case 'rsess': return { ...t, retainer: { ...(t.retainer || {}), sessions: value } };
+    case 'rsess': return withCarriedPrice({ ...t, retainer: { ...(t.retainer || {}), sessions: value } });
     case 'fee': {
       const v = Math.max(0, Math.round(Number(value) || 0));
       // In their currency: the figure typed is what they see; its £ value is kept for the £ side of the limit.
@@ -466,7 +472,7 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   } else {
     const funded = !selfFunded(t);
     const sp = t.sponsor || {};
-    out.push({ key: 'who', text: `Coached by ${coachFirst}, ${paidBy(t, first)}${funded && (text(sp.name) || t.needsPO) ? ` (${[text(sp.name) ? `sponsored by ${[text(sp.name), text(sp.role)].filter(Boolean).join(', ')}` : '', t.needsPO ? 'with a purchase order' : ''].filter(Boolean).join(', ')})` : ''}`, edit: keys.includes('payer') ? 'payer' : at('What') });
+    out.push({ key: 'who', text: `Coached by ${coachFirst}, ${paidBy(t, first)}${funded && (text(sp.name) || t.needsPO) ? ` (${[text(sp.name) ? `sponsored by ${[text(sp.name), text(sp.role)].filter(Boolean).join(', ')}` : '', t.needsPO ? 'with a purchase order' : ''].filter(Boolean).join(', ')})` : ''}`, edit: keys.includes('payer') ? 'payer' : keys.includes('sponsor') ? 'sponsor' : answeredByRecords(t).payer ? 'record' : at('What') });
   }
   const place = t.basedIn ? `, ${String(t.basedIn).split(',')[0]} time` : '';
   const where = PLACE_WORDS[t.place] || PLACE_WORDS.zoom;
@@ -479,7 +485,8 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   } else if (k === 'team') {
     out.push({ key: 'when', text: `${t.team?.sessions || ''}, ${lowerFirst(t.rhythm || 'Every 2 weeks')}, from ${startWords(t.startsOn, today)}${t.endsOn ? ` to ${endWords(t.endsOn, today)}` : ''}${place}`, edit: at('When') });
   }
-  out.push({ key: 'fee', text: feeLine(t, first), edit: at('Money') });
+  // A price the engagement holds is edited on the client's record (the check's Edit), never as a question here.
+  out.push({ key: 'fee', text: feeLine(t, first), edit: answeredByRecords(t).fee ? 'record' : at('Money') });
   if (k !== 'hours' && k !== 'oneoff') {
     const also = alsoIncluded(t);
     out.push({ key: 'also', text: also.length ? `Also included: ${andList(also)}` : 'Nothing extra included', edit: at('Included') });
@@ -491,6 +498,21 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
     out.push({ key: 'terms', text: `${t.noticeHours ?? 24} hours’ notice to rearrange${after ? `; ${after}` : ''}`, edit: at('Terms') });
   }
   return out;
+}
+
+/**
+ * The client's record as the check shows it, with its Edit (NEXT.md 8 Dec 00:35, answer 1): { name: "Based in Dubuque,
+ * Iowa, US", sub: "Harbour Rowing settles in US dollars." }, or null when the terms weren't made from the records.
+ */
+export function recordLines(t, first = 'your client') {
+  const c = t?.carried || {};
+  if (!c.engagementId && !c.zone) return null;
+  const place = text(t.basedIn) || (t.clientZone ? placeLabel(t.clientZone) : '');
+  const payer = selfFunded(t) ? first : text(t.orgName) || text(t.fundedBy) || 'The organisation';
+  return {
+    name: place ? `Based in ${place}` : `Where ${first} is isn’t set yet`,
+    sub: `${payer} settles in ${currencyWords(t.currency || 'GBP')}.`,
+  };
 }
 
 /** What's included beyond the coaching sessions, as the check and the Main points say it. */
@@ -515,6 +537,8 @@ export function feeLine(t, first = 'your client') {
   if (k === 'retainer') {
     const fee = Number(t.retainer?.feeMinor) || 0;
     const how = t.retainer?.invoice === 'delivered' ? 'invoiced after each session' : funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit';
+    // Per session, at the engagement's price: said in its own unit.
+    if (t.retainer?.invoice === 'delivered' && pricedByEngagement(t)) return `${rateText(t.carried.price.minor, 'session', c)}, ${how}`;
     return `${rateText(fee, 'month', c)}, ${how}${gbp}`;
   }
   if (k === 'oneoff') return `${m(Number(t.oneoff?.totalMinor) || 0)}, in full, ${t.oneoff?.settle === 'after' ? 'after the work' : 'up front'}${gbp}`;
@@ -530,6 +554,7 @@ export function feeLine(t, first = 'your client') {
     const upOn = t.offerUpfront !== false && !funded;
     return `${funded ? 'Invoiced up front' : 'All up front'}, ${m(upOn ? upfrontTotal(all) : all)}${upOn ? ` with ${UPFRONT_PERCENT}% off` : ''}${offWords}${gbp}`;
   }
+  if (t.settle === 'delivered' && pricedByEngagement(t) && !off.length) return `${rateText(t.carried.price.minor, 'session', c)}, invoiced after each session, ${m(all)} in all`;
   if (t.settle === 'delivered') return `${m(off.length ? each : monthly)}/month, invoiced after each session${offWords}${gbp}`;
   return `${m(off.length ? each : monthly)}/month, ${funded || !DIRECT_DEBIT_ON ? 'invoiced monthly' : 'by Direct Debit'}, ${m(all)} in all${offWords}${gbp}`;
 }

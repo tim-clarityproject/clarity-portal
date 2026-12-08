@@ -20,7 +20,7 @@ import { wordingLine } from '../../../lib/agreements/differences';
 import {
   LENGTH_CHOICES, MOMENTUM_CHOICES, NOTICE_CHOICES, OFTEN_CHOICES, TERM_CHOICES, WHERE_CHOICES,
   answer, asQuestionnaire, blankFrom, checkLines, discountOf, feeRows, firstOfGroup, groupOf, lengthOf, localChoices, mainPrice, offerLine, perWords,
-  currencyWords, poOf, questionKeys, questionWords, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
+  currencyWords, poOf, questionKeys, questionWords, recordLines, relocal, settleChoices, settleOf, soFar, stepProblem, termRows, termWords, totalFits,
 } from '../../../lib/agreements/questions';
 import { afterRhythm, momentumWeeks } from '../../../lib/agreements/endDate';
 import {
@@ -33,7 +33,8 @@ import { Back, useCoachPortal } from '../parts';
 import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
 import MistakeLine from '../../../components/agreements/MistakeLine';
-import { feeInTheirs, withCarriedShape } from '../../../lib/agreements/fromEngagement';
+import { carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
+import AgreementRecord from './AgreementRecord';
 
 // The agreement builder as a questionnaire (Polish 1, Stage C; M28 version 6, "build"; Tim, 25 Nov 18:10):
 // /coach/agreements/:id/edit, one question per screen in focus mode (ToolFrame: × "Close and save the draft", "Question
@@ -93,18 +94,23 @@ function useStep(keys) {
   const asked = params.get('q');
   const key = keys.includes(asked) ? asked : keys[0];
   const fromCheck = params.get('from') === 'check';
+  // An agreement made from the engagement opens at the few things its records can't say (?ask=often,len,fee), each
+  // leading to the next, then to the check (fromEngagement.js's openingQuestion). Any other Change from the check
+  // walks its own group, as before.
+  const ask = fromCheck ? (params.get('ask') || '').split(',').filter((k) => keys.includes(k)) : [];
   const depth = Number(location.state?.abStep) || 0;
-  const go = useCallback((next, { check = false, replace = false } = {}) => {
+  const go = useCallback((next, { check = false, replace = false, keepAsk = false } = {}) => {
     const p = new URLSearchParams(params);
     p.set('q', next);
     if (check) p.set('from', 'check'); else p.delete('from');
+    if (!keepAsk || !check) p.delete('ask');
     navigate({ search: `?${p}` }, replace ? { replace: true, state: location.state } : { state: { ...(location.state || {}), abStep: depth + 1 } });
   }, [params, navigate, location.state, depth]);
   const back = useCallback((prev, opts) => {
     if (depth > 0) navigate(-1);
     else go(prev, { ...opts, replace: true });
   }, [depth, navigate, go]);
-  return { key, fromCheck, go, back };
+  return { key, fromCheck, go, back, ask: ask.includes(key) ? ask : [] };
 }
 
 function AgreementBuilder({ id, renew }) {
@@ -167,6 +173,9 @@ function AgreementQuestions({ d }) {
   // A newer copy of the draft taken from another tab or device (F3): the line saying so, until the next answer.
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  // The client's record from the check (NEXT.md 8 Dec 00:35, answer 1): the engagement the agreement was made from.
+  const [recordOpen, setRecordOpen] = useState(false);
+  const engagement = rowsOf(portal.state, 'engagements').find((e) => e.id === (agreement.engagement_id || draft.terms?.carried?.engagementId)) || null;
   const rate = rateOf(d.rates, terms.currency || 'GBP').unitsPerGbp;
 
   // Any answer marks the draft as answered (P4): an untouched one is opened again by New agreement, and × removes it.
@@ -203,6 +212,12 @@ function AgreementQuestions({ d }) {
   }, [d.elsewhere]);
   // Today's rate arrives after the page: the client's figure follows it (their own figure stays).
   useEffect(() => {
+    // Priced from the engagement in their currency: the £ side follows today's rate once it's read.
+    const now = termsRef.current;
+    if (rate && (now.currency || 'GBP') !== 'GBP' && pricedByEngagement(now) && !(Number(now.gbpMinor) > 0)) {
+      save({ ...now, gbpMinor: gbpValue(mainPrice(now), now.currency, rate) || 0 }, { quiet: true });
+      return;
+    }
     if (!rate || (terms.currency || 'GBP') === 'GBP' || terms.localMode === 'own') return;
     const next = relocal(termsRef.current, rate);
     if (mainPrice(next) !== mainPrice(termsRef.current)) save(next, { quiet: true });
@@ -213,7 +228,9 @@ function AgreementQuestions({ d }) {
   ctxRef.current = ctx;
   const keysOf = (t) => questionKeys(t, { forOrg });
   const keys = keysOf(terms);
-  const { key, fromCheck, go, back } = useStep(keys);
+  const { key, fromCheck, go, back, ask } = useStep(keys);
+  // The records' unanswered questions, in turn: the one after this, or none (then the check).
+  const askAfter = ask.length ? ask[ask.indexOf(key) + 1] || null : undefined;
   const index = keys.indexOf(key);
   const last = key === 'check';
   // A figure typed for another question isn't carried to this one.
@@ -226,6 +243,10 @@ function AgreementQuestions({ d }) {
     if (stop) { setProblem(stop); return; }
     const ks = keysOf(termsRef.current);
     const i = ks.indexOf(key);
+    if (fromCheck && askAfter !== undefined) {
+      if (askAfter) go(askAfter, { check: true, keepAsk: true }); else go('check');
+      return;
+    }
     if (fromCheck) {
       const nk = ks[i + 1];
       if (nk && nk !== 'check' && groupOf(nk) === groupOf(key)) go(nk, { check: true });
@@ -234,7 +255,7 @@ function AgreementQuestions({ d }) {
     }
     if (i < ks.length - 1) go(ks[i + 1]);
   // keysOf reads only forOrg; ctx is read through its ref.
-  }, [key, fromCheck, go, forOrg, entry]);
+  }, [key, fromCheck, go, forOrg, entry, askAfter]);
   const nextRef = useRef(next);
   nextRef.current = next;
   const soon = () => setTimeout(() => nextRef.current(), ONE_TAP_MS);
@@ -317,6 +338,26 @@ function AgreementQuestions({ d }) {
     else toast.show(`Signed by you and sent to ${who}.`);
   };
 
+  // The record saved from the check: the terms carried again from it (the zone, who pays, the currency and the price),
+  // the agreement's organisation following who funds. Back on the check, or at the fee when the record no longer holds
+  // a price.
+  const recordSaved = ({ profile: person, engagement: row, org }) => {
+    setRecordOpen(false);
+    const before = termsRef.current;
+    const e = row || engagement;
+    const funder = e?.organisation_id ? (org?.id === e.organisation_id ? org : organisations.find((o) => o.id === e.organisation_id) || null) : null;
+    const billingRow = funder ? rowsOf(portal.state, 'org_billing_profiles').find((r) => r.organisation_id === funder.id && r.coach_id === coach.id) || null : null;
+    const cur = e?.currency || before.currency || 'GBP';
+    let fresh = carryInto({ ...before, answered: true }, { engagement: e, profile: person, funder, billingRow, rate: rateOf(d.rates, cur).unitsPerGbp, keepStart: true });
+    if (e && !e.organisation_id && before.funder === 'org') fresh = { ...fresh, organisationId: null, orgName: null, needsPO: false };
+    const wasFunder = before.funder === 'org' ? before.organisationId || null : null;
+    const orgNow = fresh.funder === 'org' ? fresh.organisationId || null : (agreement.organisation_id && agreement.organisation_id === wasFunder ? null : agreement.organisation_id || null);
+    save(fresh, { agreementChange: { organisation_id: orgNow } });
+    toast.saved({ message: `${possessive(first)} record is updated` });
+    const askedBefore = questionKeys(before, { forOrg }).includes('fee');
+    if (!askedBefore && questionKeys(fresh, { forOrg }).includes('fee')) go('fee', { check: true });
+  };
+
   const words = questionWords(key, terms, ctx);
   const group = groupOf(key);
   // On a phone the label is the person and the group only ("Sam Carter · Included"), so it stays on one line (Tim's
@@ -328,7 +369,8 @@ function AgreementQuestions({ d }) {
   // A long first name would wrap the button's words (words never wrap inside a control): then it's "Sign and send".
   const sendLabel = sendAs === 'quote' ? 'Sign and send the quote' : sendWords({ kind: kindOf(terms), first });
   const nextLabel = last ? (sendLabel.length > 28 ? 'Sign and send' : sendLabel)
-    : fromCheck ? (keys[index + 1] && keys[index + 1] !== 'check' && groupOf(keys[index + 1]) === group ? 'Next' : 'Back to the check') : 'Next';
+    : fromCheck && askAfter !== undefined ? (askAfter ? 'Next' : 'Back to the check')
+      : fromCheck ? (keys[index + 1] && keys[index + 1] !== 'check' && groupOf(keys[index + 1]) === group ? 'Next' : 'Back to the check') : 'Next';
 
   return (
     <div className="ab-q-page">
@@ -347,6 +389,7 @@ function AgreementQuestions({ d }) {
         onBack={index > 0 || fromCheck ? () => {
           // Opened by Change on the check (P3): Back from the group's first question returns to the check, and within
           // the group it stays in Change's path. One step back in history where the step before was the builder's (Q1).
+          if (fromCheck && askAfter !== undefined) { const prev = ask[ask.indexOf(key) - 1]; if (prev) back(prev, { check: true, keepAsk: true }); else back('check'); return; }
           if (fromCheck) { const prev = keys[index - 1]; if (groupOf(prev) === groupOf(key)) back(prev, { check: true }); else back('check'); return; }
           back(keys[index - 1]);
         } : undefined}
@@ -367,12 +410,25 @@ function AgreementQuestions({ d }) {
             sendAs={sendAs} setSendAs={(v) => { setSendAs(v); save(termsRef.current, { fields: { send_as: v } }); }} onTerms={(nt) => save(nt)}
             saved={saved} isOwner={isOwner} onPreview={async (as) => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/preview${as === 'quote' ? '?as=quote' : ''}`); }}
             onClauses={async () => { await d.flush(); navigate(`/coach/agreements/${agreement.id}/clauses`); }}
+            onRecord={profile ? () => setRecordOpen(true) : null}
           />
         )}
         {problem && !MONEY_KEYS.includes(key) && <MistakeLine>{problem}</MistakeLine>}
       </ToolFrame>
+      {profile && (
+        <AgreementRecord open={recordOpen} onClose={() => setRecordOpen(false)} profile={profile} engagement={engagement} currency={terms.currency || 'GBP'} onSaved={recordSaved} />
+      )}
     </div>
   );
+}
+/**
+ * "How many coaching sessions a month?": the package's choices, or, made from an engagement that says how long its
+ * sessions are (a set number, per session), the same counts at that length, so the length it holds isn't lost.
+ */
+function retainerChoices(t) {
+  const m = Number(t.carried?.minutes);
+  if (!(m > 0)) return RETAINER_SESSIONS;
+  return [`Up to 1 a month, ${m} minutes`, `Up to 2 a month, ${m} minutes each`, `Up to 4 a month, ${m} minutes each`, 'As we agree each month'];
 }
 /** The questions answered in a money box: their mistake line sits straight under the box. */
 const MONEY_KEYS = ['fee', 'rate', 'local'];
@@ -464,7 +520,7 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
     case 'where': return <Choose label={words} soon={soon} value={t.place || 'zoom'} onPick={pick('where')} options={k === 'oneoff' ? WHERE_CHOICES.slice(0, 2) : WHERE_CHOICES} />;
     case 'oplace': return <Choose label={words} soon={soon} value={t.oneoff?.place || 'zoom'} onPick={pick('oplace')} options={WHERE_CHOICES.slice(0, 2)} />;
     case 'tz': return <PlaceQuestion t={t} set={set} first={first} />;
-    case 'rsess': return <Choose label={words} soon={soon} value={t.retainer?.sessions} onPick={pick('rsess')} options={RETAINER_SESSIONS.map((s) => ({ value: s, label: s }))} />;
+    case 'rsess': return <Choose label={words} soon={soon} value={t.retainer?.sessions} onPick={pick('rsess')} options={retainerChoices(t).map((s) => ({ value: s, label: s }))} />;
     case 'tsess': return <Choose label={words} soon={soon} value={t.team?.sessions || TEAM_SESSIONS[0].value} onPick={pick('tsess')} options={TEAM_SESSIONS.map((s) => ({ value: s.value, label: s.value }))} />;
     case 'fee': {
       const rows = feeRows(t);
@@ -827,16 +883,23 @@ function QuoteCard({ t, onTerms, first }) {
 const NOTE_MAX = 1000;
 
 /** "Does this read right?": the plain sentences with Change, the standard terms, the note, and how it goes. */
-function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses }) {
+function CheckScreen({ t, keys, ctx, go, standardsCount, wording, note, setNote, sendAs, setSendAs, onTerms, isOwner, onPreview, onClauses, onRecord }) {
   const lines = checkLines(t, { first: ctx.first, coachFirst: ctx.coachFirst === 'you' ? 'you' : ctx.coachFirst, keys, today: ctx.today });
   const canQuote = selfFunded(t) && kindOf(t) !== 'team';
+  const record = recordLines(t, ctx.first);
   return (
     <>
       <Card className="ab-check">
         <Rows>
+          {/* Where they are, who pays and the currency, kept once on the client's record (NEXT.md 8 Dec 00:35, answer 1):
+              Edit opens them in a sheet over the check, and saving changes the record. */}
+          {record && onRecord && (
+            <Row key="record" name={record.name} sub={record.sub} data-part="record"
+              value={<button type="button" className="ds-link ab-change" data-action="edit-record" aria-label={`Edit where ${ctx.first} is and who pays`} onClick={onRecord}>Edit</button>} />
+          )}
           {lines.map((l) => (
             <Row key={l.key} name={l.text}
-              value={<button type="button" className="ds-link ab-change" aria-label={`Change ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => go(l.edit || firstOfGroup(keys, 'What'), { check: true })}>Change</button>} />
+              value={<button type="button" className="ds-link ab-change" aria-label={`Change ${l.key === 'what' ? 'what you’re offering' : l.key === 'who' ? 'who' : l.key === 'when' ? 'when' : l.key === 'fee' ? 'the fee' : l.key === 'also' ? 'what’s included' : 'the terms'}`} onClick={() => (l.edit === 'record' && onRecord ? onRecord() : go(l.edit === 'record' ? firstOfGroup(keys, 'Money') : l.edit || firstOfGroup(keys, 'What'), { check: true }))}>Change</button>} />
           ))}
           {/* Run 3's differences from the standard: an edited clause shows here (the rest is in the sentences above). */}
           <Row name={`Your standard terms, ${standardsCount} clauses`} sub={wording && wording !== 'No changes' ? wording : undefined} onClick={onClauses} value={<Chevron direction="right" />} label={`Your standard terms, ${standardsCount} clauses. Edit any one for ${ctx.first}.`} />
