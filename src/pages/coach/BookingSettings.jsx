@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddButton, Button, Dropdown, IconButton, SlidePanel, Stepper, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
+import { AddButton, Button, Dropdown, IconButton, SlidePanel, SwitchRow, TextBox, TextField, useToast } from '../../components/design';
 import { zoneLabel } from '../../lib/time/index.js';
 import { newId, saveRow } from '../../lib/coach/store';
 import {
-  BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, bookingLimitWords, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
-  hasOpenWeek, limitToSave, numberProblem, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
+  BOOK_PATHS, BOOKING_LIMIT_ROWS, HOURS_NAMES, bookingLimits, CALL_TYPE_ROWS, callTypeLine, callTypeProblem, CUTOFF_CHOICES, cutoffHours, cutoffWords,
+  hasOpenWeek, limitOptions, LIMITS_NOTE, limitToSave, openLinksLine, publicLink, questionLabel, QUESTIONS_MAX, questionsToSave,
 } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
-import { InlineLink, SettingRow, TextLink } from './parts';
+import { InlineLink, TextLink } from './parts';
 import { useCalendar } from './calendarParts';
 import { copyWords, LinkPanel, useStartCallTypes } from './BookCall';
 import { shownCallName } from '../../lib/callNames.js';
@@ -26,10 +26,8 @@ import './booking.css';
 
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
 const LIMIT_KEYS = { gap: 'gap', per_day: 'perDay', notice: 'notice', ahead: 'ahead' };
-
-const numberEditor = (row) => function NumberEditor({ value, setValue, label }) {
-  return <Stepper label={label} value={Number(value) || 0} min={row.min} max={row.max} step={row.step} unit={row.unit} onChange={(n) => setValue(String(n))} />;
-};
+// B110 (cycle 7): every number here is picked from a short list (Calendly's and Google Calendar's booking settings),
+// never a ±1 counter, and a pick saves at once with Undo, as the cut-off above does.
 
 /** One call type's page, edited in the side panel. */
 function CallTypePanel({ cal, type, onClose }) {
@@ -64,9 +62,8 @@ function CallTypePanel({ cal, type, onClose }) {
       <div className="cc-field"><TextBox lines="one" label="Name" value={d.name} maxLength={80} onChange={(v) => set({ name: v })} /></div>
       <div className="cc-field"><TextBox label="A line under the name" value={d.description || ''} maxLength={300} onChange={(v) => set({ description: v })} /></div>
       {CALL_TYPE_ROWS.map((r) => (
-        <div key={r.key} className="cc-field cc-book-count">
-          <span className="cc-field-label">{r.label}</span>
-          <Stepper label={r.label} value={Number(d[r.key]) || 0} min={r.min} max={r.max} step={r.step} unit={r.unit} onChange={(n) => set({ [r.key]: n })} />
+        <div key={r.key} className="cc-field" data-limit={r.key}>
+          <Dropdown label={r.label} options={limitOptions(r.key, d[r.key])} value={String(Number(d[r.key]) || 0)} onChange={(v) => set({ [r.key]: Number(v) })} />
         </div>
       ))}
       <div className="cc-field">
@@ -104,7 +101,6 @@ export default function BookingSettings() {
     } catch (error) { toast.error(SAVE_PROBLEM); throw error; }
   };
   const limits = bookingLimits(settings);
-  const words = bookingLimitWords(settings);
   const copy = async (t) => { const ok = await copyWords(publicLink(window.location.origin, BOOK_PATHS.page(t.page_key))); toast.show(ok ? 'Link copied' : 'That didn’t copy. Open Edit and copy it there.'); };
   const type = editing ? cal.callTypes.find((t) => t.id === editing) || null : null;
   return (
@@ -140,16 +136,16 @@ export default function BookingSettings() {
       />
 
       <p className="cc-small-label">Limits</p>
+      <p className="cc-note" data-limits-note>{LIMITS_NOTE}</p>
       {BOOKING_LIMIT_ROWS.map((row) => (
-        <SettingRow
-          key={row.key}
-          label={row.label}
-          value={String(limits[LIMIT_KEYS[row.key]])}
-          words={words[row.key]}
-          editor={numberEditor(row)}
-          check={(v) => numberProblem(row, v)}
-          onSave={(v) => set(limitToSave(booking, row.key, v))}
-        />
+        <div key={row.key} className="cc-field" data-limit={row.key}>
+          <Dropdown
+            label={row.label}
+            options={limitOptions(row.key, limits[LIMIT_KEYS[row.key]])}
+            value={String(limits[LIMIT_KEYS[row.key]])}
+            onChange={(v) => set(limitToSave(booking, row.key, v)).catch(() => {})}
+          />
+        </div>
       ))}
 
       <p className="cc-small-label">Pages and links</p>

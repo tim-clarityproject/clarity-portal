@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Row, Rows, useToast } from '../../components/design';
 import { COACH_TODAY } from '../../content/pageLines/coach';
-import { eventTarget, todayEvents } from '../../lib/coach/events';
+import { eventTarget, eventTitle, inTitle, todayEvents } from '../../lib/coach/events';
+import { whenWords } from '../../lib/coach/day';
 import { saveRows } from '../../lib/coach/store';
 import { dayWords } from '../../lib/coach/model';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
@@ -29,7 +30,7 @@ export function eventsHeading(unread) {
 }
 
 export default function EventsCard({ todayKey, onBrief, onAll }) {
-  const { userId, notifications = [], sessions = [], partial, agreements = [], leads = [] } = useCoachPortal();
+  const { userId, notifications = [], sessions = [], bookings = [], partial, agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const { rows, more, unread } = useMemo(() => todayEvents(notifications, { todayKey }), [notifications, todayKey]);
@@ -49,7 +50,7 @@ export default function EventsCard({ todayKey, onBrief, onAll }) {
       link={more > 0 ? { children: COACH_TODAY.eventsAll, 'aria-label': 'Show all notifications', onClick: onAll } : undefined}
     >
       <Rows label="What’s happened" className="cc-today-eventrows">
-        {rows.map((n) => (
+        {rows.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, when: (at) => inTitle(whenWords(at, todayKey)) }) })).map((n) => (
           <Row
             key={n.id}
             name={n.title}

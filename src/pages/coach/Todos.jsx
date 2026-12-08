@@ -159,6 +159,7 @@ export default function Todos() {
                 more={(
                   <Dropdown
                     label="For a client"
+                    search="Search clients"
                     className="cc-list-client"
                     options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past').sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
                     value={listClient}

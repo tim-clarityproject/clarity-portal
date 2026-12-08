@@ -253,6 +253,7 @@ export const ROWS = [
       [/^(List|Calendar)$/, 'the List and Calendar switch is the same on a phone as on a laptop (Tim’s design rules of 18 and 19 Nov)', null, { on: 'p', say: 'List, Calendar' }],
       seeded(/^(Sam Okafor|Priya Nair|Jordan Reyes|Mia Torres|Marcus Bell|In person)$/, 'the day seed’s extra calls are on the week too', { on: 'd', say: 'the day seed’s extra calls' })] },
   { name: 'Settings, Booking', m11: 'setph', built: 'book-settings',
+    moved: [['edit', 'B110 (cycle 7): the limits have no Edit, so the first Edit left is the booking pages’, further down than M11’s first']],
     changes: [
       ['Second time zone', 'Time zones', 'the prompt names this section Time zones, with the editable list (run 1)', { on: 'd' }],
       ['Text messages', null, 'nothing in the portal sends a text message (builder D’s report)'],
@@ -260,8 +261,13 @@ export const ROWS = [
       [/^(Reminders|Email 1 hour before|Email 24 hours before|What the email says|Your call with Tim is tomorrow at 9:00 your time\.)$/, null, NO_REMINDERS, { say: 'Reminders, its two emails and what they say' }],
       [/^(Join on Zoom|Reschedule|Cancel)$/, null, `${NO_REMINDERS}; the calendar invite carries Join on Zoom`, { say: 'the reminder email’s Join on Zoom, Reschedule and Cancel' }],
       ['Note layouts', null, 'Note layouts are gone (cycle 3, NEXT.md 7 Dec: build list NL)', { on: 'd', who: 'owner' }],
+      ['Notice needed', 'Notice for a coaching session', 'B111 (cycle 7): named for what it governs, since each booking page keeps its own notice'],
+      ['Open this far ahead', 'Coaching sessions open this far ahead', 'B111 (cycle 7): named for what it governs'],
+      [/^(Edit|name: Edit (Gap between calls|Calls a day, at most|Notice needed|Open this far ahead))$/, null, 'B110 (cycle 7): each limit is a drop-down picked from a short list and saved at once, as the cut-off is, so there is no Edit and no ±1 counter', { say: 'the limits’ Edit' }],
     ],
     added: [
+      ['Gaps and calls a day hold for every booking. Notice and how far ahead are for coaching sessions clients book or move in their portal or from their link; each booking page below has its own.', 'B111 (cycle 7): the Limits section says which bookings each limit holds for (LIMITS_NOTE)'],
+      [/^\d+ calls?$/, 'B110 (cycle 7): calls a day read in words in their picker ("5 calls")', null, { say: 'calls a day in words' }],
       [/^(Moving and cancelling|Clients can move or cancel a session themselves|After that, their Move and Cancel say to contact you\. No reminder emails go before sessions: the calendar invite reminds them\.|To-dos with a time count as busy|Booking pages and links won’t offer a time you’ve given a to-do\.|Open for calls every week|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Not open|Copy Monday to weekdays|Set the times your booking pages offer every week, or add one-off times on the week\.|name: (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday): Not open|name: Copy Monday to weekdays, Open for calls every week)$/, FU17_BOOKING, null, { say: 'Moving and cancelling, To-dos with a time count as busy, and Open for calls every week' }],
       ['Copy link', 'each booking page’s own link can be copied from its row (the prompt: each with its own link)'],
       ['Booking pages and single-use links offer only your Open for calls times.', 'the section’s one line of help (builder A’s report)'],

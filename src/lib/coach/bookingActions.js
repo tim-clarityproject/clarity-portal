@@ -70,6 +70,10 @@ export const loadMyBookingInfo = () => ask('my_booking_state', {});
 export const loadMyWhoCalls = () => ask('my_who_calls', {}).then((a) => (a.there && a.data ? { offer: a.data.offer === 'client' ? 'client' : 'coach', sessions: a.data.sessions || {} } : { offer: 'coach', sessions: {} }), () => ({ offer: 'coach', sessions: {} }));
 export const moveMySession = (sessionId, start, lateOk = false) => ask('my_session_move', { p_session: sessionId, p_start: iso(start), p_late_ok: lateOk });
 export const cancelMySession = (sessionId, lateOk = false) => ask('my_session_cancel', { p_session: sessionId, p_late_ok: lateOk });
+/** The coach's "Email clients see" (142's my_coach_email, B112), for "Email Alex" past the cut-off; null before 142 or with none. */
+export async function loadMyCoachEmail() {
+  try { const a = await ask('my_coach_email', {}); return a.there && /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(String(a.data || '')) ? a.data : null; } catch { return null; }
+}
 /** The coach's cut-off in hours (follow-up 17, 099's my_change_cutoff): null before 099, so the page keeps the old rule. */
 export async function loadMyCutoff() {
   try { const a = await ask('my_change_cutoff', {}); return a.there && Number.isInteger(a.data) ? a.data : null; } catch { return null; }

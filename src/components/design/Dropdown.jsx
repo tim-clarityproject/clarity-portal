@@ -3,6 +3,7 @@ import DisclosureArrow from './DisclosureArrow';
 import FieldLabel from './FieldLabel';
 import Popover from './Popover';
 import useIsPhone from './useIsPhone';
+import { narrowOptions } from './narrowOptions';
 import './design.css';
 
 // The branded drop-down (Tim, 22 Oct: replaces the browser's own menu
@@ -22,8 +23,14 @@ import './design.css';
 // End, Page Up and Down, Enter or Space to choose, Escape to close, type
 // to jump; focus is back on the box when it closes.
 //
-// options: [{ value, label, hint }], hint being the optional grey line.
+// options: [{ value, label, hint, keep }], hint being the optional grey line.
 // who:     the who-sees label for the label row (see FieldLabel).
+// search:  the words in a search box at the top of the list ("Search
+//          clients"): typed letters narrow the list to the options whose
+//          words hold them, as Google Calendar's guest box does (B114,
+//          cycle 7). For long lists of people. An option with `keep`
+//          ("Someone new") always stays, at the end. Arrows and Enter work
+//          from the box.
 
 const TYPEAHEAD_MS = 500;
 const PAGE_STEP = 5;
@@ -41,6 +48,7 @@ export default function Dropdown({
   who,
   coachName,
   className = '',
+  search = null,
 }) {
   const isPhone = useIsPhone();
   const baseId = useId();
@@ -53,12 +61,18 @@ export default function Dropdown({
   const [active, setActive] = useState(-1);
   const [byKeyboard, setByKeyboard] = useState(false);
   const typed = useRef({ text: '', at: 0 });
+  const searchRef = useRef(null);
+  const [query, setQuery] = useState('');
 
-  const selected = options.findIndex((o) => o.value === value);
-  const current = options[selected];
+  const current = options.find((o) => o.value === value);
+  // What the list shows: every option, or with a search box the ones that match what's typed (B114).
+  const shown = search ? narrowOptions(options, query) : options;
+  const selected = shown.findIndex((o) => o.value === value);
 
   const openList = (at, keyboard) => {
-    setActive(at >= 0 ? at : Math.max(0, selected));
+    if (search) setQuery('');
+    const all = search ? narrowOptions(options, '').findIndex((o) => o.value === value) : selected;
+    setActive(at >= 0 ? at : Math.max(0, all));
     setByKeyboard(keyboard);
     setOpen(true);
   };
@@ -66,7 +80,7 @@ export default function Dropdown({
   const close = () => setOpen(false);
 
   const choose = (i) => {
-    const option = options[i];
+    const option = shown[i];
     setOpen(false);
     if (option && option.value !== value) onChange(option.value);
   };
@@ -96,9 +110,9 @@ export default function Dropdown({
     const query = t.text.toLowerCase();
     const from = open ? active : selected;
     const start = query.length === 1 ? from + 1 : Math.max(0, from);
-    for (let k = 0; k < options.length; k += 1) {
-      const i = (start + k) % options.length;
-      if (text(options[i]).toLowerCase().startsWith(query)) return i;
+    for (let k = 0; k < shown.length; k += 1) {
+      const i = (start + k) % shown.length;
+      if (text(shown[i]).toLowerCase().startsWith(query)) return i;
     }
     return -1;
   };
@@ -106,7 +120,7 @@ export default function Dropdown({
   const isTypeKey = (e) => e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
 
   const onListKey = (e) => {
-    const last = options.length - 1;
+    const last = shown.length - 1;
     const move = (to) => {
       e.preventDefault();
       setByKeyboard(true);
@@ -124,6 +138,7 @@ export default function Dropdown({
       case 'PageUp': move(active - PAGE_STEP); break;
       case 'Enter':
       case ' ':
+        if (search && e.key === ' ') break; // a space is typed into the search box
         e.preventDefault();
         choose(active);
         break;
@@ -133,7 +148,7 @@ export default function Dropdown({
         if (!isPhone) close();
         break;
       default:
-        if (isTypeKey(e)) {
+        if (!search && isTypeKey(e)) {
           const i = jump(e.key);
           if (i >= 0) move(i);
         }
@@ -151,9 +166,33 @@ export default function Dropdown({
       openList(selected, true);
     } else if (isTypeKey(e)) {
       e.preventDefault();
-      openList(jump(e.key), true);
+      if (search) { openList(-1, true); setQuery(e.key); setActive(0); } else openList(jump(e.key), true);
     }
   };
+
+  // The search box (B114): typing narrows the list; arrows, Home, End and Enter move and choose from here.
+  const searchBox = search ? (
+    <input
+      ref={searchRef}
+      type="text"
+      className="ds-field ds-dd-search"
+      role="searchbox"
+      aria-label={search}
+      aria-controls={listId}
+      aria-activedescendant={active >= 0 && shown[active] ? optionId(active) : undefined}
+      placeholder={search}
+      autoComplete="off"
+      autoCapitalize="words"
+      spellCheck={false}
+      enterKeyHint="go"
+      value={query}
+      onChange={(e) => { setQuery(e.target.value); setActive(0); setByKeyboard(true); }}
+      onKeyDown={(e) => {
+        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Enter'].includes(e.key)) onListKey(e);
+        else if (e.key === 'Tab' && !isPhone) close();
+      }}
+    />
+  ) : null;
 
   const list = (
     <div
@@ -166,7 +205,8 @@ export default function Dropdown({
       aria-activedescendant={isPhone && active >= 0 ? optionId(active) : undefined}
       onKeyDown={isPhone ? onListKey : undefined}
     >
-      {options.map((option, i) => (
+      {search && shown.length === 0 && <p className="ds-dd-none" role="status">Nothing matches “{query.trim()}”.</p>}
+      {shown.map((option, i) => (
         <div
           key={option.value}
           id={optionId(i)}
@@ -217,9 +257,10 @@ export default function Dropdown({
         anchorRef={boxRef}
         title={label}
         variant="list"
-        keepFocus
-        initialFocusRef={listRef}
+        keepFocus={!search}
+        initialFocusRef={search ? searchRef : listRef}
       >
+        {searchBox}
         {list}
       </Popover>
     </div>

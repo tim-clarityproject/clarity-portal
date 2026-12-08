@@ -11798,3 +11798,19 @@
 .ui-root .ds-pick-item { display: grid; gap: var(--space-2); }
 .ui-root .ds-pick-after { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); padding: 0 var(--row-pad-x) 0 calc(var(--row-pad-x) + var(--checkbox-box) + var(--space-px14)); }
 .ui-root .ds-pick-after .ds-tp { flex: 1 1 100%; max-width: var(--row-max-w); }
+
+/* A long list's search box (B114, cycle 7): at the top of the list, the
+   field's own look, narrowing the options as letters are typed. */
+.ui-root .ds-dd-search {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-2);
+}
+
+.ui-root .ds-dd-none {
+  margin: 0;
+  padding: var(--option-pad-y) var(--box-pad-x);
+  font-size: var(--fs-note);
+  color: var(--text-2);
+}

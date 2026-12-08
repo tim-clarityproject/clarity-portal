@@ -826,6 +826,7 @@ export function TodoPanel({ id, onClose }) {
         {/* A client or a lead (follow-up 18: "search your clients and leads"). */}
         <Dropdown
           label="Client"
+          search="Search clients and leads"
           options={[{ value: NONE, label: 'No client' }, ...[...clients].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name })),
             ...[...leads].filter((l) => !l.won_at && !l.lost_at && !l.merged_into).sort((a, b) => a.name.localeCompare(b.name)).map((l) => ({ value: `lead:${l.id}`, label: `${l.name} (lead)` }))]}
           value={clients.some((c) => c.id === todo.profile_id) ? todo.profile_id : todo.lead_id && leads.some((l) => l.id === todo.lead_id) ? `lead:${todo.lead_id}` : NONE}

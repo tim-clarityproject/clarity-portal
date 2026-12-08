@@ -5,8 +5,8 @@ import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
 import { chatWays, openChat } from '../../lib/contactCoach';
 import { deviceZone, zoneLabel } from '../../lib/time/index.js';
-import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffLine, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
-import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
+import { BOOKING_WORDS, bookButtonWords, bookingWords, cutoffButton, cutoffEmailWords, cutoffLine, cutoffMailto, cutoffMessage, lateLine, MY_BOOKING_DAYS, mySessionWords, pastCutoff } from '../../lib/coach/calendar';
+import { bookMySession, cancelMySession, loadMyBookingInfo, loadMyCoachEmail, loadMyCutoff, loadMySessions, loadMyTimes, loadMyWhoCalls, moveMySession } from '../../lib/coach/bookingActions';
 import { clientPlaceLine, sessionLengthOk } from '../../lib/coach/day';
 import { bookingPriceLine } from '../../lib/coach/engagementInvoice';
 import { askNoticesNow } from '../../lib/coach/noticeAsk';
@@ -60,6 +60,11 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const ways = chatWays(coach);
   const contact = (s) => { if (ways.length) openChat(ways[0], { mobile: coach.mobile, message: cutoffMessage(coachName, mySessionWords(s, zone)) }); };
   const tooLate = (s) => cutoff != null && pastCutoff(s.starts_at, new Date(), cutoff);
+  // B112 (cycle 7): past the cut-off a client with no chat app to reach the coach gets the coach's email instead, asked
+  // only then (142's my_coach_email), so the line is never a dead end.
+  const [coachEmail, setCoachEmail] = useState(null);
+  const anyTooLate = Boolean(state?.data?.some?.((s) => tooLate(s)));
+  useEffect(() => { if (anyTooLate && !ways.length && coachEmail == null) loadMyCoachEmail().then((e) => setCoachEmail(e || '')); }, [anyTooLate, ways.length, coachEmail]);
   // The search's "Book my next session" (client-search.md, item 4) arrives here asking for the booking: it opens at
   // once, once the sessions are in, and only once.
   const location = useLocation();
@@ -155,6 +160,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
                   <span className="coaching-session-cutoff">
                     <span className="coaching-note" role="note">{cutoffLine(coachName, cutoff)}</span>
                     {ways.length > 0 && <Button variant="text" aria-label={`${cutoffButton(coachName)}: the session on ${mySessionWords(s, zone)}`} onClick={() => contact(s)}>{cutoffButton(coachName)}</Button>}
+                    {ways.length === 0 && cutoffMailto(coachEmail, coachName, mySessionWords(s, zone)) && <a className="ds-link" data-cutoff-email href={cutoffMailto(coachEmail, coachName, mySessionWords(s, zone))} aria-label={`${cutoffEmailWords(coachName)} about the session on ${mySessionWords(s, zone)}`}>{cutoffEmailWords(coachName)}</a>}
                   </span>
                 )}
                 {!mode && !tooLate(s) && (

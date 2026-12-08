@@ -390,7 +390,9 @@ export default function Clients() {
 
       {(layout === 'list' || shown.length === 0) && (
         <Card label={who} add={addLink} className="cc-plist-card">
-          {rows.length === 0 && <Empty action={{ children: PEOPLE.addTeam, onClick: () => setPanel('team') }}>{PEOPLE.noClients}</Empty>}
+          {rows.length === 0 && (isOwner
+            ? <Empty action={{ children: PEOPLE.addTeam, onClick: () => setPanel('team') }}>{PEOPLE.noClients}</Empty>
+            : <Empty>{PEOPLE.noClientsAssociate(coaches.find((c) => c.role === 'owner')?.first_name)}</Empty>)}
           {rows.length > 0 && shown.length === 0 && <Empty>{PEOPLE.noMatch}</Empty>}
           {shown.length > 0 && (
             <div className={`cc-plist cc-fade${picking ? ' cc-picking' : ''}`} key="list">
@@ -519,7 +521,7 @@ export default function Clients() {
         <MoreLink href="/coach/clients/past" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate('/coach/clients/past'); }}>{PEOPLE.pastClients}</MoreLink>
         {/* Said once (Tim, 27 Nov, walk item 18): the empty card's link while the list is empty, this line once there are clients. */}
         {/* Fix list 1 (c): each opens a panel, so each carries the chevron as Past clients does, never a mix. */}
-        {rows.length > 0 && <MoreLink aria-haspopup="dialog" onClick={() => setPanel('team')}>{PEOPLE.addTeam}</MoreLink>}
+        {(rows.length > 0 || !isOwner) && <MoreLink aria-haspopup="dialog" onClick={() => setPanel('team')}>{PEOPLE.addTeam}</MoreLink>}
         <MoreLink aria-haspopup="dialog" onClick={() => setPanel('export')}>{PEOPLE.export}</MoreLink>
       </div>
 

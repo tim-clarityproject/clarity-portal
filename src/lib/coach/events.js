@@ -74,3 +74,27 @@ export function ownSettleNote({ number = '', who = '' } = {}) {
   const name = String(who || '').trim();
   return { title: no ? `You marked invoice ${no} as settled` : 'You marked an invoice as settled', detail: name || null };
 }
+
+/**
+ * An event's title as the coach reads it (B116, cycle 7): a booking says what was booked, with its article, and when
+ * the call is, as Calendly's "New event: … for Fri 11 Dec, 09:30" does. The database writes "Saoirse booked Discovery
+ * call" (051, 118, 125) and "Sam booked a session"; this reads the booking or the session for its time, on the coach's
+ * own clock through `when` (the page passes `whenWords`), and leaves every other title as it is.
+ * @param {{ title: string, kind?: string, item_kind?: string, item_id?: string }} n
+ * @param {{ bookings?: object[], sessions?: object[], when?: (at: string) => string }} rows
+ */
+export function eventTitle(n, { bookings = [], sessions = [], when = null } = {}) {
+  const title = String(n?.title || '');
+  const at = title.indexOf(' booked ');
+  if (n?.kind !== 'booking' || at < 1) return title;
+  const who = title.slice(0, at);
+  let what = title.slice(at + ' booked '.length).trim();
+  if (/ for .+$/.test(what)) return title; // already says when
+  if (!/^(a|an|the)\s/i.test(what)) what = `${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what}`;
+  const row = n.item_kind === 'booking' ? bookings.find((b) => b.id === n.item_id) : n.item_kind === 'session' ? sessions.find((s) => s.id === n.item_id) : null;
+  const time = row?.starts_at && when ? when(row.starts_at) : '';
+  return time ? `${who} booked ${what} for ${time}` : `${who} booked ${what}`;
+}
+
+/** "Fri 11 Dec, 09:30", "today, 09:30", "tomorrow, 09:30": `whenWords` lower-cased inside the title. */
+export const inTitle = (words) => String(words || '').replace(/^(Today|Tomorrow),/, (m) => m.toLowerCase());

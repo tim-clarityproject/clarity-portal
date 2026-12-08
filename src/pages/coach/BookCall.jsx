@@ -195,7 +195,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
         </div>
       )}
     >
-      <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} /></div>
+      <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" search="Search clients and groups" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} /></div>
       {other && <div className="cc-field"><TextBox lines="one" label="Their name" value={d.name} maxLength={120} onChange={(v) => set({ name: v })} /></div>}
       {/* Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): six kinds are answer boxes, never a drop-down (four or more short options
           are answer boxes, polish 1 rule 7; one tap, as Calendly's event types). */}

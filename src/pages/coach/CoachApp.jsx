@@ -24,7 +24,8 @@ import { clockOfInstant, dayOfInstant, deviceZone, isZone, setShownZone, todayIn
 import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines } from './parts';
 import { CalSync } from './calSync';
 import CoachPhoneBar from './PhoneBar';
-import { eventTarget, OPEN_BELL } from '../../lib/coach/events';
+import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/events';
+import { whenWords as callWhen } from '../../lib/coach/day';
 import { shownWithPending } from '../../lib/billing/settleByHand';
 import './coach.css';
 
@@ -299,7 +300,7 @@ function TodoReminders() {
 
 /** The bell: a side panel list, with Mark all as read. */
 function Bell({ open, onClose }) {
-  const { userId, notifications, todayKey, partial, sessions = [], agreements = [], leads = [] } = useCoachPortal();
+  const { userId, notifications, todayKey, partial, sessions = [], bookings = [], agreements = [], leads = [] } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const sorted = useMemo(() => [...notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [notifications]);
@@ -329,7 +330,7 @@ function Bell({ open, onClose }) {
       {/* A first visit holds only the notifications not read yet until the rest is in: the list waits for it. */}
       {partial && <Loading label="Loading your notifications" />}
       {!partial && sorted.length === 0 && <p className="cc-quiet">Nothing new. Bookings, agreements and anything else that needs you will show here.</p>}
-      {!partial && sorted.map((n) => (
+      {!partial && sorted.map((n) => ({ ...n, title: eventTitle(n, { bookings, sessions, when: (at) => inTitle(callWhen(at, todayKey)) }) })).map((n) => (
         <button key={n.id} type="button" className={`cc-notice${n.read_at ? '' : ' cc-notice--new'}`} onClick={() => openOne(n)} aria-label={`${n.read_at ? '' : 'New. '}${n.title}`}>
           <span className="cc-notice-dot" aria-hidden="true" />
           <span>

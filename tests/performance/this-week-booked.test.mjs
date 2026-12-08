@@ -40,6 +40,7 @@ test('booked this week: held and still to come count, cancelled, moved and misse
   assert.equal(cap.hoursTotal, '5 hours booked: 1.5 held, 3.5 to come.');
   assert.equal(cap.callsTotal, '5 calls booked: 2 held, 3 to come.');
   assert.equal(cap.spoken, '5 of 15 coaching hours booked this week, 1.5 held');
+  assert.equal(cap.spokenShort, '5 of 15 hours, 1.5 held', 'B123: the row’s own name already says what is counted');
 });
 
 test('Tim’s Monday: one session booked for later in the week reads 1 of 15, with nothing said held', () => {

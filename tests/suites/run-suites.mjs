@@ -145,6 +145,11 @@ const SUITES = [
   // Cycle 4's small things and bugs B32 to B38 (NEXT.md 8 Dec 00:35), at 1280 and 390: the cancel step's one way out,
   // the invoice label, room for the phone bar, Edit not Change, the refund and void emails, cold deep links, where a
   // sent agreement is, and a lead's next step with its time and value with its currency.
+  // Cycle 7, h5: the coach's booking, settings and Today bugs (B110 to B117, B119, B123), each job at 1280 and 390.
+  { name: 'c7-h5', file: 'tests/coach/c7-h5.mjs', runs: [
+    { tag: 'limits+search+members+close', env: { PARTS: 'limits,search,members,close' } },
+    { tag: 'alert+assoc+fields+cutoff', env: { PARTS: 'alert,assoc,fields,cutoff' } },
+  ] },
   { name: 'cycle4-small', file: 'tests/coach/cycle4-small.mjs', sent: true, runs: [
     { tag: 'cancel+label+bar+edit', env: { PARTS: 'cancel,label,bar,edit' } },
     { tag: 'b33+b34+b38+b32', env: { PARTS: 'b33,b34,b38,b32' } },
