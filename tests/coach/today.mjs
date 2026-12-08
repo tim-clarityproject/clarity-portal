@@ -82,10 +82,10 @@ const STATES = {
       ['page', null, { full: true }],
       ['energy', async (page) => { await take(page); }],
       ['review-1', async (page) => { await page.getByRole('radio', { name: 'Good', exact: true }).click(); await settle(page, 900); await take(page); }],
+      // Rated from the offer, the review starts at the hours (B62, cycle 5: energy is asked once a week).
       ['review-2', async (page) => { await press(page, 'Next'); }],
       ['review-3', async (page) => { await press(page, 'Next'); }],
-      ['review-4', async (page) => { await press(page, 'Next'); }],
-      ['review-5', async (page) => { await press(page, 'Next'); await page.locator('.ds-dialog textarea').fill('Leave Thursday afternoon clear for writing.'); await settle(page, 200); }, { then: closePanel }],
+      ['review-4', async (page) => { await press(page, 'Next'); await page.locator('.ds-dialog textarea').fill('Leave Thursday afternoon clear for writing.'); await settle(page, 200); }, { then: closePanel }],
     ],
   },
   cap: { at: TUE, role: 'owner', seed: { over: true }, screens: [['page', async (page) => { await page.locator('.cc-today-week').scrollIntoViewIfNeeded(); await settle(page, 200); }, { full: true }]] },
@@ -276,12 +276,15 @@ async function flows() {
   await page.getByRole('radio', { name: 'Very good', exact: true }).click(); await settle(page, 700);
   report.pass('flow: one tap rates the week, with Undo, and closes', (await toast(page)) === 'Saved' && await page.locator('.ds-dialog').count() === 0, await toast(page));
   await take(page);
-  report.pass('flow: the review opens with the week’s rating chosen', await page.getByRole('radio', { name: 'Very good', exact: true }).getAttribute('aria-checked') === 'true');
-  for (let i = 0; i < 4; i += 1) await press(page, 'Next');
+  // B62 (cycle 5): rated from the offer, the review never asks the week's energy again: it opens at the hours.
+  report.pass('flow: rated from the offer, the review opens at the hours and never asks the energy again',
+    /Your hours/.test(await page.locator('.ds-dialog .cc-today-q').innerText()) && (await page.locator('.ds-dialog').getByRole('radio', { name: 'Very good', exact: true }).count()) === 0,
+    await page.locator('.ds-dialog .cc-today-q').innerText().catch(() => ''));
+  for (let i = 0; i < 3; i += 1) await press(page, 'Next');
   await page.locator('.ds-dialog textarea').fill('Leave Thursday afternoon clear.');
   await closePanel(page);
   await take(page);
-  for (let i = 0; i < 4; i += 1) await press(page, 'Next');
+  for (let i = 0; i < 3; i += 1) await press(page, 'Next');
   report.pass('flow: what was typed in the review is kept for the visit', (await page.locator('.ds-dialog textarea').inputValue()) === 'Leave Thursday afternoon clear.');
   await press(page, 'Finish the review');
   report.pass('flow: Finish the review says so, with Undo', (await toast(page)) === 'Review saved', await toast(page));
@@ -385,7 +388,8 @@ has('eve page', 'Close my day', 'the evening offers Close my day (the main butto
 has('eve close-3', 'Tomorrow at a glance', 'Close the day ends with tomorrow');
 has('fri page', 'Rate my energy', 'Friday afternoon offers Rate my energy');
 if (said['fri review-1'] != null) report.pass('the Weekly review draws no step count', !/step \d+ of \d+/i.test(said['fri review-1']));
-has('fri review-4', '15 calls, the busiest on Tuesday and Thursday.', 'the Weekly review gives next week’s shape');
+has('fri review-3', '15 calls, the busiest on Tuesday and Thursday.', 'the Weekly review gives next week’s shape');
+if (said['fri review-1'] != null) report.pass('the Weekly review opens at the hours once the energy is rated (B62)', /Your hours/.test(said['fri review-1']) && !/How was your energy/.test(said['fri review-1']));
 has('cap page', '17 of 15', 'a week over capacity reads 17 of 15');
 has('cap page', '2 over', 'a week over capacity says how far');
 if (said['associate page'] != null) report.pass('an associate never sees the This month card', !/THIS MONTH|Settled so far/i.test(said['associate page']));

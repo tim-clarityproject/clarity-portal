@@ -323,6 +323,19 @@ export function menuName(key) {
   return t ? t.menu || t.short || t.name : undefined;
 }
 
+/**
+ * A tool's short name for a narrow row (B75, cycle 5: the step frame's top row on a phone cut "WEEKLY PERFORMANCE
+ * DE…"): found by its full name, the menu's short form ("Debrief", "Team check") or `short` ("Monthly review").
+ * Null when the tool has none, or the name isn't a tool's.
+ */
+export function toolShortName(name) {
+  const want = String(name || '').trim().toLowerCase();
+  if (!want) return null;
+  const t = Object.values(TOOLS).find((x) => String(x.name || '').toLowerCase() === want);
+  const short = t ? t.menu || t.short || null : null;
+  return short && short.toLowerCase() !== want ? short : null;
+}
+
 /** "New" on a tool's tile while it is new (M19: in the text colour, never coral or mint). */
 export function isNewTool(key, today) {
   const until = TOOLS[key]?.newUntil;

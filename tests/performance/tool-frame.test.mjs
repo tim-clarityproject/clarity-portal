@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { progressWidth, progressWords, stepSkip } from '../../src/components/design/stepFrame.js';
+import { progressWidth, progressWords, stepSkip, toolNameForm } from '../../src/components/design/stepFrame.js';
+import { toolShortName } from '../../src/lib/navigation.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -93,4 +94,23 @@ test('the frames draw no Back at the foot and no step counter at the top', () =>
   }
   assert.match(toolFrame, /<ToolTopRow/);
   assert.match(guided, /<ToolTopRow/);
+});
+
+// B75 (cycle 5): the top row's name is the whole name while it fits, else the tool's short name, else wrapped; never cut.
+test('a long tool name takes its short name where it would be cut, and wraps where even that won’t fit', () => {
+  assert.equal(toolShortName('Weekly performance debrief'), 'Debrief');
+  assert.equal(toolShortName('Monthly Hardware and Software review'), 'Monthly review');
+  assert.equal(toolShortName('Team performance check'), 'Team check');
+  assert.equal(toolShortName('Prepare for a difficult conversation'), 'Difficult conversation');
+  assert.equal(toolShortName('Individual Performance Dashboard'), 'Dashboard');
+  assert.equal(toolShortName('Daily plan'), null, 'a short name already: nothing shorter');
+  assert.equal(toolShortName('Somebody’s own words'), null);
+  assert.equal(toolNameForm({ form: 'full', fits: true, hasShort: true }), 'full');
+  assert.equal(toolNameForm({ form: 'full', fits: false, hasShort: true }), 'short');
+  assert.equal(toolNameForm({ form: 'short', fits: true, hasShort: true }), 'short');
+  assert.equal(toolNameForm({ form: 'short', fits: false, hasShort: true }), 'wrap');
+  assert.equal(toolNameForm({ form: 'full', fits: false, hasShort: false }), 'wrap');
+  const css = readFileSync(join(ROOT, 'src/components/design/blocks.css'), 'utf8');
+  const rule = css.slice(css.indexOf('.ui-root .ds-tool-name {'), css.indexOf('}', css.indexOf('.ui-root .ds-tool-name {')));
+  assert.doesNotMatch(rule, /text-overflow:\s*ellipsis/, 'the name is never drawn cut with "…"');
 });

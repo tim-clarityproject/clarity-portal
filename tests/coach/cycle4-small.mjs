@@ -350,8 +350,13 @@ try {
         check(`b38 ${width}: ... Opened and when`, /Opened \S/.test(text) && !/Opened Not yet/.test(text), text);
         check(`b38 ${width}: ... and Signed: Not yet`, /Signed Not yet/.test(text), text);
         const notes = (await page.locator('.cc-money-notes').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
-        check(`b38 ${width}: the reminder line shows`, /a reminder is drafted in Needs you/.test(notes), notes);
-        if (v.expires_on) check(`b38 ${width}: the run-out day shows`, /it runs out on/.test(notes), notes);
+        // B73 (cycle 5): the reminder is the page's line, on its real day; "not signed" is said once (the label); and
+        // nothing promises a step that doesn't exist.
+        const pageLine = (await page.locator('.ds-open-line').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+        check(`b38 ${width}: the reminder line shows, as the page's line`, /reminder/i.test(pageLine) && !/in 3 days/.test(pageLine), pageLine);
+        if (v.expires_on) check(`b38 ${width}: the day it can be signed until shows`, /can sign it until/.test(notes), notes);
+        const all = (await page.locator('.cc-page').innerText().catch(() => '')).replace(/\s+/g, ' ');
+        check(`b73 ${width}: "not signed" is said once, and no "reopen it in one step"`, (all.match(/not signed|hasn’t signed/gi) || []).length === 1 && !/reopen it in one step/i.test(all), all.slice(0, 300));
         await shot(page, 'b38-agreement-where', `agreement-page-${width}`, true);
         await tap(page, card.getByRole('button', { name: 'Open the sent page' }));
         await until(async () => /\/sent$/.test(new URL(page.url()).pathname), 6000);

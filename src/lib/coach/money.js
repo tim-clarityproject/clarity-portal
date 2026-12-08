@@ -220,8 +220,28 @@ export function sentLead({ version, first, quote = null, clock }) {
   return `${when}You’ll see here the moment ${first} opens, signs and settles it.`;
 }
 
-/** M28 "sent": the reminder line under the statuses. */
-export const reminderLine = (first, signed) => (signed ? '' : `If ${first} hasn’t signed in 3 days, a reminder is drafted in Needs you for you to send.`);
+/**
+ * M28 "sent": the reminder line under the statuses. The signing reminder line while an agreement waits to be signed (B73, cycle 5: it said "in 3 days" for ever). The
+ * nightly round drafts a reminder 3 days and 7 days after the day it was sent (SIGN_REMINDER_DAYS), each waiting in
+ * Needs you for the coach to send; the line follows the real days. `sentDay` and `today` are day keys on the reader's
+ * clock; `reminders` the version's own agreement_reminders rows (sign_3, sign_7). Empty once signed or with no sent day.
+ */
+export const SIGN_REMINDER_DAYS = Object.freeze([3, 7]);
+export function reminderLine(first, signed, { sentDay = null, today = null, reminders = [] } = {}) {
+  if (signed || !sentDay || !today) return '';
+  const mine = (reminders || []).filter((r) => r && (r.kind === 'sign_3' || r.kind === 'sign_7'));
+  const gone = mine.filter((r) => r.sent_at || r.sending_at);
+  const waiting = mine.filter((r) => !r.sent_at && !r.sending_at);
+  if (waiting.length) return 'A reminder is waiting in Needs you for you to send.';
+  const day = (d) => dayKeyWords(d, { year: true, today });
+  const next = SIGN_REMINDER_DAYS.map((n) => addDays(sentDay, n)).find((d, i) => d >= today && !gone.some((r) => r.kind === `sign_${SIGN_REMINDER_DAYS[i]}`));
+  if (next) {
+    // The nightly round drafts in the small hours (03:15 UTC), so a reminder's day is the day it's there.
+    const kind = next === today ? 'is drafted in Needs you today' : `is drafted in Needs you on ${day(next)}`;
+    return `${gone.length ? 'The next reminder' : 'A reminder'} ${kind}, for you to send.`;
+  }
+  return gone.length >= SIGN_REMINDER_DAYS.length ? `Both reminders have gone to ${first}.` : 'No more reminders are drafted.';
+}
 
 /** The quote's eyebrow ("Quote Q-1042") or the agreement's ("Agreement, version 1"). */
 export const sentLabel = (version, quote) => (quote ? `Quote ${quoteNumber(quote.number)}` : `Agreement, version ${version?.version || 1}`);

@@ -201,7 +201,7 @@ test('the client page’s fold: none, a draft, waiting for approval, sent, opene
   assert.equal(m.line, 'Version 1 is waiting for Sam to sign.');
   assert.equal(m.head, 'Agreement, version 1');
   assert.deepEqual(m.rows.map((r) => [r.label, r.value]), [['Sent', 'Today, 12:40'], ['Opened', 'Not yet'], ['Signed', 'Not yet'], ['Settled', 'Not yet']]);
-  assert.equal(m.expiry, 'If Sam hasn’t signed, it runs out on Fri 25 Dec 2026. You can reopen it in one step.');
+  assert.equal(m.expiry, 'Sam can sign it until Fri 25 Dec 2026.');
   const opened = b.foldModel({ agreements: [{ ...a, status: 'sent' }], versions: [sent], opens: [{ version_id: 'v1', opened_at: '2026-11-25T12:52:00' }], profileId: sam.id, first: 'Sam', now });
   assert.equal(opened.rows[1].value, 'Today, 12:52');
   const signed = b.foldModel({ agreements: [{ ...a, status: 'signed' }], versions: [{ ...sent, status: 'signed', client_signed_at: '2026-11-25T12:58:00' }], profileId: sam.id, first: 'Sam', now });

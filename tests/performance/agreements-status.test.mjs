@@ -28,5 +28,5 @@ test('the lines around it', () => {
   assert.equal(st.sentTitle({ version: { version: 1, client_signed_at: minsAgo(1) }, firstName: 'Sam' }), 'Version 1, signed by Sam');
   assert.equal(st.sentTitle({ quote: { number: 42, status: 'sent' }, firstName: 'Sam' }), 'Quote Q-0042, waiting for Sam');
   assert.equal(st.sentLine({ version: { sent_at: minsAgo(1) }, now }), 'Sent today. A reminder is drafted for you at 3 and 7 days.');
-  assert.equal(st.expiryLine({ version: { expires_on: '2026-12-25' }, firstName: 'Sam' }), 'If Sam hasn’t signed, it runs out on Fri 25 Dec 2026. You can reopen it in one step.');
+  assert.equal(st.expiryLine({ version: { expires_on: '2026-12-25' }, firstName: 'Sam' }), 'Sam can sign it until Fri 25 Dec 2026.');
 });

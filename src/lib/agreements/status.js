@@ -68,12 +68,15 @@ export function sentLine({ version, quote = null, now = new Date() }) {
   if (signed) return `Signed ${dayOnlyWords(signed, now).toLowerCase()}. Both signatures are in the PDF.`;
   return `Sent ${dayOnlyWords(version?.sent_at, now).toLowerCase()}. A reminder is drafted for you at 3 and 7 days.`;
 }
-/** "If Sam hasn't signed, it runs out on Fri 25 Dec 2026. You can reopen it in one step." */
+/**
+ * "Sam can sign it until Fri 25 Dec 2026." (B73, cycle 5: it said "not signed" a third time and promised "You can
+ * reopen it in one step." with no such step; the server's reopen has no screen yet, so nothing is promised.)
+ */
 export function expiryLine({ version, firstName, today = null }) {
   if (version?.client_signed_at || version?.sponsor_signed_at) return `${firstName} has signed, so nothing runs out.`;
   if (!version?.expires_on) return '';
   // A day this year without its year (writing rule 28), given today's day key; without one the year shows.
   const year = !today || String(today).slice(0, 4) !== String(version.expires_on).slice(0, 4);
-  return `If ${firstName} hasn’t signed, it runs out on ${dayKeyWords(version.expires_on, { year })}. You can reopen it in one step.`;
+  return `${firstName} can sign it until ${dayKeyWords(version.expires_on, { year })}.`;
 }
 export { dayOf };

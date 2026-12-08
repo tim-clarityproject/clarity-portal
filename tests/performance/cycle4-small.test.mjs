@@ -147,15 +147,20 @@ test('B38: whereItIs reads Sent, Opened, Signed and Settled, the reminder and th
   assert.deepEqual(w.rows.map((r) => r.label), ['Sent', 'Opened', 'Signed', 'Settled']);
   assert.equal(w.rows[2].value, 'Not yet');
   assert.ok(w.rows[0].done && w.rows[1].done && !w.rows[2].done);
-  assert.equal(w.note, 'If Leila hasn’t signed in 3 days, a reminder is drafted in Needs you for you to send.');
-  assert.equal(w.expiry, 'If Leila hasn’t signed, it runs out on Fri 25 Dec. You can reopen it in one step.');
+  // B73 (cycle 5): sent Thu 3 Dec, read Tue 8 Dec: the 3-day reminder's day has passed, so the next is the 7-day one;
+  // nothing promises a step that doesn't exist.
+  assert.equal(w.note, 'A reminder is drafted in Needs you on Thu 10 Dec, for you to send.');
+  assert.equal(w.expiry, 'Leila can sign it until Fri 25 Dec.');
+  const waitingOne = whereItIs({ agreement, versions, reminders: [{ version_id: 'v1', kind: 'sign_3', drafted_at: '2026-12-06 03:15:00' }, { version_id: 'other', kind: 'sign_7' }], clients: [leila], now, today: '2026-12-08' });
+  assert.equal(waitingOne.note, 'A reminder is waiting in Needs you for you to send.', 'only this version’s reminders count');
   assert.equal(w.signed, false);
   const signed = whereItIs({ agreement, versions: [{ ...versions[0], status: 'signed', client_signed_at: '2026-12-06 10:00:00' }], clients: [leila], now, today: '2026-12-08' });
   assert.equal(signed.signed, true);
   assert.equal(signed.note, '');
   const page = src('src/pages/coach/agreements/AgreementPage.jsx');
   assert.match(page, /const waiting = where && !where\.signed \? where : null;/, 'the card shows while it waits to be signed');
-  assert.match(page, /<WhereItIs where=\{waiting\} onOpen=\{\(\) => navigate\(`\/coach\/agreements\/\$\{a\.id\}\/sent`\)\}/, 'with its row to the Sent page');
+  assert.match(page, /<WhereItIs where=\{\{ \.\.\.waiting, note: '' \}\} onOpen=\{\(\) => navigate\(`\/coach\/agreements\/\$\{a\.id\}\/sent`\)\}/, 'with its row to the Sent page (the reminder is the page’s line there, B73)');
+  assert.match(page, /const line = waiting && waiting\.note \? waiting\.note : agreementLine/, 'B73: while it waits, the page’s line is the reminder, not a second "hasn’t signed"');
   assert.match(src('src/pages/coach/money/SentPage.jsx'), /<WhereItIs where=\{where\} \/>/, 'the Sent page reads the same');
 });
 

@@ -26,7 +26,7 @@ export default function SentPage() {
   const a = p.agreements.find((x) => x.id === id) || null;
   // One reading with the agreement's own page (cycle 4, B38): whereItIs.
   const where = useMemo(() => whereItIs({ agreement: a, versions: p.agreementVersions, quotes: rowsOf(p.state, 'agreement_quotes'), opens: rowsOf(p.state, 'agreement_link_opens'),
-    invoices: p.invoices, clients: p.clients, organisations: p.organisations, now: new Date(p.now), today: p.todayKey }),
+    invoices: p.invoices, clients: p.clients, organisations: p.organisations, reminders: rowsOf(p.state, 'agreement_reminders'), now: new Date(p.now), today: p.todayKey }),
   [a, p.agreementVersions, p.state, p.invoices, p.clients, p.organisations, p.now, p.todayKey]);
   const version = where?.version || null;
   const quote = where?.quote || null;
