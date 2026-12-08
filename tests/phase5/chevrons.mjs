@@ -104,6 +104,9 @@ function collect(only = null) {
     }
     // A button that is the chevron alone (Back beside a guided tool's name): the words are the name right after it.
     // (Not a button whose own words are only hidden, as the Health Check's phone Back is: what comes after that is another button.)
+    // The step frame's Back at the top (NEXT.md 8 Dec 00:00, item 3) is the chevron alone: the tool's name after it isn't
+    // its words (its place is design-rules' `tool-frame`; C5-12).
+    if (!lines.length && control.matches('.ds-tool-backtop')) { skip('no words'); continue; }
     if (!lines.length && !control.textContent.trim() && control.nextElementSibling && vis(control.nextElementSibling)) {
       const after = document.createTreeWalker(control.nextElementSibling, NodeFilter.SHOW_TEXT);
       for (let n = after.nextNode(); n; n = after.nextNode()) {

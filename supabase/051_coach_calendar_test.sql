@@ -639,6 +639,13 @@ begin
     -- The late rule: the session is now 2 hours away.
     perform pg_temp.t_admin();
     update public.coach_cal_items set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where session_id = s1;
+    -- Since 099 (follow-up 17) a coach's cut-off (24 hours unless set) refuses a change this close as too_late; 099's own
+    -- test holds that. Maya sets hers to 0 hours, so 051's late rule (told first, then a late cancellation) is still
+    -- what answers here (C5-14, cycle 6).
+    perform pg_temp.t_as(ella_u);
+    f := f || pg_temp.t_eq('10l0 with the default cut-off, a change 2 hours away is too late', public.my_session_move(s1, pg_temp.t_lon(d0 + 7, '10:00')) ->> 'status', 'too_late');
+    perform pg_temp.t_admin();
+    update public.coach_settings set booking = '{"cutoff_hours": 0}' where coach_id = maya_c;
     perform pg_temp.t_as(ella_u);
     f := f || pg_temp.t_eq('10l under 24 hours: she is told first, and nothing changes', concat_ws('/',
       (select bool_or(late) from public.my_sessions_coming()), public.my_session_move(s1, pg_temp.t_lon(d0 + 7, '10:00')) ->> 'status', public.my_session_cancel(s1) ->> 'status',
