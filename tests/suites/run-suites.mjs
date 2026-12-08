@@ -92,6 +92,9 @@ const SUITES = [
   { name: 'b25-runthrough', file: 'tests/coach/b25-runthrough.mjs', sent: true },
   // Cycle 5's coach money bugs (B40, B41, B42, B55, B70, B71, B72, B74), two coaches at 1280 and 390.
   { name: 'cycle5-money', file: 'tests/coach/cycle5-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 5 (h4): 22a Mark as settled with its check and Undo, 22b Void on an agreement's invoice asking about its
+  // sessions, DE Edit on every draft, Skip this invoice and Delete draft freeing its sessions; 1280 and 390.
+  { name: 'cycle5-money-needs', file: 'tests/coach/cycle5-money-needs.mjs', sent: true },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person

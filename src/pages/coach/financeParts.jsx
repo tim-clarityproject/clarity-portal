@@ -6,7 +6,7 @@ import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { supabase } from '../../lib/supabase';
 import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/coach/associateSessions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
-import { draftDue, draftForm, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
+import { draftDue, draftForm, editLinesFor, lockedWords, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
 import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
 import { useMoneyBack } from './orgBilling/MoneyBack';
@@ -402,6 +402,9 @@ export function download(name, bytes, type) {
  * taken off with the thin ×.
  */
 function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, onFocused }) {
+  // Cycle 5, DE: an agreed line (a draft set by an agreement or an engagement) keeps its quantity and price, shown with
+  // "Set by the agreement"; only its words change, and it can't be taken off. Lines added beside it are the coach's own.
+  const set = (l) => Boolean(form.lockedBy && l.locked);
   const many = form.lines.length > 1;
   const symbol = CURRENCY[form.currency]?.symbol.trim() || '£';
   const firstBox = useRef(null);
@@ -418,7 +421,7 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
           {many && (
             <div className="fin-line-head">
               <span className="ds-label">{`Line ${i + 1}`}</span>
-              <IconButton label={`Remove line ${i + 1}`} onClick={() => onRemove(l.key)} />
+              {!set(l) && <IconButton label={`Remove line ${i + 1}`} onClick={() => onRemove(l.key)} />}
             </div>
           )}
           <div className="fin-line-field">
@@ -426,6 +429,10 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
               placeholder={many ? 'What this line is for' : (form.what.trim() || 'The same as what it’s for')} onChange={(e) => onChange(l.key, { description: e.target.value })} />
             {at(`${l.key}:description`)}
           </div>
+          {set(l) ? (
+            <Row name={lockedWords(form.lockedBy)} sub={Number(l.quantity) > 1 ? `${l.quantity} × ${moneyWords(Math.round(Number(l.price) * 10 ** (CURRENCY[form.currency]?.exponent ?? 2)), form.currency)}` : undefined}
+              value={moneyWords(Math.round(Number(l.quantity) * Number(l.price) * 10 ** (CURRENCY[form.currency]?.exponent ?? 2)), form.currency)} className="fin-line-set" />
+          ) : (
           <div className="fin-line-field fin-line-nums">
             <div>
               <TextField label="Quantity" inputMode="numeric" value={l.quantity} maxLength={3} autoComplete="off" onChange={(e) => onChange(l.key, { quantity: e.target.value })} />
@@ -436,6 +443,7 @@ function InvoiceLines({ form, typed, at, onChange, onAdd, onRemove, focusKey, on
               {at(`${l.key}:price`)}
             </div>
           </div>
+          )}
         </div>
       ))}
       {typed.total > 0 && <Row name="Total" value={moneyWords(typed.total, form.currency)} className="fin-lines-total" />}
@@ -508,7 +516,9 @@ export function InvoicePanels({ panel, onClose }) {
   const saveEdit = () => {
     if (!form.what.trim()) { setProblem({ at: 'what', words: 'Type what it’s for to carry on.' }); return; }
     if (typed.problem) { setProblem(typed.problem); return; }
-    editDraft({ invoiceId: panel.id, lines: typed.lines, whatFor: form.what.trim(), currency: form.currency, due: form.due });
+    // Cycle 5, DE: an agreed line goes as { from, description }; its price stays the server's to keep.
+    editDraft({ invoiceId: panel.id, lines: editLinesFor(form.lines, typed, { lockedBy: form.lockedBy }), whatFor: form.what.trim(),
+      ...(form.lockedBy ? {} : { currency: form.currency }), due: form.due, note: form.note.trim() });
   };
   // Edit on a draft (cycle 2, B5) goes through the agreements' ask (askClient.js), as Refund and Void do, so the local
   // stand-in runs the server's own edit too.
@@ -561,14 +571,18 @@ export function InvoicePanels({ panel, onClose }) {
   if (panel.kind === 'edit') {
     return (
       <SlidePanel open onClose={onClose} title="Edit the draft" draftKey={`fin-invoice:edit:${inv.id}`}
-        footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Not now</TextLink><Button variant="primary" onClick={() => form && saveEdit()}>Save</Button></div>}>
+        footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Not now</TextLink><Button variant="primary" data-action="save-draft-edit" onClick={() => form && saveEdit()}>Save</Button></div>}>
         {form && (
           <>
             <p className="cc-quiet fin-meta">{who}</p>
             <div className="cc-field"><TextField label="What is it for?" value={form.what} maxLength={200} placeholder="A talk, a workshop day or anything else" autoComplete="off" onChange={(e) => { setForm({ ...form, what: e.target.value }); setProblem(null); }} />{at('what')}</div>
-            <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>
-            <div className="cc-field"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
+            {/* An agreement's or engagement's currency is set with its price (cycle 5, DE). */}
+            {form.lockedBy ? <Row name="Currency" sub={lockedWords(form.lockedBy)} value={CURRENCY_OPTIONS.find((o) => o.value === form.currency)?.label || form.currency} />
+              : <div className="cc-field" data-field="invoice-currency"><Dropdown label="Currency" options={CURRENCY_OPTIONS} value={form.currency} onChange={(v) => { setForm((f) => ({ ...f, currency: v, currencyPicked: true })); setProblem(null); }} /></div>}
+            <div className="cc-field"><InlineChoice label="When is it due?" options={form.due === 'keep' || form.keepDays && ![0, 14, 30].includes(form.keepDays) ? [...DUE_OPTIONS, { value: 'keep', label: `In ${form.keepDays} days` }] : DUE_OPTIONS} value={form.due} onChange={(v) => setForm({ ...form, due: v })} semantics="radio" /></div>
             <InvoiceLines form={form} typed={typed} at={at} onChange={setLine} onAdd={addLine} onRemove={removeLine} focusKey={focusLine} onFocused={() => setFocusLine(null)} />
+            <div className="cc-field" data-field="invoice-note"><TextField label="Note on the invoice" value={form.note || ''} maxLength={500} autoComplete="off" placeholder="Optional, shown at the foot of the invoice"
+              onChange={(e) => { setForm({ ...form, note: e.target.value }); setProblem(null); }} /></div>
             {general}
           </>
         )}

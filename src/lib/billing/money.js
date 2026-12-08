@@ -58,6 +58,10 @@ export function methodWords(payment) {
   if (m === 'customer_balance' || m === 'bank_transfer') return 'by bank transfer';
   if (['bacs_debit', 'sepa_debit', 'au_becs_debit', 'acss_debit', 'direct_debit'].includes(m)) return 'by Direct Debit';
   if (m === 'us_bank_account') return 'from a US bank account';
+  // Cycle 5, 22a: the ways Mark as settled keeps (settleByHand.js's words).
+  if (m === 'cash') return 'in cash';
+  if (m === 'cheque') return 'by cheque';
+  if (m === 'other') return 'another way';
   if (payment?.added_by_coach) return 'marked as settled';
   return '';
 }

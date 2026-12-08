@@ -64,3 +64,60 @@ export const pdfLine = (line, shown = (t) => t) => ({
   description: shown(line.description), quantity: Number(line.quantity) > 0 ? Number(line.quantity) : 1,
   unitMinor: Number(line.unit_amount) > 0 ? Number(line.unit_amount) : null, amount: lineAmount(line),
 });
+
+/**
+ * Edit on a draft (cycle 5, DE): the lines as asked, checked for shape only (the draft itself isn't known yet). Each is
+ * a line kept from the draft, { from: its place on the draft, description }, or a new one, { description, quantity,
+ * unitMinor }. 1 to 20 of them. Null when any isn't so.
+ */
+export function editLinesShape(raw) {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_LINES) return null;
+  const out = [];
+  for (const l of raw) {
+    if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
+    const description = typeof l.description === 'string' ? l.description.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    if (/[<>{}]/.test(description)) return null;
+    if (l.from != null) {
+      if (!Number.isInteger(l.from) || l.from < 0 || l.from >= MAX_LINES) return null;
+      out.push({ from: l.from, description });
+    } else {
+      if (wholeQuantity(l.quantity) == null || wholeMinor(l.unitMinor) == null) return null;
+      out.push({ description, quantity: l.quantity, unitMinor: l.unitMinor });
+    }
+  }
+  return out;
+}
+
+/**
+ * The lines an edited draft keeps (cycle 5, DE; Stripe Invoicing's Edit on a draft). `locked` (a draft set by an
+ * agreement or an engagement): every line it was drafted with stays, exactly once, with its quantity and price as
+ * agreed, only its words changing; lines may be added. Otherwise (a one-off) any lines, as New invoice takes them.
+ * Null when that isn't so. `whatFor` rides on the first line, as cleanLines puts it.
+ */
+export function cleanEditLines(asked, whatFor, stored = [], { locked = false } = {}) {
+  if (!Array.isArray(asked) || !asked.length) return null;
+  const was = Array.isArray(stored) ? stored : [];
+  const used = new Set();
+  const out = [];
+  for (const l of asked) {
+    if (l.from != null) {
+      const old = was[l.from];
+      if (!old || used.has(l.from)) return null;
+      used.add(l.from);
+      // A lone line left empty reads what it's for, as New invoice's does; otherwise an empty one keeps its words.
+      const description = l.description || (asked.length === 1 ? String(whatFor || '').trim().slice(0, 200) : '') || String(old.description || '').trim();
+      if (!description) return null;
+      const { what_for: _drop, ...kept } = old;
+      out.push({ ...kept, description });
+    } else {
+      const description = l.description || (asked.length === 1 ? String(whatFor || '').trim().slice(0, 200) : '');
+      if (!description) return null;
+      out.push({ description, quantity: l.quantity, unit_amount: l.unitMinor, amount: l.quantity * l.unitMinor });
+    }
+  }
+  if (locked && used.size !== was.length) return null;
+  if (linesTotal(out) > MAX_TOTAL_MINOR || linesTotal(out) <= 0) return null;
+  const forWords = typeof whatFor === 'string' ? whatFor.trim().slice(0, 200) : '';
+  if (forWords) out[0] = { ...out[0], what_for: forWords };
+  return out;
+}

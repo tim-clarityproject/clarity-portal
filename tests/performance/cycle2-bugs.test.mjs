@@ -92,7 +92,11 @@ test('B5: a draft\'s page shows its lines, its due words and Edit and Delete dra
   assert.equal(f.due, '30 days after it’s sent');
   assert.deepEqual([f.canEdit, f.canDelete], [true, true]);
   const fromAgreement = draftPageFacts({ ...inv, kind: 'instalment', agreement_id: 'a-1' }, TODAY);
-  assert.deepEqual([fromAgreement.canEdit, fromAgreement.canDelete], [false, false], 'an agreement\'s draft follows the agreement');
+  // Cycle 5, DE (NEXT.md 7 Dec 21:25 item 5) replaced "an agreement's draft follows the agreement": every draft has Edit
+  // (agreed prices locked); a signed schedule's instalment offers Skip this invoice in place of Delete draft.
+  assert.deepEqual([fromAgreement.canEdit, fromAgreement.canDelete], [true, true], 'an as-delivered draft on an agreement: Edit and Delete draft');
+  const scheduled = draftPageFacts({ ...inv, kind: 'instalment', agreement_id: 'a-1', instalment_n: 2 }, TODAY);
+  assert.deepEqual([scheduled.canEdit, scheduled.canDelete, scheduled.canSkip], [true, false, true], 'a schedule\'s draft: Edit and Skip this invoice');
   const page = readFileSync('src/pages/coach/orgBilling/InvoicePage.jsx', 'utf8');
   assert.match(page, /title="Draft invoice"/);
   assert.match(page, />Send<\/Button>/);
@@ -103,7 +107,7 @@ test('B5: a draft\'s page shows its lines, its due words and Edit and Delete dra
 test('B5: Edit fills the New invoice form from the draft, and its lines read back the same', () => {
   const inv = { status: 'draft', kind: 'one_off', currency: 'GBP', terms_days: 14, lines: [{ description: 'Keynote', quantity: 1, unit_amount: 120050, amount: 120050, what_for: 'Keynote' }] };
   const form = draftForm(inv);
-  assert.deepEqual(form, { what: 'Keynote', currency: 'GBP', due: 'in_14', lines: [{ key: 'l1', description: '', quantity: '1', price: '1200.50' }] });
+  assert.deepEqual(form, { what: 'Keynote', currency: 'GBP', due: 'in_14', keepDays: 14, lockedBy: null, note: '', lines: [{ key: 'l1', from: 0, description: '', quantity: '1', price: '1200.50' }] });
   assert.deepEqual(typedInvoiceLines(form.lines, form.currency).lines, [{ description: '', quantity: 1, unitMinor: 120050 }]);
   assert.equal(draftForm({ ...inv, currency: 'JPY', terms_days: 0, lines: [{ description: 'Talk', quantity: 2, unit_amount: 50000 }] }).lines[0].price, '50000', 'yen has no point');
   assert.equal(draftForm({ ...inv, terms_days: 0 }).due, 'on_receipt');

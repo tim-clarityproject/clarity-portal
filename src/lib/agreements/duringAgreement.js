@@ -1,3 +1,4 @@
+import { settleWayWords } from '../billing/settleByHand.js';
 import { addDays, dayIn, dayOfInstant, daysBetween, dayKeyWords, weekdayOf } from '../time/index.js';
 import { hasInvoiceNumber, methodsWords, owedMinor, shownInvoiceNumber } from '../billing/money.js';
 import { moneyText } from './currency.js';
@@ -607,7 +608,7 @@ export function overdueWords(invoice, today) {
   return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 }
 
-export function sentRows({ invoice, profile, orgName = '', pages = null, today, payments = [] }) {
+export function sentRows({ invoice, profile, orgName = '', pages = null, today, payments = [], method = null }) {
   // The PDF's own name, as it was attached (orgInvoice.fileName; functionality tester, run 3, finding 12).
   const file = invoice.issued_on ? orgFileName({ number: shownInvoiceNumber(invoice), orgName: orgName || invoice.payer_name || '', day: invoice.issued_on }) : `Invoice ${shownInvoiceNumber(invoice) || 'draft'}.pdf`;
   const currency = invoice.currency || 'GBP';
@@ -619,7 +620,8 @@ export function sentRows({ invoice, profile, orgName = '', pages = null, today, 
   // nothing claimed when no payment says. An organisation's invoice is settled by bank transfer to Stripe's details
   // (brief item 30), so its Due line names the way; a client's offers card and bank transfer, so names none.
   const mine = (payments || []).filter((x) => x.invoice_id === invoice.id).sort((a, b) => String(a.paid_at || '').localeCompare(String(b.paid_at || '')));
-  const how = methodsWords(mine);
+  // Cycle 5, 22a: the way Mark as settled picked (still waiting for its Undo, or kept) wins over the payments' own.
+  const how = (method ? settleWayWords(method) : '') || methodsWords(mine);
   const byOrg = invoice.settles_to === 'organisation' || (!invoice.profile_id && Boolean(invoice.organisation_id)) || (Boolean(orgName) && invoice.settles_to !== 'client');
   const day = (stamp) => (stamp && dayOfStamp(stamp) === today ? 'Today' : stamp ? dayKeyWords(dayOfStamp(stamp), { year: true, today }) : '');
   const paidWords = invoice.status === 'paid' ? [day(invoice.paid_at) || 'Settled', how].filter(Boolean).join(', ') : '';
@@ -662,10 +664,15 @@ export { selfFunded, dayOfStamp };
  *               made from the bank and kept here as a credit note
  *   canRefund   settled in whole or in part (cycle 4, B24: a part payment on a sent invoice too), with something left
  *   canVoid     sent, nothing of it settled, not voided (Stripe voids only an open invoice nobody has paid into)
+ *   asksSessions  Void asks what happens to its sessions first (cycle 5, 22b): an agreement's invoice (its Refund stays
+ *               the agreement's own Give money back), or one drawn from sessions (an engagement's, or with `sources`,
+ *               065's invoice_sources)
  */
-export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
-  const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false };
-  if (!invoice || invoice.agreement_id || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
+export function oneOffActions({ invoice, creditNotes = [], payments = [], sources = [] }) {
+  const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false, asksSessions: false };
+  if (!invoice || invoice.stripe_history_id || invoice.source === 'stripe_history') return none;
+  const openToVoid = invoice.status === 'sent' && !invoice.voided_at && !(Number(invoice.paid_minor) > 0);
+  if (invoice.agreement_id) return { ...none, canVoid: openToVoid, asksSessions: true };
   // A credit note that lowered what was owed (111's 'lowered'; B25) gave nothing back, so it never counts here.
   const back = (creditNotes || []).filter((c) => c.invoice_id === invoice.id && c.kind !== 'lowered').reduce((a, c) => a + (Number(c.amount_minor) || 0), 0);
   // Cycle 4, B24: what was actually settled, a part payment on an invoice still sent included (Stripe refunds the
@@ -681,6 +688,8 @@ export function oneOffActions({ invoice, creditNotes = [], payments = [] }) {
     byBank,
     method: first?.method ?? null, // how it was paid, as kept (refundRouteWords trusts only a bank transfer's)
     canRefund: (invoice.status === 'paid' || invoice.status === 'sent') && refundLeft > 0,
-    canVoid: invoice.status === 'sent' && !invoice.voided_at && !(Number(invoice.paid_minor) > 0),
+    canVoid: openToVoid,
+    // An engagement's invoice is drawn from its sessions even before this device has read its sources.
+    asksSessions: Boolean(invoice.engagement_id) || (sources || []).some((s) => s.invoice_id === invoice.id && !s.released_at),
   };
 }

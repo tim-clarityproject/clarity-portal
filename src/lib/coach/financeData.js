@@ -236,7 +236,9 @@ export function draftForm(inv) {
   const currency = isCurrency(inv?.currency) ? inv.currency : 'GBP';
   const ex = exponent(currency);
   const n = termsDaysOf(inv, 30);
-  const due = n === 0 ? 'on_receipt' : n <= 14 ? 'in_14' : 'in_30';
+  // Cycle 5, DE: terms other than New invoice's three are kept as they are ('keep', "In 60 days"), never moved to 14 or 30.
+  const due = n === 0 ? 'on_receipt' : n === 14 ? 'in_14' : n === 30 ? 'in_30' : 'keep';
+  const lockedBy = draftLockedBy(inv);
   const stored = Array.isArray(inv?.lines) ? inv.lines : [];
   const what = invoiceWhatFor(inv);
   const lines = stored.map((l, i) => {
@@ -244,9 +246,31 @@ export function draftForm(inv) {
     const unit = Number(l?.unit_amount) > 0 ? Number(l.unit_amount) : Math.round((Number(l?.amount) || 0) / q);
     // A lone line whose words are what it's for is left blank, as New invoice leaves it.
     const description = stored.length === 1 && String(l?.description || '').trim() === what ? '' : String(l?.description || '');
-    return { key: `l${i + 1}`, description, quantity: String(q), price: (unit / 10 ** ex).toFixed(ex) };
+    // Cycle 5, DE: every line on a draft set by an agreement or an engagement keeps its agreed quantity and price.
+    return { key: `l${i + 1}`, from: i, description, quantity: String(q), price: (unit / 10 ** ex).toFixed(ex), ...(lockedBy ? { locked: true } : {}) };
   });
-  return { what, currency, due, lines: lines.length ? lines : [{ key: 'l1', description: '', quantity: '1', price: '' }] };
+  return { what, currency, due, keepDays: n, lockedBy, note: String(inv?.note || ''), lines: lines.length ? lines : [{ key: 'l1', description: '', quantity: '1', price: '' }] };
+}
+
+/**
+ * Who set a draft's prices (cycle 5, DE; NEXT.md 7 Dec 21:25 item 5): 'agreement' (a signed agreement's) or
+ * 'engagement' (drafted from an engagement), whose agreed lines keep their quantity, price and currency when it's
+ * edited; null for a one-off, every part of which can change.
+ */
+export const draftLockedBy = (inv) => (inv?.agreement_id ? 'agreement' : inv?.engagement_id ? 'engagement' : null);
+
+/** The words beside an agreed line on Edit: "Set by the agreement", "Set by the engagement". */
+export const lockedWords = (by) => (by === 'agreement' ? 'Set by the agreement' : by === 'engagement' ? 'Set by the engagement' : '');
+
+/**
+ * Edit's lines as the server takes them (cycle 5, DE): a line kept from the draft as { from, description } when its price
+ * is set (`lockedBy`), so only its words change; any other line as { description, quantity, unitMinor }. `typed` is
+ * typedInvoiceLines' answer for the same rows (no problem), in the same order.
+ */
+export function editLinesFor(rows, typed, { lockedBy = null } = {}) {
+  return (rows || []).map((r, i) => (lockedBy && r.locked && r.from != null
+    ? { from: r.from, description: String(r.description || '').replace(/\s+/g, ' ').trim() }
+    : typed.lines[i]));
 }
 
 /**
@@ -264,7 +288,11 @@ export function draftPageFacts(inv, today) {
       value: moneyText(unit ? q * unit : Number(l?.amount) || 0, currency) };
   });
   const due = draftDue(inv, today);
-  return { lines, due: due.value, dueFact: due.fact, canEdit: inv?.kind === 'one_off' && !inv?.agreement_id, canDelete: !inv?.agreement_id };
+  // Cycle 5, DE: Edit on every draft (Stripe Invoicing's); Delete draft unless it's a signed schedule's instalment,
+  // which offers Skip this invoice instead (deleting it would only see it drafted again).
+  const scheduled = Boolean(inv?.agreement_id) && inv?.instalment_n != null;
+  return { lines, due: due.value, dueFact: due.fact, note: String(inv?.note || '').trim(), lockedBy: draftLockedBy(inv),
+    canEdit: inv?.status === 'draft' && inv?.source !== 'stripe_history', canDelete: !scheduled, canSkip: scheduled };
 }
 
 /** "7 days overdue", "1 day overdue". */

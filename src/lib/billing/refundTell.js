@@ -136,6 +136,19 @@ export function refundRouteWords({ byBank = false, method = null } = {}) {
   return 'Stripe sends it back the way it was paid. A credit note is kept with the invoice.';
 }
 
+/**
+ * Void on an agreement's invoice, or one drawn from sessions (cycle 5, 22b; NEXT.md 7 Dec 21:25): what happens to the
+ * sessions it was for. Picked, never assumed: invoiced again later (released, and a schedule's instalment drafted again
+ * on its next round) or let go (never invoiced again).
+ */
+export const VOID_SESSION_CHOICES = [
+  { value: 'again', label: 'Invoice them again later' },
+  { value: 'let_go', label: 'Let them go' },
+];
+/** The line under the choice, and in the toast after it. */
+export const voidSessionsLine = (v) => (v === 'again' ? 'They’ll be on the next invoice drafted for them.'
+  : v === 'let_go' ? 'They won’t be invoiced again.' : '');
+
 /** A payment Stripe took by bank transfer (the customer's cash balance), as a payment row keeps its method. */
 export const isBankTransfer = (method) => method === 'customer_balance' || method === 'bank_transfer';
 
