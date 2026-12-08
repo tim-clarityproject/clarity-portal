@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { showOpened } from '../../lib/keepPlace';
 import { Button, Card, Empty, InlineChoice, useToast } from '../../components/design';
 import { TimePicker } from '../coach/TimePicker';
 import { useCoach } from '../../components/design/coachContext';
@@ -45,7 +46,17 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
   const [zone] = useState(() => deviceZone());
   const [state, setState] = useState(ready ? undefined : { there: false, data: [] });
   const [mode, setMode] = useState(null); // { kind: 'book' } | { kind: 'move'|'cancel', session, late? }
+  // The month replaces Book a session (or Move), so it's brought into view itself, its last week above the floating
+  // Breathe button (C6-6, cycle 7), once its times have loaded.
+  const bookRef = useRef(null);
   const [starts, setStarts] = useState(null);
+  const opened = mode && mode.kind !== 'cancel' ? mode.kind : null;
+  const loaded = starts !== null;
+  useEffect(() => {
+    if (!opened || !loaded) return undefined;
+    const frame = requestAnimationFrame(() => showOpened(bookRef.current));
+    return () => cancelAnimationFrame(frame);
+  }, [opened, loaded]);
   const [chosen, setChosen] = useState(null);
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
@@ -168,7 +179,7 @@ export default function CoachingSessions({ coachName = null, ready = true }) {
         {!mode && <div className="coaching-acts"><Button variant="outline" onClick={() => openTimes({ kind: 'book' })}>Book a session</Button></div>}
 
         {mode && mode.kind !== 'cancel' && (
-          <div className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
+          <div ref={bookRef} className="coaching-book" role="group" aria-label={mode.kind === 'move' ? 'Move the session' : 'Book a session'}>
             {!closed && <p className="coaching-ask-line">{mode.kind === 'move' ? `Choose a new time for ${mySessionWords(mode.session, zone)}.` : `Choose a time with ${who}.`}</p>}
             {!closed && <p className="coaching-note">The times are in {zoneLabel(zone)}.</p>}
             {!closed && mode.kind === 'book' && offer && offer.lengths.length > 1 && (

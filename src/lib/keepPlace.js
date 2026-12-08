@@ -72,7 +72,15 @@ function viewOf(scroller, x) {
   };
   const head = edge(1);
   const foot = edge(window.innerHeight - 2);
-  return { top: head ? head.bottom : 0, bottom: foot ? foot.top : window.innerHeight };
+  let bottom = foot ? foot.top : window.innerHeight;
+  // The floating Breathe button (under 1024px, bottom right): what opens is shown above it too, so the last row of a
+  // month opened in place never sits under it (C6-6, cycle 6: My coaching's Book a session).
+  const orb = document.querySelector('.ds-orb--fixed');
+  if (orb && orb.getClientRects().length && getComputedStyle(orb).visibility !== 'hidden') {
+    const o = orb.getBoundingClientRect();
+    if (o.height > 0 && o.top < bottom && o.bottom > window.innerHeight / 2) bottom = o.top;
+  }
+  return { top: head ? head.bottom : 0, bottom };
 }
 
 /**
@@ -95,6 +103,21 @@ function keepInView(trigger, region) {
   const t = trigger.getBoundingClientRect();
   const view = viewOf(scroller, t.left + t.width / 2);
   const by = scrollNeeded({ triggerTop: t.top, regionBottom: region.getBoundingClientRect().bottom, viewTop: view.top, viewBottom: view.bottom });
+  if (by < 1) return;
+  (scroller || window).scrollBy({ top: by, left: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+}
+
+/**
+ * For a part that replaces the button that opened it (so there is no trigger left to keep in view): scrolls just enough
+ * to show its end above anything pinned or floating at the foot, never so far that its own top leaves the view
+ * (C6-6, cycle 7: My coaching's Book a session, whose month's last week opened under the Breathe button).
+ */
+export function showOpened(el) {
+  if (!el || !shown(el)) return;
+  const scroller = scrollerOf(el);
+  const r = el.getBoundingClientRect();
+  const view = viewOf(scroller, r.left + r.width / 2);
+  const by = scrollNeeded({ triggerTop: r.top, regionBottom: r.bottom, viewTop: view.top, viewBottom: view.bottom });
   if (by < 1) return;
   (scroller || window).scrollBy({ top: by, left: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
 }

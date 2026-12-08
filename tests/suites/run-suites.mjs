@@ -250,6 +250,48 @@ const SUITES = [
     { tag: 'drag+keys+zone+holiday+crowd', env: { SIZES: '1280', PARTS: 'drag,keys,zone,holiday,crowd' } },
     { tag: 'time+book+cancel', env: { PARTS: 'time,book,cancel' } },
   ] },
+  // Cycle 7, h6: the Time audit's commit to-do and no naming panels (B133, B134), washes told apart (B132), at 1280 and 390.
+  { name: 'c7-h6-tools', file: 'tests/c7/h6-tools.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // C6-12 (cycle 7, h6): the older suites cycle 6 edited but the runner didn't hold, each split to run under 10 minutes.
+  // Booking walked (Phase 6a run 3, step 4): the coach as owner and associate, a signed-out guest, the client.
+  { name: 'book-flows', file: 'tests/coach/book-flows.mjs', runs: [
+    { tag: 'coach-owner', env: { PARTS: 'coach', ROLES: 'owner' } },
+    { tag: 'coach-associate', env: { PARTS: 'coach', ROLES: 'associate' } },
+    { tag: 'guest', env: { PARTS: 'guest' } },
+    { tag: 'client', env: { PARTS: 'client' } },
+  ] },
+  // A week as Tim (Phase 6a run 3, step 7): the time zone rules read off the screen, as the owner.
+  { name: 'week-flows', file: 'tests/coach/week-flows.mjs', runs: [
+    { tag: 'ny+sydney+three', env: { ROLES: 'owner', PARTS: 'week-ny,week-sydney,week-three' } },
+    { tag: 'poll+open+link', env: { ROLES: 'owner', PARTS: 'week-poll,week-open,week-link' } },
+    { tag: 'cal+google+bar+phone', env: { ROLES: 'owner', PARTS: 'week-cal,week-google,week-bar,week-phone' } },
+  ] },
+  // The calendar's break-it tester (Phase 6a run 3).
+  { name: 'cal-breakit', file: 'tests/coach/cal-breakit.mjs', runs: [
+    { tag: 'double+forced+reach', env: { PARTS: 'b-double,b-forced,b-reach' } },
+    { tag: 'tabs+offline', env: { PARTS: 'b-tabs,b-offline' } },
+    { tag: 'midnight+repeat+odd', env: { PARTS: 'b-midnight,b-repeat,b-odd' } },
+    { tag: 'google', env: { PARTS: 'b-google' } },
+  ] },
+  // Every coach screen by name (tests/coach/screens.mjs), walked by the coach UI tester (ui.mjs).
+  { name: 'coach-screens', file: 'tests/coach/ui.mjs', runs: [
+    { tag: 'owner-1440-light', env: { ROLES: 'owner', SIZES: '1440', MODES: 'light' } },
+    { tag: 'owner-400-dark', env: { ROLES: 'owner', SIZES: '400', MODES: 'dark' } },
+    { tag: 'associate-1440-dark', env: { ROLES: 'associate', SIZES: '1440', MODES: 'dark' } },
+    { tag: 'client+signed-out-400', env: { ROLES: 'client,signed-out', SIZES: '400', MODES: 'light' } },
+  ] },
+  // The client's journeys end to end (Phase 2 step 8; Phase 3 step 5), on the stand-in's test client.
+  { name: 'journeys', file: 'tests/phase2/journeys.mjs' },
+  { name: 'journeys-week', file: 'tests/phase3/journeys.mjs' },
+  // The calm rules on every client page, at 1280 and 390, light and dark.
+  { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
+    { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
+    { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-working)' } },
+    { tag: 'tools', env: { ONLY: '^(get-unstuck|guest-|team-check|wash-|peak-|travel-|home-travel)' } },
+    { tag: 'hc+agreements', env: { ONLY: '^(hc-inside|client-agreement|quote|sponsor-sign)' } },
+    { tag: 'health-check', env: { ONLY: '^health-check' } },
+    { tag: 'chevrons', env: { ONLY: '^chevrons' } },
+  ] },
 ];
 
 if (flag('list')) {

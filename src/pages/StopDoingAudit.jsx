@@ -186,8 +186,9 @@ export default function StopDoingAudit() {
     return data[0].id;
   };
 
-  // Named from the answers, as the other tools are (B134, cycle 6: no "Name this audit" panel): the activities.
-  const autoTitle = () => currentTitle || titleFrom(namedItems.map((item) => item.activity.trim()).join(', '), 'Reclaiming my time');
+  // Named from the answers, as the other tools are (B134, cycle 6: no "Name this audit" panel): the activity acted on
+  // first (else the first one named), so the title stays short on a phone.
+  const autoTitle = () => currentTitle || titleFrom((firstActionItem?.activity || namedItems[0]?.activity || '').trim(), 'Reclaiming my time');
 
   const handleFinishConfirmed = async () => {
     const name = autoTitle();
@@ -364,8 +365,8 @@ export default function StopDoingAudit() {
 
             {/* The commit, last (B133, cycle 6): what you'll do and when, and the to-do it becomes. */}
             <div className="plan-field" data-field="ta-commit">
-              <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
               <div className="d6-when">
+                <TextBox id="tsa-how" label="How specifically will you take action on this?" lines="many" placeholder="Type here" value={actionHow} onChange={setActionHow} maxLength={MAX_LONG} />
                 <div className="d6-when-row d6-when-row--two">
                   <DatePicker label={WHEN_LABELS.day} value={when.date} min={todayKey()} onChange={(d) => { setWhen((w) => ({ ...w, date: d })); setWhenError(''); }} />
                   <TimePick label={WHEN_LABELS.time} optional value={when.time} onChange={(t) => setWhen((w) => ({ ...w, time: t }))} />

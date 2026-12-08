@@ -38,12 +38,13 @@ test('B92: the review page asks for the tick and runs it on Next, one to-do per 
   assert.match(page, /\{commit\.tick\}/);
 });
 
-test('B100: only the day is needed; the time is "Time"; no script is "No script this time."', () => {
+test('B100: only the day is needed; the time is "Time"; no script leaves no band (C6-8)', () => {
   assert.equal(WHEN_LABELS.time, 'Time');
   assert.ok(whenMissing(emptyFeedback()));
   assert.equal(whenMissing({ ...emptyFeedback(), whenOn: '2026-12-10' }), null);
   const summary = src('src/pages/ToughConversationSummary.jsx');
-  assert.match(summary, /No script this time\./);
+  assert.doesNotMatch(summary, /No script this time\./);
+  assert.match(summary, /\{script && \(/);
   assert.doesNotMatch(summary, /You skipped the script/);
   for (const f of ['src/pages/peakMoments/PeakMoments.jsx', 'src/pages/performance/CommitTodo.jsx', 'src/pages/toolFocus/Draft6Parts.jsx', 'src/pages/coach/todoParts.jsx']) {
     assert.doesNotMatch(src(f), /Time, if it has one/, f);
