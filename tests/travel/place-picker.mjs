@@ -28,6 +28,32 @@ const pass = (name, ok, detail = '') => {
   results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? `: ${String(detail).slice(0, 300)}` : ''}`);
 };
 
+// B77 (cycle 5): the flight's days are the date picker and its times TimePick, as h5-tool-bugs.mjs drives them.
+async function pickDayIn(page, label, daysAhead) {
+  const box = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').first();
+  await box.click();
+  await page.waitForTimeout(300);
+  const on = new Date(Date.now() + daysAhead * 86400000);
+  for (let i = 0; i < 3; i += 1) {
+    const day = page.getByRole('button', { name: new RegExp(`\\b${on.getDate()}\\b.*${on.toLocaleString('en-GB', { month: 'long' })}`) }).first();
+    if (await day.count()) { await day.click(); break; }
+    await page.getByRole('button', { name: /Next month/ }).first().click();
+  }
+  await page.waitForTimeout(250);
+}
+async function pickTimeIn(page, label, time) {
+  const box = page.getByRole('combobox', { name: label }).first();
+  await box.click();
+  await box.fill(time);
+  await box.press('Enter');
+  await page.waitForTimeout(150);
+}
+async function flightWhen(page, leaveIn, leaveAt, landIn, landAt) {
+  await pickDayIn(page, 'Leaves', leaveIn);
+  await pickTimeIn(page, 'Leaves at, local time', leaveAt);
+  await pickDayIn(page, 'Lands', landIn);
+  await pickTimeIn(page, 'Lands at, local time', landAt);
+}
 const dayKey = (n) => { const d = new Date(Date.now() + n * 86400000); return d.toISOString().slice(0, 10); };
 const qText = (page) => page.locator('.ds-guide-question, .ds-tool-q').first().innerText().then((t) => t.replace(/\s+/g, ' ').trim()).catch(() => '');
 const onQ = (page, starts, ms = 15000) => until(async () => (await qText(page)).startsWith(starts), ms);
@@ -90,15 +116,12 @@ try {
     pass(`${tag}: To finds DBQ typed in lower case, with the city it serves`, dbq.picked && dbq.found[0]?.startsWith('Dubuque Regional Airport (DBQ) · Dubuque, Iowa, US · Central Time'), dbq.found.join(' / '));
     pass(`${tag}: no sideways scroll with the lists open and closed`, await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth + 1));
 
-    const when = page.locator('.travel-when input');
-    await when.nth(0).fill(`${dayKey(5)}T09:00`);
-    await when.nth(1).fill(`${dayKey(5)}T10:00`);
+    await flightWhen(page, 5, '09:00', 5, '10:00');
     await pressNext(page);
     pass(`${tag}: the flight home is next, the way back filled in`, await onQ(page, 'When do you fly home?')
       && (await page.getByRole('combobox', { name: 'From' }).inputValue()) === 'Dubuque Regional Airport (DBQ)'
       && (await page.getByRole('combobox', { name: 'To' }).inputValue()) === 'Cedar Rapids, Iowa, US');
-    await when.nth(0).fill(`${dayKey(9)}T17:00`);
-    await when.nth(1).fill(`${dayKey(9)}T18:00`);
+    await flightWhen(page, 9, '17:00', 9, '18:00');
     await pressNext(page);
     await onQ(page, 'What do you need to be sharpest for');
     await pressNext(page);

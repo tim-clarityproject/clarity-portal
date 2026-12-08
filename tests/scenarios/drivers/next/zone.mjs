@@ -153,7 +153,7 @@ const SURFACES = {
       await dlg.getByRole('button', { name: /^When\?/ }).first().click(); rec.step('opened the date');
       const { pickDay } = await import('./booking.mjs');
       await pickDay(page, page, DAY[s.values.when], rec);
-      await typeTime(dlg.getByLabel('Starts'), '14:00'); rec.step('typed the time');
+      await typeTime(dlg.getByLabel('Starts', { exact: true }), '14:00'); rec.step('typed the time');
       await page.waitForTimeout(400);
       const at = instantIn(DAY[s.values.when], '14:00', coachZone);
       const theirs = wallIn(at, f.place.zone).time;

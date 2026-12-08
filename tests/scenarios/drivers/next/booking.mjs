@@ -130,7 +130,7 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     await dp.click(); rec.step('opened the date');
     if (!(await pickDay(page, page, want.day, rec))) rec.blocked('day-not-pickable', want.day);
     // A clash set up first: the coach's own session (a calendar item) or a busy time from another Google calendar.
-    await typeTime(dlg.getByLabel('Starts'), want.coachTime); rec.step('typed the time');
+    await typeTime(dlg.getByLabel('Starts', { exact: true }), want.coachTime); rec.step('typed the time');
     state.want = want;
   }
   // What is chosen as Book is pressed, read from the panel itself.
@@ -167,7 +167,7 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   for (let h = 1; !closed && state.want && h <= 4; h += 1) {
     const at = new Date(state.want.at.getTime() + 3600000);
     state.want = { ...state.want, at, coachTime: wallIn(at, 'Europe/London').time, clientTime: wallIn(at, f.place.zone).time };
-    await typeTime(dlg.getByLabel('Starts'), state.want.coachTime); rec.step('typed another time');
+    await typeTime(dlg.getByLabel('Starts', { exact: true }), state.want.coachTime); rec.step('typed another time');
     await page.waitForTimeout(450);
     await dlg.getByRole('button', { name: /^Book the call|^Book \d/ }).click(); rec.step('Book the call');
     closed = await until(async () => !(await dlg.isVisible()), 5000);
@@ -294,16 +294,16 @@ export async function move({ page, s, rec, app, rest: r, state, api }) {
   const late = s.values.move === 'inside_notice';
   const to = new Date(old.getTime() + (late ? 2 : 24) * 3600000);
   const coachTo = wallIn(to, 'Europe/London');
-  const panel = page.getByRole('dialog').filter({ has: page.getByLabel('Starts') }).last();
+  const panel = page.getByRole('dialog').filter({ has: page.getByLabel('Starts', { exact: true }) }).last();
   await panel.waitFor();
   if (wallIn(old, 'Europe/London').date !== coachTo.date) {
     await panel.getByRole('button', { name: /^Day/ }).first().click(); rec.step('opened the day');
     if (!(await pickDay(page, page, coachTo.date, rec))) rec.blocked('day-not-pickable', coachTo.date);
   }
-  await typeTime(panel.getByLabel('Starts'), coachTo.time); rec.step('typed the new time');
+  await typeTime(panel.getByLabel('Starts', { exact: true }), coachTo.time); rec.step('typed the new time');
   // Ends follows Starts since SC3 (7 Dec, cycle 1); a screen where it doesn't would make this a workaround again.
   const ends = wallIn(new Date(to.getTime() + (Number(state.session.minutes) || 60) * 60000), 'Europe/London').time;
-  if ((await panel.getByLabel('Ends').inputValue()) !== ends) { await typeTime(panel.getByLabel('Ends'), ends); rec.step('typed the new end'); rec.workaround('end-time-does-not-follow-the-start', `moved to ${coachTo.time}: Ends stayed where it was`); }
+  if ((await panel.getByLabel('Ends', { exact: true }).inputValue()) !== ends) { await typeTime(panel.getByLabel('Ends', { exact: true }), ends); rec.step('typed the new end'); rec.workaround('end-time-does-not-follow-the-start', `moved to ${coachTo.time}: Ends stayed where it was`); }
   await panel.getByRole('button', { name: 'Save' }).click(); rec.step('Save');
   let session = null;
   await until(async () => { [session] = await r.get(`coach_sessions?id=eq.${state.session.id}&select=*`); return session && Math.abs(new Date(session.starts_at) - to) <= 60000; }, 6000);
