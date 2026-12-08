@@ -312,7 +312,7 @@ Tim handed today's decisions to Claude (16:26). Every **Need** item below is app
 | NL | Note layouts gone from Settings and its search, the stored data kept (20:35 item 8); Settings has no groups yet, so the Client work regrouping waits for item 35 | — | `note-layouts-gone.test.mjs` 3 of 3 | — | built (cycle 3) |
 | IC | The coach icon: the white crosshair on black, no word, the same crosshair box as the client's (20:35 item 3) | — | `tests/design/icons.test.mjs` | — | built (cycle 3; shots `cycle3-shots/D-small/icons-client-and-coach-60.png`, `-180.png`) |
 | APP2t | APP2's lasting tests extended (20:35 items 1 and 2): the client app never lands on /coach; at aal1 a coach reads only their own coaches row (054) and Coach portal asks for the code first | — | `two-apps.test.mjs` 8 of 8; coach-auth-flows switch+apps 67 of 67 | — | passed (cycle 3) |
-| CM | The coach menu by who people are (NEXT.md 20:30): Today, Calendar, To-dos, Needs you / Clients, Leads, Contacts / Finances; Guests goes (redirect to Leads "Sent a tool"); Send a tool an action on every person and in search and quick add; a new person sent a tool becomes a lead (a migration moves existing guests); "Tools sent" on each person's page; Network becomes Contacts; no "guest" in the coach's words | HubSpot, Pipedrive | `tests/performance/cm-send-tool.test.mjs`; `supabase/116_send_a_tool_to_people_test.sql`; browser `tests/coach/cm-send-tool.mjs` (runner, 1280 and 390, the email read from STANDIN_SENT); `guest-links`, `copy-whole`, `flows` updated | 116 | partly (cycle 5, h8-cm, migration 116: menu by who people are, Guests → Leads "Sent a tool", Network → Contacts, Send a tool from every person, search and quick add, Tools sent, the real Email it, old guests moved to leads; `cm-send-tool` 34+34. Missing: Contacts as one list with organisations, for Claude) |
+| CM | The coach menu by who people are (NEXT.md 20:30): Today, Calendar, To-dos, Needs you / Clients, Leads, Contacts / Finances; Guests goes (redirect to Leads "Sent a tool"); Send a tool an action on every person and in search and quick add; a new person sent a tool becomes a lead (a migration moves existing guests); "Tools sent" on each person's page; Network becomes Contacts; no "guest" in the coach's words | HubSpot, Pipedrive | `tests/performance/cm-send-tool.test.mjs`; `supabase/116_send_a_tool_to_people_test.sql`; browser `tests/coach/cm-send-tool.mjs` (runner, 1280 and 390, the email read from STANDIN_SENT); `guest-links`, `copy-whole`, `flows` updated | 116 | built (cycle 5, h8-cm, migration 116: menu by who people are, Guests → Leads "Sent a tool", Network → Contacts, Send a tool from every person, search and quick add, Tools sent, the real Email it, old guests moved to leads; `cm-send-tool` 34+34. cycle 6, h6: Contacts as one list, organisations as rows with the Kind filter Everyone, People, Organisations; `h6-todos-contacts` 25+25, `h6-contacts.test` 10/10) |
 | T4 | Doc item 4, the one time picker (F1 to F5), with drag to move on the Calendar (20:35 item 4) | Google Calendar | `tests/coach/time-pick.mjs`; `tests/coach/t4-calendar.mjs` (drag+phone, pickers); `tests/performance/t4-m41.test.mjs`, `fields-guard.test.mjs` | BK, TD | built (cycle 5, r4-t4-m41: F1 Edit the call's Starts and Ends, F2 a session's new time and Add session's What time? with the client's own clock beside it, F3 Book a call's own time, Add open time (the end following the start), the weekly hours and the workshop's times all `TimePick`, no time box left (check-fields' time allowlist empty); drag to move a told call asks "Move … with Sam to …?" with Tell ticked (unticked: 095 moves Google and Zoom quietly, no email) and goes through moveEntry as Edit the call does; a resize asks too; press and hold then drag on a phone; older checks rewritten to drive TimePick; `t4-calendar.mjs` 51/51 in the runner (drag+phone 19, pickers 17, zone+holiday 15), `time-pick.mjs` 47/47, `t4-m41.test.mjs` 11/11) |
 
 - **Cycle 2 (7 Dec evening):** B1 to B8, RV, TT, AP, FL, RT, SR built or closed; B11, B16, B19 fixed; sweep slice 2; report in ~/Downloads/clarity-phase-6a/REPORT-cycle-2.md.
@@ -359,7 +359,7 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B38 | The agreement's own page shows where it is (Sent, Opened, Signed, Settled, the reminder, the run-out day) and opens the Sent page | DocuSign | `cycle4-small.mjs` | — | built (cycle 4) |
 | PR | The test people: 26 personas in `tests/personas/`, `walk-ipp.mjs`, PERSONAS-ipp.md (75 runs of Build your plan, the baseline before this cycle's IPP fixes) (23:58, 00:02, 00:08) | — | `tests/personas/` | — | built (cycle 4 baseline; cycle 5: IPP re-walked by all 26 people, 75 runs; Start a sprint 82 runs and Daily plan + review 63 days by all 26: PERSONAS-sprint.md, PERSONAS-daily.md; next: the Weekly debrief, check-ins, guest tools, coach jobs) |
 | B28 | (carried) the stand-in's device Zoom makes its own meeting for server-owned calls | — | — | — | built (cycle 5, h6: the device stand-ins leave server-told calls alone; stale-round 9/9) |
-| CM | (carried) the coach menu by who people are, with the real "Email it" send | HubSpot | to write | — | partly (cycle 5, h8-cm, migration 116: menu by who people are, Guests → Leads "Sent a tool", Network → Contacts, Send a tool from every person, search and quick add, Tools sent, the real Email it, old guests moved to leads; `cm-send-tool` 34+34. Missing: Contacts as one list with organisations, for Claude) |
+| CM | (carried) the coach menu by who people are, with the real "Email it" send | HubSpot | to write | — | built (cycle 5, h8-cm, migration 116: menu by who people are, Guests → Leads "Sent a tool", Network → Contacts, Send a tool from every person, search and quick add, Tools sent, the real Email it, old guests moved to leads; `cm-send-tool` 34+34. cycle 6, h6: Contacts as one list, organisations as rows with the Kind filter Everyone, People, Organisations; `h6-todos-contacts` 25+25, `h6-contacts.test` 10/10) |
 
 **Bugs found in cycle 4, to fix first in cycle 5** (the sweep's second walk, the test people and the helpers' reports; (b) items are on REPORT-latest's For Claude list instead):
 
@@ -385,7 +385,7 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B66 | "Not sure? Answer 3 questions" cuts the Mission at 120 characters mid-phrase | `draftMission` | built (h1-ipp, cycle 5: the same tests) |
 | B67 | Home offers the Monthly review on day one, straight after building the plan (75 of 75 runs) | `homeSuggestion` | built (h1-ipp, cycle 5: `monthlyReviewOpen`; the same tests) |
 | B68 | After building, 19 of 26 whose sprint starts next Monday have nothing to do; "Thursday" is filed to next week | sprint start | built (h1-ipp, cycle 5: the day picked, `firstTodoPlace`, Home and Week 1; the same tests) |
-| B69 | The plan page reads "7 of 4" for a lower-is-better objective, progress counted from zero | plan page | to do (scoring method part: for Claude) |
+| B69 | The plan page reads "7 of 4" for a lower-is-better objective, progress counted from zero | plan page | built (cycle 6, h7, migration 133: direction from start and target, progress from the start, "7, aiming for 4 (started at 12)"; `npm run test:scores` 119/119, `ipp-cycle6.test`; re-walk 12 people × 2 sizes) |
 | B70 | Every invoice page says "Settled …, by bank transfer" whatever the method | `sentRows`, `duringAgreement.js` | built |
 | B71 | A part-settled invoice's page says "Settled: Not yet" | invoice page | built |
 | B72 | At 390 the toast covers the new Amount due rows; the organisation panel shows "$2,000" where the page shows "US$1,000"; the lead page "$13,500" against the box's "US$13,500" | invoices, leads | built |
@@ -418,7 +418,7 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B85 | The booked page says the time twice | booking page | built (cycle 5, r2) |
 | B86 | A call booked through a single-use link tells nobody | 125, `_sessionNotices` | built (cycle 5, r2, migration 125; must run before this code is live) |
 | B88 | An organisation's billing email is asked twice | OrgBilling | built (cycle 5, r1) |
-| B89 | An organisation invoice ignores the engagement's price and currency | org invoices | to do (for Claude: which price wins) |
+| B89 | An organisation invoice ignores the engagement's price and currency | org invoices | built (cycle 6, h2: the engagement's price wins, `pricedLines`, page and server; `cycle6-money` ×3) |
 | B90 | A clocked hours entry has no "what for" | hours | to do (b) |
 | B92b | The organisation invoice email names bank details the PDF hasn't got | emails | built (cycle 5, r2: `hasPaymentDetails`) |
 | B93 | After Extend the opening line keeps the old end until a reload | agreement page | built (cycle 5, r2: not reproduced; the device copy is written at once) |
@@ -430,21 +430,21 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B99 | The Daily plan can't give a chosen to-do a time | Daily plan | built (cycle 6, h8: 08:35 answer 4, an optional "Time" chip under a chosen to-do opening the one TimePick; saved as the day's `planned_on` and `planned_time` (107), shown on the summary and Home's Today; `cycle6-sprint-daily.test.mjs` 16, `persona-cycle6`) |
 | B103 | The plan builder's draft lives on one device until rows are complete | plan builder | to do (b) |
 | B106 | An unpaid top-up's hours count at once | hours, 125 | built (cycle 5, r2: counted once settled; changes agreements.md's My hours line, for Claude) |
-| C5-1 | The builder's "Saved" mark and "Everything saves as you go." show over an unsaved Objective | plan builder | to do |
-| C5-2 | Every account a day old gets "Your monthly review" in What needs you (h2's walks; B67 fixed the suggestion: recheck What needs you) | Home | to do (recheck) |
-| C5-3 | Home's label reads "What needs you · , 1" in the page text | Home | to do |
+| C5-1 | The builder's "Saved" mark and "Everything saves as you go." show over an unsaved Objective | plan builder | built (cycle 6, h7) |
+| C5-2 | Every account a day old gets "Your monthly review" in What needs you (h2's walks; B67 fixed the suggestion: recheck What needs you) | Home | checked (cycle 6, h7: not reproduced in 24 fresh-account runs) |
+| C5-3 | Home's label reads "What needs you · , 1" in the page text | Home | built (cycle 6, h7: the dot drawn by CSS) |
 | C5-4 | Associate: "Funded by" dead end (can't make an organisation, nothing says so) | Add client | built (cycle 6, h1; 08:35 answer 2): "Ask Alex to add “…”", the set-up finishes with Funded by waiting (`funded_by`, no organisation), the owner's Needs you row with Add (`orgAsks.js`), 126 links it; Send a tool hides Someone new for associates with "You can send to your clients and leads."; `c6-addclient` paths and ask, `c6-addclient.test.mjs`, 126's SQL test |
 | C5-5 | An agreement from a "When they book" engagement still asks "How often will you meet?" | agreement builder | partly (cycle 6, h1): a set number of sessions booked When they book carries "As we agree" and never asks how often (`c6-addclient` c55, unit test); left for h5: a per-session (pay as you go) client's agreement is still a retainer asking "How many coaching sessions a month?" with 6-month terms (04:25 answer 3; `setup:per-session-needs-a-term` 10) |
-| C5-6 | Crowded calendar tiles cut to "Sa… Pat…" in a busy week at 1280 | coach Calendar | to do |
+| C5-6 | Crowded calendar tiles cut to "Sa… Pat…" in a busy week at 1280 | coach Calendar | built (cycle 6, h3: a narrow tile cuts at the edge, full title on hover; `c6-calendar-move`) |
 | C5-7 | Google busy times load late, so a fast Book can miss a clash (2 booking scenarios) | Book a call | built (cycle 6, h4: nothing offered until this visit's first load and the month on show are in, "Checking your calendar."; a clash found at Book offers the next free times in place; `booking-hunt` A, `booking-without-hunting.test`) |
 | C5-8 | The client's public holiday isn't said for some zones (5 booking scenarios) | booking | built (cycle 6, h4: a three-way or group session anchored to the booker now says the client's own holiday too (`holidayZonesFor`); 4 of the 5 were the scenarios' own mistake, Toronto on Martin Luther King Jr. Day, which isn't a Canadian holiday: the driver uses Good Friday for Canada and reads "That's … in …."; booking causes 5 to 0) |
 | C5-9 | My coaching's day strip cuts its last tab ("V…") at 390 | My coaching | built (cycle 6, h4: the strip of day pills is gone; My coaching uses the booking pages' month picker, `TimePicker`; `booking-hunt` C checks nothing is cut at 390 and 1280) |
-| C5-10 | The partner list says "Sent today" when nothing was emailed; Guests' "Tools sent" label vs "Link made" (now Leads, recheck) | partner, CM | to do |
+| C5-10 | The partner list says "Sent today" when nothing was emailed; Guests' "Tools sent" label vs "Link made" (now Leads, recheck) | partner, CM | built (cycle 6, h6, migration 132: \"Sent\" only once emailed; Leads' \"Sent a tool\" kept) |
 | C5-11 | "It's at home" looks chosen while a place is typed; the nearby-airport line repeats the city ("FLR Firenze") | peak moments, place search | passed (cycle 6 h10: `sameCityName` gives "FLR 5 km"; "It's at home" isn't chosen while a place is typed; `peak-where-words.test` 4/4; walked at 390 and 1280) |
 | C5-12 | `tests/coach/today.mjs` reads the top-left Back as a Back with words (84 test-side failures) | tests | passed (cycle 6 h10: backGaps and the chevron measure leave the step frame's top Back alone; today.mjs 2,547 passed, 0 failed at 1440, 768 and 400; `back-and-important.test` 14/14) |
 | C5-13 | Withdraw the quote says "That didn't save" though it withdrew (stand-in?) | quotes | passed (cycle 6 h10: a real bug, not the stand-in: the upsert met 065's insert guard and nothing was withdrawn; now an update based on the row's version, with no Undo; `withdraw-quote.test` 3/3; walked at 1280 and 390) |
 | C5-14 | 051's SQL test fails on 099's cut-off; 095's on seed part 6 | supabase tests | passed (cycle 6 h10: 051 sets the coach's cut-off to 0 for its late rule and checks the default's too_late; 095 sets seeded notices aside; both pass on the base and the seeded snapshot) |
-| C5-15 | `tests/cycle3-bugs/screens.mjs` B10 looks for Today's "An invoice for £1,746.66 is N days overdue." and its View the invoice; since B55 drafts the owed reminder, Today shows "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, 4 days overdue" instead. Teach the test the reminder row and check where it opens (the invoice, as B10 asked) | tests, Today | to do (first in cycle 6) |
+| C5-15 | `tests/cycle3-bugs/screens.mjs` B10 looks for Today's "An invoice for £1,746.66 is N days overdue." and its View the invoice; since B55 drafts the owed reminder, Today shows "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, 4 days overdue" instead. Teach the test the reminder row and check where it opens (the invoice, as B10 asked) | tests, Today | built (cycle 6, h2: the reminder row read and opened through \"View the invoice\"; cycle3-bugs 60/60) |
 | C6-S1 | Start a sprint: each new habit's Strategy picked on its row (a chip opening the Strategies under it straight after Enter; Next waits while one has none; the list drop-down gone), the measure and impact as chips (yes or no on 5 days a week and Medium to start, or what the words say) (08:35 answer 4; 04:25 answer 8) | Todoist | `cycle6-sprint-daily.test.mjs` 1, 2; `habits-step.mjs`; `persona-cycle6` | built (cycle 6, h8) |
 | C6-S2 | Start a sprint: peak moments asked only when one falls in the sprint; Start a sprint on the plan page while none is running or waiting; the start suggested Today (first) Monday to Wednesday, next Monday from Thursday, in Build your plan's first sprint too; the summary's carry-over line agrees with the next sprint ("“X” isn’t added to your plan. Your next sprint offers to bring it across."); the habits example "e.g. Phone off by 21:00" | Calendly, Todoist | `cycle6-sprint-daily.test.mjs` 3, 4, 5, 7, 8; `persona-cycle6` | built (cycle 6, h8) |
 | C6-S3 | Converted plans: an old action keeps its count when its words or its measured target with a week say one (`convertedMeasure`); an old total ("Read 12 books") stays a weekly yes or no | — | `cycle6-sprint-daily.test.mjs` 6 | built (cycle 6, h8) |
@@ -472,3 +472,75 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | B12org | The Stripe import pairs customers with organisations; the map can name one | `scripts/import-stripe-history.mjs` | built (h9: `stripe-history.test`, `tests/stripe-history/run-standin.mjs` organisations phase) |
 | S12b | Workshops: pasted attendees with "Email them the confirmation" ticked; a free place in Needs you with "Give it to [name]"; Cancel before Delete | workshops (135) | built (h9: `workshops-c6`, `workshops-c6.test`; 135 not run) |
 | B53 | Clients on a new device: first screen from one round of requests | coach start-up (`startProbes`, `readShare`) | partly (h9: 2 rounds, not 1: the role must be known first; `clients-first-paint`, `clients-one-round.test`) |
+
+
+## Cycle 6 (8 Dec): NEXT.md 04:25 and 08:35, and what the cycle found
+
+Every decision in those two entries is a row here (rule 3). Each "built" row had a recorded run-through (rule 13) as its helper's report says; REPORT-cycle-6.md has them.
+
+| Id | What | Best tool | Pass test | Scenario set | Status |
+|---|---|---|---|---|---|
+| C6-AC1 | Picker lists solid at once, above the form, fitting the screen (the see-through sessions list) | Google Calendar | `c6-addclient` (opacity in the opening frame), `c6-addclient.test` | AC | built (h1) |
+| C6-AC2 | One way out of the set-up: "Skip for now" gone; Done and Make their agreement on every path | Stripe, HubSpot | `c6-addclient` | AC | built (h1) |
+| C6-EC | Edit, never Change, on every check screen; check-words fails "Change:" too; CLAUDE.md 29am updated | — | `words.test`, `check-words` | — | built (h1, lead) |
+| C6-AS | Associates: Funded by "Ask Alex to add “…”" with the owner's Needs you row (126); Send a tool without "Someone new" for associates, "You can send to your clients and leads." | HubSpot | `c6-addclient`, `c6-addclient.test` | AC | built (h1; both coaches re-walked, 32 walks, none stopped) |
+| C6-M1 | Settled invoice page: Settled once with day and way, Refund and Download, bank line only while due by transfer | Stripe Invoicing | `cycle6-money` ×3, `cycle6-money.test` | IN | built (h2) |
+| C6-M2 | 22a: Mark as settled saved as pending, settled by the server after 12 seconds unless undone; a closed tab still settles (127) | Gmail Undo send | `cycle6-money` (closes the tab), `cycle5-money-needs.test` | IN | built (h2; 127 must run before live) |
+| C6-M3 | B55 changed: nothing drafted on opening a page; the scheduled reminders job drafts owed reminders | Stripe | `cycle3-bugs` B10, flows | IN | built (h2) |
+| C6-M4 | Money checks: their own action the one black button; amount box shows its currency; the whole amount offers Void in place; a part refund on an open invoice says "They'll owe … again" with "Also take it off what's owed"; refund and credit note ids kept apart (128); "is now due" on the due day, "was due on" after; "the way it was paid" | Stripe Invoicing | `cycle6-money`, `cycle4-refunds`, `b25-runthrough` | IN | built (h2) |
+| C6-CAL1 | The dragged tile at its new time with a dashed outline while the ask is open, never coral; arrow keys ask as drag does | Google Calendar | `c6-calendar-move` ×2, `c6-calendar-move.test` | BK | built (h3) |
+| C6-CAL2 | Move in ≤5 steps from the panel (tap the time opens the picker); the move drivers drag (2 steps) | Google Calendar | same; booking and AC fast | BK, AC | built (h3: move cause 20 → 0 booking, 113 → 0 Add client) |
+| C6-CAL3 | Book a call's kind as answer boxes; × on Cancel returns to the session panel; the coach's own country's holidays start on; "Second time zone" | Google Calendar | `c6-calendar-move`, `cycle4-small` | BK | built (h3) |
+| BK1/BK2 | (h4's rows above) booking without hunting; Who calls? (130) | Calendly | `booking-hunt` ×2 | BK | built (h4) |
+| C6-EP1 | Package prices: fixed period package (up front, instalments, deposit); ongoing monthly in advance or arrears; pro bono none (131) | Stripe, HubSpot | `h5-engagement-pricing`, `.test` 9/9 | AC | built (h5: not-drafted cause 32 → 0) |
+| C6-EP2 | Deposits 20, 25, 30, 50% or Other (an amount); 5% up front as Tim's standard; the 10% preset removed | Stripe | same | AC | built (h5) |
+| C6-EP3 | Per session is not a retainer: settled as delivered, no count, no term, 30 days' notice | — | same | AC | built (h5: `per-session-needs-a-term` 10 → 0) |
+| C6-EP4 | Retainer session lengths with the item 61 picker | Google Calendar | unit only | AC | partly (h5: not walked in the browser) |
+| B63c6 | A pause moves the end by exactly its length, no Friday snap | — | `agreements-end-date` | — | built (h5) |
+| C6-TD | The calendar to-do driver written; the calendar's quick add Event / To-do; "#Lead" waits for leads; "#First" only when unique | Google Calendar tasks, Todoist | `calendar-todo-slot.test`, `h6-todos-contacts` | TD | built (h6: fast 27/27, full 217/220 on h6's run) |
+| C6-IPP1 | Build your plan: "Your first sprint" one screen; one Strategies screen by Objective; impact a chip; first step always asked | Apple Settings, Todoist | `build-plan` cycle6 108 + 106 | — | built (h7; 12 people × 2 sizes) |
+| C6-IPP2 | Quick date chips and the month-and-year jump; a kind chip; "Below zero" chip | Google Calendar | same | — | built (h7) |
+| C6-SM | B92 next chance to-do, B100 "No script this time.", B46, B37, B51, B58, B44 (136), B12 organisations, workshops (135), B53 | — | h9's rows above | — | built, B53 partly (h9) |
+| C6-SW | Sweep slice 1 and cycle 5's leftovers | — | `sweep-slice1-cycle6.md` | — | done (32 scored: 18 Right, 13 Clunky, 1 Missing; C54 not scored) |
+| C6-CP | Coach personas c01 to c04 | — | `coach-personas.test` | — | built (h10) |
+| B130 | A saved tool's name and quoted answer cut mid-word | — | `title-cut-at-word.test` | — | built (h10) |
+
+**Bugs found in cycle 6, to fix first in cycle 7** (sweep slice 1 and the helpers):
+
+| Id | Bug | Where | Status |
+|---|---|---|---|
+| T6 | Toasts cover content or buttons (Add client step toast, client page About fold, phone calendar row, feedback summary's Copy script, Daily plan Quick add, Finances chart, Pressure plan, Emotional wash, Home at 390, org invoice Sent, refund toast): the 04:25 rule "a toast never covers content" needs the shared toast placement and a lasting check (B118, B131) | shared toast | to do (first) |
+| B108 | A lead who books from the Discovery call page sits in New with no next step | leads | to do |
+| B109 | A lead's stage takes 4 presses on a phone; not one tap on the lead page | leads | to do |
+| B110 | Notice needed is a ±1 counter: 24 to 48 hours is 24 presses | Settings › Booking | to do |
+| B111 | Two notice settings for sessions, unexplained | Settings › Booking | to do |
+| B112 | Past the cut-off the client is told "contact Alex" with no way to contact | client booking | to do |
+| B113 | The guided close's "No session is booked." has no Book link | client close | to do |
+| B114 | Long people drop-downs don't narrow as you type (Book a call, Add member) | coach | to do |
+| B115 | Add member opens on "Someone who isn't a client", one person a panel | groups | to do |
+| B116 | The booking alert reads "booked Discovery call" with no time | alerts | to do |
+| B117 | An associate's empty Clients page tells her to add clients she can't add | Clients | to do |
+| B119 | A Choice custom field's options typed one per line in one box | Settings › Fields | to do |
+| B121 | A paid agreement invoice's own page has no Refund | invoice page | to do |
+| B122 | The refund check doesn't say what's already refunded | refunds | to do |
+| B123 | Associate Today's This week says "0 of 15" twice and shows leads | Today | to do |
+| B124 | A per-session engagement saves with no invoicing; the client never sees the price | engagement form | to do (b) |
+| B125 | The client menu has no My coaching | client menu | to do |
+| B126 | Finances' "This month so far" goes below zero after refunds | Finances | to do (b) |
+| B132 | Every saved Emotional wash is "Your wash" | Emotional wash | to do |
+| B133 | The Time audit has no commit step | Time audit | to do (b) |
+| B134 | Feedback and the Time audit open a "Name this…" panel, "My decisions" vs My plans | tools | to do (b) |
+| B136 | The partner agreement promises the owner the PDF by email; the owner is told in the portal only | legal | to do (b, Tim) |
+| B137 | `rpc/business_facts` answers 401 for a signed-out guest making a PDF | guest PDF | to do (check) |
+| C6-1 | "Time, if it has one" still on coach to-dos and other places; StrategyInPlace's "Add my Strategy" (04:25: "Time", "Add a Strategy") | words | to do (check after h9's change) |
+| C6-2 | Invoice title says "Invoice refunded" while money is still owed | invoice page | to do |
+| C6-3 | cycle4-small b32: a lead's value "13,500" saved as 0, 500 or 3,500 (twice under load) | leads | to do (check) |
+| C6-4 | Answer boxes' 96px minimum cuts long labels ("120 minutes" in Book a call) | answer boxes | to do |
+| C6-5 | On a phone the Starts list opened from the panel's time runs under the panel's Save foot | calendar | to do |
+| C6-6 | The floating Breathe button covers the month's last day (My coaching) and the Daily review row (no-plan Home) at 390 | Breathe | to do |
+| C6-7 | 089's `my_portal_level` tells a client whose coach has sent nothing "includes the Executive plan" | plans | to do |
+| C6-8 | With no script the feedback summary has an empty band and Copy script stays the main button | feedback | to do |
+| C6-9 | Fixed periods offer "Add session pack" on the client page | client page | to do |
+| C6-10 | The Strategies screen's sections show both an empty box and "Add a Strategy" | plan builder | to do |
+| C6-11 | `cm-send-tool`'s clean-up check leaves 5 rows (on `next` before this cycle too) | tests | to do (test-side) |
+| C6-12 | book-flows, week-flows, cal-breakit, coach screens.mjs, journeys, calm-rules not in the runner (edited, not run) | tests | to do (test-side) |
