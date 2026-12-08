@@ -17,22 +17,34 @@ import './design.css';
 export default function TermInfo({ children, lines = [], label, explain, helpKey = null }) {
   const id = useId();
   const { open, buttonRef, panelRef, buttonProps } = useInfoToggle();
+  // A term of several words wraps like the sentence round it: only its last word is held with the "i", as
+  // SentenceInfo holds a sentence's (cycle 7, h9: the First check-in's "On average, what do you drink in a week?" ran
+  // off a 390px phone, "in a week" and its "i" kept on one line past the screen's edge).
+  const text = typeof children === 'string' ? children : null;
+  const at = text ? text.lastIndexOf(' ') : -1;
+  const head = at > 0 ? text.slice(0, at + 1) : null;
+  const last = at > 0 ? text.slice(at + 1) : children;
   if (explain) {
     return (
-      <span className="ds-term">
-        {children}
-        <ExplainInfo explain={explain} helpKey={helpKey} label={label || `About ${typeof children === 'string' ? children : 'this'}`} />
-      </span>
+      <>
+        {head}
+        <span className="ds-term">
+          {last}
+          <ExplainInfo explain={explain} helpKey={helpKey} label={label || `About ${text || 'this'}`} />
+        </span>
+      </>
     );
   }
   return (
+    <>
+    {head}
     <span className="ds-term">
-      {children}
+      {last}
       <button
         type="button"
         ref={buttonRef}
         className="ds-help-toggle ds-term-info"
-        aria-label={label || `About ${typeof children === 'string' ? children : 'this'}`}
+        aria-label={label || `About ${text || 'this'}`}
         aria-expanded={open}
         aria-controls={id}
         {...buttonProps}
@@ -41,6 +53,7 @@ export default function TermInfo({ children, lines = [], label, explain, helpKey
       </button>
       <InfoPop id={id} open={open} anchorRef={buttonRef} panelRef={panelRef} lines={lines} />
     </span>
+    </>
   );
 }
 
