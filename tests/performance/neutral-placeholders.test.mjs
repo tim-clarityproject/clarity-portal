@@ -55,19 +55,13 @@ export const sectorWord = (text, file = '') => {
 
 /**
  * Placeholders kept, each with its reason. { file, text } matches a placeholder in that file holding that text.
- * Owned by the IPP helper this cycle: the Individual Performance Plan builder's steps are another helper's this
- * cycle (cycle 4, 8 Dec); they are listed so this passes today and come out as that work lands.
+ * None left: the Individual Performance Plan builder's own came out once its neutral placeholders landed (cycle 4, 8 Dec).
  */
 export const EXCEPTIONS = [
-  { file: 'src/content/planBuilder.js', text: 'e.g. Build a club that develops players and wins with integrity', reason: 'Owned by the IPP helper this cycle: the builder’s Mission box, still chosen by role (MISSION_PLACEHOLDER; Tim’s neutral words: “e.g. The difference you want your work to make”).' },
-  { file: 'src/content/planBuilder.js', text: 'e.g. Lead a team that delivers under pressure', reason: 'Owned by the IPP helper this cycle: the builder’s Mission box (MISSION_PLACEHOLDER).' },
 ];
 
 /** Placeholder attributes chosen by role, kept with their reason (same rules as EXCEPTIONS). */
 export const ROLE_EXCEPTIONS = [
-  { file: 'src/pages/performance/PlanBuilder.jsx', text: 'MISSION_PLACEHOLDER[role]', reason: 'Owned by the IPP helper this cycle: the builder’s Mission step.' },
-  { file: 'src/pages/performance/PlanBuilder.jsx', text: 'ideas[1]', reason: 'Owned by the IPP helper this cycle: the builder’s Strategies step, an idea from STRATEGY_IDEAS by role (“Need ideas?”).' },
-  { file: 'src/pages/performance/PlanPartPanel.jsx', text: 'MISSION_PLACEHOLDER[role]', reason: 'Owned by the IPP helper this cycle: the plan’s Mission panel shares the builder’s MISSION_PLACEHOLDER.' },
 ];
 
 const walkDir = (dir, out = []) => {
