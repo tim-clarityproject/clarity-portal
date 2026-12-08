@@ -36,7 +36,9 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
   const [why, setWhy] = useState(null); // refundTell's REFUND_REASONS value, or none
   const [tell, setTell] = useState(true);
   const [sessions, setSessions] = useState(null); // VOID_SESSION_CHOICES' value (cycle 5, 22b)
+  const [mustAsk, setMustAsk] = useState(false); // the server knew of sessions this device hadn't read yet
   const acts = oneOffActions({ invoice: inv, creditNotes: p.creditNotes || [], payments: rowsOf(p.state, 'payments'), sources: rowsOf(p.state, 'invoice_sources') });
+  if (mustAsk) acts.asksSessions = true;
   const lowering = lowerState(inv);
   if (!inv) return { rows: [], check: null, acts: { ...acts, canLower: false } };
   const currency = inv.currency || 'GBP';
@@ -87,7 +89,7 @@ export function useMoneyBack(inv, { onDone = null } = {}) {
     // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, says what happens to them first.
     if (acts.asksSessions && !sessions) { setProblem('Choose what happens to its sessions to carry on.'); return; }
     const answer = await ask('billing', 'void', { invoiceId: inv.id, tell, ...(acts.asksSessions ? { sessions } : {}) });
-    if (!answer.ok) { setProblem(answer.message); return; }
+    if (!answer.ok) { if (/what happens to its sessions/.test(answer.message || '')) setMustAsk(true); setProblem(answer.message); return; }
     const said = emailWords(answer, 'an email saying so');
     const after2 = acts.asksSessions ? ` ${voidSessionsLine(sessions)}` : '';
     shut();

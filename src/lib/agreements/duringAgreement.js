@@ -629,7 +629,8 @@ export { selfFunded, dayOfStamp };
  *   canRefund   settled in whole or in part (cycle 4, B24: a part payment on a sent invoice too), with something left
  *   canVoid     sent, nothing of it settled, not voided (Stripe voids only an open invoice nobody has paid into)
  *   asksSessions  Void asks what happens to its sessions first (cycle 5, 22b): an agreement's invoice (its Refund stays
- *               the agreement's own Give money back), or one drawn from sessions (`sources`, 065's invoice_sources)
+ *               the agreement's own Give money back), or one drawn from sessions (an engagement's, or with `sources`,
+ *               065's invoice_sources)
  */
 export function oneOffActions({ invoice, creditNotes = [], payments = [], sources = [] }) {
   const none = { refundLeft: 0, byBank: false, method: null, canRefund: false, canVoid: false, asksSessions: false };
@@ -652,6 +653,7 @@ export function oneOffActions({ invoice, creditNotes = [], payments = [], source
     method: first?.method ?? null, // how it was paid, as kept (refundRouteWords trusts only a bank transfer's)
     canRefund: (invoice.status === 'paid' || invoice.status === 'sent') && refundLeft > 0,
     canVoid: openToVoid,
-    asksSessions: (sources || []).some((s) => s.invoice_id === invoice.id && !s.released_at),
+    // An engagement's invoice is drawn from its sessions even before this device has read its sources.
+    asksSessions: Boolean(invoice.engagement_id) || (sources || []).some((s) => s.invoice_id === invoice.id && !s.released_at),
   };
 }

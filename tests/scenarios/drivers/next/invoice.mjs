@@ -352,6 +352,10 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
     await offer.click(); r.step('Void this invoice');
     const tick = page.getByRole('checkbox', { name: /^Tell .+ they don’t need to settle this$/ });
     if ((await tick.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('void-email-not-ticked', 'Tell … isn’t ticked by default');
+    // Cycle 5, 22b: an invoice drawn from sessions (or an agreement's) asks what happens to them; a void to put an
+    // invoice right means they're invoiced again, as a coach reissuing it would pick.
+    const again = page.locator('.cc-money-check').getByRole('radio', { name: 'Invoice them again later' });
+    if (await again.count()) { await again.click(); r.step('what happens to its sessions'); }
     await page.locator('.cc-money-check').getByRole('button', { name: 'Void this invoice' }).click(); r.step('Void this invoice');
     await until(async () => (await title()) === 'Invoice voided', 12000);
     if ((await title()) !== 'Invoice voided') r.wrong('void-not-made', `"${await title()}" after Void`);

@@ -921,7 +921,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (Number(inv.paid_minor) > 0) { const e = new Error('Part of this invoice is settled, so refund that part instead.'); e.status = 409; e.calm = true; throw e; }
       // Cycle 5, 22b: an agreement's invoice, or one drawn from sessions, asks what happens to them first.
       const { data: srcs } = await server.from('invoice_sources').select('id').eq('invoice_id', inv.id).is('released_at', null).limit(1);
-      const asks = Boolean(inv.agreement_id) || Boolean(srcs?.length);
+      const asks = Boolean(inv.agreement_id) || Boolean(inv.engagement_id) || Boolean(srcs?.length);
       if (asks && !VOID_SESSIONS.includes(opts.sessions)) throw calm(400, 'Choose what happens to its sessions to carry on.');
       if (inv.stripe_invoice_id) await stripe.void(inv.stripe_invoice_id);
       const at = now().toISOString();

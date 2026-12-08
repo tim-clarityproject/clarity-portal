@@ -90,6 +90,9 @@ const SUITES = [
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
   // Cycle 4, B25's run-through (working rule 13): three coaches lower what's owed or refund, at 390 and 1280.
   { name: 'b25-runthrough', file: 'tests/coach/b25-runthrough.mjs', sent: true },
+  // Cycle 5 (h4): 22a Mark as settled with its check and Undo, 22b Void on an agreement's invoice asking about its
+  // sessions, DE Edit on every draft, Skip this invoice and Delete draft freeing its sessions; 1280 and 390.
+  { name: 'cycle5-money-needs', file: 'tests/coach/cycle5-money-needs.mjs', sent: true },
   // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
   { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
