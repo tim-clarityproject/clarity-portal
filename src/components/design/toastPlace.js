@@ -147,6 +147,9 @@ export function placeToast({ region, toast, layer }) {
     floor = lift;
     box = at(centre, lift - GAP - h);
   }
+  // Still something held in place under the strip (a phone's Quick add sheet with its Cancel, the toast at the top over
+  // it): a strip would cover what can never scroll away, so the toast keeps design.css's own place and no strip is drawn.
+  if (under.some((u) => !moverOf(u.el))) return done('held');
   if (!atFoot || Math.abs(box.left - here.left) > 1 || floor < H) moveTo(box);
   const holder = under.find((u) => u.el.closest('.ds-dialog, .ds-frame-main'))?.el.closest('.ds-dialog, .ds-frame-main') || null;
   const hr = holder ? holder.getBoundingClientRect() : { left: 0, right: W };
