@@ -34,6 +34,7 @@ mkdirSync(SHOTS, { recursive: true });
 const PARTS = (process.env.PARTS || 'picker,paths,ask,cover,c55').split(',');
 const SIZES = (process.env.SIZES || '1280,390').split(',').map(Number);
 const RUNS = Number(process.env.RUNS || 2);
+const KINDS = (process.env.KINDS || 'abroad,club,session,probono').split(',');
 const OWNER = 'local-coach-owner@example.com';
 const ASSOC = 'local-coach-two@example.com';
 const SERVICE = signJwt({ role: 'service_role', iss: 'scale-local', iat: 1763000000, exp: 2079000000 });
@@ -180,6 +181,8 @@ async function path(kind, role, width, run) {
       if (role === 'associate') {
         const now = await panel(page).locator('[data-part="org-now"]').innerText().catch(() => '');
         check(`${id}: the box says it waits for Alex`, now.startsWith(`Waiting for Alex to add “${club}”.`), now);
+        await panel(page).locator('[data-part="org-now"]').scrollIntoViewIfNeeded().catch(() => {});
+        await shot(page, `${id}-2a-asked-alex`);
       }
       await radio(page, 'Ongoing').click();
       await radio(page, 'Fortnightly').click();
@@ -204,6 +207,11 @@ async function path(kind, role, width, run) {
     const foot = await footWords(page);
     const want = kind === 'probono' ? ['Done'] : ['Done', 'Make their agreement'];
     check(`${id}: the foot is ${want.join(' and ')}, never Skip for now`, JSON.stringify(foot) === JSON.stringify(want), foot.join(' | '));
+    // No answer box cuts its words (cycle 6: "When they book" was cut in How often? at 1280).
+    const cut = await panel(page).evaluate((root) => [...root.querySelectorAll('.ds-answer, .ds-seg-btn')]
+      .filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > root.getBoundingClientRect().right + 1)
+      .map((b) => b.textContent.trim()));
+    check(`${id}: no answer box cuts its words or runs off the panel`, cut.length === 0, cut.join(' | '));
     await shot(page, `${id}-2-coaching`);
     if (kind === 'abroad') {
       await panel(page).locator('[data-action="make-agreement"]').click();
@@ -298,9 +306,11 @@ async function askPart(width) {
     await settle(page, 1500);
     const title = `Maya asked you to add “${a.club}”`;
     const row = page.locator('.ds-li-name').filter({ hasText: title }).first();
-    const seen = await row.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+    // The owner's read of every coach's engagements comes after the first screen: given room, and one reload.
+    let seen = await row.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+    if (!seen) { await page.reload(); await page.waitForSelector('.cc-app'); seen = await row.waitFor({ timeout: 20000 }).then(() => true).catch(() => false); }
     check(`ask ${width}: Alex's Needs you lists "${title}"`, seen, (await page.locator('main').innerText().catch(() => '')).slice(0, 500));
-    if (!seen) return;
+    if (!seen) { await shot(page, `ask-${width}-not-seen`); return; }
     await row.click();
     const add = page.locator('.ny-detail, .ds-modal--shown .ds-dialog').filter({ hasText: title }).locator('[data-action="add-org"]').first();
     await add.waitFor({ timeout: 8000 });
@@ -427,7 +437,7 @@ try {
     if (PARTS.includes('paths')) {
       for (let run = 1; run <= RUNS; run += 1) {
         for (const role of ['owner', 'associate']) {
-          for (const kind of ['abroad', 'club', 'session', 'probono']) await path(kind, role, width, run);
+          for (const kind of KINDS) await path(kind, role, width, run);
         }
       }
     }
