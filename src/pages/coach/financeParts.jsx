@@ -648,7 +648,7 @@ export function InvoicePanels({ panel, onClose }) {
       </SlidePanel>
     );
   }
-  // An overdue invoice: its reminders, Pause reminders, and Send a reminder now.
+  // A sent invoice (overdue or not, B144): its reminders, Pause reminders, and Send a reminder now.
   const rem = reminderLines({ invoice: inv, reminders: invoiceReminders, today: todayKey, now: Date.now() });
   const pause = (reminderPauses || []).find((p) => (inv.organisation_id ? p.organisation_id === inv.organisation_id : p.profile_id === inv.profile_id)) || null;
   const firstWord = String(who).split(/\s+/)[0] || who;
@@ -675,7 +675,8 @@ export function InvoicePanels({ panel, onClose }) {
     if (rem.unsure) { ask({ kind: 'send_reminder', reminderId: rem.unsure.id, again: true }, 'Reminder sent, with the payment link.'); return; }
     // Owed and not drafted yet (Stage D, item 15): the server drafts the reminder owed now, then sends it.
     if (!rem.waiting && rem.owed) { ask({ kind: 'send_reminder', invoiceId: inv.id }, 'Reminder sent, with the payment link.'); return; }
-    if (!rem.waiting) { setProblem(`No reminder is waiting to send. ${rem.lines[1] ? `${rem.lines[1]}.` : ''}`.trim()); return; }
+    // None due yet (B144, as Stripe's Send reminder): the next one goes now, "is due on" before its due day.
+    if (!rem.waiting) { ask({ kind: 'send_reminder', invoiceId: inv.id, anyTime: true }, 'Reminder sent, with the payment link.'); return; }
     ask({ kind: 'send_reminder', reminderId: rem.waiting.id }, 'Reminder sent, with the payment link.');
   };
   return (

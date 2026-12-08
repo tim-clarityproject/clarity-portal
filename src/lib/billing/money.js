@@ -250,6 +250,14 @@ export function stageOwed(late, drafted = []) {
   const due = REMINDER_DAYS.filter((d) => late >= d && d > last);
   return due.length ? due.at(-1) : null;
 }
+/**
+ * Send a reminder pressed when none is due yet (B144; Stripe's Send reminder works on any open invoice): the next stage
+ * after the last drafted, so the nightly round carries on from there; null once all three have been drafted.
+ */
+export function nextReminderStage(drafted = []) {
+  const last = Math.max(0, ...(drafted || []).map(Number).filter(Number.isFinite));
+  return REMINDER_DAYS.find((d) => d > last) ?? null;
+}
 /** Which reminder is due now (3, 7 or 14), given those already drafted; null for none. Never one already drafted. */
 export function reminderDue({ dueKey, now, zone, drafted = [], paid = false, paused = false }) {
   if (paid || paused || !dueKey) return null;
