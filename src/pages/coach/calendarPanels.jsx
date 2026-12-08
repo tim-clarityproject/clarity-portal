@@ -9,7 +9,7 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeEntry, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_TITLE,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
 import { TextLink } from './parts';
@@ -260,7 +260,10 @@ function cancelPlan(cal, entry, tell) {
  * placed to-do has its times and Remove from calendar. `fresh` is a new
  * item's start (from the quick add's More options).
  */
-function ItemPanel({ cal, entry, fresh, days, onClose }) {
+function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
+  // Cycle 6 (08:35 answer 3): opened from the session's time line, the Starts picker is open straight away (Google
+  // Calendar lets you click the time in the event), so the time is one tap from the session.
+  const startsRef = useRef(null);
   const open = Boolean(entry || fresh);
   const shown = useRef({ entry, fresh });
   if (open) shown.current = { entry, fresh };
@@ -308,7 +311,10 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
   return (
     <SlidePanel draftKey={`cal-item:${e?.id || 'new'}`}
       open={open}
-      onClose={onClose}
+      // Cycle 6 (04:25 answer 10): while Cancel the session asks, × (and Escape, the scrim, the phone's Back) closes only
+      // that step and returns to the call's panel, as Google Calendar's dialogs return to the event.
+      onClose={confirming ? step.stop : onClose}
+      initialFocusRef={focusTime && !confirming ? startsRef : undefined}
       // A call's panel is named by the person (follow-up 15, item 8): the label says what it is, the name is the title.
       eyebrow={e && CALL_LABEL[e.kind] ? (e.session ? 'Coaching session' : CALL_LABEL[e.kind]) : null}
       title={e ? e.title : 'Add to calendar'}
@@ -338,7 +344,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose }) {
           <div className="cc-field cc-two">
             {/* T4, F1: the one time picker (Google Calendar's 15-minute list; a time typed between quarters, in 5-minute
                 steps, is kept as typed), the end following the start so the item keeps its length. */}
-            <TimePick label="Starts" value={d.from} onChange={(v) => set({ from: v, to: endFollowsStart(d.from, d.to, v) ?? d.to })} />
+            <TimePick label="Starts" inputRef={startsRef} value={d.from} onChange={(v) => set({ from: v, to: endFollowsStart(d.from, d.to, v) ?? d.to })} />
             <TimePick label="Ends" value={d.to} onChange={(v) => set({ to: v })} />
           </div>
           {length && !length.problem && <p className="cc-note">{lengthLine(length.minutes)}</p>}
@@ -558,7 +564,8 @@ export function useCalPanels(cal, { days }) {
     if (moveAsks(e, cal.ctx)) {
       const draft = moveEntry(e, to, cal.ctx);
       const toAt = draft.save?.find(([t, r]) => t === T.items && r.id === e.item.id)?.[1]?.starts_at;
-      if (!draft.problem && toAt) { setAsking({ e, to: new Date(toAt), plan: (tellClient) => moveEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
+      const row = draft.save?.find(([t, r]) => t === T.items && r.id === e.item.id)?.[1];
+      if (!draft.problem && toAt) { setAsking({ e, to: new Date(toAt), endsAt: new Date(row.ends_at), plan: (tellClient) => moveEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
     }
     return cal.run(moveEntry(e, to, cal.ctx));
   };
@@ -567,11 +574,15 @@ export function useCalPanels(cal, { days }) {
     if (moveAsks(e, cal.ctx)) {
       const draft = resizeEntry(e, to, cal.ctx);
       const row = draft.save?.find(([t, r]) => t === T.items && r.id === e.item.id)?.[1];
-      if (!draft.problem && row) { setAsking({ e, to: new Date(row.starts_at), ends: new Date(row.ends_at), plan: (tellClient) => resizeEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
+      if (!draft.problem && row) { setAsking({ e, to: new Date(row.starts_at), ends: new Date(row.ends_at), endsAt: new Date(row.ends_at), plan: (tellClient) => resizeEntry(e, to, { ...cal.ctx, tellClient }) }); return true; }
     }
     return cal.run(resizeEntry(e, to, cal.ctx));
   };
-  const nudge = (e, step) => (fixedHere(e) ? false : cal.run(nudgeEntry(e, step, cal.ctx)));
+  // Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): an arrow key on a told call asks exactly as a drag does ("Move … to …?",
+  // Tell ticked), through `move`; anything else moves at once, with Undo, as before.
+  const nudge = (e, step) => (fixedHere(e) ? false : move(e, nudgeTo(e, step, cal.coachZone)));
+  /** The tile shown at its new time while the ask is open: { key, startsAt, endsAt }. */
+  const pending = asking ? { key: asking.e.key, startsAt: asking.to, endsAt: asking.endsAt } : null;
   const unplace = (e) => cal.run(deleteEntry(e, cal.ctx));
   const tick = (e) => (e.done ? todoActions.untick(e.todo) : todoActions.tick(e.todo));
   const place = (todo, at) => cal.run(placeTodo(todo, at, { data: cal.data }));
@@ -585,12 +596,13 @@ export function useCalPanels(cal, { days }) {
         onClose={() => setSlot(null)}
         onMore={(draft) => { setSlot(null); if (draft.kind === 'todo' || draft.kind === 'call') { toast.show(draft.kind === 'todo' ? 'A to-do’s other details are on To-dos once it’s saved.' : 'Choose Book the call to carry on.'); return; } setFresh(draft); }}
       />
-      <ItemPanel cal={cal} entry={entry} fresh={fresh} days={days} onClose={() => { setItem(null); setFresh(null); }} />
+      <ItemPanel cal={cal} entry={entry} fresh={fresh} days={days} focusTime={item?.focus === 'time'} onClose={() => { setItem(null); setFresh(null); }} />
       <WhatHappenedPanel cal={cal} entry={happened} onClose={() => setHappened(null)} />
       <CalendarDeepLink cal={cal} open={open} />
       <TodoPanel id={todoId} onClose={() => setTodoId(null)} />
       {briefAsked && <Suspense fallback={null}><BriefPanel sessionId={briefId} joinHref={briefJoin} onClose={() => setBriefId(null)}
         aside={briefItem ? <TextLink onClick={() => { setBriefId(null); setItem(briefItem); }}>Edit the call</TextLink> : null}
+        onTime={briefItem ? () => { setBriefId(null); setItem({ ...briefItem, focus: 'time' }); } : null}
         cancel={briefItem ? { onConfirm: (tell) => { const e = entryAt(briefItem); return e ? cal.run(cancelPlan(cal, e, tell)) : false; } } : null} /></Suspense>}
       <TellPanel cal={cal} open={telling && Boolean(cal.tell)} onClose={() => setTelling(false)} />
       <MoveAskPanel cal={cal} asking={asking} onClose={() => setAsking(null)} />
@@ -599,7 +611,7 @@ export function useCalPanels(cal, { days }) {
       </SlidePanel>
     </>
   );
-  return { slot, create, add, open, move, resize, nudge, unplace, tick, place, openTodo: (t) => setTodoId(t.id), openTell: () => setTelling(true), node };
+  return { slot, create, add, open, move, resize, nudge, unplace, tick, place, pending, openTodo: (t) => setTodoId(t.id), openTell: () => setTelling(true), node };
 }
 
 // ---------------------------------------------------------------- the grid with its to-dos panel
@@ -628,7 +640,7 @@ export function CalBoard({ cal, panels, days, entries, win, otherZone, onOtherZo
       <CalGrid
         days={days} entries={entries} cal={cal} win={win} otherZone={otherZone} onOtherZone={onOtherZone} onZoneList={() => navigate('/coach/settings/zones')}
         slot={panels.slot?.floating ? panels.slot : null} hours={hours} onHours={onHours} onCreate={panels.create} onOpen={panels.open} onMove={panels.move} onResize={panels.resize} onNudge={panels.nudge}
-        onTick={panels.tick} onUnplace={panels.unplace} dropRef={todosOpen ? panelRef : null} onOverPanel={setOver} incoming={incoming} narrow={narrow || todosOpen} maxColumns={maxColumns}
+        onTick={panels.tick} onUnplace={panels.unplace} dropRef={todosOpen ? panelRef : null} onOverPanel={setOver} incoming={incoming} narrow={narrow || todosOpen} maxColumns={maxColumns} pending={panels.pending}
       />
     </div>
   );

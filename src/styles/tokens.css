@@ -139,6 +139,7 @@
   --fw-fig: 300;             /* a headline figure: DM Sans 24px light */
   --cols-side: 340px;        /* the laptop's right column (Home, coach Today) */
   --choice-min: 96px;        /* an answer box's least width in a row (.choices) */
+  --choice-min-kind: calc(176 * var(--u)); /* Book a call's kinds: "Three-way meeting" whole in its box, growing with the text */
   --cal-cell-h: 58px;        /* a day in the month grid (.cal button) */
   --cal-day-circle: 36px;    /* its number's circle: today filled, the chosen day outlined */
   --cal-picker-h: 48px;      /* a day in a date picker (MonthGrid picker; M28 v6 .datepick .cal button) */

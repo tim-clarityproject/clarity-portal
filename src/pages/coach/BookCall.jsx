@@ -149,7 +149,9 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     >
       <div className="cc-field"><Dropdown label="Who is it with?" placeholder="Choose" options={who} value={d.who || null} onChange={(v) => set({ who: v, at: d.own ? d.at : null, moved: {}, fixing: null })} /></div>
       {other && <div className="cc-field"><TextBox lines="one" label="Their name" value={d.name} maxLength={120} onChange={(v) => set({ name: v })} /></div>}
-      {client && <div className="cc-field"><Dropdown label="What kind of session?" options={BOOK_KINDS} value={d.kind} onChange={(v) => set({ kind: v })} /></div>}
+      {/* Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): six kinds are answer boxes, never a drop-down (four or more short options
+          are answer boxes, polish 1 rule 7; one tap, as Calendly's event types). */}
+      {client && <div className="cc-field"><InlineChoice label="What kind of session?" form="boxes" className="cc-book-kinds" options={BOOK_KINDS} value={d.kind} onChange={(v) => set({ kind: v })} /></div>}
       {several && (
         <div className="cc-field">
           <TextBox label={INVITED_LABEL} placeholder={INVITED_EXAMPLE} value={d.paste} maxLength={4000} onChange={(v) => set({ paste: v })} />

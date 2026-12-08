@@ -172,8 +172,10 @@ test('the Google stand-in has the UK’s holiday calendar; switched on, a round 
   const first = await busyOnce({ google, calendars: [], busyTimes: [], coachId: 'c1', coachZone: LON, now: NOW });
   const hol = first.calendars.find((c) => c.google_id === HOL);
   assert.equal(hol.name, 'Holidays in United Kingdom');
-  assert.equal(hol.busy_on, false, 'off until the coach switches it on (rule 48)');
-  assert.deepEqual(first.holidays, []);
+  // Cycle 6 (NEXT.md 8 Dec 08:35): a UK coach's own country's holidays start on (an American coach's would be off).
+  assert.equal(hol.busy_on, true, 'the coach\'s own country\'s holidays start on');
+  const ny = await busyOnce({ google, calendars: [], busyTimes: [], coachId: 'c1', coachZone: 'America/New_York', now: NOW });
+  assert.equal(ny.calendars.find((c) => c.google_id === HOL).busy_on, false, 'another country\'s holidays start off');
   const on = first.calendars.map((c) => (c.id === hol.id ? { ...c, busy_on: true } : c));
   const round = await busyOnce({ google, calendars: on, busyTimes: [], coachId: 'c1', coachZone: LON, now: NOW });
   assert.equal(round.save.filter(([t]) => t === 'coach_busy_times').length, 0, 'a holiday is never busy');

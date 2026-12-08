@@ -347,9 +347,13 @@ try {
       await page.evaluate(() => window.__clarityCalSync?.round()); await settle(page, 1500);
       const sw = page.getByRole('switch', { name: 'Holidays in United Kingdom' }).last();
       const listed = await sw.count();
-      check(`M41 ${tag}: My calendars lists Google's "Holidays in United Kingdom", off until switched on`, listed === 1 && (await sw.getAttribute('aria-checked')) === 'false');
+      // Cycle 6 (NEXT.md 8 Dec 08:35): the UK coach's own country's holidays start on the first time they're listed; once
+      // the coach switches them off (the end of the run before), they stay off.
+      const firstSight = width === SIZES[0];
+      const state = await sw.getAttribute('aria-checked').catch(() => null);
+      check(`M41 ${tag}: My calendars lists Google's "Holidays in United Kingdom", ${firstSight ? 'on from the start (the coach\'s own country)' : 'still off after the coach switched it off'}`, listed === 1 && state === (firstSight ? 'true' : 'false'), state);
       if (listed) {
-        await sw.click(); await settle(page, 900);
+        if (state !== 'true') { await sw.click(); await settle(page, 900); }
         await page.evaluate(() => window.__clarityCalSync?.round()); await settle(page, 1500);
         await shot(page, `M41-holiday-switch-${tag}`);
         const year = new Date().getUTCFullYear();

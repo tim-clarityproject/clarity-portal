@@ -299,7 +299,7 @@ async function run() {
     const { page } = t;
     await t.go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Isla Brooks');
-    const offers = await dialog(page).locator('.ds-answer').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s*\n\s*/g, ' | ')));
+    const offers = await dialog(page).locator('.ds-answer:not(.ds-answer--box)').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s*\n\s*/g, ' | ')));
     // Tim's working day (09:00 to 18:30 UK time) is 20:00 to 05:30 in Sydney in November: no time is inside her 07:00 to 20:00,
     // so nothing is suggested, calmly, and any time that is suggested gives her own clock and her day.
     const none = /No free times in the next 2 weeks\. Choose your own time\./.test(await dialog(page).innerText());
@@ -361,13 +361,13 @@ async function run() {
     await t.round();
     await t.go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Sam Okafor');
-    await pick(dialog(page), page, 'What kind of session', 'Three-way meeting');
+    await dialog(page).getByRole('radio', { name: 'Three-way meeting', exact: true }).click(); await settle(page, 300); // cycle 6: answer boxes
     await dialog(page).getByLabel('Who’s invited?').fill('Dana Whitfield <dana@example.invalid>\ndana@example.invalid; Paul Garner');
     await settle(page, 300);
     const read = await dialog(page).textContent();
     pass(`${tag}: the pasted sponsor is read: one person to invite, the duplicate out, a name with no email said`, /1 person to invite\./.test(read) && /1 duplicate was taken out\./.test(read) && /Paul Garner has no email yet/.test(read), (read.match(/\d+ (person|people) to invite\.[^.]*\.[^.]*\./) || [''])[0]);
     pass(`${tag}: it says the zone it is anchored to: the booker's`, /It’s anchored to UK time, where you’re booking it\./.test(read));
-    await dialog(page).locator('.ds-answer').first().click(); await settle(page, 300);
+    await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
     const counts = { guests: await t.count('coach_cal_guests'), sessions: await t.count('coach_sessions') };
     await book(page);
     const item = (await t.rowsNow('coach_cal_items')).filter((i) => i.title === 'Sam Okafor' && i.id !== CAL.samTue).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
@@ -731,7 +731,7 @@ async function run() {
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
     const late = async () => {
       for (let i = 0; i < 6 && (await dialog(page).getByRole('button', { name: 'Show more times', exact: true }).count()); i += 1) await press(dialog(page), page, 'Show more times');
-      return (await dialog(page).locator('.ds-answer').allTextContents()).filter((o) => /^Tue 24 Nov, (1[6-9]|2\d):/.test(o.trim()));
+      return (await dialog(page).locator('.ds-answer:not(.ds-answer--box)').allTextContents()).filter((o) => /^Tue 24 Nov, (1[6-9]|2\d):/.test(o.trim()));
     };
     const lateBefore = await late();
     await closePanel(page);
@@ -750,7 +750,7 @@ async function run() {
     await t.go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Priya Nair');
     const lateAfter = await late();
-    const tuesdays = (await dialog(page).locator('.ds-answer').allTextContents()).filter((o) => /^Tue 24 Nov, /.test(o.trim()));
+    const tuesdays = (await dialog(page).locator('.ds-answer:not(.ds-answer--box)').allTextContents()).filter((o) => /^Tue 24 Nov, /.test(o.trim()));
     pass(`${tag}: Book a call no longer suggests a Tuesday time that ends after 15:00`, lateAfter.length === 0 && tuesdays.every((o) => { const m = /, (\d\d):(\d\d)/.exec(o); return Number(m[1]) * 60 + Number(m[2]) + 60 <= 15 * 60; }), `before ${lateBefore.length} late, after ${lateAfter.length}; ${tuesdays.join(' ; ')}`);
     await closePanel(page);
     await t.go('/coach/calendar?view=week');

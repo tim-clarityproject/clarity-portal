@@ -203,6 +203,14 @@ const SUITES = [
     { tag: 'pickers', env: { PARTS: 'pickers' } },
     { tag: 'zone+holiday', env: { PARTS: 'zone,holiday' } },
   ] },
+  // Cycle 6, h3 (NEXT.md 8 Dec 08:35 answers 2, 3 and 6; 04:25 answer 10; C5-6): the dragged tile while the ask is open
+  // (dashed, at its new time, never coral), arrow keys asking as a drag does, the session's time opening the picker, Book a
+  // call's kinds as answer boxes, × on Cancel the session returning to the panel, "Second time zone", the coach's own
+  // holidays on from the start, and crowded tiles cut to one line.
+  { name: 'c6-calendar-move', file: 'tests/coach/c6-calendar-move.mjs', runs: [
+    { tag: 'drag+keys+zone+holiday+crowd', env: { SIZES: '1280', PARTS: 'drag,keys,zone,holiday,crowd' } },
+    { tag: 'time+book+cancel', env: { PARTS: 'time,book,cancel' } },
+  ] },
 ];
 
 if (flag('list')) {

@@ -8,7 +8,9 @@ import { useCoachPortal } from './parts';
 // every calendar on the coach's Google account, with a switch each, in
 // Settings, My calendars and in the calendar's own My calendars panel. The
 // main calendar is kept in step both ways (run 3) and has no switch; every
-// other one is off until the coach switches it on. A calendar switched on
+// other one is off until the coach switches it on, but for the holiday
+// calendar of the coach's own country, which starts on (cycle 6, as Google
+// Calendar adds your region's holidays; googleBusy.js's calendarRowsFrom). A calendar switched on
 // shows its events on the coach's calendar as soft filled tiles and blocks
 // those times for booking pages, Offer times and polls; the portal only
 // ever reads it (calSync.jsx, googleBusy.js). Shared parts only (SwitchRow,

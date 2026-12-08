@@ -1,6 +1,7 @@
 // Screen driver: book, move and cancel a coaching session, as `next` draws it (8b38a746): the client page's "Book a
-// coaching session" opens Book a call (unchanged from main: who, kind, where, how long, when); moving opens the session
-// from Calendar (?item=) and its "Edit the call" (the day and Starts, Save); cancelling is follow-up 15's "Cancel the
+// coaching session" opens Book a call (unchanged from main: who, kind, where, how long, when); moving is a drag on the
+// Calendar's week then "Move the session" (cycle 6), or where the week can't show it the session's time in its panel
+// (the day and Starts, Save); cancelling is follow-up 15's "Cancel the
 // session" in the session panel's foot, one step with "Tell [client]" ticked. What the client is told is follow-up 15's
 // server work (095's outbox, api/_sessionNotices.js), run here against the stand-in by notices.mjs.
 import { esc, instantIn, wallIn, until, addDaysKey } from '../../lib/util.mjs';
@@ -82,7 +83,9 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   const dlg = page.getByRole('dialog', { name: 'Book a call' });
   await dlg.waitFor();
   if (kind !== 'coaching') {
-    if (KIND[kind]) await pickFrom(page, dlg, 'What kind of session?', KIND[kind], rec);
+    // Cycle 6: the six kinds are answer boxes (one tap, as Calendly's event types), no longer a drop-down.
+    const box = KIND[kind] ? dlg.getByRole('radiogroup', { name: /What kind of session/ }).getByRole('radio', { name: KIND[kind], exact: true }) : null;
+    if (box && await box.count()) { await box.click(); rec.step(`picked ${KIND[kind]}`); } else if (KIND[kind]) await pickFrom(page, dlg, 'What kind of session?', KIND[kind], rec);
     else rec.workaround(`no-${kind.replace('_', '-')}-kind`, `${kind}: Book a call offers ${Object.values(KIND).join(', ')} and Session`);
   }
   if (kind === 'three_way' || kind === 'group') {
@@ -280,31 +283,84 @@ function eventStart(e) {
   return date && time ? instantIn(date, time.slice(0, 5), e.start.timeZone || 'UTC') : new Date(0);
 }
 
+/** Where a minute of a day is on the week's grid: the column's middle, at that minute of the grid's own hours. */
+const gridPoint = (page, day, minutes) => page.evaluate(([d, m]) => {
+  const col = document.querySelector(`[data-cal-day="${d}"]`);
+  if (!col) return null;
+  const r = col.getBoundingClientRect();
+  const cols = document.querySelectorAll('.cc-cal-times');
+  const hours = cols[cols.length - 1].querySelectorAll('.cc-cal-hour');
+  const from = Number(hours[0].textContent.trim().slice(0, 2)) * 60;
+  const span = hours.length * 60;
+  if (m < from || m > from + span - 15) return null;
+  return { x: r.left + r.width / 2, y: r.top + ((m - from) / span) * r.height };
+}, [day, minutes]);
+
+/**
+ * Moving on the Calendar is a drag, then "Move the session" in the ask (Tell ticked): 2 steps, as Google Calendar's drag
+ * then Send (NEXT.md 8 Dec 08:35, answer 3). Returns false when the week can't show the drag (the new day or hour isn't
+ * on the grid), so the panel's path is taken instead.
+ */
+async function dragMove({ page, app, rec, state, old, to }) {
+  const coachOld = wallIn(old, 'Europe/London');
+  const coachTo = wallIn(to, 'Europe/London');
+  if (!state.itemId) { const [item] = await state.rest.get(`coach_cal_items?session_id=eq.${state.session.id}&select=id`); state.itemId = item?.id || null; }
+  if (!state.itemId) return false;
+  await page.goto(`${app}/coach/calendar?view=week&day=${coachOld.date}`);
+  const tile = page.locator(`[data-cal-key="${state.itemId}"]`).first();
+  if (!(await tile.waitFor({ timeout: 10000 }).then(() => true, () => false))) return false;
+  await page.waitForTimeout(400);
+  await tile.scrollIntoViewIfNeeded();
+  const mins = (w) => w.hour * 60 + w.minute;
+  const a = await gridPoint(page, coachOld.date, mins(coachOld));
+  const z = await gridPoint(page, coachTo.date, mins(coachTo));
+  if (!a || !z) return false;
+  const b = await tile.boundingBox();
+  const from = { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 10) };
+  const dest = { x: z.x, y: from.y + (z.y - a.y) };
+  await page.mouse.move(from.x, from.y); await page.mouse.down();
+  await page.mouse.move((from.x + dest.x) / 2, (from.y + dest.y) / 2, { steps: 6 }); await page.mouse.move(dest.x, dest.y, { steps: 6 });
+  await page.mouse.up(); rec.step('dragged the session');
+  const ask = page.locator('.ds-modal--shown').getByRole('button', { name: 'Move the session', exact: true });
+  if (!(await ask.waitFor({ timeout: 6000 }).then(() => true, () => false))) { rec.workaround('drag-did-not-ask', 'a dragged session moved without asking whether to tell the client'); return true; }
+  const tell = page.locator('.ds-modal--shown').getByRole('checkbox', { name: /^Tell / }).first();
+  if (await tell.count() && !(await tell.isChecked())) rec.wrong('tell-not-ticked', 'Tell the client starts unticked after a drag');
+  await ask.click(); rec.step('Move the session');
+  return true;
+}
+
 export async function move({ page, s, rec, app, rest: r, state, api }) {
   if (!state.session) throw new Error('no session to move');
   state.rest = r;
   state.api = api;
   state.partStarted = Date.now();
-  // The session opened on the calendar (as a tap on its tile there), then its Edit the call.
-  await page.goto(`${app}/coach/calendar?item=${state.session.id}`); rec.step('opened the session');
-  const edit = page.getByRole('button', { name: 'Edit the call' });
-  await edit.waitFor({ timeout: 10000 });
-  await edit.click(); rec.step('Edit the call');
   const old = new Date(state.session.starts_at);
   const late = s.values.move === 'inside_notice';
   const to = new Date(old.getTime() + (late ? 2 : 24) * 3600000);
   const coachTo = wallIn(to, 'Europe/London');
-  const panel = page.getByRole('dialog').filter({ has: page.getByLabel('Starts', { exact: true }) }).last();
-  await panel.waitFor();
-  if (wallIn(old, 'Europe/London').date !== coachTo.date) {
-    await panel.getByRole('button', { name: /^Day/ }).first().click(); rec.step('opened the day');
-    if (!(await pickDay(page, page, coachTo.date, rec))) rec.blocked('day-not-pickable', coachTo.date);
+  // On the Calendar a move is a drag (cycle 6); the panel's path only where the week can't show it.
+  if (!(await dragMove({ page, app, rec, state, old, to }))) {
+    // The session opened on the calendar (as a tap on its tile there), then its time: tapping the time in the session's
+    // panel opens the call with the time picker open (cycle 6, as Google Calendar's event time), so no "Edit the call".
+    await page.goto(`${app}/coach/calendar?item=${state.session.id}`); rec.step('opened the session');
+    const time = page.getByRole('button', { name: /\. Edit the time$/ }).first();
+    const edit = page.getByRole('button', { name: 'Edit the call' });
+    await time.or(edit).first().waitFor({ timeout: 10000 });
+    if (await time.count()) { await time.click(); rec.step('the session’s time'); } else { await edit.click(); rec.step('Edit the call'); }
+    const panel = page.getByRole('dialog').filter({ has: page.getByLabel('Starts', { exact: true }) }).last();
+    await panel.waitFor();
+    if (wallIn(old, 'Europe/London').date !== coachTo.date) {
+      await panel.getByRole('button', { name: /^Day/ }).first().click(); rec.step('opened the day');
+      if (!(await pickDay(page, page, coachTo.date, rec))) rec.blocked('day-not-pickable', coachTo.date);
+    }
+    // The time only when it changes (a move of a whole day keeps it).
+    const starts = panel.getByLabel('Starts', { exact: true });
+    if ((await starts.getAttribute('data-time')) !== coachTo.time) { await typeTime(starts, coachTo.time); rec.step('typed the new time'); }
+    // Ends follows Starts since SC3 (7 Dec, cycle 1); a screen where it doesn't would make this a workaround again.
+    const ends = wallIn(new Date(to.getTime() + (Number(state.session.minutes) || 60) * 60000), 'Europe/London').time;
+    if ((await panel.getByLabel('Ends', { exact: true }).inputValue()) !== ends) { await typeTime(panel.getByLabel('Ends', { exact: true }), ends); rec.step('typed the new end'); rec.workaround('end-time-does-not-follow-the-start', `moved to ${coachTo.time}: Ends stayed where it was`); }
+    await panel.getByRole('button', { name: 'Save' }).click(); rec.step('Save');
   }
-  await typeTime(panel.getByLabel('Starts', { exact: true }), coachTo.time); rec.step('typed the new time');
-  // Ends follows Starts since SC3 (7 Dec, cycle 1); a screen where it doesn't would make this a workaround again.
-  const ends = wallIn(new Date(to.getTime() + (Number(state.session.minutes) || 60) * 60000), 'Europe/London').time;
-  if ((await panel.getByLabel('Ends', { exact: true }).inputValue()) !== ends) { await typeTime(panel.getByLabel('Ends', { exact: true }), ends); rec.step('typed the new end'); rec.workaround('end-time-does-not-follow-the-start', `moved to ${coachTo.time}: Ends stayed where it was`); }
-  await panel.getByRole('button', { name: 'Save' }).click(); rec.step('Save');
   let session = null;
   await until(async () => { [session] = await r.get(`coach_sessions?id=eq.${state.session.id}&select=*`); return session && Math.abs(new Date(session.starts_at) - to) <= 60000; }, 6000);
   if (!session || Math.abs(new Date(session.starts_at) - to) > 60000) rec.wrong('move-not-kept', `wanted ${to.toISOString()}, kept ${session?.starts_at}`);

@@ -21,7 +21,7 @@
 // The rows are coach_google_calendars and coach_busy_times (059), the
 // coach's alone. Each row's id is worked out from what it is (`stableId`),
 // so two tabs or two devices make the same row and never two.
-import { addDays, instantAt, isZone } from '../time/index.js';
+import { addDays, instantAt, isZone, zoneCountry } from '../time/index.js';
 
 export const TG = Object.freeze({ calendars: 'coach_google_calendars', busy: 'coach_busy_times' });
 
@@ -69,7 +69,7 @@ const nameOf = (c) => clean(c?.summaryOverride || c?.name || c?.summary).slice(0
  * @param {object[]} existing the coach's coach_google_calendars rows
  * @returns {{ rows: object[], save: object[], remove: object[] }} rows: every calendar now, in order
  */
-export function calendarRowsFrom(listed, existing = [], coachId) {
+export function calendarRowsFrom(listed, existing = [], coachId, { homeCountry = null } = {}) {
   const seen = new Set();
   const list = (Array.isArray(listed) ? listed : []).filter((c) => {
     const id = typeof c?.id === 'string' ? c.id : '';
@@ -88,7 +88,10 @@ export function calendarRowsFrom(listed, existing = [], coachId) {
     const isMain = Boolean(c.primary);
     const next = {
       id: was?.id || calendarRowId(coachId, c.id), coach_id: coachId, google_id: c.id, name: nameOf(c), is_main: isMain,
-      busy_on: isMain ? false : was?.busy_on === true, position,
+      // Cycle 6 (NEXT.md 8 Dec 08:35, answer 2): the coach's own country's holiday calendar starts on, as Google
+      // Calendar adds your region's holidays; every other calendar, other countries' holidays included, starts off. Only
+      // a calendar seen for the first time takes this: one the coach has switched keeps their choice.
+      busy_on: isMain ? false : was ? was.busy_on === true : startsOn(c, homeCountry), position,
     };
     rows.push(next);
     if (!was || was.name !== next.name || was.is_main !== next.is_main || was.busy_on !== next.busy_on || was.position !== next.position) save.push(was ? { ...was, ...next } : next);
@@ -139,6 +142,35 @@ const PIECES_MAX = 4;
  * Calendar shows them, and never make the coach busy: a bank holiday is still bookable unless the coach is away.
  */
 export const isHolidayCalendar = (googleId) => /#holiday@group\.v\.calendar\.google\.com$/i.test(String(googleId || ''));
+
+/**
+ * Google's holiday calendars' ids name their country in their own words (`en.uk`, `en.usa`, `en.irish`, `en.german`…;
+ * newer ones `en.gb`). The country, as ISO letters, from the id, else from the name ("Holidays in United Kingdom"), or null.
+ */
+const HOLIDAY_ID_COUNTRY = Object.freeze({
+  uk: 'GB', gb: 'GB', usa: 'US', us: 'US', irish: 'IE', ie: 'IE', australian: 'AU', au: 'AU', canadian: 'CA', ca: 'CA',
+  new_zealand: 'NZ', nz: 'NZ', indian: 'IN', in: 'IN', german: 'DE', de: 'DE', french: 'FR', fr: 'FR', spain: 'ES', es: 'ES',
+  italian: 'IT', it: 'IT', dutch: 'NL', nl: 'NL', be: 'BE', ch: 'CH', austrian: 'AT', at: 'AT', swedish: 'SE', se: 'SE',
+  norwegian: 'NO', no: 'NO', danish: 'DK', dk: 'DK', finnish: 'FI', fi: 'FI', portuguese: 'PT', pt: 'PT', polish: 'PL', pl: 'PL',
+  sa: 'ZA', za: 'ZA', singapore: 'SG', sg: 'SG', hong_kong: 'HK', hk: 'HK', japanese: 'JP', jp: 'JP', china: 'CN', cn: 'CN',
+  ae: 'AE', brazilian: 'BR', br: 'BR', mexican: 'MX', mx: 'MX', greek: 'GR', gr: 'GR', turkish: 'TR', tr: 'TR', israel: 'IL', il: 'IL',
+});
+const regionName = (code) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || null; } catch { return null; } };
+export function holidayCalendarCountry(googleId, name = '') {
+  if (!isHolidayCalendar(googleId)) return null;
+  const word = String(googleId).split('#')[0].split('.').pop().toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(HOLIDAY_ID_COUNTRY, word)) return HOLIDAY_ID_COUNTRY[word];
+  const said = clean(name).replace(/^holidays in\s+(the\s+)?/i, '').toLowerCase();
+  if (!said) return null;
+  for (const code of new Set(Object.values(HOLIDAY_ID_COUNTRY))) if ((regionName(code) || '').toLowerCase() === said) return code;
+  return null;
+}
+/** Whether a calendar seen for the first time starts switched on: only the holiday calendar of the coach's own country. */
+function startsOn(c, homeCountry) {
+  if (!homeCountry || c?.primary) return false;
+  return holidayCalendarCountry(c.id, nameOf(c)) === String(homeCountry).toUpperCase();
+}
+
 /** The most holiday marks kept from one calendar (a read is 13 weeks: a country has a few dozen at most). */
 export const HOLIDAYS_PER_CALENDAR = 200;
 
@@ -245,7 +277,7 @@ export async function busyOnce({ google, calendars = [], busyTimes = [], coachId
   const mineBusy = (busyTimes || []).filter((b) => b && b.coach_id === coachId);
   try {
     const listed = await google.listCalendars();
-    const plan = calendarRowsFrom(listed, calendars, coachId);
+    const plan = calendarRowsFrom(listed, calendars, coachId, { homeCountry: zoneCountry(coachZone) });
     out.calendars = plan.rows;
     for (const r of plan.save) out.save.push([TG.calendars, r]);
     const live = new Set(plan.rows.map((r) => r.id));

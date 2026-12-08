@@ -9,7 +9,7 @@ import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
   activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
-  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, zoneColumnLabel,
+  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
 import { useCalSync } from './calSync';
@@ -195,10 +195,12 @@ export const tileClass = (e, extra = '') => `cc-cal-tile ${e.colourClass}${e.one
  *   `incoming`: a to-do being dragged in from the to-dos panel. `dropRef`: the to-dos panel, where a placed to-do is dragged back to.
  */
 export function CalGrid({
-  days, entries, cal, win, otherZone, onOtherZone, onZoneList, slot = null, hours = null, onHours, onCreate, onOpen, onMove, onResize, onNudge, onTick, onUnplace,
-  dropRef = null, onOverPanel, incoming = null, narrow = false, label = 'Calendar', maxColumns = Infinity,
+  days, entries: given, cal, win, otherZone, onOtherZone, onZoneList, slot = null, hours = null, onHours, onCreate, onOpen, onMove, onResize, onNudge, onTick, onUnplace,
+  dropRef = null, onOverPanel, incoming = null, narrow = false, label = 'Calendar', maxColumns = Infinity, pending = null,
 }) {
   const { coachZone, settings, now, todayKey } = cal;
+  // While "Move … to …?" is open the tile stands at its new time, dashed (calendar.js's withPending), never snapped back.
+  const entries = useMemo(() => withPending(given, pending, coachZone), [given, pending, coachZone]);
   const cols = useRef({});
   const root = useRef(null);
   const gesture = useRef(null);
@@ -363,7 +365,7 @@ export function CalGrid({
         role="button"
         tabIndex={0}
         data-cal-key={e.key}
-        className={tileClass(e, `${moving && drag.mode === 'move' ? ' cc-cal-tile--lifted' : ''}${drag?.mode === 'held' && drag.key === e.key ? ' cc-cal-tile--held' : ''}${fixed(e) ? ' cc-cal-tile--fixed' : ''}${t.columns >= 4 ? ' cc-cal-tile--slim' : ''}`)}
+        className={tileClass(e, `${e.pending ? ' cc-cal-tile--pending' : ''}${moving && drag.mode === 'move' ? ' cc-cal-tile--lifted' : ''}${drag?.mode === 'held' && drag.key === e.key ? ' cc-cal-tile--held' : ''}${fixed(e) ? ' cc-cal-tile--fixed' : ''}${t.columns >= 4 ? ' cc-cal-tile--slim' : ''}`)}
         style={{ top: pct(startMin), height: high(startMin, endMin), left: `calc(${t.column * width}% + var(--cal-tile-gap))`, width: `calc(${width}% - 2 * var(--cal-tile-gap))` }}
         aria-label={entryLabel(e, coachZone)}
         onPointerDown={(ev) => { if (ev.target.closest('.cc-cal-tick, .cc-cal-grip')) return; if (fixed(e)) return; ev.stopPropagation(); begin(ev, { mode: 'move', entry: e, day, start0: wallMin(e.startsAt, coachZone), grabMin: minAt(day, ev.clientY) }); }}
@@ -431,7 +433,7 @@ export function CalGrid({
       <div className="cc-cal-head">
         <div className="cc-cal-zone">
           {onOtherZone ? (
-            <button type="button" ref={zoneBtn} className="cc-cal-zone-btn" aria-haspopup="menu" aria-expanded={zoneMenu} aria-label={`Second time column, ${secondZoneLabel(otherZone, settings)}. Edit`} onClick={() => setZoneMenu((v) => !v)}>{secondZoneLabel(otherZone, settings)}</button>
+            <button type="button" ref={zoneBtn} className="cc-cal-zone-btn" aria-haspopup="menu" aria-expanded={zoneMenu} aria-label={`Second time zone, ${secondZoneLabel(otherZone, settings)}. Edit`} onClick={() => setZoneMenu((v) => !v)}>{secondZoneLabel(otherZone, settings)}</button>
           ) : <span>{secondZoneLabel(otherZone, settings)}</span>}
         </div>
         <div className="cc-cal-zone"><span>{zoneColumnLabel(coachZone)}</span></div>
@@ -484,7 +486,8 @@ export function CalGrid({
                     onPointerDown={(ev) => ev.stopPropagation()}
                     onClick={(ev) => { moreBtn.current = ev.currentTarget; setMoreOpen(open ? null : { key: m.key, day, entries: m.entries }); }}
                   >
-                    <span className="cc-cal-title">{m.words}</span>
+                    {/* C5-6: too narrow for "+2 more", it reads "+2" (Google Calendar's "2 more" shortens the same way). */}
+                    <span className="cc-cal-title">{m.words.replace(/ more$/, '')}<span className="cc-cal-more-word"> more</span></span>
                   </button>
                 );
               })}
@@ -502,7 +505,7 @@ export function CalGrid({
         ))}
       </PopMenu>
       {onOtherZone && (
-        <PopMenu open={zoneMenu} onClose={() => setZoneMenu(false)} anchorRef={zoneBtn} title="Second time column">
+        <PopMenu open={zoneMenu} onClose={() => setZoneMenu(false)} anchorRef={zoneBtn} title="Second time zone">
           {secondZoneChoices(settings, coachZone, otherZone).map((z) => <MenuItem key={z.value} checked={z.value === otherZone} onClick={() => { setZoneMenu(false); if (z.value !== otherZone) onOtherZone(z.value); }}>{z.label}</MenuItem>)}
           <MenuItem onClick={() => { setZoneMenu(false); setZoneSearch(true); }}>{ZONE_SEARCH_ITEM}</MenuItem>
           {onZoneList && <MenuItem onClick={() => { setZoneMenu(false); onZoneList(); }}>Edit this list</MenuItem>}
@@ -511,7 +514,7 @@ export function CalGrid({
       {/* M41: any place in the world as the second column (Google Calendar's secondary time zone), through the one
           ZoneSearch: a city, state, country, airport or zone name. */}
       {onOtherZone && (
-        <SlidePanel open={zoneSearch} onClose={() => setZoneSearch(false)} title="Second time column">
+        <SlidePanel open={zoneSearch} onClose={() => setZoneSearch(false)} title="Second time zone">
           {zoneSearch && (
             <div className="cc-field">
               <ZoneSearch label="Which place?" zone={otherZone} place={settings?.calendars?.second_zone_place?.zone === otherZone ? settings.calendars.second_zone_place.place : null} readerZone={coachZone}

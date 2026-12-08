@@ -200,7 +200,7 @@ try {
     await dlg.waitFor();
     await pickOption(page, dlg, 'Who is it with?', SAM.name);
     await settle(page, 400);
-    await pickOption(page, dlg, 'What kind of session?', label);
+    await dlg.getByRole('radio', { name: label, exact: true }).click(); // cycle 6: the six kinds are answer boxes
     await settle(page, 400);
     const lengths = await radios(dlg, /How long/);
     check(`3 a ${label} offers the usual lengths, not the engagement's`, lengths.includes('30 minutes') && lengths.includes('120 minutes'), JSON.stringify(lengths));
