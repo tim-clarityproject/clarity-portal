@@ -1,0 +1,56 @@
+{
+  "id": "p18-no-clear-goals-brisbane",
+  "name": "Imogen Starling",
+  "role": "Senior consultant",
+  "sector": "Management consultancy",
+  "seniority": "Mid-career (8 years in)",
+  "country": "AU",
+  "city": "Brisbane",
+  "timeZone": "Australia/Brisbane",
+  "describesYou": "other",
+  "plan": "individual",
+  "noGoals": true,
+  "goalsThisYear": [
+    "Not sure: \"something has to change, I just don't know what yet\""
+  ],
+  "howTheyTalk": "Thoughtful, hedging (\"maybe\", \"I guess\"), writes in full sentences.",
+  "time": "Forty minutes on a quiet Sunday, laptop, happy to think.",
+  "techComfort": "High.",
+  "mood": "Flat and searching; wants direction, not a form.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": null,
+    "missionHelp": {
+      "known": "Being the person who makes complicated things clear",
+      "serve": "Clients in health and the people on my teams",
+      "great": "Leading my own practice area, or something I care about more"
+    },
+    "objectives": [
+      {
+        "name": "Clarity on my next move",
+        "kind": "rating",
+        "start": "Poor",
+        "target": "Very good"
+      }
+    ],
+    "strategies": null,
+    "useIdeas": true,
+    "habits": [],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Ask two partners for coffee about what they see in me"
+  },
+  "email": "persona-p18-no-clear-goals-brisbane@example.com",
+  "invented": true
+}

@@ -1,0 +1,78 @@
+{
+  "id": "p21-ceo-hospitality-dubai",
+  "name": "Faisal Haddadin",
+  "role": "Group CEO",
+  "sector": "Family-owned hospitality group (hotels and restaurants)",
+  "seniority": "CEO (second generation)",
+  "country": "AE",
+  "city": "Dubai",
+  "timeZone": "Asia/Dubai",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "esl": "Arabic",
+  "goalsThisYear": [
+    "Professionalise the board",
+    "Open the Abu Dhabi hotel",
+    "Step back from daily operations"
+  ],
+  "howTheyTalk": "Courteous, big-picture, English as a working language (Arabic first), prefers speaking to typing.",
+  "time": "Fifteen minutes on his phone in the car between sites; dislikes typing.",
+  "techComfort": "Medium: WhatsApp and voice notes.",
+  "mood": "Relaxed but distracted; family tension in the business.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Grow what my father built and make it run without me.",
+    "objectives": [
+      {
+        "name": "Independent board members appointed",
+        "kind": "number",
+        "start": 0,
+        "target": 2,
+        "months": 9
+      },
+      {
+        "name": "Abu Dhabi hotel open",
+        "kind": "milestone",
+        "months": 10
+      },
+      {
+        "name": "Days a week in operations",
+        "kind": "number",
+        "start": 5,
+        "target": 2,
+        "months": 12
+      }
+    ],
+    "strategies": [
+      [
+        "Keep the board close"
+      ],
+      [
+        "Build a leadership team I can trust"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 1,
+        "name": "Days I stay out of daily ops",
+        "measure": "count",
+        "target": 2
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      6
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "80%",
+    "firstStep": "Call the headhunter on Monday about board members"
+  },
+  "email": "persona-p21-ceo-hospitality-dubai@example.com",
+  "invented": true
+}

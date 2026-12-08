@@ -1,0 +1,92 @@
+{
+  "id": "p19-head-coach-football-brisbane",
+  "name": "Bryce Tannahill",
+  "role": "Head coach, women's football",
+  "sector": "Professional football (national women's league)",
+  "seniority": "Head coach",
+  "country": "AU",
+  "city": "Brisbane",
+  "timeZone": "Australia/Brisbane",
+  "describesYou": "head_coach",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Top-four finish",
+    "Three academy players capped at youth level",
+    "Fewer soft-tissue injuries"
+  ],
+  "howTheyTalk": "Coach-speak with an Aussie edge (\"the girls\", \"load\", \"the group\").",
+  "time": "Twenty minutes on a recovery day, laptop.",
+  "techComfort": "Medium-high: GPS vests, Hudl.",
+  "mood": "Confident, a bit cocky.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Build a team that plays brave football and players who leave better than they arrived.",
+    "objectives": [
+      {
+        "name": "League position",
+        "kind": "number",
+        "start": 7,
+        "target": 4,
+        "months": 5
+      },
+      {
+        "name": "Soft-tissue injuries",
+        "kind": "number",
+        "start": 9,
+        "target": 4,
+        "months": 6
+      },
+      {
+        "name": "Academy youth caps",
+        "kind": "number",
+        "start": 0,
+        "target": 3,
+        "months": 9
+      },
+      {
+        "name": "Group culture",
+        "kind": "rating",
+        "start": "Good",
+        "target": "Excellent"
+      }
+    ],
+    "strategies": [
+      [
+        "Make every session count"
+      ],
+      [
+        "Manage load with the sports science team"
+      ],
+      [
+        "Develop players through daily habits"
+      ],
+      [
+        "Leadership group of senior players"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 1,
+        "name": "Load check with the sports scientist",
+        "measure": "yes_no_days_target",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "length": "6 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Meet the leadership group after Tuesday training"
+  },
+  "email": "persona-p19-head-coach-football-brisbane@example.com",
+  "invented": true
+}

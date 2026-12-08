@@ -1,0 +1,519 @@
+{
+  "person": "p23-mine-gm-kalgoorlie",
+  "name": "Siobhan Keraleigh",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T01:45:03.683Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "Step 1 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Lead a business people are proud to work for"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 2,
+      "typed": 56,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "step counter shown (Step 1 of 9)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-01-after.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 2,
+      "where": "Step 2 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? Pick a date",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "Pick a date"
+      ],
+      "mistakes": [],
+      "screens": 1.5,
+      "width": 390,
+      "words": 90,
+      "taps": 33,
+      "typed": 46,
+      "pickers": 2,
+      "did": [
+        "objective 1: Lost-time injuries (number)",
+        "objective 2: Gold ounces vs plan % (number)"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 9)",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-02-before.png",
+      "screensAfterFilling": 2.4,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-02-after.png",
+      "humanSeconds": 100
+    },
+    {
+      "n": 3,
+      "where": "Step 3 of 10",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Lost-time injuries”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 53,
+      "taps": 3,
+      "typed": 25,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Be visible on every shift\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 3 of 10)",
+        "step total changed from 9 to 10"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-03-before.png",
+      "ideas": [
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-03-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 4,
+      "where": "Step 4 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Gold ounces vs plan %”?",
+      "questionLines": 2,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Be visible on every shift Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Be visible on every shift",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 69,
+      "taps": 3,
+      "typed": 30,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Fix fatigue on the FIFO roster\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 4 of 11)",
+        "step total changed from 10 to 11"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-04-before.png",
+      "ideas": [
+        "Be visible on every shift",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-04-after.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 5,
+      "where": "Step 5 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do each week to deliver “Be visible on every shift”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Be visible on every shift YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Be visible on every shift",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 38,
+      "taps": 9,
+      "typed": 22,
+      "pickers": 2,
+      "did": [
+        "habit \"Field visits to crews\" (count) under \"Be visible on every shift\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 5 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-05-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-05-after.png",
+      "humanSeconds": 46
+    },
+    {
+      "n": 6,
+      "where": "Step 6 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri, Sat, Sun"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 6 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-06-before.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 7,
+      "where": "Step 7 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 53,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 7 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-07-before.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 8,
+      "where": "Step 8 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Today, Tue 8 Dec\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 8 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-08-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 9,
+      "where": "Step 9 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 56,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 9 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-09-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 21
+    },
+    {
+      "n": 10,
+      "where": "Step 10 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which Strategy does it serve? Be visible on every shift",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Be visible on every shift"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 30,
+      "taps": 2,
+      "typed": 44,
+      "pickers": 0,
+      "did": [
+        "typed the first step"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 10 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-10-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-10-after.png",
+      "humanSeconds": 36
+    },
+    {
+      "n": 11,
+      "where": "Step 11 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Lost-time injuries 2 now, target 0, by 28 Dec 2027 Gold ounces vs plan % 94 now, target 102, by 28 Sep 2027 Edit Strategies Be visible on every shift Serves Lost-time injuries Fix fatigue on the FIFO roster Serves Gold ounces vs plan % Edit Habits 1 habit across 1 Strategy Edit Working days Every day Edit Length 12 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 85% Edit First step Join the night pre-start at the pit tomorrow Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.9,
+      "width": 390,
+      "words": 117,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 11 of 11)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-11-before.png",
+      "summary": "Weeks 12 Outcome Objectives Lost-time injuries 2 now, target 0, by 28 Dec 2027 Gold ounces vs plan % 94 now, target 102, by 28 Sep 2027 Edit Strategies Be visible on every shift Serves Lost-time injuries Fix fatigue on the FIFO roster Serves Gold ounces vs plan % Edit Habits 1 habit across 1 Strategy Edit Working days Every day Edit Length 12 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 85% Edit First step Join the night pre-start at the pit tomorrow Edit",
+      "humanSeconds": 36
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Everyone goes home safe, and the site makes its numbers. Plan WEEK 1 OF 12 PERFORMANCE SPRINT This sprint runs from Tue 8 Dec to Mon 1 Mar 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score Your average appears after your first week. Length 12 weeks Performance standard 85% Take a recovery week LOG TODAY Today This week Tue 8 Dec Field visits to crews 0 of 5 this week 0 TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Join the night pre-start at the pit tomorrow Be visible on every shift LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Saved. Your Performance Sprint starts Tue 8 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Everyone goes home safe, and the site makes its numbers. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Everyone goes home safe, and the site makes its numbers. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Dec 2027 Lost-time injuries 2of 0 Edit this objective Outcome Objective 2 By 28 Sep 2027 Gold ounces vs plan % 94of 102 Edit this objective STRATEGIES Serves 1 Be visible on every shift Its score starts with its first log. Serves 2 Fix fatigue on the FIFO roster See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Everyone goes home safe, and the site makes its numbers. TUESDAY 8 DECEMBER GOOD MORNING, SIOBHAN Start my daily plan Search everything LOG TODAY View your week This week 1 weekly habit to do Field visits to crews 0 of 5 this week Tu We Th Fr Sa Su Mo Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-99-home.png"
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, SIOBHAN Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p23-mine-gm-kalgoorlie-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 11,
+    "taps": 62,
+    "typedChars": 223,
+    "humanSeconds": 404,
+    "flags": [
+      "Next and Skip together",
+      "step counter shown (Step 1 of 9)",
+      "Back at the foot, not the top",
+      "step counter shown (Step 2 of 9)",
+      "sector-specific box example: \"e.g. Coaching clients\"",
+      "step counter shown (Step 3 of 10)",
+      "step total changed from 9 to 10",
+      "step counter shown (Step 4 of 11)",
+      "step total changed from 10 to 11",
+      "step counter shown (Step 5 of 11)",
+      "step counter shown (Step 6 of 11)",
+      "step counter shown (Step 7 of 11)",
+      "step counter shown (Step 8 of 11)",
+      "step counter shown (Step 9 of 11)",
+      "step counter shown (Step 10 of 11)",
+      "step counter shown (Step 11 of 11)"
+    ],
+    "finished": true
+  }
+}

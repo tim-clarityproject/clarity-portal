@@ -1,0 +1,80 @@
+{
+  "id": "p20-coo-dubuque",
+  "name": "Carla Weissmann-Diaz",
+  "role": "Chief operating officer",
+  "sector": "Regional healthcare network (3 hospitals, 40 clinics)",
+  "seniority": "C-suite",
+  "country": "US",
+  "city": "Dubuque, Iowa",
+  "timeZone": "America/Chicago",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Cut ER wait times 20%",
+    "Open the new rural clinic",
+    "Develop a successor"
+  ],
+  "howTheyTalk": "Measured, American corporate (\"align\", \"bandwidth\"), US spelling (\"organization\").",
+  "time": "Twenty-five minutes early morning, laptop.",
+  "techComfort": "Medium-high.",
+  "mood": "Organized, slightly overloaded.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": "Make care in our region faster, safer and kinder, and leave leaders behind me.",
+    "objectives": [
+      {
+        "name": "Median ER wait (minutes)",
+        "kind": "number",
+        "start": 74,
+        "target": 59,
+        "months": 10
+      },
+      {
+        "name": "Rural clinic opened",
+        "kind": "milestone",
+        "months": 8
+      },
+      {
+        "name": "Successor ready",
+        "kind": "rating",
+        "start": "Fair",
+        "target": "Very good"
+      }
+    ],
+    "strategies": [
+      [
+        "Fix patient flow from triage"
+      ],
+      [
+        "One owner for the clinic build"
+      ],
+      [
+        "Give my VP real stretch projects"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Walk the ER at shift change",
+        "measure": "count",
+        "target": 2
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Ask the ER director for last month's flow data by Wednesday"
+  },
+  "email": "persona-p20-coo-dubuque@example.com",
+  "invented": true
+}

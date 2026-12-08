@@ -1,0 +1,80 @@
+# The test people (personas)
+
+Tim, 7 Dec 23:58 and working rule 13: every tool is walked end to end in the browser, more than once, by many kinds of
+people, with their own realistic answers, on a phone (390) and a laptop (1280). These are those people. They find
+confusion, redundancy, dead ends and effort that isn't worth it. **They are not real people's motivation**: Tim's few
+trusted clients are still the last check.
+
+## Who they are
+
+`people/*.json`, one file each, 26 people. Each has: `role`, `sector`, `seniority`, `country`, `city`, `timeZone`,
+`describesYou` (the portal's "Which best describes you?", which chooses its examples), `plan` (the paid level their
+account is given on the stand-in), `goalsThisYear`, `howTheyTalk`, `time` (how much they have and when), `techComfort`,
+`mood` (that day), `devices` (390 for a phone, 1280 for a laptop), any of the flags `sceptic`, `timePoor`, `esl`
+(their first language), `adhd`, `low` and `noGoals`, and their own answers for each tool walked so far (`ipp`: Build
+your plan). Every name and organisation is invented and was checked against well-known public figures from general
+knowledge (no web search was used); all addresses are `persona-…@example.com`.
+
+| Kind asked for (23:58) | Who |
+|---|---|
+| CEO | p01 Margaret Thornbury (Leeds, logistics), p21 Faisal Haddadin (Dubai, hospitality), p23 Siobhan Keraleigh (Kalgoorlie, mining site GM) |
+| Founder | p02 Kofi Adjei-Larsen (London, fintech), p16 Ollie Brannigan (Melbourne, agency), p25 Rhiannon Talgarth (Hobart, bakeries) |
+| Head coach | p03 Daniela Ruswick (Dubuque, college basketball), p19 Bryce Tannahill (Brisbane, women's football) |
+| Director of rugby | p04 Ewan Calloway-Pryce (Bristol) |
+| Hospital ward leader | p05 Grace Okonkwo-Hale (Manchester, NHS) |
+| Head teacher | p06 Priyanka Selvadurai (Birmingham), p22 LaToya Brennerman (Atlanta, high school principal) |
+| Law firm partner | p07 Hugo Ashendon (City of London), p24 Adaeze Fairholme (Sydney, senior associate going for partner) |
+| Sales director | p08 Tamsin Rourke (Sydney), p13 Marcus Deverell (Chicago, VP sales) |
+| New manager | p09 Callum Ferrie (Glasgow, bank operations) |
+| Athlete | p10 Leilani Ostrowski (Adelaide, track cycling), p26 Theo Marchetti-Lowe (UK, touring golfer) |
+| Portfolio manager | p11 Rafael Montague-Oyelaran (Dubai, DIFC) |
+| Sceptical of coaching | p12 Brian Holcroft (Sheffield, operations director sent by his MD) |
+| Time-poor, on a phone between meetings | p13 Marcus Deverell |
+| First language isn't English | p14 Yusuf Al-Marzouqi (Dubai, Arabic), p15 Tomasz Wierzbicki (London, Polish), p21 Faisal Haddadin (Arabic) |
+| ADHD | p16 Ollie Brannigan |
+| Stressed and low that week | p17 Hannah Feltwell (Cardiff, charity finance) |
+| No clear goals yet | p18 Imogen Starling (Brisbane, consultant) |
+| Others | p20 Carla Weissmann-Diaz (Dubuque, healthcare COO) |
+| UK / US (Dubuque) / Dubai / Australia | UK 11, US 4 (two in Dubuque), Dubai 3, Australia 8 |
+
+## How they're used
+
+Each tool gets a walker script that drives the real screens on the **local stand-in only** (tests/scale/stack.mjs,
+never a hosted database), muted, with a fresh account per run so every run starts as a new person would. The walker
+records every screen (what it asks, every visible line, the boxes' examples, the buttons, taps, typing, pickers, how
+far it scrolls, an estimate of the person's own time, and known trouble signs) and a screenshot of it. The reviewer
+then writes, from those records and screenshots, each person's judgements in their own voice (what confused them,
+what repeated, what didn't fit, where they'd give up, how useful the result is, and the motivation lens of NEXT.md
+8 Dec 00:08) into `PERSONAS-<tool>.md`. The script drives; it does not judge.
+
+```bash
+# The stand-in and a local build (see tests/scale/README.md, "The browser suites' stand-in"), on your own ports:
+POSTGREST_BIN=~/.clarity-bin/postgrest node tests/scale/stack.mjs --snapshot <seeded.tar> --port 54760 &
+VITE_SUPABASE_URL=http://127.0.0.1:54760 VITE_SUPABASE_ANON_KEY=<ANON_KEY from tests/scale/local-keys.mjs> \
+  npx vite build --outDir <scratch>/dist && node tests/phase4/serve-build.mjs <scratch>/dist 4767 &
+
+# Build your plan, one group at a time (each command under 10 minutes):
+API_URL=http://127.0.0.1:54760 APP_URL=http://127.0.0.1:4767 node --import ./tests/scores/register.mjs \
+  tests/personas/walk-ipp.mjs --people p01,p02,p03,p04,p05 --runs 1,2
+node --import ./tests/scores/register.mjs tests/personas/walk-ipp.mjs --people p12,p13,p17 --runs 3
+node tests/personas/summarise-ipp.mjs          # the facts the report is written from
+```
+
+- Run 1: the person's straight path with their own answers.
+- Run 2: how they'd behave a second time: "See an example" where offered, "Need ideas?", Edit from the summary, and for
+  the time-poor and ADHD people, closing part-way and coming back from Home.
+- Run 3 (the sceptic, time-poor and low people): skipping whatever can be skipped.
+- `--sizes` picks 390 and/or 1280 (default: the person's own devices). Screenshots go to
+  `~/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/` (`--shots` to change).
+
+`runs/ipp/*.json` are the records of the walks the report is written from (no tokens or secrets). `reports/` keeps a
+copy of each tool's report. Re-run a rotating set every cycle (23:58 item 6) so a fixed screen stays fixed: compare the
+new records' flags and counts with the old ones.
+
+## What's walked so far
+
+- Build your plan (the Individual Performance Plan): all 26 people, 75 runs, `reports/PERSONAS-ipp.md` (8 Dec, the
+  state of `next` at c7b0808c, before the cycle 4 IPP fixes).
+- Not yet: Build your sprint (Start a sprint), the Daily plan, the Daily review, the weekly debrief, the check-ins, the
+  guest tools, every other tool, and the coach jobs (coach personas still to be written: a solo coach, an associate, a
+  partner).

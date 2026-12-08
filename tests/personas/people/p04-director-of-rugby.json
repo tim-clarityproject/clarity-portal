@@ -1,0 +1,82 @@
+{
+  "id": "p04-director-of-rugby",
+  "name": "Ewan Calloway-Pryce",
+  "role": "Director of rugby",
+  "sector": "Professional rugby union (Championship club)",
+  "seniority": "Director",
+  "country": "GB",
+  "city": "Bristol",
+  "timeZone": "Europe/London",
+  "describesYou": "head_coach",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Promotion play-off place",
+    "Two academy players into the first XV",
+    "Repair the relationship with the owner"
+  ],
+  "howTheyTalk": "Blunt, rugby words (\"squad\", \"the boys\", \"set piece\").",
+  "time": "Ten minutes on Monday morning before the review meeting, phone.",
+  "techComfort": "Low to medium: WhatsApp, the club's GPS reports, little else.",
+  "mood": "Under pressure after three losses; short fuse.",
+  "devices": [
+    390,
+    1280
+  ],
+  "ipp": {
+    "mission": "Build a club the town is proud of that brings its own players through.",
+    "objectives": [
+      {
+        "name": "League position",
+        "kind": "number",
+        "start": 7,
+        "target": 4,
+        "months": 5
+      },
+      {
+        "name": "Academy debuts",
+        "kind": "number",
+        "start": 0,
+        "target": 2,
+        "months": 6
+      },
+      {
+        "name": "Trust with the owner",
+        "kind": "rating",
+        "start": "Poor",
+        "target": "Good"
+      }
+    ],
+    "strategies": [
+      [
+        "Fix the set piece"
+      ],
+      [
+        "Give academy lads real minutes"
+      ],
+      [
+        "Build trust with the owner"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 2,
+        "name": "Coffee with the owner",
+        "measure": "yes_no_weekly"
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "length": "6 weeks",
+    "start": "today",
+    "standard": "85%",
+    "firstStep": "Ring the owner Wednesday and book lunch"
+  },
+  "email": "persona-p04-director-of-rugby@example.com",
+  "invented": true
+}

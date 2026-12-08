@@ -1,0 +1,672 @@
+{
+  "person": "p01-ceo-logistics",
+  "name": "Margaret Thornbury",
+  "size": 1280,
+  "run": 2,
+  "startedAt": "2026-12-08T01:18:26.636Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "Step 1 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Lead a business people are proud to work for"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 27,
+      "taps": 3,
+      "typed": 86,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed own Mission"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "step counter shown (Step 1 of 9)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-01-before.png",
+      "example": "Step 1 of 9 Build your plan BUILD YOUR PLAN What’s your Mission? Hide the example Lead with clarity so the business grows and the best people want to stay. Be the coach every player wants to play for, and win the right way. Lead a team that delivers under pressure and grows while doing it. Not sure? Answer 3 questions Save my Mission Skip this step",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-01-after.png",
+      "humanSeconds": 39
+    },
+    {
+      "n": 2,
+      "where": "Step 2 of 9",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 1,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? Pick a date",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "Pick a date"
+      ],
+      "mistakes": [],
+      "screens": 1.4,
+      "width": 1280,
+      "words": 90,
+      "taps": 43,
+      "typed": 71,
+      "pickers": 3,
+      "did": [
+        "objective 1: Operating margin (number)",
+        "objective 2: Two new directors in post (milestone)",
+        "objective 3: Northern Rail tender won (milestone)"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 9)",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-02-before.png",
+      "screensAfterFilling": 2.6,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-02-after.png",
+      "humanSeconds": 114
+    },
+    {
+      "n": 3,
+      "where": "Step 3 of 11",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Operating margin”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 53,
+      "taps": 7,
+      "typed": 56,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "picked the idea \"Keep the board close\"",
+        "added Strategy \"Cut empty running miles\"",
+        "added Strategy \"Price every contract on true cost\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 3 of 11)",
+        "step total changed from 9 to 11"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-03-before.png",
+      "example": "Saved Step 3 of 11 Build your plan BUILD YOUR PLAN How will you achieve “Operating margin”? Hide the example Build a leadership team I can trust Develop players through daily habits Protect time for deep work STRATEGIES FOR THIS OBJECTIVE Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work Keep the board close Next Back Skip this step",
+      "ideas": [
+        "Build a leadership team I can trust",
+        "Protect time for strategic work",
+        "Keep the board close"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-03-after.png",
+      "humanSeconds": 42
+    },
+    {
+      "n": 4,
+      "where": "Step 4 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Two new directors in post”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Keep the board close Cut empty running miles Price every contract on true cost Need ideas? Pick one, then make it yours. Build a leadership team I can trust Protect time for strategic work",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Keep the board close",
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 74,
+      "taps": 3,
+      "typed": 35,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Build a leadership team I can trust\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 4 of 12)",
+        "step total changed from 11 to 12"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-04-before.png",
+      "ideas": [
+        "Keep the board close",
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-04-after.png",
+      "humanSeconds": 37
+    },
+    {
+      "n": 5,
+      "where": "Step 5 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How will you achieve “Northern Rail tender won”?",
+      "questionLines": 1,
+      "body": "STRATEGIES FOR THIS OBJECTIVE Which of your other Strategies help this too? Keep the board close Cut empty running miles Price every contract on true cost Build a leadership team I can trust Need ideas? Pick one, then make it yours. Protect time for strategic work",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Add a Strategy",
+        "Keep the board close",
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 73,
+      "taps": 3,
+      "typed": 39,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Keep the customer close through the bid\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 5 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-05-before.png",
+      "ideas": [
+        "Keep the board close",
+        "Cut empty running miles",
+        "Price every contract on true cost",
+        "Build a leadership team I can trust",
+        "Protect time for strategic work"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-05-after.png",
+      "humanSeconds": 38
+    },
+    {
+      "n": 6,
+      "where": "Step 6 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do each week to deliver “Keep the board close”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Keep the board close YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Keep the board close",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 36,
+      "taps": 16,
+      "typed": 69,
+      "pickers": 4,
+      "did": [
+        "habit \"Review the margin dashboard with the FD\" (yes_no_weekly) under \"Cut empty running miles\"",
+        "habit \"One-to-one with each director\" (count) under \"Build a leadership team I can trust\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 6 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-06-after.png",
+      "humanSeconds": 72
+    },
+    {
+      "n": 7,
+      "where": "Step 7 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 28,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 7 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-07-before.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 8,
+      "where": "Step 8 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 1,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 53,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 8 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-08-before.png",
+      "humanSeconds": 20
+    },
+    {
+      "n": 9,
+      "where": "Step 9 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 30,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 9 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-09-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 14
+    },
+    {
+      "n": 10,
+      "where": "Step 10 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 56,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 10 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 21
+    },
+    {
+      "n": 11,
+      "where": "Step 11 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which Strategy does it serve? Keep the board close",
+      "tip": "",
+      "foot": [
+        "Next",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Keep the board close"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 29,
+      "taps": 2,
+      "typed": 60,
+      "pickers": 0,
+      "did": [
+        "typed the first step"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 11 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-11-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-11-after.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 12,
+      "where": "Step 12 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 28 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 28 Jun 2027 Edit Strategies Keep the board close Serves Operating margin Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.8,
+      "width": 1280,
+      "words": 154,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit\" on the summary to go back and look again"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 12 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 28 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 28 Jun 2027 Edit Strategies Keep the board close Serves Operating margin Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Edit",
+      "humanSeconds": 45
+    },
+    {
+      "n": 13,
+      "where": "Step 2 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 1,
+      "body": "YOUR OBJECTIVES What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent A figure you move towards a target. If you can’t count it, rate it from Poor to Excellent instead. Where are you now? What’s your target? By when? 28 Dec 2027 What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent Something you get done once, by a date. Tick it off when it’s done. Done by when? 28 Sep 2027 What result will you track? How will you track it? I’ll track a number I’ll track a milestone I’ll rate it from Poor to Excellent Something you get done once, by a date. Tick it off when it’s done. Done by when? 28 Jun 2027",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my edit",
+        "Back",
+        "Skip this step"
+      ],
+      "placeholders": [
+        "e.g. Coaching clients",
+        "e.g. Coaching clients",
+        "e.g. Coaching clients"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Add an objective",
+        "Remove this objective",
+        "I’ll track a number",
+        "I’ll track a milestone",
+        "I’ll rate it from Poor to Excellent",
+        "28 Dec 2027",
+        "28 Sep 2027",
+        "28 Jun 2027"
+      ],
+      "mistakes": [],
+      "screens": 2.6,
+      "width": 1280,
+      "words": 182,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [
+        "Next and Skip together",
+        "Back at the foot, not the top",
+        "step counter shown (Step 2 of 12)",
+        "sector-specific box example: \"e.g. Coaching clients\"",
+        "sector-specific box example: \"e.g. Coaching clients\"",
+        "sector-specific box example: \"e.g. Coaching clients\""
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-13-before.png",
+      "humanSeconds": 53
+    },
+    {
+      "n": 14,
+      "where": "Step 12 of 12",
+      "eyebrow": "BUILD YOUR PLAN",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 28 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 28 Jun 2027 Edit Strategies Keep the board close Serves Operating margin Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint",
+        "Back"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.8,
+      "width": 1280,
+      "words": 154,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [
+        "Back at the foot, not the top",
+        "step counter shown (Step 12 of 12)"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-14-before.png",
+      "summary": "Weeks 12 Outcome Objectives Operating margin 3.1 now, target 4.5, by 28 Dec 2027 Two new directors in post Milestone, by 28 Sep 2027 Northern Rail tender won Milestone, by 28 Jun 2027 Edit Strategies Keep the board close Serves Operating margin Cut empty running miles Serves Operating margin Price every contract on true cost Serves Operating margin Build a leadership team I can trust Serves Two new directors in post Keep the customer close through the bid Serves Northern Rail tender won Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Book Monday 9:00 with the FD to agree the empty-miles target Edit",
+      "humanSeconds": 45
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"What 2 to 4 results would show your Mission is moving?\" from the summary"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-99-end.png",
+    "plan": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Run a freight business people are proud to work for and customers never have to chase. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Dec 2027 Operating margin 3.1of 4.5 Edit this objective Outcome Objective 2 By 28 Sep 2027 Two new directors in post Mark as done Edit this objective Outcome Objective 3 By 28 Jun 2027 Northern Rail tender won Mark as done Edit this objective STRATEGIES Serves 1 Keep the board close Serves 1 Cut empty running miles Serves 1 Price every contract on true cost Serves 2 Build a leadership team I can trust Serves 3 Keep the customer close through the bid See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-99-plan.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD EVENING, MARGARET My Mission Run a freight business people are proud to work for and customers never have to chase. Start my wind down Not tonight Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU · , 1 View all Your monthly review ~3 minutes UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-99-home.png"
+    }
+  },
+  "variant": {
+    "examples": true,
+    "ideas": true,
+    "editFromSummary": true
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD EVENING, MARGARET My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle4-shots/personas-ipp/p01-ceo-logistics-1280-r2-00-home.png"
+  },
+  "totals": {
+    "screens": 14,
+    "taps": 87,
+    "typedChars": 416,
+    "humanSeconds": 584,
+    "flags": [
+      "Next and Skip together",
+      "step counter shown (Step 1 of 9)",
+      "Back at the foot, not the top",
+      "step counter shown (Step 2 of 9)",
+      "sector-specific box example: \"e.g. Coaching clients\"",
+      "step counter shown (Step 3 of 11)",
+      "step total changed from 9 to 11",
+      "step counter shown (Step 4 of 12)",
+      "step total changed from 11 to 12",
+      "step counter shown (Step 5 of 12)",
+      "step counter shown (Step 6 of 12)",
+      "step counter shown (Step 7 of 12)",
+      "step counter shown (Step 8 of 12)",
+      "step counter shown (Step 9 of 12)",
+      "step counter shown (Step 10 of 12)",
+      "step counter shown (Step 11 of 12)",
+      "step counter shown (Step 12 of 12)",
+      "step counter shown (Step 2 of 12)"
+    ],
+    "finished": true
+  }
+}

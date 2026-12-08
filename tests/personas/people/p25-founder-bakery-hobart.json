@@ -1,0 +1,71 @@
+{
+  "id": "p25-founder-bakery-hobart",
+  "name": "Rhiannon Talgarth",
+  "role": "Founder, bakery chain (4 shops)",
+  "sector": "Food and hospitality",
+  "seniority": "Owner-manager",
+  "country": "AU",
+  "city": "Hobart, Tasmania",
+  "timeZone": "Australia/Hobart",
+  "describesYou": "ceo_executive",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Open a fifth shop",
+    "Get out of the 4am bake",
+    "Pay herself a proper salary"
+  ],
+  "howTheyTalk": "Warm, plain, a little self-deprecating (\"I'm just a baker really\").",
+  "time": "Ten minutes in the afternoon lull, phone, flour on her hands.",
+  "techComfort": "Low to medium: Square, Instagram.",
+  "mood": "Tired but proud.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Bake bread people queue for and build a business that doesn't need me at 4am.",
+    "objectives": [
+      {
+        "name": "Fifth shop open",
+        "kind": "milestone",
+        "months": 10
+      },
+      {
+        "name": "Early bakes I do a week",
+        "kind": "number",
+        "start": 5,
+        "target": 1,
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Train a head baker"
+      ],
+      [
+        "Find the fifth site with a broker"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Training shifts with Jess",
+        "measure": "count",
+        "target": 2
+      }
+    ],
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "80%",
+    "firstStep": "Ask Jess on Friday if she wants the head baker job"
+  },
+  "email": "persona-p25-founder-bakery-hobart@example.com",
+  "invented": true
+}

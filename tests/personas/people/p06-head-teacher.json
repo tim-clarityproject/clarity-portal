@@ -1,0 +1,86 @@
+{
+  "id": "p06-head-teacher",
+  "name": "Priyanka Selvadurai",
+  "role": "Head teacher",
+  "sector": "State primary school (420 pupils)",
+  "seniority": "Head",
+  "country": "GB",
+  "city": "Birmingham",
+  "timeZone": "Europe/London",
+  "describesYou": "leader",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Raise Year 6 reading to 80% at expected standard",
+    "Get through Ofsted",
+    "Stop losing early-career teachers"
+  ],
+  "howTheyTalk": "Clear and careful, education words (\"SLT\", \"KS2\", \"ECTs\", \"Ofsted\"), British spelling.",
+  "time": "Half an hour on Saturday morning at the laptop.",
+  "techComfort": "Medium: Google Workspace, Arbor, CPOMS.",
+  "mood": "Calm, reflective, a bit worried about Ofsted.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Make every child in this school a confident reader and every teacher want to stay.",
+    "objectives": [
+      {
+        "name": "Year 6 reading at expected standard (%)",
+        "kind": "number",
+        "start": 68,
+        "target": 80,
+        "months": 7
+      },
+      {
+        "name": "Ofsted outcome Good",
+        "kind": "milestone",
+        "months": 5
+      },
+      {
+        "name": "Early-career teachers staying",
+        "kind": "number",
+        "start": 3,
+        "target": 5,
+        "months": 9
+      }
+    ],
+    "strategies": [
+      [
+        "Daily reading for every child",
+        "Coach teachers on phonics"
+      ],
+      [
+        "Know our curriculum story"
+      ],
+      [
+        "Protect new teachers' workload"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Hear readers in Year 6",
+        "measure": "count",
+        "target": 3
+      },
+      {
+        "s": 3,
+        "name": "Check-in with each ECT",
+        "measure": "yes_no_weekly"
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "6 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Tell SLT on Monday that reading is our one priority this half term"
+  },
+  "email": "persona-p06-head-teacher@example.com",
+  "invented": true
+}

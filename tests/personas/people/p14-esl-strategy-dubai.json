@@ -1,0 +1,82 @@
+{
+  "id": "p14-esl-strategy-dubai",
+  "name": "Yusuf Al-Marzouqi",
+  "role": "Head of strategy",
+  "sector": "Property development",
+  "seniority": "Senior manager reporting to the CEO",
+  "country": "AE",
+  "city": "Dubai",
+  "timeZone": "Asia/Dubai",
+  "describesYou": "leader",
+  "plan": "executive",
+  "esl": "Arabic",
+  "goalsThisYear": [
+    "Approve the five-year plan with the board",
+    "Launch two new communities",
+    "Grow his strategy team from 2 to 5"
+  ],
+  "howTheyTalk": "Arabic first language; formal, good English but reads idioms literally, translates long sentences in his head.",
+  "time": "Thirty minutes in the evening, laptop.",
+  "techComfort": "High.",
+  "mood": "Careful, wants to get it right; slows down on unfamiliar words.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": "Help our company grow with a clear strategy that everybody understands.",
+    "objectives": [
+      {
+        "name": "Five-year plan approved by the board",
+        "kind": "milestone",
+        "months": 4
+      },
+      {
+        "name": "New communities launched",
+        "kind": "number",
+        "start": 0,
+        "target": 2,
+        "months": 12
+      },
+      {
+        "name": "Strategy team size",
+        "kind": "number",
+        "start": 2,
+        "target": 5,
+        "months": 8
+      }
+    ],
+    "strategies": [
+      [
+        "Meet every board member before the meeting"
+      ],
+      [
+        "Make one clear story for each project"
+      ],
+      [
+        "Hire analysts from the region"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Board member meetings",
+        "measure": "count",
+        "target": 1
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      6
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Send the board secretary the meeting dates on Sunday"
+  },
+  "email": "persona-p14-esl-strategy-dubai@example.com",
+  "invented": true
+}

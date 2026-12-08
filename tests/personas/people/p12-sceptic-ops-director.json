@@ -1,0 +1,71 @@
+{
+  "id": "p12-sceptic-ops-director",
+  "name": "Brian Holcroft",
+  "role": "Operations director",
+  "sector": "Manufacturing (precision engineering, 280 staff)",
+  "seniority": "Director",
+  "country": "GB",
+  "city": "Sheffield",
+  "timeZone": "Europe/London",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "sceptic": true,
+  "goalsThisYear": [
+    "On-time delivery to 95%",
+    "Get the new CNC line running",
+    "Keep the MD off his back"
+  ],
+  "howTheyTalk": "Gruff, practical, suspicious of \"fluffy\" words (\"Mission? We make brackets.\").",
+  "time": "Will give it fifteen minutes because the MD booked him the coaching.",
+  "techComfort": "Low: email, the ERP, phone calls.",
+  "mood": "Sceptical of coaching, slightly resentful of being sent on it.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Get parts out the door on time without burning my lads out.",
+    "objectives": [
+      {
+        "name": "On-time delivery %",
+        "kind": "number",
+        "start": 84,
+        "target": 95,
+        "months": 9
+      },
+      {
+        "name": "CNC line running",
+        "kind": "milestone",
+        "months": 4
+      }
+    ],
+    "strategies": [
+      [
+        "Daily production meeting at 8"
+      ],
+      [
+        "Get the supplier to commit dates"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Production meeting held",
+        "measure": "yes_no_days_target",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Ring Halden Tooling on Monday about the spindle date"
+  },
+  "email": "persona-p12-sceptic-ops-director@example.com",
+  "invented": true
+}

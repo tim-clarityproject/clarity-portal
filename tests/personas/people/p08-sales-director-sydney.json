@@ -1,0 +1,86 @@
+{
+  "id": "p08-sales-director-sydney",
+  "name": "Tamsin Rourke",
+  "role": "Sales director, APAC",
+  "sector": "B2B software (HR platform)",
+  "seniority": "Director",
+  "country": "AU",
+  "city": "Sydney",
+  "timeZone": "Australia/Sydney",
+  "describesYou": "leader",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Hit A$8m new bookings",
+    "Build a second team in Singapore",
+    "Get her forecast accuracy within 10%"
+  ],
+  "howTheyTalk": "Upbeat Australian English (\"heaps\", \"reckon\"), sales words (\"pipeline\", \"quota\", \"QBR\").",
+  "time": "Fifteen minutes on the train in, phone.",
+  "techComfort": "High: Salesforce, Gong, Slack.",
+  "mood": "Energised after a big win.",
+  "devices": [
+    390,
+    1280
+  ],
+  "ipp": {
+    "mission": "Build the sales team in APAC people want to join, that customers trust.",
+    "objectives": [
+      {
+        "name": "New bookings (A$)",
+        "kind": "number",
+        "start": 1900000,
+        "target": 8000000,
+        "months": 12
+      },
+      {
+        "name": "Singapore team hired",
+        "kind": "milestone",
+        "months": 6
+      },
+      {
+        "name": "Forecast accuracy %",
+        "kind": "number",
+        "start": 72,
+        "target": 90,
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Coach the reps on discovery calls"
+      ],
+      [
+        "Hire a Singapore lead first"
+      ],
+      [
+        "Weekly deal reviews on evidence"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Gong calls reviewed with a rep",
+        "measure": "count",
+        "target": 3
+      },
+      {
+        "s": 2,
+        "name": "Deal review on Monday",
+        "measure": "yes_no_weekly"
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "today",
+    "standard": "85%",
+    "firstStep": "Book the Singapore recruiter call for Thursday 11:00"
+  },
+  "email": "persona-p08-sales-director-sydney@example.com",
+  "invented": true
+}

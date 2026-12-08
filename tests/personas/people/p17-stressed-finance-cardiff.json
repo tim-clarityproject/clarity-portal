@@ -1,0 +1,71 @@
+{
+  "id": "p17-stressed-finance-cardiff",
+  "name": "Hannah Feltwell",
+  "role": "Head of finance",
+  "sector": "National charity (homelessness, 600 staff)",
+  "seniority": "Head of department",
+  "country": "GB",
+  "city": "Cardiff",
+  "timeZone": "Europe/London",
+  "describesYou": "leader",
+  "plan": "individual",
+  "low": true,
+  "goalsThisYear": [
+    "Get through the audit",
+    "Rebuild the finance team after two resignations",
+    "Sleep properly again"
+  ],
+  "howTheyTalk": "Quiet, self-critical, apologises (\"sorry, this is probably silly\").",
+  "time": "Ten minutes late at night when she can't sleep, phone.",
+  "techComfort": "Medium.",
+  "mood": "Stressed and low this week: two people resigned, the audit is due, and she feels behind on everything.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Keep the charity's money safe so the services can keep running.",
+    "objectives": [
+      {
+        "name": "Audit signed off",
+        "kind": "milestone",
+        "months": 3
+      },
+      {
+        "name": "Finance team posts filled",
+        "kind": "number",
+        "start": 4,
+        "target": 6,
+        "months": 5
+      }
+    ],
+    "strategies": [
+      [
+        "Ask for help earlier"
+      ],
+      [
+        "Hire through the sector network"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "In bed by 23:00",
+        "measure": "yes_no_days_target",
+        "target": 4
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "6 weeks",
+    "start": "next",
+    "standard": "75%",
+    "firstStep": "Tell the CEO on Monday the audit needs a temp"
+  },
+  "email": "persona-p17-stressed-finance-cardiff@example.com",
+  "invented": true
+}

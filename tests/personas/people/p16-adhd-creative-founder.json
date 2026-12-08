@@ -1,0 +1,74 @@
+{
+  "id": "p16-adhd-creative-founder",
+  "name": "Ollie Brannigan",
+  "role": "Founder and creative director",
+  "sector": "Creative agency (brand and video, 14 people)",
+  "seniority": "Founder",
+  "country": "AU",
+  "city": "Melbourne",
+  "timeZone": "Australia/Melbourne",
+  "describesYou": "ceo_executive",
+  "plan": "executive",
+  "adhd": true,
+  "goalsThisYear": [
+    "Stop the cash-flow panics",
+    "Win two retainer clients",
+    "Finish things he starts"
+  ],
+  "howTheyTalk": "Funny, tangential, lots of ideas at once; ADHD, loses the thread on long screens.",
+  "time": "Starts with enthusiasm; attention lasts about eight minutes unless something rewards him.",
+  "techComfort": "High but impatient: abandons apps that feel like forms.",
+  "mood": "Hyped about the new year, easily derailed.",
+  "devices": [
+    390,
+    1280
+  ],
+  "ipp": {
+    "mission": "Make brave work for good brands and build a studio that doesn't run on panic.",
+    "objectives": [
+      {
+        "name": "Months of cash in the bank",
+        "kind": "number",
+        "start": 1,
+        "target": 3,
+        "months": 9
+      },
+      {
+        "name": "Retainer clients",
+        "kind": "number",
+        "start": 0,
+        "target": 2,
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Invoice the day work ships"
+      ],
+      [
+        "Pitch retainers, not projects"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Invoices out same day",
+        "measure": "yes_no_days_target",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "4 weeks",
+    "start": "today",
+    "standard": "80%",
+    "firstStep": "Send the three overdue invoices before lunch tomorrow"
+  },
+  "email": "persona-p16-adhd-creative-founder@example.com",
+  "invented": true
+}

@@ -1,0 +1,78 @@
+{
+  "id": "p24-senior-associate-sydney",
+  "name": "Adaeze Fairholme",
+  "role": "Senior associate aiming for partnership",
+  "sector": "Law firm (Sydney office of a national firm)",
+  "seniority": "Senior associate",
+  "country": "AU",
+  "city": "Sydney",
+  "timeZone": "Australia/Sydney",
+  "describesYou": "leader",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Make partner in the next round",
+    "Build her own client base",
+    "Protect weekends"
+  ],
+  "howTheyTalk": "Polished, precise, slightly guarded; British spelling.",
+  "time": "Fifteen minutes on Sunday night, laptop.",
+  "techComfort": "High.",
+  "mood": "Ambitious, quietly anxious about the partnership round.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": "Be the lawyer clients ask for by name and a partner who brings others up.",
+    "objectives": [
+      {
+        "name": "Partnership case submitted",
+        "kind": "milestone",
+        "months": 6
+      },
+      {
+        "name": "Clients I originated",
+        "kind": "number",
+        "start": 1,
+        "target": 4,
+        "months": 12
+      },
+      {
+        "name": "Weekends without work",
+        "kind": "number",
+        "start": 1,
+        "target": 3,
+        "months": 3
+      }
+    ],
+    "strategies": [
+      [
+        "Write and speak on my niche"
+      ],
+      [
+        "Ask senior partners to sponsor me"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Article or talk published",
+        "measure": "count",
+        "target": 1
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Ask Margot for 20 minutes on Tuesday about my business case"
+  },
+  "email": "persona-p24-senior-associate-sydney@example.com",
+  "invented": true
+}

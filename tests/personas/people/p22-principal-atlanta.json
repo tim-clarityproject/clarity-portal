@@ -1,0 +1,72 @@
+{
+  "id": "p22-principal-atlanta",
+  "name": "LaToya Brennerman",
+  "role": "High school principal",
+  "sector": "Public education (1,800 students)",
+  "seniority": "Principal",
+  "country": "US",
+  "city": "Atlanta, Georgia",
+  "timeZone": "America/New_York",
+  "describesYou": "leader",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Raise graduation rate to 90%",
+    "Cut chronic absenteeism",
+    "Keep her best teachers"
+  ],
+  "howTheyTalk": "Energetic, American education words (\"graduation rate\", \"chronic absenteeism\", \"admin team\").",
+  "time": "Twenty minutes Sunday evening, laptop.",
+  "techComfort": "Medium.",
+  "mood": "Fired up after a staff meeting that went well.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Every student walks across that stage ready for what comes next.",
+    "objectives": [
+      {
+        "name": "Graduation rate %",
+        "kind": "number",
+        "start": 83,
+        "target": 90,
+        "months": 6
+      },
+      {
+        "name": "Chronically absent students %",
+        "kind": "number",
+        "start": 21,
+        "target": 15,
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Every senior has an adult who checks in"
+      ],
+      [
+        "Call home on day two of an absence"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Senior check-ins I do myself",
+        "measure": "count",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "8 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Share the senior check-in list at Monday's admin meeting"
+  },
+  "email": "persona-p22-principal-atlanta@example.com",
+  "invented": true
+}

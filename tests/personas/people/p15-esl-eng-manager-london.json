@@ -1,0 +1,71 @@
+{
+  "id": "p15-esl-eng-manager-london",
+  "name": "Tomasz Wierzbicki",
+  "role": "Engineering manager",
+  "sector": "E-commerce (mid-size retailer's tech team)",
+  "seniority": "Manager of 9 engineers",
+  "country": "GB",
+  "city": "London",
+  "timeZone": "Europe/London",
+  "describesYou": "leader",
+  "plan": "individual",
+  "esl": "Polish",
+  "goalsThisYear": [
+    "Ship the new checkout",
+    "Reduce incidents",
+    "Get promoted to senior manager"
+  ],
+  "howTheyTalk": "Polish first language; direct, short sentences, sometimes drops articles (\"I will finish migration\").",
+  "time": "Fifteen minutes on Friday afternoon, laptop.",
+  "techComfort": "Very high.",
+  "mood": "Neutral, practical, a little tired.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Lead team that ships reliable software and where people learn every week.",
+    "objectives": [
+      {
+        "name": "New checkout live",
+        "kind": "milestone",
+        "months": 5
+      },
+      {
+        "name": "P1 incidents per month",
+        "kind": "number",
+        "start": 5,
+        "target": 1,
+        "months": 6
+      }
+    ],
+    "strategies": [
+      [
+        "Smaller releases, more often"
+      ],
+      [
+        "Blameless incident reviews"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Releases per week",
+        "measure": "count",
+        "target": 3
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "8 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Agree release train with product on Monday standup"
+  },
+  "email": "persona-p15-esl-eng-manager-london@example.com",
+  "invented": true
+}

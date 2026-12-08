@@ -1,0 +1,93 @@
+{
+  "id": "p10-athlete-adelaide",
+  "name": "Leilani Ostrowski",
+  "role": "Track cyclist (team pursuit)",
+  "sector": "Elite sport (national programme)",
+  "seniority": "Athlete",
+  "country": "AU",
+  "city": "Adelaide",
+  "timeZone": "Australia/Adelaide",
+  "describesYou": "other",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Make the world championships team",
+    "Get her 4km individual pursuit under 4:22",
+    "Finish her physio degree units"
+  ],
+  "howTheyTalk": "Short, casual, numbers-first (\"PB\", \"watts\", \"block\").",
+  "time": "Five minutes on the trainer cool-down, phone.",
+  "techComfort": "High: TrainingPeaks, Strava, Whoop.",
+  "mood": "Fresh and motivated, early in the season.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Ride for Australia and be a teammate people trust in the big moments.",
+    "objectives": [
+      {
+        "name": "4km pursuit time (seconds)",
+        "kind": "number",
+        "start": 268,
+        "target": 262,
+        "months": 8
+      },
+      {
+        "name": "Worlds team selection",
+        "kind": "milestone",
+        "months": 7
+      },
+      {
+        "name": "Uni units passed",
+        "kind": "number",
+        "start": 0,
+        "target": 4,
+        "months": 10
+      }
+    ],
+    "strategies": [
+      [
+        "Nail recovery between blocks"
+      ],
+      [
+        "Race smart in selection events"
+      ],
+      [
+        "Study on travel days"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Sleep 8 hours",
+        "measure": "yes_no_days_target",
+        "target": 6
+      },
+      {
+        "s": 0,
+        "name": "Mobility session",
+        "measure": "count",
+        "target": 4
+      },
+      {
+        "s": 2,
+        "name": "Study blocks",
+        "measure": "count",
+        "target": 3
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "length": "6 weeks",
+    "start": "today",
+    "standard": "90%",
+    "firstStep": "Set phone to sleep mode at 21:30 tonight"
+  },
+  "email": "persona-p10-athlete-adelaide@example.com",
+  "invented": true
+}
