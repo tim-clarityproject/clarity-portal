@@ -1,7 +1,8 @@
 import { useContext, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { getLocalDateKey, formatDateAndTime } from '../lib/dateFormatter';
+import { formatDateAndTime } from '../lib/dateFormatter';
+import { getAppDay } from '../lib/time/appDay.js';
 import {
   AFTER_ACTION_QUESTIONS, WEEKLY_QUESTIONS, RATINGS,
   weeklyTitle, afterActionTitle, validateReview,
@@ -34,7 +35,7 @@ export default function MyJournal() {
   // itself from the week's date and never opens the pop-up, so this is
   // only ever read on the after-action path.
   const [currentTitle, setCurrentTitle] = useState('');
-  const [dateKey, setDateKey] = useState(getLocalDateKey(new Date()));
+  const [dateKey, setDateKey] = useState(getAppDay());
   const [answers, setAnswers] = useState({ q1: '', q2: '', q3: '', q4: '' });
   const [ratings, setRatings] = useState({ momentum: null, intentionality: null, communication: null, performanceUnderPressure: null });
   const [continuingDraftDate, setContinuingDraftDate] = useState(null);
@@ -49,7 +50,7 @@ export default function MyJournal() {
   // per saved review; a new weekly check-in is kept per week it starts in.
   const { clear: clearDraft } = useDraft({
     userId: user?.id,
-    name: `my-journal:${reviewType}:${stateEntryId || (reviewType === 'weekly-momentum' ? `new:${getLocalDateKey(new Date())}` : 'new')}`,
+    name: `my-journal:${reviewType}:${stateEntryId || (reviewType === 'weekly-momentum' ? `new:${getAppDay()}` : 'new')}`,
     value: { dateKey, answers, ratings },
     ready: !isLoading,
     onRestore: (v) => {
@@ -239,7 +240,7 @@ export default function MyJournal() {
             label={dateLabel}
             value={dateKey}
             min="1900-01-01"
-            max={getLocalDateKey(new Date())}
+            max={getAppDay()}
             onChange={setDateKey}
           />
         </div>

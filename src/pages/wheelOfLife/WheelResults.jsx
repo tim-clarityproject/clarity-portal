@@ -10,7 +10,8 @@ import WheelSectional from '../../components/wheelOfLife/WheelSectional';
 import WheelRadar from '../../components/wheelOfLife/WheelRadar';
 import WheelDelta from '../../components/wheelOfLife/WheelDelta';
 import WheelSpark from '../../components/wheelOfLife/WheelSpark';
-import { formatClockTime, getLocalDateKey } from '../../lib/dateFormatter';
+import { formatClockTime } from '../../lib/dateFormatter';
+import { getAppDay } from '../../lib/time/appDay.js';
 import {
   DEFAULT_PRESET, RANGE_PRESETS, activeAreas, areaName, checkinAverage, computeStats,
   effectiveChartStyle, focusToShow, formatCheckinDate, inRange, isInRange, newestCheckin,
@@ -109,7 +110,7 @@ function OnePager({ all, initialCheckins, initialStyle, initialTo, savedId }) {
   const [style, setStyle] = useState(initialStyle);
 
   const areas = activeAreas(all);
-  const today = getLocalDateKey();
+  const today = getAppDay();
   // The page's one main button sits in its opening (rule 12); the quiet links at its foot.
   const newCheckin = <Button variant="primary" onClick={() => navigate('/life-balance-review/check-in')}>New check-in</Button>;
   const acts = (

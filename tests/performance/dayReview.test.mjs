@@ -20,7 +20,6 @@ import {
   reminderLine,
   reviewAnswersFromRow,
   reviewAnswersToRow,
-  reviewDayFor,
   sprintPageView,
   tomorrowToRow,
   wayQuestion,
@@ -88,15 +87,13 @@ function rows(over = {}) {
 }
 const DATE = '2026-10-21';
 
-test('a review just after midnight is for the day before, when it was planned and not yet reviewed', () => {
-  assert.equal(reviewDayFor({ today: '2026-10-22', hour: 0, yesterdayPlanned: true, yesterdayReviewed: false }), '2026-10-21');
-  assert.equal(reviewDayFor({ today: '2026-10-22', hour: 3, yesterdayPlanned: true, yesterdayReviewed: false }), '2026-10-21');
-  // From 04:00, or once reviewed, or never planned: today.
-  assert.equal(reviewDayFor({ today: '2026-10-22', hour: 4, yesterdayPlanned: true, yesterdayReviewed: false }), '2026-10-22');
-  assert.equal(reviewDayFor({ today: '2026-10-22', hour: 0, yesterdayPlanned: true, yesterdayReviewed: true }), '2026-10-22');
-  assert.equal(reviewDayFor({ today: '2026-10-22', hour: 0, yesterdayPlanned: false }), '2026-10-22');
-  // Across a month end.
-  assert.equal(reviewDayFor({ today: '2026-11-01', hour: 0, yesterdayPlanned: true }), '2026-10-31');
+test('a review just after midnight is the evening’s own: the page asks the app’s day, never reviewDayFor (Tim, 8 Dec)', async () => {
+  const mod = await import('../../src/lib/performance/dayReview.js');
+  assert.equal(mod.reviewDayFor, undefined, 'the old "only when planned" rule is gone; localToday() is the app’s day');
+  const { localToday } = await import('../../src/lib/performance/rows.js');
+  // Tim's night: 00:30 on Tue 8 Dec in London is Monday's review, planned that day or not.
+  assert.equal(localToday(undefined, new Date('2026-12-08T00:30:00Z')), '2026-12-07');
+  assert.equal(localToday(undefined, new Date('2026-12-08T04:01:00Z')), '2026-12-08');
 });
 
 test('today’s to-dos are the morning’s picks, the highest priority first, each ticked as done or not', () => {

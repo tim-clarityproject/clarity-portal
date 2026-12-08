@@ -1,4 +1,17 @@
-import { getLocalDateKey, parseDbTimestamp, formatSavedDate } from './dateFormatter';
+import { parseDbTimestamp, formatSavedDate } from './dateFormatter';
+import { addAppDays, getAppDay } from './time/appDay.js';
+
+// A saved row's day is the app's day it belongs to (Tim, 8 Dec 2026: 04:00 to 03:59 London time,
+// src/lib/time/appDay.js): a day key as it is, a timestamp by the app's day it fell in, read against today's app day,
+// so "Today" and "Yesterday" agree with the Daily plan and review rows' own days.
+const isDayKeyOnly = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const appDayOfSaved = (when) => {
+  if (!when) return null;
+  if (isDayKeyOnly(when)) return when;
+  const at = when instanceof Date ? when : parseDbTimestamp(when);
+  return Number.isNaN(at.getTime()) ? null : getAppDay(at);
+};
+const savedDay = (when, today) => (when ? formatSavedDate(appDayOfSaved(when) || when, today) : '');
 import { STANDARD_AREAS, areaName } from './wheelOfLife';
 import { CHECKIN_ROUTE, checkinMonth, checkinPath, checkinTitle } from './performance/checkin';
 
@@ -120,8 +133,7 @@ export function sortTime(value) {
 }
 
 function addDays(dayKey, n) {
-  const [y, m, d] = dayKey.split('-').map(Number);
-  return getLocalDateKey(new Date(y, m - 1, d + n, 12));
+  return addAppDays(dayKey, n);
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -192,7 +204,7 @@ function base(today, { at, day, ...rest }) {
     title: shownTitle(rest.title),
     typeLabel: shownTitle(rest.typeLabel),
     sortAt: sortTime(when),
-    dateLabel: formatSavedDate(when, today),
+    dateLabel: savedDay(when, today),
     date: when,
   };
 }
@@ -202,7 +214,7 @@ function base(today, { at, day, ...rest }) {
 function decisionRow(d, reviews, today) {
   const tool = d.tool_type;
   const isDraft = Boolean(d.draft || d.status === 'draft');
-  const dayKey = getLocalDateKey(parseDbTimestamp(d.created_at));
+  const dayKey = appDayOfSaved(d.created_at);
   const reviewable = REVIEWABLE_TYPES.has(tool) && !isDraft;
   const review = reviewable
     ? reviews.find((r) => r.data?.planKind === tool && r.data?.planId === d.id) || null
@@ -253,7 +265,7 @@ function numberHealthChecks(rows) {
  * Every saved plan, as list rows. `data` is what loadSavedPlans returns:
  * { decisions, planReviews, plans, sprints, dayPlans, missions }.
  */
-export function planRows(data, today = getLocalDateKey()) {
+export function planRows(data, today = getAppDay()) {
   if (!data) return [];
   const reviews = data.planReviews || [];
   const out = (data.decisions || []).map((d) => decisionRow(d, reviews, today));
@@ -441,7 +453,7 @@ function wheelName(c) {
   const area = c.focusAreaKey ? (c.areas || []).find((a) => a.key === c.focusAreaKey) : null;
   const words = area ? focusWords(area) : '';
   if (words) return `Focus on ${words}`;
-  const day = c.date || getLocalDateKey(parseDbTimestamp(c.checkinAt));
+  const day = c.date || appDayOfSaved(c.checkinAt);
   return `${MONTHS[Number(day.slice(5, 7)) - 1]} review`;
 }
 
@@ -450,7 +462,7 @@ function wheelName(c) {
  * returns: { entries, missionReviews, journals, checkins, dayReviews,
  * debriefs, sprints, sprintReviews }.
  */
-export function reviewRows(data, today = getLocalDateKey()) {
+export function reviewRows(data, today = getAppDay()) {
   if (!data) return [];
   const out = [];
   (data.entries || []).forEach((e) => {
@@ -641,7 +653,7 @@ function healthCheckDay(r) {
 }
 
 /** Strategic's saved teams (M3): "Leadership team", "3 versions, latest Mon 12 Oct". */
-export function healthCheckTeams(rows, today = getLocalDateKey()) {
+export function healthCheckTeams(rows, today = getAppDay()) {
   const teams = new Map();
   // Finished versions only: one being made isn't a version yet.
   rows.filter((r) => r.tool === 'strategic-alignment' && !r.isDraft).forEach((r) => {
@@ -666,8 +678,8 @@ export function healthCheckTeams(rows, today = getLocalDateKey()) {
       // The team's newest version opens (its results; Back goes to Your teams).
       to: t.latestId ? HEALTH_CHECK_VERSION(t.latestId) : '/strategic-alignment',
       line: t.count === 1
-        ? `1 version, ${formatSavedDate(t.latestDate, today)}`
-        : `${t.count} versions, latest ${formatSavedDate(t.latestDate, today)}`,
+        ? `1 version, ${savedDay(t.latestDate, today)}`
+        : `${t.count} versions, latest ${savedDay(t.latestDate, today)}`,
     }));
 }
 

@@ -1337,19 +1337,6 @@ async function readDayReviewWithStrategies(userId, date) {
   return { dayReview, reviewStrategies: strategies || [] };
 }
 
-/**
- * Whether the day before has a plan and a finished review: a review
- * started just after midnight is for the day before when it was planned
- * and not yet reviewed (dayReview.js reviewDayFor).
- */
-export async function loadReviewWhich(userId, yesterday) {
-  const [planned, reviewed] = await Promise.all([
-    one(supabase.from('day_plans').select('id').eq('user_id', userId).eq('local_date', yesterday).limit(1)),
-    one(supabase.from('day_reviews').select('id').eq('user_id', userId).eq('local_date', yesterday).eq('status', 'finished').limit(1)),
-  ]);
-  return { yesterday, planned: Boolean(planned), reviewed: Boolean(reviewed) };
-}
-
 // ---------------------------------------------------------------- Home
 
 /**

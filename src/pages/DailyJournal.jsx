@@ -1,7 +1,8 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { getLocalDateKey, formatPlainDayLabel } from '../lib/dateFormatter';
+import { formatPlainDayLabel } from '../lib/dateFormatter';
+import { getAppDay } from '../lib/time/appDay.js';
 import {
   PROMPTS, MAX_CHARS, textBlock, addPrompt, removeBlock, textOf, wordCount,
   loadJournalByDate, saveJournal,
@@ -86,7 +87,7 @@ export default function DailyJournal() {
   const { user } = useContext(AuthContext);
   // Frozen at mount, not recomputed every render - writing past
   // midnight keeps the day the page was opened on (spec edge case).
-  const [dateKey] = useState(() => location.state?.date || getLocalDateKey(new Date()));
+  const [dateKey] = useState(() => location.state?.date || getAppDay());
   const dateObj = useMemo(() => new Date(`${dateKey}T00:00:00`), [dateKey]);
   // The old same-tab draft (sessionStorage), removed once the device
   // draft below has taken over.

@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { getLocalDateKey } from '../lib/dateFormatter';
+import { getAppDay } from '../lib/time/appDay.js';
 import { useCachedLoad } from '../lib/pageCache';
 import { useSavedItemsChanged } from '../lib/savedItemsChanged';
 import { savedItemRef } from '../lib/savedItemDelete';
@@ -40,7 +40,7 @@ export default function MyReviews() {
   // Deleted with Undo from inside an item: read the list again when one goes or comes back.
   useSavedItemsChanged(() => loaded.reload?.());
   const online = useOnline();
-  const today = getLocalDateKey();
+  const today = getAppDay();
   const rows = useMemo(() => reviewRows(loaded.data, today), [loaded.data, today]);
   const { filters, subFilters, subLabels } = useMemo(() => listFilters(rows), [rows]);
   const query = new URLSearchParams(location.search);

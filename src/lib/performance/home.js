@@ -69,7 +69,8 @@ const minutesOf = (hhmm) => {
 export function windDownEvening({ today, hour, minute = 0, from = WIND_DOWN_FROM }) {
   const start = from === 'off' ? null : minutesOf(from);
   if (start == null) return null;
-  if (hour < WIND_DOWN_UNTIL_HOUR) return addDayKey(today, -1);
+  // `today` is the app's day (04:00 to 03:59 London, src/lib/time/appDay.js): after midnight it is still the evening's.
+  if (hour < WIND_DOWN_UNTIL_HOUR) return today;
   return hour * 60 + minute >= start ? today : null;
 }
 
@@ -144,11 +145,13 @@ export function homePerson({ sprintView, recovery, steps }) {
  *   'planned'      today is planned and not yet reviewed
  *   'reviewed'     Daily review is finished (Close my day): "Your day's
  *                  done", at any time of day
- * From 04:00 (the review rule, REVIEW_EARLY_HOURS) a new day starts at
- * 'not-planned'; before 04:00 the day before's finished review still counts.
+ * The day is the app's day (Tim, 8 Dec 2026: 04:00 to 03:59 London time,
+ * src/lib/time/appDay.js), so before 04:00 "today" is still the evening's
+ * day and only that day's own review counts: "Your day's done" shows only
+ * after the day's own review, never on the morning after one saved at 00:30.
  */
-export function dayState({ hour, dayPlanned, reviewed, yesterday = {} }) {
-  if (reviewed || (hour < REVIEW_EARLY_HOURS && yesterday.reviewed)) return 'reviewed';
+export function dayState({ dayPlanned, reviewed }) {
+  if (reviewed) return 'reviewed';
   return dayPlanned ? 'planned' : 'not-planned';
 }
 
@@ -322,9 +325,9 @@ function suggestionInTurn(input) {
       link: { label: 'Edit my review', to: input.reviewTo || '/daily-review' },
     };
   }
-  // Before 04:00: yesterday's review, if yesterday was planned and not reviewed (dayReview.js reviewDayFor).
+  // Before 04:00 it is still the evening's day (the app's day): its review, if it was planned and not yet reviewed.
   if (hour < REVIEW_EARLY_HOURS) {
-    if (yesterday.planned && !yesterday.reviewed) return reviewCard();
+    if (dayPlanned && !reviewed) return reviewCard();
     return null;
   }
 
