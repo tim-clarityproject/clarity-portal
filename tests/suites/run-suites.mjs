@@ -9,7 +9,8 @@
 //   npm run test:suites
 //
 // Ports (Tim's lane 2 brief, 8 Dec): the stand-in on 54440 (it takes 54440 to 54442: tests/scale/stack.mjs), the app on
-// 4357, nothing else. Local only: nothing hosted, nothing live, no real email (the build has VERCEL_ENV unset, so the
+// 4357, nothing else. A helper with its own ports gives them with --api-port and --app-port (or SUITES_API_PORT and
+// SUITES_APP_PORT), so two runners never share a stand-in; the defaults stay the lead's. Local only: nothing hosted, nothing live, no real email (the build has VERCEL_ENV unset, so the
 // portal's Google, Zoom and email stand-ins are on; tests/scale/README.md). Everything it writes goes under
 // SUITES_DIR (default <tmp>/clarity-suites): snapshots, the build, logs, screenshots, and summary-<stamp>.json and .md.
 //
@@ -29,9 +30,15 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-// --api-port and --app-port (or SUITES_API_PORT, SUITES_APP_PORT): a helper's own ports (cycle 4), so its runs never meet the lead's.
-const API_PORT = Number(opt('api-port', process.env.SUITES_API_PORT || 54440));
-const APP_PORT = Number(opt('app-port', process.env.SUITES_APP_PORT || 4357));
+const portOf = (name, envName, fallback) => {
+  const n = Number(opt(name, process.env[envName] || fallback));
+  if (!Number.isInteger(n) || n < 1024 || n > 65533) { console.log(`--${name} must be a port number.`); process.exit(2); }
+  return n;
+};
+const DEFAULT_API_PORT = 54440;
+const DEFAULT_APP_PORT = 4357;
+const API_PORT = portOf('api-port', 'SUITES_API_PORT', DEFAULT_API_PORT);
+const APP_PORT = portOf('app-port', 'SUITES_APP_PORT', DEFAULT_APP_PORT);
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -88,6 +95,35 @@ const SUITES = [
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 4: the one time picker (T4, F5, F6) and R3, a planner's commit to-do with its day and time.
   { name: 'time-pick', file: 'tests/coach/time-pick.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 4: the older coach suites the runner hadn't held, and the browser proof of cycle 3's CW and OH.
+  // guest-links needs seed part 6's owner's lead and the associate (Maya); its Health Check part needs 094.
+  { name: 'guest-links', file: 'tests/coach/guest-links.mjs' },
+  // CW: every one Copy copies the whole message, and the copied link and code open the tool signed out.
+  { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // OH: Open for calls' weekly hours line, Change, Friday on, and the public page offering a Friday.
+  { name: 'open-for-calls-week', file: 'tests/coach/open-for-calls-week.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // The functionality tester (run 1) and the coaching day (run 2): its pages answered by its own in-page stand-in
+  // (shared.mjs), the stand-in started for the sign-in and the reads that reach it.
+  { name: 'flows', file: 'tests/coach/flows.mjs', runs: [
+    { tag: 'shell+clients+table', env: { PARTS: 'shell,clients,table' } },
+    { tag: 'client+workshop+settings', env: { PARTS: 'client,workshop,settings' } },
+    { tag: 'associate', env: { PARTS: 'associate' } },
+    { tag: 'day-plan', env: { PARTS: 'day-plan' } },
+    { tag: 'day-calls', env: { PARTS: 'day-calls' } },
+    { tag: 'day-week', env: { PARTS: 'day-week' } },
+    { tag: 'day-left+finances', env: { PARTS: 'day-left,day-finances' } },
+    { tag: 'day-client+move', env: { PARTS: 'day-client,day-move' } },
+  ] },
+  // Every M11 screen against the built page (M11 v3.6 and seq 77 from ~/Downloads, as the file finds them). Run 2 (the
+  // coaching day: Today, To-dos, the write-up) is left out until its lists in compare-m11-run2-screens.mjs are brought up
+  // to follow-ups 14 to 18 (cycle 4 found 64 unlisted differences at owner 1440 alone, and screens.mjs' chooseTwo and
+  // today-attention-all no longer open their screens); add its four runs back then:
+  //   { tag: 'run2-owner-1440', env: { RUN: '2', ROLES: 'owner', SIZES: '1440' } }, and owner 400, associate 1440 and 400.
+  { name: 'compare-m11', file: 'tests/coach/compare-m11.mjs', runs: [
+    { tag: 'run1', env: { RUN: '1' } },
+    { tag: 'run3', env: { RUN: '3' } },
+    { tag: 'run4', env: { RUN: '4' } },
+  ] },
 ];
 
 if (flag('list')) {

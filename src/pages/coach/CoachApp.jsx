@@ -464,7 +464,7 @@ function PhoneMenuTop({ unread, onBell }) {
 // A Health Check partner (075) has their own small portal, PartnerApp: the coach portal's store and pages never load.
 export default function CoachApp() {
   const role = useCoachRole();
-  if (role.coach?.role === 'partner') return <PartnerApp />;
+  if (role.coach?.role === 'partner') return <PartnerApp me={role.coach} />;
   return <CoachPortal />;
 }
 

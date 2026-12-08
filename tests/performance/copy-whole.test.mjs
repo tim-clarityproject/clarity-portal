@@ -29,6 +29,9 @@ test('no screen keeps a second Copy for half the job', () => {
   const partner = read('src/pages/coach/PartnerApp.jsx');
   assert.doesNotMatch(partner, /copy\(made\.link\)|copy\(made\.code\)/, 'a partner’s link: one Copy for the link and code');
   assert.match(partner, /GUEST_WORDS\.copyBoth/);
+  // The partner is named as the sender, as a coach's guest link names its coach (cycle 4).
+  assert.match(partner, /linkAndCodeText\(\{[^}]*fromName: me\?\.full_name/);
+  assert.match(read('src/pages/coach/CoachApp.jsx'), /<PartnerApp me=\{role\.coach\} \/>/);
   const book = read('src/pages/coach/BookCall.jsx');
   assert.match(book, /l\.id !== made\?\.id/, 'a booking link just made is copied once, never again from the list under it');
   assert.match(book, /bookingLinkText\(/);

@@ -62,6 +62,11 @@ const M28CARDS = 'Polish 1, Stage C (M28 v6 “client”): a client’s page has
 const SEARCH_GLASS = 'Search is a magnifying glass with no words (Stage C walk, 27 Nov; coach-portal.md rule 3’s note)';
 const BOARDS_OFF = 'Boards are switched off until after go-live (Stage C walk, 27 Nov; coach-portal.md rule 38’s note, BOARDS_ON)';
 const PHASE_6C = 'Leading Ideas and the Library leave the menu until Phase 6c builds them (Stage C walk, 27 Nov)';
+// Follow-up 17 (Tim's 20 answers, 7 Dec): no session reminder emails, so Settings, Booking has no Reminders section.
+const NO_REMINDERS = 'no session reminder emails (follow-up 17, Tim, 7 Dec: the two reminder switches are gone; coach-portal.md rule 59)';
+// The client search (client-search.md; Tim approved 30 Nov): the coach's Search is one box, "Search everything", with
+// nothing listed until something is typed, and actions in its one list with no heading of their own.
+const ONE_SEARCH = 'the client search’s one box, “Search everything”, lists nothing until something is typed, and its actions sit in the one list with no heading (client-search.md, Tim approved 30 Nov)';
 const MENU = 'Polish 1’s frame menu (CLAUDE.md, Polish 1 “Frame and menu”): groups by gaps, so favourite views are the last group with no heading';
 
 // [title, M11 screen, who, clicks in M11 (data-a), built screen, built role, same words, differences]
@@ -76,8 +81,8 @@ const SCREENS = [
   ['The menu, associate', 'menu', 'maya', [], 'menu', 'associate',
     ['Today', 'To-dos', 'Clients', 'Calendar', 'Settings', 'Sign out'], [['Leading Ideas', PHASE_6C], ['Library', PHASE_6C], ['Favourite views', MENU]]],
   ['Search', 'qj', 'owner', [], 'search', 'owner',
-    ['Search or type an action', 'Actions', 'Book a call'],
-    [['Join the next call', 'not built in run 3: a call is joined from the next-call bar, the brief or its calendar item (left for Tim to decide)'], ['Select several', KEYS], ['Undo the last change', KEYS]]],
+    [],
+    [['Search or type an action', ONE_SEARCH], ['Actions', ONE_SEARCH], ['Book a call', ONE_SEARCH], ['Join the next call', 'not built in run 3: a call is joined from the next-call bar, the brief or its calendar item (left for Tim to decide)'], ['Select several', KEYS], ['Undo the last change', KEYS]]],
   ['Notifications', 'bell', 'owner', [], 'bell', 'owner', ['Notifications', 'Mark all as read'], [['booked a Chemistry Call', 'the test’s data: the seed’s bell holds no booking (run 3’s bookings are walked in book-flows.mjs)']]],
   ['Clients', 'clients', 'owner', [], 'clients', 'owner',
     ['Clients', 'People', 'Groups', 'Workshops', 'Search clients', 'List', 'Board', 'Table', 'Filter', 'Export', 'Next session first', 'Everyone', 'Sam Okafor', 'Maya’s client', 'Past clients'],
@@ -96,8 +101,8 @@ const SCREENS = [
   ['Workshops', 'clients', 'owner', ['set:tab:workshops'], 'clients-workshops', 'owner', ['Leading under pressure', 'Northfield Logistics', '18 of 20 places', '3 waiting', 'Decide who decides'], [['Follow-up to send', 'workshop emails send in a later run'], ['Add workshop', ADD]]],
   // Agreement is built since Phase 6b run 3 (the agreements fold), so it is no longer a difference for Sam or Leo.
   ['A client, mid-engagement (Sam)', 'client:sam', 'owner', [], 'client-sam', 'owner',
-    ['Clients', 'Sam Okafor', 'Kestrel Group', 'Chief executive', 'Agreement', 'London', 'Prefers early calls when travelling.', 'Let Sam raise the CFO first.', 'WhatsApp', 'Progress', 'Sessions and summaries', 'Private notes', 'To-dos', 'Files', 'About Sam', 'Details', 'More'],
-    [['Email', M28CARDS], ['Next coaching session', M28CARDS], ['Coaching sessions to go', M28CARDS], ['7 of 12', M28CARDS], ['Book a call', M28CARDS], ['iMessage', 'iMessage shows only for +1 numbers (the prompt), and Sam’s is +44'], ['Open the brief', 'the test’s data: run 1’s seed has no session booked for Sam, so there is no brief to open (the brief is run 2’s)'], ['Sam’s Mission', 'the Mission shows once Sam has a portal account and shares it']]],
+    ['Clients', 'Sam Okafor', 'Kestrel Group', 'Chief executive', 'Agreement', 'London', 'Prefers early calls when travelling.', 'Let Sam raise the CFO first.', 'WhatsApp', 'Progress', 'Sessions and summaries', 'Private notes', 'To-dos', 'Files', 'About Sam', 'Details', 'More', 'Email'],
+    [['Next coaching session', M28CARDS], ['Coaching sessions to go', M28CARDS], ['7 of 12', M28CARDS], ['Book a call', M28CARDS], ['iMessage', 'iMessage shows only for +1 numbers (the prompt), and Sam’s is +44'], ['Open the brief', 'the test’s data: run 1’s seed has no session booked for Sam, so there is no brief to open (the brief is run 2’s)'], ['Sam’s Mission', 'the Mission shows once Sam has a portal account and shares it']]],
   ['A client, the sections open (Sam)', 'client:sam', 'owner', ['fold:prog', 'fold:ses', 'fold:notes', 'fold:agr', 'fold:about', 'fold:det', 'fold:more'], 'client-sam-open', 'owner',
     ['Pin to the top', 'Unpin', 'Birthday', '12 Mar', 'Partner', 'Ama', 'Children', 'Kofi and Esi', 'Referred by', 'Dana Whitfield', 'Sector', 'Finance', 'Tags', 'Executive, Finance sector, Kestrel', 'Frequent traveller', 'Start the guided close', 'Export Sam’s data', 'Delete Sam’s data'],
     [['Ask to view Sam’s portal', 'it shows once Sam has a portal account to view'], ['Sponsor', LATER], ['Expenses allowed', LATER], ['Add field', ADD]]],
@@ -113,7 +118,7 @@ const SCREENS = [
     [['Coaching sessions to go', M28CARDS], ['9 of 20', M28CARDS], ['Fixtures', 'not built: a head coach’s fixtures aren’t in run 3’s prompt or the calendar’s parity list; a match is added as a calendar item or a shared peak moment (left for Tim to decide)']]],
   ['A group', 'group', 'owner', [], 'group', 'owner',
     ['Kestrel leadership team', 'Kestrel Group', 'Next group session', 'Group sessions left', '4 of 6', 'Members', 'Sam Okafor', 'Counts against Sam’s own', 'Dana Whitfield', 'Counts against the group’s', 'Sessions and summaries'],
-    [['One summary to all 6', RUN2], ['Add member', ADD]]],
+    [['Add member', ADD]]],
   ['A workshop, before the day', 'workshop2', 'owner', [], 'workshop-next', 'owner',
     ['Leading under pressure', 'Northfield Logistics', 'In person, Leeds', 'Registered', '18 of 20', 'Waiting list', 'Registration', 'Registration page', 'Places', 'Questions', 'What do you want from the morning?', 'Your role', 'Anything we should know?', 'Add question', 'Reminders', 'Email the day before', 'Email 1 hour before', 'A short survey the day after', 'Afterwards'],
     [['Tick people in as they arrive on Thu', 'attendance has its own section, Who’s coming, with each person to tick as they arrive']]],
@@ -130,7 +135,7 @@ const SCREENS = [
   ['Settings, a row being edited', 'settings', 'owner', ['sed:name'], 'settings-edit', 'owner', ['Name clients see', 'Save', 'Cancel'], []],
   ['Settings, Away and cover', 'settings', 'owner', ['sets:away'], 'settings-away', 'owner', ['Away and cover', 'Away', 'Each client agrees first', 'cover coach'], [['Maya sees only what they share, until', 'cover is for one client at a time (the prompt: cover coach, client, start, end), so it is a list with Add cover, each with its own dates']]],
   ['Settings, Notifications', 'settings', 'owner', ['sets:noti'], 'settings-notifications', 'owner', ['Bookings, moves and cancellations', 'Agreements signed', 'Payments in and overdue', 'Support flags', '10 minutes before each call', 'This one comes in quiet hours too.', 'The bell in the header keeps everything, whatever you choose here.'], []],
-  ['Settings, Booking', 'setph', 'owner', [], 'settings-booking', 'owner', ['Booking', 'Reminders', 'Email 1 hour before', 'What the email says', 'Limits', 'Gap between calls', 'Calls a day, at most', 'Notice needed', 'Open this far ahead', 'Pages and links', 'Connection call page', 'Single-use links'], [['Text messages', 'nothing in the portal sends a text message'], ['Email 24 hours before', 'it reads “Email the day before”, matching when it goes: the evening before at 18:00 (tidy follow-up 3, run 6’s 26)'], ['Chemistry Call page', DISCOVERY]]],
+  ['Settings, Booking', 'setph', 'owner', [], 'settings-booking', 'owner', ['Booking', 'Limits', 'Gap between calls', 'Calls a day, at most', 'Notice needed', 'Open this far ahead', 'Pages and links', 'Connection call page', 'Single-use links'], [['Reminders', NO_REMINDERS], ['Email 1 hour before', NO_REMINDERS], ['What the email says', NO_REMINDERS], ['Text messages', 'nothing in the portal sends a text message'], ['Email 24 hours before', 'it reads “Email the day before”, matching when it goes: the evening before at 18:00 (tidy follow-up 3, run 6’s 26)'], ['Chemistry Call page', DISCOVERY]]],
   ['Settings, Working hours', 'settings', 'owner', ['sets:hours'], 'settings-hours', 'owner', ['Working hours', 'Your working day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Clients’ booking hours'], [['Set my open times', 'run 3 puts it on the calendar itself (its foot link) and in search, where M11’s calendar has it too']]],
   ['Settings, My calendars', 'settings', 'owner', ['sets:cals'], 'settings-calendars', 'owner', ['My calendars', 'Work', 'Personal', 'Family', 'Titles for you, Busy to everyone else'], [['Google Calendar, tim@', 'no Google key exists yet, so the row reads “Connect Google Calendar” until one is added (run 3)']]],
   ['Settings, Tags and fields', 'settings', 'owner', ['sets:tags'], 'settings-tags', 'owner', ['Tags and fields', 'Tags', 'Executive', 'Sport', 'Finance sector', 'Kestrel', 'uses', 'Add tag', 'Custom fields', 'Sector', 'Choice from 6', 'Value', 'Number', 'Renewal date', 'Date', 'Add field'], []],

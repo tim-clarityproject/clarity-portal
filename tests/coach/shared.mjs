@@ -1054,7 +1054,11 @@ export async function frameMenu(page) {
   if (await side.isVisible().catch(() => false)) return page.locator('.ds-frame-side .ds-mi');
   const panel = page.locator('.ds-pmenu .ds-mi');
   if (!(await panel.first().isVisible().catch(() => false))) {
-    await page.locator('.ds-mbtn:visible').first().click(); // walk (WA): the coach's own phone header holds the crosshair; the frame's is hidden
+    // Follow-up 17, item 5: at 600px and under the coach side has its bottom bar, whose More opens the menu; wider (or
+    // where a page's own bar hides it) the crosshair in the coach's own phone header does (walk WA).
+    const more = page.locator('.cc-phonebar button[data-tab="more"]');
+    if (await more.isVisible().catch(() => false)) await more.click();
+    else await page.locator('.ds-mbtn:visible').first().click();
     await page.waitForTimeout(500);
   }
   return panel;
