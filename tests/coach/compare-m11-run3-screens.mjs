@@ -113,6 +113,10 @@ export const EVERYWHERE = {
   ],
   moved: [],
 };
+// Cycle 6 (h4): the month's name opens any month (FreeMonth, the booking pages and Book a call), and says so to a screen
+// reader ("November 2026. Choose another month").
+const FREE_MONTH_NAME = [/^name: .+ \d{4}\. Choose another month$/, 'cycle 6 (h4): the month’s name opens any month (FreeMonth), and says so to a screen reader', null, { maybe: true, say: 'November 2026. Choose another month' }];
+
 export const ROWS = [
   // (On a phone the week is its own list, as M11's phone draws it.)
   { name: 'Calendar, the week', m11: 'calendar', built: 'cal-week', moved: [GRID_ORDER],
@@ -188,7 +192,9 @@ export const ROWS = [
       seeded(/^Mon 23 Nov, \d\d:\d\d$/, 'the free times fall on Mon 23 Nov', { say: 'the seed’s three suggested times' }),
       [/^\d{1,2}:\d\d am for Jordan in Chicago$/, TZ12, null, { say: '8:15 am for Jordan in Chicago' }],
       ['By phone', 'item 61 (cycle 5): where the sessions are (Zoom, by phone or in person) is the engagement’s, offered in Book a call'],
-      ['Choose my own time', 'the prompt’s Book a call lets the coach type a day and time of their own (builder D’s report)'],
+      [/^(Group session|Three-way meeting|Review)$/, 'cycle 6 (h3): What kind of session? is answer boxes, so each kind is read as its own line (run 3’s kinds, calendar.js BOOK_KINDS)', null, { say: 'Group session, Three-way meeting, Review' }],
+      ['Or pick a day', 'cycle 6 (h4): Book a call’s month sits under the suggested times, “Or pick a day” (FreeMonth: days with no free time greyed)', null, { maybe: true }],
+      FREE_MONTH_NAME,
       [/^Mon 23 Nov, \d\d:\d\d UK time · \d{1,2}:\d\d am Chicago time$/, 'the coach sees both clocks for the time chosen (time zone rule 5)', null, { say: 'both clocks for the chosen time' }],
       [/: That’s .+ in the US\.$/, 'a public holiday in the client’s country is flagged (time zone rule 9; the prompt)', null, { say: 'That’s Martin Luther King Jr. Day in the US.' }],
     ] },
@@ -209,6 +215,7 @@ export const ROWS = [
     ],
     added: [
       [/^\d{1,2}:\d\d am$/, `${TZ12}; ${QUARTER}; the chosen day’s times under the month`, null, { say: 'the chosen day’s times, 12-hour in New York' }],
+      FREE_MONTH_NAME,
     ],
     moved: [[/^(show my calendar|your time zone|new york)$/, P1_BOOK, null, { say: 'Show my calendar and the time zone, under the times' }]] } },
   { name: 'A booking page, with Show my calendar', m11: 'bpage2', built: 'bpage2', as: 'signed-out', who: 'owner',
@@ -220,6 +227,7 @@ export const ROWS = [
     ],
     added: [
       [/^\d{1,2}:\d\d am$/, `${TZ12}; ${QUARTER}; the chosen day’s times under the month`, null, { say: 'the chosen day’s times, 12-hour in New York' }],
+      FREE_MONTH_NAME,
     ],
     moved: [[/^(\d\d:\d\d|show my calendar|your time zone|new york)$/, `the hour labels follow the day shown; ${P1_BOOK}`, null, { say: 'the hours, Show my calendar and the time zone' }]] },
   { name: 'Open for calls', m11: 'open', built: 'book-open', who: 'owner',

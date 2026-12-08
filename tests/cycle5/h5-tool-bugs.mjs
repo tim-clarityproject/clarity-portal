@@ -11,7 +11,7 @@
 //        check): never cut, the whole name where it fits, else its short name ("Difficult conversation"), else wrapped;
 //        the design check's tool-frame finds nothing.
 //   b64  Add client's set-up as Alex Morgan (seed part 6's owner): no "Step n of 5", the progress line only forward and
-//        full on the last step, Back at the top left from the third step, "Skip for now" only where Next is blocked
+//        full on the last step, Back at the top left from the third step, no "Skip for now" (cycle 6: Done finishes)
 //        (data-skip="blocked"), the design check's tool-frame clean on every step; a client set up to the end.
 //   b77  Dates and times picked, never typed: Add workshop's Day (date picker) and Starts and Ends (time picker); an
 //        organisation's "Renews on, if it does" with "No renewal date"; the travel plan's Leaves and Lands (a day and a
@@ -233,19 +233,17 @@ async function b64(width, n) {
     await dlg.locator('[data-action="add-client"]').click();
     await dlg.locator('[data-step="coaching"]').waitFor();
     s = await look('coaching');
-    check(`${tag} coaching: no Back (the client is saved), and Skip for now because the kind's own answers are still to give`, s.backTop === 0 && s.skipWhy === 'blocked', `${s.backTop} ${s.skipWhy}`);
+    // Cycle 6 (NEXT.md 8 Dec 08:35; h1): "Skip for now" went, since Done already finishes the set-up with what's answered
+    // (fu17-setup-invoicing's C: Done with nothing answered keeps only step 1).
+    check(`${tag} coaching: no Back (the client is saved), and no Skip for now (Done finishes)`, s.backTop === 0 && s.skipWhy === null && !/Skip for now/.test(s.text), `${s.backTop} ${s.skipWhy}`);
     const pct = widths.at(-1);
     check(`${tag} coaching: the progress line is full on the last step`, pct === 100, String(pct));
     check(`${tag}: the progress line only ever moved forward`, widths.every((w, i) => i === 0 || w >= widths[i - 1]), widths.join(', '));
-    // Done pressed too early says what's missing there and stays.
-    await dlg.locator('[data-action="done"]').first().click();
-    await settle(page, 300);
-    check(`${tag} coaching: Done too early says what's missing, on this step`, (await dlg.locator('[data-step="coaching"]').count()) === 1 && (await dlg.locator('.cc-problem').count()) > 0, (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
     // Per session, which asks only its length (an hour already chosen), its place and its day.
     await dlg.getByRole('radio', { name: /^Per session: books/ }).first().click();
     await settle(page, 200);
     s = await look('coaching-per-session');
-    check(`${tag} coaching: per session, nothing else to give, so no Skip`, s.skipWhy === null, String(s.skipWhy));
+    check(`${tag} coaching: per session, still no Skip`, s.skipWhy === null, String(s.skipWhy));
     await dlg.locator('[data-action="done"]').first().click();
     const closed = await until(async () => !(await dlg.isVisible().catch(() => false)), 8000);
     check(`${tag}: Done finishes the set-up`, Boolean(closed), (await dlg.locator('.cc-problem').first().innerText().catch(() => '')));
