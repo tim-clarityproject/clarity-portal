@@ -137,7 +137,8 @@ try {
     await settle(page, 1500);
     const fold = page.getByRole('button', { name: /^Engagement/ }).first();
     if ((await fold.getAttribute('aria-expanded').catch(() => 'true')) === 'false') await fold.click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    // Since cycle 7 (NEXT.md 8 Dec 12:45) an engagement's values open its form where they show; there's no Edit link.
+    await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click();
     const panel = page.getByRole('dialog', { name: 'Edit engagement' });
     await panel.waitFor();
     await panel.locator('[data-field="minutes"]').getByRole('radio', { name: '45 min' }).click();

@@ -620,7 +620,7 @@ export async function runDay({ browser, report, parts }) {
     // Follow-up 16 made "Funded by" an organisation picked from a search (engagementForm.js), so the edit here is the
     // engagement's name, a field every kind keeps: the point is that any edit leaves the count alone.
     const nameBefore = (await engagement(SES.eHannah))?.name ?? null;
-    await page.getByRole('button', { name: 'End this engagement' }).locator('xpath=..').getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
+    await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click() /* 12:45: the engagement's values open its form */; await settle(page, 600);
     await dialog(page).getByLabel('Name', { exact: true }).fill('Wells and Co coaching');
     await dialog(page).getByRole('button', { name: 'Save my edit', exact: true }).click(); await settle(page, 900);
     pass(`${tag}: editing the engagement keeps the count: still 2 of 12 to go`, (await engagement(SES.eHannah))?.name === 'Wells and Co coaching' && (await toGo(12)) === '2' && await hannahHeld(10), `${(await toast(page))}; ${await toGo(12)} to go; ${(await engagement(SES.eHannah))?.sessions_held} held, base ${(await engagement(SES.eHannah))?.sessions_held_base}`);

@@ -262,6 +262,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     const kindOk = !blockedAt('kind') && !blockedAt('pays');
     const invoicingUntouched = !eng.invoicingPicked && eng.price == null;
     if (kindOk && blockedAt('invoicing') && invoicingUntouched && !agreement) { saveAll({ ...eng, invoicing: null }, true); return; }
+    // B124's own Per session start (the form's, never the coach's) with no price typed is the same untouched way: the
+    // engagement is kept without it, as the steps after the first are all skippable (F17.2); the edit form asks later.
+    if (eng.invoicingDefault && invoicingUntouched && !agreement) {
+      const bare = { ...eng, invoicing: null, invoicingDefault: false };
+      if (!setupBlocked('kind', { eng: bare, newOrg, noEngagement: false }) && !setupBlocked('pays', { eng: bare, newOrg, noEngagement: false })) { saveAll(bare, true); return; }
+    }
     if (!kindOk && !touched && !agreement) { saveAll(eng, false); return; }
     saveAll(eng, true, { agreement });
   };

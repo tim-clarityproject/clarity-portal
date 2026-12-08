@@ -95,7 +95,8 @@ try {
       await settle(page);
       await page.getByRole('button', { name: /^Engagement/ }).first().click().catch(() => page.getByText('ENGAGEMENT', { exact: true }).first().click());
       await page.waitForTimeout(500);
-      await page.locator('.cc-fold, section, details').getByRole('button', { name: 'Edit', exact: true }).last().click();
+      // Since cycle 7 (NEXT.md 8 Dec 12:45) an engagement's values open its form where they show.
+      await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click();
       const panel = page.locator('[role="dialog"]').last();
       await panel.getByText('How are they invoiced?').first().waitFor();
       const chosen = () => panel.locator('[data-field="invoicing"] [role="radio"][aria-checked="true"]').allInnerTexts();

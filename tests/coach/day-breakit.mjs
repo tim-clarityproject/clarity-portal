@@ -1005,7 +1005,7 @@ export async function runDayBreak({ browser, report, parts }) {
 
       // Sessions in total typed as -1, 1001 and "ten".
       await openFold('Engagement');
-      await page.getByRole('button', { name: 'End this engagement' }).locator('xpath=..').getByRole('button', { name: 'Edit', exact: true }).click(); await settle(page, 600);
+      await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click() /* 12:45: the engagement's values open its form */; await settle(page, 600);
       for (const bad of ['-1', '1001', 'ten', '6.5']) {
         await dialog(page).getByLabel('Sessions in total').fill(bad);
         await dialog(page).getByRole('button', { name: 'Save my edit', exact: true }).click(); await settle(page, 400);

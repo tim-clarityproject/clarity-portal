@@ -322,9 +322,10 @@ async function run() {
 
     // ---- Settings, Booking: the limits are number editors
     await go('/coach/settings/booking');
-    await press(page, page, 'Edit Gap between calls');
-    await page.locator('.cc-setrow--edit').getByRole('button', { name: /more/i }).first().click(); await settle(page, 200);
-    await press(page.locator('.cc-setrow--edit'), page, 'Save');
+    // Since cycle 7 (B110) each limit is picked from a short list and saved at once, with Undo, as the cut-off is.
+    const gapBox = page.getByRole('combobox', { name: 'Gap between calls' }).first();
+    await gapBox.scrollIntoViewIfNeeded(); await gapBox.click(); await settle(page, 200);
+    await page.getByRole('option', { name: '20 minutes', exact: true }).click(); await settle(page, 800);
     const settings = (await rowsNow('coach_settings'))[0];
     pass(`${tag}: a limit is saved as a number`, settings?.booking?.gap === 20 && /20 minutes/.test(await page.locator('.cc-setrow', { hasText: 'Gap between calls' }).textContent()), JSON.stringify(settings?.booking?.gap));
     pass(`${tag}: each call type has its own page and link`, (await page.locator('.cc-setrow', { hasText: 'Discovery call page' }).count()) === 1 && (await page.locator('.cc-setrow', { hasText: 'Connection call page' }).count()) === 1 && /open/.test(await page.locator('.cc-setrow', { hasText: 'Single-use links' }).textContent()));
