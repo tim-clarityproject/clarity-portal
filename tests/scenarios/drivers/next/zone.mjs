@@ -59,7 +59,14 @@ const SURFACES = {
     await r.patch(`client_profiles?id=eq.${state.clientId}`, { time_zone: null });
     await page.goto(`${app}/coach/clients/${state.clientId}`);
     await openFold(page, /^Details/, { step() {} }, 'opened Details');
+    // Cycle 7 (NEXT.md 8 Dec 12:45, click the thing to edit the thing): the Time zone shows as its value ("Add" when
+    // empty) and a tap opens the one search in place, as HubSpot's property edit does. That tap takes the place of the
+    // click into the box the search used to need (searchFor's own click, never counted), so it isn't counted either:
+    // a person's moves are the same three, tap, type, pick, before and after.
     const box = page.getByRole('combobox', { name: 'Time zone' }).first();
+    const cell = page.getByRole('button', { name: /^Time zone, .*Edit$/ }).first();
+    await Promise.race([box.waitFor({ timeout: 10000 }), cell.waitFor({ timeout: 10000 })]).catch(() => {});
+    if (!(await box.isVisible().catch(() => false)) && await cell.isVisible().catch(() => false)) { await cell.click(); }
     await box.waitFor({ timeout: 10000 });
     const hit = await searchFor(page, box, typed, s.facts.place, rec);
     rec.setBest(2);
