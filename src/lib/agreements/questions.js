@@ -241,7 +241,9 @@ export function asQuestionnaire(t) {
   if (next.portal === undefined) next.portal = true;
   if (k === 'sessions') {
     if (next.priceMode !== 'monthly') {
-      const months = [3, 6, 12].includes(Number(next.months)) ? Number(next.months) : 6;
+      // Made from the engagement, its own months (the months its sessions or its period span), whatever they are.
+      const own = (next.carried?.sessions || next.carried?.months) && Number(next.months) >= 1 && Number(next.months) <= 24;
+      const months = own || [3, 6, 12].includes(Number(next.months)) ? Number(next.months) : 6;
       // A month's fee in whole units of the currency (a total of £5,840 over 3 months reads £1,947 a month).
       // Its total is kept exactly (F5): the month's fee is what the coach reads, the total what is invoiced.
       const total = base(t);

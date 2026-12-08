@@ -324,6 +324,9 @@ async function agreement({ page, s, rec, state, sent }) {
       if (!coaching && v.length !== 'varying' && !new RegExp(`\\b${v.length} minutes`).test(text)) rec.workaround('agreement-says-another-length', `${v.length} minutes: ${text.match(/[^\n]*minutes[^\n]*/)?.[0] || 'no length'}`);
       if (!coaching && v.mode === 'zoom' && !/Zoom/.test(text)) rec.workaround('agreement-says-another-place', `on Zoom: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
       if (!coaching && v.mode === 'in_person' && !/in person/i.test(text)) rec.workaround('agreement-says-another-place', `in person: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
+      // Made from a per-session engagement the agreement is a retainer in 6-month terms: a client who books when they like
+      // still signs up to a term (as before, when "What are you offered?" was asked).
+      if (v.engagement === 'per_session' && !seen.some((x) => /^What are you offering\?/.test(x)) && /6-month terms|in all/.test(text)) rec.workaround('per-session-needs-a-term', 'booked when they like, but the agreement made from it runs in 6-month terms');
       // Opened at the check (made from the engagement), "Where will you meet?" wasn't asked: by phone still can't be said.
       if (!coaching && v.mode === 'phone' && !seen.some((x) => /^Where will you meet\?/.test(x)) && !/phone/i.test(text)) rec.workaround('no-phone-sessions', `by phone isn’t offered: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
       await sign(page, rec, state);

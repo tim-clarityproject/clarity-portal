@@ -3,7 +3,7 @@ import { placeLabel } from './places.js';
 import { kindOf } from './terms.js';
 import { gbpValue } from './fx.js';
 import { CURRENCY, unitMinor } from './currency.js';
-import { momentumWeeks, rhythmOf, sessionsInTerm } from './endDate.js';
+import { rhythmOf, suggestEnd } from './endDate.js';
 import { recount } from './questions.js';
 import { keepTotal } from './pricing.js';
 
@@ -158,16 +158,19 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   }
   if (SETTLE_OF[engagement.invoicing]) carried.settle = SETTLE_OF[engagement.invoicing];
   const shaped = withCarriedShape({ ...next, carried });
-  if (cur.known && cur.currency !== 'GBP') shaped.gbpMinor = gbpValue(mainOf(shaped), cur.currency, rate) ?? shaped.gbpMinor ?? 0;
+  if (cur.known && cur.currency !== 'GBP') shaped.gbpMinor = gbpValue(mainOf(shaped), cur.currency, rate) ?? (carried.price ? 0 : shaped.gbpMinor ?? 0);
   return shaped;
 }
 
-/** The term of 3, 6 or 12 months nearest a fixed period's start and end (day keys). */
+/**
+ * The whole months from a start to an end (day keys), at least 1: a fixed period's own, and the months a set number of
+ * sessions spans, so its month's share times its months is its whole price (never a 6-month term for 3½ months).
+ */
 export function nearestTerm(starts, ends) {
   const [y1, m1, d1] = String(starts).split('-').map(Number);
   const [y2, m2, d2] = String(ends).split('-').map(Number);
   const months = (y2 - y1) * 12 + (m2 - m1) + (d2 - d1) / 30;
-  return [3, 6, 12].reduce((best, m) => (Math.abs(m - months) < Math.abs(best - months) ? m : best), 6);
+  return Math.min(24, Math.max(1, Math.ceil(months - 0.1)));
 }
 
 const RETAINER_A_MONTH = { Weekly: 4, 'Every 2 weeks': 2, Monthly: 1 };
@@ -201,8 +204,11 @@ export function withCarriedShape(t) {
   // A set number of sessions: the shortest term that holds them all (the count itself is the engagement's: recount).
   if (c.sessions) {
     const start = next.startsOn || '2027-01-04';
-    const holds = (m) => sessionsInTerm(start, next.rhythm, m) >= c.sessions;
-    next = { ...next, months: [3, 6, 12].find(holds) || 12 };
+    next = { ...next, months: nearestTerm(start, suggestEnd(start, c.sessions, next.rhythm)) };
+  }
+  // A package named for its months ("Leadership Sprint, 3 months") says the months it now runs.
+  if ((c.sessions || c.months) && /, \d+ months?$/.test(String(next.coaching || ''))) {
+    next = { ...next, coaching: String(next.coaching).replace(/, \d+ months?$/, `, ${next.months} ${Number(next.months) === 1 ? 'month' : 'months'}`) };
   }
   // Settled as the engagement is invoiced; a package up front at its own price, so no up-front discount is added to it.
   if (c.settle) next = { ...next, settle: c.settle, ...(c.settle === 'full' && c.price ? { offerUpfront: false } : {}) };
@@ -219,7 +225,6 @@ export function withCarriedPrice(t) {
   const p = t?.carried?.price;
   const k = kindOf(t);
   if (!p || p.currency !== (t.currency || 'GBP') || (k !== 'sessions' && k !== 'retainer')) return t;
-  const before = mainOf(t);
   let next;
   if (k === 'retainer') {
     const n = Number(/Up to (\d+)/.exec(t.retainer?.sessions || '')?.[1]) || 2;
@@ -233,8 +238,9 @@ export function withCarriedPrice(t) {
     } else next = { ...t, totalMinor: total };
   }
   const after = mainOf(next);
+  // The £ side (the check's "your £…"): from today's rate when the draft has it, else left for the rate to fill.
   if (p.currency === 'GBP') next.gbpMinor = after;
-  else if (Number(t.gbpMinor) > 0 && before > 0) next.gbpMinor = Math.round((Number(t.gbpMinor) * after) / before);
+  else next.gbpMinor = Number(t.fxRate) > 0 ? gbpValue(after, p.currency, Number(t.fxRate)) : 0;
   return next;
 }
 

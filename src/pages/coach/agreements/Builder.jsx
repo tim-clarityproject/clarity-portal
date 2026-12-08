@@ -33,7 +33,7 @@ import { Back, useCoachPortal } from '../parts';
 import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
 import MistakeLine from '../../../components/agreements/MistakeLine';
-import { carryInto, feeInTheirs, withCarriedShape } from '../../../lib/agreements/fromEngagement';
+import { carryInto, feeInTheirs, pricedByEngagement, withCarriedShape } from '../../../lib/agreements/fromEngagement';
 import AgreementRecord from './AgreementRecord';
 
 // The agreement builder as a questionnaire (Polish 1, Stage C; M28 version 6, "build"; Tim, 25 Nov 18:10):
@@ -212,6 +212,12 @@ function AgreementQuestions({ d }) {
   }, [d.elsewhere]);
   // Today's rate arrives after the page: the client's figure follows it (their own figure stays).
   useEffect(() => {
+    // Priced from the engagement in their currency: the £ side follows today's rate once it's read.
+    const now = termsRef.current;
+    if (rate && (now.currency || 'GBP') !== 'GBP' && pricedByEngagement(now) && !(Number(now.gbpMinor) > 0)) {
+      save({ ...now, gbpMinor: gbpValue(mainPrice(now), now.currency, rate) || 0 }, { quiet: true });
+      return;
+    }
     if (!rate || (terms.currency || 'GBP') === 'GBP' || terms.localMode === 'own') return;
     const next = relocal(termsRef.current, rate);
     if (mainPrice(next) !== mainPrice(termsRef.current)) save(next, { quiet: true });

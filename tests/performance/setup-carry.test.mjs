@@ -169,7 +169,8 @@ test('the price is never asked again: a set number of sessions is the engagement
   assert.equal(q.questionKeys(t).includes('fee'), false);
   assert.equal(t.blocks.reduce((n, b) => n + b.n, 0), 10, 'the engagement\'s own count');
   assert.equal(t.rhythm, 'Every 2 weeks', 'how often the engagement says, no momentum phase it didn\'t ask for');
-  assert.equal(t.months, 6, 'the shortest term that holds 10 sessions every 2 weeks');
+  assert.equal(t.months, 5, 'the months 10 sessions every 2 weeks span (4 Jan to 14 May), so its month\'s share times its months is its price');
+  assert.equal(t.monthlyMinor, 64000);
   assert.equal(t.termTotal.minor, 320000, 'US$320 × 10, the whole package');
   assert.equal(t.settle, 'equal', 'billed to the organisation: invoiced monthly');
   assert.match(q.feeLine(t, 'Wren'), /US\$3,200 in all/);
@@ -239,4 +240,31 @@ test('the set-up offers Make their agreement and starts an organisation\'s clien
   assert.match(parts, /time_zone: profile\.time_zone, time_zone_place: profile\.time_zone_place/);
   const start2 = readFileSync(new URL('../../src/pages/coach/agreements/AgreementStart.jsx', import.meta.url), 'utf8');
   assert.match(start2, /openingQuestion\(t, questionKeys/);
+});
+
+test('the £ side of a price carried in another currency is today\'s rate, never the package\'s pounds (run-through find)', () => {
+  const e = { id: 'e1', profile_id: 'w1', kind: 'sessions', sessions_total: 8, status: 'active', organisation_id: 'drc', currency: 'USD', price_minor: 30000, default_minutes: 60, every_weeks: 2, invoicing: 'organisation' };
+  const noRate = fe.carryInto(sprint(), { engagement: e, profile: dubuque, funder: rowing });
+  assert.equal(noRate.gbpMinor, 0, 'no rate yet: no "your £" figure at all');
+  assert.doesNotMatch(q.feeLine(noRate, 'Wren'), /your £/);
+  const withRate = fe.carryInto(sprint(), { engagement: e, profile: dubuque, funder: rowing, rate: 1.25 });
+  assert.equal(withRate.gbpMinor, Math.round((withRate.monthlyMinor / 100 / 1.25) * 100));
+  assert.match(withRate.coaching || 'Leadership Sprint, 3 months', /months?$/);
+});
+
+test('a package named for its months says the months it runs once made from the engagement', () => {
+  const e = { id: 'e1', profile_id: 'h1', kind: 'sessions', sessions_total: 6, status: 'active', organisation_id: null, currency: 'GBP', price_minor: 40000, default_minutes: 90, every_weeks: 4, invoicing: 'up_front' };
+  const t = fe.carryInto({ ...sprint(), coaching: 'Leadership Sprint, 3 months' }, { engagement: e, profile: london });
+  assert.equal(t.coaching, `Leadership Sprint, ${t.months} months`);
+  assert.match(q.feeLine(t, 'Harriet'), /^All up front, £2,400$/);
+});
+
+test('a package priced as a total keeps the engagement\'s months through the questionnaire\'s shape (run-through find)', () => {
+  const pkg = { ...blankTerms('sessions'), blocks: [{ n: 1, minutes: 90 }, { n: 6, minutes: 60 }], rhythm: 'Every 2 weeks', priceMode: 'total', totalMinor: 584000, months: 3, coaching: 'Leadership Sprint, 3 months', startsOn: '2026-12-14' };
+  const e = { id: 'e1', kind: 'sessions', sessions_total: 8, status: 'active', organisation_id: 'drc', currency: 'USD', price_minor: 30000, default_minutes: 60, every_weeks: 2, invoicing: 'organisation', starts_on: '2026-12-08' };
+  const t = q.asQuestionnaire(fe.carryInto(pkg, { engagement: e, profile: dubuque, funder: rowing, rate: 1.27, today: '2026-12-08' }));
+  assert.equal(t.months, 4, '8 sessions every 2 weeks from 8 Dec run to March: 4 months');
+  assert.equal(t.coaching, 'Leadership Sprint, 4 months');
+  assert.equal(t.monthlyMinor * t.months, 240000, 'US$600 a month for 4 months is US$2,400, 8 sessions at US$300');
+  assert.match(q.feeLine(t, 'Wren'), /^US\$600\/month, invoiced monthly, US\$2,400 in all/);
 });
