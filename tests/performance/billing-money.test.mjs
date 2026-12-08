@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../../src/lib/billing/money.js';
 
-test('amounts and rates: £18,000, £3,000.50, $1,250, and rates with no spaces (£750/hr, £860/month)', () => {
+test('amounts and rates: £18,000, £3,000.50, US$1,250, and rates with no spaces (£750/hr, £860/month)', () => {
   assert.equal(m.moneyWords(1800000), '£18,000');
   assert.equal(m.moneyWords(300050), '£3,000.50');
-  assert.equal(m.moneyWords(125000, 'USD'), '$1,250');
+  assert.equal(m.moneyWords(125000, 'USD'), 'US$1,250');
   assert.equal(m.moneyWords(-45000), '−£450');
   assert.equal(m.rateWords(75000, 'hour'), '£750/hr');
   assert.equal(m.rateWords(86000, 'month'), '£860/month');
-  assert.equal(m.rateWords(20000, 'session', 'USD'), '$200/session');
+  assert.equal(m.rateWords(20000, 'session', 'USD'), 'US$200/session');
   assert.equal(m.moneyWords(94000, 'EUR'), '€940', 'euros, for a one-off invoice (run 2)');
   assert.equal(m.moneyWords(300000, 'JPY'), '¥300,000', 'yen has no minor unit (065: every currency an agreement may be in)');
   assert.throws(() => m.moneyWords(100, 'XYZ'));
@@ -62,7 +62,7 @@ test('a discount is its own named line under the full price, never a cheaper pri
 test('an agreement in dollars keeps the rate and its moment, and its amounts are fixed in dollars', () => {
   const d = m.fixedInDollars({ pounds: 1800000, rate: 1.2734, rateAt: '2026-11-24T10:15:00Z' });
   assert.deepEqual([d.currency, d.amount, d.rateAt], ['USD', 2292120, '2026-11-24T10:15:00.000Z']);
-  assert.equal(d.words, '$22,921.20, at $1.2734 to the pound');
+  assert.equal(d.words, 'US$22,921.20, at US$1.2734 to the pound');
   assert.throws(() => m.fixedInDollars({ pounds: 1000, rate: 0, rateAt: '2026-11-24T10:15:00Z' }));
 });
 

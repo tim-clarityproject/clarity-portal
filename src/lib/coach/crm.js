@@ -15,7 +15,7 @@ import { addDays, CHANGED_ELSEWHERE_CODE, clean, IMPORT_FILE_MAX, cut, dayWords,
 import { dueOn, mobileForLinks, monthsOn, typedDay } from './network.js';
 import { stableId } from './googleBusy.js';
 import { countFigure } from './numbers.js';
-import { CURRENCY_LIST } from '../agreements/currency.js';
+import { CURRENCY, CURRENCY_LIST } from '../agreements/currency.js';
 import { shownCallName, shownCallWords } from '../callNames.js';
 import { clockOfInstant, dayOfInstant as shownDayOf } from '../time/index.js';
 export { CRM_SAVE_PROBLEM, crmProblem, isRefusal, CHECK_IN_MONTHS, CHECK_IN_AHEAD, CHECK_INS_SWITCH, checkInsOn, checkInName, checkInsFor, checkInsDue, suggestedAsk, ASK_BUTTONS, checkInNote, checkInSend, checkInLater, checkInMeta, checkInsToSuggest, PAST_WORDS, checkInAsk } from './pastClients.js';
@@ -39,7 +39,8 @@ export const listWords = (items) => (items.length <= 1 ? items.join('') : `${ite
 
 // ---------------------------------------------------------------- money
 
-const SYMBOLS = { GBP: '£', USD: '$', EUR: '€', CAD: 'CA$', AUD: 'A$' };
+// The one set of symbols (src/lib/agreements/currency.js: "US$13,500", as every money screen writes it; cycle 5, B72).
+const SYMBOLS = Object.fromEntries(Object.entries(CURRENCY).map(([c, x]) => [c, x.symbol]));
 const PER_WORDS = { month: 'month', year: 'year', hour: 'hr' };
 const PER_SPOKEN = { month: 'per month', year: 'per year', hour: 'per hour' };
 

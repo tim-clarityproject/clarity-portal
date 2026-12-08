@@ -804,6 +804,8 @@
 .ui-root .ds-bar--mid > span { background: var(--band-mid); }
 .ui-root .ds-bar--low > span { background: var(--band-low); }
 .ui-root .ds-bar--lowest > span { background: var(--band-lowest); }
+/* A share of a limit that is neither good nor bad (cycle 5, B40: VAT's £90,000): the text colour, never mint or coral. */
+.ui-root .ds-bar--plain > span { background: var(--text); }
 
 /* ---------- List rows ---------- */
 

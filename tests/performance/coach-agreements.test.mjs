@@ -138,7 +138,7 @@ test('a payment’s day and amount come from its payments when the invoice doesn
   const pays = [{ id: 'p1', invoice_id: 'i-x', amount_minor: 100000, paid_at: '2026-10-01T09:00:00+00:00' }, { id: 'p2', invoice_id: 'i-x', amount_minor: 200000, paid_at: '2026-10-20T23:30:00+00:00' }];
   const [item] = moneyTimeline({ invoices: [inv], payments: pays, agreements: [], versions: [], profileId: sam.id, zone: 'Europe/London' });
   assert.equal(item.day, '2026-10-21');
-  assert.equal(item.line, 'Payment, $3,000');
+  assert.equal(item.line, 'Payment, US$3,000');
 });
 
 // ---------------------------------------------------------------- Who needs attention: overdue invoices

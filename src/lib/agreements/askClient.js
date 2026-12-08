@@ -35,6 +35,8 @@ const LOCAL_WRITES = {
   // A draft's own page (cycle 2, B5): Send, Edit and Delete draft through the server's own code on the stand-in.
   'billing.send': (b) => (b.draftPage ? ['billing', { invoiceId: b.invoiceId, kind: 'send' }] : null),
   'billing.delete_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'delete_draft' }],
+  // Cycle 5, B55: the owed overdue reminders drafted through the server's own code on the stand-in.
+  'billing.draft_reminders': () => ['billing', { kind: 'draft_reminders' }],
   'billing.edit_draft': (b) => ['billing', { ...b, kind: 'edit_draft' }],
   'billing.credit': (b) => (b.oneOff ? ['billing', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, tell: b.tell, fromBank: b.fromBank, kind: 'credit' }]
     : ['credit-note', { invoiceId: b.invoiceId, amount: b.amount, reason: b.reason, reasonCode: b.reasonCode, kind: 'credit' }]),

@@ -135,7 +135,7 @@ test('a customer’s history: paid, open and refunded invoices with Stripe’s n
   const m = histories().get('cus_SbxMarcus02');
   assert.deepEqual(m.oneOffs.map((p) => [p.stripe_id, p.amount_minor, p.what_for]), [['pi_SbxM1', 25000, 'Discovery session, 90 minutes']]);
   assert.match(m.left[0], /£180 on Tue 12 May 2026 \(Book and workbook\): refunded in full, not added/);
-  assert.equal(sumWords(paidItems(histories().get('cus_SbxGrace01'))), '£1,800 and $500');
+  assert.equal(sumWords(paidItems(histories().get('cus_SbxGrace01'))), '£1,800 and US$500');
 });
 
 test('the plan: what’s already in the portal is left out, so a second run adds nothing; a client’s own customer is kept', () => {
@@ -149,7 +149,7 @@ test('the plan: what’s already in the portal is left out, so a second run adds
   assert.deepEqual(again.map((e) => [e.invoices.length, e.oneOffs.length, e.already]), [[0, 0, 5], [0, 0, 1], [0, 0, 1]]);
   const table = tableLines(again).join('\n');
   assert.match(table, /Client +Stripe customer +Invoices found +Total paid +Already in the portal/);
-  assert.match(table, /Grace Adeyemi +cus_SbxGrace01 +5 +£1,800 and \$500 +5 of 5/);
+  assert.match(table, /Grace Adeyemi +cus_SbxGrace01 +5 +£1,800 and US\$500 +5 of 5/);
   const kept = planFor({ matched: [{ customer: CUSTOMERS[3], client: CLIENTS[3], by: 'the map' }], histories: histories(), have: NONE });
   assert.equal(kept[0].setCustomer, null);
   assert.match(kept[0].customerNote, /already has Stripe customer cus_OliverOld1, kept/);

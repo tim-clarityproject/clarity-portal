@@ -5,7 +5,7 @@ import {
 import { newId, removeRow, saveRow, saveRows } from '../../lib/coach/store';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
 import {
-  addMonths, checkDiscount, EXPORT_COLUMNS, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, yearExport, yearExportSheets, yearStarting,
+  addMonths, checkDiscount, EXPORT_COLUMNS, financialYear, monthKey, perHourWords, updateAllPrices, ukTaxableIncome, VAT_THRESHOLD_MINOR, vatStanding, yearExport, yearExportSheets, yearStarting,
 } from '../../lib/finance/index.js';
 import { toCsv } from '../../lib/finance/csv.js';
 import { xlsxBytes } from '../../lib/coach/xlsx';
@@ -253,6 +253,8 @@ export function OtherTab() {
     return (l) => (l.organisation_id ? org[l.organisation_id] : l.profile_id ? person[l.profile_id] : null) ?? null;
   }, [clients, organisations]);
   const vat = ukTaxableIncome({ lines: model.lines, today: todayKey, countryOf: country });
+  // Cycle 5, B40: over the threshold while not registered says so plainly, and the bar is never mint (mint means good).
+  const standing = vatStanding({ lines: model.lines, today: todayKey, registered: Boolean(settings.vat_registered), countryOf: country });
   const abroad = (clients || []).filter((c) => c.country && c.country !== 'GB' && c.status !== 'past').length;
   const fy = financialYear(todayKey, model.startMonth);
   const last = yearStarting(fy.label - 1, model.startMonth);
@@ -261,8 +263,9 @@ export function OtherTab() {
     <>
       <FinPart title="VAT" aside={settings.vat_registered ? 'Registered' : 'Not registered'}>
         <StatGroup className="cc-stats fin-stats fin-stats--1">
-          <Stat label="UK taxable income, last 12 months" value={vat.figure} unit={vat.of} bar={Math.min(1, vat.minor / 9000000)} />
+          <Stat label="UK taxable income, last 12 months" value={vat.figure} unit={vat.of} bar={Math.min(1, vat.minor / VAT_THRESHOLD_MINOR)} barBand="plain" />
         </StatGroup>
+        {standing.line && <p className="fin-vat-line" data-vat={standing.state}>{standing.line}</p>}
         <p className="cc-note">You register within 30 days of going over £90,000 in any 12 months. Work for clients outside the UK doesn’t count, unless it’s done in person here.</p>
         <div className="cc-acts"><ExplainLink explain={VAT_HELP} helpKey="finance-vat-counts">What counts</ExplainLink></div>
         <FigRow title="Where each client lives" facts={['Kept for every client outside the UK, as evidence']} value={abroad === 1 ? '1 client' : `${abroad} clients`} />

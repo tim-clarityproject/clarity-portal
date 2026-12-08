@@ -253,12 +253,23 @@ export function shownEngagementName(name) {
 
 const packsOf = (engagement, packs) => (packs || []).filter((p) => p.engagement_id === engagement.id);
 
-/** Sessions in total (the engagement's and its packs'), held, and to go; null when it isn't counted in sessions. */
+/**
+ * Whether an engagement of this kind keeps a session count: only "A set number of sessions" (kind 'sessions'; an older
+ * row with no kind counts as one), as 103's _my_coaching reads it. Per session, Ongoing, A fixed period and Pro bono
+ * have no count, whatever sessions_total holds (the form once filled it with 0 or 1; B42, cycle 5).
+ */
+export const countsSessions = (kind) => (kind ?? 'sessions') === 'sessions';
+
+/**
+ * Sessions in total (the engagement's and its packs'), held, and to go; null when it isn't counted in sessions: a kind
+ * other than a set number of sessions, or a count of none (0 or empty, with no pack), exactly as 103 decides it, so
+ * "0 of 0 to go" is never shown and "Fewest sessions to go first" puts these clients after the counted ones.
+ */
 export function sessionsLeft(engagement, packs = []) {
-  if (!engagement) return null;
+  if (!engagement || !countsSessions(engagement.kind)) return null;
   const extra = packsOf(engagement, packs).reduce((n, p) => n + (Number(p.sessions) || 0), 0);
-  if (engagement.sessions_total == null && !extra) return null;
   const total = (Number(engagement.sessions_total) || 0) + extra;
+  if (total <= 0) return null;
   const held = Math.max(0, Number(engagement.sessions_held) || 0);
   return { total, held, left: Math.max(0, total - held) };
 }
@@ -282,8 +293,9 @@ export function minutesClocked(entries, { engagementId, projectId } = {}, now = 
 export function timeCredit(engagement, packs = [], entries = [], now = new Date()) {
   if (!engagement) return null;
   const extra = packsOf(engagement, packs).reduce((n, p) => n + (Number(p.minutes) || 0), 0);
-  if (engagement.time_credit_minutes == null && !extra) return null;
   const total = (Number(engagement.time_credit_minutes) || 0) + extra;
+  // None bought (0 or empty, with no pack) is no time credit, never "0 minutes, 0 minutes left" (B42's fold, cycle 5).
+  if (total <= 0) return null;
   const used = minutesClocked(entries, { engagementId: engagement.id }, now);
   return { total, used, left: Math.max(0, total - used) };
 }

@@ -12,7 +12,8 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, keyOf } from '../../lib/coach/store';
 import { addCoach, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
-import { clean, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
+import { clean, countsSessions, coverState, dayWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
+import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
 import { coachZoneOf, HOURS_NAMES } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
 import { settingsSectionsFor } from '../../lib/coach/navigation';
@@ -761,7 +762,8 @@ function Coaches({ setAdd }) {
   // A rate reads "£100/hr" with no spaces, and a screen reader hears "per hour" (Tim, 19 Nov).
   const money = (c) => (c.hourly_rate == null ? null : (
     <span className="cc-rate">
-      {new Intl.NumberFormat('en-GB', { style: 'currency', currency: c.rate_currency || 'GBP', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(Number(c.hourly_rate))}
+      {/* The one money formatter (cycle 5, B72: "US$100", never Intl's own symbols). */}
+      {isCurrency(c.rate_currency || 'GBP') ? moneyText(toMinor(Number(c.hourly_rate), c.rate_currency || 'GBP'), c.rate_currency || 'GBP') : `${c.rate_currency} ${Number(c.hourly_rate)}`}
       <span aria-hidden="true">/hr</span><span className="ds-sr"> per hour</span>
     </span>
   ));
@@ -854,7 +856,7 @@ function Coaches({ setAdd }) {
             {theirs.map((a) => (
               <div key={a.profile_id} className="cc-setrow cc-setrow--still">
                 <span className="cc-setrow-label">{a.name}</span>
-                <span className="cc-setrow-value">{[a.organisation_name, a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} to go` : null].filter(Boolean).join(', ')}</span>
+                <span className="cc-setrow-value">{[a.organisation_name, countsSessions(a.engagement_kind) && a.sessions_total ? `${Math.max(0, a.sessions_total - a.sessions_held)} of ${a.sessions_total} to go` : null].filter(Boolean).join(', ')}</span>
               </div>
             ))}
             {chosen.role !== 'partner' && <p className="cc-note">You see their names, engagements and sessions, never their coaching notes.</p>}

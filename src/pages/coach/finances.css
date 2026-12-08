@@ -304,3 +304,7 @@
 .ui-root .fin-lines-total { margin-top: var(--space-4); border-top: 1px solid var(--line); }
 /* Quantity and unit price side by side at every width: both are short. */
 .ui-root .fin-line-nums { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-px12); align-items: start; }
+
+/* Cycle 5, B40: where the coach stands against VAT's £90,000, one plain sentence in the text colour (a fact, not a
+   mistake: never coral; not good: never mint). */
+.ui-root .fin-vat-line { margin: var(--space-3) 0 0; font-size: var(--fs-text); line-height: var(--lh-text); color: var(--text); }

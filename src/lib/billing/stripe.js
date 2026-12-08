@@ -184,6 +184,17 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
       invoice, lines: [{ type: 'custom_line_item', unit_amount: amount, quantity: 1, description: memo || 'Credit' }], memo: memo || null, reason,
       ...(refundAmount ? { refund_amount: refundAmount } : outOfBand ? { out_of_band_amount: amount } : {}),
     }, idem),
+    /**
+     * How a payment was actually made (cycle 5, B70): its charge's payment method type ("card", "customer_balance" for a
+     * bank transfer, "bacs_debit", …), or null when Stripe doesn't say. An invoice allows several, so the invoice alone
+     * can't tell.
+     */
+    paymentMethodType: async (paymentIntent) => {
+      if (!/^pi_[A-Za-z0-9]{1,200}$/.test(String(paymentIntent || ''))) return null;
+      const pi = await call('GET', `/payment_intents/${paymentIntent}?expand%5B%5D=latest_charge`);
+      const type = pi?.latest_charge?.payment_method_details?.type;
+      return /^[a-z_]{2,40}$/.test(String(type || '')) ? String(type) : null;
+    },
     /** The last four digits of the card a payment was settled with, or null (a bank transfer, or Stripe doesn't say). */
     cardLast4: async (paymentIntent) => {
       if (!/^pi_[A-Za-z0-9]{1,200}$/.test(String(paymentIntent || ''))) return null;
@@ -424,7 +435,7 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       for (const inv of s.invoices.values()) {
         if (inv.customer !== customer || inv.status !== 'open' || !inv.payment_settings?.payment_method_types?.includes('customer_balance')) continue;
         if (left < inv.amount_due) break;
-        left -= inv.amount_due;
+        left -= inv.amount_due; inv.paid_by = 'customer_balance';
         inv.status = 'paid'; inv.amount_paid = inv.amount_due; inv.status_transitions = { paid_at: t() };
         emit('invoice.paid', inv);
       }
@@ -487,6 +498,11 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       return cn;
     },
     cardLast4: async (paymentIntent) => ([...s.invoices.values()].some((i) => i.payment_intent === paymentIntent) ? '4242' : null),
+    // The stand-in's own payments: a bank transfer when the stand-in invoice was settled that way (`paid_by`), else card.
+    paymentMethodType: async (paymentIntent) => {
+      const inv = [...s.invoices.values()].find((i) => i.payment_intent === paymentIntent);
+      return inv ? (inv.paid_by || 'card') : null;
+    },
     /**
      * A settled payment's balance transaction, as Stripe's would read: pounds at a fixed invented rate (STAND_IN_RATES,
      * dollars or euros to the pound) and a fee of 1.5% + 20p. `state.balanceDown = true` makes Stripe unreachable.

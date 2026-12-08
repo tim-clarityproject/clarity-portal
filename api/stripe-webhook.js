@@ -81,7 +81,9 @@ export async function handleEvent(server, given, stripe = null, tell = async () 
       const change = invoiceChange(event, row);
       if (change.payment) {
         const balance = stripe?.balanceFor ? await stripe.balanceFor(change.payment.stripe_id).catch(() => null) : null;
-        const payment = { ...change.payment, ...landedFrom(balance, change.payment) };
+        // How it was actually paid, from its charge (cycle 5, B70), when Stripe can be asked; the invoice's only way otherwise.
+        const way = stripe?.paymentMethodType ? await stripe.paymentMethodType(change.payment.stripe_id).catch(() => null) : null;
+        const payment = { ...change.payment, ...(way ? { method: way } : {}), ...landedFrom(balance, change.payment) };
         await must(server.from('payments').upsert(payment, { onConflict: 'stripe_id', ignoreDuplicates: true }));
       }
       if (change.invoice) await must(server.from('invoices').update({ ...change.invoice, updated_at: new Date().toISOString() }).eq('id', row.id));

@@ -65,6 +65,9 @@ export function landedFrom(balance, payment) {
 /** Stripe's invoice status in the portal's words. */
 export const statusOf = (stripeStatus) => ({ draft: 'draft', open: 'sent', paid: 'paid', void: 'void', uncollectible: 'uncollectible' }[stripeStatus] || null);
 
+/** The one payment method type an invoice allows, or null when it allows several (or doesn't say). */
+const onlyWay = (inv) => { const t = inv?.payment_settings?.payment_method_types; return Array.isArray(t) && t.length === 1 ? String(t[0]) : null; };
+
 /**
  * What one invoice message changes, given the portal's row as it is now: { invoice: patch | null, payment: row | null }.
  * The status only ever moves on; paid is final; a message older than the last one applied changes nothing but what can
@@ -103,7 +106,9 @@ export function invoiceChange(event, row) {
   const payment = paidNow ? {
     invoice_id: row.id, coach_id: row.coach_id, stripe_id: String(paymentOf(inv) || `${inv.id}:paid`),
     amount_minor: Number(inv.amount_paid), currency: currencyOf(row),
-    method: inv.payment_settings?.payment_method_types?.[0] || null, paid_at: patch.paid_at || at, added_by_coach: false,
+    // How it was paid: the only way the invoice allowed, else unknown until the webhook asks the charge (cycle 5, B70:
+    // the first allowed way, "card", was kept for every payment, bank transfers included).
+    method: onlyWay(inv), paid_at: patch.paid_at || at, added_by_coach: false,
   } : null;
   return { invoice: Object.keys(patch).length ? patch : null, payment };
 }

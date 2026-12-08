@@ -73,7 +73,7 @@ const FIRST_KINDS = ['first_payment', 'deposit', 'instalment'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['draft', 'send', 'paid_by_hand', 'refund', 'credit', 'send_reminder', 'bank_payment', 'one_off',
   'delivered_invoice', 'top_up', 'org_invoice_preview', 'org_invoice_send', 'mark_uploaded', 'funding_details', 'updated_price', 'void',
-  'delete_draft', 'edit_draft', 'lower'];
+  'delete_draft', 'edit_draft', 'lower', 'draft_reminders'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
@@ -96,6 +96,10 @@ export const strictMinor = (v) => (typeof v === 'number' && Number.isInteger(v) 
 export function askedFor(body, now = new Date()) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   if (!KINDS.includes(b.kind)) return null;
+  // Cycle 5, B55: the overdue reminders owed now, drafted for the asking coach as the nightly round drafts them (its
+  // draftReminders: their own invoices, never a paused payer's, once a stage). Asked by Needs you when it sees one owed
+  // and not drafted, so the invoice is in Needs you the day its reminder is owed. Takes nothing; sends nothing.
+  if (b.kind === 'draft_reminders') return { kind: b.kind };
   // Finances (run 2, owner only): a payment made straight to the bank, and a one-off invoice. Each names who it's from
   // or for: a client, an organisation, or (a bank payment only) a name typed in.
   if (b.kind === 'bank_payment' || b.kind === 'one_off') {
@@ -1485,7 +1489,7 @@ export default async function handler(req, res, env = process.env) {
   const noCode = codeRefusal(token, { ok: false });
   if (noCode) return reply(res, noCode.status, noCode.body);
   // A payment straight to the bank, Mark as uploaded and a price review need no Stripe; everything else does.
-  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview'].includes(asked.kind);
+  const noStripe = ['bank_payment', 'mark_uploaded', 'updated_price', 'org_invoice_preview', 'draft_reminders'].includes(asked.kind);
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return reply(res, 200, { ok: false, reason: 'not_connected' });
   // A live key only on the live site (the Friday pack, part 2): elsewhere refused, plainly, and never used.
   const check = stripeKeyCheck(env);
@@ -1505,6 +1509,7 @@ export default async function handler(req, res, env = process.env) {
       updated_price: () => b.updatedPrice(asked),
     }[asked.kind];
     if (run065) return reply(res, 200, { ok: true, ...(await run065()) });
+    if (asked.kind === 'draft_reminders') return reply(res, 200, { ok: true, ...(await b.draftReminders()) });
     if (asked.kind === 'bank_payment') return reply(res, 200, { ok: true, ...(await b.bankPayment(asked)) });
     // New invoice and Send hand back the invoice as it now is, so Finances' list shows it at once (follow-up 14).
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return reply(res, 200, { ok: true, ...made, invoice: await b.invoiceRow(made.id) }); }
