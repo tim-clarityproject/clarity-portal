@@ -152,8 +152,9 @@ try {
     await shot(page, '2-setup-step2-club-pays-1280-light');
     await panel(page).getByRole('radio', { name: 'Billed to the organisation' }).click();
     await press(page, 'done');
-    check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the price of a session to carry on.'));
-    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('200');
+    // Ongoing coaching billed to the organisation is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
+    check('B Done without a price says what’s missing', (await panel(page).innerText()).includes('Type the monthly price to carry on.'), (await panel(page).innerText()).slice(-400));
+    await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('200');
     await pick(page, 'Currency', 'USD');
     await shot(page, '2-setup-step2-billed-to-club-1280-light');
     await press(page, 'done');
@@ -164,7 +165,7 @@ try {
     check('B the zone is Central Time, the place Dubuque, a frequent traveller', ellie.time_zone === 'America/Chicago' && /^Dubuque, Iowa/.test(ellie.time_zone_place || '') && ellie.frequent_traveller === true, JSON.stringify([ellie.time_zone, ellie.time_zone_place, ellie.frequent_traveller]));
     check('B the club is made with its billing contact and email', club?.billing_contact === B.contact && club?.billing_email === B.billing, JSON.stringify(club));
     check('B Ellie is one of the club’s people and the club funds the engagement', ellie.organisation_id === club?.id && e?.organisation_id === club?.id && e?.funded_by === B.club);
-    check('B invoiced to the organisation at $200 a session', e?.invoicing === 'organisation' && e?.price_minor === 20000 && e?.currency === 'USD' && e?.kind === 'ongoing' && e?.every_weeks === 2, JSON.stringify(e));
+    check('B invoiced to the organisation at $200 a month', e?.invoicing === 'organisation' && e?.price_minor === 20000 && e?.currency === 'USD' && e?.kind === 'ongoing' && e?.every_weeks === 2 && (e?.price_per == null || e?.price_per === 'month'), JSON.stringify(e));
     await shot(page, '2-client-page-after-setup-1280-light');
     await ctx.close();
   }
