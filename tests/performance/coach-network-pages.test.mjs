@@ -13,10 +13,10 @@ import { xlsxBytes, xlsxTable } from '../../src/lib/coach/xlsx.js';
 const TODAY = '2026-11-17';
 
 test('networkPath: Actions has no tab in the address; the archive is the table with archived; a person rides along', () => {
-  assert.equal(networkPath(), '/coach/network');
-  assert.equal(networkPath({ tab: 'map' }), '/coach/network?tab=map');
-  assert.equal(networkPath({ archived: true }), '/coach/network?tab=table&archived=1');
-  assert.equal(networkPath({ tab: 'table', person: 'p1' }), '/coach/network?tab=table&person=p1');
+  assert.equal(networkPath(), '/coach/contacts');
+  assert.equal(networkPath({ tab: 'map' }), '/coach/contacts?tab=map');
+  assert.equal(networkPath({ archived: true }), '/coach/contacts?tab=table&archived=1');
+  assert.equal(networkPath({ tab: 'table', person: 'p1' }), '/coach/contacts?tab=table&person=p1');
 });
 
 test('onlyChoices: the lists and rhythms are fixed; Role offers the usual roles and those showing; a choice already made stays offered', () => {
@@ -68,10 +68,10 @@ test('search: a few at a time, by name or organisation, each opening the person 
   assert.equal(q.search, 'sofia');
   assert.equal(q.limit, 6);
   const [a, b] = networkSearchItems([{ id: 'x', name: 'Sofia Marsh', organisation: 'Kestrel' }, { id: 'y', name: 'Adam Ford', archived_at: '2026-01-01' }]);
-  assert.equal(a.kind, 'Network');
-  assert.equal(a.to, '/coach/network?tab=table&person=x');
-  assert.equal(b.kind, 'Network, archived');
-  assert.equal(b.to, '/coach/network?tab=table&archived=1&person=y');
+  assert.equal(a.kind, 'Contact');
+  assert.equal(a.to, '/coach/contacts?tab=table&person=x');
+  assert.equal(b.kind, 'Contact, archived');
+  assert.equal(b.to, '/coach/contacts?tab=table&archived=1&person=y');
 });
 
 test('networkProblem never shows the database’s words; moreWords counts what is left', () => {

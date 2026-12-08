@@ -124,7 +124,7 @@ test('B36: an owner-only page waits for this visit\'s read of the role before it
   assert.equal(ownerRoute({ isOwner: false, sure: false }), 'wait', 'not yet confirmed: never sent away');
   assert.equal(ownerRoute({ isOwner: false, sure: true }), 'away', 'an associate, confirmed, goes to their own Today');
   const app = src('src/pages/coach/CoachApp.jsx');
-  for (const path of ['leads', 'leads/reports', 'leads/cold', 'leads/automations', 'leads/:id', 'network', 'finances', 'finances/:tab', 'organisations/:id', 'organisations/:id/billing', 'organisations/:id/invoices/new']) {
+  for (const path of ['leads', 'leads/reports', 'leads/cold', 'leads/automations', 'leads/:id', 'contacts', 'finances', 'finances/:tab', 'organisations/:id', 'organisations/:id/billing', 'organisations/:id/invoices/new']) {
     assert.match(app, new RegExp(`path="${path.replace(/[/:]/g, (c) => `\\${c}`)}" element=\\{<OwnerOnly is=\\{isOwner\\} sure=\\{roleSure\\}`), path);
   }
   assert.doesNotMatch(app, /isOwner \? <[A-Za-z]+ \/> : <Navigate/, 'no route decides from the role alone');

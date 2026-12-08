@@ -13,7 +13,7 @@ import { loadAdminClients, loadCoaches } from '../../lib/coach/actions';
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { deviceCopyAvailable, readExtra, writeExtra } from '../../lib/coach/deviceCopy';
 import { callForBar, dayWords, favouriteViews, nextCallBar } from '../../lib/coach/model';
-import { BOARDS_ON, COACH_PAGES, coachFrameMenu, coachTitle, ownerRoute } from '../../lib/coach/navigation';
+import { BOARDS_ON, COACH_PAGES, coachFrameMenu, coachTitle, GUESTS_MOVED_TO, NETWORK_MOVED_TO, ownerRoute } from '../../lib/coach/navigation';
 import PortalFrame, { MenuButton, useFrame } from '../../components/design/Frame';
 import { testCalls } from '../../lib/coach/calls';
 import { barCalls, coachZoneOf } from '../../lib/coach/calendar';
@@ -86,7 +86,6 @@ const Automations = part(() => import('./Automations'));
 const Boards = part(() => import('./Boards'));
 const BoardPage = part(() => import('./BoardPage'));
 const Network = part(() => import('./Network'));
-const Guests = part(() => import('./Guests'));
 const OpenForCalls = part(() => import('./OpenForCalls'));
 const PollPage = part(() => import('./PollPage'));
 const Finances = part(() => import('./Finances'));
@@ -169,6 +168,19 @@ function SearchButton({ onSearch, className = '' }) {
       {GLASS}
     </button>
   );
+}
+
+/**
+ * Guests left the menu (CM; NEXT.md 7 Dec 20:30): its address opens Leads narrowed to "Sent a tool" for the owner (an
+ * associate, who has no Leads, their own Clients, where each client's page lists the tools sent). Network is Contacts:
+ * its addresses go there with what followed them (a person's panel, a tab).
+ */
+function GuestsMoved({ isOwner }) {
+  return <Navigate to={isOwner ? GUESTS_MOVED_TO.owner : GUESTS_MOVED_TO.associate} replace />;
+}
+function NetworkMoved() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: NETWORK_MOVED_TO, search, hash }} replace />;
 }
 
 /** Boards is switched off (walk of Stage C, item 1): its addresses go to Leads, with what followed them. */
@@ -447,6 +459,8 @@ function Frame({ pages, calls, now, unread, hold = false, firstLoad = false }) {
       </main>
       {/* Search, asked for once the frame has drawn with its page, or the moment it is opened before that. */}
       {((afterFrame && !firstLoad) || search) && frameMod && <frameMod.Search open={search} onClose={closeSearch} />}
+      {/* Send a tool from search (CM): its panel over the page, once search's part is here. */}
+      {frameMod?.SendToolHost && <frameMod.SendToolHost />}
       <Bell open={bell} onClose={closeBell} />
       <TodoReminders />
       {/* A search result opens its page at the words (client-search.md, item 8). */}
@@ -714,8 +728,9 @@ function CoachPortal() {
         <Route path="leads/cold" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><ColdLeads /></OwnerOnly>} />
         <Route path="leads/automations" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Automations /></OwnerOnly>} />
         <Route path="leads/:id" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><LeadPage /></OwnerOnly>} />
-        <Route path="network" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Network /></OwnerOnly>} />
-        <Route path="guests" element={<Guests />} />
+        <Route path="contacts" element={<OwnerOnly is={isOwner} sure={roleSure} to="/coach"><Network /></OwnerOnly>} />
+        <Route path="network/*" element={<NetworkMoved />} />
+        <Route path="guests/*" element={roleSure || isOwner ? <GuestsMoved isOwner={isOwner} /> : null} />
         {/* Boards (run 4): the owner's own; an associate opens only a board the owner has shared, and can't change it.
             Switched off until after go-live (walk of Stage C, item 1): every Boards address goes to Leads. */}
         <Route path="boards" element={BOARDS_ON ? <Boards /> : <BoardsToLeads />} />

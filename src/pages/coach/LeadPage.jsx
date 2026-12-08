@@ -112,7 +112,7 @@ export default function LeadPage() {
         {/* Phase 6b run 3: Group B's Send a quote (a lead becomes a client first, risk 12). */}
         <AgreementButtons kind="lead" id={lead.id} name={lead.name} />
         {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
-        <SendTool leadId={lead.id} first={firstName(lead.name) || ''} email={lead.email || ''} />
+        <SendTool person={{ kind: 'lead', key: `lead:${lead.id}`, id: lead.id, name: lead.name, email: lead.email || null, organisation: lead.organisation || null }} />
 
         {!won && (
           <Card label={whereTitle(lead)} link={{ children: 'Edit', onClick: () => setPanel('where'), 'aria-label': `Edit where ${first} is` }}>
@@ -136,7 +136,7 @@ export default function LeadPage() {
         <Card label="Details" add={<AddLink label="Add a field" onClick={() => setField({ id: newId(), name: '', kind: 'text', optionsText: '' })} />}>
           <Detail label="Email" edit><EditCell label="Email" value={lead.email || ''} onSave={saveText('email', (v) => isEmail(v.toLowerCase()), 'That email doesn’t look right. Check it and try again.')} /></Detail>
           <Detail label="Phone" edit><EditCell label="Phone" value={lead.phone || ''} onSave={saveText('phone')} /></Detail>
-          <Detail label={from.label}>{from.personId && isOwner ? <InlineLink onClick={() => navigate(`/coach/network?person=${from.personId}`)}>{from.value}</InlineLink> : from.value}</Detail>
+          <Detail label={from.label}>{from.personId && isOwner ? <InlineLink onClick={() => navigate(`/coach/contacts?person=${from.personId}`)}>{from.value}</InlineLink> : from.value}</Detail>
           <Detail label="Value" edit><EditCell label="Value" money value={lead.value == null ? '' : String(lead.value)} words={card.valueWords} empty="Not set yet" onSave={(typed) => actions.value(lead, typed)} /></Detail>
           {leadOwnFields(leadFields).map((f) => {
             const v = fieldValue(f, values, lead.id);

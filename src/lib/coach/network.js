@@ -593,7 +593,7 @@ export function tableFoot(shown, total) {
   return { showing: left > 0 ? `Showing ${count(shown)} of ${count(total)}` : '', more: left > 0 ? `Show ${Math.min(NETWORK_PAGE, left)} more` : '' };
 }
 export const TABLE_WORDS = {
-  search: 'Search your network', clear: 'Clear', add: 'Add someone', importSheet: 'Import a spreadsheet', export: 'Export', columns: 'Show or hide columns', addColumn: 'Add column', back: 'Network',
+  search: 'Search your contacts', clear: 'Clear', add: 'Add someone', importSheet: 'Import a spreadsheet', export: 'Export', columns: 'Show or hide columns', addColumn: 'Add column', back: 'Contacts',
   saved: 'Saved.', noneFound: 'Nobody matches that. Check the spelling, or choose Clear.', emptyCell: 'Add',
 };
 
@@ -761,7 +761,7 @@ export function importRows(rows, { today, columns = [] } = {}) {
   }).filter(Boolean);
 }
 /** What a possible duplicate says, before anyone is added. */
-export const duplicateLine = (d) => `${d.name}${d.organisation ? `, ${d.organisation},` : ''} is already in your Network${d.archived ? ' (archived)' : ''}, with the same ${d.by}.`;
+export const duplicateLine = (d) => `${d.name}${d.organisation ? `, ${d.organisation},` : ''} is already in your contacts${d.archived ? ' (archived)' : ''}, with the same ${d.by}.`;
 export const importButtonWords = (n) => `Add ${people(n)}`;
 export const importedToast = (n) => `${people(n)} added.`;
 
@@ -992,7 +992,7 @@ export function notNow(p, today) {
   return { patch: { id: p.id, snoozed_until: until }, undo: { id: p.id, snoozed_until: p.snoozed_until ?? null }, toast: `Moved to ${dayWords(until, today)}.` };
 }
 /** "Stop keeping in touch": the rhythm goes; they stay in Network. */
-export const stopKeeping = (p) => ({ patch: { id: p.id, rhythm_months: null, snoozed_until: null }, undo: { id: p.id, rhythm_months: p.rhythm_months ?? null, snoozed_until: p.snoozed_until ?? null }, toast: 'Stopped. They stay in your Network.' });
+export const stopKeeping = (p) => ({ patch: { id: p.id, rhythm_months: null, snoozed_until: null }, undo: { id: p.id, rhythm_months: p.rhythm_months ?? null, snoozed_until: p.snoozed_until ?? null }, toast: 'Stopped. They stay in your contacts.' });
 
 /** A phone number as WhatsApp needs it ("+447700900141" from "07700 900141"; a number already written with + keeps its country). '' when it isn't a number. */
 export function mobileForLinks(phone) {
@@ -1072,7 +1072,7 @@ export function networkPath({ tab = 'actions', archived = false, person = null }
   if (archived) { q.set('tab', 'table'); q.set('archived', '1'); }
   if (person) q.set('person', person);
   const s = q.toString();
-  return `/coach/network${s ? `?${s}` : ''}`;
+  return `/coach/contacts${s ? `?${s}` : ''}`;
 }
 
 /** The table opens sorted by who is due first, as M11 draws it. */
@@ -1114,7 +1114,7 @@ export const COLUMNS_WORDS = { title: 'Columns', add: 'Add column', name: 'What�
 export const giveDays = (today) => Array.from({ length: 7 }, (_, i) => { const day = addDays(today, -i); return { value: day, label: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : dayWords(day, today) }; });
 
 /** Add someone's panel. */
-export const ADD_WORDS = { title: 'Add to your Network', who: 'Who?', role: 'Who are they to you?', rhythm: 'How often?', button: 'Add' };
+export const ADD_WORDS = { title: 'Add to your contacts', who: 'Who?', role: 'Who are they to you?', rhythm: 'How often?', button: 'Add' };
 /** Edit contact details', Edit ratings' and the logs' panels. */
 export const PANEL_WORDS = { contact: 'Contact details', email: 'Email', phone: 'Phone', ratings: 'Edit ratings', notRated: 'Not rated', save: 'Save', kind: 'What was it?', when: 'When?', history: 'Earlier ratings' };
 
@@ -1161,7 +1161,7 @@ export function importSummary({ adding, duplicates, skipped }) {
 }
 export const IMPORT_WORDS = { title: 'Import a spreadsheet', choose: 'Choose a file', paste: 'Or paste rows copied from a spreadsheet', duplicates: 'Possible duplicates', columns: 'Your columns', addAnyway: 'Add anyway', leaveOut: 'Leave out',
   none: 'Choose a spreadsheet or paste its rows to carry on.', needsName: 'Choose which column holds the name to carry on.', empty: 'That file has no rows to add. Check it and try again.',
-  tooMany: 'A spreadsheet can add up to 5,000 people at a time. Split it and try again.', allThere: 'Everyone in this file is already in your Network. Choose “Add anyway” beside anyone to add them again.',
+  tooMany: 'A spreadsheet can add up to 5,000 people at a time. Split it and try again.', allThere: 'Everyone in this file is already in your contacts. Choose “Add anyway” beside anyone to add them again.',
   unreadable: 'That file can’t be read here. Save it as Excel or CSV, or copy the rows and paste them.', tooBig: 'That file is too big. Split it, or paste the rows instead.' };
 /** A file chosen for Network's import: 'xlsx' or 'text' (how to read it), or the calm line when it can't be read here. */
 export function importFileKind(name, size = 0) {
@@ -1172,11 +1172,11 @@ export function importFileKind(name, size = 0) {
 }
 
 /** Network people as the frame's search shows them (the owner's alone): found by name or organisation, each opening their panel. */
-export const networkSearchItems = (rows) => (rows || []).map((p) => ({ key: `n:${p.id}`, title: p.name, kind: p.archived_at ? 'Network, archived' : 'Network', also: `${p.organisation || ''} ${p.role || ''}`, to: networkPath({ tab: 'table', archived: Boolean(p.archived_at), person: p.id }) }));
+export const networkSearchItems = (rows) => (rows || []).map((p) => ({ key: `n:${p.id}`, title: p.name, kind: p.archived_at ? 'Contact, archived' : 'Contact', also: `${p.organisation || ''} ${p.role || ''}`, to: networkPath({ tab: 'table', archived: Boolean(p.archived_at), person: p.id }) }));
 /** Network's own actions in search. */
 export const NETWORK_SEARCH_ACTIONS = [
-  { key: 'a:network', title: 'Add someone to your Network', to: '/coach/network', state: { open: 'add' } },
-  { key: 'a:network-import', title: 'Import a spreadsheet into your Network', to: '/coach/network?tab=table', state: { open: 'import' } },
+  { key: 'a:network', title: 'Add someone to your contacts', to: '/coach/contacts', state: { open: 'add' } },
+  { key: 'a:network-import', title: 'Import a spreadsheet into your contacts', to: '/coach/contacts?tab=table', state: { open: 'import' } },
 ];
 /** Search asks for this many Network people as it is typed. */
 export const searchQuery = (typed, today, archived = false) => ({ search: clean(typed).slice(0, 120), sort: 'name', desc: false, only: {}, archived, limit: 6, offset: 0, today });
@@ -1186,17 +1186,17 @@ export const findQuery = (typed, today) => searchQuery(typed, today, false);
 /** What a page says when Network can't be shown or a change can't be kept: what happened, then what to do. Never the database's own words. */
 export function networkProblem(error) {
   const code = error?.code || '';
-  if (code === 'OFFLINE') return 'Network needs a connection the first time it opens on this device, so try again when you’re back online.';
+  if (code === 'OFFLINE') return 'Contacts needs a connection the first time it opens on this device, so try again when you’re back online.';
   if (code === 'NO_ROOM') return 'This device has no room left to keep that. Free some space and try again.';
-  if (code === '42501') return 'That didn’t save, because Network is the owner’s to change.';
+  if (code === '42501') return 'That didn’t save, because Contacts is the owner’s to change.';
   if (code === '23514' || code === '22023' || code === '23505' || code === '23503' || code === '23001') return 'That couldn’t be kept as it is. Check it and try again.';
   return 'That didn’t save. Check your connection and try again.';
 }
-export const NETWORK_LOAD_PROBLEM = 'Network didn’t load. Check your connection and try again.';
+export const NETWORK_LOAD_PROBLEM = 'Contacts didn’t load. Check your connection and try again.';
 /** Not now on the Ready to archive? card. */
 export const READY_NOT_NOW = 'Hidden for a month.';
 /** The person's panel when they aren't there any more. */
-export const PERSON_GONE = 'This person isn’t in your Network any more.';
+export const PERSON_GONE = 'This person isn’t in your contacts any more.';
 /** The map's own words for a screen reader. */
 export const MAP_LABEL = 'Your network by influence and trust';
 /** Actions' "Show more" once Show all has more than a page to show. */
@@ -1211,8 +1211,8 @@ export const NETWORK_MERGE_FIELDS = [['name', 'Name'], ['organisation', 'Organis
 export const NETWORK_MERGE_WORDS = {
   title: 'Merge into one',
   who: 'Who is the same person?', // Claude's: the first step's question
-  search: 'Search your Network',
-  none: 'No one else in your Network matches.',
+  search: 'Search your contacts',
+  none: 'No one else in your contacts matches.',
   intro: 'Choose what to keep where they differ.',
   nothingLost: 'What you’ve given and asked, to-dos, leads and emails all move to the one kept. Nothing is lost.',
   button: 'Merge into one',

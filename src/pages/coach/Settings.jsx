@@ -857,7 +857,7 @@ function Coaches({ setAdd }) {
               onSave={(v) => run(() => saveCoachFacts(chosen.coach_id, { hourly_rate: clean(v) ? Number(v) : null }))}
             />}
             {chosen.role !== 'partner' && <p className="cc-small-label">{possessive(chosen.first_name)} clients</p>}
-            {chosen.role === 'partner' && <p className="cc-quiet">{chosen.first_name} sends Health Checks to their own contacts, and their guests’ answers go to them alone.</p>}
+            {chosen.role === 'partner' && <p className="cc-quiet">{chosen.first_name} sends Health Checks to their own contacts, and the answers go to them alone.</p>}
             {chosen.role === 'partner' && agreements && (
               <PartnerAgreementSection partner={chosen} state={agreements.partners?.[chosen.coach_id]} onSaved={() => setAgreementTurn((n) => n + 1)} />
             )}

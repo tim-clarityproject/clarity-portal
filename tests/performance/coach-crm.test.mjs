@@ -222,7 +222,7 @@ test('Move to Leads makes a lead that points at the Network person, who stays in
   const person = { id: 'np-david', name: 'David Stark', organisation: 'Citadel', email: 'david@example.invalid', phone: '+1 212 555 0147', last_spoke_on: '2026-11-15' };
   const out = crm.leadFromNetwork(person, { id: 'l-david', eventId: 'e-david', coachId: ME, stages: STAGES, nowIso: NOW, todayKey: TODAY });
   assert.deepEqual([out.lead.network_person_id, out.lead.source, out.lead.stage_id, out.lead.phone, out.lead.last_contact_on, out.event.kind], ['np-david', 'network', 's-new', '+1 212 555 0147', '2026-11-15', 'network']);
-  assert.equal(out.toast, 'David is in Leads now, and still in your Network.');
+  assert.equal(out.toast, 'David is in Leads now, and still in your contacts.');
   assert.equal(crm.leadOfPerson([out.lead], 'np-david').id, 'l-david');
   assert.equal(crm.leadOfPerson([{ ...out.lead, cold_at: NOW }], 'np-david'), null);
 });

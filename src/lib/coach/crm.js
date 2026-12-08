@@ -433,7 +433,7 @@ export function sortLeads(leads, sort = 'next', ctx = {}) {
  * @param {object[]} leads the open leads
  * @param {{ q?: string, stage?: string[], next?: string[], last?: string[], value?: string[], tag?: string[], fields?: Record<string, string[]> }} filters
  *   `tag`: tag ids (any of them); `fields`: a coach's own field's id to the values wanted ('none' for not set)
- * @param {{ stages?: object[], todayKey: string, tagIds?: (lead: object) => string[], fieldValue?: (lead: object, fieldId: string) => unknown }} ctx
+ * @param {{ stages?: object[], todayKey: string, tagIds?: (lead: object) => string[], fieldValue?: (lead: object, fieldId: string) => unknown, sentLeadIds?: Set<string> }} ctx
  */
 export function filterLeads(leads, filters = {}, ctx = {}) {
   const q = lower(clean(filters.q));
@@ -443,10 +443,13 @@ export function filterLeads(leads, filters = {}, ctx = {}) {
   const last = pick(filters.last);
   const value = pick(filters.value);
   const tag = pick(filters.tag);
+  const sent = pick(filters.sent);
   const fields = Object.entries(filters.fields || {}).filter(([, v]) => Array.isArray(v) && v.length);
   const weekEnd = ctx.todayKey ? addDays(ctx.todayKey, 7) : null;
   return (leads || []).filter((l) => {
     if (tag && !(ctx.tagIds ? ctx.tagIds(l) : []).some((t) => tag.includes(t))) return false;
+    // Sent a tool (CM): a lead with a tool link (ctx.sentLeadIds, from coach_guest_links), or one made by sending one.
+    if (sent && !(l.source === 'tool' || ctx.sentLeadIds?.has?.(l.id))) return false;
     for (const [id, wanted] of fields) {
       const v = ctx.fieldValue ? ctx.fieldValue(l, id) : null;
       if (!(v == null || v === '' ? wanted.includes('none') : wanted.includes(String(v)))) return false;
@@ -480,7 +483,7 @@ export const LEAD_SOURCES = [
 ];
 const SOURCE_WORDS = {
   referral: 'A referral', chemistry_page: 'Discovery call page', connection_page: 'Connection call page', booking_page: 'A booking page', single_use_link: 'A booking link',
-  manual: 'Added by you', import: 'A spreadsheet', email: 'Your email', network: 'Your network', other: 'Somewhere else',
+  manual: 'Added by you', import: 'A spreadsheet', email: 'Your email', network: 'Your contacts', tool: 'Sent a tool', other: 'Somewhere else',
 };
 /** Where a lead came from, in words. */
 export const sourceWords = (lead) => SOURCE_WORDS[lead?.source] || SOURCE_WORDS.other;
@@ -531,9 +534,9 @@ export function leadFromNetwork(person, { id, eventId, coachId, stages = [], now
   const made = newLead({ id, coachId, stages, name: person.name, email: person.email || '', organisation: person.organisation || '', source: 'network',
     extra: { organisation_id: person.organisation_id ?? null, phone: person.phone ?? null, job_title: null, network_person_id: person.id, last_contact_on: person.last_spoke_on ?? null } });
   if (made.error) return made;
-  return { lead: made.lead, event: leadEvent({ id: eventId, lead: made.lead, kind: 'network', nowIso, todayKey, title: 'Added from your Network', detail: null, data: { network_person_id: person.id } }), toast: MOVED_TO_LEADS(person) };
+  return { lead: made.lead, event: leadEvent({ id: eventId, lead: made.lead, kind: 'network', nowIso, todayKey, title: 'Added from your contacts', detail: null, data: { network_person_id: person.id } }), toast: MOVED_TO_LEADS(person) };
 }
-export const MOVED_TO_LEADS = (person) => `${firstName(person?.name) || 'They'} ${firstName(person?.name) ? 'is' : 'are'} in Leads now, and still in your Network.`;
+export const MOVED_TO_LEADS = (person) => `${firstName(person?.name) || 'They'} ${firstName(person?.name) ? 'is' : 'are'} in Leads now, and still in your contacts.`;
 /** The open lead a Network person already has (Move to Leads then opens it instead of making a second). */
 export const leadOfPerson = (leads, personId) => openLeads(leads).find((l) => l.network_person_id === personId) || null;
 
@@ -1109,7 +1112,7 @@ export const CATCH_UP_TITLE = 'Catch up with [first name]';
 /** "Catch up with Sam": the first name from the person's own name. */
 export const catchUpTitle = (name) => (firstName(name) ? `Catch up with ${firstName(name)}` : 'Catch up with someone you’re due to see');
 /** Under the keep-in-touch automation in its panel. */
-export const CATCH_UP_HELP = 'It works for people in your Network with a catch-up rhythm, and past clients’ 3, 6 and 12 month check-ins. It counts catch-ups due from the day you switch it on. It never sends anything.';
+export const CATCH_UP_HELP = 'It works for people in your contacts with a catch-up rhythm, and past clients’ 3, 6 and 12 month check-ins. It counts catch-ups due from the day you switch it on. It never sends anything.';
 /** The ONLY two things an automation can do. Nothing here sends, tags or emails, and the table can't hold anything else. */
 export const ACTIONS = [{ value: 'todo', label: 'Add a to-do' }, { value: 'stage', label: 'Move the lead to a stage' }];
 export const AUTOMATION_HELP = 'Automations add to-dos and move stages. They never send anything.';
@@ -1835,12 +1838,13 @@ export function growthToLead(growth, organisation, { id, coachId, stages = [], c
 // ---------------------------------------------------------------- the Leads pages' own rules (the page, its panels and search)
 
 /** No filter on: what "Clear" puts back. */
-export const EMPTY_LEAD_FILTERS = { stage: [], next: [], last: [], value: [], tag: [], fields: {} };
+// `sent`: ['tool'] narrows to the leads a tool was sent to (CM: Guests' old address lands here, "Sent a tool").
+export const EMPTY_LEAD_FILTERS = { stage: [], next: [], last: [], value: [], tag: [], sent: [], fields: {} };
 export const LEAD_LAYOUTS = [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }];
 /** A board column shows this many cards, then "Show all 67". */
 export const BOARD_FOLD = 25;
 /** How many filters are on (the Filter button says "Filter, 2 on"). */
-export const leadFilterCount = (f = {}) => ['stage', 'next', 'last', 'value', 'tag'].filter((k) => Array.isArray(f[k]) && f[k].length).length + Object.values(f.fields || {}).filter((v) => Array.isArray(v) && v.length).length;
+export const leadFilterCount = (f = {}) => ['stage', 'next', 'last', 'value', 'tag', 'sent'].filter((k) => Array.isArray(f[k]) && f[k].length).length + Object.values(f.fields || {}).filter((v) => Array.isArray(v) && v.length).length;
 /** A view to save from the list as it stands (049's coach_views, list 'leads'); the search box is never part of it. */
 export const leadViewFromList = (name, { filters = {}, sort = 'next', hidden = [], layout = 'board' } = {}) => { const { q: _q, ...kept } = filters; return { name: cut(clean(name), 60), filters: kept, sort, columns: hidden, layout }; };
 /** What a saved view puts back on Leads (anything it doesn't know is left at its start). */
@@ -1848,7 +1852,7 @@ export function leadListFromView(view) {
   const f = view?.filters && typeof view.filters === 'object' && !Array.isArray(view.filters) ? view.filters : {};
   const list = (v) => (Array.isArray(v) ? v : []);
   return {
-    filters: { stage: list(f.stage), next: list(f.next), last: list(f.last), value: list(f.value), tag: list(f.tag), fields: f.fields && typeof f.fields === 'object' && !Array.isArray(f.fields) ? f.fields : {} },
+    filters: { stage: list(f.stage), next: list(f.next), last: list(f.last), value: list(f.value), tag: list(f.tag), sent: list(f.sent), fields: f.fields && typeof f.fields === 'object' && !Array.isArray(f.fields) ? f.fields : {} },
     sort: typeof view?.sort === 'string' && view.sort ? view.sort : 'next',
     hidden: list(view?.columns),
     layout: ['board', 'list', 'table'].includes(view?.layout) ? view.layout : 'board',

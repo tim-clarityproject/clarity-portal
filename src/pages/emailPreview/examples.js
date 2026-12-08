@@ -18,7 +18,7 @@ import {
   readyToSignEmail, quoteEmail, signReminderEmail, firstPaymentReminderEmail, sponsorSignEmail, sponsorSignedCopyEmail,
   teamMemberAgreementEmail, extendedEmail, pausedEmail, pauseChangedEmail, endingEmail, cancelledEmail, updatedAgreementEmail, orgInvoiceEmail, changeReplyEmail, quoteQuestionEmail,
 } from '../../lib/email/agreementEmails.js';
-import { invoiceEmail, invoiceForWords, newLinkEmail } from '../../lib/email/linkEmails.js';
+import { invoiceEmail, invoiceForWords, newLinkEmail, toolLinkEmail } from '../../lib/email/linkEmails.js';
 import { planCardEmail, planEndingEmail, planRefundedEmail, planStartedEmail } from '../../lib/email/planEmails.js';
 import { instantAt } from '../../lib/time/index.js';
 import { complaintReceivedEmail, complaintToUsEmail } from '../../lib/email/complaintEmails.js';
@@ -379,6 +379,13 @@ export const EMAIL_EXAMPLES = [
     from: 'From Tim (The Clarity Portal), to Sam',
     sends: 'When Sam presses Send my new link on a link that has run out. Only to the email address on file.',
     doc: () => newLinkEmail({ firstName: 'Sam', coachFirst: 'Tim', kind: 'session', link: `${PORTAL}/l/${'0'.repeat(64)}` }),
+  },
+  {
+    key: 'tool-link',
+    name: 'A tool sent, emailed (CM)',
+    from: 'From Dr Tim Dutton (the no-reply address), replying to Tim, to Sam',
+    sends: 'When the coach presses Email it to Sam after sending a tool to Sam (a client, lead or contact). Only to the email on Sam’s record, from the live site.',
+    doc: () => toolLinkEmail({ firstName: 'Sam', coachName: 'Dr Tim Dutton', coachFirst: 'Tim', toolLabel: 'Get unstuck', inSentence: 'get unstuck', time: '~15 minutes', link: `${PORTAL}/guest/${'0'.repeat(64)}`, code: 'TGW7W4', email: 'sam@example.com' }),
   },
   {
     key: 'invoice-reminder-7',

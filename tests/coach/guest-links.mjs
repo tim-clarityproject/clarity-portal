@@ -7,8 +7,9 @@
 //    list holds an associate's link, which only its own coach can copy.
 // 2. The browser, as the owner: on a client's page Send a tool makes a link (the link and code shown once), Copy link
 //    puts the link and code on the clipboard in the one-click links' words, the row says where it stands, End this
-//    link ends it with one confirm; on a lead's page the same; Guests lists every link, the associate's with their
-//    name, and its own Send a tool asks the first name and email.
+//    link ends it with one confirm; on a lead's page the same. CM (116): the email is the person's own, never typed;
+//    Guests' old address opens Leads narrowed to "Sent a tool"; search's Send a tool sends to someone new, who joins
+//    Leads, and offers the Health Check.
 // Everything it makes is for an address at guest-links-suite.invalid and is deleted at the end. Prints page words and
 // counts only, never a token, a code or a real email.
 import { chromium } from 'playwright';
@@ -29,7 +30,14 @@ const exec = async (q) => (await fetch(`${API}/__exec`, { method: 'POST', body: 
 const sessionOf = async (email) => (await fetch(`${API}/__session?email=${encodeURIComponent(email)}&aal=aal2`)).json();
 let pass = 0; let fail = 0;
 const check = (name, ok, said = '') => { if (ok) pass += 1; else { fail += 1; console.log(`  FAIL ${name}${said ? `: ${said}` : ''}`); } };
-const cleanUp = () => exec(`delete from public.guest_link_attempts where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
+const STARTED = new Date(Date.now() - 1000).toISOString();
+const mine = `(for_email like '%@${DOMAIN}' or created_at >= '${STARTED}')`;
+const cleanUp = () => exec(`delete from public.guest_link_attempts where link_id in (select id from public.guest_links where ${mine});
+  delete from public.guest_items where link_id in (select id from public.guest_links where ${mine});
+  delete from public.guest_visits where link_id in (select id from public.guest_links where ${mine});
+  delete from public.guest_links where ${mine};
+  delete from public.coach_leads where email like '%@${DOMAIN}';
+  delete from public.guest_link_attempts where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
   delete from public.guest_copy_sends where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
   delete from public.guest_items where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
   delete from public.guest_visits where link_id in (select id from public.guest_links where for_email like '%@${DOMAIN}');
@@ -76,15 +84,23 @@ try {
   const errors = []; page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 120)));
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   const panel = () => page.locator('.ds-modal--shown, [role="dialog"]').last();
+  const openSearchSend = async () => {
+    await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+    await page.getByRole('combobox', { name: 'Search everything' }).fill('Send a tool');
+    await page.getByRole('option', { name: /^Send a tool/ }).first().click();
+  };
   const sendFrom = async ({ tool, email, name = null, opener = 'Add a tool to send' }) => {
-    await page.getByRole('button', { name: opener, exact: true }).first().click();
+    if (opener === 'search') await openSearchSend(); else await page.getByRole('button', { name: opener, exact: true }).first().click();
     await panel().getByRole('button', { name: 'Make the link' }).waitFor();
     // Pressed too early, it says what's missing under the choice.
     await panel().getByRole('button', { name: 'Make the link' }).click();
-    check('Send a tool: pressed too early, it says what’s missing', (await panel().innerText()).includes('Choose a tool to carry on.'));
+    check('Send a tool: pressed too early, it says what’s missing', /Choose (a tool|who it’s for) to carry on\.|Type their name to carry on\./.test(await panel().innerText()));
+    if (opener === 'search') { await panel().getByRole('radio', { name: 'Someone new' }).click(); }
     await panel().getByRole('radio', { name: new RegExp(tool) }).click();
-    if (name != null) await panel().getByLabel('What’s their first name?').fill(name);
-    await panel().getByLabel('What’s their email?').fill(email);
+    if (name != null) await panel().getByLabel('What’s their name?').fill(name);
+    // CM: the email is the person's own, from their record; a box only for someone new (or a lead with none).
+    if (email && await panel().getByLabel('What’s their email?').count()) await panel().getByLabel('What’s their email?').fill(email);
+    check(`Send a tool (${tool}): no email box for a person with one on their record`, email || await panel().getByLabel('What’s their email?').count() === 0);
     await panel().getByRole('button', { name: 'Make the link' }).click();
     await panel().locator('.ds-address').first().waitFor({ timeout: 15000 });
     const shown = (await panel().locator('.ds-address').first().innerText()).trim();
@@ -101,7 +117,8 @@ try {
   const card = page.locator('.cc-tools-sent');
   await card.waitFor({ timeout: 20000 });
   check('a client’s page: Tools sent shows', /tools sent/i.test(await card.innerText()));
-  await sendFrom({ tool: 'Give difficult feedback', email: `client@${DOMAIN}` });
+  const clientEmail = (await sql(`select email from public.client_profiles where id = '${CLIENT}'`))[0]?.email;
+  await sendFrom({ tool: 'Give difficult feedback', email: null });
   await card.getByText('Not opened yet.').first().waitFor({ timeout: 10000 }).catch(() => {});
   const cardWords = await card.innerText();
   check('a client’s page: the row names the tool and where it stands', /Give difficult feedback/.test(cardWords) && /Link made \w{3} \d{1,2} \w{3}\. Not opened yet\./.test(cardWords));
@@ -117,43 +134,42 @@ try {
   await sheet.getByRole('button', { name: 'End this link' }).click();
   await card.getByText('Ended.').first().waitFor({ timeout: 10000 }).catch(() => {});
   check('End this link: the row says Ended. and can’t be copied', (await card.innerText()).includes('Ended.') && await card.getByRole('button', { name: 'Copy the link and code to Give difficult feedback' }).count() === 0);
-  const ended = (await sql(`select count(*)::int as n from public.guest_links where for_email = 'client@${DOMAIN}' and switched_off_at is not null and link_token is null`))[0]?.n;
+  const ended = (await sql(`select count(*)::int as n from public.guest_links where profile_id = '${CLIENT}' and for_email = '${clientEmail}' and created_at >= '${STARTED}' and switched_off_at is not null and link_token is null`))[0]?.n;
   check('End this link: the database ended it and forgot its copy', ended === 1, String(ended));
 
   // A lead's page.
   await page.goto(`${APP}/coach/leads/${lead}`, { waitUntil: 'networkidle' });
   const leadCard = page.locator('.cc-tools-sent');
   await leadCard.waitFor({ timeout: 20000 });
-  await sendFrom({ tool: 'Get unstuck', email: `lead@${DOMAIN}` });
+  await sendFrom({ tool: 'Get unstuck', email: null });
   await leadCard.getByText('Get unstuck').first().waitFor({ timeout: 10000 }).catch(() => {});
   check('a lead’s page: the link shows in Tools sent', (await leadCard.innerText()).includes('Get unstuck'));
-  const leadRow = (await sql(`select count(*)::int as n from public.guest_links where for_email = 'lead@${DOMAIN}' and lead_id = '${lead}'`))[0]?.n;
+  const leadRow = (await sql(`select count(*)::int as n from public.guest_links where lead_id = '${lead}' and created_at >= '${STARTED}'`))[0]?.n;
   check('a lead’s page: the link is the lead’s', leadRow === 1, String(leadRow));
 
-  // Guests.
+  // Guests' old address (CM): Leads narrowed to "Sent a tool"; search's Send a tool sends to someone new, a lead now.
   await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
-  await page.locator('h1').first().waitFor();
-  check('Guests: the page opens with its title', (await page.locator('h1').first().innerText()).trim().toLowerCase() === 'guests');
+  await page.waitForURL(/\/coach\/leads/, { timeout: 15000 }).catch(() => {});
+  check('Guests’ old address opens Leads', new URL(page.url()).pathname === '/coach/leads', page.url());
   const menu = (await page.locator('nav a, nav button').allInnerTexts()).map((t) => t.trim());
-  check('Guests: it is in the menu', menu.includes('Guests'));
-  await sendFrom({ tool: 'Individual Performance Plan', email: `guest@${DOMAIN}`, name: 'Gwen', opener: 'Send a tool' });
-  await page.locator('.cc-guests').getByText('Gwen').first().waitFor({ timeout: 10000 }).catch(() => {});
-  const list = await page.locator('.cc-guests').innerText();
-  check('Guests: lists the new link by their first name', list.includes('Gwen') && list.includes('Individual Performance Plan.'));
-  check('Guests: lists the client’s and the lead’s links', (list.match(/Give difficult feedback\./g) || []).length >= 1 && list.includes('Get unstuck.'));
-  check('Guests: the owner sees the associate’s link, with their name', list.includes(`From ${associateFirst}.`));
-  check('Guests: a link from a client’s page opens their page', await page.locator('.cc-guests').getByRole('button', { name: /^Open the page for / }).count() >= 2);
-  const newestFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
-  check('Guests: newest first', newestFirst.trim() === 'Gwen', newestFirst);
+  check('Guests is out of the menu, Contacts in it', !menu.includes('Guests') && menu.includes('Contacts'), menu.join(', '));
+  await sendFrom({ tool: 'Individual Performance Plan', email: `guest@${DOMAIN}`, name: 'Gwen Avery', opener: 'search' });
+  const gwen = (await sql(`select l.id, l.source, l.name from public.coach_leads l where l.email = 'guest@${DOMAIN}'`))[0];
+  check('someone new sent a tool joins Leads, Sent a tool', gwen?.source === 'tool' && gwen?.name === 'Gwen Avery', JSON.stringify(gwen || {}));
+  await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
+  await page.getByText('Gwen Avery').first().waitFor({ timeout: 15000 }).catch(() => {});
+  const leadsWords = await page.locator('main').innerText();
+  check('Leads, Sent a tool: lists Gwen, narrowed', leadsWords.includes('Gwen Avery') && leadsWords.includes('Sent a tool:'), leadsWords.slice(0, 200));
 
   // The Strategic Alignment Health Check (follow-up 14, item 5; 094): only Guests offers it; it asks the organisation,
   // makes the outside link with its access code, and the link is the owner's own, so its answers go to the owner.
   const hcReady = (await sql(`select count(*)::int as n from pg_proc where proname = 'coach_hc_create'`))[0]?.n === 1;
   if (hcReady) {
-    await page.getByRole('button', { name: 'Send a tool', exact: true }).first().click();
+    await openSearchSend();
     await panel().getByRole('button', { name: 'Make the link' }).waitFor();
+    await panel().getByRole('radio', { name: 'Someone new' }).click();
     await panel().getByRole('radio', { name: /Strategic Alignment Health Check/ }).click();
-    await panel().getByLabel('What’s their first name?').fill('Hana');
+    await panel().getByLabel('What’s their name?').fill('Hana');
     await panel().getByLabel('What’s their email?').fill(`hc@${DOMAIN}`);
     await panel().getByRole('button', { name: 'Make the link' }).click();
     check('Guests, Health Check: with no organisation it says what’s missing', (await panel().innerText()).includes('Type the organisation’s name to carry on.'));
@@ -171,23 +187,25 @@ try {
     await panel().getByRole('button', { name: 'Done' }).click();
     const hcRow = (await sql(`select s.client_label, s.partner_owned, s.created_by, c.role from public.alignment_sessions s join public.coaches c on c.user_id = s.coach_user_id where s.respondent_email = 'hc@${DOMAIN}'`))[0];
     check('Guests, Health Check: the link is the owner’s own, never a partner’s (its answers go to whoever sent it)', hcRow?.role === 'owner' && hcRow.partner_owned === false && hcRow.created_by === 'coach' && hcRow.client_label === 'Harbour Rowing', JSON.stringify(hcRow || {}));
-    await page.locator('.cc-guests').getByText(`hc@${DOMAIN}`).first().waitFor({ timeout: 10000 }).catch(() => {});
-    const hcList = await page.locator('.cc-guests').innerText();
-    check('Guests, Health Check: listed with the organisation and where it stands', hcList.includes('Strategic Alignment Health Check for Harbour Rowing. Link made') && hcList.includes('Not opened yet.'));
-    const hcFirst = await page.locator('.cc-guests .cc-line b').first().innerText();
-    check('Guests, Health Check: newest first', hcFirst.trim() === `hc@${DOMAIN}`, hcFirst);
-    // A client's page offers only the guest tools.
+    // Hana is a lead now, and her page's Tools sent lists the Health Check sent to her email.
+    const hana = (await sql(`select id, source from public.coach_leads where email = 'hc@${DOMAIN}'`))[0];
+    check('Health Check to someone new: they join Leads too', hana?.source === 'tool', JSON.stringify(hana || {}));
+    if (hana) {
+      await page.goto(`${APP}/coach/leads/${hana.id}`, { waitUntil: 'networkidle' });
+      await page.locator('.cc-tools-sent').getByText('Harbour Rowing').first().waitFor({ timeout: 15000 }).catch(() => {});
+      const hcList = await page.locator('.cc-tools-sent').innerText();
+      check('Health Check: listed on their page with the organisation and where it stands', hcList.includes('For Harbour Rowing.') && hcList.includes('Not opened yet.'), hcList.slice(0, 200));
+    }
+    // A client's page offers the Health Check too now (Guests is gone, so it's offered wherever a tool is sent).
     await page.goto(`${APP}/coach/clients/${CLIENT}`, { waitUntil: 'networkidle' });
     await page.locator('.cc-tools-sent').waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Add a tool to send', exact: true }).first().click();
     await panel().getByRole('button', { name: 'Make the link' }).waitFor();
-    check('a client’s page: Send a tool doesn’t offer the Health Check', (await panel().getByRole('radio', { name: /Health Check/ }).count()) === 0);
+    check('a client’s page: Send a tool offers the Health Check', (await panel().getByRole('radio', { name: /Health Check/ }).count()) === 1);
     await page.keyboard.press('Escape');
     // The associate's API: their own only; a partner can't.
     const aHc = await rpc(associate, 'coach_hc_list', {});
     check('the API: an associate’s Health Check list doesn’t hold the owner’s', Array.isArray(aHc.body) && !aHc.body.some((l) => l.email === `hc@${DOMAIN}`), String(aHc.status));
-    await page.goto(`${APP}/coach/guests`, { waitUntil: 'networkidle' });
-    await page.locator('.cc-guests').waitFor({ timeout: 20000 });
   } else {
     console.log('  (094 isn’t on this stand-in: the Health Check part is left out)');
   }
@@ -196,7 +214,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  check('Guests on a phone: no sideways scroll', !wide);
+  check('a client’s page on a phone: no sideways scroll', !wide);
 
   check('the browser: no page error', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -208,7 +226,7 @@ try {
   await browser.close();
   await cleanUp();
 }
-const left = (await sql(`select count(*)::int as n from public.guest_links where for_email like '%@${DOMAIN}'`))[0]?.n;
+const left = (await sql(`select count(*)::int as n from public.guest_links where ${mine}`))[0]?.n;
 check('clean up: nothing the suite made is left', left === 0, String(left));
 console.log(`Guest links: ${pass} passed, ${fail} failed.`);
 process.exit(fail ? 1 : 0);

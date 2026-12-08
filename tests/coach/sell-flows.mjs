@@ -760,7 +760,7 @@ async function run() {
           await dialog(page).locator('input[type=file]').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Organisation,Email\nImo Reyes,Arden Vale,imo.reyes@example.invalid\nDan Reid,Harbour Lane,\n') });
           await settle(page, 900);
           text = await panelWords(page);
-          pass(`${tag}: a CSV of Network people: the duplicate shows first`, text.includes('Dan Reid, Harbour Lane, is already in your Network, with the same name.') && text.includes('Add 1 person') && text.search(/possible duplicates/i) < text.search(/your columns/i), text.slice(0, 240));
+          pass(`${tag}: a CSV of Network people: the duplicate shows first`, text.includes('Dan Reid, Harbour Lane, is already in your contacts, with the same name.') && text.includes('Add 1 person') && text.search(/possible duplicates/i) < text.search(/your columns/i), text.slice(0, 240));
           await press(page, 'Add 1 person', dialog(page));
           pass(`${tag}: Imo is added and the count grows by one`, (await a.peopleNow()).some((p) => p.name === 'Imo Reyes') && (await count()) !== was, `${was} → ${await count()}`);
           await press(page, 'Export');

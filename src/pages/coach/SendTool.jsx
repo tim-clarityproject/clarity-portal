@@ -1,68 +1,144 @@
-import { useState } from 'react';
-import { Button, ErrorMessage, InlineChoice, SlidePanel, TextField, useToast } from '../../components/design';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Button, ErrorMessage, InlineChoice, SearchField, SlidePanel, TextField, useToast } from '../../components/design';
 import { AddLink, Card, Empty, Row, Rows } from '../../components/design/Blocks';
+import { supabase } from '../../lib/supabase';
 import { copyText } from '../../lib/oneClick/copy';
-import { emailItHref, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, makeGuestLink, makeHealthCheckLink, SENDABLE_TOOLS, toolOf } from '../../lib/coach/guestLinks';
+import { noteRows } from '../../lib/coach/store';
+import { networkPageOf } from '../../lib/coach/networkData';
+import { searchQuery } from '../../lib/coach/network';
+import {
+  emailGuestLink, emailLooksRight, GUEST_WORDS, guestLinkState, guestShareText, HEALTH_CHECK_TOOL, healthCheckState, makeHealthCheckLink, sendGuestLink, SENDABLE_TOOLS, toolPersonFor,
+} from '../../lib/coach/guestLinks';
+import { peopleToPick, personFirst } from '../../lib/coach/sendToolPeople';
 import { Line, TextLink, useCoachPortal } from './parts';
-import { useGuestLinkActions, useGuestLinks } from './useGuestLinks';
+import { runsOut, useGuestLinkActions, useGuestLinks, useHealthCheckLinks } from './useGuestLinks';
 
-// Send a tool (the Friday pack, part 3; migration 078): a coach sends one guest tool to one person, from a client's
-// page, a lead's page or Guests. Nothing is emailed here: Make the link makes it, and the link and its access code are
-// shown once in the panel to copy, as a Health Check partner's Send does (PartnerApp.jsx). Each link's row has Copy
-// link (the link and the code together, in the one-click links' words) while it's open, and End this link with one
-// confirm (LinksToSend.jsx). The database decides whose person a coach may send to (078's guest_link_make).
+// Send a tool (CM; NEXT.md 7 Dec 20:30 item 9 and 8 Dec 00:35 answer 7; was the Friday pack's guest links, 078). A tool
+// is sent to a PERSON, picked, never typed: from a client's, a lead's or a contact's page (its Tools sent card), from
+// search ("Send a tool", which opens this panel wherever the coach is, SendToolHost) and from Leads' quick add ("Send
+// them a tool"). Someone new is asked their name and email once and joins Leads ("Sent a tool"); an email that is
+// already one of the coach's people sends to that person instead (116's guest_link_send and tool_person_for).
+// Once made, the link and its access code are shown with "Copy link and code" (one Copy that copies everything,
+// 20:18) and "Email it to Sam", which the portal's server sends (api/_routes/coach-send.js, kind 'tool_link'): from
+// the no-reply address named as the coach's full name, replying to the coach, to the email on the person's record.
+// The access code is kept for the coach who made the link (078's link_code), so Copy and Email it give the same code
+// for as long as the link is open; nothing makes a new one.
 
 const optionOf = (t) => ({ value: t.tool, label: t.label, hint: t.time });
-const TOOL_OPTIONS = SENDABLE_TOOLS.map(optionOf);
-// Guests also offers the Strategic Alignment Health Check (follow-up 14, item 5): the outside link with its code.
-const WITH_HEALTH_CHECK = [...TOOL_OPTIONS, optionOf(HEALTH_CHECK_TOOL)];
+const TOOL_OPTIONS = [...SENDABLE_TOOLS, HEALTH_CHECK_TOOL].map(optionOf);
+const NEW = 'new';
 
-/** The actions at a link's row end: Copy link while it can be copied, End this link while it's open. */
+/** The actions at a link's row end: Copy link and code, Email it, End this link, each while it can be done. */
 export function GuestLinkActions({ link, actions, children = null }) {
   const tool = link.tool_label || 'the tool';
+  const first = link.for_name || '';
   if (!children && !link.can_copy && !link.open) return null;
   return (
     <span className="cc-line-actions">
       {children}
       {link.can_copy && <TextLink aria-label={`Copy the link and code to ${tool}`} onClick={() => actions.copy(link)}>{GUEST_WORDS.copyBoth}</TextLink>}
+      {link.can_copy && actions.email && (
+        <TextLink aria-label={`${link.emailed_at ? GUEST_WORDS.emailAgain(first) : GUEST_WORDS.emailIt(first)}, ${tool}`} onClick={() => actions.email(link)}>
+          {link.emailed_at ? GUEST_WORDS.emailAgain(first) : GUEST_WORDS.emailIt(first)}
+        </TextLink>
+      )}
       {link.open && <TextLink aria-label={`End the link to ${tool}`} onClick={() => actions.end(link)}>End this link</TextLink>}
     </span>
   );
 }
 
+/** The people to pick from as the coach types: their clients and (the owner's) leads, and contacts asked for as typed. */
+function usePeople(find, open, keep) {
+  const { userId, clients = [], leads = [], isOwner, todayKey } = useCoachPortal() || {};
+  const [contacts, setContacts] = useState([]);
+  useEffect(() => {
+    const typed = find.trim();
+    if (!open || !isOwner || typed.length < 2) { setContacts([]); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      networkPageOf(userId, searchQuery(typed, todayKey)).then((page) => { if (live) setContacts(page.rows || []); }).catch(() => { if (live) setContacts([]); });
+    }, 200);
+    return () => { live = false; clearTimeout(t); };
+  }, [find, open, isOwner, userId, todayKey]);
+  return useMemo(() => peopleToPick({ clients, leads: isOwner ? leads : [], contacts, find, keep }), [clients, leads, contacts, find, isOwner, keep]);
+}
+
 /**
- * The panel that makes a link: which tool, their email (and first name, from Guests), then Make the link; once made,
- * the link and its access code, shown once to copy.
+ * The panel that sends a tool. `person` ({ kind: 'client' | 'lead' | 'contact', id, name, email, organisation }) when
+ * opened from their page; otherwise "Who is it for?" picks one (or Someone new, the owner's: `newName` starts there
+ * with the name typed in quick add).
  */
-export function SendToolPanel({ open, onClose, onMade, profileId = null, leadId = null, email = '', name = '', askName = false, withHealthCheck = false, draftKey }) {
+export function SendToolPanel({ open, onClose, onMade, person = null, newName = '', draftKey }) {
   const toast = useToast();
-  const { coach } = useCoachPortal() || {};
-  const [f, setF] = useState({ tool: null, email, name, label: '' });
+  const { coach, userId, isOwner, clients = [] } = useCoachPortal() || {};
+  // An associate sends only to their own clients: with none yet, the panel says so rather than "No one matches".
+  const noClients = !isOwner && !clients.some((c) => !c.merged_into);
+  const [find, setFind] = useState('');
+  const [who, setWho] = useState(null); // a person's key, or NEW
+  const [picked, setPicked] = useState(null); // the person picked
+  const [f, setF] = useState({ tool: null, name: '', email: '', label: '' });
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState(null);
+  const [emailedTo, setEmailedTo] = useState(null);
   // Each opening starts afresh (set while drawing, as React suggests, rather than in an effect).
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) { setF({ tool: null, email, name, label: '' }); setProblem(null); setMade(null); }
+    if (open) {
+      setFind(''); setWho(person ? person.key || person.id : (newName ? NEW : null)); setPicked(null); setF({ tool: null, name: newName || '', email: '', label: person?.organisation || '' });
+      setProblem(null); setMade(null); setEmailedTo(null);
+    }
   }
+  const people = usePeople(find, open && !person && !made, picked);
+  const chosen = person || (who && who !== NEW ? picked : null);
+  const isNew = who === NEW;
+  const first = isNew ? personFirst(f.name) : personFirst(chosen?.name);
+  // A lead or contact with no email on their record gives it here once; a client's is their sign-in, in their details.
+  const needsEmail = isNew || (chosen && !chosen.email && chosen.kind !== 'client');
+  const clientNoEmail = chosen && !chosen.email && chosen.kind === 'client';
+  const hc = f.tool === HEALTH_CHECK_TOOL.tool;
+
+  const refreshLead = async (leadId) => {
+    if (!leadId || !userId) return;
+    const { data } = await supabase.from('coach_leads').select('*').eq('id', leadId).maybeSingle();
+    if (data) noteRows(userId, [['coach_leads', data]]);
+  };
+
   const make = async () => {
     if (busy) return;
+    if (!who) { setProblem({ at: 'who', text: 'Choose who it’s for to carry on.' }); return; }
+    if (isNew && !f.name.trim()) { setProblem({ at: 'name', text: 'Type their name to carry on.' }); return; }
+    if (clientNoEmail) { setProblem({ at: 'who', text: GUEST_WORDS.noEmailClient(first) }); return; }
+    if (needsEmail && !f.email.trim()) { setProblem({ at: 'email', text: 'Type their email to carry on.' }); return; }
+    if (needsEmail && !emailLooksRight(f.email)) { setProblem({ at: 'email', text: 'That email doesn’t look right. Check it and try again.' }); return; }
     if (!f.tool) { setProblem({ at: 'tool', text: 'Choose a tool to carry on.' }); return; }
-    const hc = f.tool === HEALTH_CHECK_TOOL.tool;
     if (hc && !f.label.trim()) { setProblem({ at: 'label', text: 'Type the organisation’s name to carry on.' }); return; }
-    if (askName && !f.name.trim()) { setProblem({ at: 'name', text: 'Type their first name to carry on.' }); return; }
-    if (!f.email.trim()) { setProblem({ at: 'email', text: 'Type their email to carry on.' }); return; }
-    if (!emailLooksRight(f.email)) { setProblem({ at: 'email', text: 'That email doesn’t look right. Check it and try again.' }); return; }
     setProblem(null);
     setBusy(true);
     try {
-      const got = hc
-        ? await makeHealthCheckLink({ label: f.label, email: f.email, firstName: f.name })
-        : await makeGuestLink({ tool: f.tool, email: f.email, name: f.name || null, profileId, leadId });
+      const ids = chosen ? { profileId: chosen.kind === 'client' ? chosen.id : null, leadId: chosen.kind === 'lead' ? chosen.id : null, personId: chosen.kind === 'contact' ? chosen.id : null } : {};
+      if (hc) {
+        // The Health Check is the outside Health Check's own link (094): someone new joins Leads first, as a tool does.
+        let leadId = null;
+        if (isNew) {
+          const p = await toolPersonFor({ name: f.name, email: f.email });
+          if (!p.ok) { setProblem({ at: 'make', text: p.message }); return; }
+          leadId = p.madeLead ? p.leadId : null;
+        }
+        const got = await makeHealthCheckLink({ label: f.label, email: chosen?.email || f.email, firstName: first });
+        if (!got.ok) { setProblem({ at: 'make', text: got.message }); return; }
+        if (leadId) { await refreshLead(leadId); toast.show(GUEST_WORDS.madeLead(first)); }
+        setMade({ ...got.link, first });
+        onMade?.();
+        return;
+      }
+      const got = await sendGuestLink({ tool: f.tool, ...ids, name: isNew ? f.name : null, email: needsEmail ? f.email : null });
       if (!got.ok) { setProblem({ at: 'make', text: got.message }); return; }
-      setMade(got.link);
+      if (got.leadId) await refreshLead(got.leadId);
+      if (got.madeLead) toast.show(GUEST_WORDS.madeLead(first));
+      setMade({ ...got.link, first: got.link.for_name || first });
       onMade?.();
     } finally { setBusy(false); }
   };
@@ -70,75 +146,149 @@ export function SendToolPanel({ open, onClose, onMade, profileId = null, leadId 
   const copy = async () => {
     if (await copyText(words)) toast.show(GUEST_WORDS.copiedBoth); else toast.error('That didn’t copy. Select it and copy it yourself.');
   };
+  const emailIt = async () => {
+    if (busy || !made?.link_id) return;
+    setBusy(true);
+    try {
+      const got = await emailGuestLink(made.link_id);
+      if (!got.ok) { setProblem({ at: 'email-it', text: got.message }); return; }
+      setProblem(null);
+      if (got.sent) { setEmailedTo(made.first || ''); onMade?.(); } // said once, in the panel's own line (no toast over its buttons) else setProblem({ at: 'email-it', text: GUEST_WORDS.notEmailedHere, calm: true });
+    } finally { setBusy(false); }
+  };
+
   if (made) {
     const hcMade = made.tool === HEALTH_CHECK_TOOL.tool;
-    const first = f.name.trim().split(/\s+/)[0] || '';
-    const sentTo = f.email.trim();
-    // "Email it to Sam" (20:18, item 3): the coach's own mail app with the same words, while the Portal hasn't emailed it.
-    const emailIt = sentTo && !(hcMade && made.emailed)
-      ? <TextLink className="cc-email-it" data-href={emailItHref({ email: sentTo, subject: made.tool_label || toolOf(made.tool)?.label || 'Your link', body: words })}
-          onClick={(e) => { globalThis.location.href = e.currentTarget.dataset.href; }}>{GUEST_WORDS.emailIt(first || sentTo)}</TextLink>
-      : null;
     return (
       <SlidePanel open={open} onClose={onClose} title={GUEST_WORDS.made}
-        footer={<div className="cc-panel-foot cc-panel-foot--end"><TextLink onClick={onClose}>Done</TextLink>{emailIt}<Button variant="primary" onClick={copy}>{GUEST_WORDS.copyBoth}</Button></div>}>
+        footer={(
+          <div className="cc-panel-foot cc-panel-foot--end">
+            <TextLink onClick={onClose}>Done</TextLink>
+            {!hcMade && made.link_id && <TextLink className="cc-email-it" aria-busy={busy || undefined} onClick={emailIt}>{emailedTo !== null ? GUEST_WORDS.emailAgain(made.first) : GUEST_WORDS.emailIt(made.first)}</TextLink>}
+            <Button variant="primary" onClick={copy}>{GUEST_WORDS.copyBoth}</Button>
+          </div>
+        )}>
         <Rows>
           <Row name={made.tool_label || 'Tool'} sub={<span className="ds-address">{made.url}</span>} />
           <Row name="Access code" sub={made.code} />
+          {made.expires_at && <Row name="Works until" sub={runsOut(made.expires_at)} />}
         </Rows>
-        {hcMade && <p className="cc-note">{made.emailed ? GUEST_WORDS.hcSent(first) : GUEST_WORDS.hcNotEmailed}</p>}
+        {hcMade && <p className="cc-note">{made.emailed ? GUEST_WORDS.hcSent(made.first) : GUEST_WORDS.hcNotEmailed}</p>}
+        {emailedTo !== null && <p className="cc-note" role="status">{GUEST_WORDS.emailed(emailedTo)}</p>}
+        {problem?.at === 'email-it' && (problem.calm ? <p className="cc-note" role="status">{problem.text}</p> : <ErrorMessage>{problem.text}</ErrorMessage>)}
       </SlidePanel>
     );
   }
+
+  const whoOptions = [...people.list.map((p) => ({ value: p.key, label: p.name, hint: p.kindWord })), ...(isOwner ? [{ value: NEW, label: GUEST_WORDS.someoneNew }] : [])];
   return (
-    <SlidePanel open={open} onClose={onClose} title={GUEST_WORDS.send} draftKey={draftKey}
+    <SlidePanel open={open} onClose={onClose} title={person ? GUEST_WORDS.sendTo(personFirst(person.name)) : GUEST_WORDS.send} draftKey={draftKey}
       footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" aria-busy={busy || undefined} onClick={make}>{GUEST_WORDS.make}</Button></div>}>
+      {!person && (
+        <div className="cc-field cc-send-who">
+          <span className="cc-field-label" id="cc-send-who-label">{GUEST_WORDS.whoFor}</span>
+          <SearchField label={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchClients} placeholder={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchClients} value={find}
+            onChange={(v) => { setFind(v); setProblem(null); }} />
+          <InlineChoice ariaLabel={GUEST_WORDS.whoFor} form="rows" options={whoOptions} value={who} onChange={(v) => { setWho(v); setPicked(v === NEW ? null : people.byKey.get(v) || null); setFind(''); setProblem(null); }} />
+          {noClients ? <p className="cc-quiet">{GUEST_WORDS.noClientsYet}</p>
+            : find.trim() && people.list.length === 0 && <p className="cc-quiet">{GUEST_WORDS.noMatch(find.trim())}</p>}
+          {problem?.at === 'who' && <ErrorMessage>{problem.text}</ErrorMessage>}
+        </div>
+      )}
+      {person && clientNoEmail && <ErrorMessage>{GUEST_WORDS.noEmailClient(first)}</ErrorMessage>}
+      {isNew && (
+        <div className="cc-field">
+          <TextField label={GUEST_WORDS.theirName} value={f.name} maxLength={120} autoComplete="off" onChange={(e) => { setF({ ...f, name: e.target.value }); setProblem(null); }} />
+          {problem?.at === 'name' && <ErrorMessage>{problem.text}</ErrorMessage>}
+        </div>
+      )}
+      {needsEmail && (
+        <div className="cc-field">
+          <TextField label={GUEST_WORDS.theirEmail} type="email" inputMode="email" autoComplete="off" value={f.email} maxLength={254} onChange={(e) => { setF({ ...f, email: e.target.value }); setProblem(null); }} />
+          {problem?.at === 'email' && <ErrorMessage>{problem.text}</ErrorMessage>}
+        </div>
+      )}
       <div className="cc-field">
-        <InlineChoice label={GUEST_WORDS.whichTool} form="rows" options={withHealthCheck ? WITH_HEALTH_CHECK : TOOL_OPTIONS} value={f.tool} onChange={(v) => { setF({ ...f, tool: v }); setProblem(null); }} />
+        <InlineChoice label={GUEST_WORDS.whichTool} form="rows" options={TOOL_OPTIONS} value={f.tool} onChange={(v) => { setF({ ...f, tool: v, label: v === HEALTH_CHECK_TOOL.tool ? (f.label || chosen?.organisation || '') : f.label }); setProblem(null); }} />
         {problem?.at === 'tool' && <ErrorMessage>{problem.text}</ErrorMessage>}
       </div>
-      {f.tool === HEALTH_CHECK_TOOL.tool && (
+      {hc && (
         <div className="cc-field">
           <TextField label={GUEST_WORDS.whichOrganisation} value={f.label} maxLength={120} autoComplete="off" onChange={(e) => { setF({ ...f, label: e.target.value }); setProblem(null); }} />
           {problem?.at === 'label' && <ErrorMessage>{problem.text}</ErrorMessage>}
         </div>
       )}
-      {askName && (
-        <div className="cc-field">
-          <TextField label={GUEST_WORDS.theirName} value={f.name} maxLength={60} autoComplete="off" onChange={(e) => { setF({ ...f, name: e.target.value }); setProblem(null); }} />
-          {problem?.at === 'name' && <ErrorMessage>{problem.text}</ErrorMessage>}
-        </div>
-      )}
-      <div className="cc-field">
-        <TextField label={GUEST_WORDS.theirEmail} type="email" inputMode="email" autoComplete="off" value={f.email} maxLength={254} onChange={(e) => { setF({ ...f, email: e.target.value }); setProblem(null); }} />
-        {problem?.at === 'email' && <ErrorMessage>{problem.text}</ErrorMessage>}
-      </div>
       {problem?.at === 'make' && <ErrorMessage>{problem.text}</ErrorMessage>}
     </SlidePanel>
   );
 }
 
 /**
- * Tools sent, on a client's or a lead's page: that person's guest links, each with where it stands, Copy link and End
- * this link, and the head's square add, "Send a tool".
+ * Send a tool from anywhere (CM: search's "Send a tool"): the panel opens over the page the coach is on when the
+ * address's state asks for it ({ sendTool: true }), and the state is let go so Back never opens it again.
  */
-export default function SendTool({ profileId = null, leadId = null, first = '', email = '' }) {
-  const { links, loading, message, reload } = useGuestLinks({ profileId, leadId });
+export function SendToolHost() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const asked = Boolean(location.state?.sendTool);
+  useEffect(() => {
+    if (!asked) return;
+    setOpen(true);
+    navigate(location.pathname + location.search + location.hash, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+  return <SendToolPanel open={open} onClose={() => setOpen(false)} draftKey="send-tool:anywhere" />;
+}
+
+/**
+ * Tools sent, on a client's, a lead's or a contact's page: the tools sent to them, each with where it stands, Copy
+ * link and code, Email it and End this link, and the Health Checks sent to their email; the head's square add sends one.
+ */
+export default function SendTool({ person, part = null }) {
+  const ids = { profileId: person.kind === 'client' ? person.id : null, leadId: person.kind === 'lead' ? person.id : null, personId: person.kind === 'contact' ? person.id : null };
+  const { links, loading, message, reload } = useGuestLinks(ids);
+  const { links: hcAll, reload: reloadHc } = useHealthCheckLinks();
+  const email = String(person.email || '').trim().toLowerCase();
+  const hcLinks = email ? hcAll.filter((h) => String(h.email || '').trim().toLowerCase() === email) : [];
   const [sending, setSending] = useState(false);
   const actions = useGuestLinkActions({ onChanged: reload });
+  const first = personFirst(person.name);
   if (message && !links.length) return null; // before 078 is on the database, or not theirs: nothing to show
+  const none = !loading && links.length === 0 && hcLinks.length === 0;
+  const rows = (
+    <>
+      {links.map((l) => (
+        <Line key={l.link_id} title={l.tool_label}
+          small={[guestLinkState(l), l.emailed_at ? GUEST_WORDS.emailedOn(runsOut(l.emailed_at)) : null, l.mine === false && l.coach_first_name ? `From ${l.coach_first_name}.` : null].filter(Boolean).join(' ')}>
+          <GuestLinkActions link={{ ...l, for_name: l.for_name || first }} actions={actions} />
+        </Line>
+      ))}
+      {hcLinks.map((h) => <Line key={`hc-${h.token}`} title={HEALTH_CHECK_TOOL.label} small={[`For ${h.label}.`, healthCheckState(h)].join(' ')} />)}
+    </>
+  );
+  // Inside a contact's panel (Contacts): a part of the panel, its own "Send a tool" link at its foot.
+  if (part) {
+    const Part = part;
+    return (
+      <>
+        <Part title={GUEST_WORDS.label}>
+          {none && <p className="cc-quiet">{GUEST_WORDS.noneFor(first)}</p>}
+          {rows}
+          <div className="cc-acts"><TextLink aria-haspopup="dialog" onClick={() => setSending(true)}>{GUEST_WORDS.send}</TextLink></div>
+        </Part>
+        <SendToolPanel open={sending} onClose={() => setSending(false)} onMade={() => { reload(); reloadHc(); }} person={person} draftKey={`send-tool:${person.id}`} />
+        {actions.confirm}
+      </>
+    );
+  }
   return (
     <>
       <Card label={GUEST_WORDS.label} className="cc-links-card cc-tools-sent" add={<AddLink label={GUEST_WORDS.addSquare} haspopup="dialog" onClick={() => setSending(true)} />}>
-        {!loading && links.length === 0 && <Empty>{GUEST_WORDS.noneFor(first)}</Empty>}
-        {links.map((l) => (
-          <Line key={l.link_id} title={l.tool_label} small={[guestLinkState(l), l.mine === false && l.coach_first_name ? `From ${l.coach_first_name}.` : null].filter(Boolean).join(' ')}>
-            <GuestLinkActions link={l} actions={actions} />
-          </Line>
-        ))}
+        {none && <Empty>{GUEST_WORDS.noneFor(first)}</Empty>}
+        {rows}
       </Card>
-      <SendToolPanel open={sending} onClose={() => setSending(false)} onMade={reload} profileId={profileId} leadId={leadId} email={email || ''} name={first || ''}
-        draftKey={`send-tool:${profileId || leadId || 'new'}`} />
+      <SendToolPanel open={sending} onClose={() => setSending(false)} onMade={() => { reload(); reloadHc(); }} person={person} draftKey={`send-tool:${person.id}`} />
       {actions.confirm}
     </>
   );

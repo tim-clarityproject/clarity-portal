@@ -19,9 +19,10 @@ export const COACH_MENU = [
   { key: 'todos', label: 'To-dos', to: '/coach/todos' },
   { key: 'clients', label: 'Clients', to: '/coach/clients' },
   { key: 'leads', label: 'Leads', to: '/coach/leads', owner: true },
-  { key: 'network', label: 'Network', to: '/coach/network', owner: true },
-  // The Friday pack, part 3 (078): every tool sent to someone as a guest, after the people the coach works with.
-  { key: 'guests', label: 'Guests', to: '/coach/guests' },
+  // Contacts (CM; NEXT.md 7 Dec 20:30): the people the owner keeps in touch with, once Network. Guests left the menu
+  // there too: a tool is sent to a person (a client, a lead or a contact) from their page, search or Leads' quick add,
+  // and /coach/guests opens Leads narrowed to "Sent a tool" (GUESTS_MOVED_TO).
+  { key: 'contacts', label: 'Contacts', to: '/coach/contacts', owner: true },
   { key: 'boards', label: 'Boards', to: '/coach/boards', shared: true, off: !BOARDS_ON },
   { key: 'calendar', label: 'Calendar', to: '/coach/calendar' },
   { key: 'leading-ideas', label: 'Leading Ideas', to: '/coach/leading-ideas', later: true },
@@ -90,8 +91,7 @@ const TITLES = [
   ['/coach/leads/automations', 'Automations'],
   ['/coach/leads/reports', 'Lead reports'],
   ['/coach/leads', 'Leads'],
-  ['/coach/network', 'Network'],
-  ['/coach/guests', 'Guests'],
+  ['/coach/contacts', 'Contacts'],
   ['/coach/boards', 'Boards'],
   ['/coach/clients', 'Clients'],
   ['/coach/groups', 'Group'],
@@ -130,7 +130,7 @@ export const menuFor = ({ isOwner, hasShared = false } = {}) => COACH_MENU.filte
 /**
  * The coach portal's menu in the frame (25 Nov design reference and example pages, "Coach: Today"; polish 1, rule 19):
  * groups separated by gaps, not names, in Tim's order (walk of Stage C, item 2): Today, Calendar, To-dos, Needs you;
- * Clients, Leads, Network, Guests (and Boards once it is on); Finances, Leading Ideas, Library (once they are built). The
+ * Clients, Leads, Contacts (and Boards once it is on); Finances, Leading Ideas, Library (once they are built). The
  * coach's own to-do lists sit inside the To-dos page, never here (Stage E); favourite views are a last group; Settings
  * in the foot.
  * `pathname` marks the page the coach is on.
@@ -142,7 +142,14 @@ export const menuFor = ({ isOwner, hasShared = false } = {}) => COACH_MENU.filte
  */
 export const OWN_PORTAL_ITEM = { key: 'own-portal', name: 'My own portal', to: '/welcome' };
 
-export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'network', 'guests', 'boards'], ['finances', 'leading-ideas', 'library']];
+// The menu by who people are (CM; Tim, 7 Dec 20:17 and 20:28): Today, Calendar, To-dos, Needs you · Clients, Leads,
+// Contacts · Finances.
+export const COACH_MENU_GROUPS = [['today', 'calendar', 'todos', 'needs-you'], ['clients', 'leads', 'contacts', 'boards'], ['finances', 'leading-ideas', 'library']];
+
+/** Where Guests' old address goes (CM): Leads narrowed to "Sent a tool" for the owner; an associate's own Clients. */
+export const GUESTS_MOVED_TO = { owner: '/coach/leads?sent=1', associate: '/coach/clients' };
+/** Network's old address goes to Contacts, with what followed it (a person's panel, a tab). */
+export const NETWORK_MOVED_TO = '/coach/contacts';
 
 export function coachFrameMenu({ isOwner, live = false, hasShared = false, pathname = '', favourites = [] }) {
   const items = menuFor({ isOwner, live, hasShared });

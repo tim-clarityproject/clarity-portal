@@ -3,6 +3,7 @@
 //   POST /api/coach-send  { kind: 'recap', sessionId }                a session's recap (M11 "After a call")
 //   POST /api/coach-send  { kind: 'invite', profileId }               Invite to the portal
 //   POST /api/coach-send  { kind: 'workshop_follow_up', workshopId }  a workshop's follow-up (and its survey)
+//   POST /api/coach-send  { kind: 'tool_link', linkId }               a tool sent to someone (CM, 116: "Email it to Sam")
 // with the coach's own sign-in as the Authorization header.
 //
 // Everything is read and done WITH THE CALLER'S OWN SIGN-IN, so the
@@ -46,6 +47,9 @@ import { codeRefusal } from '../_coachCode.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { UUID, asCallerClient, canSend, emailFrom, isMissingFunction, isMissingTable, onePerAddress, sendEach, supabaseOf } from '../_coachEmails.js';
 import { clientInviteEmail, sessionRecapEmail, workshopFollowUpEmail } from '../../src/lib/email/emails.js';
+import { toolLinkEmail } from '../../src/lib/email/linkEmails.js';
+import { toolEmailWords } from '../../src/lib/coach/toolEmailWords.js';
+import { sendAs } from './coach-agreements.js';
 import { dayWords, isZone } from '../../src/lib/time/index.js';
 
 // A workshop's follow-up can go to a full room, two at a time.
@@ -53,7 +57,7 @@ export const config = { maxDuration: 60 };
 
 const RECAP_PEOPLE_MAX = 60;
 const WORKSHOP_PEOPLE_MAX = 2000;
-const KINDS = { recap: 'sessionId', invite: 'profileId', workshop_follow_up: 'workshopId' };
+const KINDS = { recap: 'sessionId', invite: 'profileId', workshop_follow_up: 'workshopId', tool_link: 'linkId' };
 const DIDNT_SEND = 'That didn’t send. Try again in a moment.';
 
 /** A set-up link's token (064): 64 lower-case hex characters. */
@@ -204,6 +208,48 @@ async function sendInvite({ env, req, res, asCaller, userId, id }) {
   return reply(res, 200, { sent: true, people: 1 });
 }
 
+// ---------------------------------------------------------------- a tool sent to someone (CM; 116)
+/** The coach's name as the email's sender: their full name, else their first name (coach-billing.js's senderName). */
+const senderOf = (me) => String(me?.full_name || '').replace(/\s+/g, ' ').trim().slice(0, 120) || String(me?.display_first_name || '').trim();
+
+/**
+ * Emails a tool's link and code to the person it was made for (NEXT.md 8 Dec 00:35 answer 7). Everything is read as
+ * the caller: 078's guest_link_copy gives the link, its code and the email it was made for only to the coach who made
+ * it, while it's open; the email goes only to that address (the person's own, from their record), never one the page
+ * sends. From the no-reply address named as the coach's full name, replying to the coach's email (094's coaches.email);
+ * 116's guest_link_emailed records it once it went. Shared with the local stand-in (tests/coach/tool-email-standin.mjs),
+ * which gives its own `send` that writes the email to a file. Answers { status, body }.
+ */
+export async function toolLinkSend({ asCaller, userId, linkId, origin, env = {}, send = sendAs }) {
+  const { data: l, error } = await asCaller.rpc('guest_link_copy', { p_link: linkId });
+  if (error) {
+    if (error.code === '42501') return { status: 404, body: { sent: false, message: 'That link isn’t yours.' } };
+    return { status: 502, body: { sent: false, message: DIDNT_SEND } };
+  }
+  if (!l?.ok) return { status: 200, body: { sent: false, reason: 'closed', message: 'That link has ended, so make a new one to send.' } };
+  const to = oneAddress(l.for_email).toLowerCase();
+  if (!to) return { status: 200, body: { sent: false, reason: 'nobody' } };
+  const { data: me } = await asCaller.from('coaches').select('full_name, display_first_name, email').eq('user_id', userId).maybeSingle();
+  const tool = toolEmailWords(l.tool);
+  let doc;
+  try {
+    doc = toolLinkEmail({ firstName: l.for_name || '', coachName: senderOf(me), coachFirst: me?.display_first_name || '', toolLabel: tool?.label || l.tool_label || '',
+      inSentence: tool?.inSentence || '', time: tool?.time || '', link: `${origin}${l.link_path}`, code: l.code, email: to });
+  } catch {
+    return { status: 502, body: { sent: false, message: DIDNT_SEND } };
+  }
+  const outcome = await send(env, { to, doc, fromName: senderOf(me), replyTo: me?.email || null });
+  if (outcome === 'skipped') return { status: 200, body: { sent: false, reason: 'setup' } };
+  if (outcome !== 'sent') return { status: 502, body: { sent: false, message: DIDNT_SEND } };
+  await asCaller.rpc('guest_link_emailed', { p_link: linkId });
+  return { status: 200, body: { sent: true, people: 1 } };
+}
+
+async function sendToolLink({ env, req, res, asCaller, userId, id }) {
+  const out = await toolLinkSend({ asCaller, userId, linkId: id, origin: portalOrigin(req.headers, env), env });
+  return reply(res, out.status, out.body);
+}
+
 // ---------------------------------------------------------------- a workshop's follow-up
 async function sendFollowUp({ env, req, res, asCaller, id }) {
   // The coach's own workshop only (049's rules).
@@ -260,6 +306,7 @@ export default async function handler(req, res) {
 
   const ctx = { env, req, res, asCaller, userId: who.user.id, id: asked.id };
   if (asked.kind === 'invite') return sendInvite(ctx);
+  if (asked.kind === 'tool_link') return sendToolLink(ctx);
   if (asked.kind === 'workshop_follow_up') return sendFollowUp(ctx);
   return sendRecap(ctx);
 }

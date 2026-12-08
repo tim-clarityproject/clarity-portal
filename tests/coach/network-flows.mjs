@@ -245,7 +245,7 @@ async function run() {
         pass(`${tag}: the link under the table counts the archive`, (await page.getByRole('button', { name: 'Archived, 3', exact: true }).count()) === 1);
         await press(page, 'Archived, 3');
         text = await words(page);
-        pass(`${tag}: the archive lists them, with its own back link and no import or Add`, has(text, ['3 archived', 'Adam Ford', 'Priyesh Young', 'Umar Young']) && (await page.locator('.cc-backrow').innerText()).trim() === 'Network' && !text.includes('Import a spreadsheet') && !text.includes('Add someone'), text.slice(0, 120));
+        pass(`${tag}: the archive lists them, with its own back link and no import or Add`, has(text, ['3 archived', 'Adam Ford', 'Priyesh Young', 'Umar Young']) && (await page.locator('.cc-backrow').innerText()).trim() === 'Contacts' && !text.includes('Import a spreadsheet') && !text.includes('Add someone'), text.slice(0, 120));
         pass(`${tag}: an archived person leaves Actions and the map`, !(await a.peopleNow()).find((p) => p.id === CRM.umar)?.archived_at === false);
         await press(page, 'Umar Young');
         text = await panelWords(page);
@@ -619,7 +619,7 @@ async function run() {
             'Ravi;"Menon, Jr";Quillmark;ravi@example.invalid;10;0;every 2 months;not a date;;;;'].join('\n');
           await dialog(page).locator('#cc-net-paste').fill(sheet); await settle(page, 1000);
           let text = await panelWords(page);
-          pass(`${tag}: duplicates show first, before anyone is added: the same email whatever its capitals, and the same name`, has(text, ['2 people to add. 2 may already be here. 1 row has no name, so it is left out.', 'Possible duplicates', 'Dana Whitfield, Kestrel Group, is already in your Network, with the same email.', 'Sofia Marsh, Citadel, is already in your Network, with the same name.', 'Add 2 people']) && text.toLowerCase().indexOf('possible duplicates') < text.toLowerCase().indexOf('your columns'), text.slice(text.indexOf('2 people'), text.indexOf('2 people') + 100));
+          pass(`${tag}: duplicates show first, before anyone is added: the same email whatever its capitals, and the same name`, has(text, ['2 people to add. 2 may already be here. 1 row has no name, so it is left out.', 'Possible duplicates', 'Dana Whitfield, Kestrel Group, is already in your contacts, with the same email.', 'Sofia Marsh, Citadel, is already in your contacts, with the same name.', 'Add 2 people']) && text.toLowerCase().indexOf('possible duplicates') < text.toLowerCase().indexOf('your columns'), text.slice(text.indexOf('2 people'), text.indexOf('2 people') + 100));
           const matched = await dialog(page).locator('.cc-part', { hasText: 'Your columns' }).locator('.ds-dd, [role=combobox]').evaluateAll((list) => list.map((d) => d.innerText.trim()));
           pass(`${tag}: the file’s columns are matched whatever their capitals and marks, and one nobody knows is left out`, matched.slice(0, 10).join('|') === 'First name|Last name|Organisation|Email|Influence|Trust in you|Rhythm|Last spoke|Leave out|Leave out', matched.join('|'));
           await dialog(page).getByRole('button', { name: 'Add anyway: sofia marsh' }).click(); await settle(page, 400);
@@ -642,7 +642,7 @@ async function run() {
           await press(page, 'Import a spreadsheet');
           await dialog(page).locator('input[type=file]').setInputFiles(xlsx); await settle(page, 1200);
           text = await panelWords(page);
-          pass(`${tag}: an Excel file is read in the page: its columns matched, its duplicate first`, has(text, ['1 person to add. 1 may already be here.', 'Dan Reid, Harbour Lane, is already in your Network, with the same name.', 'Imo Reyes', 'Add 1 person']), text.slice(0, 200).replace(/\n/g, ' '));
+          pass(`${tag}: an Excel file is read in the page: its columns matched, its duplicate first`, has(text, ['1 person to add. 1 may already be here.', 'Dan Reid, Harbour Lane, is already in your contacts, with the same name.', 'Imo Reyes', 'Add 1 person']), text.slice(0, 200).replace(/\n/g, ' '));
           await press(page, 'Add 1 person', dialog(page));
           const imo = (await a.peopleNow()).find((p) => p.name === 'Imo Reyes');
           pass(`${tag}: fully rated, she is in her focus list at once (Keep close)`, imo?.what_you_get === 8 && imo.notes === 'Met at the forum' && (await cellText(page, 'Imo Reyes', 5)) === 'Keep close', JSON.stringify(imo && [imo.influence, imo.trust, imo.notes]));
@@ -690,12 +690,12 @@ async function run() {
         const after = await section.locator('.ds-li').evaluateAll((list) => list.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
         pass(`${tag}: once spoken to, she leaves Today’s lines and the next most overdue shows`, /^Dana Whitfield/.test(after[0]) && !after.some((r) => r.startsWith('Sofia')) && (await section.getByRole('button', { name: 'Show all 8', exact: true }).count()) === 1, after.join(' | '));
         await section.getByRole('button', { name: 'Show all 8', exact: true }).click(); await settle(page, 1000);
-        pass(`${tag}: “Show all” opens Network’s Actions`, page.url().endsWith('/coach/network') && (await words(page)).toLowerCase().includes('due now'));
+        pass(`${tag}: “Show all” opens Network’s Actions`, page.url().endsWith('/coach/contacts') && (await words(page)).toLowerCase().includes('due now'));
 
         // The menu's count.
         // The frame's menu (polish 1) is plain words with no counts; Today's Keep in touch carries the people due.
         const item = (await frameMenu(page)).filter({ hasText: /^Network/ }).first();
-        pass(`${tag}: Network is in the menu, a link with its plain name`, flat(await item.innerText()) === 'Network' && (await item.getAttribute('href')) === '/coach/network', flat(await item.innerText()));
+        pass(`${tag}: Network is in the menu, a link with its plain name`, flat(await item.innerText()) === 'Contacts' && (await item.getAttribute('href')) === '/coach/contacts', flat(await item.innerText()));
         await page.keyboard.press('Escape'); await settle(page, 500);
 
         // Search.
@@ -759,7 +759,7 @@ async function run() {
         pass(`${tag}: and so does one who opens a person’s address`, new URL(page.url()).pathname === '/coach' && (await dialog(page).count()) === 0);
         pass(`${tag}: Today has no Network people in Keep in touch`, !(await words(page)).includes('Sofia Marsh') && !(await words(page)).includes('Dana Whitfield'));
         // Polish 1: the menu is the frame's column, always in view on a laptop (no menu button to open).
-        pass(`${tag}: the menu has no Network`, !(await page.locator('.ds-frame-side .ds-menu').innerText()).includes('Network'));
+        pass(`${tag}: the menu has no Network`, !(await page.locator('.ds-frame-side .ds-menu').innerText()).includes('Contacts'));
         await openSearch(page);
         await page.keyboard.type('sofia'); await settle(page, 1000);
         const hits = await page.locator('.cc-jump-item').allInnerTexts();

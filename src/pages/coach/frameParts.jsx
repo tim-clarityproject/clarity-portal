@@ -20,6 +20,9 @@ import { deviceZone } from '../../lib/time/index.js';
 import { useCoachPortal } from './parts';
 import { possessive } from '../../lib/possessive';
 
+// Send a tool from anywhere (CM): search's action opens it over the page the coach is on.
+export { SendToolHost } from './SendTool';
+
 // The coach portal's search (the overlay menu was removed in Polish 1, Stage A: the frame's menu column replaced it; moved here from CoachApp.jsx in tidy follow-up 4, part 1, item 1): their own
 // part of the app, loaded once the frame has drawn (or the moment either is opened), so a first visit never waits for
 // search's index, the CRM's leads and boards, or Network's counts before the frame and the page show. Nothing in them
@@ -56,6 +59,7 @@ function useFocusBack(open) {
 export function Search({ open, onClose }) {
   const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, whole, state, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
   const navigate = useNavigate();
+  const here = useLocation();
   const toast = useToast();
   const phone = useIsPhone();
   const [q, setQ] = useState('');
@@ -123,6 +127,8 @@ export function Search({ open, onClose }) {
       { key: 'p:past', title: 'Past clients', kind: 'Page', to: '/coach/clients/past' },
     ],
     actions: [
+      // Send a tool (CM; 20:30): an action of its own, the person picked in its panel, over whatever page is open.
+      { key: 'a:send-tool', title: 'Send a tool', state: { sendTool: true } },
       { key: 'a:client', title: 'Add client', to: '/coach/clients', state: { open: 'add' } },
       { key: 'a:team', title: 'Add team', to: '/coach/clients', state: { open: 'team' } },
       { key: 'a:group', title: 'Add group', to: '/coach/clients?tab=groups', state: { open: 'group' } },
@@ -205,7 +211,7 @@ export function Search({ open, onClose }) {
     }
     const to = item.to || {};
     const state = { ...(to.state || {}), ...(item.find ? { find: item.find } : {}) };
-    navigate(to.path, Object.keys(state).length ? { state } : undefined);
+    navigate(to.path || `${here.pathname}${here.search}`, Object.keys(state).length ? { state } : undefined);
   };
   const typed = q.trim();
   const onKey = (e) => {

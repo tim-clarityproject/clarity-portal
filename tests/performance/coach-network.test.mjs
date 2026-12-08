@@ -422,7 +422,7 @@ test('a spreadsheet’s rows become Network people: odd columns fill your own, u
   assert.deepEqual(['3', 'Every 6 months', 'monthly', 'Yearly', '45 days', 'whenever', '30'].map(net.typedRhythm), [3, 6, 1, 12, 2, null, null]);
   // Duplicates first, as the database answers them.
   const dupes = networkDuplicates([person('k1', 'Dan Reid', null, { email: 'dan@example.invalid', organisation: 'Harbour Lane' })], out);
-  assert.deepEqual(dupes.map((d) => net.duplicateLine(d)), ['Dan Reid, Harbour Lane, is already in your Network, with the same email.']);
+  assert.deepEqual(dupes.map((d) => net.duplicateLine(d)), ['Dan Reid, Harbour Lane, is already in your contacts, with the same email.']);
   assert.deepEqual([net.importButtonWords(41), net.importedToast(1)], ['Add 41 people', '1 person added.']);
   const exported = net.exportRows([person('dana', 'Dana Whitfield', [9, 8, 6, 7], { rhythm_months: 1, last_spoke_on: '2026-10-12', own: { c: '4' } })], [{ id: 'c', name: 'Children', kind: 'number' }], TODAY);
   assert.deepEqual([exported[0].slice(-2), exported[1].slice(5, 13), exported[1].slice(-1)], [['Notes', 'Children'], ['Keep close', 9, 8, 6, 7, 'Every month', 'Mon 12 Oct', 'Thu 12 Nov'], [4]]);
@@ -539,7 +539,7 @@ test('one person: last spoke, I spoke to them today, Not now, Stop, contact deta
   assert.deepEqual(net.spokeToday({ ...david, snoozed_until: '2026-12-01' }, TODAY), { patch: { id: 'david', last_spoke_on: TODAY, snoozed_until: null }, undo: { id: 'david', last_spoke_on: '2026-09-01', snoozed_until: '2026-12-01' }, toast: 'Logged. Next time is Tue 19 Jan 2027.' });
   assert.equal(net.spokeToday({ ...david, rhythm_months: null }, TODAY).toast, 'Logged.');
   assert.deepEqual([net.notNow(david, TODAY).patch, net.notNow(david, TODAY).toast], [{ id: 'david', snoozed_until: '2026-12-03' }, 'Moved to Thu 3 Dec.']);
-  assert.deepEqual([net.stopKeeping(david).patch, net.stopKeeping(david).toast], [{ id: 'david', rhythm_months: null, snoozed_until: null }, 'Stopped. They stay in your Network.']);
+  assert.deepEqual([net.stopKeeping(david).patch, net.stopKeeping(david).toast], [{ id: 'david', rhythm_months: null, snoozed_until: null }, 'Stopped. They stay in your contacts.']);
   // Email and WhatsApp open the coach's own apps; iMessage only for +1; a UK number written 07… still opens WhatsApp. Nothing is sent.
   assert.deepEqual(net.personContacts(david).map((c) => [c.label, c.href]), [['Email', 'mailto:david@example.invalid'], ['WhatsApp', 'https://wa.me/12125550147'], ['iMessage', 'sms:+12125550147']]);
   assert.deepEqual(net.personContacts({ phone: '07700 900141' }).map((c) => [c.label, c.href]), [['WhatsApp', 'https://wa.me/447700900141']]);
