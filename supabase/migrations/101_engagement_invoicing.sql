@@ -31,7 +31,9 @@ create index if not exists invoices_engagement_idx on public.invoices (engagemen
 
 do $c$
 begin
-  if not exists (select 1 from pg_constraint where conname = 'engagements_invoicing_100') then
+  -- 114 widens this check as engagements_invoicing_114; a rerun of 101 after it leaves 114's alone.
+  if not exists (select 1 from pg_constraint where conname = 'engagements_invoicing_100')
+     and not exists (select 1 from pg_constraint where conname = 'engagements_invoicing_114') then
     alter table public.engagements add constraint engagements_invoicing_100
       check (invoicing is null or invoicing in ('up_front', 'monthly', 'per_session', 'organisation'));
   end if;

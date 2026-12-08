@@ -82,7 +82,7 @@ export function payerCurrency({ funder = null, billingRow = null, profile = null
 
 const RHYTHM_OF_WEEKS = { 1: 'Weekly', 2: 'Every 2 weeks', 4: 'Monthly' };
 // How the engagement is invoiced, as the agreement settles it (engagementInvoice.js's INVOICING; questions.js's settle).
-const SETTLE_OF = Object.freeze({ up_front: 'full', monthly: 'equal', organisation: 'equal', per_session: 'delivered' });
+const SETTLE_OF = Object.freeze({ up_front: 'full', monthly: 'equal', organisation: 'equal', per_session: 'delivered', instalments: 'equal', monthly_advance: 'equal', deposit: 'deposit' });
 /** The agreement's kind an engagement is made into: a set number of sessions or a fixed period, set sessions; ongoing or per session, a retainer. */
 export function agreementKindFor(engagement) {
   const k = engagement?.kind;

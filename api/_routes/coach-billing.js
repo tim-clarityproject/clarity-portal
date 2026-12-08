@@ -81,6 +81,8 @@ export const VOID_SESSIONS = ['again', 'let_go'];
 const IDS = (list, max = 200) => (Array.isArray(list) && list.length <= max && list.every((x) => UUID.test(String(x || ''))) ? [...new Set(list.map((x) => String(x).toLowerCase()))] : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT = /^[0-9a-f-]{36}\/finances\/[a-z_]{1,20}\/[0-9a-f-]{36}-[A-Za-z0-9_.-]{1,120}$/;
+// 114: the part of an engagement a sessionless invoice bills (invoices_engagement_part_114's shape).
+const PART = /^(package|deposit|rest|instalment:[0-9]{1,2}|month:[0-9]{4}-[0-9]{2})$/;
 const SECTOR = (s) => (typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= 40 ? s.trim() : null);
 
 /** An invoice email's sender name: the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14). */
@@ -138,8 +140,13 @@ export function askedFor(body, now = new Date()) {
     const engagementId = UUID.test(String(b.engagementId || '')) ? String(b.engagementId).toLowerCase() : null;
     const sessionIds = b.sessionIds == null ? [] : IDS(b.sessionIds, 60);
     if (sessionIds == null || (sessionIds.length && !engagementId)) return null;
+    // 114: the part of the engagement a sessionless draft bills (each invoiced once), and a split's payer.
+    const part = b.part == null ? null : (typeof b.part === 'string' && PART.test(b.part) ? b.part : undefined);
+    const share = b.share == null ? null : (['organisation', 'client'].includes(b.share) ? b.share : undefined);
+    if (part === undefined || share === undefined || ((part || share) && !engagementId) || (part && sessionIds.length)) return null;
+    if (share && (share === 'organisation') !== Boolean(organisationId)) return null;
     return { kind: b.kind, amount, lines: oneOffLines, profileId, organisationId, whatFor, currency, due, sector: SECTOR(b.sector), send: b.send === true,
-      ...(engagementId ? { engagementId, sessionIds } : {}) };
+      ...(engagementId ? { engagementId, sessionIds, ...(part ? { part } : {}), ...(share ? { share } : {}) } : {}) };
   }
   // A draft edited before it is sent (cycle 2, B5; Stripe Invoicing's Edit on a draft): its lines, what it's for, its
   // currency and when it's due, exactly as New invoice asks for them.
@@ -392,12 +399,12 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         coach_id: coach.id, profile_id: who.profile?.id || null, organisation_id: who.organisationId || null, stripe_invoice_id: inv.id,
         stripe_customer_id: customer.id, kind: 'one_off', status: 'draft', currency: asked.currency, lines, total_minor: total, terms_days: days,
         settles_to: who.organisation ? 'organisation' : 'client', payer_name: who.name, payer_email: who.email || null, payer_zone: who.zone || null,
-        sector: asked.sector || who.sector || null, ...(fromEngagement ? { engagement_id: asked.engagementId } : {}),
+        sector: asked.sector || who.sector || null, ...(fromEngagement ? { engagement_id: asked.engagementId } : {}), ...(asked.part ? { engagement_part: asked.part } : {}),
       }).select('id').maybeSingle();
       if (error) { await stripe.void(inv.id).catch(() => {}); throw error; }
       // Each session on one live invoice only (065's unique index): one already on another is refused and nothing is kept.
       if (fromEngagement?.sessions.length) {
-        const claimed = await server.from('invoice_sources').insert(fromEngagement.sessions.map((x) => ({ coach_id: coach.id, invoice_id: row.id, session_id: x.id, minutes: Number(x.minutes) || 60 })));
+        const claimed = await server.from('invoice_sources').insert(fromEngagement.sessions.map((x) => ({ coach_id: coach.id, invoice_id: row.id, session_id: x.id, minutes: Number(x.minutes) || 60, ...(asked.share ? { share: asked.share } : {}) })));
         if (claimed.error) {
           await server.from('invoices').delete().eq('id', row.id);
           await stripe.void(inv.id).catch(() => {});
@@ -419,9 +426,16 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (!e || e.coach_id !== coach.id) throw notYours('engagement');
       if (who.profile && e.profile_id && e.profile_id !== who.profile.id) throw notYours('engagement');
       if (!who.profile && who.organisationId && e.organisation_id !== who.organisationId) throw notYours('engagement');
+      // 114: a split's share only for an engagement the organisation and the client share; its organisation the payer.
+      if (asked.share && !(Number(e.split_percent) >= 1 && e.organisation_id && (asked.share !== 'organisation' || e.organisation_id === who.organisationId))) throw notYours('engagement');
       if (!asked.sessionIds.length) {
-        const { data: before } = await server.from('invoices').select('id, status').eq('engagement_id', e.id).neq('status', 'void').limit(1);
-        if (before?.length) throw calm(409, 'This package has been invoiced already. Open the client to see it.');
+        // A part (114) is invoiced once for each payer; an older ask with no part is the package, invoiced once.
+        let q = server.from('invoices').select('id, status, engagement_part, settles_to').eq('engagement_id', e.id).neq('status', 'void');
+        if (asked.part && asked.part !== 'package') q = q.eq('engagement_part', asked.part);
+        else if (asked.part) q = q.or('engagement_part.is.null,engagement_part.eq.package');
+        const { data: before } = await q.limit(50);
+        const same = (before || []).filter((i) => !asked.share || !i.settles_to || i.settles_to === asked.share);
+        if (same.length) throw calm(409, asked.part && asked.part !== 'package' ? 'This invoice has been made already. Open the client to see it.' : 'This package has been invoiced already. Open the client to see it.');
         return { engagement: e, sessions: [] };
       }
       const { data: rows } = await server.from('coach_sessions').select('id, coach_id, profile_id, engagement_id, outcome, waived, minutes').in('id', asked.sessionIds);

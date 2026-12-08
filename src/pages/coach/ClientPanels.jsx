@@ -269,7 +269,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const needsAgreement = k === 'invoicing' && !noEngagement && eng?.kind !== 'pro_bono';
   const skip = () => {
     if (k === 'where') { saveWhere(true); return; }
-    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing, ...(v.currencyPicked ? {} : { currency: payerOf({ ...v, funder: 'self' }, saved) || v.currency }) })); setNewOrg(NO_ORG); toStep(step + 1); return; }
+    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, split: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing, ...(v.currencyPicked ? {} : { currency: payerOf({ ...v, funder: 'self' }, saved) || v.currency }) })); setNewOrg(NO_ORG); toStep(step + 1); return; }
     if (k === 'kind') { setNoEngagement(true); toStep(stepOf('invoicing')); return; }
     if (k === 'invoicing') { saveAll({ ...eng, invoicing: null }, !noEngagement); }
   };

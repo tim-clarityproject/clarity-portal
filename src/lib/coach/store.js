@@ -233,6 +233,12 @@ export const COLUMNS_104 = { agreements: ['engagement_id'], client_profiles: ['c
 // Columns only migration 105 adds (cycle 4, B12: "Invoiced from" and the one-time offer's answer): held on the device
 // until 105 is there, as 102's are (coach105Ready).
 export const COLUMNS_105 = { engagements: ['invoiced_from', 'earlier_invoiced'] };
+// Columns only migration 114 adds (cycle 5, F17.3: the rest of the ways an engagement is invoiced, and a split): held on
+// the device until 114 is there, as 105's are (coach114Ready). A way 114 adds is held with them (WAYS_114): before 114
+// the database's check would refuse it, so the engagement goes without it until then.
+export const COLUMNS_114 = { engagements: ['sessions_a_month', 'instalments', 'deposit_percent', 'rest_due_on', 'split_percent'] };
+const WAYS_114 = ['instalments', 'deposit', 'monthly_advance'];
+const way114 = (table, c, row) => table === 'engagements' && c === 'invoicing' && WAYS_114.includes(row?.invoicing);
 // A 065 column holding its default (or nothing) is no change at all, so a row holding only that is sent whole as before.
 const DEFAULT_065 = { agreement_kind: 'sessions', approval: 'not_needed', send_as: 'agreement' };
 const isDefault065 = (c, v) => v == null || DEFAULT_065[c] === v || (c === 'overrides' && typeof v === 'object' && !Object.keys(v).length)
@@ -1299,6 +1305,34 @@ export async function coach105Ready() {
 }
 export const coach105ReadyNow = () => ready105Now;
 
+let ready114Now = null;
+let asking114 = null;
+const NOT_YET_114_KEY = 'clarity-coach-114-not-yet';
+/** Whether migration 114 is there (cycle 5, F17.3): asked as 105 is, by one of its columns (engagements.split_percent). */
+export async function coach114Ready() {
+  if (ready114Now === true) return true;
+  if ((await coachReady()) !== true) return null;
+  if (notYet(NOT_YET_114_KEY)) { ready114Now = false; return false; }
+  if (!asking114) {
+    asking114 = (async () => {
+      try {
+        const { error } = await supabase.from('engagements').select('split_percent').limit(1);
+        let there = null;
+        if (!error) there = true;
+        else if (error.code === '42703' || /column .* does not exist|could not find .* column/i.test(error.message || '')) there = false;
+        if (there === false) noteNotYet(true, NOT_YET_114_KEY);
+        if (there === true) noteNotYet(false, NOT_YET_114_KEY);
+        if (there !== null) ready114Now = there;
+        return there;
+      } catch {
+        return null;
+      }
+    })().finally(() => { asking114 = null; });
+  }
+  return asking114;
+}
+export const coach114ReadyNow = () => ready114Now;
+
 /** Is this table's home in the database yet? */
 async function tableThere(table) {
   if ((await coachReady()) !== true) return false;
@@ -1334,7 +1368,8 @@ const forDb = (table, row) => Object.fromEntries(Object.entries(row).filter(([c]
   && !(ready101Now !== true && COLUMNS_101[table]?.includes(c))
   && !(ready102Now !== true && COLUMNS_102[table]?.includes(c))
   && !(ready104Now !== true && COLUMNS_104[table]?.includes(c))
-  && !(ready105Now !== true && COLUMNS_105[table]?.includes(c))));
+  && !(ready105Now !== true && COLUMNS_105[table]?.includes(c))
+  && !(ready114Now !== true && (COLUMNS_114[table]?.includes(c) || way114(table, c, row)))));
 export const rowForDb = forDb;
 /** Does this row hold something of 052's that the database can't take yet? */
 const heldBack = (table, row) => (crmReadyNow !== true && Boolean(CRM_COLUMNS[table]?.some((c) => row[c] != null && !(c === 'currency' && row[c] === 'GBP')
@@ -1344,7 +1379,8 @@ const heldBack = (table, row) => (crmReadyNow !== true && Boolean(CRM_COLUMNS[ta
   || (ready101Now !== true && Boolean(COLUMNS_101[table]?.some((c) => row[c] != null && row[c] !== '')))
   || (ready102Now !== true && Boolean(COLUMNS_102[table]?.some((c) => row[c] != null && row[c] !== '' && !(c === 'priority' && (row[c] === 4 || (row[c] === 1 && row.important))))))
   || (ready104Now !== true && Boolean(COLUMNS_104[table]?.some((c) => row[c] != null && row[c] !== '')))
-  || (ready105Now !== true && Boolean(COLUMNS_105[table]?.some((c) => row[c] != null && row[c] !== '')));
+  || (ready105Now !== true && Boolean(COLUMNS_105[table]?.some((c) => row[c] != null && row[c] !== '')))
+  || (ready114Now !== true && (Boolean(COLUMNS_114[table]?.some((c) => row[c] != null && row[c] !== '')) || way114(table, 'invoicing', row)));
 
 // Rows whose own save is on its way: moveAcross leaves them alone, so a load straight after a new row never sends it a
 // second time while the first is in flight (a second upsert takes another agreement number; FX4, P4).
@@ -1358,6 +1394,7 @@ async function send(userId, table, row, { basedOn = null, fresh = false } = {}) 
   if (COLUMNS_102[table] && ready102Now !== true && COLUMNS_102[table].some((c) => row[c] != null)) await coach102Ready();
   if (COLUMNS_104[table] && ready104Now !== true && COLUMNS_104[table].some((c) => row[c] != null)) await coach104Ready();
   if (COLUMNS_105[table] && ready105Now !== true && COLUMNS_105[table].some((c) => row[c] != null)) await coach105Ready();
+  if (COLUMNS_114[table] && ready114Now !== true && (COLUMNS_114[table].some((c) => row[c] != null) || way114(table, 'invoicing', row))) await coach114Ready();
   const flightKey = `${userId}|${table}|${k}`;
   inFlight.add(flightKey);
   try {

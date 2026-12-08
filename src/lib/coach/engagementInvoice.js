@@ -3,51 +3,86 @@
 // portal drafts the invoice from what the engagement already says (its price a session, its currency, who pays, the
 // sessions held), the coach reviews it, then sends it. Nothing is ever sent by itself.
 //
-// How a client is invoiced is picked once (Add a client's set-up, or Edit engagement; 100's engagements.invoicing):
-//   up_front      a package up front: one invoice for every session of a set number of sessions;
-//   monthly       one invoice a month for the sessions held that month (each session its own line);
-//   per_session   an invoice for each session once it's held;
-//   organisation  one invoice a month to the funding organisation's billing contact (098's orgBillTo).
+// How a client is invoiced is picked once (Add a client's set-up, or Edit engagement; 101's engagements.invoicing, 114):
+//   up_front         a package up front: one invoice for every session of a set number of sessions;
+//   instalments      a package in instalments (114): the package in equal parts, one a month from the start;
+//   deposit          a deposit, then the rest (114): the deposit now, the rest drafted for its own day;
+//   monthly          monthly, in arrears: one invoice a month for the sessions held that month (each its own line);
+//   monthly_advance  each month in advance (114): at the start of each month, that month's sessions (sessions_a_month);
+//   per_session      an invoice for each session once it's held;
+//   organisation     one invoice a month to the funding organisation's billing contact (098's orgBillTo).
+// Funded by an organisation and the client together (114's split_percent), every draft becomes two, one to each payer,
+// each with its share of every line, as Xero's and Stripe's split billing does it: two invoices, one per customer.
 // A session that counts as used is billed (held, a no-show, a late cancellation not waived: day.js's sessionCounts);
-// one already on a live invoice is never offered again (065's invoice_sources), and a package invoiced up front is
-// known by its invoice's engagement_id (101). A client whose signed agreement is running is invoiced by that agreement's
-// own schedule (agreements rule 12), so no engagement draft is made for them: nothing is invoiced twice.
-// Plain rules with no window: tests/performance/engagement-invoice.test.mjs.
+// one already on a live invoice is never offered again (065's invoice_sources, for each payer's share with 114), and a
+// part that bills no session (the package, a deposit, the rest, an instalment, a month in advance) is known by its
+// invoice's engagement_id and engagement_part (101, 114). A client whose signed agreement is running is invoiced by that
+// agreement's own schedule (agreements rule 12), so no engagement draft is made for them: nothing is invoiced twice.
+// Plain rules with no window: tests/performance/engagement-invoice.test.mjs, tests/performance/f173-invoicing-ways.test.mjs.
 import { dayIn, dayKeyWords } from '../time/index.js';
 import { moneyText } from '../agreements/currency.js';
+import { possessive } from '../possessive.js';
 
 export const INVOICING = Object.freeze([
   { value: 'up_front', label: 'A package up front' },
+  { value: 'instalments', label: 'A package in instalments' },
+  { value: 'deposit', label: 'A deposit, then the rest' },
   { value: 'monthly', label: 'Monthly' },
+  { value: 'monthly_advance', label: 'Each month in advance' },
   { value: 'per_session', label: 'Per session' },
   { value: 'organisation', label: 'Billed to the organisation' },
 ]);
 /** One line under the choice, saying what the portal will draft. */
 export const INVOICING_LINES = Object.freeze({
   up_front: 'One invoice for the whole package, drafted for you to send.',
+  instalments: 'The package in equal parts, one a month from the start, each drafted for you to send.',
+  deposit: 'The deposit drafted now, and the rest drafted for the day it’s due.',
   monthly: 'One invoice a month for the sessions held, drafted for you to send.',
+  monthly_advance: 'One invoice at the start of each month for that month’s sessions, drafted for you to send.',
   per_session: 'An invoice drafted after each session is held.',
   organisation: 'One invoice a month for the sessions held, drafted to the organisation’s billing contact.',
 });
+/** The ways that bill a whole package (a set number of sessions only). */
+export const PACKAGE_WAYS = Object.freeze(['up_front', 'instalments', 'deposit']);
+/** The ways that bill sessions as they're held. */
+export const SESSION_WAYS = Object.freeze(['monthly', 'per_session', 'organisation']);
+/** The ways 114 adds: held on the device until 114 is there (store.js). */
+export const WAYS_114 = Object.freeze(['instalments', 'deposit', 'monthly_advance']);
+/** Instalments picked, never typed. */
+export const INSTALMENT_COUNTS = Object.freeze([2, 3, 4, 6, 12]);
+/** A deposit's share, picked. */
+export const DEPOSIT_PERCENTS = Object.freeze([20, 25, 30, 50]);
+/** The organisation's share of a split, picked: 10% to 90% in fives. */
+export const SPLIT_PERCENTS = Object.freeze(Array.from({ length: 17 }, (_, i) => 10 + i * 5));
+/** Sessions a month for each month in advance, picked 1 to 12; how often they meet suggests it. */
+export const MONTH_COUNTS = Object.freeze(Array.from({ length: 12 }, (_, i) => i + 1));
+export const sessionsAMonthFor = (everyWeeks) => ({ 1: 4, 2: 2, 4: 1 }[Number(everyWeeks)] || 2);
 
 /**
- * The ways a kind can be invoiced: a package up front needs a set number of sessions; billed to the organisation needs
- * an organisation funding it; pro bono isn't invoiced. With an organisation funding it, every invoice goes to the
- * organisation whichever way is chosen.
+ * The ways a kind can be invoiced: a package (up front, in instalments, a deposit then the rest) needs a set number of
+ * sessions; each month in advance is for coaching that runs (not a client who books when they like); billed to the
+ * organisation needs an organisation funding it alone (a split is two payers, so each gets its own share instead);
+ * pro bono isn't invoiced. With an organisation funding it, every invoice goes to the organisation whichever way is chosen.
  */
-export function invoicingOptions(kind, funder = 'self') {
+export function invoicingOptions(kind, funder = 'self', { split = false } = {}) {
   if (kind === 'pro_bono') return [];
-  return INVOICING.filter((o) => (o.value !== 'up_front' || kind === 'sessions') && (o.value !== 'organisation' || funder === 'org'));
+  return INVOICING.filter((o) => (!PACKAGE_WAYS.includes(o.value) || kind === 'sessions')
+    && (o.value !== 'monthly_advance' || kind !== 'pay_as_you_go')
+    && (o.value !== 'organisation' || (funder === 'org' && !split)));
 }
 
 /** The first thing missing for the way chosen, as { at, line }, or null (not chosen is fine: it can be done later). */
-export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self' }) {
+export function invoicingProblem({ invoicing, kind, sessions = null, price = null, funder = 'self', split = null, instalments = null, depositPercent = null, sessionsAMonth = null }) {
   if (!invoicing) return null;
-  if (!invoicingOptions(kind, funder).some((o) => o.value === invoicing)) {
+  if (!invoicingOptions(kind, funder, { split: Boolean(split) }).some((o) => o.value === invoicing)) {
     return { at: 'invoicing', line: invoicing === 'organisation' ? 'Choose the organisation that pays to bill it.' : 'Choose how they’re invoiced to carry on.' };
   }
   if (!(Number.isInteger(price) && price > 0)) return { at: 'price', line: 'Type the price of a session to carry on.' };
-  if (invoicing === 'up_front' && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
+  if (PACKAGE_WAYS.includes(invoicing) && !(Number.isInteger(sessions) && sessions >= 1)) return { at: 'sessions', line: 'Choose how many sessions to carry on.' };
+  if (invoicing === 'instalments' && !INSTALMENT_COUNTS.includes(Number(instalments))) return { at: 'instalments', line: 'Choose how many instalments to carry on.' };
+  if (invoicing === 'deposit' && !(Number.isInteger(depositPercent) && depositPercent >= 1 && depositPercent <= 99)) return { at: 'deposit', line: 'Choose the deposit to carry on.' };
+  if (invoicing === 'monthly_advance' && !MONTH_COUNTS.includes(Number(sessionsAMonth))) return { at: 'month-count', line: 'Choose how many sessions a month to carry on.' };
+  if (split != null && !(Number.isInteger(split) && split >= 1 && split <= 99)) return { at: 'split', line: 'Choose the organisation’s share to carry on.' };
   return null;
 }
 
@@ -123,10 +158,12 @@ export function stripePaidWords(paid, payer, today = '') {
  * "Invoiced from" on (105's invoiced_from; none set, every session), plus the earlier ones the coach ticked in the
  * one-time offer (earlier_invoiced). `zone` is the coach's: each session's day is read there.
  */
-export function sessionsToBill({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London' }) {
+export function sessionsToBill({ engagement, sessions = [], sources = [], invoices = [], engagements = [], zone = 'Europe/London', share = null }) {
   const e = engagement;
   if (!e) return [];
-  const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at).map((x) => x.session_id));
+  // 114: for one payer's share of a split (`share`, 'organisation' or 'client'), a session is taken when an invoice of
+  // that share, or one of no share (the whole of it), already bills it.
+  const taken = new Set((sources || []).filter((x) => x.session_id && !x.released_at && (!x.share || !share || x.share === share)).map((x) => x.session_id));
   const from = dayKey(e.invoiced_from);
   const earlier = new Set(Array.isArray(e.earlier_invoiced) ? e.earlier_invoiced : []);
   const covered = stripeCoveredTo({ engagement: e, invoices, engagements });
@@ -149,7 +186,7 @@ export function sessionsToBill({ engagement, sessions = [], sources = [], invoic
  */
 export function earlierOffer({ engagement, sessions = [], sources = [], invoices = [], engagements = [], agreements = [], zone = 'Europe/London', payer = '' }) {
   const e = engagement;
-  if (!e || !e.invoicing || e.invoicing === 'up_front' || e.status === 'ended' || e.kind === 'pro_bono') return null;
+  if (!e || !SESSION_WAYS.includes(e.invoicing) || e.status === 'ended' || e.kind === 'pro_bono') return null;
   const from = dayKey(e.invoiced_from);
   if (!from || Array.isArray(e.earlier_invoiced)) return null;
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return null;
@@ -165,61 +202,188 @@ export const agreementBills = (agreements, profileId) => (agreements || []).some
 /** Whether an organisation's signed sponsor agreement bills this engagement on its own schedule. */
 const sponsorBills = (agreements, e) => Boolean(e.funding_agreement_id) && (agreements || []).some((a) => a.id === e.funding_agreement_id && a.status === 'signed');
 
+// ---------------------------------------------------------------- day keys a month apart (calendar days, no zone)
+const pad = (n) => String(n).padStart(2, '0');
+/** The same day `n` months on ("2027-01-31" and 1: "2027-02-28"): a day key, read as a calendar day. */
+export function addMonthsToDay(day, n) {
+  const [y, m, d] = String(day).slice(0, 10).split('-').map(Number);
+  const t = y * 12 + (m - 1) + n;
+  const yy = Math.floor(t / 12);
+  const mm = (t % 12) + 1;
+  const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  return `${yy}-${pad(mm)}-${pad(Math.min(d, last))}`;
+}
+const monthKeyOf = (day) => String(day).slice(0, 7);
+/** The rest's day until one is picked: the start when it's still to come, else a month from today. */
+export const restDueDefault = (starts, today) => (starts && today && String(starts) > String(today) ? String(starts).slice(0, 10) : today ? addMonthsToDay(today, 1) : (starts || null));
+const nextMonthKey = (m) => addMonthsToDay(`${m}-01`, 1).slice(0, 7);
+
+/** The parts of an engagement invoiced already (114): part → the set of payers ('organisation', 'client') billed for it. */
+function partsBilled(invoices, e) {
+  const out = new Map();
+  for (const i of invoices || []) {
+    if (!i || i.engagement_id !== e.id || i.status === 'void') continue;
+    // An older package invoice (101) has no part: it is the package.
+    const part = i.engagement_part || (e.invoicing === 'up_front' ? 'package' : null);
+    if (!part) continue;
+    if (!out.has(part)) out.set(part, new Set());
+    out.get(part).add(i.settles_to || (i.organisation_id && !i.profile_id ? 'organisation' : 'client'));
+  }
+  return out;
+}
+
+/** Equal parts of a total in minor units, the first carrying what doesn't divide (agreements rule 27's way). */
+export function equalParts(total, n) {
+  const each = Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) => (i === 0 ? total - each * (n - 1) : each));
+}
+
+/**
+ * Splits a draft between the organisation and the client (114's split_percent): two drafts, each line's amount shared
+ * (the organisation's rounded, the client's the rest), so the two always add up to the whole. Each line says its share:
+ * "Coaching session, Tue 8 Dec 2026 (50% of £150)".
+ */
+export function splitDraft(d, pct, { orgName = '' } = {}) {
+  return [['organisation', pct], ['client', 100 - pct]].map(([share, p]) => {
+    const lines = d.lines.map((l) => {
+      const whole = l.quantity * l.unitMinor;
+      const orgPart = Math.round((whole * pct) / 100);
+      return { description: `${l.description} (${p}% of ${moneyText(whole, d.currency)})`, quantity: 1, unitMinor: share === 'organisation' ? orgPart : whole - orgPart };
+    });
+    const toOrg = share === 'organisation';
+    return {
+      ...d, key: `${d.key}:${share}`, share, sharePercent: p, lines, totalMinor: lines.reduce((t, l) => t + l.unitMinor, 0),
+      payer: toOrg ? 'organisation' : 'client', organisationId: toOrg ? d.splitOrgId : null,
+      whatFor: toOrg ? `${d.whatFor} (${orgName ? `${possessive(orgName)} ` : ''}${p}% share)` : `${d.whatFor} (your ${p}% share)`,
+    };
+  });
+}
+
 /**
  * Every invoice drafted from one engagement and waiting for the coach: a list of
- * { key, engagementId, profileId, organisationId, payer, currency, unitMinor, lines, whatFor, sessionIds, totalMinor, day, month, over }.
- * `lines` are New invoice's shape ({ description, quantity, unitMinor }), ready for the server's one-off invoice.
- * `today` is the coach's day key and `zone` their zone (each session's day is read there).
+ * { key, invoicing, part, engagementId, profileId, organisationId, payer, share, sharePercent, currency, unitMinor,
+ *   lines, whatFor, sessionIds, totalMinor, day, month, over, later }.
+ * `lines` are New invoice's shape ({ description, quantity, unitMinor }), ready for the server's one-off invoice. `part`
+ * names a part that bills no session (package, deposit, rest, instalment:n, month:YYYY-MM), so each is invoiced once;
+ * `day` is the day it's for, and `later` is true while that day is still to come (the rest, a later instalment): shown on
+ * the client's page, in Needs you once its day comes. `today` is the coach's day key and `zone` their zone (each
+ * session's day is read there). `orgName`: the funding organisation's name, for a split's words.
  */
-export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '' }) {
+export function engagementDrafts({ engagement, sessions = [], sources = [], invoices = [], agreements = [], engagements = [], today, zone = 'Europe/London', clientName = '', orgName = '' }) {
   const e = engagement;
   if (!e || !e.invoicing || e.status === 'ended' || e.kind === 'pro_bono') return [];
   const unit = Number(e.price_minor);
   if (!Number.isInteger(unit) || unit <= 0) return [];
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return [];
   const currency = e.currency || 'GBP';
-  const toOrg = e.invoicing === 'organisation' || Boolean(e.organisation_id);
-  const base = { invoicing: e.invoicing, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id || null : null, payer: toOrg ? 'organisation' : 'client', currency, unitMinor: unit };
+  const pct = Number(e.split_percent);
+  const split = e.organisation_id && Number.isInteger(pct) && pct >= 1 && pct <= 99 ? pct : null;
+  const toOrg = !split && (e.invoicing === 'organisation' || Boolean(e.organisation_id));
   if (toOrg && !e.organisation_id) return [];
+  if (split && e.invoicing === 'organisation') return [];
+  const base = { invoicing: e.invoicing, part: null, engagementId: e.id, profileId: e.profile_id || null, organisationId: toOrg ? e.organisation_id || null : null,
+    payer: toOrg ? 'organisation' : 'client', share: null, currency, unitMinor: unit, splitOrgId: split ? e.organisation_id : null, later: false };
   const dayOf = (x) => dayIn(zone, new Date(x.starts_at));
   // Cycle 3, B13: billed to an organisation, each line still names who was coached ("Elena Vasquez: Coaching session,
-  // Mon 2 Nov 2026"), as a consultancy's invoice to a company names the person each line was for.
-  const who = toOrg && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
+  // Mon 2 Nov 2026"), as a consultancy's invoice to a company names the person each line was for. A split's lines too.
+  const who = (toOrg || split) && String(clientName || '').trim() ? `${String(clientName).trim()}: ` : '';
+  const todayKey = String(today || '');
+  const billed = partsBilled(invoices, e);
+  // A sessionless part: a split's two drafts less any share invoiced already; otherwise the draft unless it's invoiced.
+  const shared = (d) => {
+    const done = billed.get(d.part) || new Set();
+    if (!split) return done.size ? [] : [d];
+    return splitDraft(d, split, { orgName }).filter((x) => !done.has(x.share));
+  };
+  // Sessions as they're held: for a split, each payer's share drafted from the sessions not yet on that payer's invoice.
+  const bySessions = (build) => {
+    if (!split) return build(sessionsToBill({ engagement: e, sessions, sources, invoices, engagements, zone }));
+    return ['organisation', 'client'].flatMap((share) => build(sessionsToBill({ engagement: e, sessions, sources, invoices, engagements, zone, share }))
+      .flatMap((d) => splitDraft(d, split, { orgName }).filter((x) => x.share === share)));
+  };
 
-  if (e.invoicing === 'up_front') {
+  if (PACKAGE_WAYS.includes(e.invoicing)) {
     const n = Number(e.sessions_total);
     if (!Number.isInteger(n) || n < 1) return [];
-    const already = (invoices || []).some((i) => i.engagement_id === e.id && i.status !== 'void');
-    if (already) return [];
     const words = s(n, 'coaching session', 'coaching sessions');
-    return [{ ...base, key: `eng:${e.id}:package`, lines: [{ description: `${who}${e.name ? `${e.name}: ${words}` : words}`, quantity: n, unitMinor: unit }],
-      whatFor: words, sessionIds: [], totalMinor: n * unit, day: e.starts_on || today, month: null, over: true }];
+    const named = `${who}${e.name ? `${e.name}: ${words}` : words}`;
+    const total = n * unit;
+    const start = String(e.starts_on || todayKey).slice(0, 10);
+    const part = (key, line, whatFor, minor, day) => ({ ...base, key: `eng:${e.id}:${key}`, part: key, lines: [line], whatFor, sessionIds: [], totalMinor: minor,
+      day, month: null, over: true, later: Boolean(day && todayKey && day > todayKey) });
+    if (e.invoicing === 'up_front') {
+      return shared(part('package', { description: named, quantity: n, unitMinor: unit }, words, total, e.starts_on || todayKey)).map((d) => ({ ...d, later: false }));
+    }
+    if (e.invoicing === 'deposit') {
+      const dp = Number(e.deposit_percent);
+      if (!Number.isInteger(dp) || dp < 1 || dp > 99) return [];
+      const dep = Math.round((total * dp) / 100);
+      const restDay = String(e.rest_due_on || start).slice(0, 10);
+      return [
+        ...shared(part('deposit', { description: `${named}: deposit, ${dp}% of ${moneyText(total, currency)}`, quantity: 1, unitMinor: dep }, `the deposit for your ${words}`, dep, start > todayKey ? todayKey : start)),
+        ...shared(part('rest', { description: `${named}: the rest, after the deposit`, quantity: 1, unitMinor: total - dep }, `the rest for your ${words}`, total - dep, restDay)),
+      ];
+    }
+    // In instalments, one a month from the start: the next one not invoiced shows (so the client's page lists what's
+    // next, never a year of rows), in Needs you once its day comes.
+    const count = Number(e.instalments);
+    if (!INSTALMENT_COUNTS.includes(count)) return [];
+    const amounts = equalParts(total, count);
+    for (let k = 1; k <= count; k += 1) {
+      const key = `instalment:${k}`;
+      const day = addMonthsToDay(start, k - 1);
+      const next = shared(part(key, { description: `${named}: instalment ${k} of ${count}`, quantity: 1, unitMinor: amounts[k - 1] }, `instalment ${k} of ${count} for your ${words}`, amounts[k - 1], k === 1 && day > todayKey ? todayKey : day));
+      if (next.length) return next;
+    }
+    return [];
   }
 
-  const list = sessionsToBill({ engagement: e, sessions, sources, invoices, engagements, zone });
-  if (!list.length) return [];
+  if (e.invoicing === 'monthly_advance') {
+    // Each month in advance (Stripe Billing's subscription invoice at the start of each period): every month from the
+    // start's to this one not yet invoiced; a set number of sessions stops once all are invoiced, a fixed period at its end.
+    const per = Number(e.sessions_a_month);
+    if (!MONTH_COUNTS.includes(per)) return [];
+    const start = String(e.starts_on || todayKey).slice(0, 10);
+    const until = monthKeyOf(start > todayKey ? start : (e.ends_on && String(e.ends_on) < todayKey ? e.ends_on : todayKey));
+    const cap = e.kind === 'sessions' && Number(e.sessions_total) > 0 ? Number(e.sessions_total) : null;
+    const out = [];
+    let used = 0;
+    for (let m = monthKeyOf(start), guard = 0; m <= until && guard < 60; m = nextMonthKey(m), guard += 1) {
+      const n = cap == null ? per : Math.min(per, cap - used);
+      if (n <= 0) break;
+      used += n;
+      const month = monthOf(`${m}-01`);
+      const day = m === monthKeyOf(start) ? start : `${m}-01`;
+      out.push(...shared({ ...base, key: `eng:${e.id}:month:${m}`, part: `month:${m}`, lines: [{ description: `${who}Coaching in ${month}, in advance`, quantity: n, unitMinor: unit }],
+        whatFor: `${month}’s coaching, in advance`, sessionIds: [], totalMinor: n * unit, day: day > todayKey ? todayKey : day, month: null, advance: m, over: true }));
+    }
+    return out;
+  }
+
   if (e.invoicing === 'per_session') {
-    return list.map((x) => {
+    return bySessions((list) => list.map((x) => {
       const day = dayOf(x);
       const when = dayKeyWords(day, { year: true, today });
       return { ...base, key: `eng:${e.id}:${x.id}`, lines: [{ description: `${who}${lineWord(x)}, ${when}`, quantity: 1, unitMinor: unit }],
         whatFor: `your coaching session on ${when}`, sessionIds: [x.id], totalMinor: unit, day, month: null, over: true };
+    }));
+  }
+  // Monthly (in arrears), and billed to the organisation: the month's held sessions on one invoice, each its own line
+  // (one line of all of them past New invoice's 20 lines).
+  return bySessions((list) => {
+    const byMonth = new Map();
+    for (const x of list) {
+      const m = dayOf(x).slice(0, 7);
+      if (!byMonth.has(m)) byMonth.set(m, []);
+      byMonth.get(m).push(x);
+    }
+    return [...byMonth.entries()].map(([m, xs]) => {
+      const lines = xs.length <= 20
+        ? xs.map((x) => ({ description: `${who}${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}`, quantity: 1, unitMinor: unit }))
+        : [{ description: `${who}${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: unit }];
+      return { ...base, key: `eng:${e.id}:${m}`, lines, whatFor: `${monthOf(`${m}-01`)}’s coaching`, sessionIds: xs.map((x) => x.id),
+        totalMinor: xs.length * unit, day: dayOf(xs.at(-1)), month: m, over: m < todayKey.slice(0, 7) };
     });
-  }
-  // Monthly, and billed to the organisation: the month's sessions on one invoice, each its own line (one line of all of
-  // them past New invoice's 20 lines).
-  const byMonth = new Map();
-  for (const x of list) {
-    const m = dayOf(x).slice(0, 7);
-    if (!byMonth.has(m)) byMonth.set(m, []);
-    byMonth.get(m).push(x);
-  }
-  return [...byMonth.entries()].map(([m, xs]) => {
-    const lines = xs.length <= 20
-      ? xs.map((x) => ({ description: `${who}${lineWord(x)}, ${dayKeyWords(dayOf(x), { year: true, today })}`, quantity: 1, unitMinor: unit }))
-      : [{ description: `${who}${s(xs.length, 'coaching session', 'coaching sessions')} in ${monthOf(`${m}-01`)}`, quantity: xs.length, unitMinor: unit }];
-    return { ...base, key: `eng:${e.id}:${m}`, lines, whatFor: `${monthOf(`${m}-01`)}’s coaching`, sessionIds: xs.map((x) => x.id),
-      totalMinor: xs.length * unit, day: dayOf(xs.at(-1)), month: m, over: m < String(today || '').slice(0, 7) };
   });
 }
 
@@ -229,19 +393,42 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
  */
 export function draftPayerName(d, { clientName = '', organisations = [] } = {}) {
   if (d?.payer === 'organisation') {
-    const org = (organisations || []).find((o) => o.id === d.organisationId);
+    const org = (organisations || []).find((o) => o.id === d.organisationId || o.id === d.splitOrgId);
     if (org?.name) return org.name;
   }
   return clientName;
 }
 
-/** Needs you's title and line for a draft: "Invoice ready for Ellis", "2 coaching sessions in December, £300". */
-export function draftWords(d, name) {
+const capital = (t) => (t ? `${t[0].toUpperCase()}${t.slice(1)}` : t);
+// What a sessionless part bills, in a row's words (the email's "your" left out): "Deposit for 10 coaching sessions".
+const PART_WORDS = {
+  deposit: (d, n) => `Deposit for ${n}`,
+  rest: (d, n) => `The rest for ${n}`,
+};
+/**
+ * Needs you's title and line for a draft: "Invoice ready for Ellis", "2 coaching sessions in December, £300". A part
+ * for a day still to come says the day ("The rest for 10 coaching sessions, £1,050, for Tue 12 Jan"); a split's share
+ * follows its amount ("…, £75, Harbour Rowing’s 50%"). `name`: the payer's name; `today` the coach's day key.
+ */
+export function draftWords(d, name, { today = null } = {}) {
   const total = moneyText(d.totalMinor, d.currency);
   const n = d.sessionIds.length;
-  if (!n) return { title: `Invoice ready for ${name}`, line: `${d.whatFor[0].toUpperCase()}${d.whatFor.slice(1)} up front, ${total}` };
-  if (d.month) return { title: `Invoice ready for ${name}`, line: `${s(n, 'coaching session', 'coaching sessions')} in ${monthOf(`${d.month}-01`)}${d.over ? '' : ' so far'}, ${total}` };
-  return { title: `Invoice ready for ${name}`, line: `${d.lines[0].description}, ${total}` };
+  const title = `Invoice ready for ${name}`;
+  const share = d.share ? `, ${possessive(d.share === 'organisation' ? name : String(name || '').split(' ')[0])} ${d.sharePercent}%` : '';
+  const later = d.later && d.day ? `, for ${dayKeyWords(d.day, { year: true, today: today || null })}` : '';
+  const pkg = (w) => w.replace(/^.*?(\d+ coaching sessions?)$/, '$1');
+  if (d.part === 'package' || (!n && !d.part)) return { title, line: `${capital(pkg(d.whatFor.replace(/ \(.*% share\)$/, '')))} up front, ${total}${share}` };
+  if (d.part === 'deposit' || d.part === 'rest') {
+    const words = (d.whatFor.match(/(\d+ coaching sessions?)/) || [])[1] || 'the package';
+    return { title, line: `${PART_WORDS[d.part](d, words)}, ${total}${share}${later}` };
+  }
+  if (d.part && d.part.startsWith('instalment:')) {
+    const m = d.whatFor.match(/^instalment (\d+) of (\d+) for your (.+?)( \(.*% share\))?$/);
+    return { title, line: `${m ? `Instalment ${m[1]} of ${m[2]} for ${m[3]}` : capital(d.whatFor)}, ${total}${share}${later}` };
+  }
+  if (d.part && d.part.startsWith('month:')) return { title, line: `${capital(d.whatFor.replace(/ \(.*% share\)$/, ''))}, ${s(d.lines[0].quantity, 'session', 'sessions')}, ${total}${share}` };
+  if (d.month) return { title, line: `${s(n, 'coaching session', 'coaching sessions')} in ${monthOf(`${d.month}-01`)}${d.over ? '' : ' so far'}, ${total}${share}` };
+  return { title, line: `${d.lines[0].description.replace(/ \(\d+% of [^)]*\)$/, '')}, ${total}${share}` };
 }
 
 /** The server's one-off ask for a draft (New invoice's shape, with the engagement and its sessions so each is billed once). */
@@ -250,5 +437,7 @@ export function oneOffAsk(d, { due = 'in_14', send = false } = {}) {
     whatFor: d.whatFor, currency: d.currency, due, send,
     lines: d.lines.map((l) => ({ description: l.description, quantity: l.quantity, unitMinor: l.unitMinor })),
     profileId: d.profileId, organisationId: d.organisationId, engagementId: d.engagementId, sessionIds: d.sessionIds,
+    // 114: the part a sessionless draft bills, and a split's payer, so each is invoiced once for each payer.
+    ...(d.part ? { part: d.part } : {}), ...(d.share ? { share: d.share } : {}),
   };
 }

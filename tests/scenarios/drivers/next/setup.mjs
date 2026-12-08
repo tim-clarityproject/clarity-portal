@@ -12,8 +12,15 @@ import { pickDay } from './booking.mjs';
 const KIND = { set_sessions: 'A set number of sessions', one_off: 'A set number of sessions', per_session: 'Per session: books when they like', fixed_period: 'A fixed period', ongoing: 'Ongoing' };
 const KIND_VALUE = { 'A set number of sessions': 'sessions', 'Per session: books when they like': 'pay_as_you_go', 'A fixed period': 'fixed_period', Ongoing: 'ongoing', 'Pro bono': 'pro_bono' };
 // How they're invoiced (engagementInvoice.js's INVOICING): what each billing pattern is, where the form has it.
-const INVOICED = { upfront_full: 'A package up front', monthly_arrears: 'Monthly', per_session_after: 'Per session', org_billed: 'Billed to the organisation' };
-const MISSING_WAY = { instalments: 'no-instalments', monthly_advance: 'no-monthly-in-advance', split_invoices: 'no-split-invoices', deposit_then_rest: 'no-deposit-then-rest' };
+// Cycle 5, F17.3 (114): instalments, a deposit then the rest and each month in advance are ways of their own; split
+// invoices are said in Who pays? (Both), so the engagement is invoiced monthly, each month's draft one per payer.
+const INVOICED = {
+  upfront_full: 'A package up front', monthly_arrears: 'Monthly', per_session_after: 'Per session', org_billed: 'Billed to the organisation',
+  instalments: 'A package in instalments', deposit_then_rest: 'A deposit, then the rest', monthly_advance: 'Each month in advance', split_invoices: 'Monthly',
+};
+// Where the way exists but this kind can't take it (a package needs a set number of sessions; in advance needs coaching
+// that runs), the workaround says so.
+const MISSING_WAY = { instalments: 'package-needs-a-set-of-sessions', deposit_then_rest: 'package-needs-a-set-of-sessions', monthly_advance: 'advance-needs-regular-sessions', split_invoices: 'no-split-invoices' };
 const GBP_PER = { GBP: 1, USD: 1.27, EUR: 1.17, CAD: 1.73, AUD: 1.93, AED: 4.66 };
 
 const radio = (scope, field, name) => scope.locator(`[data-field="${field}"]`).getByRole('radio', { name, exact: true }).first();
@@ -91,6 +98,15 @@ async function invoicingFields({ page, s, rec, scope, state }) {
   const way = INVOICED[v.invoicing];
   const offered = (await scope.locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts().catch(() => [])).map((t) => t.trim());
   let ok = Boolean(way) && (await choose(scope, 'invoicing', way, rec, `invoiced: ${way}`));
+  state.wayKept = ok;
+  await page.waitForTimeout(150);
+  // What the way asks (114), every answer picked: 3 instalments; a 30% deposit (the rest's day kept as offered); each
+  // month in advance keeps the sessions a month its rhythm suggests.
+  if (ok && v.invoicing === 'instalments') {
+    const got = await pickFrom(page, scope.locator('[data-field="instalments"]'), 'How many instalments?', '3 instalments', rec);
+    if (!got.picked) rec.workaround('instalment-count-not-offered', (got.options || []).join(', '));
+  }
+  if (ok && v.invoicing === 'deposit_then_rest') await choose(scope, 'deposit', '30%', rec, 'the deposit');
   if (!ok) {
     rec.workaround(MISSING_WAY[v.invoicing] || (v.invoicing === 'upfront_full' ? 'up-front-needs-a-set-of-sessions' : 'settle-way-not-offered'), `${v.invoicing}: offered ${offered.join(', ') || 'nothing'}`);
     // The nearest way a coach would pick, so the rest of the job can go on.

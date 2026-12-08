@@ -27,7 +27,8 @@ const SYMBOL = { GBP: '£', USD: '$', EUR: '€', CAD: 'CA$', AUD: 'A$', AED: 'A
 const SERVICE = signJwt({ role: 'service_role', iss: 'scale-local', iat: 1763000000, exp: 2079000000 });
 const DUE = { on_receipt: 'On receipt', in_14: 'In 14 days', in_30: 'In 30 days' };
 // The set-up's way of invoicing for the Add client set's own billing pattern (setup.mjs picks the same).
-const ADD_DRAFTED = { upfront_full: 'up_front', monthly_arrears: 'monthly', per_session_after: 'per_session', org_billed: 'organisation' };
+const ADD_DRAFTED = { upfront_full: 'up_front', monthly_arrears: 'monthly', per_session_after: 'per_session', org_billed: 'organisation',
+  instalments: 'instalments', deposit_then_rest: 'deposit', monthly_advance: 'monthly_advance', split_invoices: 'monthly' };
 
 /** What the server's own code emailed from this stand-in (stand-in.mjs gives each stand-in its file). */
 function sentFrom(api) {
@@ -54,9 +55,12 @@ export async function invoice(ctx) {
   const pattern = s.values.pattern || s.values.invoicing;
   if (pattern === 'not_invoiced') return;
   const way = s.job === 'invoicing' ? DRAFTED[pattern] : ADD_DRAFTED[pattern];
+  const e = state.engagement;
   // The engagement says how they're invoiced (set up in Add client, or in the scene): the drafted invoice is reviewed.
-  if (state.engagement?.invoicing && way) return drafted(ctx);
-  if (state.engagement?.invoicing && s.job === 'addClient') {
+  // Split invoices are the engagement's split (114), whatever way it's invoiced.
+  const kept = e?.invoicing && way && (pattern === 'split_invoices' ? Number(e.split_percent) > 0 : e.invoicing === way);
+  if (kept) return drafted(ctx);
+  if (e?.invoicing && s.job === 'addClient') {
     // The set-up kept the nearest way (setup.mjs said so); its draft is what the coach would send.
     rec(ctx).workaround('invoice-not-drafted-from-the-engagement', `${pattern}: the engagement can't say it, so the nearest way's draft is sent`);
     return drafted(ctx);
@@ -65,56 +69,85 @@ export async function invoice(ctx) {
 }
 const rec = (ctx) => ctx.rec;
 
-/** The draft on the client page, reviewed and sent. */
+// Which "Ready to invoice" row is this way's first invoice, and how much it is (engagementInvoice.js's own sums).
+function firstDraft(e, held) {
+  const unit = Number(e.price_minor);
+  const n = Number(e.sessions_total);
+  switch (e.invoicing) {
+    case 'up_front': return { row: /up front/, minor: unit * n };
+    case 'deposit': return { row: /^Review the invoice: Deposit/, minor: Math.round((unit * n * Number(e.deposit_percent)) / 100), rest: /^The rest for/ };
+    case 'instalments': { const k = Number(e.instalments); const total = unit * n; return { row: /^Review the invoice: Instalment 1 of/, minor: total - Math.floor(total / k) * (k - 1) }; }
+    case 'monthly_advance': return { row: /in advance/, minor: unit * Number(e.sessions_a_month) };
+    default: return { row: /^Review the invoice/, minor: unit * Math.max(1, held) };
+  }
+}
+
+/** The draft on the client page, reviewed and sent (a split's two, one to each payer). */
 async function drafted({ page, s, rec: r, app, rest, state, api }) {
   const f = s.facts;
   const v = s.values;
   const e = state.engagement;
   // Monthly, per session and the organisation's monthly invoice bill sessions held: the first one has been held (the scene).
-  if (s.job === 'addClient' && e.invoicing !== 'up_front') state.held = await heldSessions(rest, { coachId: state.coach.id, profileId: state.clientId, n: 1, startsOn: e.starts_on });
+  if (s.job === 'addClient' && ['monthly', 'per_session', 'organisation'].includes(e.invoicing)) state.held = await heldSessions(rest, { coachId: state.coach.id, profileId: state.clientId, n: 1, startsOn: e.starts_on });
   const held = (state.held || []).length;
-  const unit = Number(e.price_minor);
-  const want = e.invoicing === 'up_front' ? unit * Number(e.sessions_total) : unit * Math.max(1, held);
+  const split = Number(e.split_percent) > 0 && e.organisation_id ? Number(e.split_percent) : null;
+  const first = firstDraft(e, held);
   await page.goto(`${app}/coach/clients/${state.clientId}`);
   // The engagement's fold (folds remember, per device).
   const head = page.getByRole('button', { name: /^Engagement/ }).first();
   await head.waitFor({ timeout: 15000 });
   if ((await head.getAttribute('aria-expanded')) !== 'true') { await head.click(); r.step('opened Engagement'); }
   const part = page.locator('[data-part="engagement-invoicing"]').first();
-  const row = part.getByRole('button', { name: /^Review the invoice/ }).first();
-  if (!(await until(async () => (await row.count()) > 0, 10000))) {
-    r.wrong('invoice-not-drafted', `${e.invoicing}: "${(await part.innerText().catch(() => 'no invoicing lines')).replace(/\s+/g, ' ').slice(0, 120)}"`);
+  const rowsOf = () => part.getByRole('button', { name: first.row });
+  if (!(await until(async () => (await rowsOf().count()) >= (split ? 2 : 1), 25000))) {
+    r.wrong('invoice-not-drafted', `${e.invoicing}: "${(await part.innerText().catch(() => 'no invoicing lines')).replace(/\s+/g, ' ').slice(0, 160)}"`);
     return;
   }
-  await row.click(); r.step('opened the draft');
-  const dlg = page.locator('.ds-modal--shown .ds-dialog').last();
-  await dlg.locator('[data-review="engagement-invoice"]').waitFor();
-  const review = (await dlg.innerText()).replace(/\s+/g, ' ');
-  r.note('review', review.slice(0, 500));
-  const due = v.due || (e.organisation_id ? 'in_30' : 'in_14');
-  const dueRadio = dlg.getByRole('radio', { name: DUE[due] });
-  if (await dueRadio.count() && (await dueRadio.getAttribute('aria-checked')) !== 'true') { await dueRadio.click(); r.step('when it’s due'); }
-  const before = (sentFrom(api) || []).length;
-  await dlg.locator('[data-action="send-invoice"]').click(); r.step('Send the invoice');
-  const closed = await until(async () => !(await dlg.isVisible().catch(() => false)), 10000);
-  if (!closed) { r.wrong('invoice-not-sent', (await dlg.locator('.cc-problem').first().innerText().catch(() => '')) || 'the review stayed open'); await page.keyboard.press('Escape'); return; }
-  // What the server kept and sent.
-  let inv = null;
-  await until(async () => { [inv] = await rest.get(`invoices?engagement_id=eq.${e.id}&order=created_at.desc&limit=1&select=*`); return Boolean(inv); }, 8000);
-  if (!inv) [inv] = await rest.get(`invoices?profile_id=eq.${state.clientId}&order=created_at.desc&limit=1&select=*`);
-  if (!inv) { r.wrong('invoice-not-kept', 'no invoice row after Send'); return; }
-  r.note('kept', { currency: inv.currency, total_minor: inv.total_minor, status: inv.status, payer_email: inv.payer_email, settles_to: inv.settles_to, due_on: inv.due_on, lines: (inv.lines || []).length });
-  if (inv.currency !== f.money.currency) r.wrong('invoice-in-another-currency', `${f.money.currency} client, invoice in ${inv.currency}`);
-  if (Number(inv.total_minor) !== want) r.wrong('invoice-amount-wrong', `${want} wanted, ${inv.total_minor} kept`);
-  const orgPays = Boolean(e.organisation_id);
-  const to = orgPays ? (state.funderEmail || `accounts.s${f.n}@example.com`) : f.person.email;
-  if (orgPays && !inv.organisation_id) r.wrong('invoice-to-the-client-not-the-organisation', `${state.funderName || f.organisation} pays; the invoice is the client's`);
-  const mails = (sentFrom(api) || []).slice(before).filter((m) => String(m.to).toLowerCase() === String(inv.payer_email || '').toLowerCase());
-  if (!mails.length) r.wrong('invoice-email-not-sent', `no invoice email to ${inv.payer_email}`);
-  if (String(inv.payer_email || '').toLowerCase() !== String(to).toLowerCase() && !(orgPays && /^accounts\./.test(inv.payer_email || ''))) r.wrong('invoice-to-the-wrong-address', `${to} wanted, ${inv.payer_email} kept`);
-  state.invoice = { ...inv, payer_name: inv.payer_name || (orgPays ? state.funderName : f.person.name) };
+  if (first.rest) {
+    // A deposit, then the rest: the rest is drafted for its own day, on the same page (nothing to remember).
+    const rest = part.getByRole('button', { name: /^Review the invoice: The rest for/ });
+    if (!(await rest.count())) r.wrong('rest-not-drafted', (await part.innerText()).replace(/\s+/g, ' ').slice(0, 160));
+    else r.note('rest', (await rest.first().innerText()).replace(/\s+/g, ' '));
+  }
+  const due = v.due || (e.organisation_id && !split ? 'in_30' : 'in_14');
+  const kept = [];
+  for (const share of split ? ['organisation', 'client'] : [null]) {
+    const esc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const payerWords = share === 'organisation' ? `${esc(state.funderName || state.funder || f.organisation)}’s? ${split}%$` : `${esc(f.person.name.split(' ')[0])}’s? ${100 - split}%$`;
+    const row = split ? part.getByRole('button', { name: new RegExp(payerWords) }).first() : rowsOf().first();
+    if (!(await row.count())) { r.wrong('invoice-not-drafted', `${share}'s share isn't on the page`); continue; }
+    await row.click(); r.step('opened the draft');
+    const dlg = page.locator('.ds-modal--shown .ds-dialog').last();
+    await dlg.locator('[data-review="engagement-invoice"]').waitFor();
+    r.note(`review${share ? `:${share}` : ''}`, (await dlg.innerText()).replace(/\s+/g, ' ').slice(0, 500));
+    const dueRadio = dlg.getByRole('radio', { name: DUE[due] });
+    if (await dueRadio.count() && (await dueRadio.getAttribute('aria-checked')) !== 'true') { await dueRadio.click(); r.step('when it’s due'); }
+    const before = (sentFrom(api) || []).length;
+    await dlg.locator('[data-action="send-invoice"]').click(); r.step('Send the invoice');
+    const closed = await until(async () => !(await dlg.isVisible().catch(() => false)), 10000);
+    if (!closed) { r.wrong('invoice-not-sent', (await dlg.locator('.cc-problem').first().innerText().catch(() => '')) || 'the review stayed open'); await page.keyboard.press('Escape'); return; }
+    // What the server kept and sent.
+    let inv = null;
+    await until(async () => { [inv] = await rest.get(`invoices?engagement_id=eq.${e.id}${share ? `&settles_to=eq.${share}` : ''}&order=created_at.desc&limit=1&select=*`); return Boolean(inv); }, 8000);
+    if (!inv) { r.wrong('invoice-not-kept', 'no invoice row after Send'); return; }
+    const orgPays = share ? share === 'organisation' : Boolean(e.organisation_id);
+    const whole = first.minor;
+    const want = share ? (share === 'organisation' ? Math.round((whole * split) / 100) : whole - Math.round((whole * split) / 100)) : whole;
+    r.note(`kept${share ? `:${share}` : ''}`, { currency: inv.currency, total_minor: inv.total_minor, status: inv.status, payer_email: inv.payer_email, settles_to: inv.settles_to, part: inv.engagement_part, lines: (inv.lines || []).length });
+    if (inv.currency !== f.money.currency) r.wrong('invoice-in-another-currency', `${f.money.currency} client, invoice in ${inv.currency}`);
+    if (Number(inv.total_minor) !== want) r.wrong('invoice-amount-wrong', `${want} wanted, ${inv.total_minor} kept`);
+    const to = orgPays ? (state.funderEmail || `accounts.s${f.n}@example.com`) : f.person.email;
+    if (orgPays && inv.settles_to !== 'organisation') r.wrong('invoice-to-the-client-not-the-organisation', `${state.funderName || f.organisation} pays; the invoice is the client's`);
+    if (!orgPays && inv.settles_to === 'organisation') r.wrong('invoice-to-the-organisation-not-the-client', `${f.person.name}'s share went to the organisation`);
+    const mails = (sentFrom(api) || []).slice(before).filter((m) => String(m.to).toLowerCase() === String(inv.payer_email || '').toLowerCase());
+    if (!mails.length) r.wrong('invoice-email-not-sent', `no invoice email to ${inv.payer_email}`);
+    if (String(inv.payer_email || '').toLowerCase() !== String(to).toLowerCase() && !(orgPays && /^accounts\./.test(inv.payer_email || ''))) r.wrong('invoice-to-the-wrong-address', `${to} wanted, ${inv.payer_email} kept`);
+    kept.push({ ...inv, payer_name: inv.payer_name || (orgPays ? state.funderName : f.person.name) });
+    await page.waitForTimeout(400);
+  }
+  state.invoice = kept[0] || null;
   if (v.lines === 'several' && e.invoicing === 'per_session') r.note('lines', 'per session: one line an invoice, as Stripe would');
-  if (v.payer === 'split') r.workaround('no-split-invoice', `${f.organisation} and ${f.person.name} each owe half: two invoices typed by hand`);
+  if (v.payer === 'split' && !split) r.workaround('no-split-invoice', `${f.organisation} and ${f.person.name} each owe half: two invoices typed by hand`);
 }
 
 /** New invoice, typed by hand: who, what, the lines, the currency, when it's due, Send in Stripe. */

@@ -432,9 +432,12 @@ export function needsYouItems(f) {
       if (e.coach_id !== coachId || !e.invoicing) continue;
       const client = clients.find((c) => c.id === e.profile_id);
       if (!client || client.status === 'past') continue;
-      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, engagements: f.engagements, today, zone, clientName: client.name })) {
-        if (d.month && !d.over) continue;
-        const w = draftWords(d, draftPayerName(d, { clientName: client.name, organisations }));
+      const orgName = e.organisation_id ? organisations.find((o) => o.id === e.organisation_id)?.name || '' : '';
+      for (const d of engagementDrafts({ engagement: e, sessions: f.sessions, sources: f.sources, invoices: f.invoices, agreements: mine, engagements: f.engagements, today, zone, clientName: client.name, orgName })) {
+        // A month still running, and a part for a day still to come (the rest, a later instalment; 114), wait on the
+        // client's page until their day.
+        if ((d.month && !d.over) || d.later) continue;
+        const w = draftWords(d, draftPayerName(d, { clientName: client.name, organisations }), { today });
         out.push(engagementInvoiceItem({ key: d.key, title: w.title, line: w.line, day: d.day, today, data: { draftKey: d.key, engagementId: e.id, profileId: e.profile_id } }));
       }
     }

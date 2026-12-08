@@ -3,7 +3,7 @@ import { Button, Checkbox, DatePicker, InlineChoice, SlidePanel, useToast } from
 import { Row, Rows } from '../../components/design/Blocks';
 import { ask } from '../../lib/agreements/askClient';
 import { moneyText } from '../../lib/agreements/currency';
-import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, stripePaidWords } from '../../lib/coach/engagementInvoice';
+import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, SESSION_WAYS, stripePaidWords } from '../../lib/coach/engagementInvoice';
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import { loadCoach, noteRows, rowsOf, saveRow } from '../../lib/coach/store';
@@ -32,7 +32,8 @@ export function useEngagementDrafts(profileId = null) {
       const client = (p.clients || []).find((c) => c.id === e.profile_id);
       if (!client) continue;
       // Cycle 3, B13: `name` is the payer (the organisation when it pays), `clientName` who was coached.
-      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, engagements, today: p.todayKey, zone, clientName: client.name })) {
+      const orgName = e.organisation_id ? (p.organisations || []).find((o) => o.id === e.organisation_id)?.name || '' : '';
+      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, engagements, today: p.todayKey, zone, clientName: client.name, orgName })) {
         out.push({ ...d, name: draftPayerName(d, { clientName: client.name, organisations: p.organisations }), clientName: client.name });
       }
     }
@@ -91,6 +92,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
     body: (
       <div data-review="engagement-invoice" data-draft={draft.key}>
         <p className="ny-meta">{how ? `${how}, drafted from the engagement` : 'Drafted from the engagement'}</p>
+        {draft.later && draft.day && <p className="ny-hint" data-line="for-day">{`This is for ${dayKeyWords(draft.day, { year: true, today: p.todayKey })}. You can send it now or wait until then.`}</p>}
         <Rows className="cc-inv-review">
           <Row name="To" sub={to.email || 'No email address yet'} value={to.who} />
           {draft.lines.map((l, i) => (
@@ -101,7 +103,8 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
         </Rows>
         <div className="cc-field" data-field="due"><InlineChoice label="When is it due?" options={DUE_OPTIONS} value={due} onChange={setDue} semantics="radio" /></div>
         <p className="ny-hint">It goes from you by email, with Stripe’s page to settle it and the PDF attached.</p>
-        {draft.payer === 'organisation' && <p className="ny-hint">{`${(draft.clientName || draft.name).split(' ')[0]} never sees the money.`}</p>}
+        {draft.payer === 'organisation' && !draft.share && <p className="ny-hint">{`${(draft.clientName || draft.name).split(' ')[0]} never sees the money.`}</p>}
+        {draft.share && <p className="ny-hint" data-line="share">{draft.share === 'organisation' ? `${draft.name} pays ${draft.sharePercent}%, and ${(draft.clientName || '').split(' ')[0] || 'the client'} is invoiced the rest separately.` : `${(draft.clientName || draft.name).split(' ')[0]} pays ${draft.sharePercent}%, and the organisation is invoiced the rest separately.`}</p>}
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
       </div>
     ),
@@ -110,6 +113,7 @@ export function useEngagementInvoiceReview({ draft, onDone, mark }) {
 
 /** The client page's invoicing lines: how they're invoiced and each invoice ready to review (the month running too). */
 export function EngagementInvoicing({ engagement, profile }) {
+  const p = useCoachPortal();
   const drafts = useEngagementDrafts(profile.id).filter((d) => d.engagementId === engagement.id);
   const [open, setOpen] = useState(null);
   if (!engagement.invoicing) return null;
@@ -123,7 +127,8 @@ export function EngagementInvoicing({ engagement, profile }) {
         <>
           <p className="cc-small-label">Ready to invoice</p>
           <Rows>
-            {drafts.map((d) => { const w = draftWords(d, profile.name); return <Row key={d.key} name={w.line} label={`Review the invoice: ${w.line}`} onClick={() => setOpen(d.key)} />; })}
+            {/* The payer's name (a split's two drafts name their payer's share), and a part's own day while it's still to come (114). */}
+            {drafts.map((d) => { const w = draftWords(d, d.name, { today: p.todayKey }); return <Row key={d.key} name={w.line} label={`Review the invoice: ${w.line}`} onClick={() => setOpen(d.key)} />; })}
           </Rows>
         </>
       )}
@@ -156,7 +161,8 @@ function useEngagementSave() {
 function InvoicedFrom({ engagement }) {
   const p = useCoachPortal();
   const save = useEngagementSave();
-  if (!engagement.invoiced_from) return null;
+  // A package or a month in advance bills no held session, so its first day to draft from means nothing (114).
+  if (!engagement.invoiced_from || !SESSION_WAYS.includes(engagement.invoicing)) return null;
   const day = String(engagement.invoiced_from).slice(0, 10);
   const words = (k) => dayKeyWords(k, { year: true, today: p.todayKey });
   return (
