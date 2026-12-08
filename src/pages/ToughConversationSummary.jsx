@@ -5,7 +5,9 @@ import { B3_LINES } from '../content/pageLines/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { formatUkDate } from '../lib/dateFormatter';
+import { getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
+import { dayKeyWords, todayIn } from '../lib/time/index.js';
+import { scriptText, whenLine } from '../lib/feedback/model';
 import { COACHING_QUESTIONS } from '../content/coachingQuestions';
 import DesignHeader from '../components/DesignHeader';
 import { BackLink } from '../components/ui/DiscardLink';
@@ -76,11 +78,17 @@ export default function ToughConversationSummary() {
 
   const data = conversation.form_data || {};
   const chosenQuestions = (data.selectedQuestions || []).map((i) => COACHING_QUESTIONS[i]).filter(Boolean);
+  // Only what was typed goes into the script, never "Not answered" (B101, cycle 5), and the day reads without this
+  // year's year ("Tue 8 Dec"; rule: a date this year has no year).
+  const script = scriptText(data);
+  const today = todayIn();
+  const when = whenLine(data, today);
+  const madeOn = conversation.created_at ? dayKeyWords(getLocalDateKey(parseDbTimestamp(conversation.created_at)), { year: true, today }) : '';
 
   const copyScript = async () => {
-    const scriptText = `I've noticed ${data.observation}. The impact of that is ${data.impact}. So, what I need from you is ${data.need}.`;
+    if (!script) { toast.error('There’s no script to copy yet. Edit it to write one.'); return; }
     // The Portal's one copy (follow-up 10, item 4): "Copied" only when it worked, a line saying so when it didn't.
-    if (!(await copyText(scriptText))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
+    if (!(await copyText(script))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -95,14 +103,12 @@ export default function ToughConversationSummary() {
         </div>
 
         <div className="plan-summary-head">
-          <PageOpening label={`Give difficult feedback, ${formatUkDate(conversation.created_at)}`} title={conversation.title || 'Give difficult feedback'} line={B3_LINES.feedbackSummary} />
+          <PageOpening label={madeOn ? `Give difficult feedback, ${madeOn}` : 'Give difficult feedback'} title={conversation.title || 'Give difficult feedback'} line={B3_LINES.feedbackSummary} />
         </div>
 
         <div className="tc-script">
           <p className="tc-script-sent">
-            I've noticed <span className="tc-filled">{data.observation || 'Not answered'}</span>. The impact of that is{' '}
-            <span className="tc-filled">{data.impact || 'Not answered'}</span>. So, what I need from you is{' '}
-            <span className="tc-filled">{data.need || 'Not answered'}</span>.
+            {script ? <span className="tc-filled">{script}</span> : <span className="plan-none">You skipped the script.</span>}
           </p>
         </div>
 
@@ -114,10 +120,10 @@ export default function ToughConversationSummary() {
               <p className="plan-sum-value">{data.success}</p>
             </div>
           )}
-          {data.whenWhere && (
+          {when && (
             <div className="plan-sum-row">
               <p className="plan-sum-label">When and where</p>
-              <p className="plan-sum-value">{data.whenWhere}</p>
+              <p className="plan-sum-value">{when}</p>
             </div>
           )}
           <div className="plan-sum-row">

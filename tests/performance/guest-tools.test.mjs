@@ -15,7 +15,7 @@ const filled = {
 
 test('the saved shape is the signed-in tool\'s own, so a guest\'s answers open in its summary once claimed', () => {
   const form = feedbackForm(filled);
-  assert.deepEqual(Object.keys(form).sort(), ['customQuestion', 'impact', 'need', 'observation', 'selectedQuestions', 'shared_with_coach', 'success', 'whenWhere']);
+  assert.deepEqual(Object.keys(form).sort(), ['customQuestion', 'impact', 'need', 'observation', 'selectedQuestions', 'shared_with_coach', 'success', 'whenOn', 'whenTime', 'whenWhere']); // the picked day and time since B100 (cycle 5), as the signed-in page saves them
   assert.deepEqual(form.selectedQuestions, [1, 6], 'only real questions, once each, in the list\'s order');
   assert.equal(form.shared_with_coach, false);
   assert.deepEqual(feedbackFrom(form), tidyFeedback(filled), 'and back again');

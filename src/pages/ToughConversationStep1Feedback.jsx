@@ -43,6 +43,8 @@ export default function ToughConversationStep1Feedback() {
   const [screen, setScreen] = useState(location.state?.screen === 'script' ? 'script' : 'success');
   const [success, setSuccess] = useState(location.state?.success || '');
   const whenWhere = location.state?.whenWhere || '';
+  const whenOn = location.state?.whenOn || '';
+  const whenTime = location.state?.whenTime || '';
   const [observation, setObservation] = useState(location.state?.observation || '');
   const [impact, setImpact] = useState(location.state?.impact || '');
   const [need, setNeed] = useState(location.state?.need || '');
@@ -82,7 +84,7 @@ export default function ToughConversationStep1Feedback() {
 
   const persistDraft = async (name) => {
     const payload = {
-      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenWhere },
+      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere },
       title: name,
       draft: true,
       status: 'draft',
@@ -151,7 +153,7 @@ export default function ToughConversationStep1Feedback() {
   const goContinue = () => {
     clearDraft();
     navigate('/give-difficult-feedback/questions', {
-      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenWhere, problemTitle: currentTitle },
+      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, problemTitle: currentTitle },
     });
   };
 

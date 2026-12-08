@@ -2,9 +2,9 @@ import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { AddButton, Button, Card, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Button, Card, DatePicker, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
 import { cleanTime, clockText } from '../../components/design/clockTimes';
-import { clockOfInstant, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, zoneLabel } from '../../lib/time';
+import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, todayIn, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
 import ZoneSearch from '../../components/design/ZoneSearch';
 import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
@@ -157,6 +157,9 @@ function YourDetails() {
 }
 
 // ---------------------------------------------------------------- Away and cover
+/** A day of time away or cover as the picker's box shows it: "Mon 15 Feb", the year only outside this one. */
+const awayDay = (k) => dayKeyWords(k, { year: true, today: todayIn(shownZone()) });
+
 function AwayAndCover() {
   const { userId, coach, isOwner, state, coaches, clients, todayKey } = useCoachPortal();
   const saved = useSaved();
@@ -194,8 +197,9 @@ function AwayAndCover() {
           <span className="cc-setrow-label">Away</span>
           <div className="cc-setrow-edit">
             <div className="cc-two">
-              <TextField label="First day" type="date" value={from} min={todayKey} onChange={(e) => { setFrom(e.target.value); setProblem(null); }} autoFocus />
-              <TextField label="Last day" type="date" value={to} min={from || todayKey} onChange={(e) => { setTo(e.target.value); setProblem(null); }} />
+              {/* Picked from the one date picker, as Google Calendar's out of office (B81, cycle 5: the browser's own date boxes). */}
+              <DatePicker label="First day" value={from} min={todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => { setFrom(k); if (to && to < k) setTo(k); setProblem(null); }} />
+              <DatePicker label="Last day" value={to} min={from || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => { setTo(k); setProblem(null); }} />
             </div>
             {problem && <p className="cc-problem" role="alert">{problem}</p>}
             <div className="cc-setrow-saves">
@@ -233,7 +237,7 @@ function AwayAndCover() {
 }
 
 function CoverPanel({ draft, setDraft, others }) {
-  const { userId, coach, clients } = useCoachPortal();
+  const { userId, coach, clients, todayKey } = useCoachPortal();
   const saved = useSaved();
   const [problem, setProblem] = useState(null);
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Add cover" />;
@@ -251,8 +255,8 @@ function CoverPanel({ draft, setDraft, others }) {
       <div className="cc-field"><Dropdown label="Cover coach" options={others.map((c) => ({ value: c.coach_id, label: c.full_name || c.first_name }))} value={draft.cover_coach_id} onChange={(v) => set({ cover_coach_id: v })} /></div>
       <div className="cc-field"><Dropdown label="Client" placeholder="Choose a client" options={clients.filter((p) => p.status !== 'past').map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))} value={draft.profile_id} onChange={(v) => set({ profile_id: v })} /></div>
       <div className="cc-field cc-two">
-        <TextField label="First day" type="date" value={draft.starts_on} onChange={(e) => set({ starts_on: e.target.value })} />
-        <TextField label="Last day" type="date" value={draft.ends_on} min={draft.starts_on || undefined} onChange={(e) => set({ ends_on: e.target.value })} />
+        <DatePicker label="First day" value={draft.starts_on} min={todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ starts_on: k, ...(draft.ends_on && draft.ends_on < k ? { ends_on: k } : {}) })} />
+        <DatePicker label="Last day" value={draft.ends_on} min={draft.starts_on || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ ends_on: k })} />
       </div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
       <p className="cc-note">The client is asked first. Nothing is shared until they agree.</p>

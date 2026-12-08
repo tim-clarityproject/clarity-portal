@@ -464,7 +464,11 @@ export function sprintPageView(d, { today }) {
     const names = new Map((d.strategies?.length ? d.strategies : d.planStrategies || []).map((s) => [s.id, s.name]));
     const weekOne = (d.todos || []).filter((t) => t.sprint_id === sprint.id && t.planned_week === 1 && !t.deleted_at && !t.done_on)
       .map((t) => ({ id: t.id, text: t.text, strategyName: names.get(t.strategy_id) || '', plannedOn: t.planned_on || null, plannedTime: t.planned_time || null }));
-    return { ...base, state: 'future', dates, startsOn: dayName(sprint.start_on, today), backlog: backlogTodos(d), weekOne };
+    // A to-do can be added before the first day too (B107, cycle 5: between building the plan and the sprint's first day
+    // there was no add anywhere; Todoist always lets you): into any week of the sprint, week 1 first, or the Backlog.
+    // No week is "This week" yet (number 0), and none is current.
+    const addWeeks = [...weekOptions(calendar, 0, sprint.length_weeks, today, 1), BACKLOG_OPTION];
+    return { ...base, state: 'future', dates, startsOn: dayName(sprint.start_on, today), backlog: backlogTodos(d), weekOne, weekOptions: addWeeks, addWeek: 1 };
   }
   // Recovery (M15): the sprint is paused. Its finished weeks keep their
   // scores, which the page hides unless "Show my results" is tapped.

@@ -38,8 +38,9 @@ export function comingSessions(rows, now = new Date()) {
  *   news        coachingNews(): an invite, a request or a recap that's new, or null
  *   conversation  a finished Prepare for a difficult conversation whose day has passed and isn't answered
  *                 (howDueFrom in src/lib/prepareConversation/model.js): { row, p }, or null
+ *   peakReviews   a peak moment's reviews after that are due (reviewNeeds in src/lib/peakMoments/model.js)
  */
-export function homeNeeds({ agreement = null, invoice = null, checkin = null, sessions = [], prepWritten = false, news = null, conversation = null, today, zone, now = new Date() } = {}) {
+export function homeNeeds({ agreement = null, invoice = null, checkin = null, sessions = [], prepWritten = false, news = null, conversation = null, peakReviews = [], today, zone, now = new Date() } = {}) {
   const out = [];
   if (agreement) {
     out.push({ key: 'agreement', name: 'Sign your coaching agreement', value: agreement.sentDay ? `Sent ${dayKeyWords(agreement.sentDay)}` : null, to: `/coaching/agreement/${agreement.id}` });
@@ -61,6 +62,10 @@ export function homeNeeds({ agreement = null, invoice = null, checkin = null, se
   // Draft 6: "How did it go?" from the day after the conversation (the Friday pack, part 4).
   if (conversation?.row?.id && conversation.p?.whenOn) {
     out.push({ key: 'conversation', name: 'How did your conversation go?', value: dayKeyWords(conversation.p.whenOn, { year: true, today }), to: `/prepare-for-a-difficult-conversation?id=${conversation.row.id}` });
+  }
+  // A peak moment's review after (B91, cycle 5): reviewNeeds in src/lib/peakMoments/model.js, the suggestion's own left out.
+  for (const r of Array.isArray(peakReviews) ? peakReviews : []) {
+    if (r?.key && r.to) out.push({ key: r.key, name: r.name, value: r.value || null, to: r.to });
   }
   if (news?.lines?.length && news.action?.to) {
     out.push({ key: 'news', name: news.lines[0], value: null, to: news.action.to });

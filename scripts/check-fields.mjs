@@ -108,8 +108,6 @@ export const ALLOWED = [
   { file: 'src/pages/coach/BookCall.jsx', rule: 'time', match: /^Starts$/, row: 'C-BOOKCALL-11', bug: 'B-F3' },
   // A date typed into the browser's own date box: the date picker (DatePicker, the MonthGrid picker).
   { file: 'src/pages/coach/WorkshopPage.jsx', rule: 'date', match: /label/, row: 'C-WORKSHOPPAGE-03', bug: 'B-F7' },
-  { file: 'src/pages/coach/Settings.jsx', rule: 'date', match: /^First day$/, count: 2, row: 'C-SETTINGS-04, C-SETTINGS-08', bug: 'B-F8' },
-  { file: 'src/pages/coach/Settings.jsx', rule: 'date', match: /^Last day$/, count: 2, row: 'C-SETTINGS-05, C-SETTINGS-09', bug: 'B-F8' },
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },
   { file: 'src/pages/coach/BoardPage.jsx', rule: 'date', match: /c\.name/, row: 'C-BOARDPAGE-04', bug: 'B-F12' },
   // A place typed with nothing to pick from.

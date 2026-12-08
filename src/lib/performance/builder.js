@@ -621,6 +621,11 @@ export function objectiveMissingLine(o) {
   const name = (o?.name || '').trim();
   if (!name || objectiveComplete(o)) return null;
   if (name.length > NAME_MAX) return `“${name.slice(0, 40)}…” isn’t saved yet. Shorten its name to ${NAME_MAX} characters.`;
+  return `“${name}” isn’t saved yet. Add ${missingParts(o)}.`;
+}
+
+/** "the figure now, a target and a date": what an unfinished objective still needs, as words. */
+function missingParts(o) {
   const parts = [];
   if (o.kind !== 'milestone') {
     const ok = (v) => (o.kind === 'rating' ? between(typedFigure(v), 0, 10) : typedFigure(v) != null);
@@ -628,8 +633,24 @@ export function objectiveMissingLine(o) {
     if (!ok(o.target)) parts.push('a target');
   }
   if (!o.date) parts.push('a date');
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `“${name}” isn’t saved yet. Add ${list}.`;
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+}
+
+/**
+ * What stops the plan moving on while an Outcome Objective is named but not finished (B102, cycle 5): the table takes
+ * an objective only with its date (and, for a number or a rating, the figure now and a target), so one left without
+ * them was dropped at Start without a word. As Todoist and Notion keep what's typed, nothing is lost: the Objectives
+ * step's Next and Ready's Start wait, saying what the first one still needs, until it is finished or removed. Null
+ * when every named objective is complete.
+ */
+export function unfinishedObjectivesProblem(draft) {
+  const open = (draft?.objectives || []).filter((o) => objectiveMissingLine(o));
+  if (!open.length) return null;
+  const o = open[0];
+  const name = o.name.trim();
+  const more = open.length === 2 ? ' One more objective needs finishing too.' : open.length > 2 ? ` ${open.length - 1} more objectives need finishing too.` : '';
+  if (name.length > NAME_MAX) return `Shorten “${name.slice(0, 40)}…” to ${NAME_MAX} characters, or remove it.${more}`;
+  return `Add ${missingParts(o)} to “${name}”, or remove it.${more}`;
 }
 
 /**

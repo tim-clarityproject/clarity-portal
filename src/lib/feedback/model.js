@@ -4,6 +4,8 @@
 // guest's choice of who sees it (shared_with_coach), so a guest's answers open in the signed-in summary once they move
 // into an account. The questions are the built tool's own (Stage D, Draft 11), word for word.
 import { COACHING_QUESTIONS } from '../../content/coachingQuestions.js';
+import { clockText } from '../../components/design/clockTimes.js';
+import { dayKeyWords, todayIn } from '../time/index.js';
 
 export const TOOL_NAME = 'Give difficult feedback';
 export const QUESTIONS = Object.freeze({
@@ -17,14 +19,20 @@ export const QUESTIONS = Object.freeze({
   when: 'When and where will you have the conversation?',
   sum: 'Here’s your script and the questions you’ll ask.',
 });
-export const WHEN_NEEDED = 'Type when and where to carry on.';
+// The commit's day is picked, and its time if it has one (B100, cycle 5: one typed box held when and where); where is a
+// short box of its own, and only the day is needed to carry on.
+export const WHEN_NEEDED = 'Pick the day to carry on.';
+export const WHEN_LABELS = Object.freeze({ day: 'Which day?', time: 'Time, if it has one', where: 'Where, if you know' });
 export const TEXT_MAX = 2000;
 const NAME_MAX = 60;
 
 const str = (v, max = TEXT_MAX) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 /** A new, empty set of answers (You and the coach by default). */
-export const emptyFeedback = () => ({ success: '', observation: '', impact: '', need: '', selectedQuestions: [], customQuestion: '', whenWhere: '', shared: true });
+export const emptyFeedback = () => ({ success: '', observation: '', impact: '', need: '', selectedQuestions: [], customQuestion: '', whenOn: '', whenTime: '', whenWhere: '', shared: true });
+
+const dayKey = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+const clockKey = (v) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
 
 /** Whatever a tab or a row kept, read into answers the screens can always draw (get-unstuck rule 15). */
 export function tidyFeedback(kept) {
@@ -37,18 +45,20 @@ export function tidyFeedback(kept) {
     need: str(k.need),
     selectedQuestions: [...new Set(picks.filter((i) => Number.isInteger(i) && i >= 0 && i < COACHING_QUESTIONS.length))].sort((a, b) => a - b),
     customQuestion: str(k.customQuestion),
+    whenOn: dayKey(k.whenOn),
+    whenTime: dayKey(k.whenOn) ? clockKey(k.whenTime) : '',
     whenWhere: str(k.whenWhere),
     shared: k.shared !== false && k.shared_with_coach !== false,
   };
 }
 
 /** True once anything has been typed or chosen. */
-export const hasFeedback = (f) => Boolean(f && (['success', 'observation', 'impact', 'need', 'customQuestion', 'whenWhere'].some((k) => String(f[k] || '').trim()) || f.selectedQuestions?.length));
+export const hasFeedback = (f) => Boolean(f && (['success', 'observation', 'impact', 'need', 'customQuestion', 'whenWhere'].some((k) => String(f[k] || '').trim()) || f.selectedQuestions?.length || dayKey(f.whenOn)));
 
 /** decisions.form_data, as the signed-in pages save it, with the guest's choice. */
 export const feedbackForm = (f) => {
   const t = tidyFeedback(f);
-  return { success: t.success, observation: t.observation, impact: t.impact, need: t.need, selectedQuestions: t.selectedQuestions, customQuestion: t.customQuestion, whenWhere: t.whenWhere, shared_with_coach: t.shared };
+  return { success: t.success, observation: t.observation, impact: t.impact, need: t.need, selectedQuestions: t.selectedQuestions, customQuestion: t.customQuestion, whenOn: t.whenOn, whenTime: t.whenTime, whenWhere: t.whenWhere, shared_with_coach: t.shared };
 };
 
 /** Back from decisions.form_data. */
@@ -83,6 +93,20 @@ export function scriptText(f) {
   ].filter(Boolean).join(' ');
 }
 
+/** The commit is answered once its day is picked (B100). */
+export const whenMissing = (f) => (tidyFeedback(f).whenOn ? null : WHEN_NEEDED);
+
+/**
+ * When and where as one line: "Thu 10 Dec, 14:00, the small meeting room" (the day with its year only outside this
+ * year). An older answer typed in the one box before the pickers reads as it was typed.
+ */
+export function whenLine(f, today = null) {
+  const t = tidyFeedback(f);
+  const day = t.whenOn ? dayKeyWords(t.whenOn, { year: true, today: today || todayIn() }) : '';
+  const time = t.whenOn ? clockText(t.whenTime) : '';
+  return [day, time, t.whenWhere.replace(/\s+/g, ' ').trim()].filter(Boolean).join(', ');
+}
+
 /** The questions chosen, in the list's order, then their own. */
 export function chosenQuestions(f) {
   const t = tidyFeedback(f);
@@ -92,7 +116,7 @@ export function chosenQuestions(f) {
 }
 
 /** The summary's rows (GuidedSummary's stacked rows: a label and its lines, "You skipped this." where nothing is). */
-export function feedbackRows(f) {
+export function feedbackRows(f, today = null) {
   const t = tidyFeedback(f);
   const lines = (list) => {
     const out = list.map((x) => String(x || '').trim()).filter(Boolean).map((text) => ({ text }));
@@ -102,7 +126,7 @@ export function feedbackRows(f) {
     { key: 'success', step: 'success', label: 'What success looks like', editName: 'what success looks like', lines: lines([t.success]) },
     { key: 'script', step: 'script', label: 'Your script', editName: 'your script', lines: lines([scriptText(t)]) },
     { key: 'asks', step: 'asks', label: 'The questions you’ll ask', editName: 'the questions you’ll ask', lines: lines(chosenQuestions(t)) },
-    { key: 'when', step: 'when', label: 'When and where', editName: 'when and where', lines: lines([t.whenWhere]) },
+    { key: 'when', step: 'when', label: 'When and where', editName: 'when and where', lines: lines([whenLine(t, today)]) },
   ];
 }
 

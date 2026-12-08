@@ -10,7 +10,9 @@ import { copyText } from '../lib/copyText';
 import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import NameDialog from '../components/ui/NameDialog';
-import { TextBox, Button, useToast, Checkbox } from '../components/design';
+import { TextBox, Button, useToast, Checkbox, DatePicker, TimePick, todayKey } from '../components/design';
+import { WHEN_LABELS, WHEN_NEEDED, scriptText } from '../lib/feedback/model';
+import './toolFocus/draft6.css';
 
 const MAX_NAME_LENGTH = 60;
 
@@ -43,6 +45,9 @@ export default function ToughConversationStep2Coaching() {
   // have the conversation?" (4 of 4), the commit question: it can't be skipped.
   const [screen, setScreen] = useState('questions');
   const [whenWhere, setWhenWhere] = useState(location.state?.whenWhere || '');
+  // The day picked and its time if it has one (B100, cycle 5: "When and where" was one typed box).
+  const [whenOn, setWhenOn] = useState(location.state?.whenOn || '');
+  const [whenTime, setWhenTime] = useState(location.state?.whenTime || '');
   const [askedWhen, setAskedWhen] = useState(false);
   const success = location.state?.success || '';
   const [observation, setObservation] = useState(location.state?.observation || '');
@@ -67,10 +72,12 @@ export default function ToughConversationStep2Coaching() {
   const { clear: clearDraft } = useDraft({
     userId: user?.id,
     name: `tough-conversation-2:${location.state?.decisionId || 'new'}`,
-    value: { observation, impact, need, selectedQuestions, customQuestion, whenWhere, editingField, editValue },
+    value: { observation, impact, need, selectedQuestions, customQuestion, whenWhere, whenOn, whenTime, editingField, editValue },
     ready: true,
     onRestore: (v) => {
       setWhenWhere(v.whenWhere || '');
+      setWhenOn(v.whenOn || '');
+      setWhenTime(v.whenTime || '');
       setObservation(v.observation || '');
       setImpact(v.impact || '');
       setNeed(v.need || '');
@@ -101,9 +108,11 @@ export default function ToughConversationStep2Coaching() {
   };
 
   const copyScriptToClipboard = async () => {
-    const scriptText = `I've noticed ${displayObservation}. The impact of that is ${displayImpact}. So, what I need from you is ${displayNeed}.`;
+    // Only what was typed, never a blank or "Not answered" in the words (B101, cycle 5).
+    const script = scriptText({ observation, impact, need });
+    if (!script) { toast.error('Type what you’ve noticed first, then copy your script.'); return; }
     // The Portal's one copy (follow-up 10, item 4): "Copied" only when it worked, a line saying so when it didn't.
-    if (!(await copyText(scriptText))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
+    if (!(await copyText(script))) { toast.error('Couldn’t copy. Select the script and copy it.'); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -118,7 +127,7 @@ export default function ToughConversationStep2Coaching() {
 
   const persist = async (draft, name) => {
     const payload = {
-      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenWhere },
+      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime: whenOn ? whenTime : '', whenWhere },
       title: name,
       draft,
       status: draft ? 'draft' : 'completed',
@@ -176,7 +185,7 @@ export default function ToughConversationStep2Coaching() {
   const handleBack = () => {
     clearDraft();
     navigate('/give-difficult-feedback', {
-      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenWhere, problemTitle: currentTitle, screen: 'script' },
+      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, problemTitle: currentTitle, screen: 'script' },
     });
   };
 
@@ -198,7 +207,7 @@ export default function ToughConversationStep2Coaching() {
     navigate('/my-plans', { state: { toast: 'Discarded.' } });
   };
 
-  const whenMissing = !whenWhere.trim();
+  const whenMissing = !whenOn;
   const dialogs = (
     <>
       <NameDialog
@@ -232,14 +241,20 @@ export default function ToughConversationStep2Coaching() {
             if (!isSaving) setNameDialog('finish');
           }}
           nextLabel="Finish"
-          need={askedWhen && whenMissing ? 'Type when and where to carry on.' : null}
+          need={askedWhen && whenMissing ? WHEN_NEEDED : null}
           onBack={() => setScreen('questions')}
           saveError={saveError}
           onSaveDraft={() => { if (!isSaving) setNameDialog('draft'); }}
           onDiscard={() => setDiscardOpen(true)}
           closeTo="/interpersonal"
         >
-          <TextBox id="tc-when" lines="many" focusMode ariaLabel="When and where will you have the conversation?" value={whenWhere} onChange={setWhenWhere} />
+          <div className="d6-when">
+            <div className="d6-when-row d6-when-row--two">
+              <DatePicker label={WHEN_LABELS.day} value={whenOn} min={todayKey()} onChange={(d) => { setWhenOn(d); setAskedWhen(false); }} />
+              <TimePick label={WHEN_LABELS.time} optional value={whenTime} onChange={setWhenTime} />
+            </div>
+            <TextBox id="tc-when" label={WHEN_LABELS.where} lines="one" maxLength={200} value={whenWhere} onChange={setWhenWhere} />
+          </div>
         </FormTool>
         {dialogs}
       </div>

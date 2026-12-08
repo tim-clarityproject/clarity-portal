@@ -1,5 +1,5 @@
 import { formatDocDate } from '../../dateFormatter';
-import { TOOL_NAME, chosenQuestions, scriptText, tidyFeedback } from '../../feedback/model';
+import { TOOL_NAME, chosenQuestions, scriptText, tidyFeedback, whenLine } from '../../feedback/model';
 
 // Give difficult feedback as a document for the shared PDF template (the Friday pack, part 3: a guest's end page offers
 // it, as every guest tool's does). Action first: when and where comes straight after the At a glance panel, then the
@@ -20,8 +20,10 @@ export function feedbackPdf({ feedback, person = '', today = null }) {
   const date = today || new Date();
   const script = scriptText(f);
   const asks = chosenQuestions(f);
+  // The picked day and time, then where (B100, cycle 5).
+  const when = whenLine(f);
   const glance = [
-    { label: 'When and where', value: oneLine(f.whenWhere) },
+    { label: 'When and where', value: oneLine(when) },
     { label: 'Questions you’ll ask', value: asks.length ? `${asks.length} ${asks.length === 1 ? 'question' : 'questions'}` : '' },
     { label: 'What success looks like', value: oneLine(f.success) },
   ].filter((g) => g.value);
@@ -38,7 +40,7 @@ export function feedbackPdf({ feedback, person = '', today = null }) {
     subject: `${TOOL_NAME}: your script`,
     glance: glance.slice(0, 4),
     sections: [
-      { title: 'When and where', blocks: f.whenWhere.trim() ? [{ type: 'text', text: f.whenWhere.trim() }] : [] },
+      { title: 'When and where', blocks: when ? [{ type: 'text', text: when }] : [] },
       { title: 'Your script', blocks: script ? [{ type: 'text', text: script }] : [] },
       { title: 'The questions you’ll ask', blocks: asks.length ? [{ type: 'list', ordered: false, items: asks.map(oneLine) }] : [] },
       { title: 'What success looks like', blocks: f.success.trim() ? [{ type: 'text', text: f.success.trim() }] : [] },

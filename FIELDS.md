@@ -525,12 +525,12 @@ Each table is one page or part, with its route where the router names it. **Hold
 | C-SETTINGS-01 | {label} | short text | TextField (:65) | Notion: a one-line box |  | **Pass**: words only the person can write |
 | C-SETTINGS-02 | {label} | tick or switch | SwitchRow (:99) | Apple Settings: a switch or tick |  | **Pass**: picked, nothing typed |
 | C-SETTINGS-03 | Time zone | place or time zone (picked) | ZoneSearch (:150) | Google Calendar and Calendly: place and zone search |  | **Pass**: picked, nothing typed |
-| C-SETTINGS-04 | First day | date (typed) | TextField (:200) | Google Calendar: the date picker (MonthGrid picker) |  | **Fail**: a date typed into the browser’s date box, not the date picker (F8) |
-| C-SETTINGS-05 | Last day | date (typed) | TextField (:201) | Google Calendar: the date picker (MonthGrid picker) |  | **Fail**: a date typed into the browser’s date box, not the date picker (F8) |
+| C-SETTINGS-04 | First day | date (picked) | DatePicker | Google Calendar: the date picker (MonthGrid picker) |  | **Pass**: picked from the date picker (F8 fixed, B81, cycle 5) |
+| C-SETTINGS-05 | Last day | date (picked) | DatePicker | Google Calendar: the date picker (MonthGrid picker) |  | **Pass**: picked from the date picker (F8 fixed, B81, cycle 5) |
 | C-SETTINGS-06 | Cover coach | choice | Dropdown (:254) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
 | C-SETTINGS-07 | Client · Choose a client | choice | Dropdown (:255) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
-| C-SETTINGS-08 | First day | date (typed) | TextField (:257) | Google Calendar: the date picker (MonthGrid picker) |  | **Fail**: a date typed into the browser’s date box, not the date picker (F8) |
-| C-SETTINGS-09 | Last day | date (typed) | TextField (:258) | Google Calendar: the date picker (MonthGrid picker) |  | **Fail**: a date typed into the browser’s date box, not the date picker (F8) |
+| C-SETTINGS-08 | First day | date (picked) | DatePicker | Google Calendar: the date picker (MonthGrid picker) |  | **Pass**: picked from the date picker (F8 fixed, B81, cycle 5) |
+| C-SETTINGS-09 | Last day | date (picked) | DatePicker | Google Calendar: the date picker (MonthGrid picker) |  | **Pass**: picked from the date picker (F8 fixed, B81, cycle 5) |
 | C-SETTINGS-10 | {k.label} | tick or switch | SwitchRow (:284) | Apple Settings: a switch or tick |  | **Pass**: picked, nothing typed |
 | C-SETTINGS-11 | On my phone | tick or switch | SwitchRow (:292) | Apple Settings: a switch or tick |  | **Pass**: picked, nothing typed |
 | C-SETTINGS-12 | Second time zone | choice | Dropdown (:371) | Apple Settings: pick from the options |  | **Pass**: picked, nothing typed |
