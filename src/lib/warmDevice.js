@@ -44,8 +44,6 @@ async function pages(userId) {
     { PATTERNS_CACHE },
     { PLAN_CACHE, SPRINT_CACHE },
     { localToday },
-    { addDayKey },
-    { REVIEW_EARLY_HOURS },
   ] = await Promise.all([
     import('./savedItemsApi'),
     import('./performance/api'),
@@ -53,8 +51,6 @@ async function pages(userId) {
     import('./performance/patterns'),
     import('./performance/hooks'),
     import('./performance/rows'),
-    import('./performance/dayPlan'),
-    import('./performance/dayReview'),
   ]);
   const now = new Date();
   const today = localToday(undefined, now);
@@ -77,11 +73,8 @@ async function pages(userId) {
     [DASHBOARD_CACHE, () => loadDashboard(userId, today)],
     [PATTERNS_CACHE, () => loadPatternRows(userId, today)],
   ];
-  // Just after midnight, Daily review may be for the day before.
-  if (now.getHours() < REVIEW_EARLY_HOURS) {
-    const yesterday = addDayKey(today, -1);
-    list.push([`day-review:${yesterday}`, () => loadDayReview(userId, yesterday)]);
-  }
+  // Just after midnight `today` is already the evening's day (the app's day, 04:00 to 03:59 London time), so the
+  // review warmed above is the one a late review opens.
   return list;
 }
 

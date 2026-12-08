@@ -14,7 +14,7 @@ import { weekday } from '../scores/dates.js';
 
 export const WIND_DOWN_THOUGHT_MAX = 300;     // each thought, as the "for tomorrow" items (wind_down_nights holds the same, 039)
 export const WIND_DOWN_THOUGHTS_KEPT = 100;   // no limit on how many (M19), only the table's ceiling no one reaches
-export const WIND_DOWN_EARLY_HOURS = 4;       // before 04:00 it is still the night before (Daily review's rule)
+export const WIND_DOWN_EARLY_HOURS = 4;       // before 04:00 it is still the night before: the app's day does it (APP_DAY_ROLLOVER_HOUR)
 export const WIND_DOWN_BREATHE_SECONDS = 300; // 5 minutes at 4 in and 6 out (Tim, 29 Oct, 08:32): 30 breaths
 export const WIND_DOWN_NIGHTS_KEPT = 14;      // the device keeps two weeks of nights, no more
 
@@ -32,9 +32,12 @@ function addDay(key, n) {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); // a pure date sum, never "today"
 }
 
-/** The night a wind-down belongs to: today, or the day before when it is before 04:00. */
+/**
+ * The night a wind-down belongs to: the app's day it is done on (`today` from localToday, 04:00 to 03:59 London
+ * time, src/lib/time/appDay.js), so one just after midnight is still the night before. `hour` is no longer needed.
+ */
 export function windDownNight({ today, hour }) {
-  return hour < WIND_DOWN_EARLY_HOURS ? addDay(today, -1) : today;
+  return today;
 }
 
 /** The night before a morning's Daily plan ("last night"). */

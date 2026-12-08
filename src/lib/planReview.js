@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { getLocalDateKey, parseDbTimestamp } from './dateFormatter';
+import { parseDbTimestamp } from './dateFormatter';
+import { getAppDay } from './time/appDay.js';
 
 // A review of a specific plan (daily plan, meeting, If-Then plan,
 // Inversion thinking, Tough conversation) or of a day with no plan
@@ -75,8 +76,8 @@ export async function findTodaysDailyPlan(userId) {
     .order('created_at', { ascending: false })
     .limit(30);
   if (error) throw error;
-  const todayKey = getLocalDateKey(new Date());
-  return (data || []).find((row) => getLocalDateKey(parseDbTimestamp(row.created_at)) === todayKey) || null;
+  const todayKey = getAppDay();
+  return (data || []).find((row) => getAppDay(parseDbTimestamp(row.created_at)) === todayKey) || null;
 }
 
 export async function savePlanReview({ userId, entryId, planKind, planId, dateKey, title, a, b, draft }) {

@@ -1,7 +1,8 @@
 import { STEP_PREFIX } from '../components/design/guideDraft';
 import { readDraft } from './drafts';
 import { deviceKey, readJson } from './deviceStore';
-import { formatSavedDate, getLocalDateKey } from './dateFormatter';
+import { formatSavedDate } from './dateFormatter';
+import { getAppDay } from './time/appDay.js';
 
 // "Carry on where you left off" on Home (brief, Phase 4 step 2): one row
 // per half-finished tool, from what this device keeps of it. A guided
@@ -103,6 +104,6 @@ export function carryOnItems(userId, { today, yesterday, exclude = [], finished 
 }
 
 /** When a row was last changed, when the device knows: "Today", "Yesterday", then "Mon 19 Oct" (writing rule 28; never a time). */
-export function carryOnWhen(at, today = getLocalDateKey()) {
-  return at ? formatSavedDate(getLocalDateKey(new Date(at)), today) : null;
+export function carryOnWhen(at, today = getAppDay()) {
+  return at ? formatSavedDate(getAppDay(new Date(at)), today) : null;
 }

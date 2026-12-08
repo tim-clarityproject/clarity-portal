@@ -3,8 +3,7 @@
 // page loads the rows (api.js) and these turn them into objectives for M9
 // and a sprint week for M5, so no screen works out a score itself.
 
-import { getLocalDateKey } from '../dateFormatter';
-import { dayIn, isZone } from '../time/index.js';
+import { APP_DAY_TIME_ZONE, getAppDay, isZone } from '../time/index.js';
 import { addDays } from '../scores/dates.js';
 import {
   m0SprintCalendar,
@@ -15,17 +14,14 @@ import {
 } from '../scores/index.js';
 
 /**
- * Today (M0.2): the person's own local day, in the time zone of the device
- * they log from (getLocalDateKey), so it follows them when they travel.
- * With `timeZone`, the day in that zone instead: only for checks and the
- * scripts, never a page (the saved zone is kept in step with the device,
- * api.js readSettings).
+ * Today (M0.2), the person's day: the app's day (Tim, 8 Dec 2026), which runs
+ * from 04:00 to 03:59 London time for everyone (src/lib/time/appDay.js), so a
+ * Daily review saved at 00:30 belongs to the evening before. `timeZone` reads
+ * the app's day in another zone instead (the hook for clients abroad, off until
+ * Tim says yes; only checks and scripts pass one).
  */
 export function localToday(timeZone, now = new Date()) {
-  // A named zone's day comes from the one time library (src/lib/time); an
-  // unknown zone falls back to the device's own day.
-  if (timeZone && isZone(timeZone)) return dayIn(timeZone, now);
-  return getLocalDateKey(now);
+  return getAppDay(now, timeZone && isZone(timeZone) ? timeZone : APP_DAY_TIME_ZONE);
 }
 
 /** An outcome_objectives row and its figures, as M9 reads it. */

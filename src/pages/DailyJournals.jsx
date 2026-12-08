@@ -1,7 +1,8 @@
 import { useContext, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { getLocalDateKey, formatSavedDate } from '../lib/dateFormatter';
+import { formatSavedDate } from '../lib/dateFormatter';
+import { getAppDay } from '../lib/time/appDay.js';
 import { sortTime } from '../lib/savedItems';
 import { loadAllJournals, wordCount } from '../lib/dailyJournal';
 import { useCachedLoad } from '../lib/pageCache';
@@ -42,7 +43,7 @@ export default function DailyJournals() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const todayKey = getLocalDateKey(new Date());
+  const todayKey = getAppDay();
   const hasTodayRow = journals.some((j) => j.journal_date === todayKey);
 
   const rows = journals.map((j) => ({

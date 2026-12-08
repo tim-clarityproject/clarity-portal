@@ -44,7 +44,6 @@ import {
   habitLogOp,
   loadDayReview,
   loadDayReviewRow,
-  loadReviewWhich,
   saveHabitLog,
   saveTodoDone,
 } from '../../lib/performance/api';
@@ -54,12 +53,10 @@ import {
   MAX_TOMORROW,
   RECOVERY_DAY_LINE,
   RECOVERY_NUMBERS_LINE,
-  REVIEW_EARLY_HOURS,
   REVIEW_TEXT_MAX,
   TOMORROW_EXAMPLE,
   TOMORROW_ITEM_MAX,
   WHERE_MAX,
-  addDayKey,
   dayName,
   isDayKey,
   dayReviewStrategyOps,
@@ -74,7 +71,6 @@ import {
   movedQuestion,
   reviewAnswersFromRow,
   reviewAnswersToRow,
-  reviewDayFor,
   tomorrowToRow,
   recentWays,
   wayQuestion,
@@ -127,10 +123,10 @@ import { TOOL_CLOSED } from '../../content/pageLines/client';
 // sprint page and its score see them.
 //
 // Which day: /my-day/review/:date is that day's review (a past one opens
-// on its summary, still changeable). /my-day/review is today's, except
-// just after midnight: before 04:00, a day before that was planned and not
-// yet reviewed is reviewed instead, with its date in the top bar
-// (CHOICE, audit R0; dayReview.js reviewDayFor).
+// on its summary, still changeable). /my-day/review is today's: the app's
+// day, which runs 04:00 to 03:59 London time (Tim, 8 Dec 2026;
+// src/lib/time/appDay.js), so a review just after midnight is the
+// evening's own, whether or not that day was planned.
 
 const SAVE_AFTER_MS = 800;
 const LOG_AFTER_MS = 700; // a number typed is logged this long after the last key, or on leaving the box
@@ -157,26 +153,8 @@ export default function ReviewMyDay() {
   // The day the page opened on, kept while it stays open: a tool carried
   // past midnight stays on its day (and step) when the page redraws.
   const [today] = useState(() => localToday());
-  // Read once: the hour the review was opened decides which day it is for.
-  const [early] = useState(() => new Date().getHours() < REVIEW_EARLY_HOURS);
   if (isDayKey(params.date)) return <ReviewLoad userId={userId} date={params.date} today={today} pinned />;
-  if (early) return <EarlyReview userId={userId} today={today} />;
   return <ReviewLoad userId={userId} date={today} today={today} />;
-}
-
-// Just after midnight: the day before, when it was planned and not yet
-// reviewed. Chosen once, so a fresher answer never moves the page.
-function EarlyReview({ userId, today }) {
-  const yesterday = addDayKey(today, -1);
-  const which = useCachedLoad({ userId, name: `day-review-which:${yesterday}`, load: () => loadReviewWhich(userId, yesterday), deps: [yesterday] });
-  const [date, setDate] = useState(null);
-  if (!date && (which.data || which.error)) {
-    setDate(which.data
-      ? reviewDayFor({ today, hour: 0, yesterdayPlanned: which.data.planned, yesterdayReviewed: which.data.reviewed })
-      : today);
-  }
-  if (!date) return <div className="ui-root plan-builder-wait"><Loading label="Loading your day" className="ds-loading--page" /></div>;
-  return <ReviewLoad userId={userId} date={date} today={today} />;
 }
 
 // The Daily plan's copy of the day (PlanMyDay's cache name): newer than the review's when the plan was made or changed
