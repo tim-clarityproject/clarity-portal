@@ -101,6 +101,7 @@ const closed = (name, m11, built) => ({ name: `${name}, as an associate`, m11, b
 
 // Later builds, met where they show (cycle 4, when the runner first held this comparison):
 const GUESTS = 'guest links for any tool (the Friday pack, part 3; migration 078): Guests in the menu, and Tools sent on a client’s or a lead’s page with “+ Add” named “Add a tool to send”';
+const CM = 'the coach menu by who people are (CM; NEXT.md 7 Dec 20:30 item 9, cycle 5): Network is Contacts, Guests left the menu, and a contact’s panel has Tools sent with its own Send a tool';
 const OWN_PORTAL = 'switching sides (follow-up 14, Tim, 7 Dec): the coach menu has “My own portal” above Settings';
 const ORG_RECORD = 'organisations have a record (follow-up 16, Tim, 7 Dec): details (billing contact and email, time zone), its agreements, the coaching it funds and its invoices, each with its own calm line while empty, and an Organisations tab on Clients';
 
@@ -147,12 +148,14 @@ export const EVERYWHERE = {
     ['Look', 'Appearance', 'Tim renamed the section Appearance (Stage D, item 12)', { quiet: true }],
     ['2 h 10 min credit', '2 hours 10 minutes credit', 'units are full words (26 Oct design rule 8)', { quiet: true }],
     [/^(All leads|Connection call|Brightwater Capital|Leadership Accelerator\. Opened 3 times\.|Leadership Accelerator, £13,500 \+ VAT\.|20 seats)$/, null, P1_ROWS, { quiet: true, say: 'a row’s third fact on a phone' }],
+    [/^(NETWORK|Network)$/, 'Contacts', CM, { quiet: true, say: 'Network' }],
     [/^(Today|Finances|To-dos|Clients|Leads|Network|Boards|Calendar|Leading Ideas|Library|Settings|Sign out|FAVOURITE VIEWS|Executives|Speaking|Partners|Kestrel renewal|Northfield workshop|The book|\d+|name: Close the menu|name: To-dos, \d+ for today)$/, null, P1_MENU, { quiet: true, say: 'the old menu’s lines' }],
   ],
   added: [
     ...THEY_NAMES,
     [/^(TOOLS SENT|Tools sent|No tool has been sent to .+ yet\.|name: Add a tool to send|Guests)$/, GUESTS, null, { quiet: true, say: 'Tools sent and Guests' }],
     [/^My own portal$/, OWN_PORTAL, null, { quiet: true, say: 'My own portal' }],
+    [/^(CONTACTS|Contacts|Send a tool|Here’s .+ link|Sent a tool:.*)$/, CM, null, { quiet: true, say: 'Contacts and Send a tool' }],
     [/^(Add|name: Add (someone|lead|field|document|automation|client|a team from a spreadsheet)|Add a team from a spreadsheet)$/, P1_ADD, null, { quiet: true, say: '+ Add' }],
     [/(Discovery call|DISCOVERY CALL)/, P1_DISCOVERY, null, { quiet: true, say: 'Discovery call' }],
     [/^(Here are the people you keep in touch with, and who’s due a catch-up\.|Here are the people who might become clients, and the next step with each of them\.|Here are the people you coach there, and what you know about the organisation\.|See where things stand with .+, and the next step\.|Small jobs are done for you as leads move, and nothing is ever sent\.|Track anything that moves in stages, one card at a time\.|Here are the people you’ve coached, and when to check in with each of them\.|Here are the people you coach, and when you see each of them next\.|Set how your practice runs here: your details, booking, calendars and the rest\.|Your email settings are here\.|Your cards move across this board stage by stage\.|EVERYONE|YOUR AUTOMATIONS|ORGANISATION, .+|[A-Z ,]+, (NEW|CALL BOOKED|PROPOSAL SENT|DECIDING|WON)|\d+ stages, \d+ cards?|name: Sort: .+)$/, P1_OPEN, null, { quiet: true, say: 'the page’s opening, its line and its cards’ labels' }],

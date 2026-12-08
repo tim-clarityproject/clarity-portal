@@ -5,7 +5,7 @@ process.env.TZ = 'Asia/Tokyo'; // the device, somewhere else
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setShownZone } from '../../src/lib/time/index.js';
-import { GUEST_WORDS, SENDABLE_TOOLS, emailItHref, emailLooksRight, linkAndCodeText, guestLinkState, guestLinkUrl, guestPerson, guestShareText, toolOf } from '../../src/lib/coach/guestLinkWords.js';
+import { GUEST_WORDS, SENDABLE_TOOLS, emailLooksRight, linkAndCodeText, guestLinkState, guestLinkUrl, guestPerson, guestShareText, toolOf } from '../../src/lib/coach/guestLinkWords.js';
 import { coachFrameMenu, coachTitle } from '../../src/lib/coach/navigation.js';
 
 afterEach(() => setShownZone(null));
@@ -59,8 +59,6 @@ test('one Copy copies everything: the tool, who it is from, the link and the cod
   assert.equal(GUEST_WORDS.copiedBoth, 'Copied the link and access code.');
   assert.equal(GUEST_WORDS.emailIt('Sam'), 'Email it to Sam');
   assert.equal(GUEST_WORDS.codeOnce, undefined, 'no explaining line beside the one Copy');
-  const href = emailItHref({ email: 'sam@example.com', subject: 'Get unstuck', body: words });
-  assert.ok(href.startsWith('mailto:sam%40example.com?subject=Get%20unstuck&body=') && decodeURIComponent(href.split('body=')[1]) === words);
 });
 
 test('the person a link is for, and emails that can be one', () => {
@@ -74,18 +72,17 @@ test('the person a link is for, and emails that can be one', () => {
   assert.ok(!emailLooksRight(' '));
 });
 
-test('the words: page line one sentence, no who-sees words, sentence case', () => {
-  assert.match(GUEST_WORDS.line, /^[^.]+\.$/);
-  assert.ok(!/\b(who can (see|read)|shared with|only you can)\b/i.test(GUEST_WORDS.line));
+test('the words: sentence case, no "guest" in the coach’s words (CM)', () => {
+  for (const [k, v] of Object.entries(GUEST_WORDS)) { const w = typeof v === 'function' ? v('Sam') : v; assert.ok(!/guest/i.test(w), k); }
   assert.equal(GUEST_WORDS.endLine('Sam'), 'Sam will need a new one to open it.');
   assert.equal(GUEST_WORDS.noneFor('Sam'), 'No tool has been sent to Sam yet.');
 });
 
-test('Guests sits in the menu after the people, for the owner and an associate, with its own title', () => {
-  const owner = coachFrameMenu({ isOwner: true, pathname: '/coach/guests' });
-  assert.deepEqual(owner.groups[1].map((r) => r.name), ['Clients', 'Leads', 'Network', 'Guests']);
-  assert.equal(owner.groups[1].find((r) => r.key === 'guests').current, true);
+test('Guests left the menu (CM): the people are Clients, Leads and Contacts; an associate has Clients', () => {
+  const owner = coachFrameMenu({ isOwner: true, pathname: '/coach/contacts' });
+  assert.deepEqual(owner.groups[1].map((r) => r.name), ['Clients', 'Leads', 'Contacts']);
+  assert.equal(owner.groups[1].find((r) => r.key === 'contacts').current, true);
   const associate = coachFrameMenu({ isOwner: false, pathname: '/coach' });
-  assert.deepEqual(associate.groups[1].map((r) => r.name), ['Clients', 'Guests']);
-  assert.equal(coachTitle('/coach/guests'), 'Guests, Clarity Coach');
+  assert.deepEqual(associate.groups[1].map((r) => r.name), ['Clients']);
+  assert.equal(coachTitle('/coach/contacts'), 'Contacts, Clarity Coach');
 });

@@ -103,6 +103,10 @@ const SUITES = [
   // Cycle 4: the older coach suites the runner hadn't held, and the browser proof of cycle 3's CW and OH.
   // guest-links needs seed part 6's owner's lead and the associate (Maya); its Health Check part needs 094.
   { name: 'guest-links', file: 'tests/coach/guest-links.mjs' },
+  // CM (NEXT.md 7 Dec 20:30 item 9, 8 Dec 00:35 answer 7; 116): the menu by who people are, Guests' and Network's old
+  // addresses, Send a tool from a person, search and Leads' quick add, the real "Email it" (read from the sent file),
+  // a contact's link, a migrated guest as a lead, and the associate's, at 1280 and 390.
+  { name: 'cm-send-tool', file: 'tests/coach/cm-send-tool.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // CW: every one Copy copies the whole message, and the copied link and code open the tool signed out.
   { name: 'copy-whole', file: 'tests/coach/copy-whole.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // OH: Open for calls' weekly hours line, Change, Friday on, and the public page offering a Friday.

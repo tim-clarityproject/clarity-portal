@@ -590,6 +590,7 @@ export function LeadFilterPanel({ open, onClose, list, setList, count }) {
         </div>
       )}
       <div className="cc-field"><SwitchRow label="Only quiet leads" checked={(f.last || []).includes('quiet')} onChange={(on) => set({ last: on ? ['quiet'] : [] })} /></div>
+      <div className="cc-field"><SwitchRow label="Only leads sent a tool" checked={(f.sent || []).length > 0} onChange={(on) => set({ sent: on ? ['tool'] : [] })} /></div>
       {leadFields.filter((field) => field.kind === 'choice' || field.kind === 'text').map((field) => {
         const options = field.kind === 'choice' ? field.options || [] : [...new Set(values.filter((v) => v.field_id === field.id).map((v) => String(v.value_text ?? '')).filter(Boolean))].sort().slice(0, 24);
         if (!options.length) return null;

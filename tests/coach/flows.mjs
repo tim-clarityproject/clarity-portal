@@ -100,7 +100,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     // item 2). Boards is switched off (item 1); Leading Ideas and the Library (Phase 6c) are in no menu until they are
     // built (item 23), though their addresses still open the calm page on a build that isn't live.
     const items = await frameMenuWords(page);
-    pass('shell: the owner’s menu, in Tim’s order', /^Today, Calendar, To-dos, (.*, )?Needs you, Clients, Leads, Network, (Guests, )?Finances, (.*, )?Settings, Sign out$/ /* Guests: the Friday pack, part 3 (078) */.test(items.join(', ')) && !/Boards|Leading Ideas|Library/.test(items.join(', ')), items.join(', '));
+    pass('shell: the owner’s menu, in Tim’s order', /^Today, Calendar, To-dos, (.*, )?Needs you, Clients, Leads, Contacts, Finances, (.*, )?Settings, Sign out$/ /* CM: Network is Contacts, Guests left the menu */.test(items.join(', ')) && !/Boards|Leading Ideas|Library/.test(items.join(', ')), items.join(', '));
     pass('shell: menu items are links, Sign out a button', (await page.locator('.ds-frame-side a.ds-mi').count()) === items.length - 1 && (await page.locator('.ds-frame-side button.ds-mi--out').count()) === 1);
     await open(page, '/coach/library');
     await settle(page, 600);
@@ -747,7 +747,7 @@ if (has('associate')) {
   // (Today, Calendar, Clients, To-dos, More), and More opens the menu (fu17-today-phone.mjs checks the bar itself).
   pass('associate, phone: the bottom bar is there and its More opens the menu', (await page.locator('.cc-phonebar').isVisible()) && (await page.locator('.cc-phonebar button[data-tab="more"]').isVisible()));
   const items = await frameMenuWords(page);
-  pass('associate: their menu, with no Leads, Network or Finances', /^Today, Calendar, To-dos, (Needs you, )?Clients, .*Settings, Sign out$/.test(items.join(', ')) && !items.some((i) => /^(Leads|Network|Finances)$/.test(i)), items.join(', ')); // walk item 2: Needs you follows To-dos
+  pass('associate: their menu, with no Leads, Contacts or Finances', /^Today, Calendar, To-dos, (Needs you, )?Clients, .*Settings, Sign out$/.test(items.join(', ')) && !items.some((i) => /^(Leads|Contacts|Network|Guests|Finances)$/.test(i)), items.join(', ')); // walk item 2: Needs you follows To-dos
   await openFromMenu(page, 'Settings');
   await settle(page, 700);
   // Polish 1: the phone's list of sections is one card of rows (.ds-li), each a real link.

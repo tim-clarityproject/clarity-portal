@@ -145,3 +145,35 @@ export function dataReadyEmail({ firstName, link, client = null }) {
     footer: { lines: [client ? 'You get this because you asked to download a client’s data from The Clarity Portal.' : 'You get this because you asked to download your data from The Clarity Portal.', EMAIL_SIGN_OFF] },
   };
 }
+
+/**
+ * A tool sent to someone, emailed (CM; NEXT.md 8 Dec 00:35 answer 7: "Email it to [name]" becomes a real send). From
+ * the no-reply address named as the coach's full name, replying to the coach; to the email on the person's record
+ * (the link opens only with it). The tool, the coach's name, the link and the access code, as the Health Check's own
+ * link email shows them (emails.md rule 6: the email and the code in the sign-in box). The link is the template's own
+ * kind (safeHref: https, or localhost with its port on a developer's machine).
+ * @param {{ firstName?: string, coachName: string, coachFirst?: string, toolLabel: string, inSentence?: string, time?: string,
+ *   link: string, code: string, email: string, days?: number }} o
+ */
+export function toolLinkEmail({ firstName = '', coachName, coachFirst = '', toolLabel, inSentence = '', time = '', link, code, email, days = 90 }) {
+  const from = oneLine(coachName).slice(0, 120) || firstOf(coachFirst);
+  if (!from) throw new Error('An email from a coach needs the coach’s name.');
+  const tool = oneLine(toolLabel).slice(0, 80);
+  if (!tool) throw new Error('A tool email needs the tool’s name.');
+  if (!/^[A-Z2-9]{6}$/.test(String(code || ''))) throw new Error('A tool email needs its access code.');
+  const what = oneLine(inSentence) || tool;
+  return {
+    brand: 'portal',
+    subject: `${tool}, from ${from}`,
+    blocks: [
+      { type: 'heading', text: greeting(firstName) },
+      { type: 'text', text: `${from} has sent you a link to ${what}.` },
+      ...(oneLine(time) ? [{ type: 'text', text: `It takes ${oneLine(time)}, and your answers are kept as you go.` }] : []),
+      { type: 'button', label: `Open ${tool}`, href: safeHref(link) },
+      { type: 'details', rows: [['Email', oneLine(email)], ['Access code', String(code)]] },
+      { type: 'text', text: `The link works for ${days} days.` },
+      { type: 'text', text: firstOf(coachFirst) || from },
+    ],
+    footer: { lines: [`You get this because ${from} sent you a tool.`, EMAIL_SIGN_OFF] },
+  };
+}

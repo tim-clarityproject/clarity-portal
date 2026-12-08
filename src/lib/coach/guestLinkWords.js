@@ -4,7 +4,7 @@
 // (coach-portal.md rule 52): one link, one person, one tool, a long random address, 90 days, Copy link while it's open,
 // and End this link. Every ask goes through 078's own functions, which the database allows only for a coach signed in
 // with the 6-digit code, and only for the coach's own clients and leads (the owner: anyone's).
-import { parseDbTimestamp } from '../dateFormatter';
+import { parseDbTimestamp } from '../dateFormatter.js';
 import { dayKeyWords, dayOfInstant, todayIn } from '../time/index.js';
 import { TOOLS } from '../navigation.js';
 import { oneLine } from '../email/template.js';
@@ -31,25 +31,44 @@ export const HEALTH_CHECK_TOOL = { tool: 'health-check', label: TOOLS.hc.name, i
 
 export const toolOf = (key) => [...SENDABLE_TOOLS, HEALTH_CHECK_TOOL].find((t) => t.tool === key) || null;
 
-/** The words on the coach's screens for guest links. */
+/**
+ * The words on the coach's screens for the tools sent (CM: there are no "guests" in the coach's words; a tool is sent
+ * to a person, a client, a lead or a contact, picked rather than typed).
+ */
 export const GUEST_WORDS = {
-  title: 'Guests',
-  line: 'Here’s every tool you’ve sent to someone, newest first.',
   label: 'Tools sent',
   send: 'Send a tool',
   // The card head's square add is named by what it adds (the design check's `add`: "Add a …").
   addSquare: 'Add a tool to send',
   make: 'Make the link',
-  none: 'You haven’t sent a tool yet.',
   noneFor: (first) => `No tool has been sent to ${first || 'them'} yet.`,
+  whoFor: 'Who is it for?',
+  searchPeople: 'Search your clients, leads and contacts',
+  searchClients: 'Search your clients',
+  someoneNew: 'Someone new',
+  noClientsYet: 'You have no clients yet, so there’s no one to send a tool to.',
+  noMatch: (typed) => `No one matches “${typed}”.`,
   whichTool: 'Which tool?',
   theirEmail: 'What’s their email?',
-  theirName: 'What’s their first name?',
+  theirName: 'What’s their name?',
+  sendTo: (first) => `Send a tool to ${first || 'them'}`,
+  // A person with no email on their record: a lead or contact gives it once here (kept on their record); a client's
+  // email is their sign-in, so it's added in their details.
+  noEmailClient: (first) => `${first || 'They'} has no email yet, so add it in their details first.`,
   made: 'Here’s their link',
   // One Copy that copies everything the person needs (Tim, 7 Dec, 20:18): the link and its code together.
   copyBoth: 'Copy link and code',
   copiedBoth: 'Copied the link and access code.',
   emailIt: (first) => `Email it to ${first || 'them'}`,
+  emailAgain: (first) => `Email it to ${first || 'them'} again`,
+  emailed: (first) => `Emailed to ${first || 'them'}.`,
+  emailedOn: (day) => `Emailed ${day}.`,
+  notEmailedHere: 'Emails go from the live site only, so nothing was sent from here.',
+  // Quick add's second way on (Leads), and Leads' narrowing for the tools sent (Guests' old address lands there).
+  sendThem: 'Send them a tool',
+  sentFilter: 'Sent a tool',
+  noLeadSent: 'You haven’t sent a tool to a lead yet.',
+  madeLead: (first) => `${first || 'They'} joined your leads.`,
   whichOrganisation: 'Which organisation is it for?',
   hcSent: (first) => `Sent. ${first || 'They'} will find the link and the access code in their email.`,
   hcNotEmailed: 'Nothing was emailed from here, so copy the link and code to send them.',
@@ -108,10 +127,6 @@ export function guestShareText({ tool, url, code, coachName = '', coachFirst = '
   return linkAndCodeText({ toolLabel: t ? t.label : '', fromName: coachName || coachFirst, url, code });
 }
 
-/** "Email it to Sam": the coach's own mail app with the same words (mailto; nothing is sent from the Portal here). */
-export function emailItHref({ email, subject, body }) {
-  return `mailto:${encodeURIComponent(String(email || '').trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
 
 /**
  * Where a coach's Health Check link stands, as one sentence (094's coach_hc_list), in the guest links' words:

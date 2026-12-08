@@ -555,7 +555,7 @@ export default function ClientPage() {
               <LinksToSend profile={profile} first={first} coachFirst={coach?.display_first_name || ''} zone={coachZone} onDetails={showDetails} />
             )}
             {/* The Friday pack, part 3 (078): Tools sent, with Send a tool. */}
-            <SendTool profileId={profile.id} first={first} email={profile.email || ''} />
+            <SendTool person={{ kind: 'client', key: `client:${profile.id}`, id: profile.id, name: profile.name, email: profile.email || null, organisation: null }} />
 
             {credit && (
               // A card with one figure, and a sentence rather than a bare "0 minutes" (UI tester F8; Figure's `empty`).

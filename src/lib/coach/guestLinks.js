@@ -15,9 +15,9 @@ const theirWords = (error) => {
   return friendlyError(error, 'That didn’t work. Try again in a moment.');
 };
 
-/** The coach's links (the owner: everyone's), newest first; for one client or lead when one is given. */
-export async function loadGuestLinks({ profileId = null, leadId = null, limit = 100 } = {}) {
-  const { data, error } = await supabase.rpc('coach_guest_links', { p_profile: profileId, p_lead: leadId, p_limit: limit });
+/** The coach's links (the owner: everyone's), newest first; for one client, lead or contact (116) when one is given. */
+export async function loadGuestLinks({ profileId = null, leadId = null, personId = null, limit = 100 } = {}) {
+  const { data, error } = await supabase.rpc('coach_guest_links', { p_profile: profileId, p_lead: leadId, p_limit: limit, ...(personId ? { p_person: personId } : {}) });
   if (error) return { ok: false, error, message: theirWords(error), links: [] };
   return { ok: true, links: Array.isArray(data) ? data : [] };
 }
@@ -27,6 +27,64 @@ export async function makeGuestLink({ tool, email, name = null, profileId = null
   const { data, error } = await supabase.rpc('guest_link_make', { p_tool: tool, p_email: String(email || '').trim(), p_name: name ? String(name).trim() : null, p_profile: profileId, p_lead: leadId });
   if (error || !data?.link_path) return { ok: false, message: theirWords(error) };
   return { ok: true, link: { ...data, url: guestLinkUrl(data.link_path) } };
+}
+
+/**
+ * Sends a tool to the person picked (CM; 116's guest_link_send): a client, a lead or a contact by id, their email taken
+ * from their record (a lead or contact with none yet takes `email`, kept on their record), or someone new by `name` and
+ * `email`, who joins Leads ("Sent a tool") unless their email is already one of the coach's people.
+ * Answers { ok, link: { link_id, tool, tool_label, url, code, expires_at, for_name }, leadId, madeLead } or { ok: false, message }.
+ */
+export async function sendGuestLink({ tool, profileId = null, leadId = null, personId = null, name = null, email = null }) {
+  const { data, error } = await supabase.rpc('guest_link_send', { p_tool: tool, p_profile: profileId, p_lead: leadId, p_person: personId,
+    p_name: name ? String(name).trim() : null, p_email: email ? String(email).trim() : null });
+  if (error || !data?.link_path) {
+    if (['PGRST202', '42883'].includes(String(error?.code || ''))) return { ok: false, message: 'Sending a tool to someone needs an update to the database first.' };
+    return { ok: false, message: theirWords(error) };
+  }
+  return { ok: true, link: { ...data, url: guestLinkUrl(data.link_path) }, leadId: data.lead_id || null, madeLead: data.made_lead === true };
+}
+
+/** Someone new (by name and email): the coach's own person with that email, or a new lead (116's tool_person_for). */
+export async function toolPersonFor({ name, email }) {
+  const { data, error } = await supabase.rpc('tool_person_for', { p_name: String(name || '').trim(), p_email: String(email || '').trim() });
+  if (error || !data) return { ok: false, message: theirWords(error) };
+  return { ok: true, profileId: data.profile_id || null, leadId: data.lead_id || null, personId: data.person_id || null, madeLead: data.made_lead === true };
+}
+
+/* global __CLARITY_LIVE__ */
+const LIVE = typeof __CLARITY_LIVE__ !== 'undefined' && __CLARITY_LIVE__ === true;
+
+/**
+ * Email it (CM; NEXT.md 8 Dec 00:35 answer 7): the portal's server emails the link and its code to the person the link
+ * was made for (their email from their record, never typed), from the no-reply address named as the coach's full name,
+ * replying to the coach (api/_routes/coach-send.js, kind 'tool_link'). Off the live site, where no /api answers (the
+ * local stand-in), the stand-in's own copy of the server's code writes the email to its sent file instead
+ * (tests/scale/stack.mjs, /standin/v1/tool-email). Answers { ok, sent, reason } or { ok: false, message }; never throws.
+ */
+export async function emailGuestLink(linkId) {
+  let token = '';
+  try { const { data } = await supabase.auth.getSession(); token = data?.session?.access_token || ''; } catch { token = ''; }
+  const body = JSON.stringify({ kind: 'tool_link', linkId });
+  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+  try {
+    const r = await apiFetch('/api/coach-send', { method: 'POST', headers, body });
+    const answer = await r.json().catch(() => ({}));
+    if (r.status === 404 && !answer.message && !LIVE) {
+      const base = String(import.meta.env?.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+      if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+        const s2 = await globalThis.fetch(`${base}/standin/v1/tool-email`, { method: 'POST', headers, body });
+        const a2 = await s2.json().catch(() => ({}));
+        return a2.sent === true ? { ok: true, sent: true } : { ok: a2.sent === false && !a2.message, sent: false, reason: a2.reason || null, message: a2.message || null };
+      }
+      return { ok: true, sent: false, reason: 'preview' };
+    }
+    if (answer.sent === true) return { ok: true, sent: true };
+    if (answer.sent === false && answer.reason) return { ok: true, sent: false, reason: answer.reason };
+    return { ok: false, message: answer.message || 'That didn’t send. Check your connection and try again.' };
+  } catch {
+    return { ok: false, message: 'That didn’t send. Check your connection and try again.' };
+  }
 }
 
 /** The link and code again for Copy link, while the link is open: { ok, url, code, tool } or { ok: false, message }. */

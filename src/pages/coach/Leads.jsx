@@ -4,6 +4,7 @@ import { IconButton, Loading, useIsPhone, useToast } from '../../components/desi
 import { AddLink, Card, CardHead, Empty, MoreLink, PageOpening, QuickAdd } from '../../components/design/Blocks';
 import { PEOPLE } from '../../content/pageLines/coach';
 import { useToastAbove } from '../../components/design/toastAbove';
+import { GUEST_WORDS } from '../../lib/coach/guestLinkWords';
 import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { keyOf, newId, removeRow, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { fieldValue, fieldWords } from '../../lib/coach/model';
@@ -20,6 +21,8 @@ import { FieldPanel } from './Settings';
 import './leftovers.css';
 import './leads.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
+import { loadGuestLinks } from '../../lib/coach/guestLinks';
+import { SendToolPanel } from './SendTool';
 
 // Leads (M11 seq 77: "Leads, the CRM", "Leads as a list", "Leads as a
 // table"): the owner's pipeline as a board, a list or a table behind the
@@ -67,6 +70,26 @@ export default function Leads() {
     setListState(next);
     writeJson(listKey, { layout: next.layout, sort: next.sort, filters: next.filters, hidden: next.hidden, viewId: next.viewId });
   };
+  // Guests' old address (CM): ?sent=1 narrows to the leads a tool was sent to, once, then leaves the address.
+  const sentAsked = params.get('sent') === '1';
+  useEffect(() => {
+    if (!sentAsked) return;
+    setList({ ...list, filters: { ...EMPTY_LEAD_FILTERS, sent: ['tool'] }, viewId: null });
+    const rest = new URLSearchParams(params);
+    rest.delete('sent');
+    setParams(rest, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sentAsked]);
+  // Which leads a tool was sent to (coach_guest_links' lead ids), read while "Sent a tool" is on.
+  const [sentLeadIds, setSentLeadIds] = useState(null);
+  const sentOn = (list.filters.sent || []).length > 0;
+  const [sentTurn, setSentTurn] = useState(0);
+  useEffect(() => {
+    if (!sentOn) return undefined;
+    let live = true;
+    loadGuestLinks({ limit: 300 }).then((got) => { if (live) setSentLeadIds(new Set(got.links.map((l) => l.lead_id).filter(Boolean))); });
+    return () => { live = false; };
+  }, [sentOn, sentTurn]);
   // A favourite view opened from the menu (?view=).
   const wanted = params.get('view');
   useEffect(() => {
@@ -93,7 +116,7 @@ export default function Leads() {
   // The table needs a laptop's width; a tablet and a phone offer the board and the list.
   const noTable = useNarrowerThan(1100);
   const layout = noTable && list.layout === 'table' ? 'board' : list.layout;
-  const filtered = useMemo(() => filterLeads(open, { ...list.filters, q }, ctx), [open, list.filters, q, ctx]);
+  const filtered = useMemo(() => filterLeads(open, { ...list.filters, q }, sentOn ? { ...ctx, sentLeadIds: sentLeadIds || new Set() } : ctx), [open, list.filters, q, ctx, sentOn, sentLeadIds]);
   const shown = useMemo(() => sortLeads(filtered, list.sort, ctx), [filtered, list.sort, ctx]);
   const board = useMemo(() => leadBoard(stages, filtered, ctx), [stages, filtered, ctx]);
   const filtersOn = leadFilterCount(list.filters);
@@ -279,6 +302,7 @@ export default function Leads() {
   // too" opens the whole Add lead form with the name carried over.
   const [adding, setAdding] = useState(false);
   const [addName, setAddName] = useState('');
+  const [sendingNew, setSendingNew] = useState(false);
   const filterWords = filtersOn ? `Filter, ${filtersOn} on` : 'Filter';
   const listLabel = viewName || (narrowed ? leadCountWords(filtered.length, open.length) : PEOPLE.leadsAll);
   const addLink = <AddLink label="Add a lead" expanded={adding} controls="cc-add-lead" onClick={() => setAdding((v) => !v)} />;
@@ -291,7 +315,13 @@ export default function Leads() {
       label="Add lead: their name"
       addLabel="Add lead"
       onAdd={async (name) => { await actions.add({ name, email: '', organisation: '', source: 'other', referredBy: '' }); }}
-      more={(name) => <TextLink onClick={() => { setAddName(name); setAdding(false); setPanel('add'); }}>{PEOPLE.quickMore}</TextLink>}
+      more={(name) => (
+        <>
+          <TextLink onClick={() => { setAddName(name); setAdding(false); setPanel('add'); }}>{PEOPLE.quickMore}</TextLink>
+          {/* Send a tool from the quick add (CM): the name carried over; their email asked once; they join Leads. */}
+          <TextLink onClick={() => { setAddName(name); setAdding(false); setSendingNew(true); }}>{GUEST_WORDS.sendThem}</TextLink>
+        </>
+      )}
     />
   );
 
@@ -316,7 +346,7 @@ export default function Leads() {
         {LEAD_LAYOUTS.slice(0, 2).map((l) => <MenuItem key={l.value} checked={layout === l.value} onClick={() => { setList({ ...list, layout: l.value }); setMenu(null); }}>{l.label}</MenuItem>)}
       </PopMenu>
       {(filtersOn > 0 || viewName) && (
-        <p className="cc-pnote cc-lead-line"><span>{leadCountWords(filtered.length, open.length)}.</span><TextLink onClick={() => setList({ ...list, filters: EMPTY_LEAD_FILTERS, viewId: null })}>Clear</TextLink></p>
+        <p className="cc-pnote cc-lead-line"><span>{sentOn ? `${GUEST_WORDS.sentFilter}: ${leadCountWords(filtered.length, open.length)}.` : `${leadCountWords(filtered.length, open.length)}.`}</span><TextLink onClick={() => setList({ ...list, filters: EMPTY_LEAD_FILTERS, viewId: null })}>Clear</TextLink></p>
       )}
       {waiting && (
         <p className="cc-pnote cc-lead-line">
@@ -343,7 +373,10 @@ export default function Leads() {
           </div>
         )}
         {open.length === 0 && (loaded ? <Empty action={{ children: 'Import from a spreadsheet', onClick: () => setPanel('import') }}>{LEADS_EMPTY}</Empty> : <Loading label="Loading your leads" />)}
-        {open.length > 0 && filtered.length === 0 && <Empty>{LEADS_NO_MATCH}</Empty>}
+        {open.length > 0 && filtered.length === 0 && (sentOn && !q.trim() && filtersOn === 1
+          // Sent a tool with no lead in it yet (Guests' old address lands here): say so, and offer the send itself.
+          ? <Empty action={{ children: GUEST_WORDS.send, onClick: () => { setAddName(''); setSendingNew(true); } }}>{GUEST_WORDS.noLeadSent}</Empty>
+          : <Empty>{LEADS_NO_MATCH}</Empty>)}
 
         {layout === 'board' && stages.length > 0 && (open.length === 0 || filtered.length > 0) && (
           <div className={`cc-lboard cc-fade${drag ? ' cc-board--dragging' : ''}`} ref={boardRef} key="board">
@@ -504,6 +537,7 @@ export default function Leads() {
         )}
       </div>
       <AddLeadPanel open={panel === 'add'} initialName={addName} onClose={() => { setPanel(null); setAddName(''); }} />
+      <SendToolPanel open={sendingNew} onClose={() => { setSendingNew(false); setAddName(''); }} newName={addName} onMade={() => setSentTurn((n) => n + 1)} draftKey="send-tool:quick-add" />
       <StagesPanel open={panel === 'stages'} onClose={() => setPanel(null)} />
       <ImportLeadsPanel open={panel === 'import'} onClose={() => setPanel(null)} />
       <ExportLeadsPanel open={panel === 'export'} onClose={() => setPanel(null)} shown={layout === 'table' ? shown : board.flatMap((col) => col.cards.map((c) => leadOf(c.id))).filter(Boolean)} />

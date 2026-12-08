@@ -3,8 +3,9 @@
 // read back (Chromium's clipboard permissions granted), and then what was copied is used as the person receiving it
 // would use it, in a fresh signed-out browser: the link opened, the code typed, the tool open.
 //
-//   1  Guests › Send a tool › Get unstuck: "Copy link and code" puts "Get unstuck, from Alex Morgan: <link> Your access
-//      code: ABC234" on the clipboard, the one Copy on the panel; "Email it to Gwen" carries the same words. Signed out,
+//   1  Search › Send a tool › Someone new › Get unstuck (CM: Guests left the menu): "Copy link and code" puts "Get
+//      unstuck, from Alex Morgan: <link> Your access code: ABC234" on the clipboard, the one Copy on the panel; "Email it
+//      to Gwen" is the portal's own send now (tests/coach/cm-send-tool.mjs reads the email), never a mailto. Signed out,
 //      the copied link with the copied code opens Get unstuck at its first question.
 //   2  A Health Check partner (Rowan Pell) sends a Health Check: "Copy link and code" puts "Strategic Alignment Health
 //      Check, from Rowan Pell: <link> Your access code: …" on the clipboard. Signed out, the link and code open its first
@@ -64,7 +65,8 @@ const cleanUp = () => exec(`delete from public.guest_link_attempts where link_id
   delete from public.guest_links where for_email like '%@${DOMAIN}';
   delete from public.alignment_sessions where respondent_email like '%@${DOMAIN}';
   delete from public.coach_bookings where link_id in (select id from public.coach_booking_links where for_name like '${VISITOR}%');
-  delete from public.coach_booking_links where for_name like '${VISITOR}%';`);
+  delete from public.coach_booking_links where for_name like '${VISITOR}%';
+  delete from public.coach_leads where email like '%@${DOMAIN}';`);
 await cleanUp();
 // The single-use link for someone who isn't a client offers the Open for calls times: a weekday week, nothing painted.
 await exec(`update public.coach_settings set booking = coalesce(booking, '{}'::jsonb) || jsonb_build_object('open_hours', '${WEEK}'::jsonb) where coach_id = '${owner.id}';`);
@@ -95,14 +97,17 @@ try {
     // ---------------------------------------------------------------- 1. a guest link from Guests
     {
       const { ctx, page, clipboard, clear } = await contextFor(width, { email: OWNER });
-      await page.goto(`${APP}/coach/guests`);
-      await page.locator('.cc-guests').waitFor({ timeout: 20000 });
+      await page.goto(`${APP}/coach`);
+      await page.locator('#cc-main[data-first-screen="ready"]').waitFor({ timeout: 30000 }).catch(() => {});
       await settle(page);
-      await page.getByRole('button', { name: 'Send a tool', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+      await page.getByRole('combobox', { name: 'Search everything' }).fill('Send a tool');
+      await page.getByRole('option', { name: /^Send a tool/ }).first().click();
       const panel = page.getByRole('dialog').last();
       await panel.getByRole('button', { name: 'Make the link' }).waitFor();
+      await panel.getByRole('radio', { name: 'Someone new' }).click();
       await panel.getByRole('radio', { name: /Get unstuck/ }).click();
-      await panel.getByLabel('What’s their first name?').fill('Gwen');
+      await panel.getByLabel('What’s their name?').fill('Gwen');
       await panel.getByLabel('What’s their email?').fill(`gwen.${width}@${DOMAIN}`);
       await panel.getByRole('button', { name: 'Make the link' }).click();
       await panel.locator('.ds-address').first().waitFor({ timeout: 15000 });
@@ -114,8 +119,7 @@ try {
       await page.waitForTimeout(400);
       const words = await clipboard();
       check(`${width} guest link: the clipboard holds the whole message, the tool and the coach named`, words === `Get unstuck, from ${owner.full_name}: ${shown} Your access code: ${code}` && code.length === 6, shape(words));
-      const mail = decodeURIComponent((await panel.locator('[data-href^="mailto:"]').first().getAttribute('data-href').catch(() => '')) || '');
-      check(`${width} guest link: "Email it to Gwen" carries the same words`, mail.includes(`gwen.${width}@${DOMAIN}`) && mail.includes(words), shape(mail).slice(0, 160));
+      check(`${width} guest link: "Email it to Gwen" is the portal's own send, never a mailto`, await panel.getByRole('button', { name: 'Email it to Gwen' }).count() === 1 && await panel.locator('[data-href^="mailto:"], a[href^="mailto:"]').count() === 0);
       await page.screenshot({ path: join(SHOTS, `cw-guest-copied-${width}.png`) });
       await ctx.close();
 
@@ -224,7 +228,7 @@ try {
     {
       const { ctx, page, clipboard, clear } = await contextFor(width, { email: OWNER });
       await page.goto(`${APP}/coach/clients/${SAM}`);
-      const card = page.locator('.cc-links-card');
+      const card = page.locator('.cc-links-card:not(.cc-tools-sent)');
       await card.waitFor({ timeout: 20000 });
       await settle(page);
       const invCopy = card.getByRole('button', { name: /^Copy the link to invoice/ });

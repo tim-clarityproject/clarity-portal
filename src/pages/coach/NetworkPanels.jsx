@@ -21,6 +21,7 @@ import { EmailRows } from './crmParts';
 import { useStartStages } from './leadParts';
 import { Problem, useNetworkActions, useNetworkAsk } from './networkParts';
 import { countWords } from '../../lib/coach/numbers';
+import SendTool from './SendTool';
 
 // Network's panels (M11 seq 77): Add someone, one person (Contact, How it
 // is, What you've given and What you've asked, each with its own Log,
@@ -121,7 +122,7 @@ export function PersonPanel({ id, onClose }) {
     }
   };
 
-  let title = person?.name || 'Network';
+  let title = person?.name || 'Contact';
   let body = null;
   let footer = null;
   const subFoot = <div className="cc-panel-foot"><TextLink onClick={back}>Cancel</TextLink><Button variant="primary" onClick={saveSub}>{PANEL_WORDS.save}</Button></div>;
@@ -296,6 +297,9 @@ export function PersonPanel({ id, onClose }) {
 
         {mail.length > 0 && <Part title="Emails"><EmailRows rows={mail} /></Part>}
 
+        {/* Send a tool to a contact (CM): the tools sent to them, Copy link and code, Email it, and Send a tool. */}
+        <SendTool part={Part} person={{ kind: 'contact', key: `contact:${person.id}`, id: person.id, name: person.name, email: person.email || null, organisation: person.organisation || null }} />
+
         <div className="cc-acts cc-net-end">
           <TextLink onClick={move}>{lead ? PERSON_WORDS.openLead : PERSON_WORDS.moveToLeads}</TextLink>
           {!archived && <TextLink onClick={() => open('merge')}>{PERSON_WORDS.merge}</TextLink>}
@@ -306,7 +310,7 @@ export function PersonPanel({ id, onClose }) {
   }
   // The person's own panel is named by them (follow-up 15, item 8): "Network" is its label, their name its title.
   const named = Boolean(person?.name) && title === person.name;
-  return <SlidePanel open={Boolean(id)} onClose={onClose} eyebrow={named ? 'Network' : null} title={title} footer={footer} className="cc-net-person">{body}</SlidePanel>;
+  return <SlidePanel open={Boolean(id)} onClose={onClose} eyebrow={named ? 'Contact' : null} title={title} footer={footer} className="cc-net-person">{body}</SlidePanel>;
 }
 
 // ---------------------------------------------------------------- Ready to archive?
@@ -567,9 +571,9 @@ export function ExportPanel({ open, onClose, state, counts }) {
       const people = [...one.rows];
       for (const q of exportQueries(what, state, one.total, todayKey).slice(1)) people.push(...(await networkPageOf(userId, q, networkColumns)).rows);
       const rows = exportRows(people, networkColumns, todayKey);
-      const name = exportName('Network', todayKey);
+      const name = exportName('Contacts', todayKey);
       if (format === 'csv') download(`${name}.csv`, `﻿${toCsv(rows)}`, 'text/csv;charset=utf-8');
-      else download(`${name}.xlsx`, xlsxBytes(rows, 'Network'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else download(`${name}.xlsx`, xlsxBytes(rows, 'Contacts'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       logActivity(userId, coach, 'export', `exported ${countWords(people.length, 'person', 'people')} from Network to a spreadsheet.`);
       toast.show('Downloaded');
       onClose();

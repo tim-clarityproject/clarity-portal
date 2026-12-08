@@ -176,7 +176,7 @@ export const PEOPLE = Object.freeze({
   coldLine: 'These leads went quiet, and each shows what happened and when to check in again.',
   reportsTitle: 'Lead reports',
   reportsLine: 'See where your clients come from, and how many of your leads become clients.',
-  networkTitle: 'Network',
+  networkTitle: 'Contacts',
   networkLine: 'Here are the people you keep in touch with, and who’s due a catch-up.',
   orgLine: 'Here are the people you coach there, and what you know about the organisation.',
   groupLine: 'Here are the people in this group and its coaching sessions.',

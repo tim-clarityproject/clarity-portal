@@ -207,6 +207,12 @@ async function standIn(req, res, path) {
   const c = claimsOf(req);
   if (!c?.sub || c.role !== 'authenticated') return send(res, 401, { ok: false, message: 'Sign in again to carry on.' });
   const body = JSON.parse(String(await readBody(req)) || '{}');
+  // CM: "Email it to Sam" through the server's own code (coach-send.js's toolLinkSend) as the signed-in coach, the
+  // email written to STANDIN_SENT (tests/coach/tool-email-standin.mjs), never sent.
+  if (path === '/tool-email') {
+    const { toolEmailOnStandIn } = await import('../coach/tool-email-standin.mjs');
+    return send(res, 200, await toolEmailOnStandIn({ base: `http://127.0.0.1:${PORT}`, token: tok, sub: c.sub, body, origin: req.headers.origin || '' }));
+  }
   // Follow-up 17, item 3: an invoice drafted from an engagement goes through the real server code (coach-billing.js),
   // with Stripe and the email stood in (tests/coach/billing-standin.mjs), so its rows are the server's own.
   if (path === '/billing') {
