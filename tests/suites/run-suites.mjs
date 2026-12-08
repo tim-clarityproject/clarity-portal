@@ -80,7 +80,10 @@ const SUITES = [
   { name: 'cycle2-bugs', file: 'tests/cycle2-bugs/screens.mjs', sent: true },
   // Cycle 6 (h11; NEXT.md 8 Dec 04:25): a toast never covers content or buttons, on the pages this cycle found it did,
   // at 1280 and 390, light and dark, the page at its top, half way and its end.
-  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } }] },
+  // Cycle 7 (h9, T6): the toasts raised by their real actions, one size a run.
+  { name: 'toast-clear', file: 'tests/design/toast-clear.mjs', runs: [{ tag: 'coach', env: { PARTS: 'coach' } }, { tag: 'client', env: { PARTS: 'client' } },
+    { tag: 'actions-coach-1280', env: { PARTS: 'actions-coach', SIZES: '1280' } }, { tag: 'actions-coach-390', env: { PARTS: 'actions-coach', SIZES: '390' } },
+    { tag: 'actions-client-1280', env: { PARTS: 'actions-client', SIZES: '1280' } }, { tag: 'actions-client-390', env: { PARTS: 'actions-client', SIZES: '390' } }] },
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
