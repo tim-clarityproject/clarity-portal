@@ -2,6 +2,7 @@
 // of the app against it, the build served on 5040, several stand-ins on 55040 onwards, and run.mjs across them.
 //   node --import ./tests/scores/register.mjs tests/scenarios/stand-in.mjs --set fast|full [--job addClient,...]
 //     [--stand-ins 3] [--workers-per 3] [--out <results.jsonl>] [--resume] [--shots <dir>] [--drivers main] [--keep-build]
+//     [--api-port 55040] [--app-port 5040] (a helper's own ports, so two runs never meet)
 // Needs SCEN_POSTGREST_BIN (or POSTGREST_BIN): the PostgREST binary tests/scale/README.md names.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,8 @@ const SET = opt('set', 'fast');
 // Each stand-in takes three ports (its own, the database's and PostgREST's: tests/scale/stack.mjs), so 55040 to 55049 holds three.
 const N = Number(opt('stand-ins', 3));
 const PER = Number(opt('workers-per', 3));
+const API_PORT = Number(opt('api-port', 55040));
+const APP_PORT = String(opt('app-port', 5040));
 const WORK = process.env.SCEN_DIR || join(process.env.TMPDIR || tmpdir(), 'clarity-scenarios');
 const BIN = process.env.SCEN_POSTGREST_BIN || process.env.POSTGREST_BIN;
 const today = new Date().toISOString().slice(0, 10);
@@ -59,7 +62,7 @@ if (!existsSync(snap)) {
 // 2. A local build (never the live one: VERCEL_ENV unset, so the portal's Google and Zoom stand-ins can be on).
 const dist = join(WORK, 'dist');
 if (!flag('keep-build') || !existsSync(join(dist, 'index.html'))) {
-  const env = { ...process.env, VITE_SUPABASE_URL: 'http://127.0.0.1:55040', VITE_SUPABASE_ANON_KEY: ANON_KEY };
+  const env = { ...process.env, VITE_SUPABASE_URL: `http://127.0.0.1:${API_PORT}`, VITE_SUPABASE_ANON_KEY: ANON_KEY };
   delete env.VERCEL_ENV;
   run('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env });
 }
@@ -78,7 +81,7 @@ function start(cmd, a, ready, o = {}) {
 }
 const apis = [];
 for (let i = 0; i < N; i += 1) {
-  const port = 55040 + 3 * i;
+  const port = API_PORT + 3 * i;
   // What the server's own code would email from this stand-in (an invoice drafted from an engagement, follow-up 17), kept
   // in a file of its own for the drivers to read (tests/coach/billing-standin.mjs; drivers/<branch>/invoice.mjs).
   const sentFile = join(WORK, `sent-${port}.json`);
@@ -86,10 +89,10 @@ for (let i = 0; i < N; i += 1) {
   await start('node', ['stack.mjs', '--snapshot', snap, '--port', String(port)], /stand-in API ready/, { cwd: join(ROOT, 'tests/scale'), env: { ...process.env, POSTGREST_BIN: BIN, STANDIN_SENT: sentFile } });
   apis.push(`http://127.0.0.1:${port}`);
 }
-await start('node', [join(ROOT, 'tests/phase4/serve-build.mjs'), dist, '5040'], /./, { cwd: ROOT });
+await start('node', [join(ROOT, 'tests/phase4/serve-build.mjs'), dist, APP_PORT], /./, { cwd: ROOT });
 
 // 4. The scenarios.
-const runArgs = ['--import', './tests/scores/register.mjs', 'tests/scenarios/run.mjs', '--set', SET, '--app', 'http://127.0.0.1:5040', '--api', apis.join(','), '--workers', String(N * PER), '--out', OUT];
+const runArgs = ['--import', './tests/scores/register.mjs', 'tests/scenarios/run.mjs', '--set', SET, '--app', `http://127.0.0.1:${APP_PORT}`, '--api', apis.join(','), '--workers', String(N * PER), '--out', OUT];
 for (const k of ['job', 'only', 'limit', 'shard', 'drivers', 'shots', 'tag']) if (opt(k)) runArgs.push(`--${k}`, opt(k));
 if (flag('resume')) runArgs.push('--resume');
 const started = Date.now();

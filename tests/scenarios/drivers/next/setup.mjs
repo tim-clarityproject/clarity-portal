@@ -253,6 +253,11 @@ async function agreement({ page, s, rec, state, sent }) {
         if (state.profile?.time_zone || state.clientZoneKnown) rec.workaround('zone-typed-again', 'the client’s zone, already on their record, is asked again');
       }
       await next(page, rec);
+    } else if (/^(What’s your fee each month|What’s the fee for the work|What’s the programme’s total|How big is the block|What’s your hourly rate), in (?!pounds)[^?]+\?$/.test(q)) {
+      // Cycle 3: priced in the client's (or payer's) currency from the start, carried from the engagement.
+      const figure = /hourly rate/.test(q) ? Math.round(150 * GBP_PER[f.money.currency]) : /fee for the work|total|block/.test(q) ? f.money.total : f.money.monthly;
+      await page.locator('main input').first().fill(String(figure)); rec.step('typed the fee');
+      await next(page, rec);
     } else if (/in pounds\?$/.test(q)) {
       const gbp = Math.round((/each month/.test(q) ? f.money.monthly : /hourly/.test(q) ? 150 : f.money.total) / GBP_PER[f.money.currency]);
       if (f.money.currency !== 'GBP') rec.workaround('price-set-in-pounds-first', `${f.money.currency} client: priced in pounds, then in theirs`);
@@ -363,6 +368,9 @@ async function checkSent({ s, rec, rest, state, sent }) {
     if (!contacts.some((c) => c.email) && !org?.billing_email) rec.wrong('organisation-invoices-have-no-address', `${t.orgName}: no billing email on the agreement or the organisation`);
   }
   if (ag && !ag.engagement_id) rec.workaround('agreement-not-linked-to-the-engagement', 'the engagement and the agreement are two records for one piece of coaching');
+  if (ag?.engagement_id && state.engagement && ag.engagement_id !== state.engagement.id) rec.wrong('agreement-linked-to-another-engagement', `${ag.engagement_id} is not ${state.engagement.id}`);
+  // The organisation that funds, never the client's employer when a sponsor pays.
+  if (v.payer === 'sponsor' && t.funder === 'org' && t.orgName && t.orgName !== f.sponsor) rec.wrong('agreement-names-another-funder', `${f.sponsor} pays; the agreement names ${t.orgName}`);
 }
 
 export default async function setup(ctx) {

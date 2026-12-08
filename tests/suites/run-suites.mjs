@@ -5,7 +5,7 @@
 // summary, JSON and markdown.
 //
 //   POSTGREST_BIN=<path>/postgrest node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs \
-//     [--only fu16,plan-offer] [--runs fu18-todos:390] [--keep-build] [--list]
+//     [--only fu16,plan-offer] [--runs fu18-todos:390] [--keep-build] [--list] [--api-port 54440] [--app-port 4357]
 //   npm run test:suites
 //
 // Ports (Tim's lane 2 brief, 8 Dec): the stand-in on 54440 (it takes 54440 to 54442: tests/scale/stack.mjs), the app on
@@ -29,8 +29,9 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-const API_PORT = 54440;
-const APP_PORT = 4357;
+// --api-port and --app-port: a helper's own ports (cycle 4), so its runs never meet the lead's.
+const API_PORT = Number(opt('api-port', 54440));
+const APP_PORT = Number(opt('app-port', 4357));
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -73,6 +74,11 @@ const SUITES = [
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
+  // SU (cycle 4): the set-up carries into the engagement, the agreement made from it and the first invoice, at 1280 and 390.
+  // With today's rates (as live has every day), and once without them: the draft in AED then keeps pounds in its columns
+  // until a rate is read, and still opens (the cycle 3 cause: a version in AED with no rate was refused).
+  { name: 'setup-carry', file: 'tests/coach/setup-carry.mjs', sent: true, sql: ['tests/scenarios/seed-scenarios.sql'] },
+  { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
 ];
 
 if (flag('list')) {

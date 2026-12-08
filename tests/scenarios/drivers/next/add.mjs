@@ -71,6 +71,19 @@ export async function openFold(page, name, rec, what) {
   if ((await head.getAttribute('aria-expanded')) !== 'true') { await head.click(); rec.step(what); }
 }
 
+/** Types an organisation's name in an organisation search and picks it, or makes it in place: two steps. */
+async function pickOrMake(page, box, name, rec, what) {
+  await box.click();
+  await box.fill(name); rec.step(`typed ${what}`);
+  const list = page.locator(`#${await box.getAttribute('aria-controls')}`);
+  await until(async () => (await list.locator('[role="option"]').count()) > 0, 4000);
+  const same = list.locator('[role="option"]').filter({ hasText: new RegExp(`^${esc(name)}$`) }).first();
+  if (await same.count()) { await same.click(); rec.step(`picked ${what}`); return; }
+  const made = list.locator('[role="option"]').filter({ hasText: /as a new organisation/ }).first();
+  if (!(await made.count())) throw new Error(`no way to pick or make ${name}`);
+  await made.click(); rec.step(`made ${what}`);
+}
+
 export const setupPanel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 export const stepOf = async (page) => setupPanel(page).locator('[data-step]').first().getAttribute('data-step').catch(() => null);
 /** Presses the panel's Next (or Add client, Done) and waits for the next step. */
@@ -101,7 +114,19 @@ export default async function add({ page, s, rec, app, rest, state }) {
     const mob = dlg.locator('[data-field="mobile"] input');
     if (await mob.count()) { await mob.fill(p.mobile); rec.step('typed the mobile'); } else rec.workaround('no-mobile-field', p.mobile);
   }
-  if (p.assistantEmail) rec.workaround('no-second-email', `the assistant's address (${p.assistantEmail}) has nowhere to go`);
+  // The assistant's address, copied on the client's emails (cycle 3: Copy emails to, 104's cc_email).
+  if (p.assistantEmail) {
+    const cc = dlg.locator('[data-field="cc-email"] input');
+    if (await cc.count()) { await cc.fill(p.assistantEmail); rec.step('typed the assistant’s email'); }
+    else rec.workaround('no-second-email', `the assistant's address (${p.assistantEmail}) has nowhere to go`);
+  }
+  // Where they work (cycle 3: Works at, the client's own organisation), when an organisation is part of the story.
+  const withOrg = ['organisation', 'split', 'sponsor'].includes(v.payer);
+  if (withOrg) {
+    const box = dlg.locator('[data-field="employer"] input[role="combobox"]');
+    if (await box.count()) await pickOrMake(page, box, f.organisation, rec, 'the employer');
+    else if (v.payer === 'sponsor') rec.workaround('sponsor-is-not-the-employer', `${f.sponsor} pays but ${p.name} works for ${f.organisation}; the client has one organisation`);
+  }
   if (!(await press(page, 'add-client', rec, 'Add client'))) {
     const problem = await dlg.locator('.cc-problem').first().innerText().catch(() => '');
     throw new Error(`Add client stayed on its first step: ${problem}`);
@@ -127,25 +152,16 @@ export default async function add({ page, s, rec, app, rest, state }) {
   // 3 Who pays? Themselves (the default), or an organisation picked from a search or made in place.
   await dlg.locator('[data-step="pays"]').waitFor();
   const funderName = v.payer === 'sponsor' ? f.sponsor : f.organisation;
-  if (['organisation', 'split', 'sponsor'].includes(v.payer)) {
+  if (withOrg) {
     await dlg.locator('[data-field="funder"]').getByRole('radio', { name: 'An organisation' }).click(); rec.step('An organisation');
     const box = dlg.locator('[data-field="organisation"] input[role="combobox"]');
-    await box.click();
-    await box.fill(funderName); rec.step('typed the organisation');
-    const list = page.locator(`#${await box.getAttribute('aria-controls')}`);
-    await until(async () => (await list.locator('[role="option"]').count()) > 0, 4000);
-    const same = list.locator('[role="option"]').filter({ hasText: new RegExp(`^${esc(funderName)}$`) }).first();
-    if (await same.count()) { await same.click(); rec.step('picked the organisation'); }
-    else {
-      const made = list.locator('[role="option"]').filter({ hasText: /as a new organisation/ }).first();
-      if (!(await made.count())) throw new Error(`no way to pick or make ${funderName}`);
-      await made.click(); rec.step('made the organisation');
-      // Its billing email: the invoices for this coaching go there (HubSpot's company record).
-      const billing = dlg.locator('[data-field="billing-email"] input');
-      if (await billing.count()) { await billing.fill(`accounts.s${f.n}@example.com`); rec.step('typed the billing email'); }
-    }
+    await box.waitFor();
+    // Who pays starts as where they work: picked again only when another organisation funds (a sponsor).
+    if ((await box.inputValue()) !== funderName) await pickOrMake(page, box, funderName, rec, 'the organisation');
+    // Its billing email, where its record has none: the invoices for this coaching go there (HubSpot's company record).
+    const billing = dlg.locator('[data-field="billing-email"] input');
+    if (await billing.count()) { await billing.fill(`accounts.s${f.n}@example.com`); rec.step('typed the billing email'); }
     if (v.payer === 'split') rec.workaround('no-split-funding', `${f.organisation} and ${p.name} share the cost; who pays takes one`);
-    if (v.payer === 'sponsor') rec.workaround('sponsor-is-not-the-employer', `${f.sponsor} pays but ${p.name} works for ${f.organisation}; the client has one organisation`);
   }
   state.funder = ['organisation', 'split', 'sponsor'].includes(v.payer) ? funderName : null;
   await press(page, 'next', rec, 'Next');
@@ -162,6 +178,11 @@ export default async function add({ page, s, rec, app, rest, state }) {
   if (p.mobile && (row.mobile || '').replace(/\s/g, '') !== p.mobile.replace(/\s/g, '')) rec.wrong('mobile-not-kept', `${p.mobile} kept as ${row.mobile}`);
   if (found && offsetsOf(row.time_zone) !== offsetsOf(f.place.zone)) rec.wrong('zone-kept-wrong', `${f.place.label}: picked "${found.words}", kept ${row.time_zone}`);
   if (f.place.away && !row.frequent_traveller) rec.wrong('traveller-not-kept', f.place.label);
+  if (p.assistantEmail && (row.cc_email || '') !== p.assistantEmail.toLowerCase()) rec.wrong('second-email-not-kept', `${p.assistantEmail} kept as ${row.cc_email}`);
+  if (withOrg && row.organisation_id) {
+    const [org] = await rest.get(`organisations?id=eq.${row.organisation_id}&select=name`);
+    if (org?.name !== f.organisation) rec.wrong('employer-kept-wrong', `${p.name} works for ${f.organisation}, kept ${org?.name}`);
+  }
   state.profile = row;
   state.coach = { id: row.coach_id };
   state.inSetUp = true;

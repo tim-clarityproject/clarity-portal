@@ -9,6 +9,8 @@ import { blankTerms, kindOf, selfFunded, PLACES as PLACE_WORDS } from './terms.j
 import { UPFRONT_PERCENT, upfrontTotal } from './upfront.js';
 import { placeLabel } from './places.js';
 import { DIRECT_DEBIT_ON } from '../billing/directDebit.js';
+import { answeredByRecords, feeInTheirs } from './fromEngagement.js';
+import { gbpValue } from './fx.js';
 
 // The agreement builder as a questionnaire, one question per screen (Polish 1, Stage C; M28 version 6, "build"; Tim,
 // 25 Nov 18:10). Which questions each kind asks, in M28's order and words, under its group (Who, What, When, Money,
@@ -70,17 +72,20 @@ export function questionKeys(t, { pkgMode = false, forOrg = false } = {}) {
   const k = kindOf(t);
   const funded = !selfFunded(t) && k !== 'team';
   const fx = (t.currency || 'GBP') !== 'GBP';
-  const who = pkgMode || k === 'team' || forOrg ? [] : ['payer', ...(funded ? ['org', 'sponsor', 'po'] : [])];
-  const money = (prices) => [...prices, ...(pkgMode ? [] : ['cur', ...(fx ? ['local'] : [])])];
+  // What the client's record and engagement say already is never asked again (fromEngagement.js; Claude, 7 Dec 20:35).
+  const known = pkgMode ? {} : answeredByRecords(t);
+  const who = pkgMode || k === 'team' || forOrg ? [] : [...(known.payer ? [] : ['payer']), ...(funded ? [...(known.org ? [] : ['org']), 'sponsor', 'po'] : [])];
+  const money = (prices) => [...prices, ...(pkgMode ? [] : [...(known.cur ? [] : ['cur']), ...(fx && !known.local ? ['local'] : [])])];
+  const tz = pkgMode || known.tz ? [] : ['tz'];
   const head = pkgMode ? ['pname'] : [...who, 'offer'];
   const tail = pkgMode ? ['pnote'] : ['check'];
-  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...(pkgMode ? [] : ['tz']), ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
-  if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...(pkgMode ? [] : ['tz']), ...money(['fee']), 'settle', 'notice', ...tail];
+  if (k === 'retainer') return [...head, ...(pkgMode ? [] : ['start']), 'rsess', 'where', ...tz, ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
+  if (k === 'oneoff') return [...head, 'work', ...(pkgMode ? [] : ['on']), 'oplace', ...tz, ...money(['fee']), 'settle', 'notice', ...tail];
   if (k === 'hours') return [...head, 'work', ...money(['rate', 'fee']), 'owner', ...tail];
   if (k === 'team') {
-    return [...head, ...(pkgMode ? [] : ['sponsor', 'invoices', 'po', 'people', 'start']), 'tsess', 'often', ...(pkgMode ? [] : ['tz']), ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
+    return [...head, ...(pkgMode ? [] : ['sponsor', 'invoices', 'po', 'people', 'start']), 'tsess', 'often', ...tz, ...money(['fee']), 'settle', 'extras', 'notice', ...tail];
   }
-  return [...head, ...(pkgMode ? [] : ['start']), 'mom', ...(momentumWeeks(t.rhythm) ? ['mlen'] : []), 'often', 'term', 'len', 'where', ...(pkgMode ? [] : ['tz']),
+  return [...head, ...(pkgMode ? [] : ['start']), 'mom', ...(momentumWeeks(t.rhythm) ? ['mlen'] : []), 'often', 'term', 'len', 'where', ...tz,
     ...money(['fee']), 'settle', ...(pkgMode ? [] : ['disc']), 'extras', 'notice', 'after', ...tail];
 }
 
@@ -124,13 +129,23 @@ export function questionWords(key, t, ctx = {}) {
     case 'rsess': return { question: 'How many coaching sessions a month?', hint: 'It runs in 6-month terms, renewing unless either of you says otherwise.' };
     case 'tsess': return { question: 'How many coaching sessions each?' };
     case 'fee': {
+      if (!ctx.pkgMode && feeInTheirs(t)) {
+        // Priced in the client's (or the payer's) currency from the start (SC1): never pounds first, then theirs.
+        const inC = currencyWords(c);
+        const hint = `${payerWords === first ? first : payerWords} settles in ${inC}.`;
+        if (k === 'oneoff') return { question: `What’s the fee for the work, in ${inC}?`, hint };
+        if (k === 'team') return { question: `What’s the programme’s total, in ${inC}?`, hint };
+        if (k === 'hours') return { question: `How big is the block, in ${inC}?`, hint: 'The hours it buys are worked out from your rate.' };
+        return { question: `What’s your fee each month, in ${inC}?`, hint };
+      }
       const after = ctx.pkgMode ? '' : ` If ${first} settles in another currency, you’ll see it in theirs next.`;
       if (k === 'oneoff') return { question: 'What’s the fee for the work, in pounds?', hint: `Always set in pounds first.${after}` };
       if (k === 'team') return { question: 'What’s the programme’s total, in pounds?', hint: `Always set in pounds first.${after}` };
       if (k === 'hours') return { question: 'How big is the block, in pounds?', hint: 'The hours it buys are worked out from your rate.' };
       return { question: 'What’s your fee each month, in pounds?', hint: `Always set in pounds first.${after}` };
     }
-    case 'rate': return { question: 'What’s your hourly rate, in pounds?', hint: ctx.pkgMode ? 'Always set in pounds first.' : `Always set in pounds first. If ${first} settles in another currency, you’ll see it in theirs next.` };
+    case 'rate': if (!ctx.pkgMode && feeInTheirs(t)) return { question: `What’s your hourly rate, in ${currencyWords(c)}?`, hint: `${payerWords} settles in ${currencyWords(c)}.` };
+      return { question: 'What’s your hourly rate, in pounds?', hint: ctx.pkgMode ? 'Always set in pounds first.' : `Always set in pounds first. If ${first} settles in another currency, you’ll see it in theirs next.` };
     case 'cur': return { question: `Which currency will ${first} settle in?`, hint: 'Type a currency or a country.' };
     case 'local': {
       const exact = localFor('exact', t.gbpMinor, c, ctx.rate);
@@ -294,8 +309,17 @@ export function answer(t, key, value, ctx = {}) {
     case 'oplace': return { ...t, place: value, oneoff: { ...(t.oneoff || {}), place: value } };
     case 'tz': return { ...t, clientZone: value?.zone || null, basedIn: text(value?.label) || placeLabel(value?.zone) || null };
     case 'rsess': return { ...t, retainer: { ...(t.retainer || {}), sessions: value } };
-    case 'fee': return relocal({ ...t, gbpMinor: Math.max(0, Math.round(Number(value) || 0)) }, ctx.rate);
-    case 'rate': return relocal({ ...t, gbpRateMinor: Math.max(0, Math.round(Number(value) || 0)) }, ctx.rate);
+    case 'fee': {
+      const v = Math.max(0, Math.round(Number(value) || 0));
+      // In their currency: the figure typed is what they see; its £ value is kept for the £ side of the limit.
+      if (feeInTheirs(t)) return { ...withMain(t, v), localMode: 'own', gbpMinor: gbpValue(v, t.currency, ctx.rate) ?? v };
+      return relocal({ ...t, gbpMinor: v }, ctx.rate);
+    }
+    case 'rate': {
+      const v = Math.max(0, Math.round(Number(value) || 0));
+      if (feeInTheirs(t)) return { ...t, localMode: 'own', hours: { ...(t.hours || {}), rateMinor: v }, gbpRateMinor: gbpValue(v, t.currency, ctx.rate) ?? v };
+      return relocal({ ...t, gbpRateMinor: v }, ctx.rate);
+    }
     case 'cur': {
       // A new currency starts from the £ figure at ITS rate (ctx.rate is the new currency's: F4); its own figure and
       // rate are never carried into another currency. Without a rate the figure is left empty until one is here.
@@ -525,6 +549,13 @@ export function termRows(t, today = null) {
 /** "In all" under the fee: { total: "£4,500", note: "6 months at £750" }, in pounds. */
 export function feeRows(t) {
   const k = kindOf(t);
+  if (feeInTheirs(t)) {
+    const c = t.currency;
+    const m = mainPrice(t);
+    if (k === 'sessions') return { total: moneyText(t.priceMode === 'monthly' ? base(t) : m, c), note: `${Number(t.months) || 6} months at ${moneyText(m, c)}` };
+    if (k === 'retainer') return { total: moneyText(m * 6, c), note: `The first 6-month term at ${moneyText(m, c)}` };
+    return null;
+  }
   const g = Number(t.gbpMinor) || 0;
   if (k === 'sessions') return { total: moneyText((t.currency || 'GBP') === 'GBP' && t.priceMode === 'monthly' ? base(t) : g * (Number(t.months) || 6), 'GBP'), note: `${Number(t.months) || 6} months at ${moneyText(g, 'GBP')}` };
   if (k === 'retainer') return { total: moneyText(g * 6, 'GBP'), note: `The first 6-month term at ${moneyText(g, 'GBP')}` };
@@ -611,6 +642,15 @@ const overWords = (t, max, c = 'GBP') => {
  */
 export function stepProblem(key, t, ctx = {}) {
   const k = kindOf(t);
+  if (key === 'fee' && feeInTheirs(t)) {
+    const c = t.currency;
+    if (!(mainPrice(t) > 0)) return k === 'hours' ? 'Type how big the block is to carry on.' : k === 'oneoff' || k === 'team' ? 'Type the fee to carry on.' : 'Type your fee each month to carry on.';
+    if (!totalFits(t)) {
+      const max = largest((n) => answer(t, 'fee', n, ctx), unitMinor(c));
+      return `That’s more than one agreement can hold. ${overWords(t, max ?? 0, c)}, so type that or less.`;
+    }
+    return null;
+  }
   if (key === 'fee') {
     if (!(Number(t.gbpMinor) > 0)) return k === 'hours' ? 'Type how big the block is, in pounds, to carry on.' : k === 'oneoff' || k === 'team' ? 'Type the fee, in pounds, to carry on.' : 'Type your fee each month, in pounds, to carry on.';
     if (!totalFits(t)) {
@@ -618,6 +658,7 @@ export function stepProblem(key, t, ctx = {}) {
       return `That’s more than one agreement can hold. ${overWords(t, max ?? 0)}, so type that or less.`;
     }
   }
+  if (key === 'rate' && feeInTheirs(t) && !(Number(t.hours?.rateMinor) > 0)) return 'Type your hourly rate to carry on.';
   if (key === 'rate') {
     if (!(Number(t.gbpRateMinor ?? t.hours?.rateMinor) > 0)) return 'Type your hourly rate, in pounds, to carry on.';
     if (Number(t.gbpRateMinor ?? t.hours?.rateMinor) > MAX_MINOR) return `That’s more than one agreement can hold. The most is ${moneyText(MAX_MINOR, 'GBP')}/hr, so type that or less.`;

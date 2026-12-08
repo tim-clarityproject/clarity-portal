@@ -33,6 +33,7 @@ import { Back, useCoachPortal } from '../parts';
 import { Answer, FindBox, Hint, MoneyBox, SAVE_PROBLEM, useAgreementDraft, useRates } from './builderParts';
 import { useSavedSignature, useSend } from './useSend';
 import MistakeLine from '../../../components/agreements/MistakeLine';
+import { feeInTheirs, withCarriedShape } from '../../../lib/agreements/fromEngagement';
 
 // The agreement builder as a questionnaire (Polish 1, Stage C; M28 version 6, "build"; Tim, 25 Nov 18:10):
 // /coach/agreements/:id/edit, one question per screen in focus mode (ToolFrame: × "Close and save the draft", "Question
@@ -275,12 +276,17 @@ function AgreementQuestions({ d }) {
     const p = pkgs.find((x) => x.id === value);
     if (!p) return;
     const keep = ['clientName', 'clientFirst', 'coachName', 'coachFirst', 'funder', 'fundedBy', 'orgName', 'sponsor', 'needsPO', 'poNumber', 'poAnswer',
-      'organisationId', 'invoicesEmail', 'startsOn', 'clientZone', 'basedIn', 'currency', 'localMode', ...(t.funder === 'org' ? ['dueDays', 'offerUpfront'] : [])];
+      'organisationId', 'invoicesEmail', 'startsOn', 'clientZone', 'basedIn', 'currency', 'localMode', 'carried', ...(t.funder === 'org' ? ['dueDays', 'offerUpfront'] : [])];
     const fresh = termsFromPackage(p, { funded: !selfFunded(t), orgName: t.orgName, clientFirst: first, startsOn: t.startsOn });
     const merged = { ...fresh, ...Object.fromEntries(keep.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])) };
     if (kindOf(merged) === 'oneoff') merged.oneoff = { ...merged.oneoff, on: t.startsOn };
     const shaped = relocal(asQuestionnaire({ ...merged, currency: 'GBP', gbpMinor: undefined, gbpRateMinor: undefined }), null);
-    const withCur = (t.currency || 'GBP') !== 'GBP' ? relocal({ ...shaped, currency: t.currency, localMode: t.localMode || 'up' }, rate) : shaped;
+    // Priced in their currency from the start (carried from the engagement): the package's figure at today's rate,
+    // rounded up, as the figure they see, which the coach can change at the fee.
+    const theirs = feeInTheirs(t);
+    let withCur = (t.currency || 'GBP') !== 'GBP' ? relocal({ ...shaped, currency: t.currency, localMode: theirs ? 'up' : t.localMode || 'up' }, rate) : shaped;
+    if (theirs) withCur = { ...withCur, localMode: 'own' };
+    if (t.carried) withCur = withCarriedShape({ ...withCur, carried: t.carried });
     const k = kindOf(withCur);
     save(withCur, {
       personalNote: p.personal_note ? p.personal_note.replace(/\[name\]|\{name\}/gi, first) : undefined,
@@ -462,9 +468,10 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
     case 'tsess': return <Choose label={words} soon={soon} value={t.team?.sessions || TEAM_SESSIONS[0].value} onPick={pick('tsess')} options={TEAM_SESSIONS.map((s) => ({ value: s.value, label: s.value }))} />;
     case 'fee': {
       const rows = feeRows(t);
+      const theirs = feeInTheirs(t);
       return (
         <>
-          <MoneyBox label={words} value={t.gbpMinor} currency="GBP" onEnter={next} problem={problem} onProblem={setEntry}
+          <MoneyBox label={words} value={theirs ? mainPrice(t) : t.gbpMinor} currency={theirs ? c : 'GBP'} words={theirs ? currencyWords(c) : 'pounds'} onEnter={next} problem={problem} onProblem={setEntry}
             onChange={(v) => {
               // More than one agreement can hold is never kept (061's limit): the line says the most, on Next.
               const over = v > 0 && !totalFits(answer(t, 'fee', v, ctx)) ? stepProblem('fee', answer(t, 'fee', v, ctx), ctx) : null;
@@ -472,11 +479,11 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
               setEntry(null);
               set('fee', v);
             }} />
-          {rows && Number(t.gbpMinor) > 0 && !entry && <div className="ab-answers"><Answer label="In all" value={rows.total} note={rows.note} /></div>}
+          {rows && (theirs ? mainPrice(t) : Number(t.gbpMinor)) > 0 && !entry && <div className="ab-answers"><Answer label="In all" value={rows.total} note={rows.note} /></div>}
         </>
       );
     }
-    case 'rate': return <MoneyBox label={words} value={t.gbpRateMinor ?? t.hours?.rateMinor} currency="GBP" onChange={(v) => set('rate', v)} onEnter={next} problem={problem} onProblem={setEntry} />;
+    case 'rate': return <MoneyBox label={words} value={feeInTheirs(t) ? t.hours?.rateMinor : t.gbpRateMinor ?? t.hours?.rateMinor} currency={feeInTheirs(t) ? c : 'GBP'} words={feeInTheirs(t) ? currencyWords(c) : 'pounds'} onChange={(v) => set('rate', v)} onEnter={next} problem={problem} onProblem={setEntry} />;
     case 'cur': return <CurrencyQuestion t={t} save={save} ctx={ctx} rates={rates} />;
     case 'local': return <LocalQuestion t={t} set={set} save={save} soon={soon} rate={ctx.rate} label={words} problem={problem} setEntry={setEntry} ctx={ctx} />;
     case 'settle': return <Choose label={words} soon={soon} value={settleOf(t)} onPick={pick('settle')} options={settleChoices(t, { first, orgName: t.orgName })} />;

@@ -15,6 +15,7 @@ import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, 
 import { asks, fundable } from '../../lib/coach/engagementForm';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
+import OrganisationPick from './OrganisationPick';
 import { countFigure, countWords } from '../../lib/coach/numbers';
 
 // The Clients page's panels (M11, version 3.6): Add client, Add team,
@@ -120,7 +121,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const done = useDone();
   const toast = useToast();
   const reader = useReaderZone();
-  const start = { name: initialName, email: '', mobile: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
+  const start = { name: initialName, email: '', mobile: '', ccEmail: '', employerId: null, employerNew: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
   const [step, setStep] = useState(0);
   const [saved, setSaved] = useState(null); // the client's row once step 1 has saved it
@@ -151,21 +152,37 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     if (email && !isEmail(email)) { setProblem({ at: 'email', line: 'That email doesn’t look right. Check it and try again.' }); return; }
     if (email && clients.some((x) => x.email === email)) { setProblem({ at: 'email', line: 'You already have a client with that email.' }); return; }
     if (mobile && !/^\+[0-9]{6,15}$/.test(mobile)) { setProblem({ at: 'mobile', line: 'Type the number with its country code, such as +44 7700 900123.' }); return; }
+    // One more address copied on their emails (Gmail's Cc; an assistant's): never the same as theirs.
+    const cc = clean(f.ccEmail).toLowerCase();
+    if (cc && (!isEmail(cc) || cc === email)) { setProblem({ at: 'cc-email', line: cc === email ? 'That’s their own email. Type another, or leave it empty.' : 'That email doesn’t look right. Check it and try again.' }); return; }
     busy.current = true;
     const id = newId();
-    const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, mobile: mobile || null, organisation_id: null, time_zone: null, frequent_traveller: false, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
+    // Where they work (Pipedrive's person and organisation): picked, or made in place by the owner. Who pays for the
+    // coaching is the engagement's own pick at step 3, so a club or foundation can fund someone who works elsewhere.
+    const orgs = p.organisations || [];
+    let employerId = f.employerId || null;
+    let madeOrg = null;
+    if (!employerId && clean(f.employerNew)) {
+      const same = orgs.find((o) => o.name.toLowerCase() === clean(f.employerNew).toLowerCase());
+      if (same) employerId = same.id;
+      else if (isOwner) { madeOrg = { id: newId(), name: clean(f.employerNew).slice(0, 120), created_by: userId }; employerId = madeOrg.id; }
+    }
+    const profile = { id, coach_id: f.coachId, user_id: null, name, email: email || null, mobile: mobile || null, ...(cc ? { cc_email: cc } : {}), organisation_id: employerId, time_zone: null, frequent_traveller: false, referred_by: clean(f.referred) || null, status: 'active', getting_started: {}, created_by: userId };
     const mine = f.coachId === coach.id;
     const links = mine ? f.tagIds.map((t) => ['coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id, coach_id: coach.id }]) : [];
     const ok = await done(async () => {
-      if (!mine) { await addClientFor(f.coachId, profile); return 'saved'; }
-      return saveRows(userId, [['client_profiles', profile], ...links]);
+      if (!mine) { if (madeOrg) await saveRow(userId, 'organisations', madeOrg); await addClientFor(f.coachId, profile); return 'saved'; }
+      return saveRows(userId, [...(madeOrg ? [['organisations', madeOrg]] : []), ['client_profiles', profile], ...links]);
     }, mine ? `${name} is in your clients` : `${name} is added`, !mine ? undefined : async () => {
       for (const t of f.tagIds) await removeRow(userId, 'coach_tag_links', keyOf('coach_tag_links', { tag_id: t, item_kind: 'client', item_id: id })).catch(() => {});
       await removeRow(userId, 'client_profiles', id).catch(() => {});
+      if (madeOrg) await removeRow(userId, 'organisations', madeOrg.id).catch(() => {});
     });
     busy.current = false;
     if (!ok) return;
     setSaved(profile);
+    // Who pays starts from where they work, so an employer who funds is never picked twice (another can be picked).
+    if (employerId) setEng((v) => ({ ...v, orgId: v.orgId || employerId }));
     // Saved, so what was typed is let go: the next Add client starts empty (as a panel's own button lets its draft go).
     setTimeout(() => clearPanelDraft(userId, 'client:new'), 0);
     // Another coach's client: the rest of their set-up is that coach's to do.
@@ -258,6 +275,11 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
             <div className="cc-field" data-field="name"><TextField label="Name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />{at('name')}</div>
             <div className="cc-field" data-field="email"><TextField label="Email" type="email" value={f.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />{at('email')}</div>
             <div className="cc-field" data-field="mobile"><TextField label="Mobile" type="tel" value={f.mobile} autoComplete="off" placeholder="Optional, with its country code" onChange={(e) => set({ mobile: e.target.value })} />{at('mobile')}</div>
+            <div className="cc-field" data-field="cc-email"><TextField label="Copy emails to" type="email" value={f.ccEmail} autoComplete="off" placeholder="Optional, such as their assistant" onChange={(e) => set({ ccEmail: e.target.value })} />{at('cc-email')}</div>
+            <div className="cc-field" data-field="employer">
+              <OrganisationPick label="Works at" organisations={p.organisations || []} value={f.employerId} newName={f.employerId ? '' : f.employerNew} canAdd={isOwner}
+                onPick={(o) => set(o.id ? { employerId: o.id, employerNew: '' } : { employerId: null, employerNew: o.newName })} />
+            </div>
             {isOwner && active.length > 1 && (
               <div className="cc-field" data-field="coach"><Dropdown label="Coach" options={active.map((c) => ({ value: c.coach_id, label: c.coach_id === coach.id ? 'You' : c.full_name || c.first_name }))} value={f.coachId} onChange={(v) => set({ coachId: v })} /></div>
             )}
