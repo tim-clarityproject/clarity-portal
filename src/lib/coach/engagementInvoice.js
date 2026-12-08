@@ -236,6 +236,9 @@ export function sessionsToBill({ engagement, sessions = [], sources = [], invoic
 export function earlierOffer({ engagement, sessions = [], sources = [], invoices = [], engagements = [], agreements = [], zone = 'Europe/London', payer = '' }) {
   const e = engagement;
   if (!e || !SESSION_WAYS.includes(e.invoicing) || e.status === 'ended' || e.kind === 'pro_bono') return null;
+  // A monthly price (131) bills months, never sessions: there are no sessions to offer (its months before "Invoiced
+  // from" are left to Stripe or the coach's own invoices, as monthsToBill says).
+  if (unitOfRow(e) !== 'session') return null;
   const from = dayKey(e.invoiced_from);
   if (!from || Array.isArray(e.earlier_invoiced)) return null;
   if ((e.profile_id && agreementBills(agreements, e.profile_id)) || sponsorBills(agreements, e)) return null;
@@ -266,6 +269,22 @@ const monthKeyOf = (day) => String(day).slice(0, 7);
 /** The rest's day until one is picked: the start when it's still to come, else a month from today. */
 export const restDueDefault = (starts, today) => (starts && today && String(starts) > String(today) ? String(starts).slice(0, 10) : today ? addMonthsToDay(today, 1) : (starts || null));
 const nextMonthKey = (m) => addMonthsToDay(`${m}-01`, 1).slice(0, 7);
+/** A month's last day ("2026-02": "2026-02-28"). */
+const lastDayOf = (m) => { const [y, mm] = m.split('-').map(Number); return `${m}-${pad(new Date(Date.UTC(y, mm, 0)).getUTCDate())}`; };
+/**
+ * The first month a monthly price (131) bills, as a month key, and whether a month is billed already outside the portal.
+ * B12 holds for months as for sessions (cycle 6, h12): invoicing switched on later starts at "Invoiced from"'s month,
+ * never the engagement's first (an ongoing client since February switched on in December is drafted from December), and
+ * a month an imported Stripe invoice covers to its last day is never drafted again.
+ */
+export function monthsToBill({ engagement, invoices = [], engagements = [], today }) {
+  const e = engagement;
+  const start = String(e?.starts_on || today || '').slice(0, 10);
+  const from = dayKey(e?.invoiced_from);
+  const first = monthKeyOf(from && from > start ? from : start);
+  const covered = stripeCoveredTo({ engagement: e, invoices, engagements });
+  return { first, billedElsewhere: (m) => Boolean(covered) && covered >= lastDayOf(m) };
+}
 
 /** The parts of an engagement invoiced already (114): part → the set of payers ('organisation', 'client') billed for it. */
 function partsBilled(invoices, e) {
@@ -406,12 +425,15 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
     const start = String(e.starts_on || todayKey).slice(0, 10);
     const until = monthKeyOf(start > todayKey ? start : (e.ends_on && String(e.ends_on) < todayKey ? e.ends_on : todayKey));
     const cap = e.kind === 'sessions' && Number(e.sessions_total) > 0 ? Number(e.sessions_total) : null;
+    const months = monthsToBill({ engagement: e, invoices, engagements, today: todayKey });
     const out = [];
     let used = 0;
     for (let m = monthKeyOf(start), guard = 0; m <= until && guard < 60; m = nextMonthKey(m), guard += 1) {
       const n = cap == null ? perMonth : Math.min(perMonth, cap - used);
       if (n <= 0) break;
       used += n;
+      // Before "Invoiced from"'s month, or billed in Stripe already: counted towards a set number, never drafted.
+      if (m < months.first || months.billedElsewhere(m)) continue;
       const month = monthOf(`${m}-01`);
       const day = m === monthKeyOf(start) ? start : `${m}-01`;
       out.push(...shared({ ...base, key: `eng:${e.id}:month:${m}`, part: `month:${m}`, lines: [{ description: `${who}Coaching in ${month}, in advance`, quantity: n, unitMinor: unit }],
@@ -436,8 +458,10 @@ export function engagementDrafts({ engagement, sessions = [], sources = [], invo
     // Coaching that starts later still shows its first month, for the 1st of the month after (later until then).
     const upTo = monthKeyOf(e.ends_on && String(e.ends_on) < todayKey ? String(e.ends_on) : todayKey);
     const last = upTo < monthKeyOf(start) ? monthKeyOf(start) : upTo;
+    const months = monthsToBill({ engagement: e, invoices, engagements, today: todayKey });
     const out = [];
     for (let m = monthKeyOf(start), guard = 0; m <= last && guard < 60; m = nextMonthKey(m), guard += 1) {
+      if (m < months.first || months.billedElsewhere(m)) continue;
       const month = monthOf(`${m}-01`);
       const day = `${nextMonthKey(m)}-01`;
       out.push(...shared({ ...base, key: `eng:${e.id}:month:${m}`, part: `month:${m}`, lines: [{ description: `${who}Coaching in ${month}`, quantity: 1, unitMinor: unit }],

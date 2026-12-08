@@ -2,8 +2,9 @@
 // drafted from it, reviewed and sent in one step each (the Stripe Invoicing pattern), through the server's own code
 // (tests/coach/billing-standin.mjs: Stripe and the email stood in). Tim's situations with invented names, as Alex Morgan:
 //   A  (1280) a club funds part of a client: Add a client's set-up, Who pays? Both, the club and 60%, Ongoing,
-//      Monthly. A session held: two drafts on the client's page, the club's 60% and the client's 40%; each sent in one
-//      step, each to its own payer (the club's billing email, the client's own), each session on one invoice per payer.
+//      Monthly, at a Monthly price (131: ongoing coaching is priced by the month). A session held: this month's two
+//      drafts on the client's page, the club's 60% and the client's 40% of the monthly price; each sent in one step,
+//      each to its own payer (the club's billing email, the client's own); the month is billed, never the session.
 //   B  (390) a client abroad paying monthly in arrears: Mexico City, US dollars; two sessions held last month: Needs you
 //      says the invoice is ready; reviewed and sent, US$, to the client; no sideways scroll.
 //   C  (1280) a deposit, then the rest: Add engagement, 8 sessions, A deposit, then the rest, 25%: the deposit and the
@@ -132,12 +133,13 @@ try {
     const ways = (await panel(page).locator('[data-field="invoicing"]').getByRole('radio').allInnerTexts()).map((t) => t.trim());
     check('A a shared cost is never "billed to the organisation" alone', !ways.includes('Billed to the organisation') && ways.includes('Monthly') && ways.includes('Each month in advance'), ways.join('|'));
     await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Monthly', exact: true }).click();
-    await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill('180');
+    // Ongoing, invoiced monthly: priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
+    await panel(page).getByRole('textbox', { name: 'Monthly price' }).fill('180');
     await press(page, 'done');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     const kit = (await rest(`client_profiles?select=*&email=eq.${encodeURIComponent(A.email)}`))[0];
     const e = await until(() => engagementOf(kit.id));
-    check('A the engagement keeps the club and its 60% share', e?.organisation_id === club.id && e?.split_percent === 60 && e?.invoicing === 'monthly' && e?.price_minor === 18000, JSON.stringify(e && { org: e.organisation_id, split: e.split_percent, invoicing: e.invoicing, price: e.price_minor }));
+    check('A the engagement keeps the club and its 60% share', e?.organisation_id === club.id && e?.split_percent === 60 && e?.invoicing === 'monthly' && e?.price_minor === 18000 && e?.price_per === 'month', JSON.stringify(e && { org: e.organisation_id, split: e.split_percent, invoicing: e.invoicing, price: e.price_minor, per: e.price_per }));
     const s1 = await hold(kit.id, new Date(Date.now() - 3 * 3600000).toISOString());
     const part = await openEngagement(page, kit.id);
     await until(async () => (await rowsIn(part)).length === 2, 15000);
@@ -154,8 +156,9 @@ try {
     const kitInv = invs.find((i) => i.settles_to === 'client');
     check('A the club’s invoice: £108 to its billing email', orgInv?.total_minor === 10800 && orgInv?.payer_email === club.billing_email && orgInv?.organisation_id === club.id, JSON.stringify(orgInv));
     check('A Kit’s invoice: £72 to Kit, Kit settles it', kitInv?.total_minor === 7200 && kitInv?.payer_email === A.email && kitInv?.settles_to === 'client', JSON.stringify(kitInv));
+    // A monthly price bills the month (131): one line each, this month's coaching, and the session held is on neither.
     const srcs = await rest(`invoice_sources?select=share,session_id&session_id=eq.${s1.id}`);
-    check('A the session is on one invoice for each payer', srcs.length === 2 && srcs.map((x) => x.share).sort().join(',') === 'client,organisation', JSON.stringify(srcs));
+    check('A each invoice is this month’s coaching, one line, never the session held', invs.length === 2 && invs.every((i) => (i.lines || []).length === 1 && /Coaching in [A-Z][a-z]+/.test(i.lines[0]?.description || '')) && srcs.length === 0, JSON.stringify([invs.map((i) => i.lines), srcs]));
     const mails = sent().slice(before);
     check('A one email to each payer', mails.some((m) => m.to === club.billing_email) && mails.some((m) => m.to === A.email), JSON.stringify(mails.map((m) => m.to)));
     await until(async () => (await rowsIn(part)).length === 0 && /Nothing is waiting/.test(await part.innerText()), 15000);

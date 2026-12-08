@@ -168,8 +168,13 @@ try {
     await page.waitForTimeout(300);
     const words = await page.evaluate(() => navigator.clipboard.readText());
     check(`${width} person: Copy link and code copies the tool, the coach, the link and the code`, words === `Get unstuck, from ${owner.full_name}: ${shown} Your access code: ${code}`, shape(words));
+    // A toast never covers content or buttons (h11; cycle 6, h12): Copy's toast rises above the sheet's foot on a phone,
+    // so Email it is what's seen and pressed there while the toast shows.
+    const emailIt = p1.getByRole('button', { name: 'Email it to Sam' });
+    const seen = await emailIt.evaluate((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(top && (top === el || el.contains(top))); });
+    check(`${width} person: Copy's toast leaves Email it in view and pressable`, seen);
     const before = sentNow().length;
-    await p1.getByRole('button', { name: 'Email it to Sam' }).click();
+    await emailIt.click();
     await p1.getByText('Emailed to Sam.').first().waitFor({ timeout: 15000 }).catch(() => {});
     const mails = sentNow().slice(before);
     const m = mails[0] || {};

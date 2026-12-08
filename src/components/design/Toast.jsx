@@ -168,7 +168,20 @@ export function ToastProvider({ children }) {
     const onScroll = () => { if (putBack.mode !== 'room') onResize(); };
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => { clearTimeout(resized); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
+    // A panel opening or closing while the toast shows changes what lies under it (cycle 6, h12: "Sent" for the club's
+    // share kept its strip over the next share's panel and its Send): placed again once the panel has risen.
+    const panels = () => document.querySelectorAll('.ds-modal--shown').length;
+    let shown = panels();
+    let risen = 0;
+    const watch = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+      const now = panels();
+      if (now === shown) return;
+      shown = now;
+      clearTimeout(risen);
+      risen = setTimeout(place, 320);
+    }) : null;
+    watch?.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    return () => { clearTimeout(resized); clearTimeout(risen); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
   }, [toastId, focus]);
 
   return (

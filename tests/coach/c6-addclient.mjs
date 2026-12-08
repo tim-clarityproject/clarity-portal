@@ -187,7 +187,8 @@ async function path(kind, role, width, run) {
       await radio(page, 'Ongoing').click();
       await radio(page, 'Fortnightly').click();
       check(`${id}: funded by the club, it starts on Billed to the organisation`, (await panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Billed to the organisation' }).getAttribute('aria-checked')) === 'true');
-      await panel(page).getByLabel('Price of a session').fill('180');
+      // Ongoing billed to the organisation is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
+      await panel(page).getByLabel('Monthly price').fill('180');
     } else if (kind === 'abroad') {
       await radio(page, 'A set number of sessions').click();
       await pickOption(page, 'How many sessions?', '8 sessions');
@@ -253,7 +254,7 @@ async function path(kind, role, width, run) {
       if (kind === 'club') {
         if (role === 'owner') {
           const org = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(club)}`))?.[0];
-          check(`${id}: funded by the club made in place, billed to it at US$180`, org && eng?.organisation_id === org.id && eng?.invoicing === 'organisation' && eng?.price_minor === 18000 && eng?.currency === 'USD', JSON.stringify([org?.id, eng?.organisation_id, eng?.invoicing, eng?.price_minor, eng?.currency]));
+          check(`${id}: funded by the club made in place, billed to it at US$180 a month`, org && eng?.organisation_id === org.id && eng?.invoicing === 'organisation' && eng?.price_minor === 18000 && eng?.price_per === 'month' && eng?.currency === 'USD', JSON.stringify([org?.id, eng?.organisation_id, eng?.invoicing, eng?.price_minor, eng?.price_per, eng?.currency]));
         } else {
           check(`${id}: the set-up finished with Funded by waiting (the name, no organisation yet)`, eng && eng.organisation_id == null && eng.funded_by === club && eng.kind === 'ongoing', JSON.stringify([eng?.organisation_id, eng?.funded_by, eng?.kind]));
           check(`${id}: the associate made no organisation`, ((await rest(`organisations?select=id&name=eq.${encodeURIComponent(club)}`)) || []).length === 0);

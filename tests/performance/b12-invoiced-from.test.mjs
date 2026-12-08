@@ -151,3 +151,27 @@ test('105: the migration adds the two columns, fills the day for invoiced engage
   const page = readFileSync(new URL('../../src/pages/coach/engagementInvoices.jsx', import.meta.url), 'utf8');
   assert.match(page, /<DatePicker label="Invoiced from"/, 'changed with the date picker, never typed');
 });
+
+// ---------------------------------------------------------------- cycle 6 (h12): B12 meets 131's monthly price
+// An ongoing client billed to an organisation is priced by the month (131); switched on in December after coaching since
+// February, the months before "Invoiced from" are never drafted, a month Stripe's import covers isn't either, and there
+// are no sessions to offer (a monthly price bills months).
+test('a monthly price switched on later drafts from Invoiced from’s month, skips Stripe’s months, and offers no sessions', () => {
+  const ORG = { id: 'e-org', coach_id: 'c1', profile_id: 'p-el', organisation_id: 'o-hr', kind: 'ongoing', every_weeks: 4, status: 'active',
+    starts_on: '2026-02-02', price_minor: 25000, price_per: 'month', currency: 'GBP', invoicing: 'organisation', invoiced_from: TODAY };
+  const held = ['2026-03-02', '2026-11-30', '2026-12-03'].map((d, i) => ({ id: `s-el-${i}`, coach_id: 'c1', profile_id: 'p-el', engagement_id: 'e-org', kind: 'coaching', starts_at: at(d), minutes: 60, outcome: 'held' }));
+  const drafts = engagementDrafts({ engagement: ORG, sessions: held, today: TODAY, zone: ZONE, clientName: 'Ellis Varga' });
+  assert.deepEqual(drafts.map((d) => d.part), ['month:2026-12'], 'only December, Invoiced from’s month');
+  assert.equal(drafts[0].totalMinor, 25000);
+  assert.equal(earlierOffer({ engagement: ORG, sessions: held, zone: ZONE, payer: 'Harbour Rowing' }), null);
+  // With no Invoiced from (set up at the start), every month from the start shows, as 131 drafts it.
+  const all = engagementDrafts({ engagement: { ...ORG, invoiced_from: null }, sessions: held, today: TODAY, zone: ZONE });
+  assert.equal(all.length, 11);
+  // A Stripe import covering to 30 November: those months are billed, December alone is drafted.
+  const imported = [{ id: 'i1', source: 'stripe_history', status: 'paid', organisation_id: 'o-hr', currency: 'GBP', total_minor: 250000, paid_minor: 250000, issued_on: '2026-11-15', lines: [{ description: 'Coaching', amount: 250000, period_end: '2026-11-30' }] }];
+  const afterStripe = engagementDrafts({ engagement: { ...ORG, invoiced_from: null }, sessions: held, invoices: imported, engagements: [ORG], today: TODAY, zone: ZONE });
+  assert.deepEqual(afterStripe.map((d) => d.part), ['month:2026-12']);
+  // Each month in advance at a monthly price follows Invoiced from the same way.
+  const adv = engagementDrafts({ engagement: { ...ORG, invoicing: 'monthly_advance', organisation_id: null }, sessions: held, today: TODAY, zone: ZONE });
+  assert.deepEqual(adv.map((d) => d.part), ['month:2026-12']);
+});

@@ -130,7 +130,8 @@ try {
       await dlg.locator('[data-field="billing-email"] input').fill(H.billing);
       await dlg.locator('[data-field="kind"]').getByRole('radio', { name: 'Ongoing' }).click();
       await dlg.locator('[data-field="every"]').getByRole('radio', { name: 'Fortnightly' }).click();
-      await dlg.getByRole('textbox', { name: 'Price of a session' }).fill('250');
+      // Ongoing billed to the organisation is priced by the month (131; NEXT.md 8 Dec 08:35 answer 2).
+      await dlg.getByRole('textbox', { name: 'Monthly price' }).fill('250');
       await shot(page, `H-${width}-coaching`);
       await dlg.locator('[data-action="done"]').click();
       const club = await until(async () => (await rest(`organisations?select=*&name=eq.${encodeURIComponent(H.club)}`))?.[0]);

@@ -59,20 +59,18 @@ export function seenUnder(box, skip) {
   return out;
 }
 
-const fixedish = (el) => {
-  for (let p = el; p && p !== document.body; p = p.parentElement) {
-    const pos = getComputedStyle(p).position;
-    if (pos === 'fixed' || pos === 'sticky') return true;
+// What scrolls `el` out from under the toast: its nearest scrolling box, or the page; null when it is held in place (it,
+// or a box round it before any scroller, is fixed or sticky: a sheet's foot, a bottom bar; or the page itself is held
+// while a panel is open). Such a thing can never move, so the toast rises above it instead (cycle 6, h12: the phone
+// sheet's "Email it to Sam" sat under the strip after Copy link and code).
+const PAGE = () => document.scrollingElement || document.documentElement;
+function moverOf(el) {
+  for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (p !== el && (cs.overflowY === 'auto' || cs.overflowY === 'scroll')) return p;
+    if (cs.position === 'fixed' || cs.position === 'sticky') return null;
   }
-  return false;
-};
-
-function scrollerOf(el) {
-  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if (o === 'auto' || o === 'scroll') return p;
-  }
-  return null;
+  return getComputedStyle(document.body).position === 'fixed' ? null : PAGE();
 }
 
 function backgroundOf(el) {
@@ -125,17 +123,31 @@ export function placeToast({ region, toast, layer }) {
   if (spot) { moveTo(spot); return done('corner'); }
 
   // No place is free: the page keeps room for the toast at the foot.
-  const box = at(centre, footY);
-  if (!atFoot || Math.abs(box.left - here.left) > 1) moveTo(box);
-  const top = box.top - GAP;
-  let bottom = H;
-  // The strip stops at anything fixed under the toast (a bottom bar, Breathe), which stays in view.
-  for (const el of document.querySelectorAll('body *')) {
-    if (layer.contains(el) || getComputedStyle(el).position !== 'fixed') continue;
-    const r = el.getBoundingClientRect();
-    if (r.top >= box.bottom - 1 && r.top < bottom && r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left) bottom = r.top;
+  let box = at(centre, footY);
+  let floor = H;
+  let top;
+  let bottom;
+  let under;
+  for (let i = 0; ; i += 1) {
+    top = box.top - GAP;
+    bottom = floor;
+    // The strip stops at anything fixed under the toast (a bottom bar, Breathe), which stays in view.
+    for (const el of document.querySelectorAll('body *')) {
+      if (layer.contains(el) || getComputedStyle(el).position !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (r.top >= box.bottom - 1 && r.top < bottom && r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left) bottom = r.top;
+    }
+    under = seenUnder({ left: 0, right: W, top, bottom }, region);
+    // Anything under the strip that can't scroll away (a sheet's foot and its buttons) stays in view: the toast rises
+    // to just above it, as a snackbar rises over bottom actions, and the strip stops there.
+    const held = under.filter((u) => !moverOf(u.el));
+    if (!held.length || i >= 3) break;
+    const lift = Math.min(...held.map((u) => u.rect.top));
+    if (lift - GAP - h - GAP < 0) break;
+    floor = lift;
+    box = at(centre, lift - GAP - h);
   }
-  const under = seenUnder({ left: 0, right: W, top, bottom }, region);
+  if (!atFoot || Math.abs(box.left - here.left) > 1 || floor < H) moveTo(box);
   const holder = under.find((u) => u.el.closest('.ds-dialog, .ds-frame-main'))?.el.closest('.ds-dialog, .ds-frame-main') || null;
   const hr = holder ? holder.getBoundingClientRect() : { left: 0, right: W };
   const left = Math.max(0, hr.left);
@@ -150,8 +162,8 @@ export function placeToast({ region, toast, layer }) {
   const band = bottom - top;
   const needs = new Map();
   for (const { el, rect } of under) {
-    if (fixedish(el)) continue;
-    const sc = scrollerOf(el) || document.scrollingElement || document.documentElement;
+    const sc = moverOf(el);
+    if (!sc) continue;
     needs.set(sc, Math.max(needs.get(sc) || 0, rect.bottom - top));
   }
   const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
