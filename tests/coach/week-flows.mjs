@@ -271,17 +271,17 @@ async function run() {
     pass(`${tag}: Mon 19 Oct, Today: one quiet line says the UK's clocks go back on Sunday 25 Oct`, (said.match(/UK clocks go back on Sunday 25 Oct\./g) || []).length === 1);
     pass(`${tag}: and that Mia's Monday call moves from 12:30 to 11:30 UK time from Mon 26 Oct`, /Your calls with clients in other time zones stay at their usual time for them; for you, .*Mia’s Monday call moves from 12:30 to 11:30 UK time from Mon 26 Oct/.test(said), (said.match(/UK clocks go back[^\n]*/) || [''])[0]);
     pass(`${tag}: the line never uses letters for a zone`, !/\b(EST|EDT|GMT|BST|ET|PT|CST)\b/.test((said.match(/clocks go [^\n]*/) || [''])[0]));
-    let row = page.locator('.cc-today-calls .ds-li', { hasText: 'Mia Torres' }).first();
+    let row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
     pass(`${tag}: Today's call row gives her own time 12-hour: "7:30 am New York"`, /12:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     await t.setClock(new Date(2026, 9, 26, 9, 0), '/coach');
     said = await t.text();
     pass(`${tag}: Mon 26 Oct, Today: one quiet line says the US's clocks go back on Sunday 1 Nov`, (said.match(/US clocks go back on Sunday 1 Nov\./g) || []).length === 1 && !/UK clocks go back/.test(said));
     pass(`${tag}: and that Mia's Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov`, /Your calls with US clients stay at their usual time for them; for you, .*Mia’s Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov/.test(said), (said.match(/US clocks go back[^\n]*/) || [''])[0]);
-    row = page.locator('.cc-today-calls .ds-li', { hasText: 'Mia Torres' }).first();
+    row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
     pass(`${tag}: that Monday her call is at 11:30 for Tim and still 7:30 am for her`, /11:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     await t.setClock(new Date(2026, 10, 2, 9, 0), '/coach');
     said = await t.text();
-    row = page.locator('.cc-today-calls .ds-li', { hasText: 'Mia Torres' }).first();
+    row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
     pass(`${tag}: Mon 2 Nov: back at 12:30, with no clock-change line left`, /12:30/.test(await row.textContent().catch(() => '')) && !/clocks go/.test(said), (said.match(/clocks go [^\n]*/) || [''])[0]);
     await t.done();
   }
@@ -305,9 +305,10 @@ async function run() {
     // A start off the quarter hour in her time is never offered (cycle 6: only free times): typed, it's taken as the next one.
     const before = await t.count('coach_cal_items');
     const took = await bookOwnTime(dialog(page), page, 22, '21:10');
-    pass(`${tag}: a start off the quarter hour is never offered: 21:10 typed is taken as the next quarter hour`, took === '21:15', String(took));
+    // Cycle 6 (Book a call offers only free times, takeIn): taken as the next free time, else the day's last one.
+    pass(`${tag}: a start off the quarter hour is never offered: 21:10 typed is taken as a free quarter hour`, /^\d\d:(00|15|30|45)$/.test(String(took)) && took !== '21:10', String(took));
     pass(`${tag}: and nothing was saved`, (await t.count('coach_cal_items')) === before);
-    await typeTime(dialog(page).getByLabel('Starts'), '21:00'); await settle(page, 400);
+    await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '21:00'); await settle(page, 400);
     const both = (await dialog(page).locator('.cc-book-both-clocks').textContent().catch(() => '')) || '';
     pass(`${tag}: Book a call shows both days: Sun 22 Nov, 21:00 UK time and Mon 23 Nov, 08:00 Sydney time`, both === 'Sun 22 Nov, 21:00 UK time (Mon 23 Nov, 08:00 Sydney time)' || both === 'Mon 23 Nov, 08:00 Sydney time (Sun 22 Nov, 21:00 UK time)', both);
     await book(page);
@@ -327,7 +328,7 @@ async function run() {
     pass(`${tag}: the brief gives Tim's time and hers, with her day: "Mon 23 Nov, 08:00 Sydney time"`, /21:00/.test(brief) && brief.includes('Mon 23 Nov, 08:00 Sydney time'), brief);
     await dialog(page).getByRole('button', { name: 'Edit the call' }).click(); await settle(page, 900);
     const panel = await dialog(page).textContent();
-    pass(`${tag}: the call's own panel says "Isla’s time: Mon 23 Nov, 08:00 Sydney."`, panel.includes('Isla’s time: Mon 23 Nov, 08:00 Sydney.') && (await dialog(page).getByLabel('Starts').inputValue()) === '21:00', panel.slice(0, 160));
+    pass(`${tag}: the call's own panel says "Isla’s time: Mon 23 Nov, 08:00 Sydney."`, panel.includes('Isla’s time: Mon 23 Nov, 08:00 Sydney.') && (await dialog(page).getByRole('combobox', { name: 'Starts', exact: true }).inputValue()) === '21:00', panel.slice(0, 160));
     await closePanel(page);
     await t.go('/coach/calendar?view=schedule&day=2026-11-22');
     const sched = (await page.locator('.cc-sched-row', { hasText: 'Isla Brooks' }).first().textContent().catch(() => '')) || '';
@@ -597,6 +598,7 @@ async function run() {
       await g.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(g.page, 1000);
       const booking = store.rows.coach_bookings.find((b) => b.name === 'Grace Liu');
       const item = store.rows.coach_cal_items.find((i) => i.id === booking?.item_id);
+      await g.page.getByText('You’re booked').first().waitFor({ timeout: 10000 }).catch(() => {});
       pass(`${tag}: she is booked: "You’re booked for Mon 23 Nov, 7:00 am Los Angeles time."`, /You’re booked[\s\S]*Mon 23 Nov, 7:00 am Los Angeles time\./.test(await g.words()), (await g.words()).slice(0, 200));
       pass(`${tag}: booking makes the item, the booking and the lead, anchored to her zone`, store.rows.coach_cal_items.length === counts.items + 1 && store.rows.coach_bookings.length === counts.bookings + 1 && store.rows.coach_leads.length === counts.leads + 1 && item?.kind === 'chemistry' && item?.time_zone === 'America/Los_Angeles' && onQuarterHour(booking.starts_at, 'America/Los_Angeles') && store.rows.coach_leads.some((l) => l.booking_id === booking.id && l.source === 'chemistry_page' && l.status === 'new'));
       pass(`${tag}: the page's address becomes her own link, with Add to calendar, and says to keep it to move or cancel`, g.page.url() === `${APP}/book/mine/${booking.guest_key}` && (await g.page.getByRole('button', { name: 'Add to calendar', exact: true }).count()) === 1 && /Bookmark this page to move or cancel later\./.test(await g.words()) /* Polish 1, Stage C (71f316c7) */);
@@ -657,6 +659,7 @@ async function run() {
       pass(`${tag}: the link opens with the name already filled in`, (await g.page.getByLabel('Your name').inputValue()) === 'Priya Nair');
       await g.page.getByLabel('Your email').fill('priya@example.invalid');
       await g.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(g.page, 1000);
+      await g.page.getByText('You’re booked').first().waitFor({ timeout: 10000 }).catch(() => {});
       pass(`${tag}: it books once`, /You’re booked/.test(await g.words()) && Boolean(t.store.rows.coach_booking_links.find((l) => l.id === made.id).used_at), (await g.words()).slice(0, 160));
       const again = await guestPage(t.store, when, { theme: 'dark' });
       await again.open(`/book/link/${made.key}`);
@@ -690,7 +693,7 @@ async function run() {
     const D = { mon: '2026-11-16', tue: '2026-11-17' };
     // ---- a repeat, all of them
     await tile(page, D.tue, 'Training').click(); await settle(page, 700);
-    await typeTime(dialog(page).getByLabel('Starts'), '10:00');
+    await typeTime(dialog(page).getByRole('combobox', { name: 'Starts', exact: true }), '10:00');
     await dialog(page).getByRole('radio', { name: 'All of them' }).click(); await settle(page, 300);
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1000);
     let series = await t.one('coach_cal_items', CAL.training);
@@ -796,7 +799,7 @@ async function run() {
     await t.setClock(new Date(2026, 9, 26, 9, 0), '/coach');
     const said = await t.text();
     pass(`${tag}: Today on Mon 26 Oct: the US clock-change line, with the day the call moves`, /US clocks go back on Sunday 1 Nov\./.test(said) && /Mia’s Monday call moves from 11:30 to 12:30 UK time from Mon 2 Nov/.test(said), (said.match(/US clocks go back[^\n]*/) || [''])[0]);
-    const row = page.locator('.cc-today-calls .ds-li', { hasText: 'Mia Torres' }).first();
+    const row = page.locator('.cc-today-calls .cc-today-ses', { hasText: 'Mia Torres' }).first();
     pass(`${tag}: and her call's row: 11:30, "7:30 am New York"`, /11:30/.test(await row.textContent().catch(() => '')) && /7:30 am New York/.test(await row.textContent().catch(() => '')), await row.textContent().catch(() => ''));
     pass(`${tag}: Today fits the phone`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     // The bar, from her own call.
