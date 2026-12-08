@@ -56,9 +56,16 @@ try {
     const { ctx, page } = await pageAs(OWNER);
     await page.goto(`${APP}/coach/clients/${CHLOE}`);
     await page.getByRole('button', { name: /^Details/ }).first().click();
+    // Since cycle 7 (NEXT.md 8 Dec 12:45) the Time zone shows as its value and a tap opens the one search in place.
+    const zoneCell = page.getByRole('button', { name: /^Time zone, .*Edit$/ }).first();
+    await zoneCell.scrollIntoViewIfNeeded();
+    await zoneCell.click();
     const box = page.getByRole('combobox', { name: 'Time zone' });
     await box.scrollIntoViewIfNeeded();
+    // The search closes back to the value once picked (and may on Escape): open it again with the tap a person makes.
+    const openBox = async () => { await page.waitForTimeout(150); if (!(await box.isVisible().catch(() => false))) await zoneCell.click(); await box.waitFor(); };
     for (const [q, want] of [['Dubuque', 'Dubuque, Iowa, US · Central Time'], ['Iowa', 'Iowa, US · Central Time'], ['Central', 'Chicago · Central Time'], ['CST', 'Chicago · Central Time'], ['America/Chicago', 'America/Chicago · Central Time']]) {
+      await openBox();
       await box.click();
       await box.fill(q);
       // Since cycle 2 (NEXT.md 18:58) a place also names its nearest airports ("DBQ 12 km · CID Cedar Rapids 110 km")
@@ -72,6 +79,7 @@ try {
       await box.press('Escape');
     }
     // Rows are at least 44px; arrows move, Enter picks.
+    await openBox();
     await box.click();
     await box.fill('Paris');
     await until(async () => (await options(page).count()) > 1);
@@ -81,20 +89,24 @@ try {
     const active = await box.getAttribute('aria-activedescendant');
     check('1 ArrowDown moves to the second result', /-o1$/.test(active || ''), active);
     await box.press('Escape');
-    check('1 Escape puts back what was there', (await box.inputValue()) === '' || !(await box.inputValue()).startsWith('Paris'), await box.inputValue());
+    const afterEsc = (await box.isVisible().catch(() => false)) ? await box.inputValue() : await zoneCell.innerText();
+    check('1 Escape puts back what was there', afterEsc === '' || !afterEsc.startsWith('Paris'), afterEsc);
+    await openBox();
     await box.click();
     await box.fill('Dubuque');
     await until(async () => (await optionTexts(page))[0]?.startsWith('Dubuque'));
     await box.press('Enter');
     await settle(page);
-    check('1 the place picked is shown back', (await box.inputValue()) === 'Dubuque, Iowa, US', await box.inputValue());
+    const shownBack = (await box.isVisible().catch(() => false)) ? await box.inputValue() : await zoneCell.innerText();
+    check('1 the place picked is shown back', shownBack.startsWith('Dubuque, Iowa, US'), shownBack);
     const saved = await until(async () => { const r = await rest(`client_profiles?select=time_zone,time_zone_place&id=eq.${CHLOE}`); return r[0]?.time_zone_place ? r[0] : null; });
     check('1 the IANA zone and the place are saved', saved?.time_zone === 'America/Chicago' && saved?.time_zone_place === 'Dubuque, Iowa, US', JSON.stringify(saved));
     await page.reload();
     await settle(page, 1200);
     // The fold remembers it was open; open it only if it isn't.
-    if (!(await page.getByRole('combobox', { name: 'Time zone' }).isVisible().catch(() => false))) await page.getByRole('button', { name: /^Details/ }).first().click();
-    check('1 the place is shown back after a reload', (await page.getByRole('combobox', { name: 'Time zone' }).inputValue()) === 'Dubuque, Iowa, US', '');
+    if (!(await zoneCell.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Details/ }).first().click();
+    const reloaded = await zoneCell.innerText().catch(() => '');
+    check('1 the place is shown back after a reload', reloaded.startsWith('Dubuque, Iowa, US'), reloaded);
     await ctx.close();
   }
 
@@ -157,7 +169,8 @@ try {
     await page.reload();
     await settle(page, 1200);
     await page.getByRole('button', { name: /^Engagement/ }).first().click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    // Since cycle 7 (NEXT.md 8 Dec 12:45) an engagement's values open its form where they show; there's no Edit link.
+    await page.getByRole('button', { name: /\. Edit the engagement$/ }).first().click();
     const edit = page.getByRole('dialog', { name: 'Edit engagement' });
     await edit.waitFor();
     check('3 editing opens the same form, its answers kept', await edit.getByRole('radio', { name: '45 min' }).isChecked() && (await edit.getByRole('combobox', { name: 'Funded by' }).inputValue()) === ORG_NAME, '');
@@ -217,6 +230,10 @@ try {
     const { ctx, page } = await pageAs(OWNER, { width: 390, height: 844, phone: true, dark: true });
     await page.goto(`${APP}/coach/clients/${CHLOE}`);
     await page.getByRole('button', { name: /^Details/ }).first().click();
+    // Since cycle 7 (NEXT.md 8 Dec 12:45) the Time zone shows as its value and a tap opens the one search in place.
+    const zoneCell = page.getByRole('button', { name: /^Time zone, .*Edit$/ }).first();
+    await zoneCell.scrollIntoViewIfNeeded();
+    await zoneCell.click();
     const box = page.getByRole('combobox', { name: 'Time zone' });
     await box.scrollIntoViewIfNeeded();
     await box.click();

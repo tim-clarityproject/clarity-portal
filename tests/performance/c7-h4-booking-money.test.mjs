@@ -129,3 +129,17 @@ test('B137: a signed-out guest’s PDF never asks for the business facts', () =>
   const b = src('src/lib/pdf/business.js');
   assert.match(b, /signedIn\(\)\.then\(\(yes\) => \(!yes \? null : supabase\.rpc\('business_facts'\)/);
 });
+
+test('B124: the form’s own Per session start goes when the kind changes away from Per session (fu16 part 2)', async () => {
+  const { keepPriceUnit, PER_SESSION_KIND } = await import('../../src/lib/coach/engagementForm.js');
+  const start = { kind: 'sessions', invoicing: null, funder: 'self', price: null };
+  const perSession = keepPriceUnit(start, { kind: PER_SESSION_KIND });
+  const ps = { ...start, ...perSession };
+  assert.equal(ps.invoicing, 'per_session');
+  assert.equal(ps.invoicingDefault, true);
+  const back = { ...ps, ...keepPriceUnit(ps, { kind: 'sessions' }) };
+  assert.equal(back.invoicing, null, 'a set number of sessions starts unchosen');
+  const picked = { ...ps, invoicingDefault: false };
+  const kept = { ...picked, ...keepPriceUnit(picked, { kind: 'sessions' }) };
+  assert.equal(kept.invoicing, 'per_session', 'a way the coach picked is kept');
+});

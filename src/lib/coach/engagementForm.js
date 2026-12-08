@@ -252,6 +252,9 @@ export function keepPriceUnit(d, patch) {
   // so "How are they invoiced?" is never left empty for it. `invoicingDefault` says the form chose it, not the coach.
   if (patch.kind === PER_SESSION_KIND && !('invoicing' in patch) && !invoicingOptions(PER_SESSION_KIND, d.funder === 'org' ? 'org' : 'self', { split: Boolean(d.split) }).some((o) => o.value === d.invoicing)) {
     patch = { ...patch, invoicing: 'per_session', invoicingDefault: true };
+  } else if (patch.kind && patch.kind !== PER_SESSION_KIND && d.invoicingDefault && !('invoicing' in patch)) {
+    // The form's own Per session start goes with the kind that made it: another kind starts unchosen, as before B124.
+    patch = { ...patch, invoicing: null, invoicingDefault: false };
   }
   const next = { ...d, ...patch };
   const was = d.invoicing ? priceUnit(d.kind, d.invoicing) : 'session';
