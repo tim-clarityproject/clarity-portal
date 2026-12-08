@@ -180,7 +180,23 @@ try {
     check('2 the Discovery call page offers times from the weekly pattern alone (no block painted)', any, await page.locator('main, body').first().innerText().then((t) => t.slice(0, 300)));
     check('2 the day offered is a Tuesday', /^Tue/i.test(dayName.trim()), dayName);
     const first = any ? (await times.first().innerText()).trim() : '';
-    check('2 its first time is 09:00 (the pattern\'s start)', first === '09:00', first);
+    // 09:00, the pattern's start, unless the coach is already busy then on that day (Alex's practice is seeded on the day
+    // the stand-in is made, so a run on a Tuesday finds his own calls there): then the first time is the first free one
+    // after them, which is right (cycle 4: a run at 02:45 on Tuesday 8 Dec offered 09:45 after a 09:00 to 09:45 call).
+    let busyUntil = null;
+    if (first && first !== '09:00') {
+      const now = new Date();
+      const londonDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+      const wd = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short' }).format(d);
+      let d = new Date(now);
+      for (let i = 0; i < 8 && wd(d) !== 'Tue'; i += 1) d = new Date(d.getTime() + 86400000);
+      const day = londonDay(d);
+      const nine = new Date(`${day}T09:00:00Z`); // London is GMT in December (the suite's own date)
+      const items = ok(await server.from('coach_cal_items').select('starts_at, ends_at').eq('coach_id', ALEX.id).lte('starts_at', new Date(nine.getTime() + 3 * 3600000).toISOString()).gt('ends_at', nine.toISOString()), 'Alex busy at 09:00');
+      const covering = (items || []).filter((it) => new Date(it.starts_at) <= nine);
+      if (covering.length) busyUntil = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(Math.max(...covering.map((it) => new Date(it.ends_at).getTime()))));
+    }
+    check('2 its first time is 09:00 (the pattern\'s start), or the first free time after the coach\'s own call then', first === '09:00' || (busyUntil != null && first >= busyUntil), `${first}${busyUntil ? ` (busy until ${busyUntil})` : ''}`);
     await shot(page, '2-discovery-call-page-weekly-pattern-1280-light');
     if (any) {
       await times.first().click();

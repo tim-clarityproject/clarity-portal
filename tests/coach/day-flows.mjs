@@ -677,10 +677,15 @@ export async function runDay({ browser, report, parts }) {
     const steps = ['How was your energy this week?', 'Your hours', 'What got done', 'Next week’s shape', 'What would you change?'];
     const seen = [];
     for (let i = 0; i < steps.length; i += 1) {
-      seen.push(`${flat(await dialog(page).locator('.cc-today-step').innerText())}: ${flat(await dialog(page).locator('.cc-today-q').innerText())}`);
+      // Cycle 4 (NEXT.md 8 Dec 00:00 item 3): no "Step n of 5"; the progress line only moves forward and is full on the last.
+      const pct = Number(await dialog(page).locator('[role=progressbar]').first().getAttribute('aria-valuenow').catch(() => NaN));
+      const counter = /Step \d+ of \d+/.test(await dialog(page).innerText());
+      seen.push({ pct, counter, q: flat(await dialog(page).locator('.cc-today-q').innerText()) });
       if (i < steps.length - 1) await press(page, 'Next');
     }
-    pass(`${tag}: the Weekly review has its five steps, in order`, steps.every((s, i) => seen[i].startsWith(`Step ${i + 1} of 5`) && seen[i].includes(s)), seen.join(' | '));
+    pass(`${tag}: the Weekly review has its five steps, in order, with the progress line rising to full and no step counter`,
+      steps.every((s, i) => seen[i].q.includes(s) && !seen[i].counter && (i === 0 || seen[i].pct > seen[i - 1].pct)) && seen[steps.length - 1].pct === 100,
+      seen.map((x) => `${x.pct}%: ${x.q}${x.counter ? ' (counter)' : ''}`).join(' | '));
     await dialog(page).locator('textarea').fill('Leave Thursday afternoon clear for writing.');
     await press(page, 'Finish the review');
     await settle(page, 600);

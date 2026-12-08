@@ -63,7 +63,7 @@ const { page } = await pageAs(OWNER, { coach: true });
 try {
   // ---------------------------------------------------------------- B2
   console.log('B2: a due date next year keeps its year');
-  const sent = (await rest('GET', `invoices?select=id&coach_id=eq.${coach.id}&status=eq.sent&paid_minor=eq.0&due_on=gte.2026-12-08&order=due_on&limit=1`))[0];
+  const sent = (await rest('GET', `invoices?select=id&coach_id=eq.${coach.id}&status=eq.sent&paid_minor=eq.0&due_on=gte.${new Date().toISOString().slice(0, 10)}&order=due_on&limit=1`))[0];
   await rest('PATCH', `invoices?id=eq.${sent.id}`, { due_on: '2027-01-06' });
   await page.goto(`${APP}/coach/finances/invoices`);
   await settle(page);
@@ -141,8 +141,15 @@ try {
   // ---------------------------------------------------------------- B6: Join on Zoom
   console.log('B6: Join on Zoom only until the session ends');
   const now = new Date().toISOString();
-  const past = (await rest('GET', `coach_sessions?select=id,starts_at&coach_id=eq.${coach.id}&outcome=is.null&starts_at=lt.${encodeURIComponent(new Date(Date.now() - 2 * 3600000).toISOString())}&order=starts_at.desc&limit=1`))[0];
+  let past = (await rest('GET', `coach_sessions?select=id,starts_at&coach_id=eq.${coach.id}&outcome=is.null&starts_at=lt.${encodeURIComponent(new Date(Date.now() - 2 * 3600000).toISOString())}&order=starts_at.desc&limit=1`))[0];
   const future = (await rest('GET', `coach_sessions?select=id,starts_at&coach_id=eq.${coach.id}&outcome=is.null&starts_at=gt.${encodeURIComponent(now)}&order=starts_at&limit=1`))[0];
+  // A run just after midnight finds no session already over with nothing written up (the seed is dated to the day it is
+  // made): then one of the coach's later sessions is moved to three hours ago, as the seed's own earlier ones are.
+  if (!past) {
+    const spare = (await rest('GET', `coach_sessions?select=id,starts_at&coach_id=eq.${coach.id}&outcome=is.null&starts_at=gt.${encodeURIComponent(now)}&order=starts_at&offset=1&limit=1`))[0];
+    await rest('PATCH', `coach_sessions?id=eq.${spare.id}`, { starts_at: new Date(Date.now() - 3 * 3600000).toISOString() });
+    past = spare;
+  }
   for (const s of [past, future]) await rest('PATCH', `coach_sessions?id=eq.${s.id}`, { place: 'https://zoom.us/j/1234567890' });
   await page.goto(`${APP}/coach/sessions/${past.id}`);
   await settle(page);
