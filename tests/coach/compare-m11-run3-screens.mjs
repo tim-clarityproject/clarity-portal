@@ -126,6 +126,7 @@ export const ROWS = [
       [/^(Which ones\?|This one|This and following|All of them)$/, 'Training repeats, so the panel asks which ones an edit is for (the prompt: this one, this and following, all)', null, { say: 'Which ones?' }],
       ['More options', 'the full panel (calendar-parity.md, Go-live): repeats, location, notes, reminders, busy or free, private'],
       ['Duplicate', 'Duplicate and Delete, with Undo (calendar-parity.md, M11)'],
+      ['Pick a time', 'T4 (cycle 5): every time is the one TimePick, whose empty box says "Pick a time" (Google Calendar’s time list)'],
     ] },
   { name: 'Calendar, Schedule view', m11: 'calsched', built: 'cal-schedule',
     changes: [
@@ -180,11 +181,13 @@ export const ROWS = [
     changes: [
       seed(/^(Thu 19|Fri 20) Nov, \d\d:\d\d$/, null, 'the free times are worked out from the seed’s own week and Open for calls, so they fall on Mon 23 Nov', { say: 'M11’s three suggested times' }),
       [/^\d{1,2}:\d\d for Jordan in Chicago$/, '8:15 am for Jordan in Chicago', TZ12, { say: '9:30 for Jordan in Chicago' }],
+      [/^(30 minutes|90 minutes)$/, null, 'item 61 (cycle 5): Book a call offers the engagement’s own lengths only, so M11’s other lengths don’t show', { say: '30 minutes and 90 minutes' }],
       seed(/^(!|Thu 17 Dec at 15:30 clashes with Supervision with Maya\. Choose another time for that one)$/, null, 'none of the seed’s six calls clashes with anything (a clash and its other times are walked in book-flows.mjs)', { say: 'the clash M11 shows' }),
     ],
     added: [
       seeded(/^Mon 23 Nov, \d\d:\d\d$/, 'the free times fall on Mon 23 Nov', { say: 'the seed’s three suggested times' }),
       [/^\d{1,2}:\d\d am for Jordan in Chicago$/, TZ12, null, { say: '8:15 am for Jordan in Chicago' }],
+      ['By phone', 'item 61 (cycle 5): where the sessions are (Zoom, by phone or in person) is the engagement’s, offered in Book a call'],
       ['Choose my own time', 'the prompt’s Book a call lets the coach type a day and time of their own (builder D’s report)'],
       [/^Mon 23 Nov, \d\d:\d\d UK time · \d{1,2}:\d\d am Chicago time$/, 'the coach sees both clocks for the time chosen (time zone rule 5)', null, { say: 'both clocks for the chosen time' }],
       [/: That’s .+ in the US\.$/, 'a public holiday in the client’s country is flagged (time zone rule 9; the prompt)', null, { say: 'That’s Martin Luther King Jr. Day in the US.' }],

@@ -444,3 +444,4 @@ Every decision in those entries is an item here (rule 3). "built" now also needs
 | C5-12 | `tests/coach/today.mjs` reads the top-left Back as a Back with words (84 test-side failures) | tests | to do (test-side) |
 | C5-13 | Withdraw the quote says "That didn't save" though it withdrew (stand-in?) | quotes | to do (check) |
 | C5-14 | 051's SQL test fails on 099's cut-off; 095's on seed part 6 | supabase tests | to do (test-side) |
+| C5-15 | `tests/cycle3-bugs/screens.mjs` B10 looks for Today's "An invoice for £1,746.66 is N days overdue." and its View the invoice; since B55 drafts the owed reminder, Today shows "Reminder ready for Chloe Martin · PRACTICE-0036, £1,746.66, 4 days overdue" instead. Teach the test the reminder row and check where it opens (the invoice, as B10 asked) | tests, Today | to do (first in cycle 6) |

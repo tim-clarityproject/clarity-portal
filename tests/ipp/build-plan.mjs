@@ -334,6 +334,9 @@ try {
       seen.push((await question(page)).trim());
       const counter = { taps: 0, chars: 0 };
       await addObjectives(page, ['New clients won', 'Revenue'], counter);
+      // B102 (cycle 5): an Objective with no target and date stops the step, so each gets them, as a person now must.
+      await setTargetAndDate(page, 0, 'New clients won', '4', '12', counter);
+      await setTargetAndDate(page, 1, 'Revenue', '300000', '450000', counter);
       await next(page); await page.waitForTimeout(300);
       seen.push((await question(page)).trim());
       check(`${tag} converted: each objective's step offers the old Strategies`, await page.getByText('Which of your Strategies help this?').count() === 1
@@ -366,6 +369,7 @@ try {
       const objectiveBox = await box(page).getAttribute('placeholder');
       check(`${tag} boxes: the Objective box's example is neutral (never "Coaching clients")`, objectiveBox === 'e.g. A result you can count, with a target and a date', objectiveBox);
       await addObjectives(page, ['League position'], { taps: 0, chars: 0 });
+      await setTargetAndDate(page, 0, 'League position', '6', '3', { taps: 0, chars: 0 }); // B102: a target and a date first
       await next(page); await page.waitForTimeout(300);
       const strategyBox = await page.locator('[id^=plan-strategy-new-]').first().getAttribute('placeholder');
       check(`${tag} boxes: the Strategy box's example is neutral`, strategyBox === 'e.g. A way of working you’ll keep doing', strategyBox);

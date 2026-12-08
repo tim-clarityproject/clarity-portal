@@ -25,6 +25,20 @@ import { ADMIN_ROWS, ID, seedRows } from './seed.mjs';
 import { DAY_PARTS, runDay } from './day-flows.mjs';
 
 // Cycle 5 (r1): "+ Add" by the list's label opens Add client's set-up straight away (no Quick add first).
+// B81 (cycle 5): Away and cover's days are the shared date picker. Opens it, moves to the month and picks the day.
+async function pickDay(page, scope, label, key) {
+  await scope.getByLabel(label).click();
+  await page.waitForTimeout(250);
+  const on = new Date(`${key}T12:00:00`);
+  const name = new RegExp(`\\b${on.getDate()}\\b.*${on.toLocaleString('en-GB', { month: 'long' })}`);
+  for (let i = 0; i < 4; i += 1) {
+    const day = page.getByRole('button', { name }).first();
+    if (await day.count()) { await day.click(); break; }
+    await page.getByRole('button', { name: /Next month/ }).first().click();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(200);
+}
 async function openAddClient(page) {
   await page.locator('.ds-addlink[aria-label="Add a client"]').first().click(); // walk item 4: named by what it adds
   await page.waitForTimeout(500);
@@ -67,7 +81,9 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
   const sent = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   // The search's meaning (077's search-embed) turns words into numbers inside Supabase and sends nothing to anyone.
-  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url()) && !/functions\/v1\/search-embed/.test(r.url())) sent.push(r.url()); });
+  // B55 (cycle 5): Needs you asks the server to draft an owed reminder (`draft_reminders`); that drafts, never sends.
+  const drafting = (r) => /"kind"\s*:\s*"draft_reminders"/.test(r.postData() || '');
+  page.on('request', (r) => { if (/\/api\/|functions\/v1|resend|sendgrid|mailgun/.test(r.url()) && !/functions\/v1\/search-embed/.test(r.url()) && !drafting(r)) sent.push(r.url()); });
   const db = await standIn(page, { role: 'owner', db: 'there', rows: seedRows(), admin: ADMIN_ROWS() });
   await open(page, '/coach');
   const me = await accountId(page);
@@ -622,11 +638,10 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await open(page, '/coach/settings/away');
     await button(page, 'Add time away').click();
     await settle(page, 300);
-    await page.getByLabel('First day').fill('2026-12-21');
-    await page.getByLabel('Last day').fill('2026-12-10');
-    await button(page, 'Save').click();
-    pass('away: the last day must come after the first', /The last day comes after the first\./.test(await text(page)));
-    await page.getByLabel('Last day').fill('2027-01-03');
+    // B81 (cycle 5): both days are picked; a last day before the first can't be picked (it moves forward), so the old
+    // "comes after the first" refusal has nothing to catch.
+    await pickDay(page, page, 'First day', '2026-12-21');
+    await pickDay(page, page, 'Last day', '2027-01-03');
     await button(page, 'Save').click();
     await settle(page, 800);
     pass('away: time away is kept and shown in words', /Mon 21 Dec to Sun 3 Jan 2027/.test(await text(page)) && db.rows.coach_away.length === 1);
@@ -637,8 +652,8 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await panel(page).getByRole('combobox').nth(1).click();
     await settle(page, 300);
     await page.getByRole('option', { name: 'Sam Okafor' }).click();
-    await panel(page).getByLabel('First day').fill('2026-12-21');
-    await panel(page).getByLabel('Last day').fill('2027-01-03');
+    await pickDay(page, panel(page), 'First day', '2026-12-21');
+    await pickDay(page, panel(page), 'Last day', '2027-01-03');
     await panel(page).getByRole('button', { name: 'Add cover', exact: true }).click();
     await settle(page, 900);
     pass('cover: the owner sets cover, and it waits for the client to agree', /Maya Collins covers Sam Okafor/.test(await text(page)) && /Waiting for the client to agree/.test(await text(page)) && db.rows.coach_cover[0]?.client_agreed_at == null);
