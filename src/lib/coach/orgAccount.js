@@ -12,18 +12,42 @@ import { sessionsLeft } from './model.js';
 
 const live = (e) => e && e.status !== 'ended';
 
-/** The organisation's clients: [{ profile, engagement }] in name order, each with the engagement it funds (if any). */
-export function orgClients({ orgId, clients = [], engagements = [] }) {
+/**
+ * The organisation's clients: [{ profile, engagement, agreementId }] in name order, each with the engagement it funds
+ * (if any) and the agreement it sits under. Funded means (cycle 4, B26) an engagement that names it (098's
+ * organisation_id, or an older engagement's "Funded by" words that are its name), or a person of its signed agreement
+ * (a team programme's people, terms.team.people[].profileId): Harbour Rowing's running agreement funds Elena, Marcus
+ * and Nina though their engagements are from before 098. `agreements` and `versions` are the coach's own reads.
+ */
+export function orgClients({ orgId, orgName = '', clients = [], engagements = [], agreements = [], versions = [] }) {
   if (!orgId) return [];
+  const name = String(orgName || '').trim().toLowerCase();
   const funded = new Map();
   for (const e of engagements) {
-    if (!live(e) || e.organisation_id !== orgId || !e.profile_id) continue;
+    if (!live(e) || !e.profile_id) continue;
+    const names = e.organisation_id ? e.organisation_id === orgId : Boolean(name) && String(e.funded_by || '').trim().toLowerCase() === name;
+    if (!names) continue;
     const had = funded.get(e.profile_id);
     if (!had || String(e.starts_on || '') > String(had.starts_on || '')) funded.set(e.profile_id, e);
   }
+  // The people of the organisation's signed agreements, the newest agreement naming them.
+  const underAgreement = new Map();
+  const signed = (agreements || []).filter((a) => a && a.organisation_id === orgId && a.status === 'signed')
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  for (const a of signed) {
+    const v = (versions || []).filter((x) => x.agreement_id === a.id && (x.status === 'signed' || x.version === a.current_version))
+      .sort((x, y) => (Number(y.version) || 0) - (Number(x.version) || 0))[0];
+    for (const p of v?.terms?.team?.people || []) if (p?.profileId && !underAgreement.has(p.profileId)) underAgreement.set(p.profileId, a.id);
+  }
+  // Funded through the agreement alone: their current engagement is the one it funds.
+  const current = (profileId) => (engagements || []).filter((e) => live(e) && e.profile_id === profileId)
+    .sort((a, b) => String(b.starts_on || '').localeCompare(String(a.starts_on || '')))[0] || null;
   return clients
-    .filter((p) => p && !p.merged_into && p.status !== 'past' && (p.organisation_id === orgId || funded.has(p.id)))
-    .map((p) => ({ profile: p, engagement: funded.get(p.id) || null }))
+    .filter((p) => p && !p.merged_into && p.status !== 'past' && (p.organisation_id === orgId || funded.has(p.id) || underAgreement.has(p.id)))
+    .map((p) => {
+      const engagement = funded.get(p.id) || (underAgreement.has(p.id) ? current(p.id) : null);
+      return { profile: p, engagement, agreementId: engagement?.funding_agreement_id || underAgreement.get(p.id) || null };
+    })
     .sort((a, b) => a.profile.name.localeCompare(b.profile.name));
 }
 

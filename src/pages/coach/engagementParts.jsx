@@ -168,7 +168,7 @@ export function InvoicingFields({ draft, set, problem }) {
  * Answers { rows, undo, row } or { problem }.
  */
 export function engagementSave({ draft, newOrg, before, profile = null, group = null, ctx }) {
-  const { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder } = ctx;
+  const { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey } = ctx;
   const wrong = draftProblem(draft, { orgName: newOrg.name });
   if (wrong) return { problem: wrong };
   if (Number.isNaN(draft.price)) return { problem: { at: 'price', line: 'Type the price of a session.' } };
@@ -187,7 +187,7 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
     }
   }
   // The count is never edited here: it goes with its base, as it stands now (day.js's engagementToSave).
-  const row = engagementToSave(engagementRow(draft, before, { coachId: coach.id, profileId: profile ? profile.id : null, groupId: group ? group.id : null, org }), allSessions, sessionPeople, sessionsOlder);
+  const row = engagementToSave(engagementRow(draft, before, { coachId: coach.id, profileId: profile ? profile.id : null, groupId: group ? group.id : null, org, today: todayKey }), allSessions, sessionPeople, sessionsOlder);
   // A client funded by an organisation is one of its people (its page lists them): their profile names it, unless it names one already.
   const joins = profile && org && !profile.organisation_id ? { ...profile, organisation_id: org.id } : null;
   // An organisation picked whose record has no billing email takes the one typed (its invoices go there).
@@ -229,7 +229,7 @@ export function EngagementPanel({ draft, setDraft, profile = null, group = null 
   const set = (change) => { setDraft({ ...draft, ...change }); setProblem(null); };
   const who = profile ? firstName(profile.name) : null;
   const save = async () => {
-    const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder } });
+    const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
     if (made.problem) { setProblem(made.problem); return; }
     if (await done(() => saveRows(userId, made.rows), before ? 'Saved' : 'Engagement added', made.undo)) setDraft(null);
   };

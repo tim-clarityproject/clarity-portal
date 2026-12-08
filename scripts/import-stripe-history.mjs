@@ -293,7 +293,10 @@ export function historyOf({ customer, invoices = [], charges = [], creditNotes =
     if (!CURRENCY_LIST.includes(currency)) { out.left.push(`${label}: in ${currency}, which the portal doesn’t keep`); continue; }
     const total = Number(inv.total) || 0;
     if (total < 0 || total > MAX_MINOR) { out.left.push(`${label}: an amount the portal can’t keep`); continue; }
-    const lines = (inv.lines?.data || []).map((l) => ({ description: String(l.description || inv.description || 'Invoice').slice(0, 500), amount: Number(l.amount) || 0 }));
+    // Each line keeps the last day of the period it bills (Stripe's period.end is the next period's first moment), so the
+    // portal knows which held sessions this invoice already covers (cycle 4, B12: engagementInvoice.js's stripeCoveredTo).
+    const periodEnd = (l) => (Number(l.period?.end) > 0 ? day(Math.max(Number(l.period.start) || 0, Number(l.period.end) - 1)) : null);
+    const lines = (inv.lines?.data || []).map((l) => ({ description: String(l.description || inv.description || 'Invoice').slice(0, 500), amount: Number(l.amount) || 0, ...(periodEnd(l) ? { period_end: periodEnd(l) } : {}) }));
     if (!lines.length) lines.push({ description: String(inv.description || 'Invoice').slice(0, 500), amount: total });
     const finalised = inv.status_transitions?.finalized_at || inv.created;
     const paidAt = status === 'paid' ? (inv.status_transitions?.paid_at || finalised) : null;

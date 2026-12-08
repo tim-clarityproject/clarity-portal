@@ -68,7 +68,10 @@ const samir = (await rest('GET', 'client_profiles?select=id,name,email&name=eq.S
 // B13's set-up, once: Elena's engagement is billed to Harbour Rowing, per session at £450, with two sessions held in
 // November (the coach chose this in Edit engagement; nothing is sent).
 const eng = (await rest('GET', `engagements?select=id&profile_id=eq.${elena.id}&status=eq.active&limit=1`))[0];
-await rest('PATCH', `engagements?id=eq.${eng.id}`, { organisation_id: harbour.id, invoicing: 'organisation', price_minor: 45000, currency: 'GBP' });
+// Cycle 4, B12 (105): switching invoicing on starts it today; the coach has moved Invoiced from back to the start of
+// the year (its date picker; tests/coach/b12-invoiced-from.mjs does it in the browser), so every month held is drafted as
+// before, and answered the one-time offer.
+await rest('PATCH', `engagements?id=eq.${eng.id}`, { organisation_id: harbour.id, invoicing: 'organisation', price_minor: 45000, currency: 'GBP', invoiced_from: '2026-01-01', earlier_invoiced: [] });
 const engRow = (await rest('GET', `engagements?select=id,starts_on,kind,sessions_total&id=eq.${eng.id}`))[0];
 console.log(`set up: Elena's engagement (${engRow.kind}) billed to Harbour Rowing`);
 

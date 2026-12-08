@@ -6,3 +6,8 @@
   .ui-root .cc-setup-foot { flex-direction: row; align-items: center; }
   .ui-root .cc-setup-acts .ds-btn { min-width: 0; }
 }
+
+/* Cycle 4, B12: the one-time offer of sessions held before invoicing started, as Needs you's tick list. */
+.ui-root .cc-eng-earlier { margin-bottom: var(--space-3); }
+.ui-root .cc-eng-earlier-ticks { display: flex; flex-direction: column; }
+.ui-root .cc-eng-earlier-ticks .ds-check { min-height: var(--tap-min); }

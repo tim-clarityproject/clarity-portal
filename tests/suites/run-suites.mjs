@@ -29,9 +29,9 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-// --api-port and --app-port: a helper's own ports (cycle 4), so its runs never meet the lead's.
-const API_PORT = Number(opt('api-port', 54440));
-const APP_PORT = Number(opt('app-port', 4357));
+// --api-port and --app-port (or SUITES_API_PORT, SUITES_APP_PORT): a helper's own ports (cycle 4), so its runs never meet the lead's.
+const API_PORT = Number(opt('api-port', process.env.SUITES_API_PORT || 54440));
+const APP_PORT = Number(opt('app-port', process.env.SUITES_APP_PORT || 4357));
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -81,6 +81,8 @@ const SUITES = [
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
+  // Cycle 4: B12 (Invoiced from, the one-time offer, Stripe's imports counted) and B26 (the organisation page).
+  { name: 'b12-invoiced-from', file: 'tests/coach/b12-invoiced-from.mjs' },
 ];
 
 if (flag('list')) {

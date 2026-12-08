@@ -76,7 +76,7 @@ export function agreementRows({ agreements = [], versions = [], quotes = [], ope
   // An organisation's page (follow-up 16, item 3) lists the organisation's own (sponsor) agreements the same way.
   const mine = agreements.filter((a) => a && (organisationId ? a.kind === 'sponsor' && a.organisation_id === organisationId : a.profile_id === profileId))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  return mine.map((a) => {
+  const rows = mine.map((a) => {
     const vs = versions.filter((v) => v.agreement_id === a.id).sort((x, y) => (y.version || 0) - (x.version || 0));
     const latest = vs[0] || null;
     const inForce = vs.find(isSigned) || null;
@@ -94,8 +94,15 @@ export function agreementRows({ agreements = [], versions = [], quotes = [], ope
       if (state.key === 'draft' && !quote) to = `/coach/agreements/${a.id}/edit`;
       else if (state.key === 'sent' || state.key === 'quote') to = `/coach/agreements/${a.id}/sent`;
     }
-    return { id: a.id, name: agreementName(t, a), sub: sub.charAt(0).toUpperCase() + sub.slice(1), value: state.word, state: state.key, to, run1, version: shown };
+    return { id: a.id, reference: a.reference || null, name: agreementName(t, a), sub: sub.charAt(0).toUpperCase() + sub.slice(1), value: state.word, state: state.key, to, run1, version: shown };
   });
+  // Cycle 4, B26: two agreements that would read the same (Harbour Rowing's running programme and a second one sent for
+  // the same months) are told apart by their reference, as Stripe and DocuSign list a document by its number.
+  const same = (r) => `${r.name}|${r.sub}`;
+  const counts = new Map();
+  for (const r of rows) counts.set(same(r), (counts.get(same(r)) || 0) + 1);
+  // `told` is the reference alone, for a row that shows it first (a phone keeps only the facts that fit).
+  return rows.map(({ reference, ...r }) => (counts.get(same(r)) > 1 && reference ? { ...r, sub: `${r.sub}, ${reference}`, told: reference, plainSub: r.sub } : r));
 }
 
 /** Is something already on its way to this client (a draft, a version or a quote waiting), so nothing new starts? */

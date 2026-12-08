@@ -230,6 +230,19 @@ try {
   const daysAgo = (n, hh = 15) => { const d = new Date(Date.now() - n * 86400000); d.setUTCHours(hh, 0, 0, 0); return d.toISOString(); };
   const lastMonth = (() => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(12); d.setUTCHours(16, 0, 0, 0); return d.toISOString(); })();
   const thisMonth = (day) => { const d = new Date(); d.setUTCDate(day); d.setUTCHours(10, 0, 0, 0); return d.toISOString(); };
+  // Cycle 4, B12 (105): switching invoicing on sets "Invoiced from" to today, and sessions held before it are only
+  // offered, never drafted by themselves. These parts hold sessions last month and earlier this month, so the coach
+  // has moved Invoiced from back to the first of last month (as its date picker does; tests/coach/b12-invoiced-from.mjs
+  // does that in the browser), with the one-time offer answered.
+  {
+    const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1);
+    const from = d.toISOString().slice(0, 10);
+    for (const who of [jordan, ellie, noor]) {
+      const e = (await rest(`engagements?select=id,invoiced_from&profile_id=eq.${who.id}`))[0];
+      check(`B12 ${who.name.split(' ')[0]}'s engagement says Invoiced from today`, String(e?.invoiced_from || '').slice(0, 10) === new Date().toISOString().slice(0, 10), JSON.stringify(e));
+      await rest(`engagements?id=eq.${e.id}`, { method: 'PATCH', body: { invoiced_from: from, earlier_invoiced: [] } });
+    }
+  }
 
   // ---------------------------------------------------------------- D  Jordan's session held: draft, review, send
   {

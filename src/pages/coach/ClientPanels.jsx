@@ -200,7 +200,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   // Steps 3 to 5 are one engagement, saved at Done with any organisation made in place (engagementParts.engagementSave).
   const saveAll = async (draft, withEngagement) => {
     if (busy.current) return;
-    const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder };
+    const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder, todayKey: p.todayKey };
     if (withEngagement) {
       const made = engagementSave({ draft, newOrg, before: null, profile: saved, ctx });
       if (made.problem) {

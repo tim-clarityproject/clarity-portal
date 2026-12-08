@@ -196,8 +196,8 @@ export function AgreementButtons({ kind, id, name }) {
   const waiting = fold?.agreement && !ended && !v?.sponsor_signed_at ? (v?.status === 'sent' ? 'sent' : v?.status === 'draft' || !v ? 'draft' : null) : null;
   return (
     <section className="ds-section cc-part ab-buttons" aria-label="Agreement">
-      {kind === 'organisation' && <div className="ds-section-head"><h2 className="ds-section-title">Agreement</h2></div>}
-      {fold?.line && <p className="ab-say">{fold.line}</p>}
+      {/* Cycle 4, B26: on the organisation's page its Agreements card lists every agreement and where each stands, so this
+          part is its buttons alone (no "Agreement" heading and no line saying version 1 again). */}
       <div className="ab-acts">
         {/* While a version waits (a draft, or sent to the sponsor), it is the one main button and nothing new starts, as
             on a client's page (the Stage D UI tester's polish 1); once signed, New agreement leads again. */}

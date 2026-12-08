@@ -68,13 +68,13 @@ export function OrganisationPanel({ open, onClose, org = null, onSaved }) {
 
 /** Clients' Organisations tab (the owner's): each organisation with its clients and sessions used, opening its page. */
 export default function OrganisationsTab() {
-  const { organisations, clients, state } = useCoachPortal();
+  const { organisations, clients, state, agreements = [], agreementVersions = [] } = useCoachPortal();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const engagements = rowsOf(state, 'engagements');
   const packs = rowsOf(state, 'engagement_packs');
   const rows = [...organisations].sort((a, b) => a.name.localeCompare(b.name)).map((o) => {
-    const people = orgClients({ orgId: o.id, clients, engagements });
+    const people = orgClients({ orgId: o.id, orgName: o.name, clients, engagements, agreements, versions: agreementVersions });
     const used = sessionsUsedTotal(people, packs);
     return { o, facts: [people.length ? countWords(people.length, 'client') : 'No clients yet', used ? `${countWords(used, 'session')} used` : null, o.time_zone_place || o.city || null] };
   });

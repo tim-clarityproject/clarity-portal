@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { Button, InlineChoice, SlidePanel, useToast } from '../../components/design';
+import { Button, Checkbox, DatePicker, InlineChoice, SlidePanel, useToast } from '../../components/design';
 import { Row, Rows } from '../../components/design/Blocks';
 import { ask } from '../../lib/agreements/askClient';
 import { moneyText } from '../../lib/agreements/currency';
-import { draftPayerName, draftWords, engagementDrafts, INVOICING, oneOffAsk } from '../../lib/coach/engagementInvoice';
+import { draftPayerName, draftWords, earlierOffer, engagementDrafts, INVOICING, oneOffAsk, stripePaidWords } from '../../lib/coach/engagementInvoice';
 import { orgBillTo } from '../../lib/coach/orgBillTo';
 import { coachZoneOf } from '../../lib/coach/calendar';
-import { loadCoach, noteRows, rowsOf } from '../../lib/coach/store';
-import { deviceZone } from '../../lib/time';
+import { loadCoach, noteRows, rowsOf, saveRow } from '../../lib/coach/store';
+import { engagementToSave } from '../../lib/coach/day';
+import { dayKeyWords, deviceZone } from '../../lib/time';
 import { TextLink, useCoachPortal } from './parts';
 import { possessive } from '../../lib/possessive';
 
@@ -31,7 +32,7 @@ export function useEngagementDrafts(profileId = null) {
       const client = (p.clients || []).find((c) => c.id === e.profile_id);
       if (!client) continue;
       // Cycle 3, B13: `name` is the payer (the organisation when it pays), `clientName` who was coached.
-      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, today: p.todayKey, zone, clientName: client.name })) {
+      for (const d of engagementDrafts({ engagement: e, sessions: p.sessions, sources, invoices: p.invoices, agreements: p.agreements, engagements, today: p.todayKey, zone, clientName: client.name })) {
         out.push({ ...d, name: draftPayerName(d, { clientName: client.name, organisations: p.organisations }), clientName: client.name });
       }
     }
@@ -115,6 +116,8 @@ export function EngagementInvoicing({ engagement, profile }) {
   const shown = drafts.find((d) => d.key === open) || null;
   return (
     <div className="cc-eng-invoicing" data-part="engagement-invoicing">
+      <InvoicedFrom engagement={engagement} />
+      <EarlierOffer engagement={engagement} profile={profile} />
       {drafts.length === 0 && <p className="cc-quiet">Nothing is waiting to be invoiced.</p>}
       {drafts.length > 0 && (
         <>
@@ -125,6 +128,91 @@ export function EngagementInvoicing({ engagement, profile }) {
         </>
       )}
       <ReviewPanel draft={shown} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+/** Saves a change to the engagement (its held count kept with its base, as every engagement save), with Undo. */
+function useEngagementSave() {
+  const p = useCoachPortal();
+  const toast = useToast();
+  const kept = (e) => engagementToSave(e, p.sessions, p.sessionPeople, p.sessionsOlder);
+  return async (engagement, change, message) => {
+    try {
+      const status = await saveRow(p.userId, 'engagements', kept({ ...engagement, ...change }));
+      toast.saved({ message: status === 'queued' ? 'Will sync' : message, long: true, onUndo: () => saveRow(p.userId, 'engagements', kept(engagement)).catch(() => {}) });
+      return true;
+    } catch (error) {
+      toast.error(error?.message || 'That didn’t save. Check your connection and try again.');
+      return false;
+    }
+  };
+}
+
+/**
+ * "Invoiced from" (cycle 4, B12; 105): the first day invoices are drafted for, set to the day invoicing was switched
+ * on and changed with the date picker, never typed. Sessions held before it are drafted only when ticked in the offer.
+ */
+function InvoicedFrom({ engagement }) {
+  const p = useCoachPortal();
+  const save = useEngagementSave();
+  if (!engagement.invoiced_from) return null;
+  const day = String(engagement.invoiced_from).slice(0, 10);
+  const words = (k) => dayKeyWords(k, { year: true, today: p.todayKey });
+  return (
+    <div className="cc-field" data-field="invoiced-from">
+      <DatePicker label="Invoiced from" value={day} min="2000-01-01" format={words}
+        onChange={(k) => { if (k !== day) save(engagement, { invoiced_from: k }, `Invoiced from ${words(k)}`); }} />
+    </div>
+  );
+}
+
+const offerLine = (x, today) => `${x.outcome === 'no_show' ? 'Coaching session (missed)' : x.outcome === 'late_cancel' ? 'Coaching session (cancelled late)' : 'Coaching session'}, ${dayKeyWords(x.day, { year: true, today })}`;
+
+/**
+ * The one-time offer (B12): the sessions held before invoicing started that no invoice covers, none ticked, each with
+ * its day, and what Stripe says the payer has already settled. Answered once: the ticked ones are drafted
+ * (engagements.earlier_invoiced), and the offer goes.
+ */
+function EarlierOffer({ engagement, profile }) {
+  const p = useCoachPortal();
+  const save = useEngagementSave();
+  const zone = coachZoneOf(p.settings, deviceZone());
+  const engagements = rowsOf(p.state, 'engagements');
+  const sources = rowsOf(p.state, 'invoice_sources');
+  const org = engagement.organisation_id ? (p.organisations || []).find((o) => o.id === engagement.organisation_id) : null;
+  const payer = org?.name || String(profile.name || '').split(' ')[0];
+  const offer = useMemo(() => earlierOffer({ engagement, sessions: p.sessions, sources, invoices: p.invoices, engagements, agreements: p.agreements, zone, payer }),
+    [engagement, p.sessions, sources, p.invoices, engagements, p.agreements, zone, payer]);
+  const [ticked, setTicked] = useState(() => new Set());
+  const busy = useRef(false);
+  if (!offer) return null;
+  const chosen = offer.sessions.filter((x) => ticked.has(x.id));
+  const paid = stripePaidWords(offer.paid, payer, p.todayKey);
+  const n = offer.sessions.length;
+  const many = (k) => (k === 1 ? '1 session' : `${k} sessions`);
+  const answer = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await save(engagement, { earlier_invoiced: chosen.map((x) => x.id) }, chosen.length ? `${many(chosen.length)} added to Ready to invoice` : 'Earlier sessions left uninvoiced');
+    } finally { busy.current = false; }
+  };
+  return (
+    <div className="cc-eng-earlier" data-part="earlier-offer">
+      <p className="cc-small-label">Held before invoicing started</p>
+      <p className="cc-note">{`${n === 1 ? '1 session was' : `${n} sessions were`} held before ${dayKeyWords(String(engagement.invoiced_from).slice(0, 10), { year: true, today: p.todayKey })} with no invoice. Tick any you still want to invoice.`}</p>
+      {paid && <p className="cc-note" data-line="stripe-paid">{paid}</p>}
+      <div className="cc-eng-earlier-ticks">
+        {offer.sessions.map((x) => (
+          <Checkbox key={x.id} checked={ticked.has(x.id)} onChange={(on) => setTicked((was) => { const next = new Set(was); if (on) next.add(x.id); else next.delete(x.id); return next; })}>
+            {offerLine(x, p.todayKey)}
+          </Checkbox>
+        ))}
+      </div>
+      <div className="cc-acts">
+        <Button variant="outline" data-action="answer-earlier" onClick={answer}>{chosen.length ? `Invoice ${many(chosen.length)}` : 'Don’t invoice these'}</Button>
+      </div>
     </div>
   );
 }
