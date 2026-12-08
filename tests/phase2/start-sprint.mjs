@@ -61,6 +61,20 @@ const activePlan = async () => (await db.from('performance_plans').select('id, m
 const browser = await chromium.launch();
 const CORAL = ['rgb(255, 111, 92)', 'rgb(194, 65, 46)', 'rgb(224, 83, 63)'];
 
+/** A habit editor's target set to n: stepped where the editor steps it (pickTarget), typed where it's a box. */
+async function setTarget(editor, n) {
+  const value = editor.locator('.ds-stepper-value');
+  if (await value.count()) {
+    for (let i = 0; i < 20; i += 1) {
+      const at = Number((await value.innerText()).trim());
+      if (at === n) return;
+      await editor.getByRole('button', { name: at > n ? /One fewer: What’s the target\?/ : /One more: What’s the target\?/ }).click();
+    }
+    return;
+  }
+  await editor.getByLabel('What’s the target?').fill(String(n));
+}
+
 async function signedIn({ width, mode }) {
   const phone = width < 769;
   const context = await browser.newContext({
@@ -294,16 +308,18 @@ try {
   pass('steps: the standard this time', /performance standard this time/.test(await heading(page)));
   await page.getByRole('radio', { name: '80%', exact: true }).click();
   await next(page);
-  pass('steps: Which habits are you bringing across?', /Which habits are you bringing across\?/.test(await heading(page)));
+  // NEXT.md 8 Dec 00:07: the step asks what habits this sprint takes; Sprint 1's come as "Bring across from your last sprint".
+  pass('steps: What habits will you work on this sprint?', /What habits will you work on this sprint\?/.test(await heading(page)));
+  pass('steps: Sprint 1 is the last sprint, so its habits are brought across', await page.getByText('Bring across from your last sprint', { exact: true }).isVisible());
   const rows = page.locator('.ds-carry-row');
   pass('steps: one row per plan habit', (await rows.count()) === planHabits.length);
   await rows.nth(1).getByRole('radio', { name: 'Remove it', exact: true }).click();
   pass('steps: a removed habit is struck through', (await rows.nth(1).getAttribute('class')).includes('ds-carry-row--removed'));
   await rows.nth(0).getByRole('radio', { name: 'Change it', exact: true }).click();
-  await rows.nth(0).locator('.ds-habed').getByLabel('What’s the target?').fill('3');
-  await page.getByRole('button', { name: 'Add a habit' }).click(); // walk item 4: the card's add is named "Add a habit"
-  await page.locator('.sprint-start-new textarea').first().fill('Walk between meetings');
-  await page.locator('.sprint-start-new').getByLabel('What’s the target?').fill('3');
+  await setTarget(rows.nth(0).locator('.ds-habed'), 3);
+  // The list-row pattern: typed, Enter, and the next row is ready.
+  await page.getByRole('textbox', { name: 'Add a habit' }).fill('Walk between meetings');
+  await page.keyboard.press('Enter');
   await shot(page, 'flow-habits');
   await next(page);
   const ready = await page.locator('.ds-guide-body').textContent();
@@ -389,15 +405,18 @@ try {
   const list = await sprints();
   const s3 = list.filter((s) => s.number === 3);
   pass('mid-save: still one Sprint 3 after the refresh', s3.length === 1 && list.filter((s) => s.status === 'running').length === 1, JSON.stringify(list.map((s) => `${s.number}:${s.status}`)));
+  // Sprint 3 brings across Sprint 2's habits (its own added one too; NEXT.md 8 Dec 00:07) and the plan habit Sprint 2
+  // removed, which the plan still holds ("Also in your plan", kept unless removed again).
+  const sprint3Count = planHabits.length + 1;
   let sh = [];
   let st = [];
   for (let i = 0; i < 15; i += 1) {
     sh = await sprintHabits(s3[0].id);
     st = await settingsOf(sh.map((h) => h.id));
-    if (sh.length === planHabits.length && st.length === sh.length) break;
+    if (sh.length === sprint3Count && st.length === sh.length) break;
     await page.waitForTimeout(1000);
   }
-  pass('mid-save: every habit and its settings arrived, once', sh.length === planHabits.length && st.length === sh.length, `${sh.length} habits, ${st.length} settings`);
+  pass('mid-save: every habit and its settings arrived, once', sh.length === sprint3Count && st.length === sh.length, `${sh.length} habits, ${st.length} settings`);
   pass('mid-save: Sprint 2 is finished', list.find((s) => s.number === 2).status === 'finished');
   await shot(page, 'midsave-sprint-page');
   await context.close();

@@ -95,6 +95,9 @@ const SUITES = [
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 4: the one time picker (T4, F5, F6) and R3, a planner's commit to-do with its day and time.
   { name: 'time-pick', file: 'tests/coach/time-pick.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 4 (NEXT.md 8 Dec 00:07): Start a sprint's habits step, for a person with no Strategy and no sprint, one with
+  // a sprint before and one with a converted plan, at 1280 and 390. It seeds its own plans on seed part 6's clients.
+  { name: 'habits-step', file: 'tests/performance-sprint/habits-step.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 4: the older coach suites the runner hadn't held, and the browser proof of cycle 3's CW and OH.
   // guest-links needs seed part 6's owner's lead and the associate (Maya); its Health Check part needs 094.
   { name: 'guest-links', file: 'tests/coach/guest-links.mjs' },

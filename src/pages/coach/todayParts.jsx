@@ -14,6 +14,7 @@ import {
 } from '../../lib/coach/day';
 import { useFinance } from './financeParts';
 import { PriorityFlag } from './todoAdd';
+import { TodoQuickAdd } from './todoParts';
 import { Eye, InlineLink, Line, TextLink, useCoachPortal } from './parts';
 import './today.css';
 import { countFigure } from '../../lib/coach/numbers';
@@ -430,8 +431,9 @@ export function PlanPanel({ open, onClose }) {
   const [times, setTimes] = useState({});
   const [timing, setTiming] = useState(null);
   const [all, setAll] = useState(false);
+  const [adding, setAdding] = useState(false);
   const busy = useRef(false);
-  useEffect(() => { if (open) { setStep(0); setKeep({}); setPicked({}); setTimes({}); setTiming(null); setAll(false); } }, [open]);
+  useEffect(() => { if (open) { setStep(0); setKeep({}); setPicked({}); setTimes({}); setTiming(null); setAll(false); setAdding(false); } }, [open]);
 
   const today = useMemo(() => todayTodos(todos, todayKey), [todos, todayKey]);
   const carried = useMemo(() => [...today.work, ...today.afterWork].filter((t) => carriedWords(t, todayKey)), [today, todayKey]);
@@ -489,6 +491,9 @@ export function PlanPanel({ open, onClose }) {
             </div>
           )}
           {!all && upcoming.length > SHOW_FIRST && <div className="cc-acts"><TextLink onClick={() => setAll(true)}>Show all {countFigure(upcoming.length)}</TextLink></div>}
+          {/* Never only what was there before (NEXT.md 8 Dec 00:07): a to-do of today's own, added here, joins the day. */}
+          <div className="cc-acts"><TextLink aria-expanded={adding} onClick={() => setAdding(true)}>Add a to-do for today</TextLink></div>
+          <TodoQuickAdd open={adding} onClose={() => setAdding(false)} defaultDay={todayKey} />
           <OverLine over={load.over} />
         </>
       ),

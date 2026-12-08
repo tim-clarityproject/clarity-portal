@@ -31,7 +31,7 @@ import {
   titleWithAside,
 } from '../../components/design';
 import { usePlanPage, usePlanVersions } from '../../lib/performance/hooks';
-import { FROM_LAST_ADDRESS, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
+import { FROM_LAST_ADDRESS, START_BLANK, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
 import { loadPlanEditor, saveMilestoneReached, saveSharing } from '../../lib/performance/api';
 import { readCache, writeCache } from '../../lib/pageCache';
 import { isNetworkError } from '../../lib/connection';
@@ -250,6 +250,8 @@ export default function PerformancePlan() {
                 ? { label: START_FROM_LAST, onClick: () => navigate(FROM_LAST_ADDRESS) }
                 : { label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }}
             />
+            {/* Starting from the last plan is offered first, never the only way in (NEXT.md 8 Dec 00:07): a blank plan too. */}
+            {hasEarlier && <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/build')}>{START_BLANK}</MoreLink></div>}
             {hasEarlier && <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/history#earlier')}>See your earlier versions</MoreLink></div>}
           </div>
         ) : (

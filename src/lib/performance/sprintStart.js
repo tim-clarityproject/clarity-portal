@@ -14,7 +14,7 @@
 // so sending it twice can never make a second sprint.
 
 import { STANDARD_CHOICES, m0SprintCalendar } from '../scores/index.js';
-import { SPRINT_LENGTHS, habitRow, habitComplete, startingSprint, TEMPLATE_LABEL } from './builder';
+import { NAME_MAX, SPRINT_LENGTHS, habitRow, habitComplete, startingSprint, TEMPLATE_LABEL, typedNumber, withMeasure } from './builder';
 import { openRecovery, toMeasure, toRecoveries } from './rows';
 import { endValues } from './recovery';
 
@@ -111,33 +111,86 @@ export function habitFromPlanRow(row) {
 }
 
 /**
- * The habits the new sprint takes (M6 "Which habits are you bringing
- * across?"): each of the plan's habits kept as it is, changed for this
- * sprint (a change that isn't finished keeps the plan's settings), or
- * removed; then the habits added for this sprint only, once complete.
- * The plan itself never changes here.
+ * What a new sprint can bring across (NEXT.md 8 Dec 00:07: bringing across is an extra, never the only way in):
  *
- * @param {object[]} planHabits the plan's live habits rows, in order
- * @param {Record<string, {choice: 'keep'|'change'|'remove', edit?: object}>} carry
+ *   fromSprint  the last sprint's habits, with the settings they ended on (the latest from_week), its own added ones
+ *               included; one whose plan habit or Strategy has left the plan since is left out
+ *   fromPlan    the plan's live habits the last sprint didn't have (all of them when there is no last sprint, or the
+ *               last sprint was on an earlier plan, as a converted plan's is)
+ *
+ * Each item is a sprint habit (sprintHabit's shape) with `key`, the carry choice's key.
+ * @param {{ planHabits?: object[], lastSprintHabits?: object[], strategies?: object[] }} rows
+ */
+export function carrySources({ planHabits = [], lastSprintHabits = [], strategies = [] } = {}) {
+  const live = new Set(strategies.map((s) => s.id));
+  const inPlan = new Set(planHabits.map((h) => h.id));
+  const fromSprint = [];
+  const taken = new Set();
+  for (const sh of lastSprintHabits) {
+    if (!live.has(sh.strategy_id)) continue;
+    if (sh.habit_id && !inPlan.has(sh.habit_id)) continue;
+    const settings = sh.sprint_habit_settings || [];
+    const setting = [...settings].sort((a, b) => (b.from_week ?? 0) - (a.from_week ?? 0))[0];
+    if (!setting) continue;
+    if (sh.habit_id) taken.add(sh.habit_id);
+    fromSprint.push({ key: sh.id, ...sprintHabit({ habitId: sh.habit_id, strategyId: sh.strategy_id, name: sh.name, ...toMeasure(setting) }) });
+  }
+  const fromPlan = planHabits
+    .filter((h) => !taken.has(h.id) && live.has(h.strategy_id))
+    .map((h) => ({ key: h.id, ...habitFromPlanRow(h) }));
+  return { fromSprint, fromPlan };
+}
+
+const limitMeasure = (m) => m === 'yes_no_days_limit' || m === 'count_limit';
+const MEASURE_PER = { count: 'week', amount: 'day', count_limit: 'day' };
+
+/** A habit being brought across, in the editor's draft shape (emptyHabit's), to change it for this sprint. */
+export function habitDraftOf(src) {
+  const limit = limitMeasure(src.measure);
+  const figure = limit ? src.limit : src.target;
+  return {
+    id: src.key ?? src.habitId ?? null,
+    strategyId: src.strategyId,
+    name: src.name,
+    measure: src.measure,
+    target: figure == null ? '' : String(figure),
+    unit: src.unit || '',
+    per: (limit ? src.limitPer : src.targetPer) || MEASURE_PER[src.measure] || 'week',
+    direction: src.direction || 'higher',
+    impact: src.impact ?? 2,
+    topNumber: src.topNumber ?? null,
+  };
+}
+
+// A plan's habits row (older callers and their tests) or a carrySources item.
+const asSource = (x) => (x && 'key' in x ? x : { key: x.id, ...habitFromPlanRow(x) });
+
+/**
+ * The habits the new sprint takes: each one brought across kept as it is, changed for this sprint (a change that
+ * isn't finished keeps what it was) or removed; then the habits added in this step, once complete (a habit added
+ * here is in the sprint, not the plan: M6's "for this sprint only"). The plan itself never changes here.
+ *
+ * @param {object[]} sources carrySources' items (fromSprint then fromPlan), or the plan's live habits rows
+ * @param {Record<string, {choice: 'keep'|'change'|'remove', edit?: object}>} carry by the item's key
  * @param {object[]} added habits in the builder's draft shape (emptyHabit)
  * @returns {{ habits: object[], unfinishedChanges: number, unfinishedAdded: number }}
  */
-export function sprintHabitsFrom(planHabits = [], carry = {}, added = []) {
+export function sprintHabitsFrom(sources = [], carry = {}, added = []) {
   const habits = [];
   let unfinishedChanges = 0;
   let unfinishedAdded = 0;
-  for (const row of planHabits) {
-    const c = carry[row.id];
+  for (const src of sources.map(asSource)) {
+    const c = carry[src.key];
     if (c?.choice === 'remove') continue;
     if (c?.choice === 'change' && c.edit) {
-      if (habitComplete(c.edit)) {
-        const r = habitRow(c.edit, 0);
-        habits.push(sprintHabit({ ...r, habitId: row.id, strategyId: row.strategy_id }));
+      const edit = { ...c.edit, strategyId: src.strategyId };
+      if (habitComplete(edit)) {
+        habits.push(sprintHabit({ ...habitRow(edit, 0), habitId: src.habitId, strategyId: src.strategyId }));
         continue;
       }
       unfinishedChanges += 1;
     }
-    habits.push(habitFromPlanRow(row));
+    habits.push(sprintHabit(src));
   }
   for (const h of added) {
     if (!habitComplete(h)) {
@@ -147,6 +200,54 @@ export function sprintHabitsFrom(planHabits = [], carry = {}, added = []) {
     habits.push(sprintHabit({ ...habitRow(h, 0), habitId: null }));
   }
   return { habits, unfinishedChanges, unfinishedAdded };
+}
+
+/**
+ * A habit typed into the step's list and Enter pressed (the list-row pattern, NEXT.md 8 Dec 00:05 and 00:07): its
+ * name, the Strategy picked for the list (or the only one), and a measure that is whole at once, so it counts as soon
+ * as it is in the list: yes or no each day, 5 days a week, medium impact. Each is a chip on the row, changed with a
+ * picker in its sheet. Null when there is no name or no Strategy.
+ */
+export function quickHabit(id, name, strategyId) {
+  const n = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!n || !strategyId) return null;
+  return { id, strategyId, name: Array.from(n).slice(0, NAME_MAX).join(''), measure: 'yes_no_days_target', target: '5', unit: '', per: 'week', direction: 'higher', impact: 2, topNumber: null };
+}
+
+// A way to measure picked in a sheet starts its target at a figure that way takes (a count 3 a week, a limit 2, yes or
+// no on 5 days, a rating Very good), so a habit never carries a figure from another way of measuring (5 days a week
+// becoming 5 coffees) and stays whole; an amount needs its unit first, so it starts empty.
+const PICKED_TARGET = { count: '3', count_limit: '2', yes_no_days_target: '5', yes_no_days_limit: '2', rating: '4', amount: '', yes_no_weekly: '' };
+
+/** The habit after a new way to measure is picked in a sheet: withMeasure's per, and that way's starting target. */
+export function withPickedMeasure(h, measure) {
+  return { ...withMeasure(h, measure), target: PICKED_TARGET[measure] ?? '', direction: 'higher' };
+}
+
+const RATING_WORD = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very good', 5: 'Excellent' };
+const per = (h, fallback) => ((h.per || fallback) === 'day' ? 'a day' : 'a week');
+
+/** A habit's chips, in order: its Strategy (only when there is more than one), how it's measured with its target, and its impact. */
+export function habitChips(h, strategies = []) {
+  const chips = [];
+  if (strategies.length > 1) {
+    const s = strategies.find((x) => x.id === h.strategyId);
+    if (s) chips.push(s.name);
+  }
+  const n = typedNumber(h.target);
+  const days = (k) => `${k} ${k === 1 ? 'day' : 'days'}`;
+  switch (h.measure) {
+    case 'count': chips.push(n != null ? `${n} ${per(h, 'week')}` : 'No target yet'); break;
+    case 'amount': chips.push(n != null ? `${n}${(h.unit || '').trim() ? ` ${h.unit.trim()}` : ''} ${per(h, 'day')}` : 'No target yet'); break;
+    case 'count_limit': chips.push(n != null ? `At most ${n} ${per(h, 'day')}` : 'No limit yet'); break;
+    case 'yes_no_days_target': chips.push(n != null ? `${days(n)} a week` : 'No target yet'); break;
+    case 'yes_no_days_limit': chips.push(n != null ? `At most ${days(n)} a week` : 'No limit yet'); break;
+    case 'yes_no_weekly': chips.push('Once a week'); break;
+    case 'rating': chips.push(n != null ? `Rated, aiming for ${RATING_WORD[n] || n}` : 'No target yet'); break;
+    default: break;
+  }
+  chips.push(`${['Low', 'Medium', 'High'][(h.impact ?? 2) - 1] || 'Medium'} impact`);
+  return chips;
 }
 
 /** "8 habits", "1 habit", "None". */

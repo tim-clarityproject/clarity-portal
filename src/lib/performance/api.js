@@ -23,7 +23,7 @@ import { CHECKIN_EXTRA_COLS, REVIEW_EXTRA_COLS, extrasReady, isMissingColumn } f
 import { noteScaling } from './debriefScaling';
 import { ownProfileQuery, ownSettingsQuery } from '../sharedReads';
 import {
-  DAY_PLAN_COLS, DAY_PLAN_WITH, HABITS_WITH, OBJECTIVE_COLS, PLAN_COLS, RECOVERY_COLS, SPRINT_COLS, STRATEGY_COLS, TODO_COLS,
+  DAY_PLAN_COLS, DAY_PLAN_WITH, HABITS_WITH, OBJECTIVE_COLS, PLAN_COLS, RECOVERY_COLS, SPRINT_COLS, SPRINT_HABIT_COLS, STRATEGY_COLS, TODO_COLS,
   activePlanRead, allDebriefsRead, allSprintsRead, backlogRead, checkinsRead, dashboardReads, dayBefore, lastLogRead,
   liveObjectivesRead, liveStrategiesRead, newestTwoRead, recoveriesRead, runningHabitsRead, runningTodosRead,
   runningWinsFrom, strategyLinksRead, todoMovesRead, weekScoresRead, winsFromRead, workingPatternsRead,
@@ -598,14 +598,25 @@ export async function loadSprintStart(userId) {
     loadFixedStandard().catch(() => null),
   ]);
   const base = { plan, sprints, recoveries, personSettings, coach, fixedStandard };
-  if (!plan) return { ...base, strategies: [], habits: [] };
-  const [strategies, habits] = await Promise.all([
+  if (!plan) return { ...base, strategies: [], habits: [], lastSprintHabits: [], objectives: [], links: [], latestVersion: null };
+  // The last sprint (the highest number, running or finished): its habits with the settings they ended on, so the
+  // habits step can offer "Bring across from your last sprint" (NEXT.md 8 Dec 00:07), its own added ones included.
+  const last = [...(sprints || [])].sort((a, b) => (b.number ?? 0) - (a.number ?? 0))[0] || null;
+  const [strategies, habits, lastSprintHabits, objectives, links, latestVersion] = await Promise.all([
     rows(supabase.from('plan_strategies').select(STRATEGY_COLS)
       .eq('plan_id', plan.id).is('archived_at', null).order('sort_order')),
     rows(supabase.from('habits').select(HABIT_COLS)
       .eq('plan_id', plan.id).is('archived_at', null).order('sort_order')),
+    last ? rows(supabase.from('sprint_habits').select(`${SPRINT_HABIT_COLS}, sprint_habit_settings(*)`)
+      .eq('sprint_id', last.id).order('sort_order')) : [],
+    // For "Add a Strategy" in place: which objectives it serves, and the version it makes.
+    rows(supabase.from('outcome_objectives').select(OBJECTIVE_COLS)
+      .eq('plan_id', plan.id).is('archived_at', null).order('sort_order')),
+    rows(supabase.from('strategy_objectives').select('strategy_id, objective_id').eq('user_id', userId)),
+    one(supabase.from('plan_versions').select('major, minor, kind, snapshot, created_at')
+      .eq('plan_id', plan.id).order('created_at', { ascending: false }).limit(1)),
   ]);
-  return { ...base, strategies, habits };
+  return { ...base, strategies, habits, lastSprintHabits, objectives, links, latestVersion };
 }
 
 /**

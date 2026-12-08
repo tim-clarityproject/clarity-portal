@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import DesignHeader from '../../components/DesignHeader';
 import { BackLink } from '../../components/ui/DiscardLink';
-import { EmptyState, List, ListRow, Loading, LoadError, PageOpening, Section } from '../../components/design';
+import { EmptyState, List, ListRow, Loading, LoadError, MoreLink, PageOpening, Section } from '../../components/design';
 import { usePlanVersions } from '../../lib/performance/hooks';
 import { VERSION_KIND_LABEL, versionLabel } from '../../lib/performance';
 import { dayAndTime } from './planDates';
-import { FROM_LAST_ADDRESS, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
+import { FROM_LAST_ADDRESS, START_BLANK, START_FROM_LAST, earlierRows } from '../../lib/performance/earlierPlan';
 import './performance.css';
 import { B1_LINES } from '../../content/pageLines/client';
 import '../../pages/hubs/clientPage.css';
@@ -66,6 +66,8 @@ export default function PlanHistory() {
                 ? { label: START_FROM_LAST, onClick: () => navigate(FROM_LAST_ADDRESS) }
                 : { label: 'Build my plan', onClick: () => navigate('/performance-plan/build') }} />
             </div>
+            {/* Never the only way in (NEXT.md 8 Dec 00:07): a blank plan too. */}
+            {earlier.length > 0 && <div className="ipp-earlier-link"><MoreLink onClick={() => navigate('/performance-plan/build')}>{START_BLANK}</MoreLink></div>}
             {earlierList}
           </>
         ) : versions.length === 0 ? (
