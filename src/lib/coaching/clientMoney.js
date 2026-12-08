@@ -319,10 +319,10 @@ export function invoiceRow(inv, today) {
   const amount = moneyText(inv.totalMinor, c);
   if (inv.status === 'paid') {
     const day = inv.paidDay || null;
-    return { id: inv.id, number: inv.number, meta: day ? `${amount}, settled ${yearIf(day, today)}` : `${amount}, settled`, settled: true, overdue: false, url: inv.hostedUrl };
+    return { id: inv.id, number: inv.number, meta: day ? `${amount}, settled ${yearIf(day, today)}` : `${amount}, settled`, settled: true, overdue: false, url: inv.hostedUrl, currency: c };
   }
   const overdue = Boolean(inv.dueOn && today && inv.dueOn < today);
-  return { id: inv.id, number: inv.number, meta: inv.dueOn ? `${amount}, due ${yearIf(inv.dueOn, today)}` : amount, settled: false, overdue, url: inv.hostedUrl };
+  return { id: inv.id, number: inv.number, meta: inv.dueOn ? `${amount}, due ${yearIf(inv.dueOn, today)}` : amount, settled: false, overdue, url: inv.hostedUrl, currency: c };
 }
 
 /** Every invoice, the ones to settle first (due first), then the settled ones (newest number first). */

@@ -16,21 +16,44 @@ export const SENT_FILE = process.env.STANDIN_SENT || join(tmpdir(), 'clarity-sta
 const readSent = () => { try { return JSON.parse(readFileSync(SENT_FILE, 'utf8')); } catch { return []; } };
 
 let numbered = 0;
-const stripeStandIn = () => ({
+// Stripe credit notes for every refund (NEXT.md 21:25, item 3): `retrieve('invoice', id)` answers the invoice's own
+// PaymentIntent as Stripe would, read from the payment the stand-in keeps for it, except a payment whose id starts
+// pi_sep_ (a separate PaymentIntent, as a suite names one); a credit note is numbered as Stripe numbers one, the
+// invoice's number then -CN-01, -CN-02 (counted from the credit notes already kept with that number).
+const stripeStandIn = (server) => ({
   real: false,
   customer: async () => ({ id: `cus_standin_${randomUUID().slice(0, 8)}` }),
   draftInvoice: async () => ({ id: `in_standin_${randomUUID().slice(0, 12)}` }),
   dueDate: async () => ({}),
   purchaseOrder: async () => ({}),
   finalize: async (id) => { numbered += 1; return { id, status: 'open', number: `CLARITY-${String(8000 + (Date.now() % 1000) * 10 + numbered)}`, hosted_invoice_url: `https://invoice.stripe.com/i/${id}`, due_date: null }; },
-  retrieve: async () => null,
+  retrieve: async (kind, id) => {
+    if (kind !== 'invoice' || !server) return null;
+    const { data: inv } = await server.from('invoices').select('id, status, stripe_number').eq('stripe_invoice_id', id).maybeSingle();
+    if (!inv) return null;
+    const { data: pays } = await server.from('payments').select('stripe_id').eq('invoice_id', inv.id).order('paid_at').limit(1);
+    const pi = pays?.[0]?.stripe_id || null;
+    return { id, object: 'invoice', status: inv.status === 'paid' ? 'paid' : 'open', number: inv.stripe_number || null, payment_intent: pi && !/^pi_sep_/.test(pi) ? pi : null };
+  },
   void: async (id) => { stripeCalls.push({ call: 'void', id }); return { id, status: 'void' }; },
   // Cycle 2, B5: a draft deleted (Delete draft, or the old one an Edit replaces).
   deleteDraft: async (id) => { stripeCalls.push({ call: 'delete_draft', id }); return { id, deleted: true }; },
   // FM10 (7 Dec): a paid one-off refunded (part or whole) and a sent one voided go through the server's own code.
   markPaidByHand: async (id) => { stripeCalls.push({ call: 'pay', id }); return { id, status: 'paid' }; },
   refund: async ({ paymentIntent, amount, reason = null, metadata = null }, idem) => { stripeCalls.push({ call: 'refund', paymentIntent, amount, reason, metadata, idem }); return { id: `re_standin_${randomUUID().slice(0, 12)}`, amount }; },
-  creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false }, idem) => { stripeCalls.push({ call: 'credit_note', invoice, amount, memo, reason, outOfBand, idem }); return { id: `cn_standin_${randomUUID().slice(0, 12)}`, amount }; },
+  creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false, refundAmount = null }, idem) => {
+    stripeCalls.push({ call: 'credit_note', invoice, amount, memo, reason, outOfBand, refundAmount, idem });
+    let number = null;
+    if (server) {
+      const { data: inv } = await server.from('invoices').select('id, stripe_number').eq('stripe_invoice_id', invoice).maybeSingle();
+      if (inv?.stripe_number) {
+        const { data: had } = await server.from('credit_notes').select('number').eq('invoice_id', inv.id).like('number', `${inv.stripe_number}-CN-%`);
+        number = `${inv.stripe_number}-CN-${String((had || []).length + 1).padStart(2, '0')}`;
+      }
+    }
+    return { id: `cn_standin_${randomUUID().slice(0, 12)}`, object: 'credit_note', amount, number, refund_amount: refundAmount || null, out_of_band_amount: !refundAmount && outOfBand ? amount : null,
+      refund: refundAmount ? `re_standin_${randomUUID().slice(0, 12)}` : null };
+  },
   // Refund, told (7 Dec): Stripe's test card's last four, so the credit note email names the card.
   cardLast4: async () => '4242',
 });
@@ -55,7 +78,7 @@ export async function billingOnStandIn({ base, serviceKey, sub, body }) {
       files: (m.files || []).map((f) => f.filename), fileBytes: (m.files || []).map((f) => Math.floor(String(f.content || '').length * 0.75)), words, at: new Date().toISOString() }], null, 1));
     return 'sent';
   };
-  const b = billing({ server, stripe: stripeStandIn(), coach, env, send, origin: 'http://localhost' });
+  const b = billing({ server, stripe: stripeStandIn(server), coach, env, send, origin: 'http://localhost' });
   try {
     if (asked.kind === 'one_off') { const made = await b.oneOff(asked); return { ok: true, ...made, invoice: await b.invoiceRow(made.id) }; }
     if (asked.kind === 'send') { const sent = await b.send(asked.id, { poNumber: asked.poNumber || null }); return { ok: true, ...sent, invoice: await b.invoiceRow(asked.id) }; }

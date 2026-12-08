@@ -29,8 +29,9 @@ const args = process.argv.slice(2);
 const opt = (name, fallback = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 const flag = (name) => args.includes(`--${name}`);
 
-const API_PORT = 54440;
-const APP_PORT = 4357;
+// --api-port and --app-port let a helper run on its own ports beside the lead's (cycle 4).
+const API_PORT = Number(opt('api-port', 54440));
+const APP_PORT = Number(opt('app-port', 4357));
 const API = `http://127.0.0.1:${API_PORT}`;
 const APP = `http://127.0.0.1:${APP_PORT}`;
 const RUN_LIMIT_MS = 10 * 60 * 1000;
@@ -73,6 +74,8 @@ const SUITES = [
   { name: 'place-picker', file: 'tests/travel/place-picker.mjs' },
   // Cycle 3's bugs B10, B13, B14, B17 and B18 at 1280 and 390.
   { name: 'cycle3-bugs', file: 'tests/cycle3-bugs/screens.mjs', sent: true },
+  // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
+  { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },
 ];
 
 if (flag('list')) {

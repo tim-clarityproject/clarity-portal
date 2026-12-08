@@ -8,7 +8,8 @@ import { keptAssociateSessions, loadFinanceAssociateSessions } from '../../lib/c
 import { takeFinanceOpening } from '../../lib/coach/earlyScreen';
 import { draftDue, draftForm, financeModel, invoiceNo, invoiceTitle, invoiceWho, overdueWords, paidDay, reminderLines, dayWordsFrom, typedInvoiceLines, undoOf } from '../../lib/coach/financeData';
 import { MAX_LINES } from '../../lib/billing/invoiceLines';
-import { AddLink, CardHead, Row } from '../../components/design/Blocks';
+import { AddLink, CardHead, Row, Rows } from '../../components/design/Blocks';
+import { useMoneyBack } from './orgBilling/MoneyBack';
 import { coachBilling, receiptProblem } from '../../lib/coach/financeActions';
 import { moneyWords } from '../../lib/billing/money';
 import { CURRENCY, CURRENCY_OPTIONS } from '../../lib/agreements/currency';
@@ -472,6 +473,9 @@ export function InvoicePanels({ panel, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
   const inv = panel?.id ? (invoices || []).find((i) => i.id === panel.id) : null;
+  // Refund and Void on a sent or settled one-off (cycle 4, B23): the invoice page's own flow (MoneyBack.jsx), never a copy.
+  const moneyBack = useMoneyBack(panel?.kind === 'view' || panel?.kind === 'overdue' ? inv : null, { onDone: onClose });
+  const moneyPart = moneyBack.check || (moneyBack.rows.length > 0 ? <Rows>{moneyBack.rows}</Rows> : null);
   const ask = async (body, message) => {
     if (busy.current) return false; // one request per press
     busy.current = true;
@@ -600,6 +604,7 @@ export function InvoicePanels({ panel, onClose }) {
         <FigRow title="Amount" value={moneyWords(Number(inv.total_minor), inv.currency || 'GBP')} />
         {inv.status === 'paid' && paidOn ? <FigRow title="Settled" value={dayWordsFrom(paidOn, todayKey)} />
           : inv.due_on ? <FigRow title="Due" value={dayWordsFrom(inv.due_on, todayKey)} /> : null}
+        {moneyPart}
       </SlidePanel>
     );
   }
@@ -641,6 +646,7 @@ export function InvoicePanels({ panel, onClose }) {
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} />
       {rem.unsure && <p className="cc-note">Check before sending again.</p>}
       <SwitchRow label={`Pause reminders for ${firstWord}`} note="For when you’ve agreed a later date." checked={Boolean(pause)} onChange={togglePause} />
+      {moneyPart}
       {general}
     </SlidePanel>
   );

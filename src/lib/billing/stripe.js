@@ -178,9 +178,11 @@ export function stripeApi(raw, fetcher = globalThis.fetch, env = {}) {
     // the portal's credit note in its metadata; a credit note takes Stripe's credit note reason, the portal's words as its
     // memo, and `outOfBand` for a refund the coach makes from the bank (out_of_band_amount: never a balance kept as well).
     refund: ({ paymentIntent, amount, reason = null, metadata = null }, idem) => call('POST', '/refunds', { payment_intent: paymentIntent, amount, reason, metadata }, idem),
-    creditNote: ({ invoice, amount, memo, reason = null, outOfBand = false }, idem) => call('POST', '/credit_notes', {
+    // `refundAmount` (NEXT.md 21:25, item 3): the credit note refunds the invoice's own charge itself (refund_amount);
+    // never credit_amount for a refund.
+    creditNote: ({ invoice, amount, memo, reason = null, outOfBand = false, refundAmount = null }, idem) => call('POST', '/credit_notes', {
       invoice, lines: [{ type: 'custom_line_item', unit_amount: amount, quantity: 1, description: memo || 'Credit' }], memo: memo || null, reason,
-      ...(outOfBand ? { out_of_band_amount: amount } : {}),
+      ...(refundAmount ? { refund_amount: refundAmount } : outOfBand ? { out_of_band_amount: amount } : {}),
     }, idem),
     /** The last four digits of the card a payment was settled with, or null (a bank transfer, or Stripe doesn't say). */
     cardLast4: async (paymentIntent) => {
@@ -299,7 +301,7 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
     if (paid) { inv.status = 'paid'; inv.amount_paid = amount; inv.status_transitions = { paid_at: t() }; emit('invoice.paid', inv); }
     return inv;
   };
-  return {
+  const api = {
     real: false, state: s,
     /** As the real one: the object as it stands now, at the code's own version. */
     retrieve: async (kind, objId) => {
@@ -464,7 +466,18 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       emit('charge.refunded', ch);
       return re;
     },
-    creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false }) => { const cn = { id: id('cn'), invoice, amount, memo, reason, out_of_band_amount: outOfBand ? amount : null }; s.creditNotes.push(cn); return cn; },
+    creditNote: async ({ invoice, amount, memo, reason = null, outOfBand = false, refundAmount = null }, idem = null) => {
+      if (idem && s.idem?.has(idem)) return structuredClone(s.idem.get(idem));
+      const inv = s.invoices.get(invoice);
+      const nth = s.creditNotes.filter((c) => c.invoice === invoice).length + 1;
+      const cn = { id: id('cn'), object: 'credit_note', invoice, amount, memo, reason, number: inv?.number ? `${inv.number}-CN-${String(nth).padStart(2, '0')}` : null,
+        out_of_band_amount: !refundAmount && outOfBand ? amount : null, refund_amount: refundAmount || null, refund: null };
+      // As Stripe: a credit note with refund_amount refunds the invoice's own charge.
+      if (refundAmount && inv?.payment_intent) cn.refund = (await api.refund({ paymentIntent: inv.payment_intent, amount: refundAmount }, null)).id;
+      s.creditNotes.push(cn);
+      if (idem) (s.idem ||= new Map()).set(idem, cn);
+      return cn;
+    },
     cardLast4: async (paymentIntent) => ([...s.invoices.values()].some((i) => i.payment_intent === paymentIntent) ? '4242' : null),
     /**
      * A settled payment's balance transaction, as Stripe's would read: pounds at a fixed invented rate (STAND_IN_RATES,
@@ -585,4 +598,5 @@ export function stripeStandIn({ secret = 'whsec_stand_in_0000000000', now = () =
       .map((i) => ({ invoiceId: i.id, paymentIntent: i.payment_intent, amount: i.amount_paid, refunded: i.amount_refunded || 0, paidAt: i.status_transitions?.paid_at || null, number: i.number })),
     cancelSubscription: async (subId) => { const sub = s.subs.get(subId); sub.cancel_at_period_end = true; emit('customer.subscription.updated', sub); return structuredClone(sub); },
   };
+  return api;
 }

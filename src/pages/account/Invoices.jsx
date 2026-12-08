@@ -13,7 +13,7 @@ import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { getLocalDateKey } from '../../lib/dateFormatter';
 import { currentAgreement, seesMoneyFor } from '../../lib/coaching/agreements';
 import { INVOICES, invoiceList } from '../../lib/coaching/clientMoney';
-import { creditNoteRows } from '../../lib/billing/refundTell';
+import { creditNoteRows, refundedWords } from '../../lib/billing/refundTell';
 import { useAgreements } from '../coaching/agreementData';
 import '../coaching/coaching.css';
 import '../coaching/clientAgreement.css';
@@ -79,6 +79,10 @@ export default function Invoices() {
       onClick={() => download('credit_note_pdf', { creditNoteId: n.id }, `Credit note ${n.number}.pdf`)} />
   ));
   const otherNotes = notes.filter((n) => !listed.has(n.invoiceId));
+  // Cycle 4, R2 (B1 on the coach's side): a refunded invoice's row says so, "AED 900, settled Mon 7 Dec · AED 150 refunded".
+  // A day and an amount never break across lines ("Mon 7 / Dec" did at 390px): their spaces are kept together.
+  const together = (t) => String(t).replace(/\b([A-Z][a-z]{2}) (\d{1,2}) ([A-Z][a-z]{2})\b/g, '$1 $2 $3').replace(/([A-Z]{3}|[£€¥$]) (\d)/g, '$1 $2');
+  const metaOf = (r) => [r.meta, refundedWords({ id: r.id, currency: r.currency }, asRows)].filter(Boolean).map(together).join(' · ');
 
   const open = (url) => {
     if (!isOnline()) { setOffline(true); return; }
@@ -97,15 +101,16 @@ export default function Invoices() {
       <List label={INVOICES.title} className="cl-rows">
         {rows.map((r) => (r.settled ? (
           <Fragment key={r.id}>
-            <ListRow title={r.number} type={r.meta} date={INVOICES.download} onClick={() => invoicePdf(r)} />
+            <ListRow title={r.number} type={metaOf(r)} date={INVOICES.download} onClick={() => invoicePdf(r)} />
             {notesUnder(r)}
           </Fragment>
         ) : (
-          <li key={r.id} className="cl-inv">
+          <Fragment key={r.id}>
+          <li className="cl-inv">
             <div className="ds-row ds-row--still">
               <span className="ds-row-main">
                 <span className="ds-row-title">{r.number}</span>
-                <span className="ds-row-type">{r.meta}</span>
+                <span className="ds-row-type">{metaOf(r)}</span>
               </span>
               {r.overdue && <span className="ds-row-date"><span className="cl-due">{INVOICES.overdue}</span></span>}
             </div>
@@ -116,6 +121,8 @@ export default function Invoices() {
               </div>
             )}
           </li>
+          {notesUnder(r)}
+          </Fragment>
         )))}
       </List>
     );

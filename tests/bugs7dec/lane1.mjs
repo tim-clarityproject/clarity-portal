@@ -7,7 +7,7 @@
 //       whose 12 sessions are all booked or used, is told so before any times are shown
 //   55  Chloe's overdue invoice is in Who needs attention on Today, in Needs you once its reminder is drafted, and its
 //       own page says "4 days overdue"; Priya's agreement offers Give money back
-//   56  Samir's paid one-off is part refunded (Refund, Part of it, £150, one check), then another, sent, is voided
+//   56  Samir's paid one-off is part refunded (Refund, £150 in the one amount box, one check), then another, sent, is voided
 //   57  a step picked for Thu 17 Dec goes into that week (week 3), not this week, in the Emotional wash, the
 //       After-action review and Prepare for a difficult conversation; the Meeting planner, Pre-mortem and Pressure plan
 //       keep their picked day when saved, and their last step makes one to-do in that week ("Add to my to-dos", ticked),
@@ -186,13 +186,13 @@ try {
     await page.getByRole('button', { name: /^Refund/ }).first().click();
     const check1 = page.getByRole('group', { name: `Refund ${paid.stripe_number}` });
     await check1.waitFor();
-    await check1.getByRole('radio', { name: 'Part of it' }).click();
-    await check1.getByLabel('How much?').fill('150');
+    // Cycle 4, B25a: one amount box, filled with all of it; a lower amount is a part refund.
+    await check1.getByLabel('How much should go back?').fill('150');
     await shot(page, '56-refund-part-check-1280');
     const before = Number((await one(`select count(*)::int as n from public.credit_notes where invoice_id = '${paid.id}'`)).n);
     await check1.getByRole('button', { name: 'Refund £150' }).click();
     const note = await until(async () => one(`select kind, amount_minor, stripe_id from public.credit_notes where invoice_id = '${paid.id}'`));
-    check('56 part refunded: one credit note of £150, refunded through Stripe', note?.kind === 'refund' && Number(note.amount_minor) === 15000 && /^re_standin_/.test(note.stripe_id || '') && before === 0, JSON.stringify(note));
+    check('56 part refunded: one credit note of £150, refunded through Stripe', note?.kind === 'refund' && Number(note.amount_minor) === 15000 && /^(re|cn)_standin_/.test(note.stripe_id || '') && before === 0, JSON.stringify(note));
     await settle(page, 1200);
     check('56 ... and the toast says so', /Refunded £150\b/.test(await textOf(page)), (await textOf(page)).slice(0, 300));
     await shot(page, '56-refunded-part-1280');

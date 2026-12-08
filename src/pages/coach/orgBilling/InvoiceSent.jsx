@@ -1,21 +1,22 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { shownInvoiceNumber } from '../../../lib/billing/money';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Checkbox, Chevron, ErrorMessage, InlineChoice, Loading, PageHeader, TextField, useToast } from '../../../components/design';
+import { Button, Chevron, Loading, PageHeader, useToast } from '../../../components/design';
 import { Card, PageOpening, Row, Rows } from '../../../components/design/Blocks';
 import { MONEY_LINES } from '../../../content/pageLines/coach';
 import { fromStripe, stripeHistoryRows } from '../../../lib/coach/money';
 import FactRow from '../money/FactRow';
 import { ask } from '../../../lib/agreements/askClient';
-import { oneOffActions, penceFrom, sentRows } from '../../../lib/agreements/duringAgreement';
+import { sentRows } from '../../../lib/agreements/duringAgreement';
 import { moneyText } from '../../../lib/agreements/currency';
 import { loadCoach, rowsOf, saveChange } from '../../../lib/coach/store';
-import { REFUND_REASONS, creditNoteRows, invoiceTitle, refundRouteWords, refundState, sentInvoiceNote, tellName } from '../../../lib/billing/refundTell';
+import { creditNoteRows, invoiceTitle, refundState, sentInvoiceNote } from '../../../lib/billing/refundTell';
 import { dayKeyWords, dayIn } from '../../../lib/time/index.js';
 import { parseDbTimestamp } from '../../../lib/dateFormatter';
 import { shownZone } from '../../../lib/time/shownZone';
 import { savePdf } from '../../../components/design/pdfSave';
 import { Back, useCoachPortal } from '../parts';
+import { useMoneyBack } from './MoneyBack';
 import '../needsYou/needsyou.css';
 import '../money/money.css';
 
@@ -36,6 +37,8 @@ import '../money/money.css';
 // ticked; the server sends each from the coach (live site only). After a refund the title says part refunded or
 // refunded (B1: never "in full" for a part), and each credit note is a row ("Refunded £150, Mon 7 Dec") whose
 // Download makes its PDF through src/lib/pdf.
+// Cycle 4: the check is MoneyBack.jsx's, shared with Finances › Invoices' panel (B23); Refund is offered on a part
+// payment too (B24); its amount is one box filled with all that can go back, a lower amount a part refund (B25a).
 
 export default function InvoiceSent() {
   const { id } = useParams();
@@ -43,13 +46,9 @@ export default function InvoiceSent() {
   const toast = useToast();
   const p = useCoachPortal();
   const busy = useRef(false);
-  const [checking, setChecking] = useState(null); // FM10: 'refund' | 'void' | null
-  const [howMuch, setHowMuch] = useState('all');
-  const [typed, setTyped] = useState('');
-  const [problem, setProblem] = useState(null);
-  const [why, setWhy] = useState(null); // refundTell's REFUND_REASONS value, or none
-  const [tell, setTell] = useState(true);
   const inv = (p.invoices || []).find((i) => i.id === id) || null;
+  // Refund and Void: the one shared flow (MoneyBack.jsx; Finances › Invoices' panel draws the same).
+  const { rows: moneyRows, check, acts } = useMoneyBack(inv);
   if (!inv) {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the invoice" /></div></div>;
     return <div className="cc-page"><div className="cc-col"><Back to="Today" onClick={() => navigate('/coach')} /><PageHeader title="Invoice" /><p className="cc-quiet">This invoice isn’t here any more.</p></div></div>;
@@ -62,13 +61,9 @@ export default function InvoiceSent() {
     : sentRows({ invoice: inv, profile, orgName: org?.name || '', today: p.todayKey });
   const settled = inv.status === 'paid';
   const voided = inv.status === 'void' || Boolean(inv.voided_at);
-  const acts = oneOffActions({ invoice: inv, creditNotes: p.creditNotes || [], payments: rowsOf(p.state, 'payments') });
   const currency = inv.currency || 'GBP';
   const notes = p.creditNotes || [];
   const back = refundState(inv, notes);
-  // Whom the ticks name: the organisation that settles it, else the client by first name.
-  const toOrg = inv.settles_to === 'organisation' || (Boolean(inv.organisation_id) && !inv.profile_id);
-  const tellWho = toOrg ? tellName(org?.name || inv.payer_name, true) : tellName(client?.name || inv.payer_name);
   const zone = shownZone();
   const noteRows = creditNoteRows(inv, notes, (at) => dayKeyWords(dayIn(zone, parseDbTimestamp(at))));
   const once = async (fn) => { if (busy.current) return; busy.current = true; try { await fn(); } finally { busy.current = false; } };
@@ -95,37 +90,6 @@ export default function InvoiceSent() {
     loadCoach(p.userId, { again: true }).catch(() => {});
   });
 
-  // FM10: one check in place for Refund or Void, then the server (Stripe stood in off the live site).
-  const pence = howMuch === 'all' ? acts.refundLeft : penceFrom(typed);
-  const refundMoney = pence > 0 ? moneyText(pence, currency) : '';
-  const shut = () => { setChecking(null); setProblem(null); setTyped(''); setHowMuch('all'); setWhy(null); setTell(true); };
-  // What the toast adds about the email: only that it went when the server says so.
-  const emailWords = (answer, what) => {
-    if (!tell) return '';
-    if (answer.emailed) return ` ${tellWho} has ${what} by email.`;
-    if (answer.noEmail) return ` No email went, as there’s no address, so let ${tellWho} know.`;
-    if (answer.notLive || answer.standIn) return ' Emails go from the live site only, so nothing was sent.';
-    return ` The email didn’t go, so let ${tellWho} know.`;
-  };
-  const refund = () => once(async () => {
-    if (!(pence > 0)) { setProblem('Type how much should go back to carry on.'); return; }
-    if (pence > acts.refundLeft) { setProblem(`That’s more than is left to give back (${moneyText(acts.refundLeft, currency)}).`); return; }
-    const answer = await ask('billing', acts.byBank ? 'credit' : 'refund', { invoiceId: inv.id, amount: pence, oneOff: true, tell,
-      ...(why ? { reasonCode: why } : {}), ...(acts.byBank ? { fromBank: true } : {}) });
-    if (!answer.ok) { setProblem(answer.message); return; }
-    const said = emailWords(answer, 'the credit note');
-    shut();
-    toast.saved({ message: `${answer.number ? `Refunded ${refundMoney}, with credit note ${answer.number}.` : `Refunded ${refundMoney}.`}${said}` });
-    loadCoach(p.userId, { again: true }).catch(() => {});
-  });
-  const voidIt = () => once(async () => {
-    const answer = await ask('billing', 'void', { invoiceId: inv.id, tell });
-    if (!answer.ok) { setProblem(answer.message); return; }
-    const said = emailWords(answer, 'an email saying so');
-    shut();
-    toast.saved({ message: `Voided. Nothing is owed on it now.${said}` });
-    loadCoach(p.userId, { again: true }).catch(() => {});
-  });
   const number = shownInvoiceNumber(inv);
   // A credit note's PDF, made here through src/lib/pdf from the note as kept (the client's own copy is the server's).
   const downloadNote = (noteId) => once(async () => {
@@ -140,41 +104,6 @@ export default function InvoiceSent() {
       }, 'light');
     } catch { toast.error('Your PDF wasn’t made. Try again in a moment.'); }
   });
-  const check = checking === 'refund' ? (
-    <div className="cc-money-check">
-      <div role="group" aria-label={`Refund ${number || 'this invoice'}`}>
-        <InlineChoice label="How much should go back?" fit
-          options={[{ value: 'all', label: `All of it, ${moneyText(acts.refundLeft, currency)}` }, { value: 'part', label: 'Part of it' }]}
-          value={howMuch} onChange={(v) => { setHowMuch(v); setProblem(null); }} />
-        {howMuch === 'part' && (
-          <TextField label="How much?" inputMode="decimal" autoComplete="off" value={typed} placeholder={currency === 'GBP' ? 'e.g. 120' : undefined}
-            onChange={(e) => { setTyped(e.target.value); setProblem(null); }} />
-        )}
-        <InlineChoice label="Why is it going back?" options={REFUND_REASONS} value={why} onChange={(v) => setWhy(v === why ? null : v)} className="cc-money-why" />
-        <p className="cc-quiet">{refundRouteWords({ byBank: acts.byBank, method: acts.method })}</p>
-        <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Email ${tellWho} the credit note`}</Checkbox></div>
-        {problem && <ErrorMessage>{problem}</ErrorMessage>}
-        <div className="cc-money-check-acts">
-          <Button variant="outline" onClick={refund}>{refundMoney ? `Refund ${refundMoney}` : 'Refund'}</Button>
-          <Button variant="text" onClick={shut}>Not now</Button>
-        </div>
-      </div>
-    </div>
-  ) : checking === 'void' ? (
-    <div className="cc-money-check">
-      <div role="group" aria-label={`Void ${number || 'this invoice'}`}>
-        <p className="cc-money-check-q">{`Void ${number || 'this invoice'}, for ${moneyText(Number(inv.total_minor) || 0, currency)}?`}</p>
-        <p className="cc-quiet">Nothing is owed on it after this, and Stripe’s page stops taking payment. It can’t be undone.</p>
-        <div className="cc-field"><Checkbox checked={tell} onChange={setTell}>{`Tell ${tellWho} they don’t need to settle this`}</Checkbox></div>
-        {problem && <ErrorMessage>{problem}</ErrorMessage>}
-        <div className="cc-money-check-acts">
-          <Button variant="outline" onClick={voidIt}>Void this invoice</Button>
-          <Button variant="text" onClick={shut}>Keep it</Button>
-        </div>
-      </div>
-    </div>
-  ) : null;
-
   // Polish 1, Stage C (C2): the page opening (its one button, Mark as settled, while it isn't), then where it is as the
   // reference's card, with Send again and their supplier portal as rows that open.
   const who = org?.name || client?.name || inv.payer_name || '';
@@ -204,8 +133,7 @@ export default function InvoiceSent() {
                 {imported && /^https:\/\//.test(inv.hosted_url || '') && <Row name="Open Stripe’s page" value={<Chevron direction="right" />} href={inv.hosted_url} />}
                 {profile?.supplier_portal && !inv.portal_uploaded_at && profile.portal_url && <Row name="Open their supplier portal" value={<Chevron direction="right" />} href={profile.portal_url} />}
                 {profile?.supplier_portal && !inv.portal_uploaded_at && <Row name="Mark as uploaded to their portal" value={<Chevron direction="right" />} onClick={markUploaded} />}
-                {acts.canRefund && !checking && <Row name="Refund" sub="All or part of it, with a credit note" value={<Chevron direction="right" />} onClick={() => { setChecking('refund'); setProblem(null); }} />}
-                {acts.canVoid && !checking && <Row name="Void this invoice" sub="When it’s no longer owed" value={<Chevron direction="right" />} onClick={() => { setChecking('void'); setProblem(null); }} />}
+                {moneyRows}
                 {settled && !acts.canRefund && <Row name="Settled" value={back.state === 'full' ? 'Refunded in full' : back.state === 'part' ? `Part refunded, ${moneyText(back.back, currency)}` : 'Nothing more to do'} />}
                 {voided && <Row name="Voided" value="Nothing is owed" />}
               </Rows>
