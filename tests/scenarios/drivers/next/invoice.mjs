@@ -271,6 +271,31 @@ export async function correction({ page, s, rec: r, app, state, api, rest }) {
   // The page shows the device's copy first and refreshes quietly (pageCache), so a payment Stripe recorded a moment ago
   // may take a moment to show: it is waited for, as a coach would see it arrive.
   await until(async () => (await offer.count()) > 0, 10000);
+  // Cycle 4, B25: a credit note on an invoice not yet settled lowers what's owed (Stripe's credit note on an open invoice).
+  const lowerRow = pageEl.getByRole('button', { name: /^Lower what’s owed/ }).first();
+  if (c === 'credit_note' && !(await offer.count()) && await lowerRow.isVisible().catch(() => false)) {
+    const beforeL = (sentFrom(api) || []).length;
+    await lowerRow.click(); r.step('Lower what’s owed');
+    const owed = Number(inv.total_minor) - Number(inv.paid_minor || 0) - Number(inv.lowered_minor || 0);
+    const amountL = Math.round(owed / 2);
+    const boxL = page.getByLabel('How much should come off?');
+    await boxL.waitFor({ timeout: 8000 });
+    await boxL.fill((amountL / 100).toFixed(2)); r.step('typed how much');
+    await page.getByRole('radiogroup', { name: /Why is it coming off/ }).getByRole('radio', { name: 'A discount agreed' }).click(); r.step('why it’s coming off');
+    const tickL = page.getByRole('checkbox', { name: /^Email .+ the credit note$/ });
+    if ((await tickL.getAttribute('aria-checked').catch(() => null)) !== 'true') r.wrong('credit-note-email-not-ticked', 'Email … the credit note isn’t ticked by default');
+    await page.getByRole('button', { name: /^Take off/ }).first().click(); r.step('Take off');
+    let noteL = null;
+    await until(async () => { [noteL] = await rest.get(`credit_notes?invoice_id=eq.${inv.id}&select=*`).catch(() => []); return Boolean(noteL); }, 12000);
+    if (!noteL) { r.wrong('no-credit-note-kept', `no credit note for ${number}`); return; }
+    r.note('creditNote', { number: noteL.number, amount_minor: noteL.amount_minor, currency: noteL.currency, kind: noteL.kind, reason: noteL.reason });
+    if (Number(noteL.amount_minor) !== amountL) r.wrong('credit-amount-wrong', `${money(amountL, inv.currency)} wanted, ${money(noteL.amount_minor, noteL.currency)} kept`);
+    if (noteL.currency !== inv.currency) r.wrong('credit-in-another-currency', `${inv.currency} invoice, credit note in ${noteL.currency}`);
+    const mailOfL = () => (sentFrom(api) || []).slice(beforeL).find((m) => !number || String(m.subject || '').includes(number) || (m.words || []).join(' ').includes(number));
+    await until(() => mailOfL(), 8000);
+    if (!mailOfL()) r.wrong('credit-note-email-not-sent', `nothing to ${String(inv.payer_email || '').toLowerCase()}`);
+    return;
+  }
   if (!(await offer.count())) {
     const offered = (await pageEl.getByRole('button').allInnerTexts().catch(() => [])).map((t) => t.split('\n')[0].trim()).filter(Boolean).join(', ');
     const how = s.values.paid === 'part_paid' ? 'part-paid' : s.values.paid === 'unpaid' ? 'unpaid' : inv.status;

@@ -74,11 +74,38 @@ const SURFACES = {
     await page.getByRole('button', { name: 'New agreement' }).first().click();
     const q = page.locator('.ds-tool-q').first();
     await q.waitFor({ timeout: 15000 });
+    // Since cycle 4 (SU, NEXT.md 8 Dec 00:35 answer 1) a client whose zone is known isn't asked "Where is … based?":
+    // the agreement opens at (or reaches) its check, whose first row shows the client's record with Edit, a sheet whose
+    // Time zone is the same search and is kept once, on the client's row.
+    const recordEdit = page.locator('[data-action="edit-record"]').first();
+    let viaRecord = false;
     for (let i = 0; i < 20 && !/based\?$/.test(await q.innerText()); i += 1) {
+      if (await recordEdit.isVisible().catch(() => false)) { viaRecord = true; break; }
       await page.waitForTimeout(450);
       const before = await q.innerText();
-      await page.getByRole('button', { name: /^Next$/ }).last().click();
-      await until(async () => (await q.innerText()) !== before, 3000);
+      const next = page.getByRole('button', { name: /^Next$/ }).last();
+      if (!(await next.isVisible().catch(() => false))) break;
+      await next.click();
+      await until(async () => (await q.innerText()) !== before || (await recordEdit.isVisible().catch(() => false)), 3000);
+    }
+    if (!viaRecord && await recordEdit.isVisible().catch(() => false)) viaRecord = true;
+    if (viaRecord) {
+      // The zone kept on the client's record is carried: nothing to type when it is already this place's zone.
+      const [known] = await ctxRest(state).get(`client_profiles?id=eq.${state.clientId}&select=time_zone`);
+      if (known?.time_zone && offsets(known.time_zone) === offsets(s.facts.place.zone)) { rec.setBest(0); rec.note('found', `carried from the client's record: ${known.time_zone}`); return; }
+      await recordEdit.click(); rec.step('Edit (the client\'s record on the check)');
+      const sbox = page.getByRole('combobox', { name: 'Time zone' }).first();
+      await sbox.waitFor({ timeout: 10000 });
+      const shit = await searchFor(page, sbox, typed, s.facts.place, rec);
+      if (!shit) { rec.workaround(`place-not-found-by-${s.values.typed}`, `"${typed}" finds nothing`); return; }
+      await page.locator('[data-action="save-record"]').first().click(); rec.step('Save my edit');
+      let row = null;
+      await until(async () => { [row] = await ctxRest(state).get(`client_profiles?id=eq.${state.clientId}&select=time_zone`); return Boolean(row?.time_zone) && offsets(row.time_zone) === offsets(s.facts.place.zone); }, 6000);
+      const zr = row?.time_zone;
+      rec.note('found', `${shit.words} → ${zr} (${shit.all.join(' | ')})`);
+      if (!zr) rec.wrong('place-picked-but-no-zone', shit.words);
+      else if (offsets(zr) !== offsets(s.facts.place.zone)) rec.wrong('place-found-in-another-zone', `"${typed}" chose ${shit.words.split(' · ')[0]} (${zr}), not ${s.facts.place.zone}`);
+      return;
     }
     if (!/based\?$/.test(await q.innerText())) { rec.blocked('place-question-not-reached', await q.innerText()); return; }
     const box = page.getByRole('combobox', { name: 'City or country' }).first();
