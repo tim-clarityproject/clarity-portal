@@ -14,7 +14,7 @@ import { xlsxBytes } from '../../lib/coach/xlsx';
 import { TextLink, useCoachPortal } from './parts';
 import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG, usePayerCurrency } from './engagementParts';
 import { fundable, setupBlocked } from '../../lib/coach/engagementForm';
-import { progressWidth, stepSkip } from '../../components/design/stepFrame';
+import { progressWidth } from '../../components/design/stepFrame';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
 import OrganisationPick from './OrganisationPick';
@@ -108,7 +108,7 @@ export function useQuickAddClient() {
 // engagement's, so no step asks nothing new and no Next only moves on; Add a client no longer goes through Quick add
 // first (a name and Enter here is Quick add's own two steps). What's known is picked already and visibly: the currency
 // from the payer's place (B30), the usual length an hour (Google Calendar's default), their phone from their mobile.
-// The second step can be left: where Done would be refused, "Skip for now" shows beside it (setupBlocked). Each part is
+// The second step can be left: Done finishes with what's complete (cycle 6: "Skip for now" went). Each part is
 // on the client's page later (Details for the zone, Engagement for the rest). Nothing is sent to the client: inviting
 // them stays its own action on their page.
 // Inputs carry data-step and data-field, so a scenario runner can drive the set-up by name.
@@ -133,10 +133,12 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const [eng, setEng] = useState(null);
   const [newOrg, setNewOrg] = useState(NO_ORG);
   const [problem, setProblem] = useState(null);
+  // Whether the coach has answered anything on the coaching step (Done then checks it; untouched, Done just finishes).
+  const [touched, setTouched] = useState(false);
   const busy = useRef(false);
   useEffect(() => {
     if (!open) return;
-    setF(start); setStep(0); setSaved(null); setEng({ ...draftFrom(null), minutes: SETUP_MINUTES }); setNewOrg(NO_ORG); setProblem(null);
+    setF(start); setStep(0); setSaved(null); setEng({ ...draftFrom(null), minutes: SETUP_MINUTES }); setNewOrg(NO_ORG); setProblem(null); setTouched(false);
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [open]);
   // B30 (cycle 4): the price starts in the payer's own currency (a club in Iowa, US dollars) until one is picked by hand;
@@ -148,7 +150,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [saved, eng?.funder, eng?.orgId, eng?.kind, eng?.currencyPicked, newOrg.name]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
-  const setE = (change) => { setEng((v) => ({ ...v, ...change })); setProblem(null); };
+  const setE = (change) => { setEng((v) => ({ ...v, ...change })); setProblem(null); setTouched(true); };
+  const setOrgTyped = (v) => { setNewOrg(v); setTouched(true); };
   const active = coaches.filter((c) => c.active);
   const first = firstName(clean(f.name)) || 'them';
   const finish = () => { onClose(); if (saved) onAdded?.(saved.id, saved.coach_id === coach.id); };
@@ -248,11 +251,17 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   // The engagement needs its agreement unless it is pro bono (nothing to sign for money).
   const needsAgreement = k === 'coaching' && eng?.kind !== 'pro_bono';
   const blockedAt = (key) => setupBlocked(key, { eng, newOrg, noEngagement: false });
-  // Skip for now: with the engagement itself complete, it is kept without a way of invoicing; otherwise only who pays.
-  const skip = () => {
-    if (!blockedAt('pays') && !blockedAt('kind')) { saveAll({ ...eng, invoicing: null }, true); return; }
-    if (blockedAt('pays')) { setEng((v) => ({ ...v, funder: 'self', orgId: null, split: null })); setNewOrg(NO_ORG); saveAll({ ...eng, funder: 'self', orgId: null, split: null }, false); return; }
-    saveAll(eng, false);
+  // Done always finishes (NEXT.md 8 Dec 00:35 and 08:35: "Skip for now" went, one action per name, the same footer on
+  // every path). The coaching step is all optional (F17.2), so Done keeps whatever is complete:
+  //   - nothing answered on it: the client stays as step 1 saved them (an organisation picked for who pays is kept);
+  //   - the engagement complete but no way of invoicing picked: the engagement is kept without one;
+  //   - something answered but not finished (a kind's own field, the organisation's name): Done says what's missing
+  //     under it, as every button pressed too early does, so nothing the coach picked is dropped quietly. × still leaves.
+  const finishSetUp = ({ agreement = false } = {}) => {
+    const kindOk = !blockedAt('kind') && !blockedAt('pays');
+    if (kindOk && blockedAt('invoicing') && !agreement) { saveAll({ ...eng, invoicing: null }, true); return; }
+    if (!kindOk && !touched && !agreement) { saveAll(eng, false); return; }
+    saveAll(eng, true, { agreement });
   };
   // Enter on the first step adds the client, as Quick add's Enter did (a list's or the time zone search's own Enter wins).
   const onKeyDown = (e) => {
@@ -264,11 +273,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
 
   const at = (key) => (problem?.at === key ? <p className="cc-problem" role="alert">{problem.line}</p> : null);
   // B64 (cycle 5): the step frame (IPP3; stepFrame.js): no "Step n of 2", the progress line only forward and full on the
-  // last step, no Back (the client is saved at the first step, and its details are edited on their page), and "Skip for
-  // now" only where Done would be refused (the step's check still has something to say).
-  const blocked = k === 'coaching' && (blockedAt('pays') || blockedAt('kind') || blockedAt('invoicing'));
-  const skipShown = step > 0 && stepSkip({ hasNext: true, blocked }).show;
-  const skipLink = skipShown ? <TextLink data-action="skip" data-skip="blocked" onClick={skip}>Skip for now</TextLink> : <span />;
+  // last step, and no Back (the client is saved at the first step, and its details are edited on their page). Cycle 6:
+  // no "Skip for now" either (Done already finishes), so the foot is the same on every path.
   const shown = useRef(null);
   const pct = progressWidth({ step: step + 1, steps: SETUP_STEPS.length, prev: shown.current });
   useEffect(() => { shown.current = { step: step + 1, width: pct }; });
@@ -276,8 +282,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
     : needsAgreement
       // The last step offers the next job, as HubSpot and Stripe do where you finish: Done beside it. Both finish.
-      ? <><Button variant="outline" data-action="done" onClick={() => saveAll(eng, true)}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => saveAll(eng, true, { agreement: true })}>Make their agreement</Button></>
-      : <Button variant="primary" data-action="done" onClick={() => saveAll(eng, true)}>Done</Button>;
+      ? <><Button variant="outline" data-action="done" onClick={() => finishSetUp()}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => finishSetUp({ agreement: true })}>Make their agreement</Button></>
+      : <Button variant="primary" data-action="done" onClick={() => finishSetUp()}>Done</Button>;
   return (
     <SlidePanel
       open={open}
@@ -287,7 +293,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
       progress={pct}
       draftKey={step === 0 ? 'client:new' : null}
       className="cc-setup"
-      footer={<div className="cc-panel-foot cc-setup-foot">{skipLink}<span className="cc-setup-acts">{primary}</span></div>}
+      footer={<div className="cc-panel-foot cc-setup-foot"><span /><span className="cc-setup-acts">{primary}</span></div>}
     >
       <div data-step={k} className="cc-setup-step" onKeyDown={onKeyDown}>
         {step === 0 && (
@@ -317,7 +323,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
         )}
         {k === 'coaching' && eng && (
           <>
-            <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setNewOrg} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
+            <FundingFields draft={eng} set={setE} newOrg={newOrg} setNewOrg={setOrgTyped} problem={problem} who={first} question={`Who pays for ${possessiveOf(first)} coaching?`} />
             <KindFields draft={eng} set={setE} problem={problem} phone={saved?.mobile || ''} />
             <InvoicingFields draft={{ ...eng, funder: fundable(eng.kind) ? eng.funder : 'self' }} set={setE} problem={problem} />
           </>

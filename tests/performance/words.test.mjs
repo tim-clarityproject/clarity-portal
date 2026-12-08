@@ -2,7 +2,9 @@
 // runs: "recap" became "summary" in Phase 6c, everywhere a coach or client can read it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RETIRED, isCodeText, wordsIn, wordsProblems } from '../../scripts/check-words.mjs';
+import { EXCEPTIONS, RETIRED, isCodeText, wordsIn, wordsProblems } from '../../scripts/check-words.mjs';
+import { stringsIn } from '../../scripts/check-capitals.mjs';
+import fs from 'node:fs';
 
 const found = (text) => wordsIn(text).map((p) => p.word);
 
@@ -42,6 +44,16 @@ test('"Edit", never "Change": an opener saying Change fails; answers, nouns and 
   for (const text of ['Edit', 'Edit the time zone', 'Change it', 'Change my password', 'Change from 6 to 8', 'Change asked for',
     'Change the fee to a smaller one to carry on.', 'Keep it, change it or drop it', 'Changes saved', 'Exchange rate']) {
     assert.deepEqual(found(text), [], text);
+  }
+});
+
+test('cycle 6: every check screen says Edit, the agreement builder and the agreement flows too; "Change:" labels are caught', () => {
+  for (const text of ['Change:', 'Change: ', 'Change: the fee', 'Change ']) assert.deepEqual(found(text), ['Change'], text);
+  assert.ok(!EXCEPTIONS.some((e) => /agreements\/(Builder|agreementPanels)\.jsx$/.test(e.file)), 'no exception for the agreement check screens');
+  for (const file of ['src/pages/coach/agreements/Builder.jsx', 'src/pages/coach/agreements/agreementPanels.jsx']) {
+    const strings = stringsIn(file, fs.readFileSync(file, 'utf8')).map((x) => x.text);
+    assert.ok(strings.some((t) => /^Edit\b/.test(t.trim())), `${file} says Edit on its check rows`);
+    assert.deepEqual(strings.filter((t) => wordsIn(t).some((w) => w.word === 'Change')), [], file);
   }
 });
 

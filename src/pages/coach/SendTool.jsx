@@ -50,7 +50,9 @@ export function GuestLinkActions({ link, actions, children = null }) {
 
 /** The people to pick from as the coach types: their clients and (the owner's) leads, and contacts asked for as typed. */
 function usePeople(find, open, keep) {
-  const { userId, clients = [], leads = [], isOwner, todayKey } = useCoachPortal() || {};
+  const { userId, clients = [], leads = [], isOwner, todayKey, coach } = useCoachPortal() || {};
+  // An associate sends to their own clients and leads (Tim, 3 Dec, 14:29; NEXT.md 8 Dec 08:35, answer 2), never anyone new.
+  const ownLeads = useMemo(() => (isOwner ? leads : leads.filter((l) => l && l.coach_id === coach?.id)), [isOwner, leads, coach?.id]);
   const [contacts, setContacts] = useState([]);
   useEffect(() => {
     const typed = find.trim();
@@ -61,7 +63,7 @@ function usePeople(find, open, keep) {
     }, 200);
     return () => { live = false; clearTimeout(t); };
   }, [find, open, isOwner, userId, todayKey]);
-  return useMemo(() => peopleToPick({ clients, leads: isOwner ? leads : [], contacts, find, keep }), [clients, leads, contacts, find, isOwner, keep]);
+  return useMemo(() => peopleToPick({ clients, leads: ownLeads, contacts, find, keep }), [clients, ownLeads, contacts, find, keep]);
 }
 
 /**
@@ -71,9 +73,9 @@ function usePeople(find, open, keep) {
  */
 export function SendToolPanel({ open, onClose, onMade, person = null, newName = '', draftKey }) {
   const toast = useToast();
-  const { coach, userId, isOwner, clients = [] } = useCoachPortal() || {};
-  // An associate sends only to their own clients: with none yet, the panel says so rather than "No one matches".
-  const noClients = !isOwner && !clients.some((c) => !c.merged_into);
+  const { coach, userId, isOwner, clients = [], leads = [] } = useCoachPortal() || {};
+  // An associate sends only to their own clients and leads: with none yet, the panel says so rather than "No one matches".
+  const noClients = !isOwner && !clients.some((c) => !c.merged_into) && !leads.some((l) => l && l.coach_id === coach?.id && !l.merged_into && !l.won_at && !l.cold_at);
   const [find, setFind] = useState('');
   const [who, setWho] = useState(null); // a person's key, or NEW
   const [picked, setPicked] = useState(null); // the person picked
@@ -187,11 +189,13 @@ export function SendToolPanel({ open, onClose, onMade, person = null, newName = 
       {!person && (
         <div className="cc-field cc-send-who">
           <span className="cc-field-label" id="cc-send-who-label">{GUEST_WORDS.whoFor}</span>
-          <SearchField label={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchClients} placeholder={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchClients} value={find}
+          <SearchField label={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchMine} placeholder={isOwner ? GUEST_WORDS.searchPeople : GUEST_WORDS.searchMine} value={find}
             onChange={(v) => { setFind(v); setProblem(null); }} />
           <InlineChoice ariaLabel={GUEST_WORDS.whoFor} form="rows" options={whoOptions} value={who} onChange={(v) => { setWho(v); setPicked(v === NEW ? null : people.byKey.get(v) || null); setFind(''); setProblem(null); }} />
           {noClients ? <p className="cc-quiet">{GUEST_WORDS.noClientsYet}</p>
             : find.trim() && people.list.length === 0 && <p className="cc-quiet">{GUEST_WORDS.noMatch(find.trim())}</p>}
+          {/* No "Someone new" for an associate: said once, in grey, who they can send to. */}
+          {!isOwner && !noClients && <p className="cc-note" data-part="who-can">{GUEST_WORDS.associateCan}</p>}
           {problem?.at === 'who' && <ErrorMessage>{problem.text}</ErrorMessage>}
         </div>
       )}

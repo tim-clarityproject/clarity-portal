@@ -45,6 +45,9 @@ export const GUEST_WORDS = {
   whoFor: 'Who is it for?',
   searchPeople: 'Search your clients, leads and contacts',
   searchClients: 'Search your clients',
+  // An associate's (cycle 6; NEXT.md 8 Dec 08:35, answer 2): their own clients and leads, never "Someone new".
+  searchMine: 'Search your clients and leads',
+  associateCan: 'You can send to your clients and leads.',
   someoneNew: 'Someone new',
   noClientsYet: 'You have no clients yet, so there’s no one to send a tool to.',
   noMatch: (typed) => `No one matches “${typed}”.`,

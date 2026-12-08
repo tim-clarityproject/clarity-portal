@@ -401,8 +401,8 @@ try {
     const cur = await panel(page).locator('[data-field="currency"]').innerText().catch(() => '');
     check('Z B30 a club in Iowa starts on US dollars', /USD/.test(cur), cur);
     await shot(page, 'z-step5-billed-to-the-club-in-usd-1280');
-    // No price agreed yet: Skip for now saves the engagement as it is.
-    await panel(page).locator('[data-action="skip"]').click();
+    // No price agreed yet: Done saves the engagement as it is, with no way of invoicing (cycle 6: Skip for now went).
+    await panel(page).locator('[data-action="done"]').click();
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     const wren = await until(() => client(Z.email));
     const theClub = (await rest(`organisations?select=*&name=eq.${encodeURIComponent(Z.club)}`))?.[0];

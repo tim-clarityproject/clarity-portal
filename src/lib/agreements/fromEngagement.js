@@ -148,6 +148,10 @@ export function carryInto(t, { engagement = null, profile = null, funder = null,
   // Item 61 (118): an engagement saved since the form asks every kind its length (it then says its place too) carries it.
   if (Number(engagement.default_minutes) > 0 && (['sessions', 'pay_as_you_go'].includes(engagement.kind) || AGREEMENT_PLACE[engagement.place_kind])) carried.minutes = Number(engagement.default_minutes);
   if (RHYTHM_OF_WEEKS[engagement.every_weeks]) carried.often = RHYTHM_OF_WEEKS[engagement.every_weeks];
+  // C5-5 (cycle 6): a set number of sessions booked "When they book" (no every_weeks) says how often too: as you agree,
+  // so the agreement never asks "How often will you meet?" again (NEXT.md 8 Dec 04:25, answer 3: nothing the engagement
+  // says is asked twice).
+  else if (engagement.kind === 'sessions' && engagement.every_weeks == null) carried.often = 'As we agree';
   // Where the sessions are (118, item 61): the engagement's place, so the agreement never says Zoom for a phone client.
   if (AGREEMENT_PLACE[engagement.place_kind]) carried.place = AGREEMENT_PLACE[engagement.place_kind];
   // A set number of sessions is that many; a fixed period runs its months (NEXT.md 8 Dec 00:35, answer 1).

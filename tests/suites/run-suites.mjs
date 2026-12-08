@@ -101,6 +101,13 @@ const SUITES = [
   // F17.2 (cycle 5, r1): Add a client in two steps at the best tool's presses; Phoenix and Honolulu keep their own zones
   // (addClient-0011); B88's billing email once.
   { name: 'r1-add-client', file: 'tests/coach/r1-add-client.mjs' },
+  // Cycle 6 (h1-addclient; NEXT.md 8 Dec 08:35): a picker list solid from its first frame, Add client's foot without Skip
+  // for now on every path (owner and associate, twice), Edit on the check, an associate's "Ask Alex to add …" reaching
+  // Alex's Needs you and linked by 126, cover's tick (B82) and "When they book" never asking how often (C5-5).
+  { name: 'c6-addclient', file: 'tests/coach/c6-addclient.mjs', runs: [
+    { tag: '1280-paths', env: { SIZES: '1280', PARTS: 'paths,ask' } }, { tag: '1280-rest', env: { SIZES: '1280', PARTS: 'picker,cover,c55' } },
+    { tag: '390-paths', env: { SIZES: '390', PARTS: 'paths,ask' } }, { tag: '390-rest', env: { SIZES: '390', PARTS: 'picker,cover,c55' } },
+  ] },
   // S12 (cycle 4, 106): a workshop's registrant gets the confirmation, the move and the cancel; a poll emails each person
   // their link and confirming sends the invite. Read back from STANDIN_SENT through the stand-in's POST /__notices.
   { name: 'workshop-invites', file: 'tests/coach/workshop-invites.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

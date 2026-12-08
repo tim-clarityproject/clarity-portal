@@ -443,7 +443,7 @@ function Flow({ useFlow, facts, onClose }) {
                   <Row
                     key={s.key}
                     name={s.check}
-                    value={<button type="button" className="ds-link ab-change" aria-label={`Change: ${s.question}`} onClick={() => { setToCheck(true); setNeed(null); setAt(steps.indexOf(s)); }}>Change</button>}
+                    value={<button type="button" className="ds-link ab-change" aria-label={`Edit: ${s.question}`} onClick={() => { setToCheck(true); setNeed(null); setAt(steps.indexOf(s)); }}>Edit</button>}
                   />
                 ))}
                 {(flow.facts || []).map((f) => <Row key={f} name={f} />)}

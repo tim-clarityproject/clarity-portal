@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { holdSelection, selectAll } from '../../lib/selectOnFocus';
 import { Button, DatePicker, Dropdown, InlineChoice, MultiChoice, SlidePanel, TextField, useToast } from '../../components/design';
 import OrganisationPick from './OrganisationPick';
+import { ownerFirst } from '../../lib/coach/orgAsks';
 import {
   agreementChoiceWords, alsoLengths, asks, asksPrice, draftOf, draftProblem, endAfterMonths, engagementRow, fundable, fundingAgreements, howOften, KIND_ASKS, LENGTHS, lengthWords, otherLengths, PLACE_ASKS, RUN_MONTHS, SESSION_COUNTS,
 } from '../../lib/coach/engagementForm';
@@ -136,11 +137,16 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
  * that organisation's own agreement where there is one. `who`: the client's first name, or null.
  */
 export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = null, question = 'Who funds it?' }) {
-  const { state, organisations, isOwner } = useCoachPortal();
+  const { state, organisations, isOwner, coaches } = useCoachPortal();
   const orgs = organisations || [];
   const agreements = fundingAgreements(rowsOf(state, 'agreements'), draft.orgId);
+  // Cycle 6 (C5-4): an associate can't make an organisation, so with no match they ask the owner, and the engagement
+  // keeps the name asked (funded_by) until the owner adds it (orgAsks.js; 126 links it then).
+  const owner = isOwner ? null : ownerFirst(coaches) || 'the owner';
+  const asked = !isOwner && !draft.orgId && Boolean(draft.fundedText);
   const pickOrg = (p) => {
-    if (p.id) { set({ orgId: p.id, agreementId: null }); setNewOrg(NO_ORG); return; }
+    if (p.id) { set({ orgId: p.id, agreementId: null, fundedText: null }); setNewOrg(NO_ORG); return; }
+    if (p.ask) { set({ orgId: null, agreementId: null, fundedText: p.ask }); setNewOrg(NO_ORG); return; }
     set({ orgId: null, agreementId: null });
     setNewOrg({ ...newOrg, name: p.newName });
   };
@@ -159,8 +165,8 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
       {draft.funder === 'org' && (
         <>
           <div className="cc-field" data-field="organisation">
-            <OrganisationPick label="Funded by" organisations={orgs} value={draft.orgId} newName={draft.orgId ? '' : newOrg.name} canAdd={isOwner} onPick={pickOrg} />
-            {!draft.orgId && !newOrg.name && draft.fundedText && <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>}
+            <OrganisationPick label="Funded by" organisations={orgs} value={draft.orgId} newName={draft.orgId ? '' : asked ? draft.fundedText : newOrg.name} canAdd={isOwner} askOwner={owner} asked={asked} onPick={pickOrg} />
+            {isOwner && !draft.orgId && !newOrg.name && draft.fundedText && <p className="cc-note">{`Typed before: “${draft.fundedText}”. Pick the organisation to link it.`}</p>}
           </div>
           {draft.orgId && isOwner && !orgs.find((o) => o.id === draft.orgId)?.billing_email && (
             // The organisation's billing email, where its record has none yet: the invoices for this coaching go there.

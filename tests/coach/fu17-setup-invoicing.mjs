@@ -179,10 +179,10 @@ try {
     await press(page, 'add-client');
     await until(async () => (await step(page)) === 'coaching');
     await shot(page, '2-setup-step2-who-pays-390-light');
-    // Done before a kind's own answers says what's missing, and Skip for now shows beside it.
+    // Cycle 6 (NEXT.md 8 Dec 08:35): no "Skip for now" (Done already finishes); with nothing answered on the coaching
+    // step, Done finishes the set-up with only what step 1 kept.
+    check('C no Skip for now in the set-up’s foot', (await panel(page).locator('[data-action="skip"]').count()) === 0 && !/Skip for now/.test(await panel(page).innerText()));
     await press(page, 'done');
-    check('C Done too early says what’s missing and offers Skip for now', (await panel(page).locator('.cc-problem').count()) > 0 && (await panel(page).locator('[data-action="skip"]').count()) === 1);
-    await press(page, 'skip');
     await page.waitForURL(/\/coach\/clients\/[0-9a-f-]{36}/, { timeout: 10000 }).catch(() => {});
     noor = await client(C.email);
     check('C only the name and email are kept', noor && !noor.time_zone && !noor.organisation_id && ((await rest(`engagements?select=id&profile_id=eq.${noor.id}`)) || []).length === 0);
