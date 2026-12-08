@@ -340,8 +340,9 @@ async function run() {
     pass(`${tag}: the day-before reminder goes at 18:00 Sydney time on Sun 22 Nov (07:00 in the UK)`, wallClock(dayBefore.at, SYD).date === '2026-11-22' && wallClock(dayBefore.at, SYD).time === '18:00' && uk(dayBefore.at).time === '07:00' && dayBefore.givesClockTime === true);
     pass(`${tag}: the 1-hour reminder goes an hour before and never gives a clock time`, same(hourBefore.at, new Date(new Date(item.starts_at).getTime() - 3600000)) && hourBefore.givesClockTime === false);
     await t.go('/coach/settings/booking');
+    // Follow-up 17 (Tim, 7 Dec): no session reminder emails, so Settings › Booking shows no reminder's words.
     const line = (await page.locator('.cc-setpane').innerText()).split('\n').find((l) => /is tomorrow at/.test(l)) || '';
-    pass(`${tag}: Settings, Booking shows what the day-before email says, with a place's name and never letters`, /^Your call with \w+ is tomorrow at \d\d:\d\d UK time\.$/.test(line) && (await page.locator('.cc-setpane').innerText()).includes('Each person reads the time in their own time zone.'), line || 'no such line');
+    pass(`${tag}: Settings, Booking shows no session reminder (follow-up 17: none are sent)`, !line, line);
     await t.done();
   }
 
