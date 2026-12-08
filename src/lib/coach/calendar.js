@@ -1611,14 +1611,64 @@ export function bookingLimits(settings) {
 /** The Booking limits as Settings shows them: "15 minutes", "5", "24 hours", "4 weeks". */
 export function bookingLimitWords(settings) {
   const l = bookingLimits(settings);
-  return { gap: `${l.gap} ${l.gap === 1 ? 'minute' : 'minutes'}`, per_day: String(l.perDay), notice: `${l.notice} ${l.notice === 1 ? 'hour' : 'hours'}`, ahead: `${l.ahead} ${l.ahead === 1 ? 'week' : 'weeks'}` };
+  return { gap: limitWords('gap', l.gap), per_day: limitWords('per_day', l.perDay), notice: limitWords('notice', l.notice), ahead: limitWords('ahead', l.ahead) };
 }
 export const BOOKING_LIMIT_ROWS = [
   { key: 'gap', label: 'Gap between calls', unit: 'minutes between calls', min: 0, max: 120, step: 5 },
   { key: 'per_day', label: 'Calls a day, at most', unit: 'calls a day', min: 1, max: 20, step: 1 },
-  { key: 'notice', label: 'Notice needed', unit: 'hours of notice', min: 0, max: 720, step: 1 },
-  { key: 'ahead', label: 'Open this far ahead', unit: 'weeks ahead', min: 1, max: 12, step: 1 },
+  // B111 (cycle 7): these two are for coaching sessions only (`my_booking_times`, a client's move and their booking
+  // link); each booking page keeps its own, under Pages and links. The names say so.
+  { key: 'notice', label: 'Notice for a coaching session', unit: 'hours of notice', min: 0, max: 720, step: 1 },
+  { key: 'ahead', label: 'Coaching sessions open this far ahead', unit: 'weeks ahead', min: 1, max: 12, step: 1 },
 ];
+/** What the Limits section says under its label (B111): which bookings each limit keeps to. */
+export const LIMITS_NOTE = 'Gaps and calls a day hold for every booking. Notice and how far ahead are for coaching sessions clients book or move in their portal or from their link; each booking page below has its own.';
+
+/**
+ * The values each booking number is picked from (B110, cycle 7: "Notice needed" was a ±1 counter, 24 presses from 24 to
+ * 48 hours; Calendly and Google Calendar's booking pages offer a short list). The value already saved is always one of
+ * them, so nothing set before is lost. Every value keeps to 051's bounds.
+ */
+export const LIMIT_CHOICES = Object.freeze({
+  gap: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
+  gap_before: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
+  gap_after: [0, 5, 10, 15, 20, 30, 45, 60, 90, 120],
+  per_day: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
+  day_limit: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
+  notice: [0, 1, 2, 4, 8, 12, 24, 48, 72, 96, 168, 336],
+  notice_hours: [0, 1, 2, 4, 8, 12, 24, 48, 72, 96, 168, 336],
+  ahead: [1, 2, 3, 4, 6, 8, 10, 12],
+  ahead_weeks: [1, 2, 3, 4, 6, 8, 10, 12],
+  minutes: [15, 30, 45, 60, 75, 90, 120, 150, 180, 240],
+});
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** One value in words as its list shows it: "No gap", "48 hours", "1 week", "Any time", "5 calls", "4 weeks", "1 hour 30 minutes". */
+export function limitWords(key, value) {
+  const n = Number(value);
+  switch (key) {
+    case 'gap': case 'gap_before': case 'gap_after': return n === 0 ? 'No gap' : plural(n, 'minute', 'minutes');
+    case 'per_day': case 'day_limit': return plural(n, 'call', 'calls');
+    case 'notice': case 'notice_hours':
+      if (n === 0) return 'No notice';
+      if (n % 168 === 0) return plural(n / 168, 'week', 'weeks');
+      if (n >= 72 && n % 24 === 0) return plural(n / 24, 'day', 'days');
+      return plural(n, 'hour', 'hours');
+    case 'ahead': case 'ahead_weeks': return plural(n, 'week', 'weeks');
+    case 'minutes': {
+      const h = Math.floor(n / 60); const m = n % 60;
+      if (!h) return plural(m, 'minute', 'minutes');
+      return m ? `${plural(h, 'hour', 'hours')} ${plural(m, 'minute', 'minutes')}` : plural(h, 'hour', 'hours');
+    }
+    default: return String(n);
+  }
+}
+/** The picker's options for one number: the list, with the saved value in its place when it isn't on it. */
+export function limitOptions(key, current) {
+  const list = [...(LIMIT_CHOICES[key] || [])];
+  const now = Number(current);
+  if (Number.isFinite(now) && now >= 0 && !list.includes(now)) { list.push(now); list.sort((a, b) => a - b); }
+  return list.map((n) => ({ value: String(n), label: limitWords(key, n) }));
+}
 
 /** "30 minutes, 24 hours’ notice, 4 weeks ahead": a call type's page in Settings. */
 export const callTypeLine = (t) => `${t.minutes} minutes, ${t.notice_hours} ${t.notice_hours === 1 ? 'hour’s' : 'hours’'} notice, ${t.ahead_weeks} ${t.ahead_weeks === 1 ? 'week' : 'weeks'} ahead`;
@@ -1897,6 +1947,13 @@ export function cutoffLine(coachFirst, hours) {
   const h = Number(hours ?? CUTOFF_DEFAULT);
   const span = h === 168 ? 'a week' : `${h} ${h === 1 ? 'hour' : 'hours'}`;
   return `It’s less than ${span} away, so contact ${who} to move or cancel it.`;
+}
+/** Past the cut-off with no chat app set up (B112): the coach's email, as Calendly shows the organiser's: "Email Tim". */
+export const cutoffEmailWords = (coachFirst) => `Email ${coachFirst || 'your coach'}`;
+/** That email's mailto address, with a subject and the opening message, or null without a sound address. */
+export function cutoffMailto(email, coachFirst, when) {
+  if (!/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(String(email || ''))) return null;
+  return `mailto:${email}?subject=${encodeURIComponent('My coaching session')}&body=${encodeURIComponent(cutoffMessage(coachFirst, when))}`;
 }
 /** The button's words past the cut-off: "Contact Tim to change it". */
 export const cutoffButton = (coachFirst) => `Contact ${coachFirst || 'your coach'} to change it`;
@@ -2705,7 +2762,8 @@ export function bookWhoChoices({ clients = [], groups = [] }) {
   return [
     ...clients.filter((c) => c.status !== 'past').map((c) => ({ value: `c:${c.id}`, label: c.name })).sort((a, b) => a.label.localeCompare(b.label)),
     ...groups.map((g) => ({ value: `g:${g.id}`, label: g.name })).sort((a, b) => a.label.localeCompare(b.label)),
-    { value: BOOK_WITH_SOMEONE_ELSE, label: 'Someone else' },
+    // Kept at the end whatever is typed into the search box (B114).
+    { value: BOOK_WITH_SOMEONE_ELSE, label: 'Someone else', keep: true },
   ];
 }
 

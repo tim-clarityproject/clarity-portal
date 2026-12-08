@@ -108,7 +108,7 @@ export function ThisMonthCard() {
  * session (`onOpenSession`); the calls row opens its calls, each opening its lead (`onOpenLead`). Every rule is
  * `capacity`'s and `leadCalls`' in day.js.
  */
-export function ThisWeekRows({ sessions, target, todayKey, zone = null, onOpenSession, onOpenLead }) {
+export function ThisWeekRows({ sessions, target, todayKey, zone = null, onOpenSession, onOpenLead, leads = true }) {
   const { now, state } = useCoachPortal();
   const nowMs = now instanceof Date ? now.getTime() : Number(now) || Date.now();
   const cap = capacity(sessions, target, todayKey, { zone, nowMs });
@@ -123,20 +123,20 @@ export function ThisWeekRows({ sessions, target, todayKey, zone = null, onOpenSe
         <Row
           name={COACH_TODAY.weekHours}
           sub={cap.hoursSplit || undefined}
-          value={<><span className="ds-sr">{cap.spoken}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span>{chevron(goHours)}</>}
+          value={<><span className="ds-sr">{cap.spokenShort}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span>{chevron(goHours)}</>}
           onClick={goHours ? () => setOpen('hours') : undefined}
           aria-haspopup={goHours ? 'dialog' : undefined}
           data-week-row="hours"
         />
-        {/* Never a bare 0 (Tim's walk, item 9). */}
-        <Row
+        {/* Never a bare 0 (Tim's walk, item 9). Leads are the owner's (coach rule 36), so an associate has no leads row (B123). */}
+        {leads && <Row
           name={COACH_TODAY.weekCalls}
           sub={calls.split || undefined}
           value={<>{goCalls ? countFigure(calls.count) : COACH_TODAY.weekCallsNone}{chevron(goCalls)}</>}
           onClick={goCalls ? () => setOpen('calls') : undefined}
           aria-haspopup={goCalls ? 'dialog' : undefined}
           data-week-row="calls"
-        />
+        />}
       </Rows>
       <WeekSessionsPanel
         open={open === 'hours' && goHours}

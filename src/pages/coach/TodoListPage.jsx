@@ -127,6 +127,7 @@ export default function TodoListPage() {
           <div className="cc-list-client" data-list-client>
             <Dropdown
               label="Client"
+              search="Search clients"
               options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past' || c.id === list.profile_id).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
               value={list.profile_id || 'none'}
               onChange={(v) => done(() => saveRow(userId, 'coach_todo_lists', { ...list, profile_id: v === 'none' ? null : v }), 'Saved', () => saveRow(userId, 'coach_todo_lists', list).catch(() => {}))}

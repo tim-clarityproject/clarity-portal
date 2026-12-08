@@ -825,6 +825,8 @@ export function capacity(sessions, target, todayKey, { zone = null, nowMs = null
     overWords: overMinutes > 0 ? `${hoursWords(overMinutes)} over` : '',
     percent: Math.min(100, Math.round((minutes / (goal * 60)) * 100)),
     spoken: `${hoursWords(minutes)} of ${hoursWords(goal * 60)} coaching hours booked this week${held.length ? `, ${hoursWords(heldMinutes)} held` : ''}${overMinutes > 0 ? `, ${hoursWords(overMinutes)} over` : ''}`,
+    // Where the row's own name already says "Coaching hours booked this week" (B123): the figure alone, never the name again.
+    spokenShort: `${hoursWords(minutes)} of ${hoursWords(goal * 60)} hours${held.length ? `, ${hoursWords(heldMinutes)} held` : ''}${overMinutes > 0 ? `, ${hoursWords(overMinutes)} over` : ''}`,
   };
 }
 

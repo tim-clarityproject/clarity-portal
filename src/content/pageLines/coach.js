@@ -156,6 +156,8 @@ export const PEOPLE = Object.freeze({
   groupsLabel: 'Groups',
   workshopsLabel: 'Workshops',
   noClients: 'Your clients will appear here once you add them.',
+  // B117 (cycle 7): an associate's caseload is mostly handed to her by the owner, though she may add her own (049).
+  noClientsAssociate: (owner) => `Your clients will appear here once ${owner || 'the practice'} passes one to you, or you add one.`,
   noMatch: 'Nobody matches. Clear the search or the filters to see everyone.',
   noGroups: 'A group is a team you coach together. Your groups will appear here.',
   noWorkshops: 'Your workshops will appear here once you add one.',

@@ -755,7 +755,7 @@ test('free times: working hours, busy items, gaps either side of a call, notice,
   // Settings' limits, read as their leading whole number and kept inside their bounds.
   assert.deepEqual(cal.bookingLimits({ booking: { gap: '30 minutes', per_day: '3', notice: '48 hours', ahead: '99 weeks' } }), { gap: 30, perDay: 3, notice: 48, ahead: 12 });
   assert.deepEqual(cal.bookingLimits(null), { gap: 15, perDay: 5, notice: 24, ahead: 4 });
-  assert.deepEqual(cal.bookingLimitWords({ booking: { notice: 1 } }), { gap: '15 minutes', per_day: '5', notice: '1 hour', ahead: '4 weeks' });
+  assert.deepEqual(cal.bookingLimitWords({ booking: { notice: 1 } }), { gap: '15 minutes', per_day: '5 calls', notice: '1 hour', ahead: '4 weeks' });
   assert.equal(cal.callTypeLine({ minutes: 30, notice_hours: 24, ahead_weeks: 4 }), '30 minutes, 24 hours’ notice, 4 weeks ahead');
   assert.equal(cal.bookingFootLine(24, 4), 'Times from 24 hours ahead, up to 4 weeks.');
   assert.equal(cal.callPlaceLine(30, 'zoom'), '30 minutes, Zoom');

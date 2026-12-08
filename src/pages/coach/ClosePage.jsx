@@ -85,7 +85,8 @@ export default function ClosePage() {
     <div className={`cc-page cc-ses${past ? '' : ' cc-ses-page--bar'}`}>
       <div className="cc-col">
         <Back to={profile.name} onClick={() => navigate(`/coach/clients/${profile.id}`)} />
-        <PageHeader title="Close the engagement" meta={[profile.name, closeLine(engagement, todayKey)]} />
+        {/* B113: the name is in Back already, so the line under the title says only how the engagement stands. */}
+        <PageHeader title="Close the engagement" meta={[closeLine(engagement, todayKey)].filter(Boolean)} />
         {past && <p className="cc-quiet">{first} is already in Past clients.</p>}
 
         <Part title="Outcomes">
@@ -114,6 +115,8 @@ export default function ClosePage() {
         <Part title="To do together">
           <Line title="Final review" small={final ? `In the last session, on ${dayWords(dayOfInstant(final.starts_at), todayKey)}.` : 'No session is booked.'}>
             {final && <TextLink onClick={() => { setBriefAsked(true); setBrief(final.id); }}>Open the brief</TextLink>}
+            {/* B113 (cycle 7): never a dead end; Book a call opens with this client chosen, as their page's does. */}
+            {!final && !past && <TextLink aria-label={`Book ${possessive(first)} final review`} onClick={() => navigate('/coach/calendar/book', { state: { clientId: profile.id } })}>Book it</TextLink>}
           </Line>
           {ASKS.map((a) => {
             const on = close[`${a.key}_asked_on`] || null;

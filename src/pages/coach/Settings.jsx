@@ -2,7 +2,8 @@ import { copyText } from '../../lib/copyText';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { AddButton, Button, Card, Checkbox, DatePicker, Dropdown, ErrorMessage, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { AddButton, Button, Card, Checkbox, DatePicker, Dropdown, ErrorMessage, IconButton, InlineChoice, PageOpening, Row, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useColourMode, useIsPhone, useToast } from '../../components/design';
+import { CHOICE_WORDS, choiceRows, choicesToSave, FIELD_CHOICES_MAX } from '../../lib/coach/fieldChoices';
 import { cleanTime, clockText } from '../../components/design/clockTimes';
 import { clockOfInstant, dayKeyWords, dayOfInstant, deviceZone, sameZone, zonePlace, isZone, shownZone, todayIn, zoneLabel } from '../../lib/time';
 import { shownPlace } from '../../lib/time/placeSearch';
@@ -259,7 +260,7 @@ function CoverPanel({ draft, setDraft, others }) {
   return (
     <SlidePanel draftKey="cover:new" open onClose={() => setDraft(null)} title="Add cover" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Add cover</Button></div>}>
       <div className="cc-field"><Dropdown label="Cover coach" options={others.map((c) => ({ value: c.coach_id, label: c.full_name || c.first_name }))} value={draft.cover_coach_id} onChange={(v) => set({ cover_coach_id: v })} /></div>
-      <div className="cc-field"><Dropdown label="Client" placeholder="Choose a client" options={clients.filter((p) => p.status !== 'past').map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))} value={draft.profile_id} onChange={(v) => set({ profile_id: v })} /></div>
+      <div className="cc-field"><Dropdown label="Client" placeholder="Choose a client" search="Search clients" options={clients.filter((p) => p.status !== 'past').map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))} value={draft.profile_id} onChange={(v) => set({ profile_id: v })} /></div>
       <div className="cc-field cc-two">
         <DatePicker label="First day" value={draft.starts_on} min={todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ starts_on: k, ...(draft.ends_on && draft.ends_on < k ? { ends_on: k } : {}) })} />
         <DatePicker label="Last day" value={draft.ends_on} min={draft.starts_on || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ ends_on: k })} />
@@ -530,8 +531,9 @@ export function FieldPanel({ draft, setDraft, appliesTo = 'client' }) {
     const name = clean(draft.name);
     if (!name) { setProblem('Type the field’s name to carry on.'); return; }
     if (fields.some((f) => f.id !== draft.id && f.name.toLowerCase() === name.toLowerCase())) { setProblem('You already have a field with that name.'); return; }
-    const options = draft.kind === 'choice' ? [...new Set(String(draft.optionsText || '').split(/[\n,]/).map(clean).filter(Boolean))].slice(0, 60) : [];
-    if (draft.kind === 'choice' && options.length < 2) { setProblem('Type at least 2 choices to carry on.'); return; }
+    const picked = draft.kind === 'choice' ? choicesToSave(choiceRows(draft)) : { options: [], problem: null };
+    if (picked.problem) { setProblem(picked.problem); return; }
+    const { options } = picked;
     const before = fields.find((f) => f.id === draft.id);
     const row = { id: draft.id, coach_id: coach.id, applies_to: appliesTo, name, kind: draft.kind, options, position: before?.position ?? fields.length };
     await saved(() => saveRow(userId, 'coach_fields', row), { message: isNew ? 'Field added' : 'Saved', onUndo: () => (before ? saveRow(userId, 'coach_fields', before) : removeRow(userId, 'coach_fields', row.id)) }).catch(() => {});
@@ -557,9 +559,16 @@ export function FieldPanel({ draft, setDraft, appliesTo = 'client' }) {
       <div className="cc-field"><TextField label="Name" value={draft.name} placeholder="e.g. Sector" maxLength={60} onChange={(e) => set({ name: e.target.value })} /></div>
       {isNew && <div className="cc-field"><InlineChoice label="Kind" options={KINDS} value={draft.kind} onChange={(v) => set({ kind: v })} form="pills" /></div>}
       {draft.kind === 'choice' && (
-        <div className="cc-field">
-          <label className="cc-field-label" htmlFor="cc-field-options">Choices, one on each line</label>
-          <textarea id="cc-field-options" className="cc-paste" value={draft.optionsText || ''} onChange={(e) => set({ optionsText: e.target.value })} />
+        <div className="cc-field" data-field-choices>
+          <span className="cc-field-label">{CHOICE_WORDS.label}</span>
+          {choiceRows(draft).map((c, i, rows) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <div key={i} className="cc-field-choice">
+              <TextBox lines="one" ariaLabel={CHOICE_WORDS.row(i)} value={c} maxLength={80} onChange={(v) => set({ choices: rows.map((x, j) => (j === i ? v : x)) })} />
+              <IconButton label={CHOICE_WORDS.remove(i, c)} onClick={() => set({ choices: rows.filter((_, j) => j !== i) })} />
+            </div>
+          ))}
+          {choiceRows(draft).length < FIELD_CHOICES_MAX && <AddButton onClick={() => set({ choices: [...choiceRows(draft), ''] })}>{CHOICE_WORDS.add}</AddButton>}
         </div>
       )}
       {problem && <p className="cc-problem" role="alert">{problem}</p>}

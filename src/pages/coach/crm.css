@@ -72,3 +72,7 @@
 @media (forced-colors: active) {
   .ui-root .cc-brd-grip-icon { fill: CanvasText; }
 }
+
+/* A Choice field's options, one row each (B119, cycle 7): the box and its thin ×. */
+.ui-root .cc-field-choice { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.ui-root .cc-field-choice > :first-child { flex: 1 1 auto; min-width: 0; }

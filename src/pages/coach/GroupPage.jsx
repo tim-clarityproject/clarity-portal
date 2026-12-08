@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { Button, Dropdown, InlineChoice, PageHeader, SlidePanel, Stat, StatGroup, TextField, useToast } from '../../components/design';
+import { Button, InlineChoice, MultiChoice, PageHeader, SlidePanel, Stat, StatGroup, TextField, useToast } from '../../components/design';
+import { memberChoices, membersToAdd, MEMBER_WORDS, NEW_MEMBER } from '../../lib/coach/groupMembers';
 import { AddLink, Card, Empty, PageOpening } from '../../components/design/Blocks';
 import { PEOPLE } from '../../content/pageLines/coach';
 import './people.css';
-import { newId, removeRow, rowsOf, saveRow } from '../../lib/coach/store';
-import { clean, firstName, isEmail, possessive, sessionsLeft } from '../../lib/coach/model';
+import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { firstName, possessive, sessionsLeft } from '../../lib/coach/model';
 import { lengthPlace, nextSession, whenWords, withSessions } from '../../lib/coach/day';
 import { Back, Line, TextLink, useCoachPortal } from './parts';
 import { AddSessionPanel, SessionRows } from './sessionParts';
@@ -18,7 +19,6 @@ import { countWords } from '../../lib/coach/numbers';
 // engagement or the group's), the next group session, sessions left, and
 // its sessions, each written up once with one recap to everyone.
 const COUNTS = [{ value: 'group', label: 'The group’s engagement' }, { value: 'own', label: 'Their own engagement' }];
-const NONE = '__none__';
 
 export default function GroupPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
@@ -27,11 +27,13 @@ export default function GroupPage() {
   const { userId, state, groups, clients, organisations, sessions: allSessions, sessionPeople, sessionsOlder, todayKey, now } = useCoachPortal();
   const group = groups.find((g) => g.id === id) || null;
   const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ profile: NONE, name: '', email: '', counts: 'group' });
+  // B115 (cycle 7): Add member opens on the clients, searched as letters are typed, several ticked at once, with
+  // "Someone new" as the last row (HubSpot adds several from a searchable list).
+  const [f, setF] = useState({ picked: [], q: '', name: '', email: '', counts: 'group' });
   const [problem, setProblem] = useState(null);
   const [engDraft, setEngDraft] = useState(null);
   const [addingSession, setAddingSession] = useState(false);
-  useEffect(() => { if (adding) { setF({ profile: NONE, name: '', email: '', counts: 'group' }); setProblem(null); } }, [adding]);
+  useEffect(() => { if (adding) { setF({ picked: [], q: '', name: '', email: '', counts: 'group' }); setProblem(null); } }, [adding]);
   if (!group) {
     return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=groups')} /><PageHeader title="Group" /><p className="cc-quiet">This group isn’t here any more.</p></div></div>;
   }
@@ -47,15 +49,15 @@ export default function GroupPage() {
   };
   const free = clients.filter((p) => p.status !== 'past' && !members.some((m) => m.profile_id === p.id));
   const add = async () => {
-    const client = clients.find((p) => p.id === f.profile);
-    const name = client ? client.name : clean(f.name);
-    const email = client ? client.email : clean(f.email).toLowerCase() || null;
-    if (!name) { setProblem('Choose a client or type their name to carry on.'); return; }
-    if (!client && email && !isEmail(email)) { setProblem('That email doesn’t look right. Check it and try again.'); return; }
-    if (members.some((m) => (client && m.profile_id === client.id) || (email && m.email === email))) { setProblem('They’re already in this group.'); return; }
-    const row = { id: newId(), group_id: group.id, profile_id: client ? client.id : null, name: name.slice(0, 120), email, counts_against: client ? f.counts : 'group' };
-    if (await done(() => saveRow(userId, 'coach_group_members', row), 'Member added', () => removeRow(userId, 'coach_group_members', row.id))) setAdding(false);
+    const made = membersToAdd({ picked: f.picked, name: f.name, email: f.email, counts: f.counts, clients, members, groupId: group.id, newId });
+    if (made.problem) { setProblem(made.problem); return; }
+    const pairs = made.rows.map((row) => ['coach_group_members', row]);
+    const message = made.rows.length === 1 ? 'Member added' : `${made.rows.length} members added`;
+    if (await done(() => saveRows(userId, pairs), message, async () => { for (const row of made.rows) await removeRow(userId, 'coach_group_members', row.id); })) setAdding(false);
   };
+  const choices = memberChoices(free, f.q, f.picked);
+  const someoneNew = f.picked.includes(NEW_MEMBER);
+  const pickedClients = f.picked.filter((v) => v !== NEW_MEMBER).length;
   return (
     <div className="cc-page">
       <div className="cc-col cc-people">
@@ -104,14 +106,19 @@ export default function GroupPage() {
           <TextLink onClick={() => done(async () => { for (const m of members) await removeRow(userId, 'coach_group_members', m.id); await removeRow(userId, 'coach_groups', group.id); return 'saved'; }, 'Deleted', async () => { await saveRow(userId, 'coach_groups', group); for (const m of members) await saveRow(userId, 'coach_group_members', m); }).then((ok) => { if (ok) navigate('/coach/clients?tab=groups'); })}>Delete this group</TextLink>
         </div>
       </div>
-      <SlidePanel draftKey={`group-member:${id}`} open={adding} onClose={() => setAdding(false)} title="Add member" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>Add member</Button></div>}>
-        <div className="cc-field"><Dropdown label="One of your clients" options={[{ value: NONE, label: 'Someone who isn’t a client' }, ...free.map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))]} value={f.profile} onChange={(v) => { setF({ ...f, profile: v }); setProblem(null); }} /></div>
-        {f.profile === NONE ? (
+      <SlidePanel draftKey={`group-member:${id}`} open={adding} onClose={() => setAdding(false)} title="Add members" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={add}>{MEMBER_WORDS.button(f.picked.length)}</Button></div>}>
+        {free.length > 0 && <div className="cc-field"><TextField label={MEMBER_WORDS.search} value={f.q} autoComplete="off" placeholder={MEMBER_WORDS.searchHint} onChange={(e) => setF({ ...f, q: e.target.value })} /></div>}
+        <div className="cc-field" data-member-choices>
+          <MultiChoice ariaLabel={MEMBER_WORDS.who} options={choices} values={f.picked} onChange={(v) => { setF({ ...f, picked: v }); setProblem(null); }} />
+          {free.length > 0 && choices.length === 1 && <p className="cc-quiet" role="status">{MEMBER_WORDS.noMatch(f.q)}</p>}
+        </div>
+        {someoneNew && (
           <>
-            <div className="cc-field"><TextField label="Name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => { setF({ ...f, name: e.target.value }); setProblem(null); }} /></div>
-            <div className="cc-field"><TextField label="Email" type="email" value={f.email} autoComplete="off" onChange={(e) => { setF({ ...f, email: e.target.value }); setProblem(null); }} /></div>
+            <div className="cc-field"><TextField label="Their name" value={f.name} maxLength={120} autoComplete="off" onChange={(e) => { setF({ ...f, name: e.target.value }); setProblem(null); }} /></div>
+            <div className="cc-field"><TextField label="Their email" type="email" value={f.email} autoComplete="off" onChange={(e) => { setF({ ...f, email: e.target.value }); setProblem(null); }} /></div>
           </>
-        ) : <div className="cc-field"><InlineChoice label="A group session counts against" options={COUNTS} value={f.counts} onChange={(v) => setF({ ...f, counts: v })} /></div>}
+        )}
+        {pickedClients > 0 && <div className="cc-field"><InlineChoice label="A group session counts against" options={COUNTS} value={f.counts} onChange={(v) => setF({ ...f, counts: v })} /></div>}
         {problem && <p className="cc-problem" role="alert">{problem}</p>}
       </SlidePanel>
       <EngagementPanel draft={engDraft} setDraft={setEngDraft} group={group} />
