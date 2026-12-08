@@ -27,7 +27,7 @@ import { supabase } from '../../lib/supabase';
 //   startWhere    'week' while a sprint runs, otherwise 'backlog'
 //   add({ text, strategyId, impact, where, source, sourceId, when, time })
 //                 `time`, its time if the person gave one ('HH:MM'); the day and
-//                 time stay on the to-do (planned_on, planned_time; 105, R3).
+//                 time stay on the to-do (planned_on, planned_time; 107, R3).
 //                 `when`, the day the person picked for the step ('YYYY-MM-DD',
 //                 FK2): "This week" then means that day's week of the sprint,
 //                 and a day after the sprint's last week waits in the Backlog
@@ -59,7 +59,7 @@ import { supabase } from '../../lib/supabase';
 //                 for the Backlog
 //   moveFor(id, when)  moves a to-do the tool made to that day's week (or
 //                 the Backlog), as the sprint page's Move does
-//   setWhen(id, { on, time })  a commit's new day or time on its to-do (105)
+//   setWhen(id, { on, time })  a commit's new day or time on its to-do (107)
 //   edit(id, { text, strategyId })  its words and Strategy only
 //                 (editCommitTodo); resolves true when it has gone
 const SAVE_ERROR = 'That didn’t save. Check your connection and try again.';
@@ -91,7 +91,7 @@ export default function useToolTodo() {
     const intoWeek = weekFor(when, where);
     const to = intoWeek == null ? TODO_WHERE.backlog : TODO_WHERE.week;
     const id = givenId || newId();
-    // The day the person picked (and its time, if they gave one) stays on the to-do (105; R3).
+    // The day the person picked (and its time, if they gave one) stays on the to-do (107; R3).
     const plannedOn = /^\d{4}-\d{2}-\d{2}$/.test(String(when || '')) ? when : null;
     const row = newTodoRow({ id, text, strategyId, impact, week: intoWeek, sprintId, today, source, sourceId, plannedOn, plannedTime: time });
     // A later week's to-do sits in the page's rows as every to-do does (todos holds the sprint's weeks).
@@ -187,7 +187,7 @@ export default function useToolTodo() {
     }
   }, [userId, setData]);
 
-  // A commit's new day or time, written on the to-do it made (105; R3), in this copy and the database.
+  // A commit's new day or time, written on the to-do it made (107; R3), in this copy and the database.
   const setWhen = useCallback((id, { on, time }) => {
     if (!userId || !id) return;
     const day = on || null;

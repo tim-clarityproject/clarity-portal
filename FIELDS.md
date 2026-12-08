@@ -33,7 +33,7 @@ Severity: **stops a job**, **slows it**, or **polish**. Each row's fields are ma
 | F3 | Starts, own time (C-BOOKCALL-11) | Coach Book a call › "Another time" (`BookCall.jsx:170`) | 1: time typed | `TimePick` | slows it |
 | F4 | Day, Starts, Ends (C-CLIENTPANELS-22 to -24) | Coach Clients › Add workshop (`ClientPanels.jsx:643`) | 1: date and times typed | `DatePicker` and two `TimePick`s | slows it |
 | F5 | Time, if it has one (C-TODOPARTS-07) | Coach To-dos › a to-do's panel (`todoParts.jsx:772`) | 1: time typed (quick add's chips pick it, the panel doesn't) | `TimePick`, the same as quick add's Date chip | slows it (fixed in cycle 4: `TimePick`) |
-| F6 | The commit's time (P-DRAFT6PARTS-03) | Client Draft 6 tools' commit step (`Draft6Parts.jsx:35`) | 1: time typed | `TimePick` | slows it (fixed in cycle 4: `TimePick`, and the to-do keeps it, 105) |
+| F6 | The commit's time (P-DRAFT6PARTS-03) | Client Draft 6 tools' commit step (`Draft6Parts.jsx:35`) | 1: time typed | `TimePick` | slows it (fixed in cycle 4: `TimePick`, and the to-do keeps it, 107) |
 | F7 | A workshop's date (C-WORKSHOPPAGE-03) | Coach workshop page, edit in place (`WorkshopPage.jsx:147`) | 1: date typed | `CalendarPopover` from the row | slows it |
 | F8 | First day, Last day (C-SETTINGS-04, -05, -08, -09) | Coach Settings › Away, and Add cover (`Settings.jsx:200`, `:257`) | 1: dates typed | `DatePicker` with a range (Google Calendar's out of office) | slows it |
 | F9 | Renews on; Expires (C-ORGANISATIONPAGE-14, -17) | Coach organisation page › a deal, a document (`OrganisationPage.jsx:390`, `:427`) | 1: dates typed | `DatePicker` | polish |

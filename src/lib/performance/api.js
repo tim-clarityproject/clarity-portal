@@ -930,7 +930,7 @@ export function saveTodo(userId, t) {
       // added on the sprint page is 'manual'.
       source: t.source || 'manual',
       source_id: t.sourceId || null,
-      // The day and time a tool's commit picked (105; R3), sent only when there is one.
+      // The day and time a tool's commit picked (107; R3), sent only when there is one.
       ...(t.plannedOn ? { planned_on: t.plannedOn, planned_time: t.plannedTime || null } : {}),
     },
   });
@@ -966,7 +966,7 @@ export function editCommitTodo(userId, todoId, { text, strategyId }) {
   });
 }
 
-/** A tool's commit to-do's day and time (105; R3): written when the commit step's day or time changes. */
+/** A tool's commit to-do's day and time (107; R3): written when the commit step's day or time changes. */
 export function setTodoWhen(userId, todoId, { on, time }) {
   return saveOrQueue(userId, {
     table: 'todos',

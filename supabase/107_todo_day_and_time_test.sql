@@ -1,14 +1,14 @@
 -- =============================================================================
--- 105_todo_day_and_time_test.sql
--- Checks supabase/migrations/105_todo_day_and_time.sql. RUN ORDER: after 105 (twice is fine). Dry run only, on a
+-- 107_todo_day_and_time_test.sql
+-- Checks supabase/migrations/107_todo_day_and_time.sql. RUN ORDER: after 107 (twice is fine). Dry run only, on a
 -- local stand-in or the test project, inside a transaction that is rolled back.
 --
 -- WHAT IT CHECKS (an invented client's Meeting planner commit: "Send the board pack", Thursday at 09:30)
 --   a  a person writes their own to-do's day and time, and reads them back ('09:30:00')
 --   b  a time with no day is refused; a day with no time is kept
 --   c  someone else can't read or change that to-do's day or time
---   d  105 is recorded
--- It ends with 105 CHECKS PASSED, or stops with FAILED.
+--   d  107 is recorded
+-- It ends with 107 CHECKS PASSED, or stops with FAILED.
 -- =============================================================================
 do $t$
 declare
@@ -25,7 +25,7 @@ begin
   if me is null then
     -- No plan yet (a fresh stand-in): one for the first person, rolled back with the rest.
     select id into me from auth.users order by created_at limit 1;
-    if me is null then raise exception '105 FAILED: the database has nobody to check with.'; end if;
+    if me is null then raise exception '107 FAILED: the database has nobody to check with.'; end if;
     insert into public.performance_plans (user_id, mission) values (me, 'Lead the team calmly') returning id into pl;
     insert into public.plan_strategies (plan_id, user_id, name, sort_order) values (pl, me, 'Protect time for deep work', 0) returning id into st;
   end if;
@@ -68,9 +68,9 @@ begin
   perform set_config('role', 'none', true);
 
   -- d
-  if not exists (select 1 from public.migration_log where number = 105) then f := f || 'd 105 is recorded'; end if;
+  if not exists (select 1 from public.migration_log where number = 107) then f := f || 'd 107 is recorded'; end if;
 
-  if cardinality(f) > 0 then raise exception '105 FAILED: %', array_to_string(f, '; '); end if;
-  raise notice '105 CHECKS PASSED';
+  if cardinality(f) > 0 then raise exception '107 FAILED: %', array_to_string(f, '; '); end if;
+  raise notice '107 CHECKS PASSED';
 end
 $t$;

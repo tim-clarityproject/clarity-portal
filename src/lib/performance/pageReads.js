@@ -19,7 +19,7 @@ export const OBJECTIVE_COLS = 'id, plan_id, name, kind, unit, direction, start_v
 export const STRATEGY_COLS = 'id, plan_id, name, description, sort_order, archived_at';
 export const SPRINT_COLS = 'id, plan_id, number, label, start_on, length_weeks, standard, status, planned_end_on, actual_end_on, finished_at, updated_at';
 export const RECOVERY_COLS = 'id, sprint_id, start_on, chosen_days, extended_days, ended_at, end_on, let_coach_know, updated_at';
-// planned_on and planned_time: the day and time a tool's commit picked (105; R3).
+// planned_on and planned_time: the day and time a tool's commit picked (107; R3).
 export const TODO_COLS = 'id, strategy_id, text, impact, sprint_id, planned_week, created_on, done_on, source, source_id, move_on, deleted_at, updated_at, planned_on, planned_time';
 export const SPRINT_HABIT_COLS = 'id, sprint_id, habit_id, strategy_id, name, sort_order';
 export const LOG_COLS = 'id, sprint_habit_id, local_date, value, to_confirm, updated_at';

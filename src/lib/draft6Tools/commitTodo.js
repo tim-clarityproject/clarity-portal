@@ -80,7 +80,7 @@ export function commitStep({ wanted, add, had, live, row, target }) {
   // A new day moves it, only while it still sits where the tool put it (the person's own move always wins).
   const still = Boolean(row && weekOf(row) === had.week);
   if (wanted.date !== had.date && still && (target ?? null) !== weekOf(row)) move = { week: target ?? null };
-  // A new day or time is written on the to-do (its planned_on and planned_time, 105) while it still sits where the
+  // A new day or time is written on the to-do (its planned_on and planned_time, 107) while it still sits where the
   // tool put it; once the person has moved it, their move wins and the tool leaves its day alone.
   const when = (wanted.date !== had.date || (wanted.time || '') !== (had.time || '')) && still;
   return { kind: words || move || when || wanted.date !== had.date ? 'edit' : 'none', words, move, when };

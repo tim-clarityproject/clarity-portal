@@ -9,14 +9,14 @@
 //   client  Samir Patel (an invented client, week 2 of a 4-week sprint) plans a meeting: the Meeting planner's last
 //           step, "What will you do before the meeting, and when?", takes the day from the date picker (week 3's
 //           Thursday) and the time from the same time picker (mouse at 1280, typed at 390). The to-do it makes is
-//           in that day's week with the day and the time (todos.planned_on and planned_time, 105), and the
+//           in that day's week with the day and the time (todos.planned_on and planned_time, 107), and the
 //           Performance Sprint's "Later in this sprint" shows it as "Thu 17 Dec, 09:30".
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54640 APP_URL=http://127.0.0.1:4657 [SIZES=1280,390] [SHOTS=<folder>] \
 //     node --import ./tests/scores/register.mjs tests/coach/time-pick.mjs
 //   (or tests/suites/run-suites.mjs --only time-pick, which starts a fresh stand-in and a build for it)
 // It clears its own to-dos and plans first, so it runs again on the same stand-in. Browsers are muted (register.mjs).
-// The stand-in must run migration 105 and answer /__sql and /__exec. Prints names and counts only, never a token.
+// The stand-in must run migration 107 and answer /__sql and /__exec. Prints names and counts only, never a token.
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
