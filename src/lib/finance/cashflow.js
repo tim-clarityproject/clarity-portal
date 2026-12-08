@@ -30,8 +30,10 @@ import { poundsWords } from './words.js';
 //   or vat_return, or a name that says tax or VAT. One with an amount takes that amount off the pot; one with no amount
 //   pays out the whole pot. Any other deadline with an amount (the confirmation statement's fee) is an ordinary cost
 //   that lowers the profit. `spendable` is cash less the pot.
-// - Low cash: when the lowest month-end is below "Keep cash above" (2 months of outgoings until Tim sets it), Needs
-//   you says "Cash dips to £1,800 in February." and Today's line "Cash dips in February".
+// - Low cash (NEXT.md 8 Dec 11:05 item 4): when a month-end in the next 3 months is below "Keep cash above" (2 months of
+//   outgoings until Tim sets it), Needs you and Today say one calm line, "Cash drops £1,200 below your £5,700 in
+//   February" (`cashWarning`), opening the four ways to close the gap (closeGap.js). Never from an empty forecast: with
+//   no bank balance or nothing expected in, `missing` says what to add instead (`forecastGaps`; 10:45 item 1).
 
 export const HORIZONS = Object.freeze([3, 6, 12]);
 const TAX_WORDS = /\b(tax|vat)\b/i;
@@ -78,7 +80,8 @@ export function taxPotSoFar({ today, startMonth = DEFAULT_YEAR_START_MONTH, sett
     if (m > thisMonth) break;
     const from = monthDays(m).first;
     const to = m === thisMonth ? today : monthDays(m).last;
-    let costs = costsBetween(outgoings, from, to).reduce((a, c) => a + c.amount, 0);
+    // Profit counts the business's own costs only: Tim's own costs the business pays aren't (11:05 item 5).
+    let costs = costsBetween(outgoings, from, to).filter((c) => c.paidBy !== 'me').reduce((a, c) => a + c.amount, 0);
     const taxPaid = [];
     for (const d of deadlines || []) {
       for (const day of occurrences({ every: d.every || 'once', starts_on: d.due_on, on_date: d.due_on }, from, to)) {
@@ -93,6 +96,38 @@ export function taxPotSoFar({ today, startMonth = DEFAULT_YEAR_START_MONTH, sett
     for (const t of taxPaid.sort((a, b) => (a.day < b.day ? -1 : 1))) pot = t.amount == null ? 0 : Math.max(0, pot - t.amount);
   }
   return { pot, monthProfit };
+}
+
+/** The months the warning looks at: this month and the next 3 (11:05 item 4). */
+export const WARNING_MONTHS = 3;
+
+/**
+ * What an empty forecast is missing (10:45 item 1): the starting figure ("What's in the business account today?"), and
+ * anything expected in (an invoice drafted, scheduled or sent, a signed agreement's instalment, repeating income).
+ * @returns {{ noBalance: boolean, noIncome: boolean, missing: string|null }} missing is the one sentence to show, or null
+ */
+export function forecastGaps({ settings = {}, income = [] }) {
+  const noBalance = settings.bank_balance_minor == null && !settings.bank_checked_at;
+  const noIncome = !(income || []).some((i) => i.pounds != null && i.kind !== 'likely');
+  let missing = null;
+  if (noBalance && noIncome) missing = 'Add your bank balance and your clients’ signed agreements or invoices to see your cash ahead.';
+  else if (noBalance) missing = 'Add your bank balance to see your cash ahead.';
+  else if (noIncome) missing = 'Nothing is expected in yet, so add your clients’ signed agreements or invoices to see your cash ahead.';
+  return { noBalance, noIncome, missing };
+}
+
+/**
+ * The calm warning (11:05 item 4): when a month-end in the next 3 months (and the rest of this one) drops below "Keep
+ * cash above", the lowest of them, named with its gap: "Cash drops £1,200 below your £5,700 in February".
+ * @returns {{ month: string, gap: number, cash: number, keepAbove: number, words: string, dipMonths: string[] }|null}
+ */
+export function cashWarning({ rows = [], keepAbove = 0 }) {
+  const near = rows.slice(0, WARNING_MONTHS + 1).filter((r) => r.cash < keepAbove);
+  if (!near.length) return null;
+  const low = near.reduce((a, r) => (r.cash < a.cash ? r : a), near[0]);
+  const gap = keepAbove - low.cash;
+  return { month: low.month, gap, cash: low.cash, keepAbove, dipMonths: near.map((r) => r.month),
+    words: `Cash drops ${poundsWords(gap)} below your ${poundsWords(keepAbove)} in ${monthName(low.month)}` };
 }
 
 /** The bank check is asked once a month: when the balance wasn't checked this month (or ever). */
@@ -167,7 +202,8 @@ export function cashFlow(a) {
     let inSum = ins[k].reduce((s, i) => s + i.pounds, 0);
     let outSum = outs[k].reduce((s, o) => s + o.amount, 0);
     for (const o of outs[k]) if (o.paysTax) pot = Math.max(0, pot - o.amount);
-    const profit = inSum - outs[k].filter((o) => !o.paysTax).reduce((s, o) => s + o.amount, 0);
+    // An estimate: income less the business's own costs (never Tim's own costs it pays, 11:05 item 5).
+    const profit = inSum - outs[k].filter((o) => !o.paysTax && o.paidBy !== 'me').reduce((s, o) => s + o.amount, 0);
     // The rest of this month finishes the month the pot so far began: the month's whole profit, never below nothing.
     pot = k === 0 ? Math.max(0, pot + setAside(soFar.monthProfit + profit) - setAside(soFar.monthProfit)) : pot + setAside(profit);
     for (const t of taxDays.filter((d) => d.k === k)) {
@@ -177,22 +213,35 @@ export function cashFlow(a) {
     }
     cash += inSum - outSum;
     inSum = Math.round(inSum);
-    return { ...p, in: inSum, out: outSum, cash, taxPot: pot, spendable: cash - pot, items: [...ins[k], ...outs[k]] };
+    // What's coming in, split as 11:05 item 2 marks it: secured (a signed agreement's) or expected (an invoice drafted
+    // or sent with no agreement behind it, repeating income, a likely deal).
+    const inSecured = Math.round(ins[k].filter((i) => i.secured).reduce((s, i) => s + i.pounds, 0));
+    return { ...p, in: inSum, inSecured, inExpected: inSum - inSecured, out: outSum, cash, taxPot: pot, spendable: cash - pot, items: [...ins[k], ...outs[k]] };
   });
 
   const monthlyAssociates = (associates || []).map((as) => ({ name: as.name || 'Associate',
     monthlyMinor: threeMonthAverage({ coachId: as.coach_id, rateMinor: Number(as.hourly_rate_minor) || 0, sessions, month: thisMonth, zone, noShowsPaid: settings.no_shows_paid, monthMinutes }) }));
   const goingOut = outgoingRows({ outgoings, today, associates: monthlyAssociates }).total;
   const keepAbove = settings.keep_above_minor != null ? Number(settings.keep_above_minor) : keepAboveDefault(goingOut);
+  // An empty forecast is never alarming (10:45 item 1; 11:05 item 4): with no starting figure, or nothing expected in,
+  // the forecast says what's missing, and nothing (Needs you, Today, a row's mark) raises an alarm from it.
+  const gaps = forecastGaps({ settings, income });
+  const known = !gaps.missing;
+  let before = false;
   for (const r of rows) {
-    r.below = r.cash < keepAbove;
-    r.belowWords = r.below ? `Below ${poundsWords(keepAbove)}` : '';
+    r.below = known && r.cash < keepAbove;
+    // "Below £5,700" once for each run of months that dip, on the first of them (10:45 item 5), never on every row.
+    r.belowWords = r.below && !before ? `Below ${poundsWords(keepAbove)}` : '';
+    before = r.below;
     const end = r.month === thisMonth ? `End of ${monthName(r.month)} (so far)` : `End of ${monthName(r.month)}`;
-    r.readout = `${end}, ${poundsWords(r.cash)}, in ${poundsWords(r.in)}, out ${poundsWords(r.out)}`;
+    r.readout = `${end}, ${poundsWords(r.cash)}, in ${poundsWords(r.in)}${r.inSecured ? ` (${poundsWords(r.inSecured)} secured)` : ''}, out ${poundsWords(r.out)}`;
   }
   const low = rows.reduce((best, r) => (r.cash < best.cash ? r : best), rows[0]);
-  const dips = low.cash < keepAbove;
+  const warning = known ? cashWarning({ rows, keepAbove }) : null;
   return {
+    known,
+    missing: gaps.missing,
+    warning,
     cashNow: now.cash,
     end: rows.at(-1).cash,
     endLabel: `In ${months} months`,
@@ -202,8 +251,9 @@ export function cashFlow(a) {
     taxPotNow: soFar.pot,
     rows,
     lowest: { cash: low.cash, month: low.month, words: monthName(low.month) },
-    needsYou: dips ? `Cash dips to ${poundsWords(low.cash)} in ${monthName(low.month)}.` : null,
-    todayShort: dips ? `Cash dips in ${monthName(low.month)}` : null,
+    // Needs you and Today say the one calm warning (11:05 item 4), only from a forecast that knows enough.
+    needsYou: warning ? `${warning.words}.` : null,
+    todayShort: warning ? warning.words : null,
     todayReadout: `Today, ${poundsWords(now.cash)}`,
     notInPounds,
   };

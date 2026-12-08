@@ -52,7 +52,8 @@ test('the tax pot grows at the share of each month’s profit, never below nothi
     { id: 'd', status: 'sent', total_minor: 400000, paid_minor: 0, currency: 'GBP', due_on: '2026-12-10' },
     { id: 'j', status: 'draft', total_minor: 100000, paid_minor: 0, currency: 'GBP', due_on: '2027-01-10' },
   ];
-  const outgoings = [{ name: 'Salary', group_name: 'Your pay', amount_minor: 200000, every: 'month', starts_on: '2026-01-28' }];
+  // A business cost (paid_by business): Tim's own costs paid by the business never lower the profit (11:05 item 5).
+  const outgoings = [{ name: 'Office rent', group_name: 'Your pay', paid_by: 'business', amount_minor: 200000, every: 'month', starts_on: '2026-01-28' }];
   const deadlines = [
     { name: 'Corporation tax', due_on: '2027-02-01', every: 'year', amount_minor: null }, // no amount: the pot is paid
     { name: 'Confirmation statement', kind: 'confirmation_statement', due_on: '2027-03-14', every: 'year', amount_minor: 5000 }, // an ordinary cost
@@ -114,14 +115,17 @@ test('a yearly cost goes out in the month it’s paid; the list shows its monthl
 
 test('low cash: the Needs you line, Today’s short note, and none when cash stays above the level', () => {
   const outgoings = [{ name: 'Salary', group_name: 'Your pay', amount_minor: 300000, every: 'month', starts_on: '2026-01-28' }];
+  // Nothing expected in: an empty forecast says what's missing and never warns (10:45 item 1).
   const cf = f.cashFlow({ today: TODAY, months: 6, settings: { ...base, keep_above_minor: 200000 }, outgoings });
-  assert.equal(cf.needsYou, 'Cash dips to −£11,000 in May.');
+  assert.equal(cf.needsYou, null);
+  assert.equal(cf.known, false);
+  assert.ok(cf.rows.every((r) => !r.belowWords));
   const calm = f.cashFlow({ today: TODAY, months: 3, settings: { ...base, bank_balance_minor: 5000000, keep_above_minor: 200000 }, outgoings });
   assert.equal(calm.needsYou, null);
   assert.equal(calm.todayShort, null);
   const dip = f.cashFlow({ today: TODAY, months: 3, settings: { ...base, bank_balance_minor: 1000000, keep_above_minor: 360000 },
     outgoings: [{ name: 'Salary', group_name: 'Your pay', amount_minor: 280000, every: 'month', starts_on: '2026-01-28' }],
     repeating: [{ name: 'Seats', amount_minor: 100000, per: 'month' }] });
-  assert.equal(dip.needsYou, 'Cash dips to £1,800 in February.');
-  assert.equal(dip.todayShort, 'Cash dips in February');
+  assert.equal(dip.needsYou, 'Cash drops £1,800 below your £3,600 in February.');
+  assert.equal(dip.todayShort, 'Cash drops £1,800 below your £3,600 in February');
 });

@@ -1,4 +1,4 @@
-import { incomeIn } from './income.js';
+import { moneyInIn } from './income.js';
 import { owedMinor } from '../billing/money.js';
 import { targetFor } from './targets.js';
 import { monthKey, monthName } from './year.js';
@@ -16,7 +16,8 @@ import { poundsWords } from './words.js';
  */
 export function todayFinanceLine({ today, lines, targets = [], cashShort = null, overdueCount = 0 }) {
   const month = monthKey(today);
-  const paid = incomeIn(lines, [month]);
+  // Money in, never net of refunds, so it's never a minus (B126).
+  const paid = moneyInIn(lines, [month]);
   const target = targetFor(targets, [month]);
   const figure = `${monthName(month)} ${poundsWords(paid)}${target > 0 ? ` of ${poundsWords(target)}` : ''}`;
   const urgent = cashShort || (overdueCount > 0 ? `${overdueCount} overdue` : null);
