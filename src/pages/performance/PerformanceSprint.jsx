@@ -331,6 +331,16 @@ export default function PerformanceSprint() {
         <div className="ds-actions ipp-actions">
           <Button variant="primary" onClick={() => navigate('/performance-plan')}>Open my plan</Button>
         </div>
+        {/* What's waiting for week 1, with its day (B68, cycle 5): the first step was nowhere on this page. */}
+        {view.weekOne?.length > 0 && (
+          <Section title="Week 1" className="ipp-section sprint-section" eye={<WhoSees audience="me" />}>
+            <TodoList label="Week 1">
+              {view.weekOne.map((x) => (
+                <TodoRow key={x.id} plain text={x.text} strategyName={x.strategyName} lead={dayTimeWords(x.plannedOn, x.plannedTime) || undefined} />
+              ))}
+            </TodoList>
+          </Section>
+        )}
         <BacklogAlone rows={view.backlog} />
       </>
     );

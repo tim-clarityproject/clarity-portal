@@ -1,0 +1,480 @@
+{
+  "person": "p05-ward-leader",
+  "name": "Grace Okonkwo-Hale",
+  "size": 390,
+  "run": 1,
+  "startedAt": "2026-12-08T04:42:40.817Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 2,
+      "typed": 63,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-01-after.png",
+      "humanSeconds": 44
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 39,
+      "typed": 71,
+      "pickers": 3,
+      "did": [
+        "objective 1: Agency shifts a month (number)",
+        "objective 2: Staff sickness % (number)",
+        "objective 3: CQC visit passed with Good (milestone)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-02-before.png",
+      "chips": [
+        "46 to 20 By 8 Jun 2027",
+        "7.8 to 5 By 28 Sep 2027",
+        "Done by 28 Apr 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-02-after.png",
+      "humanSeconds": 109
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 27,
+      "taps": 3,
+      "typed": 32,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Fill rota gaps from our own bank\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-03-after.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Fill rota gaps from our own bank",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Fill rota gaps from our own bank"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 38,
+      "taps": 3,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Proper return-to-work chats\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-04-before.png",
+      "ideas": [
+        "Fill rota gaps from our own bank"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-04-after.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Fill rota gaps from our own bank Proper return-to-work chats",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Fill rota gaps from our own bank",
+        "Proper return-to-work chats"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 45,
+      "taps": 3,
+      "typed": 19,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Daily safety huddle\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-05-before.png",
+      "ideas": [
+        "Fill rota gaps from our own bank",
+        "Proper return-to-work chats"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-05-after.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Fill rota gaps from our own bank”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Fill rota gaps from our own bank YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Fill rota gaps from our own bank",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 17,
+      "typed": 59,
+      "pickers": 4,
+      "did": [
+        "habit \"Return-to-work chat within 24 hours\" (yes_no_days_target) under \"Proper return-to-work chats\"",
+        "habit \"Safety huddle at 10:00\" (yes_no_days_target) under \"Daily safety huddle\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-06-after.png",
+      "humanSeconds": 84
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Thu, Fri, Sun"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-07-before.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-08-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-09-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 80%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Fill rota gaps from our own bank",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Fill rota gaps from our own bank"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 41,
+      "taps": 4,
+      "typed": 60,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-10 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-11-before.png",
+      "firstDay": "2026-12-10",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-11-after.png",
+      "humanSeconds": 54
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Agency shifts a month 46 now, target 20, by 8 Jun 2027 Staff sickness % 7.8 now, target 5, by 28 Sep 2027 CQC visit passed with Good Milestone, by 28 Apr 2027 Edit Strategies Fill rota gaps from our own bank Serves Agency shifts a month Proper return-to-work chats Serves Staff sickness % Daily safety huddle Serves CQC visit passed with Good Edit Habits 2 habits across 2 Strategies Edit Working days Monday, Tuesday, Thursday, Friday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 80% Edit First step Ask the bank office on Thursday for our ward's regulars list Thu 10 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2,
+      "width": 390,
+      "words": 142,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Agency shifts a month 46 now, target 20, by 8 Jun 2027 Staff sickness % 7.8 now, target 5, by 28 Sep 2027 CQC visit passed with Good Milestone, by 28 Apr 2027 Edit Strategies Fill rota gaps from our own bank Serves Agency shifts a month Proper return-to-work chats Serves Staff sickness % Daily safety huddle Serves CQC visit passed with Good Edit Habits 2 habits across 2 Strategies Edit Working days Monday, Tuesday, Thursday, Friday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 80% Edit First step Ask the bank office on Thursday for our ward's regulars list Thu 10 Dec Edit",
+      "humanSeconds": 42
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Run a ward where patients feel safe and my nurses want to stay. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan BACKLOG Ask the bank office on Thursday for our ward's regulars list Thu 10 Dec Fill rota gaps from our own bank Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-99-end.png",
+    "plan": {
+      "text": "My Mission Run a ward where patients feel safe and my nurses want to stay. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Run a ward where patients feel safe and my nurses want to stay. OUTCOME OBJECTIVES Outcome Objective 1 By 8 Jun 2027 Agency shifts a month 46of 20 Edit this objective Outcome Objective 2 By 28 Sep 2027 Staff sickness % 7.8of 5 Edit this objective Outcome Objective 3 By 28 Apr 2027 CQC visit passed with Good Mark as done Edit this objective STRATEGIES Serves 1 Fill rota gaps from our own bank Serves 2 Proper return-to-work chats Serves 3 Daily safety huddle See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Run a ward where patients feel safe and my nurses want to stay. TUESDAY 8 DECEMBER GOOD MORNING, GRACE Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, GRACE Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p05-ward-leader-390-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 12,
+    "taps": 81,
+    "typedChars": 331,
+    "humanSeconds": 490,
+    "flags": [],
+    "finished": true
+  }
+}

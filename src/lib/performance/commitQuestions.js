@@ -12,6 +12,8 @@ export const DAY_ONE_QUESTION = 'What will you do on day one?';
 export const MONDAY_QUESTION = 'What will you do first on Monday?';
 /** Said under the box when Next is pressed with it empty: the commit question can't be skipped. */
 export const COMMIT_NEEDED = 'Type what you’ll do to carry on.';
+/** Build your plan's first step without its day (B68, cycle 5), as the Meeting planner's commit says it. */
+export const FIRST_DAY_NEEDED = 'Choose a day to carry on.';
 /** The to-do's Strategy, asked only when the plan has more than one. */
 export const COMMIT_STRATEGY = 'Which Strategy does it serve?';
 

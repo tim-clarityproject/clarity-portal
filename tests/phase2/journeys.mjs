@@ -465,6 +465,9 @@ try {
   // The commit question (Stage D, Draft 11) comes before Ready and can't be skipped (as tests/phase2/build-plan.mjs).
   pass('build: the commit question', (await heading(page)) === 'What will you do first, and when?', await heading(page));
   await page.locator('.ds-guide-body textarea').first().fill(FIRST_STEP);
+  // Its day is picked (cycle 5, B68).
+  await page.locator('.ds-guide-body button.ds-date').first().click();
+  await page.locator('.ds-cal-grid button[aria-label$=", today"]').first().click();
   await next(page);
   const ready = await bodyText(page);
   pass('build: Ready lists both objectives with their figures', ready.includes('12 now, target 20, by 15 Jun 2027') && ready.includes('Good now, target Very good, by 30 Apr 2027'), ready.slice(0, 300));

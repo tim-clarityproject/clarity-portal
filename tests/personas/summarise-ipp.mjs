@@ -63,6 +63,9 @@ for (const l of logs) {
     ].filter((t) => !plan.includes(t.trim()));
     out.kept.push({ person: l.person, size: l.size, run: l.run, missing, habitsOnPlanPage: /habit/i.test(plan) });
   }
+  // Cycle 5 (B67, B68): a monthly review on Home after building; the first step on the page they land on and on Home.
+  if (l.end?.checks) (out.landing ||= []).push({ person: l.person, size: l.size, run: l.run, ...l.end.checks, firstDay: l.screens.find((s) => s.firstDay)?.firstDay || null });
+  for (const s of l.screens) if (s.shortenedMission) (out.shortened ||= []).push({ person: l.person, drafted: s.draftedMission.length, kept: s.shortenedMission });
 }
 for (const [k, x] of Object.entries(screens)) {
   out.screens[k] = {

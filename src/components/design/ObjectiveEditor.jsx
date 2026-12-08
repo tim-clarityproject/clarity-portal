@@ -3,7 +3,7 @@ import { IconButton } from './Button';
 import DatePicker from './Calendar';
 import { Choice } from './Choice';
 import FieldLabel from './FieldLabel';
-import { NumberField } from './LoggingRow';
+import { NumberField, SignLink } from './LoggingRow';
 import TextBox from './TextBox';
 import { todayKey } from './dates';
 import { NAME_MAX, OBJECTIVE_KINDS, OBJECTIVE_RATING_OPTIONS, ratingOption, shortDate } from '../../lib/performance';
@@ -54,11 +54,13 @@ export default function ObjectiveEditor({
           id={`${id}-${key}`}
           size="box"
           decimals
+          negative
           maxDigits={9}
           value={o[key]}
           onChange={(v) => onChange({ [key]: v })}
           aria-describedby={hint ? `${id}-${key}-hint` : undefined}
         />
+        <SignLink value={o[key]} name={key === 'start' ? 'the figure now' : 'the target'} onChange={(v) => onChange({ [key]: v })} />
         {hint && <p id={`${id}-${key}-hint`} className="ds-hint">{hint}</p>}
       </div>
     );

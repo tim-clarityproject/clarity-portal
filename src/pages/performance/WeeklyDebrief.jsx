@@ -927,6 +927,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
               options={o.kind === 'rating' ? OBJECTIVE_RATING_OPTIONS : undefined}
               unit={o.unit}
               decimals={o.decimals}
+              negative={o.negative}
+              belowZero={o.belowZero}
               lastLine={o.lastLine}
               change={figureChange(o.objective, o.value, o.before)}
             />

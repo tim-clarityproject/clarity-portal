@@ -315,3 +315,184 @@ the progress principle and habit formation. These are judgements by written peop
 
 Items 1 (negative numbers; an unsaveable objective said under its box), 14 (the habits dead end), 19 (the Mission
 draft), 31 (the monthly review on day one), plus 00:00's step-frame items (34) and the box examples (4, 21).
+
+
+## After cycle 5 (8 Dec 2026, the re-walk)
+
+The same 26 people and the same 75 runs as the baseline above, walked again on `next` with cycle 4's IPP changes (the
+list rows, the step frame, neutral box examples) and cycle 5's fixes B65 to B68 (helper h1-ipp), on h1-ipp's own local
+stand-in (migrations 024 to 111, seed parts 5 and 6; never hosted), muted, a fresh account per run. The walker
+(tests/personas/walk-ipp.mjs) was brought up to the new screens: objectives are typed as rows (type, Enter), their
+target and date set through the row's chips (a sheet with two figures; "In 3 months", "In 6 months", "In a year" or
+"Another day" and the calendar), Strategies typed as rows, and the first step's day picked from the calendar (the day the
+person's own words mean: "on Thursday" is this Thursday, "before Monday's open" the Friday before). Records:
+tests/personas/runs/ipp-c5/ (the baseline's stay in runs/ipp/). Screenshots:
+`~/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/<person>-<size>-r<run>-<screen>-before.png` (and `-after`,
+`-whole`, `-99-end`, `-99-plan`, `-99-home`); the week-1 fix's walk in `cycle5-shots/personas-ipp/week1-fix/`; the
+lasting suite's in `cycle5-shots/h1-ipp/`. The same caveats as the baseline: written people, a walker that never
+hesitates, minutes estimated from reading and typing speeds.
+
+### Coverage (exact)
+
+- **People:** all 26. **Runs:** 75, all finished: exactly the baseline's runs. Run 1 and run 2 for every person on each
+  of their devices; run 3 for p12 (1280), p13 and p17 (390).
+  - 4 runs (2 at 390, 2 at 1280): p02, p04, p08, p09, p14, p16, p18, p20, p24, p26.
+  - 2 runs at 390: p03, p05, p10, p21, p23, p25. 3 runs at 390: p13, p17.
+  - 2 runs at 1280: p01, p06, p07, p11, p15, p19, p22. 3 runs at 1280: p12.
+  - 38 phone runs, 37 laptop runs. Six commands (groups of 3 to 6 people), each under 10 minutes.
+- Four runs were walked again after a walker fault (p12, p13, p17 run 3: the walker looked for "Skip", which an empty
+  optional step no longer has since cycle 4, only Next; p20 at 390 run 2: the stand-in refused one write to make the
+  account). The 75 records are the clean runs.
+- After the walk found that a first step picked for the sprint's first Monday was nowhere on the page people land on,
+  that was fixed (a "Week 1" list on the sprint page before it starts) and walked again: p01, p17, p19 at their own
+  size and p26 at 390 and 1280, run 1 (5 runs): the first step shows with its day in all 5.
+- **Screens walked in every run:** Home before, Mission, Outcome Objectives, one Strategies screen per objective, habits
+  (when there's a Strategy), working days, sprint length, start, standard, first step (when there's a Strategy), the
+  summary, and after Start the sprint page, the plan page and Home. Not walked, as before: a converted plan, Edit my plan
+  afterwards, a guest, a coaching client's view, dark mode, twice the text size. The weekly debrief's minus (B65) was
+  unit-tested, not walked.
+
+### What changed, in numbers (75 runs before, 75 after)
+
+| | Before | After |
+|---|---|---|
+| Monthly review on Home after building (B67) | 75 of 75 runs (the main button in 15) | **0 of 75** |
+| An objective lost at Start (B65) | 6 runs, 2 people (p11, p26) | **0** (every objective typed is on the plan page in all 75) |
+| Mission draft cut mid-phrase (B66) | 4 of 4 of p18's runs | **0**: drafted whole (192 characters), "Shorten it to 120 to carry on." at Next, and she shortened it |
+| First step's day | typed into the words; "Thursday" filed to the week after | **picked** in 69 of 69 runs that reach the step; kept on the to-do |
+| First step on the page they land on | 22 of 73 (only where the sprint started today) | 41 of 69 in the walk; with the week-1 fix every run that reaches the step but one (p20 1280 run 2, finding 15) has it: the 21 Week-1 runs walked again on 5 runs, and unit-tested |
+| First step before the sprint starts | filed to week 1 | in the Backlog with its day (7 people: p03, p05, p09, p11, p14, p20, p25), shown on Home on that day (the lasting suite; no walker's day fell on its own today) |
+| Taps per run, average (max) | 69.3 (98) | 66.9 (105) |
+| Estimated minutes per run, average | 8.3 | 7.2 |
+| Screens per run, average | 12.5 | 12.4 |
+| Trouble signs: Next and Skip together; step counter; Back at the foot; "e.g. Coaching clients" | 26 people each | **0** (cycle 4's step frame and boxes) |
+| Step total growing | 25 people | 0 (a % line, no total) |
+| Habits dead end with no Strategy | 2 people | 0 (the step is left out) |
+| Question past 2 lines on a phone | 4 people (habits) | 4 people (habits; unchanged) |
+
+### Screens ranked by confusion, before and after
+
+| Screen | Before (rank, taps avg / max, seconds avg) | After (rank, taps avg / max, seconds avg) | What changed |
+|---|---|---|---|
+| Outcome Objectives | 2; 24.3 / 57; 91 s; 2.7 screen-heights | **1**; 21.7 / 52; 65 s; 1.0 screen-heights | Rows and chips: no long form, no scrolling, nothing lost. Still the heaviest screen: half the dates (34 of 68 objectives, 20 people) are 4, 5, 7, 8, 9 or 10 months away, so "Another day" and then Next month once a month (245 month taps across the 26 people). Kind (milestone, rating) is chosen inside the row's panel, which 13 people had to open. |
+| Habits | 3; 11.0 / 25; 53 s | **2**; 11.9 / 25; 55 s | Unchanged: the question names one Strategy and the drop-down chooses it again; "each week" over daily measures; "How much impact?"; wraps to 3 lines on a phone for 4 people. |
+| Strategies (per objective) | 1; 3.4 / 7; 36 s | 3; 3.2 / 6; 29 s | A box ready to type in; the objective in the panel; no fixed ideas. Still: "See an example" shows role examples that don't fit ("Keep my board close with a brief monthly update" to 11 people with no board; a head coach's "owners or front office" to a college coach); the ⓘ stood alone on its own line above the question (fixed in cycle 5: "STRATEGIES ⓘ" over the question). |
+| My Mission | 4; 2.7 / 7; 44 s | 4; 2.8 / 9; 43 s | The draft keeps every answer; for p18 it's too long and reads "…, so that leading my own practice area…" ("so that" before a noun phrase). The example still shows a coach's Mission to everyone. |
+| First step | 8; 2 / 2; 35 s | 5; 4 / 4; 45 s | The day is picked (2 taps more, 10 s more), and the to-do lands where that day is. "Time, if it has one" asked of everyone. |
+| Working days, length, start, standard | 5 to 7; 1.6 to 2 taps each | 6; the same | Unchanged: four screens already answered for most people. |
+| Summary | 9 | 7 | An unsaved objective is now named with what it needs ("“Margin” isn't saved yet. Add a target and a date."); no person hit it in the walk (nothing was lost). |
+| After Start (sprint page, plan page, Home) | last, but the worst feeling | 8 | No monthly review; the first step shows with its day (Backlog or Week 1). Still: "You can log your habits and tick off to-dos from that day." over a Thursday step in the Backlog; "74 of 59" on the plan page (B69); in 1 run (p20, 1280, run 2) the sprint page showed "No sprint is running right now… Build my plan" for a moment after Start, though the toast said it starts Monday. |
+
+**The Objectives screen, "53 → 22 taps":** the lasting suite (tests/ipp/build-plan.mjs) measures 22 taps for 3
+objectives whose dates are all "In a year". The people's own objectives average 21.7 taps (52 at most, p02's 4
+objectives and p10's 3 with 9-month dates) against 24.3 (57) before: the rows and chips saved the form's scrolling and
+typing (91 s to 65 s), but every date that isn't 3, 6 or 12 months away still costs a tap a month. By person, objective
+taps fell for 15 people (p07 55 to 26, p08 41 to 24, p24 38 to 24), stayed level for 5 and rose for 6 (p06 38 to 48,
+p10 42 to 52, p26 30 to 37: p26 because his putting objective is now kept, the others because of 9- and 10-month dates).
+
+### Findings, with how many hit them (in their words)
+
+Fixed by cycle 5:
+
+1. **B65, a minus kept.** p11 and p26, all 6 runs: "-40 to 200" on the chip, saved, on the plan page as "−40 of 200".
+   Rafael: "It took minus forty. Good." On a phone the number keypad has no minus key, so "Make it below zero" sits under
+   each figure box on touch screens (Theo at 390 types it; the lasting suite taps it). Theo: "Below zero is right for
+   strokes gained."
+2. **B66, the Mission draft whole.** p18, 4 of 4 runs: every answer kept, too long, "Your Mission is 192 characters.
+   Shorten it to 120 to carry on." Imogen: "At least it kept the bit about my own practice. I had to cut it myself, which
+   is fair." But the sentence reads "so that leading my own practice area": the template's "so that" wants a clause and
+   the 3-years question invites a noun phrase (For Claude).
+3. **B67, no monthly review on day one.** 26 of 26, 75 of 75 runs. Hannah: "Nothing's telling me I'm behind. Good."
+4. **B68, the first step's day.** All 25 people who reach it pick a day; 7 whose sprint runs from today see it in this week; 7 whose day is before the sprint starts see it in
+   the Backlog with its day on the page they land on (Grace: "Thursday, there it is. I can do that this week."); 11
+   whose day is the sprint's first week see it under "Week 1" (after the fix; before it, 9 people, 21 runs, saw nothing).
+5. **The ⓘ alone on a line** above "How will you achieve this?" (26 people, cycle 4's frame took the eyebrow away):
+   now "STRATEGIES ⓘ".
+
+Still open (counts are people of 26):
+
+6. **Dates a month at a time** (20 people, 34 of 68 objectives). Margaret: "Nine months is Another day and nine
+   clicks." Change: more quick picks ("In 9 months", "End of this year", "End of next year") or a month-and-year picker.
+7. **Milestones and ratings hide their kind in the row's panel** (13 people). Daniela: "Where do I say it's a
+   milestone? Oh, tap the name." Change: a kind chip on the row.
+8. **Habits screen** (26): the Strategy chosen twice, "each week" over daily measures (10), "How much impact?" (26),
+   3 lines on a phone (4). Unchanged since the baseline (items 15 to 18).
+9. **Role examples that don't fit** (Strategies' See an example, 11 people with no board; Mission example, 26).
+   Hugo: "I don't have a board, I have partners."
+10. **"Time, if it has one" on the first step** (25 who reach it; none gave a time). Fine to keep; it's quiet.
+11. **"You can log your habits and tick off to-dos from that day."** over a first step dated this week (7 people).
+    Grace: "So can I tick Thursday's or not?" Wording to approve: "Your first step is below, with its day."
+12. **Home after closing part-way still says "Build my plan"** (p13, p16 in run 2). Ollie: "Build it again?"
+13. **Four set-up screens already answered** (26), and the working week (7 people), and the standard explained by a
+    score nobody has seen (26): unchanged (baseline items 23 to 25).
+14. **"74 of 59"** for a lower-is-better objective (14 people) and progress counted from zero (B69, not changed).
+15. **A flash of "No sprint is running… Build my plan" after Start** (1 run of 75, p20 at 1280): the sprint page drew a
+    stale copy before its read came back. Not fixed.
+16. **No sprint with no Strategy** (p13, p17 run 3; p18 every run): no first step at all, so the plan ends with nothing
+    to do (Action first rule 2). Unchanged (baseline item 14's second half).
+
+### Usefulness per person, before and after (out of 5, my judgement as each person)
+
+| Person | Before | After | Why it moved (or didn't) |
+|---|---|---|---|
+| p01 Margaret | 4 | 4 | Faster objectives; the Monday FD meeting now on the landing page; still a month a click for 9-month dates |
+| p02 Kofi | 3 | 3 | 4 objectives still 52 taps; the first step is today, in a sprint from today |
+| p03 Daniela | 3 | 3 | First step shows with its day; "owners or front office" for a college |
+| p04 Ewan | 3 | 3 | Same plan, quicker; "7 of 4" remains |
+| p05 Grace | 2 | 3 | Thursday's step is there to do this week; rota days still don't fit |
+| p06 Priyanka | 4 | 4 | Week-1 step shown; more date taps (10-month dates) |
+| p07 Hugo | 3 | 3 | Objectives far quicker (55 to 26 taps); "Keep my board close" still offered |
+| p08 Tamsin | 4 | 4 | Objectives 41 to 24 taps |
+| p09 Callum | 4 | 4 | First step this week in the Backlog |
+| p10 Leilani | 2 | 2 | More taps (9-month dates); nothing for an athlete's week |
+| p11 Rafael | 1 | **3** | His main objective is kept at -40 |
+| p12 Brian | 2 | 2 | Still "Mission" first; no reason to come back |
+| p13 Marcus | 2 | 2 | Quicker (41.7 taps); the skip run still ends with an empty sprint |
+| p14 Yusuf | 3 | 3 | Plainer screens; "moving" and "Where are you now?" remain |
+| p15 Tomasz | 4 | 4 | One list of examples, as he wanted |
+| p16 Ollie | 2 | 2.5 | No growing counter; "Build my plan" after closing still worries him |
+| p17 Hannah | 2 | **3** | No monthly review on day one; her Monday step shows under Week 1 |
+| p18 Imogen | 1 | 2 | Her words kept whole, but she shortens an awkward sentence, and still no help finding goals |
+| p19 Bryce | 4 | 4 | Fewer taps (57 to 50) |
+| p20 Carla | 4 | 4 | Wednesday's step this week |
+| p21 Faisal | 2 | 2 | Still ~9 minutes of typing on a phone |
+| p22 LaToya | 4 | 4 | Fewer taps |
+| p23 Siobhan | 3 | 3 | FIFO days unchanged |
+| p24 Adaeze | 3 | 3 | Objectives 38 to 24 taps |
+| p25 Rhiannon | 3 | 3 | Friday's step this week |
+| p26 Theo | 1 | **3** | Putting objective kept below zero; "Make it below zero" on his phone |
+
+Average 2.8 before, **3.1** after. The three 1s are gone; the remaining 2s are about fit (an athlete's week, rotas,
+a sceptic's reason to come back, a long phone build, no Strategy at all), not lost words.
+
+### Motivation (00:08), biggest risks first, after cycle 5
+
+1. **Effort still spikes on Objectives (effort against value).** 26 of 26; 21.7 taps and ~65 s on average, up to 52
+   taps; 20 people pay a tap per month for dates. Worst for the phone-only, time-poor and ADHD people (Marcus, Ollie,
+   Faisal). Change: quick picks for 9 months and the end of the year, or a month-and-year picker; a kind chip on the row.
+2. **Ideas and examples from someone else's world (autonomy, relatedness).** 26 of 26 still meet at least one (the
+   Mission example; "Keep my board close" to 11; "owners or front office" to a college coach). Change: examples written
+   to fit any role, or chosen by sector (For Claude).
+3. **Nothing to start until Monday for most (competence, coming back).** Better: all 25 people who reach the first step now see it with
+   its day on the page they land on, and 7 can do it this week. Still: habits and the score wait for Monday, and the
+   page's line says to-dos wait too. Change: wording item 11; and "Your plan is built" naming what they made.
+4. **The habits screen (competence).** 26 of 26 meet a question that names one Strategy and a drop-down that chooses it
+   again; 10 meet "each week" over a daily measure. Change: one habits list per Strategy on one screen (For Claude).
+5. **An empty plan for the skip path (competence).** 3 people (p13, p17 run 3, p18): no Strategy, no first step, a
+   sprint that can only score nothing. Change: say at the summary that a Strategy is what gives the sprint something to
+   do, with the way back.
+6. **Feeling judged on day one:** gone (0 of 75 monthly reviews). **Losing their own words:** gone (0 objectives lost,
+   no Mission cut). These were the three 1s.
+7. **What worked (keep it):** the list rows; the first step's day picker (every person could answer "when" by picking);
+   "Everything saves as you go."; their Mission at the top of every page.
+
+### For Claude (from this walk)
+
+- The Mission draft's template: "so that" before the 3-years answer reads badly when that answer is a noun phrase (p18).
+  Perhaps "To be known for …, serving …. In 3 years: …." (wording to approve).
+- More date quick picks (9 months, end of this year, end of next year) or a month-and-year picker (finding 6).
+- A kind chip on an objective's row (finding 7).
+- A to-do planned for today in a running sprint is on Home only once the Daily plan picks it (rule 12); the first step
+  for today in a sprint from today (p02, p10) isn't on Home until then.
+- B69 (not changed): "−40 of 200", "74 of 59"; progress from zero.
+

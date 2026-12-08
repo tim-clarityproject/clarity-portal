@@ -19,6 +19,7 @@ import { deviceZone } from '../time/index.js';
 import { newId, noteVersions, saveOrQueue } from '../syncQueue';
 import { nextVersion, planChangeKind, planSnapshot } from './versions';
 import { pickDebriefWeek } from './debrief';
+import { firstTodoPlace } from './sprintStart';
 import { CHECKIN_EXTRA_COLS, REVIEW_EXTRA_COLS, extrasReady, isMissingColumn } from './answerExtras';
 import { noteScaling } from './debriefScaling';
 import { ownProfileQuery, ownSettingsQuery } from '../sharedReads';
@@ -710,8 +711,11 @@ export async function startSprint(userId, p) {
       },
     });
   }
-  // The commit answer (Stage D, Draft 11): a to-do in week 1 for the Strategy it serves.
+  // The commit answer (Stage D, Draft 11): a to-do for the Strategy it serves, in the sprint week holding its picked
+  // day, or the Backlog with its day when that is before the sprint starts (B68, cycle 5; firstTodoPlace); week 1
+  // when no day was picked.
   if (p.firstTodo) {
+    const place = firstTodoPlace({ startOn: p.startOn, lengthWeeks: p.lengthWeeks, plannedOn: p.firstTodo.plannedOn });
     await send({
       table: 'todos',
       kind: 'upsert',
@@ -721,11 +725,12 @@ export async function startSprint(userId, p) {
         strategy_id: p.firstTodo.strategyId,
         text: p.firstTodo.text,
         impact: 2,
-        sprint_id: p.sprintId,
-        planned_week: 1,
+        sprint_id: place.sprint ? p.sprintId : null,
+        planned_week: place.sprint ? place.week : null,
         created_on: p.firstTodo.createdOn,
         source: 'other_tool',
         source_id: null,
+        ...(p.firstTodo.plannedOn ? { planned_on: p.firstTodo.plannedOn, planned_time: p.firstTodo.plannedTime || null } : {}),
       },
     });
   }
@@ -1385,7 +1390,7 @@ export async function loadHomeDay(userId, date) {
     dayReview,
     yesterday: { planned: Boolean(yesterdayPlan), reviewed: Boolean(yesterdayReview), tomorrow: yesterdayReview?.tomorrow || [] },
     lastActive: [lastLog?.local_date, lastPlan?.local_date, lastReview?.local_date].filter(Boolean),
-    plan: plan ? { id: plan.id, mission: plan.mission || null } : null,
+    plan: plan ? { id: plan.id, mission: plan.mission || null, createdAt: plan.created_at || null } : null,
     objectives: plan ? liveObjectives.filter((o) => o.plan_id === plan.id).length : 0,
     strategies: plan ? liveStrategies.filter((x) => x.plan_id === plan.id).map((x) => ({ id: x.id, name: x.name })) : [],
     lastSprintNumber: lastSprint?.number || 0,

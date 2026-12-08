@@ -300,10 +300,35 @@ export function pendingStart({ planId, number, startOn, lengthWeeks, standard, l
     habits: habits.map((h, i) => ({ ...h, sprintHabitId: makeId(), settingId: makeId(), sortOrder: i })),
     // The commit answer (Stage D, Draft 11), a to-do in week 1 with its own id, so a resend writes the same row.
     firstTodo: firstTodo?.text && firstTodo.strategyId
-      ? { id: firstTodo.id || makeId(), text: firstTodo.text, strategyId: firstTodo.strategyId, createdOn: firstTodo.createdOn || startOn }
+      ? {
+        id: firstTodo.id || makeId(),
+        text: firstTodo.text,
+        strategyId: firstTodo.strategyId,
+        createdOn: firstTodo.createdOn || startOn,
+        // The day (and time) picked for it (B68, cycle 5), kept on the to-do (107) and choosing where it goes.
+        ...(DAY_KEY.test(String(firstTodo.plannedOn || '')) ? { plannedOn: firstTodo.plannedOn, plannedTime: firstTodo.plannedTime || null } : {}),
+      }
       : null,
     at: Date.now(),
   };
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const dayIndex = (key) => { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
+
+/**
+ * Where a start's first to-do goes (B68, cycle 5): the sprint week holding the day picked for it; a day before the
+ * sprint starts (or after it ends) leaves it in the Backlog with its day, so it is done this week rather than filed to
+ * week 1 ("on Thursday" was landing in the week after this Thursday); no day picked, week 1 as before.
+ * @returns {{ sprint: boolean, week: number|null }}
+ */
+export function firstTodoPlace({ startOn, lengthWeeks, plannedOn = null }) {
+  if (!DAY_KEY.test(String(plannedOn || '')) || !DAY_KEY.test(String(startOn || ''))) return { sprint: true, week: 1 };
+  const diff = dayIndex(plannedOn) - dayIndex(startOn);
+  if (diff < 0) return { sprint: false, week: null };
+  const week = Math.floor(diff / 7) + 1;
+  if (lengthWeeks && week > lengthWeeks) return { sprint: false, week: null };
+  return { sprint: true, week };
 }
 
 /** How long a start kept on the device is sent again (Claude's call). */

@@ -31,7 +31,7 @@ const API = (process.env.API_URL || 'http://127.0.0.1:54760').replace(/\/$/, '')
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4767').replace(/\/$/, '');
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(API) || !/^http:\/\/(127\.0\.0\.1|localhost)/.test(APP)) { console.log('The local stand-in only.'); process.exit(2); }
 const OUT = opt('out', join(HERE, 'runs', 'ipp'));
-const SHOTS = opt('shots', join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle4-shots/personas-ipp'));
+const SHOTS = opt('shots', join(process.env.HOME, 'Downloads/clarity-phase-6a/cycle5-shots/personas-ipp'));
 const wantPeople = (opt('people', '') || '').split(',').filter(Boolean);
 const wantSizes = (opt('sizes', '') || '').split(',').filter(Boolean).map(Number);
 const wantRuns = (opt('runs', '1') || '1').split(',').map(Number);
@@ -107,6 +107,46 @@ async function pickDate(page, scope, months, rec) {
     const done = dlg.getByRole('button', { name: /^(Done|Choose|Save|Use this date)/ });
     if (await done.count()) { await done.first().click(); rec.taps += 1; } else { await page.keyboard.press('Escape'); }
   }
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// A day picked from a DatePicker (the first step's "Which day?"; cycle 5): opens it, moves on a month at a time until
+// the day is shown, and taps it by its full label ("10 December 2026").
+async function pickDay(page, scope, key, rec) {
+  await scope.locator('button.ds-date').last().click(); rec.taps += 1; rec.pickers += 1;
+  const dlg = page.locator('[role="dialog"]').filter({ has: page.locator('.ds-cal-grid') }).last();
+  await dlg.waitFor({ timeout: 5000 });
+  const [y, m, d] = key.split('-').map(Number);
+  const label = `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+  for (let i = 0; i < 14; i += 1) {
+    const day = dlg.locator(`.ds-cal-grid button[aria-label^="${label}"]`);
+    if (await day.count()) { await day.first().click(); rec.taps += 1; break; }
+    await dlg.getByRole('button', { name: 'Next month' }).click(); rec.taps += 1;
+  }
+  await page.waitForTimeout(250);
+  if (await dlg.isVisible().catch(() => false)) await page.keyboard.press('Escape');
+}
+
+// The day a person means by their first step's words, from today (in their own zone): a weekday named ("on
+// Thursday", "before Monday's open" means the working day before Monday), "tomorrow", "today", else tomorrow.
+function dayMeant(words, todayKey) {
+  const t = String(words || '').toLowerCase();
+  const [y, m, d] = todayKey.split('-').map(Number);
+  const base = new Date(y, m - 1, d);
+  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const plus = (n) => keyOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n));
+  if (/\btoday\b|\btonight\b/.test(t)) return plus(0);
+  if (/\btomorrow\b/.test(t)) return plus(1);
+  const named = days.findIndex((x) => new RegExp(`\\b${x}`).test(t));
+  if (named >= 0) {
+    let n = (named - base.getDay() + 7) % 7;
+    if (n === 0) n = 7;
+    if (/\bbefore\b/.test(t)) { n -= 1; while (n > 0 && [0, 6].includes((base.getDay() + n) % 7)) n -= 1; if (n < 0) n = 0; } // the working day before it
+    return plus(n);
+  }
+  return plus(1);
 }
 
 async function typeInto(loc, text, rec) {
@@ -200,6 +240,8 @@ async function walk(p, w, run) {
       if (after && after.question === q && after.mistakes.length) { rec.flags.push(`mistake after Next: ${after.mistakes.join(' | ')}`); rec.mistakeAfterNext = after.mistakes; }
       return after;
     };
+    // Skip where the screen has one; an optional step left empty has Next alone since cycle 4 (Next and Skip are never together).
+    const skipOrNext = async () => { const sk = col.getByRole('button', { name: /^Skip/ }); if (await sk.count()) { await sk.first().click(); rec.taps += 1; await page.waitForTimeout(700); } else { await page.waitForTimeout(450); await col.locator('.ds-guide-next').first().click(); rec.taps += 1; await page.waitForTimeout(700); } };
     const openExample = async () => {
       const ex = col.getByRole('button', { name: 'See an example' });
       if (await ex.count()) { await ex.first().click(); rec.taps += 1; await page.waitForTimeout(300); rec.example = clean(await col.innerText()).slice(0, 800); rec.did.push('opened See an example'); }
@@ -209,12 +251,12 @@ async function walk(p, w, run) {
       if (/Mission\?$/.test(q) && variant.skipMission) {
         rec.did.push('skipped the Mission');
         log.screens.push(rec);
-        await col.getByRole('button', { name: /^Skip/ }).first().click(); rec.taps += 1; await page.waitForTimeout(700);
+        await skipOrNext();
       } else if (/^How will you achieve/.test(q) && variant.skipStrategies) {
         strategyStepCount += 1;
         rec.did.push('skipped this Strategy step');
         log.screens.push(rec);
-        await col.getByRole('button', { name: /^Skip/ }).first().click(); rec.taps += 1; await page.waitForTimeout(700);
+        await skipOrNext();
       } else if (/Mission\?$/.test(q)) {
         if (variant.examples) await openExample();
         const box = col.getByRole('textbox').first();
@@ -228,38 +270,68 @@ async function walk(p, w, run) {
           await page.waitForTimeout(300);
           rec.draftedMission = await boxes.nth(0).inputValue();
           rec.did.push(`used "Not sure? Answer 3 questions"; drafted: "${rec.draftedMission}"`);
+          // A draft over 120 characters is given whole to shorten (cycle 5, B66): the person takes out the "serving"
+          // part, then their own longest clause, as someone tidying their own sentence would.
+          if (rec.draftedMission.length > 120) {
+            let m = rec.draftedMission.replace(/, serving [^,]+(?=, so that)/, '');
+            if (m.length > 120) m = m.replace(/^To be known for /, '').replace(/^./, (c) => c.toUpperCase());
+            while (m.length > 120 && /,[^,]+\.$/.test(m)) m = m.replace(/,[^,]+\.$/, '.');
+            await boxes.nth(0).fill(m); rec.taps += 2; rec.typed += Math.max(0, rec.draftedMission.length - m.length) > 0 ? 10 : 0;
+            rec.shortenedMission = m;
+            rec.did.push(`shortened it to ${m.length} characters: "${m}"`);
+          }
         } else {
           await typeInto(box, p.ipp.mission, rec); rec.did.push('typed own Mission');
         }
         rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
         log.screens.push(rec); await pressNext();
       } else if (/results would show/.test(q) && !objectivesDone) {
+        // The list rows (cycle 4, NEXT.md 8 Dec 00:05): type the name, Enter; the kind in the row's own panel when it
+        // isn't a number; the target chip's sheet for now and the target; the date chip's quick picks (or the calendar).
         const objs = p.ipp.objectives;
         for (let i = 0; i < objs.length; i += 1) {
           const o = objs[i];
-          let eds = col.locator('.ds-objed');
-          if (i > 0 || (await eds.count()) === 0) {
-            await col.getByRole('button', { name: 'Add an objective' }).click(); rec.taps += 1; await page.waitForTimeout(250);
-            eds = col.locator('.ds-objed');
-          }
-          const ed = eds.nth(i);
-          await ed.scrollIntoViewIfNeeded();
-          await typeInto(ed.locator('textarea').first(), o.name, rec);
-          if (o.kind !== 'number') await pickRadio(ed, KIND_LABEL[o.kind], rec);
-          if (o.kind === 'number') {
-            await typeInto(ed.locator('input.ds-num-input').nth(0), o.start, rec);
-            await typeInto(ed.locator('input.ds-num-input').nth(1), o.target, rec);
-            await pickDate(page, ed, o.months, rec);
-          } else if (o.kind === 'milestone') {
-            await pickDate(page, ed, o.months, rec);
+          const box = col.locator('#plan-objective-new');
+          await typeInto(box, o.name, rec);
+          await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(300);
+          const row = col.locator('.ds-lrow').filter({ has: page.locator('.ds-lrow-name') }).nth(i);
+          if (o.kind !== 'number') {
+            await row.locator('.ds-lrow-name').click(); rec.taps += 1; await page.waitForTimeout(400);
+            const panel = page.locator('[role="dialog"]').last();
+            await pickRadio(panel, KIND_LABEL[o.kind], rec);
+            if (o.kind === 'rating') {
+              const groups = panel.locator('.ds-objed-field--rating');
+              await pickRadio(groups.nth(0), o.start, rec);
+              await pickRadio(groups.nth(1), o.target, rec);
+            }
+            await panel.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
           } else {
-            const groups = ed.locator('.ds-objed-field--rating');
-            await pickRadio(groups.nth(0), o.start, rec);
-            await pickRadio(groups.nth(1), o.target, rec);
-            await pickDate(page, ed, 12, rec).catch(() => rec.did.push('no date for a rating'));
+            await row.locator('.ds-lrow-chip').first().click(); rec.taps += 1; await page.waitForTimeout(400);
+            const sheet = page.locator('[role="dialog"]').last();
+            const nums = sheet.locator('input.ds-num-input');
+            await typeInto(nums.nth(0), o.start, rec);
+            await typeInto(nums.nth(1), o.target, rec);
+            const kept = [await nums.nth(0).inputValue(), await nums.nth(1).inputValue()];
+            if (kept[0] !== String(o.start) || kept[1] !== String(o.target)) rec.flags.push(`figure not kept as typed: "${o.start}" became "${kept[0]}", "${o.target}" became "${kept[1]}"`);
+            await sheet.getByRole('button', { name: 'Done', exact: true }).click(); rec.taps += 1; await page.waitForTimeout(400);
           }
+          // The date chip: "In 3 months", "In 6 months", "In a year", else "Another day" and the calendar.
+          await row.locator('.ds-lrow-chip').last().click(); rec.taps += 1; rec.pickers += 1; await page.waitForTimeout(400);
+          const ds = page.locator('[role="dialog"]').filter({ hasText: /By when\?|Done by when\?/ }).last();
+          const months = o.kind === 'rating' ? 12 : o.months;
+          const quick = months === 12 ? /^In a year/ : new RegExp(`^In ${months} months`);
+          const q1 = ds.getByRole('radio', { name: quick }).or(ds.getByRole('button', { name: quick }));
+          if ([3, 6, 12].includes(months) && await q1.count()) { await q1.first().click(); rec.taps += 1; } else {
+            const other = ds.getByRole('radio', { name: 'Another day' }).or(ds.getByRole('button', { name: 'Another day' }));
+            await other.first().click(); rec.taps += 1;
+            for (let k = 0; k < months; k += 1) { await ds.getByRole('button', { name: 'Next month' }).click(); rec.taps += 1; }
+            await ds.locator('.ds-cal-grid button').filter({ hasText: /^28$/ }).first().click(); rec.taps += 1;
+          }
+          await page.waitForTimeout(400);
+          if (await ds.isVisible().catch(() => false)) await page.keyboard.press('Escape');
           rec.did.push(`objective ${i + 1}: ${o.name} (${o.kind})`);
         }
+        rec.chips = (await col.locator('.ds-lrow-chips').allInnerTexts()).map(clean);
         rec.screensAfterFilling = (await screenFacts(page, w)).screens;
         rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
         objectivesDone = true; log.screens.push(rec); await pressNext();
@@ -275,9 +347,11 @@ async function walk(p, w, run) {
           rec.did.push(`picked the idea "${pick}"`); allStrategies.push(pick);
         }
         for (const name of mine) {
-          await col.getByRole('button', { name: 'Add a Strategy' }).click(); rec.taps += 1; await page.waitForTimeout(200);
-          const boxes = col.locator('.plan-srow textarea');
-          await typeInto(boxes.nth((await boxes.count()) - 1), name, rec); added += 1; allStrategies.push(name);
+          // The list rows: the box at the foot is ready; type, Enter, the next row ready.
+          const box = col.locator('.ds-lrow--new input, .ds-lrow--new textarea').first();
+          await typeInto(box, name, rec);
+          await box.press('Enter'); rec.taps += 1; await page.waitForTimeout(250);
+          added += 1; allStrategies.push(name);
           rec.did.push(`added Strategy "${name}"`);
         }
         strategyIndexFor.set(k, mine);
@@ -349,6 +423,13 @@ async function walk(p, w, run) {
       } else if (/What will you do first/.test(q)) {
         await typeInto(col.getByRole('textbox').first(), p.ipp.firstStep, rec);
         rec.did.push('typed the first step');
+        // "Which day?" (cycle 5, B68): the day their words mean, picked.
+        if (await col.locator('button.ds-date').count()) {
+          const todayKey = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+          rec.firstDay = dayMeant(p.ipp.firstStep, todayKey);
+          await pickDay(page, col, rec.firstDay, rec);
+          rec.did.push(`picked ${rec.firstDay} for it`);
+        }
         rec.afterShot = await shot(page, `${tag}-${String(rec.n).padStart(2, '0')}-after`);
         log.screens.push(rec); await pressNext();
       } else if (/Your plan/.test(q) || f.foot.some((b) => /Start my first sprint|Save my plan/.test(b))) {
@@ -375,6 +456,9 @@ async function walk(p, w, run) {
         log.end.plan = { text: (await visibleText(page)).slice(0, 2500), shot: await shot(page, `${tag}-99-plan`) };
         await page.goto(`${APP}/welcome`); await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(1200);
         log.end.home = { text: (await visibleText(page)).slice(0, 2000), shot: await shot(page, `${tag}-99-home`) };
+        // Cycle 5 (B67, B68): what they land on and Home after building.
+        const fs0 = String(p.ipp.firstStep || '').slice(0, 30);
+        log.end.checks = { monthlyReviewOnHome: /monthly review/i.test(log.end.home.text), firstStepOnEnd: Boolean(fs0) && log.end.text.includes(fs0), firstStepOnHome: Boolean(fs0) && log.end.home.text.includes(fs0) };
         break;
       } else {
         rec.did.push('a screen the script did not expect: pressed Next');

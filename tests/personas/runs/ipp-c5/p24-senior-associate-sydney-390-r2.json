@@ -1,0 +1,563 @@
+{
+  "person": "p24-senior-associate-sydney",
+  "name": "Adaeze Fairholme",
+  "size": 390,
+  "run": 2,
+  "startedAt": "2026-12-08T05:10:35.463Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 3,
+      "typed": 73,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-01-before.png",
+      "example": "BUILD YOUR PLAN Build your plan 8% done: Mission What’s your Mission? Hide the example Lead with clarity so the business grows and the best people want to stay. Be the coach every player wants to play for, and win the right way. Lead a team that delivers under pressure and grows while doing it. Not sure? Answer 3 questions Save my Mission",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-01-after.png",
+      "humanSeconds": 50
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 24,
+      "typed": 71,
+      "pickers": 3,
+      "did": [
+        "objective 1: Partnership case submitted (milestone)",
+        "objective 2: Clients I originated (number)",
+        "objective 3: Weekends without work (number)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-02-before.png",
+      "chips": [
+        "Done by 8 Jun 2027",
+        "1 to 4 By 8 Dec 2027",
+        "1 to 3 By 8 Mar 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-02-after.png",
+      "humanSeconds": 91
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 4,
+      "typed": 27,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "added Strategy \"Write and speak on my niche\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-03-before.png",
+      "example": "BUILD YOUR PLAN Saved Build your plan 22% done: Partnership case submitted How will you achieve this? “Partnership case submitted” Hide the example Protect two mornings a week for thinking ahead Grow my team through a short one-to-one each week Keep my board close with a brief monthly update 1 Next",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-03-after.png",
+      "humanSeconds": 29
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Write and speak on my niche",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Write and speak on my niche"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 3,
+      "typed": 33,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Ask senior partners to sponsor me\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-04-before.png",
+      "ideas": [
+        "Write and speak on my niche"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-04-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Write and speak on my niche Ask senior partners to sponsor me",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Write and speak on my niche",
+        "Ask senior partners to sponsor me"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 43,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "picked the idea \"Ask senior partners to sponsor me\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-05-before.png",
+      "ideas": [
+        "Write and speak on my niche",
+        "Ask senior partners to sponsor me"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-05-after.png",
+      "humanSeconds": 18
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Write and speak on my niche”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Write and speak on my niche YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Write and speak on my niche",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 9,
+      "typed": 26,
+      "pickers": 2,
+      "did": [
+        "habit \"Article or talk published\" (count) under \"Write and speak on my niche\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-06-after.png",
+      "humanSeconds": 47
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-07-before.png",
+      "humanSeconds": 11
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-08-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-09-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Write and speak on my niche",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Write and speak on my niche"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 4,
+      "typed": 59,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-15 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-11-before.png",
+      "firstDay": "2026-12-15",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-11-after.png",
+      "humanSeconds": 54
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Partnership case submitted Milestone, by 8 Jun 2027 Clients I originated 1 now, target 4, by 8 Dec 2027 Weekends without work 1 now, target 3, by 8 Mar 2027 Edit Strategies Write and speak on my niche Serves Partnership case submitted Ask senior partners to sponsor me Serves Clients I originated and Weekends without work Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask Margot for 20 minutes on Tuesday about my business case Tue 15 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.9,
+      "width": 390,
+      "words": 132,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit\" on the summary to go back and look again"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Partnership case submitted Milestone, by 8 Jun 2027 Clients I originated 1 now, target 4, by 8 Dec 2027 Weekends without work 1 now, target 3, by 8 Mar 2027 Edit Strategies Write and speak on my niche Serves Partnership case submitted Ask senior partners to sponsor me Serves Clients I originated and Weekends without work Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask Margot for 20 minutes on Tuesday about my business case Tue 15 Dec Edit",
+      "humanSeconds": 40
+    },
+    {
+      "n": 13,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1 Partnership case submitted Done by 8 Jun 2027 2 Clients I originated 1 to 4 By 8 Dec 2027 3 Weekends without work 1 to 3 By 8 Mar 2027 4 Add another",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my edit"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Move Outcome Objective 1, Partnership case submitted",
+        "Partnership case submitted",
+        "Done by 8 Jun 2027",
+        "Move Outcome Objective 2, Clients I originated",
+        "Clients I originated",
+        "1 to 4",
+        "By 8 Dec 2027",
+        "Move Outcome Objective 3, Weekends without work",
+        "Weekends without work",
+        "1 to 3",
+        "By 8 Mar 2027",
+        "Add another"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 63,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-13-before.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 14,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Partnership case submitted Milestone, by 8 Jun 2027 Clients I originated 1 now, target 4, by 8 Dec 2027 Weekends without work 1 now, target 3, by 8 Mar 2027 Edit Strategies Write and speak on my niche Serves Partnership case submitted Ask senior partners to sponsor me Serves Clients I originated and Weekends without work Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask Margot for 20 minutes on Tuesday about my business case Tue 15 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.9,
+      "width": 390,
+      "words": 132,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-14-before.png",
+      "summary": "Weeks 12 Outcome Objectives Partnership case submitted Milestone, by 8 Jun 2027 Clients I originated 1 now, target 4, by 8 Dec 2027 Weekends without work 1 now, target 3, by 8 Mar 2027 Edit Strategies Write and speak on my niche Serves Partnership case submitted Ask senior partners to sponsor me Serves Clients I originated and Weekends without work Edit Habits 1 habit across 1 Strategy Edit Working days Monday to Friday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Ask Margot for 20 minutes on Tuesday about my business case Tue 15 Dec Edit",
+      "humanSeconds": 40
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"What 2 to 4 results would show your Mission is moving?\" from the summary"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Be the lawyer clients ask for by name and a partner who brings others up. Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-99-end.png",
+    "plan": {
+      "text": "My Mission Be the lawyer clients ask for by name and a partner who brings others up. Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Be the lawyer clients ask for by name and a partner who brings others up. OUTCOME OBJECTIVES Outcome Objective 1 By 8 Jun 2027 Partnership case submitted Mark as done Edit this objective Outcome Objective 2 By 8 Dec 2027 Clients I originated 1of 4 Edit this objective Outcome Objective 3 By 8 Mar 2027 Weekends without work 1of 3 Edit this objective STRATEGIES Serves 1 Write and speak on my niche Serves 2 3 Ask senior partners to sponsor me See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission Be the lawyer clients ask for by name and a partner who brings others up. TUESDAY 8 DECEMBER GOOD AFTERNOON, ADAEZE Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": false,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": true,
+    "ideas": true,
+    "editFromSummary": true,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD AFTERNOON, ADAEZE Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p24-senior-associate-sydney-390-r2-00-home.png"
+  },
+  "totals": {
+    "screens": 14,
+    "taps": 59,
+    "typedChars": 289,
+    "humanSeconds": 488,
+    "flags": [],
+    "finished": true
+  }
+}

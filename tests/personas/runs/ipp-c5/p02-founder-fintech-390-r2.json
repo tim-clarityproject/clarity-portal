@@ -1,0 +1,611 @@
+{
+  "person": "p02-founder-fintech",
+  "name": "Kofi Adjei-Larsen",
+  "size": 390,
+  "run": 2,
+  "startedAt": "2026-12-08T04:38:13.529Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 23,
+      "taps": 3,
+      "typed": 83,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-01-before.png",
+      "example": "BUILD YOUR PLAN Build your plan 8% done: Mission What’s your Mission? Hide the example Lead with clarity so the business grows and the best people want to stay. Be the coach every player wants to play for, and win the right way. Lead a team that delivers under pressure and grows while doing it. Not sure? Answer 3 questions Save my Mission",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-01-after.png",
+      "humanSeconds": 55
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 28,
+      "taps": 52,
+      "typed": 59,
+      "pickers": 4,
+      "did": [
+        "objective 1: ARR (number)",
+        "objective 2: Series A closed (milestone)",
+        "objective 3: CTO hired (milestone)",
+        "objective 4: Monthly churn % (number)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-02-before.png",
+      "chips": [
+        "410,000 to 1,200,000 By 8 Dec 2027",
+        "Done by 28 May 2027",
+        "Done by 28 Apr 2027",
+        "4.2 to 2 By 28 Sep 2027"
+      ],
+      "screensAfterFilling": 1.1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-02-after.png",
+      "humanSeconds": 123
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 21,
+      "taps": 4,
+      "typed": 32,
+      "pickers": 0,
+      "did": [
+        "opened See an example",
+        "added Strategy \"Sell to accountants as a channel\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-03-before.png",
+      "example": "BUILD YOUR PLAN Saved Build your plan 20% done: ARR How will you achieve this? “ARR” Hide the example Protect two mornings a week for thinking ahead Grow my team through a short one-to-one each week Keep my board close with a brief monthly update 1 Next",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-03-after.png",
+      "humanSeconds": 30
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Sell to accountants as a channel",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Sell to accountants as a channel"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 37,
+      "taps": 3,
+      "typed": 28,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Run a tight investor process\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-04-before.png",
+      "ideas": [
+        "Sell to accountants as a channel"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-04-after.png",
+      "humanSeconds": 31
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Sell to accountants as a channel Run a tight investor process",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Sell to accountants as a channel",
+        "Run a tight investor process"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 3,
+      "typed": 35,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Hire through people I already trust\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-05-before.png",
+      "ideas": [
+        "Sell to accountants as a channel",
+        "Run a tight investor process"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-05-after.png",
+      "humanSeconds": 36
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Sell to accountants as a channel Run a tight investor process Hire through people I already trust",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 3,
+      "typed": 37,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Fix onboarding before adding features\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-06-before.png",
+      "ideas": [
+        "Sell to accountants as a channel",
+        "Run a tight investor process",
+        "Hire through people I already trust"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-06-after.png",
+      "humanSeconds": 39
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Sell to accountants as a channel”?",
+      "questionLines": 3,
+      "body": "Which Strategy? Sell to accountants as a channel YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Sell to accountants as a channel",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 16,
+      "typed": 52,
+      "pickers": 4,
+      "did": [
+        "habit \"Calls with accountancy partners\" (count) under \"Sell to accountants as a channel\"",
+        "habit \"Investor update sent\" (yes_no_weekly) under \"Run a tight investor process\""
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-07-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-07-after.png",
+      "humanSeconds": 78
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 24,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Fri, Sat"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-08-before.png",
+      "humanSeconds": 13
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 2,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 8 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-09-before.png",
+      "humanSeconds": 19
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Today, Tue 8 Dec\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-10-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 13
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 80%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-11-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 20
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Sell to accountants as a channel",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Sell to accountants as a channel"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 40,
+      "taps": 4,
+      "typed": 50,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-08 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-12-before.png",
+      "firstDay": "2026-12-08",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-12-after.png",
+      "humanSeconds": 49
+    },
+    {
+      "n": 13,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 8 Outcome Objectives ARR 410,000 now, target 1,200,000, by 8 Dec 2027 Series A closed Milestone, by 28 May 2027 CTO hired Milestone, by 28 Apr 2027 Monthly churn % 4.2 now, target 2, by 28 Sep 2027 Edit Strategies Sell to accountants as a channel Serves ARR Run a tight investor process Serves Series A closed Hire through people I already trust Serves CTO hired Fix onboarding before adding features Serves Monthly churn % Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Email the three warmest VCs a data-room link today Tue 8 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 147,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Edit\" on the summary to go back and look again"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-13-before.png",
+      "summary": "Weeks 8 Outcome Objectives ARR 410,000 now, target 1,200,000, by 8 Dec 2027 Series A closed Milestone, by 28 May 2027 CTO hired Milestone, by 28 Apr 2027 Monthly churn % 4.2 now, target 2, by 28 Sep 2027 Edit Strategies Sell to accountants as a channel Serves ARR Run a tight investor process Serves Series A closed Hire through people I already trust Serves CTO hired Fix onboarding before adding features Serves Monthly churn % Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Email the three warmest VCs a data-room link today Tue 8 Dec Edit",
+      "humanSeconds": 44
+    },
+    {
+      "n": 14,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 2,
+      "body": "1 ARR 410,000 to 1,200,000 By 8 Dec 2027 2 Series A closed Done by 28 May 2027 3 CTO hired Done by 28 Apr 2027 4 Monthly churn % 4.2 to 2 By 28 Sep 2027 2 to 4 works best.",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Save my edit"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip",
+        "Move Outcome Objective 1, ARR",
+        "ARR",
+        "410,000 to 1,200,000",
+        "By 8 Dec 2027",
+        "Move Outcome Objective 2, Series A closed",
+        "Series A closed",
+        "Done by 28 May 2027",
+        "Move Outcome Objective 3, CTO hired",
+        "CTO hired",
+        "Done by 28 Apr 2027",
+        "Move Outcome Objective 4, Monthly churn %",
+        "Monthly churn %",
+        "4.2 to 2",
+        "By 28 Sep 2027"
+      ],
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 71,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "a screen the script did not expect: pressed Next"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-14-before.png",
+      "humanSeconds": 24
+    },
+    {
+      "n": 15,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 8 Outcome Objectives ARR 410,000 now, target 1,200,000, by 8 Dec 2027 Series A closed Milestone, by 28 May 2027 CTO hired Milestone, by 28 Apr 2027 Monthly churn % 4.2 now, target 2, by 28 Sep 2027 Edit Strategies Sell to accountants as a channel Serves ARR Run a tight investor process Serves Series A closed Hire through people I already trust Serves CTO hired Fix onboarding before adding features Serves Monthly churn % Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Email the three warmest VCs a data-room link today Tue 8 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 2.1,
+      "width": 390,
+      "words": 147,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-15-before.png",
+      "summary": "Weeks 8 Outcome Objectives ARR 410,000 now, target 1,200,000, by 8 Dec 2027 Series A closed Milestone, by 28 May 2027 CTO hired Milestone, by 28 Apr 2027 Monthly churn % 4.2 now, target 2, by 28 Sep 2027 Edit Strategies Sell to accountants as a channel Serves ARR Run a tight investor process Serves Series A closed Hire through people I already trust Serves CTO hired Fix onboarding before adding features Serves Monthly churn % Edit Habits 2 habits across 2 Strategies Edit Working days Monday to Saturday Edit Length 8 weeks Edit Starts Today, Tue 8 Dec Edit Performance standard 80% Edit First step Email the three warmest VCs a data-room link today Tue 8 Dec Edit",
+      "humanSeconds": 44
+    }
+  ],
+  "events": [
+    {
+      "at": "summary",
+      "what": "went back to \"What 2 to 4 results would show your Mission is moving?\" from the summary"
+    }
+  ],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Plan WEEK 1 OF 8 PERFORMANCE SPRINT This sprint runs from Tue 8 Dec to Mon 1 Feb 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score Your average appears after your first week. Length 8 weeks Performance standard 80% Take a recovery week LOG TODAY Today This week Tue 8 Dec Calls with accountancy partners 0 of 6 this week 0 Investor update sent Once this week TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Email the three warmest VCs a data-room link today Tue 8 Dec Sell to accountants as a channel LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Saved. Your Performance Sprint starts Tue 8 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-99-end.png",
+    "plan": {
+      "text": "My Mission build the payroll tool small businesses actually trust, and a team that outlasts me Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit build the payroll tool small businesses actually trust, and a team that outlasts me OUTCOME OBJECTIVES Outcome Objective 1 By 8 Dec 2027 ARR 410,000of 1,200,000 Edit this objective Outcome Objective 2 By 28 May 2027 Series A closed Mark as done Edit this objective Outcome Objective 3 By 28 Apr 2027 CTO hired Mark as done Edit this objective Outcome Objective 4 By 28 Sep 2027 Monthly churn % 4.2of 2 Edit this objective STRATEGIES Serves 1 Sell to accountants as a channel Its score starts with its first log. Serves 2 Run a tight investor process Serves 3 Hire through people I already trust Serves 4 Fix onboarding before adding features See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-99-plan.png"
+    },
+    "home": {
+      "text": "My Mission build the payroll tool small businesses actually trust, and a team that outlasts me TUESDAY 8 DECEMBER GOOD MORNING, KOFI Start my daily plan Search everything LOG TODAY View your week This week 2 weekly habits to do Calls with accountancy partners 0 of 6 this week Tu We Th Fr Sa Mo Investor update sent Not yet this week Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": true,
+    "ideas": true,
+    "editFromSummary": true,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "My Mission Add your Mission when you’re ready TUESDAY 8 DECEMBER GOOD MORNING, KOFI Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p02-founder-fintech-390-r2-00-home.png"
+  },
+  "totals": {
+    "screens": 15,
+    "taps": 99,
+    "typedChars": 376,
+    "humanSeconds": 618,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

@@ -668,11 +668,36 @@ export function tripsWords(n) {
  * everyone else, the monthly line while this month's is due. Gone once done.
  * @returns {{ key, first, draft, question, lines, time, action: { label, to } } | null}
  */
-export function checkinPrompt({ hasCoach, coachName, checkins = [], today }) {
+/** The same day a month later ("2026-12-08" → "2027-01-08"; the 31st becomes the month's last day). */
+export function oneMonthAfter(key) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  const last = new Date(y, m + 1, 0).getDate();
+  const out = new Date(y, m, Math.min(d, last));
+  return `${out.getFullYear()}-${String(out.getMonth() + 1).padStart(2, '0')}-${String(out.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Whether the monthly review is offered yet (B67, cycle 5: Home offered it minutes after the plan was built, in all
+ * 75 runs). It reviews a month, so it waits until there is one: a month after `since` (the day the plan was made, or
+ * the account's first day with no plan; "YYYY-MM-DD"). Someone who has finished one before keeps the monthly rhythm.
+ * With no `since` known it is offered as before.
+ */
+export function monthlyReviewOpen({ checkins = [], since = null, today }) {
+  if (finishedOnly(checkins).length) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(since || ''))) return true;
+  return today >= oneMonthAfter(since);
+}
+
+/**
+ * The prompt Home shows while a check-in is due, or null. `since`: see monthlyReviewOpen (the First check-in, a
+ * coaching client's, never waits).
+ */
+export function checkinPrompt({ hasCoach, coachName, checkins = [], today, since = null }) {
   const month = checkinMonth(today);
   const kind = checkinKind({ hasCoach, checkins, month });
   if (!checkinDue({ checkins, month })) return null;
   const draft = checkins.find((c) => c.month === month && c.status !== 'finished') || null;
+  if (kind === 'monthly' && !draft && !monthlyReviewOpen({ checkins, since, today })) return null;
   const coach = coachName || 'your coach';
   if (kind === 'first') {
     const share = draft ? answeredShare(draft.answers || {}) : 0;

@@ -157,7 +157,8 @@ test('Home reads its day in one round: today, the day before and the latest acti
   assert.equal(h.dayReview, null);
   assert.deepEqual(h.yesterday, { planned: true, reviewed: true, tomorrow: ['Call Jo'] });
   assert.deepEqual(h.lastActive, [day(-2), day(-1), day(-1)], 'the last log, then the plan and review of the day before');
-  assert.deepEqual(h.plan, { id: 'p', mission: 'Lead well' });
+  // Its day of making too, for the monthly review's month (B67, cycle 5).
+  assert.deepEqual(h.plan, { id: 'p', mission: 'Lead well', createdAt: null });
   assert.equal(h.objectives, 2);
   assert.deepEqual(h.strategies, [{ id: 'grow', name: 'Grow' }, { id: 'craft', name: 'Craft' }]);
   assert.equal('day_plan_todos' in h.dayPlan, false);

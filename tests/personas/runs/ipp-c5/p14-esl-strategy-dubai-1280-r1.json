@@ -1,0 +1,479 @@
+{
+  "person": "p14-esl-strategy-dubai",
+  "name": "Yusuf Al-Marzouqi",
+  "size": 1280,
+  "run": 1,
+  "startedAt": "2026-12-08T04:53:47.256Z",
+  "screens": [
+    {
+      "n": 1,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your Mission?",
+      "questionLines": 1,
+      "body": "Not sure? Answer 3 questions",
+      "tip": "",
+      "foot": [
+        "Save my Mission"
+      ],
+      "placeholders": [
+        "e.g. The difference you want your work to make"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Not sure? Answer 3 questions"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 23,
+      "taps": 2,
+      "typed": 71,
+      "pickers": 0,
+      "did": [
+        "typed own Mission"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-01-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-01-after.png",
+      "humanSeconds": 36
+    },
+    {
+      "n": 2,
+      "where": "",
+      "eyebrow": "",
+      "question": "What 2 to 4 results would show your Mission is moving?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "Everything saves as you go.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A result you can count, with a target and a date"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Close tip"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 28,
+      "taps": 38,
+      "typed": 82,
+      "pickers": 3,
+      "did": [
+        "objective 1: Five-year plan approved by the board (milestone)",
+        "objective 2: New communities launched (number)",
+        "objective 3: Strategy team size (number)"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-02-before.png",
+      "chips": [
+        "Done by 28 Apr 2027",
+        "0 to 2 By 8 Dec 2027",
+        "2 to 5 By 28 Aug 2027"
+      ],
+      "screensAfterFilling": 1,
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-02-after.png",
+      "humanSeconds": 99
+    },
+    {
+      "n": 3,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Why we ask",
+        "Only you can see this.",
+        "See an example"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 31,
+      "taps": 3,
+      "typed": 42,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Meet every board member before the meeting\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-03-before.png",
+      "ideas": [],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-03-after.png",
+      "humanSeconds": 32
+    },
+    {
+      "n": 4,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Meet every board member before the meeting",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Meet every board member before the meeting"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 38,
+      "taps": 3,
+      "typed": 37,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Make one clear story for each project\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-04-before.png",
+      "ideas": [
+        "Meet every board member before the meeting"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-04-after.png",
+      "humanSeconds": 33
+    },
+    {
+      "n": 5,
+      "where": "",
+      "eyebrow": "",
+      "question": "How will you achieve this?",
+      "questionLines": 1,
+      "body": "1 Which of your Strategies help this? Meet every board member before the meeting Make one clear story for each project",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "e.g. A way of working you’ll keep doing"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "See an example",
+        "Meet every board member before the meeting",
+        "Make one clear story for each project"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 45,
+      "taps": 3,
+      "typed": 29,
+      "pickers": 0,
+      "did": [
+        "added Strategy \"Hire analysts from the region\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-05-before.png",
+      "ideas": [
+        "Meet every board member before the meeting",
+        "Make one clear story for each project"
+      ],
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-05-after.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 6,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do each week to deliver “Meet every board member before the meeting”?",
+      "questionLines": 2,
+      "body": "Which Strategy? Meet every board member before the meeting YOUR HABITS",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Meet every board member before the meeting",
+        "Add a habit"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 37,
+      "taps": 9,
+      "typed": 22,
+      "pickers": 2,
+      "did": [
+        "habit \"Board member meetings\" (count) under \"Meet every board member before the meeting\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-06-before.png",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-06-after.png",
+      "humanSeconds": 46
+    },
+    {
+      "n": 7,
+      "where": "",
+      "eyebrow": "",
+      "question": "Which days do you work?",
+      "questionLines": 1,
+      "body": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 24,
+      "taps": 3,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "working days Mon, Tue, Wed, Thu, Sun"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-07-before.png",
+      "humanSeconds": 17
+    },
+    {
+      "n": 8,
+      "where": "",
+      "eyebrow": "",
+      "question": "How long is your first Performance Sprint?",
+      "questionLines": 1,
+      "body": "4 weeks 6 weeks 8 weeks 12 weeks 16 weeks Other 12 weeks is suggested. Just started a new role? Here’s a first 90 days template to get you started.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "4 weeks",
+        "6 weeks",
+        "8 weeks",
+        "12 weeks",
+        "16 weeks",
+        "Other",
+        "Just started a new role? Here’s a first 90 days template to get you started."
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 48,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 12 weeks"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-08-before.png",
+      "humanSeconds": 26
+    },
+    {
+      "n": 9,
+      "where": "",
+      "eyebrow": "",
+      "question": "When does it start?",
+      "questionLines": 1,
+      "body": "Today, Tue 8 Dec Mon 14 Dec suggested Another day",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested",
+        "Another day"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 25,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"Mon 14 Dec suggested\""
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-09-before.png",
+      "options": [
+        "Today, Tue 8 Dec",
+        "Mon 14 Dec suggested"
+      ],
+      "humanSeconds": 16
+    },
+    {
+      "n": 10,
+      "where": "",
+      "eyebrow": "",
+      "question": "What’s your performance standard?",
+      "questionLines": 1,
+      "body": "75% 80% 85% 90% Other 85% is suggested. Your performance standard is the weekly Performance score that counts as a good week. For example: 85% means you completed most of your plan, not all of it.",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 51,
+      "taps": 2,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose 85%"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-10-before.png",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "Other"
+      ],
+      "humanSeconds": 27
+    },
+    {
+      "n": 11,
+      "where": "",
+      "eyebrow": "",
+      "question": "What will you do first, and when?",
+      "questionLines": 1,
+      "body": "Which day? Pick a date Time, if it has one Which Strategy does it serve? Meet every board member before the meeting",
+      "tip": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [
+        "Add a time"
+      ],
+      "buttons": [
+        "Only you can see this.",
+        "Pick a date",
+        "Meet every board member before the meeting"
+      ],
+      "mistakes": [],
+      "screens": 1,
+      "width": 1280,
+      "words": 41,
+      "taps": 4,
+      "typed": 52,
+      "pickers": 1,
+      "did": [
+        "typed the first step",
+        "picked 2026-12-13 for it"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-11-before.png",
+      "firstDay": "2026-12-13",
+      "afterShot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-11-after.png",
+      "humanSeconds": 45
+    },
+    {
+      "n": 12,
+      "where": "",
+      "eyebrow": "",
+      "question": "Your plan and first sprint",
+      "questionLines": 1,
+      "body": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 8 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Sun 13 Dec Edit",
+      "tip": "",
+      "foot": [
+        "Start my first sprint"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Only you can see this.",
+        "Edit"
+      ],
+      "mistakes": [],
+      "screens": 1.7,
+      "width": 1280,
+      "words": 146,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed Start my first sprint"
+      ],
+      "flags": [],
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-12-before.png",
+      "summary": "Weeks 12 Outcome Objectives Five-year plan approved by the board Milestone, by 28 Apr 2027 New communities launched 0 now, target 2, by 8 Dec 2027 Strategy team size 2 now, target 5, by 28 Aug 2027 Edit Strategies Meet every board member before the meeting Serves Five-year plan approved by the board Make one clear story for each project Serves New communities launched Hire analysts from the region Serves Strategy team size Edit Habits 1 habit across 1 Strategy Edit Working days Monday, Tuesday, Wednesday, Thursday and Sunday Edit Length 12 weeks Edit Starts Mon 14 Dec Edit Performance standard 85% Edit First step Send the board secretary the meeting dates on Sunday Sun 13 Dec Edit",
+      "humanSeconds": 64
+    }
+  ],
+  "events": [],
+  "errors": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan PERFORMANCE SPRINT This sprint runs from Mon 14 Dec to Sun 7 Mar 2027. Weeks 12 Your Performance Sprint starts on Mon 14 Dec. You can log your habits and tick off to-dos from that day. Open my plan BACKLOG Send the board secretary the meeting dates on Sunday Sun 13 Dec Meet every board member before the meeting Saved. Your Performance Sprint starts Mon 14 Dec.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-99-end.png",
+    "plan": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy Plan INDIVIDUAL PERFORMANCE PLAN This is what you’re aiming for, and the Strategies that get you there. Edit my plan MY MISSION Edit Help our company grow with a clear strategy that everybody understands. OUTCOME OBJECTIVES Outcome Objective 1 By 28 Apr 2027 Five-year plan approved by the board Mark as done Edit this objective Outcome Objective 2 By 8 Dec 2027 New communities launched 0of 2 Edit this objective Outcome Objective 3 By 28 Aug 2027 Strategy team size 2of 5 Edit this objective STRATEGIES Serves 1 Meet every board member before the meeting Serves 2 Make one clear story for each project Serves 3 Hire analysts from the region See version history How the system fits together",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-99-plan.png"
+    },
+    "home": {
+      "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, YUSUF My Mission Help our company grow with a clear strategy that everybody understands. Start my daily plan Search everything TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-99-home.png"
+    },
+    "checks": {
+      "monthlyReviewOnHome": false,
+      "firstStepOnEnd": true,
+      "firstStepOnHome": false
+    }
+  },
+  "variant": {
+    "examples": false,
+    "editFromSummary": false,
+    "closeAndResume": false,
+    "skipMission": false,
+    "skipStrategies": false
+  },
+  "home": {
+    "text": "Home Dashboard Plan Reset Review Interpersonal Strategic Breathe My Account Sign out Privacy TUESDAY 8 DECEMBER GOOD MORNING, YUSUF My Mission Add your Mission when you’re ready Build my plan Search everything Ready to add your Mission? Add my Mission YOUR PLAN My Mission Next Outcome Objectives Not yet Strategies Not yet Performance Sprint 1 Not yet How the system fits together Get help with something WHAT NEEDS YOU View all Nothing needs you right now. UPCOMING Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle5-shots/personas-ipp/p14-esl-strategy-dubai-1280-r1-00-home.png"
+  },
+  "totals": {
+    "screens": 12,
+    "taps": 72,
+    "typedChars": 335,
+    "humanSeconds": 475,
+    "flags": [],
+    "finished": true
+  }
+}

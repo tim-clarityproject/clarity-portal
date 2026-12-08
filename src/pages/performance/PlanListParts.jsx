@@ -5,6 +5,7 @@ import {
   Choice,
   FieldLabel,
   NumberField,
+  SignLink,
   ObjectiveEditor,
   Sheet,
   SlidePanel,
@@ -39,7 +40,8 @@ export function ObjectiveTargetSheet({ objective: o, open, onClose, onChange, st
   ) : (
     <div className="plan-sheet-field">
       <FieldLabel label={label} htmlFor={`plan-sheet-${key}-${o.id}`} />
-      <NumberField id={`plan-sheet-${key}-${o.id}`} size="box" decimals maxDigits={9} value={o[key]} onChange={(v) => onChange({ [key]: v })} />
+      <NumberField id={`plan-sheet-${key}-${o.id}`} size="box" decimals negative maxDigits={9} value={o[key]} onChange={(v) => onChange({ [key]: v })} />
+      <SignLink value={o[key]} name={key === 'start' ? 'the figure now' : 'the target'} onChange={(v) => onChange({ [key]: v })} />
     </div>
   ));
   return (

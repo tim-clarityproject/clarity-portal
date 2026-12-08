@@ -46,6 +46,27 @@ export function typedNumber(text) {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * An Outcome Objective's figure as typed, below zero too (B65, cycle 5): "-40" basis points, "−0.4" strokes gained.
+ * A leading minus (the hyphen, the true minus, or a dash a phone's keyboard swaps in) makes it negative; anything else
+ * reads as typedNumber does. A rating's 0 to 10 is still checked where it is used.
+ */
+export function typedFigure(text) {
+  if (text == null) return null;
+  const t = String(text).trim().replace(/^[−–—]/, '-');
+  if (!t.startsWith('-')) return typedNumber(t);
+  const n = typedNumber(t.slice(1));
+  if (n == null) return null;
+  return n === 0 ? 0 : -n;
+}
+
+/** A typed figure with its sign turned over (the phone's "Make it below zero"): "40" reads "-40", "-40" reads "40". */
+export function flipSign(text) {
+  const t = String(text ?? '').trim();
+  if (t.startsWith('-')) return t.slice(1);
+  return `-${t}`;
+}
+
 const between = (n, lo, hi) => n != null && n >= lo && n <= hi;
 
 export function emptyObjective(id) {
@@ -57,16 +78,16 @@ export function objectiveComplete(o) {
   const name = (o.name || '').trim();
   if (!name || name.length > NAME_MAX || !o.date) return false;
   if (o.kind === 'milestone') return true;
-  const start = typedNumber(o.start);
-  const target = typedNumber(o.target);
+  const start = typedFigure(o.start);
+  const target = typedFigure(o.target);
   if (o.kind === 'rating') return between(start, 0, 10) && between(target, 0, 10);
   return start != null && target != null;
 }
 
 /** An objective as the plan's rows hold it (api.saveObjective's shape). */
 export function objectiveRow(o, sortOrder, today) {
-  const start = typedNumber(o.start);
-  const target = typedNumber(o.target);
+  const start = typedFigure(o.start);
+  const target = typedFigure(o.target);
   const row = {
     id: o.id,
     name: o.name.trim(),
@@ -538,8 +559,8 @@ export function unusedIdeas(draft, ideas) {
 /** One objective's detail on Ready: "31 now, target 40, by 31 Dec 2027". */
 export function objectiveSummary(o) {
   if (o.kind === 'milestone') return `Milestone, by ${shortDate(o.date)}`;
-  const start = typedNumber(o.start);
-  const target = typedNumber(o.target);
+  const start = typedFigure(o.start);
+  const target = typedFigure(o.target);
   if (o.kind === 'rating') return `${ratingWord(start)} now, target ${ratingWord(target)}, by ${shortDate(o.date)}`;
   return `${plainNumber(start)} now, target ${plainNumber(target)}, by ${shortDate(o.date)}`;
 }
@@ -592,14 +613,58 @@ export function sprintSetupFrom(sprint, fixedStandard = null) {
   };
 }
 
-/** "Draft my mission" (M6): the three answers in one line, cut at a word to fit 120. */
+/**
+ * What a named objective still needs before the plan keeps it, as words for the summary (B65, cycle 5: "One objective
+ * isn't finished" named neither): "“Excess return” isn't saved yet. Add the figure now." Null when it's complete.
+ */
+export function objectiveMissingLine(o) {
+  const name = (o?.name || '').trim();
+  if (!name || objectiveComplete(o)) return null;
+  if (name.length > NAME_MAX) return `“${name.slice(0, 40)}…” isn’t saved yet. Shorten its name to ${NAME_MAX} characters.`;
+  const parts = [];
+  if (o.kind !== 'milestone') {
+    const ok = (v) => (o.kind === 'rating' ? between(typedFigure(v), 0, 10) : typedFigure(v) != null);
+    if (!ok(o.start)) parts.push('the figure now');
+    if (!ok(o.target)) parts.push('a target');
+  }
+  if (!o.date) parts.push('a date');
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  return `“${name}” isn’t saved yet. Add ${list}.`;
+}
+
+/**
+ * An answer's words for the middle of a sentence: the phone's capital on its first word taken off ("Being the
+ * person…" reads "being the person…"), unless that word is "I", an acronym or has a figure in it ("NHS", "U18s").
+ */
+export function midSentence(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+  const first = t.split(' ')[0] || '';
+  if (!/^[A-Z][a-z’']*$/.test(first) || /^I([’'].*)?$/.test(first)) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+/**
+ * "Draft my Mission" (M6): the three answers in one sentence, never cut mid-phrase (B66, cycle 5: cutting at 120
+ * characters dropped the last answer and left "…the people on my."). The whole sentence when it fits 120; else the
+ * same sentence without "serving …" (the 3-years answer is the point of it, so it is never the part left out); and
+ * when even that is too long, the whole sentence anyway, so the person shortens it in their own words (the Mission
+ * step says so under the box at Next, and the counter shows how far over it is).
+ */
 export function draftMission({ known, serve, great }) {
-  const clean = (s, fallback) => ((s || '').trim().replace(/\.$/, '') || fallback);
-  const line = `To be known for ${clean(known, 'performing under pressure')}, serving ${clean(serve, 'the people I lead')}, so that ${clean(great, 'we are the best in our field')}.`;
-  if (line.length <= MISSION_MAX) return line;
-  const cut = line.slice(0, MISSION_MAX - 1);
-  const at = cut.lastIndexOf(' ');
-  return `${(at > 40 ? cut.slice(0, at) : cut).replace(/[,\s]+$/, '')}.`;
+  const k = midSentence(known) || 'performing under pressure';
+  const s = midSentence(serve) || 'the people I lead';
+  const g = midSentence(great) || 'we are the best in our field';
+  const forms = [
+    `To be known for ${k}, serving ${s}, so that ${g}.`,
+    `To be known for ${k}, so that ${g}.`,
+  ];
+  return forms.find((line) => line.length <= MISSION_MAX) || forms[0];
+}
+
+/** Said under the Mission box at Next while it is longer than the plan keeps (B66). */
+export function missionTooLong(mission) {
+  const n = String(mission || '').trim().length;
+  return n > MISSION_MAX ? `Your Mission is ${n} characters. Shorten it to ${MISSION_MAX} to carry on.` : null;
 }
 
 // ---------------------------------------------------------------- the list rows (NEXT.md 8 Dec, 00:05)
@@ -607,9 +672,9 @@ export function draftMission({ known, serve, great }) {
 /** An objective's target chip on its row: "12 to 30", "Fair to Very good", "Target 30", or "Add a target". */
 export function objectiveTargetChip(o) {
   const rating = o.kind === 'rating';
-  const word = (v) => (rating ? ratingWord(typedNumber(v)) : plainNumber(typedNumber(v)));
-  const start = typedNumber(o.start);
-  const target = typedNumber(o.target);
+  const word = (v) => (rating ? ratingWord(typedFigure(v)) : plainNumber(typedFigure(v)));
+  const start = typedFigure(o.start);
+  const target = typedFigure(o.target);
   if (start != null && target != null) return { set: true, words: `${word(o.start)} to ${word(o.target)}` };
   if (target != null) return { set: false, words: `Target ${word(o.target)}` };
   return { set: false, words: 'Add a target' };
