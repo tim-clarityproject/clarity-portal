@@ -53,7 +53,7 @@ async function addClient(page, { name, email, tag, referred }) {
   await settle(page, 500);
   const p = panel(page);
   await p.getByLabel('Name', { exact: true }).fill(name);
-  if (email) await p.getByLabel('Email').fill(email);
+  if (email) await p.getByLabel('Email', { exact: true }).fill(email);
   if (tag) await p.getByRole('button', { name: tag, exact: true }).click();
   if (referred) await p.getByLabel('Referred by').fill(referred);
   await p.getByRole('button', { name: 'Add client', exact: true }).click();
@@ -187,7 +187,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await add.click();
     pass('add client: pressed too early, it says what’s missing', /Type their name to carry on\./.test(await panel(page).innerText()));
     await panel(page).getByLabel('Name', { exact: true }).fill('Nora Ellis');
-    await panel(page).getByLabel('Email').fill('not an email');
+    await panel(page).getByLabel('Email', { exact: true }).fill('not an email');
     await add.click();
     pass('add client: an email that isn’t one is said calmly', /doesn’t look right/.test(await panel(page).innerText()));
     await closePanel(page);
@@ -697,7 +697,7 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await panel(page).getByRole('button', { name: 'Send the invite' }).click();
     pass('coaches: Add coach asks for a first name', /Type their first name to carry on\./.test(await panel(page).innerText()));
     await panel(page).getByLabel('First name').fill('Noor');
-    await panel(page).getByLabel('Email').fill('noor@example.invalid');
+    await panel(page).getByLabel('Email', { exact: true }).fill('noor@example.invalid');
     await panel(page).getByRole('button', { name: 'Send the invite' }).click();
     await settle(page, 900);
     pass('coaches: on a build that isn’t live, nothing is sent', /Nothing is sent from a preview\./.test(await toastText(page)) && db.calls.includes('api /api/coach-invite'));

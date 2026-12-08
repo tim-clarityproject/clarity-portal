@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Chip, ChipRow, Dropdown, InlineChoice, SlidePanel, SwitchRow, TextField, useToast } from '../../components/design';
 import { deviceZone, instantAt, zonePlace } from '../../lib/time';
 import ZoneSearch from '../../components/design/ZoneSearch';
@@ -11,7 +12,7 @@ import {
 } from '../../lib/coach/model';
 import { xlsxBytes } from '../../lib/coach/xlsx';
 import { TextLink, useCoachPortal } from './parts';
-import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG } from './engagementParts';
+import { draftFrom, engagementSave, FundingFields, InvoicingFields, KindFields, NO_ORG, usePayerCurrency } from './engagementParts';
 import { asks, fundable } from '../../lib/coach/engagementForm';
 import { possessive as possessiveOf } from '../../lib/possessive.js';
 import { clearPanelDraft } from '../../lib/panelDraft';
@@ -121,6 +122,8 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const done = useDone();
   const toast = useToast();
   const reader = useReaderZone();
+  const navigate = useNavigate();
+  const payerOf = usePayerCurrency();
   const start = { name: initialName, email: '', mobile: '', ccEmail: '', employerId: null, employerNew: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
   const [step, setStep] = useState(0);
@@ -130,9 +133,10 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const [problem, setProblem] = useState(null);
   const [noEngagement, setNoEngagement] = useState(false);
   const busy = useRef(false);
+  const madeEmployer = useRef(null);
   useEffect(() => {
     if (!open) return;
-    setF(start); setStep(0); setSaved(null); setEng(draftFrom(null)); setNewOrg(NO_ORG); setProblem(null); setNoEngagement(false);
+    setF(start); setStep(0); setSaved(null); setEng(draftFrom(null)); setNewOrg(NO_ORG); setProblem(null); setNoEngagement(false); madeEmployer.current = null;
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [open]);
   const set = (change) => { setF((v) => ({ ...v, ...change })); setProblem(null); };
@@ -180,6 +184,7 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
     });
     busy.current = false;
     if (!ok) return;
+    madeEmployer.current = madeOrg && mine ? madeOrg : null;
     setSaved(profile);
     // Who pays starts from where they work, so an employer who funds is never picked twice (another can be picked).
     if (employerId) setEng((v) => ({ ...v, orgId: v.orgId || employerId }));
@@ -194,11 +199,19 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const saveWhere = async (skipIt = false) => {
     if (skipIt) { toStep(2); return; }
     const next = { ...saved, time_zone: f.zone, ...(f.zone && f.zonePlace ? { time_zone_place: f.zonePlace } : {}), frequent_traveller: f.traveller };
-    try { await saveRow(userId, 'client_profiles', next); setSaved(next); toStep(2); } catch { toast.error(SAVE_PROBLEM); }
+    try {
+      await saveRow(userId, 'client_profiles', next);
+      // B31 (cycle 4): the organisation made in place at step 1 for where they work takes their zone as its own.
+      if (madeEmployer.current && f.zone && !madeEmployer.current.time_zone) {
+        madeEmployer.current = { ...madeEmployer.current, time_zone: f.zone, time_zone_place: f.zonePlace || null };
+        await saveRow(userId, 'organisations', madeEmployer.current).catch(() => {});
+      }
+      setSaved(next); toStep(2);
+    } catch { toast.error(SAVE_PROBLEM); }
   };
 
   // Steps 3 to 5 are one engagement, saved at Done with any organisation made in place (engagementParts.engagementSave).
-  const saveAll = async (draft, withEngagement) => {
+  const saveAll = async (draft, withEngagement, { agreement = false } = {}) => {
     if (busy.current) return;
     const ctx = { userId, coach, organisations: p.organisations, allSessions: p.sessions, sessionPeople: p.sessionPeople, sessionsOlder: p.sessionsOlder, todayKey: p.todayKey };
     if (withEngagement) {
@@ -212,7 +225,11 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
       busy.current = true;
       const ok = await done(() => saveRows(userId, made.rows), `${first} is set up`, made.undo);
       busy.current = false;
-      if (ok) finish();
+      if (!ok) return;
+      // "Make their agreement" (NEXT.md 8 Dec 00:35, answer 1; HubSpot and Stripe offer the next step where you finish):
+      // the set-up is finished either way, and the agreement opens made from this engagement.
+      if (agreement) { onClose(); navigate(`/coach/agreements/new?for=client:${saved.id}&engagement=${made.row.id}`); return; }
+      finish();
       return;
     }
     // No engagement: an organisation picked still says who they're with (their row names it).
@@ -242,13 +259,17 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const next = () => {
     if (k === 'where') { saveWhere(); return; }
     if (k === 'pays' && eng.funder === 'org' && !eng.orgId && !clean(newOrg.name)) { setProblem({ at: 'org', line: 'Choose the organisation to carry on.' }); return; }
+    // B30 (cycle 4): the price starts in the payer's own currency (a club in Iowa, US dollars) until one is picked.
+    if (k === 'pays' && !eng.currencyPicked) { const c = payerOf(eng, saved, newOrg); if (c) setEng((v) => ({ ...v, currency: c })); }
     if (k === 'kind') { setNoEngagement(false); toStep(stepOf('invoicing')); return; }
     if (k === 'invoicing') { saveAll(eng, !noEngagement); return; }
     toStep(step + 1);
   };
+  // The engagement needs its agreement unless there is none, or it is pro bono (nothing to sign for money).
+  const needsAgreement = k === 'invoicing' && !noEngagement && eng?.kind !== 'pro_bono';
   const skip = () => {
     if (k === 'where') { saveWhere(true); return; }
-    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing })); setNewOrg(NO_ORG); toStep(step + 1); return; }
+    if (k === 'pays') { setEng((v) => ({ ...v, funder: 'self', orgId: null, invoicing: v.invoicing === 'organisation' ? null : v.invoicing, ...(v.currencyPicked ? {} : { currency: payerOf({ ...v, funder: 'self' }, saved) || v.currency }) })); setNewOrg(NO_ORG); toStep(step + 1); return; }
     if (k === 'kind') { setNoEngagement(true); toStep(stepOf('invoicing')); return; }
     if (k === 'invoicing') { saveAll({ ...eng, invoicing: null }, !noEngagement); }
   };
@@ -258,7 +279,10 @@ export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
   const backLink = step > 1 ? <TextLink data-action="back" onClick={() => toStep(step - 1)}>Back</TextLink> : null;
   const primary = step === 0
     ? <Button variant="primary" data-action="add-client" onClick={addClient}>Add client</Button>
-    : <Button variant="primary" data-action={k === 'invoicing' ? 'done' : 'next'} onClick={next}>{k === 'invoicing' ? 'Done' : 'Next'}</Button>;
+    : needsAgreement
+      // The last step offers the next job, as HubSpot and Stripe do where you finish: Done beside it. Both finish.
+      ? <><Button variant="outline" data-action="done" onClick={next}>Done</Button><Button variant="primary" data-action="make-agreement" onClick={() => saveAll(eng, true, { agreement: true })}>Make their agreement</Button></>
+      : <Button variant="primary" data-action={k === 'invoicing' ? 'done' : 'next'} onClick={next}>{k === 'invoicing' ? 'Done' : 'Next'}</Button>;
   return (
     <SlidePanel
       open={open}

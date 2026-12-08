@@ -10,6 +10,7 @@ import * as q from '../../src/lib/agreements/questions.js';
 import { answeredByRecords, carriedCurrency, carryInto, engagementFor, feeInTheirs } from '../../src/lib/agreements/fromEngagement.js';
 import { blankTerms } from '../../src/lib/agreements/terms.js';
 import { afterRhythm } from '../../src/lib/agreements/endDate.js';
+import * as fe from '../../src/lib/agreements/fromEngagement.js';
 
 const profile = { id: 'p1', name: 'Rashid Alvane', time_zone: 'Asia/Dubai', time_zone_place: 'Dubai, United Arab Emirates', organisation_id: 'emp' };
 const club = { id: 'club', name: 'Marrowbridge Rowing Club', billing_email: 'accounts@marrowbridge.example.com' };
@@ -48,9 +49,9 @@ test('the client in Dubai, funded by a club that isn\'t their employer: zone, pa
 test('what the records say is never asked again: no place, currency, client\'s figure, payer or organisation question', () => {
   const t = carryInto(start(), { engagement: eng, profile, funder: club, rate: 4.66 });
   const keys = q.questionKeys(t);
-  for (const k of ['tz', 'cur', 'local', 'payer', 'org']) assert.ok(!keys.includes(k), `${k} is still asked: ${keys.join(', ')}`);
-  assert.ok(keys.includes('fee') && keys.includes('sponsor') && keys.includes('check'));
-  assert.deepEqual(answeredByRecords(t), { tz: true, cur: true, local: true, payer: true, org: true });
+  for (const k of ['tz', 'cur', 'local', 'payer', 'org', 'fee']) assert.ok(!keys.includes(k), `${k} is still asked: ${keys.join(', ')}`);
+  assert.ok(keys.includes('sponsor') && keys.includes('check'));
+  assert.deepEqual(answeredByRecords(t), { tz: true, cur: true, local: true, payer: true, org: true, fee: true, settle: false });
   // With no engagement, only the place is carried, from the client's record.
   const bare = carryInto(start(), { profile });
   const k2 = q.questionKeys(bare);
@@ -60,8 +61,9 @@ test('what the records say is never asked again: no place, currency, client\'s f
   for (const k of ['tz', 'cur', 'payer']) assert.ok(none.includes(k));
 });
 
-test('the fee is asked in UAE dirhams from the start, and what is typed is what they see', () => {
-  const t = carryInto(start(), { engagement: eng, profile, funder: club, rate: 4.66 });
+test('with no price on the engagement, the fee is asked in UAE dirhams from the start, and what is typed is what they see', () => {
+  const t = carryInto(start(), { engagement: { ...eng, price_minor: null, invoicing: null }, profile, funder: club, rate: 4.66 });
+  assert.ok(q.questionKeys(t).includes('fee'));
   const words = q.questionWords('fee', t, { first: 'Rashid' });
   assert.equal(words.question, 'What’s your fee each month, in UAE dirhams?');
   assert.ok(!/pounds/.test(`${words.question} ${words.hint}`));
@@ -77,7 +79,7 @@ test('the fee is asked in UAE dirhams from the start, and what is typed is what 
 });
 
 test('a client paying for themselves in pounds: the payer and currency carried, the fee in pounds as before', () => {
-  const t = carryInto(start(), { engagement: { ...eng, organisation_id: null, currency: 'GBP' }, profile: { ...profile, time_zone: 'Europe/London', time_zone_place: 'London, UK' } });
+  const t = carryInto(start(), { engagement: { ...eng, organisation_id: null, currency: 'GBP', price_minor: null, invoicing: null }, profile: { ...profile, time_zone: 'Europe/London', time_zone_place: 'London, UK' } });
   assert.equal(t.funder, 'self');
   const keys = q.questionKeys(t);
   assert.ok(!keys.includes('payer') && !keys.includes('cur') && !keys.includes('local') && keys.includes('fee'));
@@ -126,4 +128,115 @@ test('a draft in the client\'s currency keeps today\'s rate, and stays in pounds
   assert.deepEqual(noRate.columns, { currency: 'GBP', fx_rate: null, fx_at: null });
   assert.equal(noRate.terms.currency, 'AUD');
   assert.deepEqual(draftMoney({ ...aud, currency: 'GBP' }, 1, now).columns, { currency: 'GBP', fx_rate: null, fx_at: null });
+});
+
+// ---------------------------------------------------------------- cycle 4 (NEXT.md 8 Dec 00:35, answer 1; B29, B30, B31)
+// Invented names: Wren Halloway in Dubuque, Iowa, funded by Dubuque Rowing Club; Harriet Penrose in London, paying herself.
+
+const dubuque = { id: 'w1', name: 'Wren Halloway', time_zone: 'America/Chicago', time_zone_place: 'Dubuque, Iowa, US' };
+const rowing = { id: 'drc', name: 'Dubuque Rowing Club', time_zone: 'America/Chicago', time_zone_place: 'Dubuque, Iowa, US' };
+const london = { id: 'h1', name: 'Harriet Penrose', time_zone: 'Europe/London', time_zone_place: 'London, England, UK' };
+const sprint = () => q.asQuestionnaire({ ...blankTerms('sessions'), startsOn: '2027-01-04', clientFirst: 'Wren', rhythm: 'Weekly for 6 weeks, then every 2 weeks' });
+const retainer = () => q.asQuestionnaire({ ...blankTerms('retainer'), startsOn: '2027-01-04', clientFirst: 'Harriet' });
+
+test('B30: the currency starts at the payer\'s own, read from where they are (a club in Iowa, US dollars)', () => {
+  assert.equal(fe.payerCurrency({ funder: rowing, profile: london }), 'USD');
+  assert.equal(fe.payerCurrency({ funder: { name: 'A club with no place yet' }, profile: dubuque }), 'USD', 'an organisation that says nothing takes the client\'s');
+  assert.equal(fe.payerCurrency({ funder: rowing, billingRow: { currency: 'EUR' }, profile: dubuque }), 'EUR', 'its billing profile wins');
+  assert.equal(fe.payerCurrency({ profile: london }), 'GBP');
+  assert.equal(fe.payerCurrency({ profile: { time_zone_place: 'Dubai, United Arab Emirates' } }), 'AED');
+  assert.equal(fe.payerCurrency({ profile: { time_zone: 'Europe/Berlin' } }), 'EUR');
+  assert.equal(fe.payerCurrency({ profile: { time_zone: 'Australia/Perth' } }), 'AUD');
+  assert.equal(fe.payerCurrency({ profile: { country: 'CA' } }), 'CAD');
+  assert.equal(fe.payerCurrency({ profile: { time_zone: 'Asia/Kolkata' } }), null, 'outside the 15: nothing to guess from');
+  assert.equal(fe.placeCountry('Leeds, England, UK'), 'GB');
+  assert.equal(fe.placeCountry('Dubuque, Iowa, US'), 'US');
+});
+
+test('B30: with no price on the engagement, the agreement is in the payer\'s currency and asks the fee once, in it', () => {
+  const e = { id: 'e9', profile_id: 'w1', kind: 'sessions', sessions_total: 10, status: 'active', organisation_id: 'drc', default_minutes: 60, every_weeks: 2, price_minor: null, currency: null, invoicing: null };
+  const t = fe.carryInto(sprint(), { engagement: e, profile: dubuque, funder: rowing, rate: 1.27 });
+  assert.equal(t.currency, 'USD');
+  const keys = q.questionKeys(t);
+  assert.ok(keys.includes('fee') && !keys.includes('cur') && !keys.includes('local'), keys.join(', '));
+  assert.equal(q.questionWords('fee', t, { first: 'Wren' }).question, 'What’s your fee each month, in US dollars?');
+  assert.deepEqual(fe.openingQuestion(t, keys), { q: 'fee', fromCheck: true, ask: ['fee'] });
+});
+
+test('the price is never asked again: a set number of sessions is the engagement\'s price for each of them', () => {
+  const e = { id: 'e1', profile_id: 'w1', kind: 'sessions', sessions_total: 10, status: 'active', organisation_id: 'drc', currency: 'USD', price_minor: 32000, default_minutes: 60, every_weeks: 2, invoicing: 'organisation', starts_on: '2027-01-04' };
+  const t = fe.carryInto(sprint(), { engagement: e, profile: dubuque, funder: rowing, rate: 1.27, today: '2026-12-08' });
+  assert.equal(q.questionKeys(t).includes('fee'), false);
+  assert.equal(t.blocks.reduce((n, b) => n + b.n, 0), 10, 'the engagement\'s own count');
+  assert.equal(t.rhythm, 'Every 2 weeks', 'how often the engagement says, no momentum phase it didn\'t ask for');
+  assert.equal(t.months, 6, 'the shortest term that holds 10 sessions every 2 weeks');
+  assert.equal(t.termTotal.minor, 320000, 'US$320 × 10, the whole package');
+  assert.equal(t.settle, 'equal', 'billed to the organisation: invoiced monthly');
+  assert.match(q.feeLine(t, 'Wren'), /US\$3,200 in all/);
+  // The term changed at the check's Change: the price follows the count, never asked.
+  const longer = q.answer(t, 'term', 12, { rate: 1.27 });
+  assert.equal(longer.termTotal.minor, 320000);
+  assert.deepEqual(fe.openingQuestion(t, q.questionKeys(t)), { q: 'check', fromCheck: false, ask: [] });
+  // The start the engagement says, unless it has passed.
+  assert.equal(t.startsOn, '2027-01-04');
+  assert.equal(fe.carryInto(sprint(), { engagement: { ...e, starts_on: '2026-11-02' }, profile: dubuque, funder: rowing, today: '2026-12-08' }).startsOn, '2027-01-04');
+});
+
+test('the price in its own unit: per session for a client invoiced per session, per month for a retainer', () => {
+  const e = { id: 'e2', profile_id: 'h1', kind: 'ongoing', status: 'active', organisation_id: null, currency: 'GBP', price_minor: 15000, every_weeks: 1, invoicing: 'monthly' };
+  // Ongoing says how often but not how long: the agreement asks the sessions a month (and only that), then the check.
+  const asked = fe.carryInto(retainer(), { engagement: e, profile: london });
+  assert.deepEqual(fe.openingQuestion(asked, q.questionKeys(asked)), { q: 'rsess', fromCheck: true, ask: ['rsess'] });
+  const t = q.answer(asked, 'rsess', 'Up to 4 a month, 45 minutes each');
+  assert.equal(t.retainer.feeMinor, 60000, '£150 a session, 4 a month');
+  assert.match(q.feeLine(t, 'Harriet'), /^£600\/month, invoiced monthly/);
+  // With its length too (per session asks it), nothing is asked: the check.
+  const both = fe.carryInto(retainer(), { engagement: { ...e, kind: 'pay_as_you_go', default_minutes: 45 }, profile: london });
+  assert.equal(both.retainer.sessions, 'Up to 4 a month, 45 minutes each');
+  assert.deepEqual(fe.openingQuestion(both, q.questionKeys(both)).q, 'check');
+  const per = fe.carryInto(retainer(), { engagement: { ...e, kind: 'pay_as_you_go', invoicing: 'per_session', every_weeks: null, default_minutes: 45 }, profile: london });
+  assert.match(q.feeLine(per, 'Harriet'), /^£150\/session, invoiced after each session/);
+  const up = fe.carryInto(sprint(), { engagement: { ...e, kind: 'sessions', sessions_total: 6, every_weeks: 2, invoicing: 'up_front' }, profile: london });
+  assert.equal(up.settle, 'full');
+  assert.equal(up.offerUpfront, false, 'the package at its own price, no up-front discount added to it');
+  assert.match(q.feeLine(up, 'Harriet'), /^All up front, £900/);
+  assert.equal(fe.agreementKindFor({ kind: 'ongoing' }), 'retainer');
+  assert.equal(fe.agreementKindFor({ kind: 'fixed_period' }), 'sessions');
+  assert.equal(fe.agreementKindFor({ kind: 'pro_bono' }), null);
+});
+
+test('the check shows the record with its Edit, and the fee and who pays edit the record, not a question', () => {
+  const e = { id: 'e1', profile_id: 'w1', kind: 'ongoing', status: 'active', organisation_id: 'drc', currency: 'USD', price_minor: 32000, every_weeks: 2, invoicing: 'organisation' };
+  const t = fe.carryInto(retainer(), { engagement: e, profile: dubuque, funder: rowing });
+  assert.deepEqual(q.recordLines(t, 'Wren'), { name: 'Based in Dubuque, Iowa, US', sub: 'Dubuque Rowing Club settles in US dollars.' });
+  const lines = q.checkLines(t, { first: 'Wren', keys: q.questionKeys(t) });
+  assert.equal(lines.find((l) => l.key === 'fee').edit, 'record');
+  const self = fe.carryInto(retainer(), { engagement: { ...e, organisation_id: null, currency: 'GBP' }, profile: london });
+  assert.equal(q.recordLines(self, 'Harriet').sub, 'Harriet settles in pounds.');
+  assert.equal(q.checkLines(self, { first: 'Harriet', keys: q.questionKeys(self) }).find((l) => l.key === 'who').edit, 'record');
+  // Nothing made from the records: no record line, every question as before.
+  assert.equal(q.recordLines(retainer(), 'Harriet'), null);
+});
+
+test('an edit on the record carries afresh: a price taken away is asked again, the zone moves with it', () => {
+  const e = { id: 'e2', profile_id: 'h1', kind: 'ongoing', status: 'active', organisation_id: null, currency: 'GBP', price_minor: 15000, every_weeks: 1, invoicing: 'monthly' };
+  const t = fe.carryInto(retainer(), { engagement: e, profile: london });
+  const moved = fe.carryInto(t, { engagement: e, profile: { ...london, time_zone: 'Europe/Paris', time_zone_place: 'Paris, FR' }, keepStart: true });
+  assert.equal(moved.clientZone, 'Europe/Paris');
+  assert.equal(moved.currency, 'GBP', 'the engagement\'s currency stays');
+  const unpriced = fe.carryInto(t, { engagement: { ...e, price_minor: null, invoicing: null }, profile: london });
+  assert.ok(q.questionKeys(unpriced).includes('fee'));
+});
+
+test('the set-up offers Make their agreement and starts an organisation\'s client on Billed to the organisation (B29, B31)', () => {
+  const panels = readFileSync(new URL('../../src/pages/coach/ClientPanels.jsx', import.meta.url), 'utf8');
+  assert.match(panels, /variant="primary" data-action="make-agreement"/);
+  assert.match(panels, />Make their agreement</);
+  assert.match(panels, /variant="outline" data-action="done"/);
+  assert.match(panels, /\/coach\/agreements\/new\?for=client:\$\{saved\.id\}&engagement=\$\{made\.row\.id\}/);
+  const parts = readFileSync(new URL('../../src/pages/coach/engagementParts.jsx', import.meta.url), 'utf8');
+  assert.match(parts, /v === 'org' && !draft\.invoicing && fundable\(draft\.kind\) \? \{ invoicing: 'organisation' \}/);
+  assert.match(parts, /time_zone: profile\.time_zone, time_zone_place: profile\.time_zone_place/);
+  const start2 = readFileSync(new URL('../../src/pages/coach/agreements/AgreementStart.jsx', import.meta.url), 'utf8');
+  assert.match(start2, /openingQuestion\(t, questionKeys/);
 });

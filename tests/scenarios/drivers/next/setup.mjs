@@ -74,7 +74,10 @@ async function price({ page, s, rec, scope }) {
   const box = scope.locator('[data-field="price"] input').first();
   if (!(await box.count())) return false;
   await box.fill(String(f.money.sessionPrice)); rec.step('typed the price of a session');
-  if (f.money.currency !== 'GBP') {
+  // Cycle 4, B30: the currency starts at the payer's own (a club in Iowa, US dollars), so it is picked only when the
+  // scenario's differs from what's shown.
+  const shown = (await scope.locator('[data-field="currency"]').first().innerText().catch(() => '')).trim();
+  if (!shown.includes(f.money.currency)) {
     const got = await pickFrom(page, scope.locator('[data-field="currency"]'), 'Currency', f.money.currency, rec);
     if (!got.picked) rec.workaround('currency-not-offered', `${f.money.currency}: ${(got.options || []).join(', ')}`);
   }
@@ -112,7 +115,11 @@ async function engagement(ctx) {
     await press(page, 'next', rec, 'Next');
     await scope.locator('[data-step="invoicing"]').waitFor();
     await invoicingFields({ ...ctx, scope });
-    await scope.locator('[data-action="done"]').click(); rec.step('Done');
+    // Cycle 4 (NEXT.md 8 Dec 00:35, answer 1): the last step offers Make their agreement beside Done; a scenario with an
+    // agreement to make takes it, and the agreement opens made from this engagement.
+    const make = scope.locator('[data-action="make-agreement"]');
+    if (v.payer !== 'pro_bono' && (await make.count())) { await make.click(); rec.step('Make their agreement'); state.agreementOpened = true; }
+    else { await scope.locator('[data-action="done"]').click(); rec.step('Done'); }
   } else {
     await page.goto(`${ctx.app}/coach/clients/${state.clientId}`);
     const add = page.getByRole('button', { name: /^Add engagement$|^Add an engagement$/ }).first();
@@ -157,7 +164,8 @@ async function answer(page, rec, re, what) {
 }
 async function next(page, rec) {
   const before = await question(page);
-  await page.getByRole('button', { name: /^Next$/ }).last().click(); rec.step('Next');
+  // Opened from the check (an agreement made from the engagement opens at the one thing it can't say): "Back to the check".
+  await page.getByRole('button', { name: /^(Next|Back to the check)$/ }).last().click(); rec.step('Next');
   await until(async () => (await question(page)) !== before, 4000);
 }
 const options = async (page) => (await page.getByRole('radio').allInnerTexts()).map((t) => t.split('\n')[0].trim());
@@ -166,8 +174,13 @@ async function agreement({ page, s, rec, state, sent }) {
   const v = s.values;
   const f = s.facts;
   if (v.payer === 'pro_bono') { rec.workaround('no-pro-bono-agreement', 'pro bono coaching has no agreement to sign'); return; }
-  await page.goto(page.url().replace(/(\/coach\/clients\/[0-9a-f-]{36}).*$/, '$1'));
-  await page.getByRole('button', { name: 'New agreement' }).first().click(); rec.step('New agreement');
+  if (state.agreementOpened) {
+    // Opened by the set-up's Make their agreement: already in the builder.
+    await page.waitForURL(/\/coach\/agreements\/[0-9a-f-]{36}\/edit/, { timeout: 15000 }).catch(() => {});
+  } else {
+    await page.goto(page.url().replace(/(\/coach\/clients\/[0-9a-f-]{36}).*$/, '$1'));
+    await page.getByRole('button', { name: 'New agreement' }).first().click(); rec.step('New agreement');
+  }
   await page.locator('.ds-tool-q').first().waitFor({ timeout: 15000 });
   const seen = [];
   for (let guard = 0; guard < 40; guard += 1) {
@@ -311,6 +324,8 @@ async function agreement({ page, s, rec, state, sent }) {
       if (!coaching && v.length !== 'varying' && !new RegExp(`\\b${v.length} minutes`).test(text)) rec.workaround('agreement-says-another-length', `${v.length} minutes: ${text.match(/[^\n]*minutes[^\n]*/)?.[0] || 'no length'}`);
       if (!coaching && v.mode === 'zoom' && !/Zoom/.test(text)) rec.workaround('agreement-says-another-place', `on Zoom: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
       if (!coaching && v.mode === 'in_person' && !/in person/i.test(text)) rec.workaround('agreement-says-another-place', `in person: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
+      // Opened at the check (made from the engagement), "Where will you meet?" wasn't asked: by phone still can't be said.
+      if (!coaching && v.mode === 'phone' && !seen.some((x) => /^Where will you meet\?/.test(x)) && !/phone/i.test(text)) rec.workaround('no-phone-sessions', `by phone isn’t offered: ${text.match(/[^\n]*(Zoom|in person)[^\n]*/i)?.[0] || 'no place'}`);
       await sign(page, rec, state);
       break;
     } else {

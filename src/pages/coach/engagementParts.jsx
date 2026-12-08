@@ -11,6 +11,7 @@ import { engagementToSave } from '../../lib/coach/day';
 import { newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
+import { payerCurrency } from '../../lib/agreements/fromEngagement';
 import { useCoachPortal } from './parts';
 import './engagement.css';
 
@@ -87,7 +88,7 @@ export function KindFields({ draft, set, problem, before = null, showKind = true
           {at('minutes')}
         </div>
       )}
-      {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c })} />{at('price')}</div>}
+      {need('price') && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={!draft.invoicing} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{at('price')}</div>}
       {(need('starts') || need('ends')) && (
         <div className="cc-field cc-two">
           {need('starts') && <div data-field="starts"><DatePicker label="Starts" value={draft.starts || null} min="2000-01-01" onChange={(k) => set({ starts: k })} />{at('starts')}</div>}
@@ -113,7 +114,8 @@ export function FundingFields({ draft, set, newOrg, setNewOrg, problem, who = nu
   };
   return (
     <div className="cc-field" data-field="funder">
-      <InlineChoice label={question} options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }]} value={draft.funder} onChange={(v) => set({ funder: v, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}) })} />
+      {/* B29 (cycle 4): an organisation funding starts on "Billed to the organisation"; the other ways stay pickable. */}
+      <InlineChoice label={question} options={[{ value: 'self', label: who ? `${who} does` : 'They do' }, { value: 'org', label: 'An organisation' }]} value={draft.funder} onChange={(v) => set({ funder: v, ...(v === 'self' && draft.invoicing === 'organisation' ? { invoicing: null } : {}), ...(v === 'org' && !draft.invoicing && fundable(draft.kind) ? { invoicing: 'organisation' } : {}) })} />
       {draft.funder === 'org' && (
         <>
           <div className="cc-field" data-field="organisation">
@@ -156,7 +158,7 @@ export function InvoicingFields({ draft, set, problem }) {
         {draft.invoicing && INVOICING_LINES[draft.invoicing] && <p className="cc-note">{INVOICING_LINES[draft.invoicing]}</p>}
         {problemLine(problem, 'invoicing')}
       </div>
-      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c })} />{problemLine(problem, 'price')}</div>}
+      {draft.invoicing && !ownPrice && <div className="cc-field"><PriceField value={draft.price} currency={draft.currency || 'GBP'} optional={false} onChange={(v) => set({ price: v })} onCurrency={(c) => set({ currency: c, currencyPicked: true })} />{problemLine(problem, 'price')}</div>}
       {draft.invoicing === 'up_front' && !asks(draft.kind, 'sessions') && problemLine(problem, 'sessions')}
       {draft.invoicing && <p className="cc-note">Every invoice is drafted for you to check, and nothing is sent until you press Send.</p>}
     </>
@@ -182,7 +184,10 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
     const name = clean(newOrg.name).slice(0, 120);
     org = orgs.find((o) => o.name.toLowerCase() === name.toLowerCase()) || null;
     if (!org) {
-      made = { id: newId(), name, created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email || null };
+      // B31 (cycle 4): an organisation made in place from a client takes the client's zone as its own (a club made from
+      // a Dubuque client is in Dubuque until its record says otherwise), so its currency and times start right.
+      const where = profile && profile.time_zone ? { time_zone: profile.time_zone, time_zone_place: profile.time_zone_place || null } : {};
+      made = { id: newId(), name, created_by: userId, billing_contact: clean(newOrg.contact).slice(0, 120) || null, billing_email: email || null, ...where };
       org = made;
     }
   }
@@ -217,16 +222,44 @@ function useDone() {
   };
 }
 
+/**
+ * The currency a new engagement starts in (B30, cycle 4): the payer's own, from where they are (fromEngagement.js's
+ * payerCurrency: a club in Iowa, US dollars), until the coach picks one by hand. `newOrg`: one being made in place,
+ * which takes the client's zone (B31). Null when nothing says.
+ */
+export function usePayerCurrency() {
+  const { state, organisations, coach } = useCoachPortal();
+  return (d, profile, newOrg = NO_ORG) => {
+    if (!d) return null;
+    const funded = fundable(d.kind) && d.funder === 'org';
+    const org = funded ? (organisations || []).find((o) => o.id === d.orgId) || (clean(newOrg?.name) ? { name: newOrg.name } : null) : null;
+    const billingRow = org?.id ? rowsOf(state, 'org_billing_profiles').find((r) => r.organisation_id === org.id && (!r.coach_id || r.coach_id === coach?.id)) || null : null;
+    return payerCurrency({ funder: org, billingRow, profile });
+  };
+}
+
 export function EngagementPanel({ draft, setDraft, profile = null, group = null }) {
   const p = useCoachPortal();
   const { userId, coach, state, sessions: allSessions, sessionPeople, sessionsOlder, organisations } = p;
   const done = useDone();
+  const payerOf = usePayerCurrency();
   const [problem, setProblem] = useState(null);
   const [newOrg, setNewOrg] = useState(NO_ORG);
-  useEffect(() => { setNewOrg(NO_ORG); setProblem(null); }, [draft?.id]);
+  const before = draft ? rowsOf(state, 'engagements').find((e) => e.id === draft.id) || null : null;
+  useEffect(() => {
+    setNewOrg(NO_ORG); setProblem(null);
+    // A new engagement starts in the payer's own currency (B30).
+    if (draft && !before && !draft.currencyPicked) { const c = payerOf(draft, profile); if (c && c !== draft.currency) setDraft({ ...draft, currency: c }); }
+  // Only when another engagement opens.
+  }, [draft?.id]);
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Engagement" />;
-  const before = rowsOf(state, 'engagements').find((e) => e.id === draft.id) || null;
-  const set = (change) => { setDraft({ ...draft, ...change }); setProblem(null); };
+  const set = (change) => {
+    const next = { ...draft, ...change };
+    // Who pays changed on a new engagement: its currency follows them until one is picked by hand (B30).
+    if (!before && !next.currencyPicked && ('funder' in change || 'orgId' in change)) next.currency = payerOf(next, profile, newOrg) || next.currency;
+    setDraft(next);
+    setProblem(null);
+  };
   const who = profile ? firstName(profile.name) : null;
   const save = async () => {
     const made = engagementSave({ draft, newOrg, before, profile, group, ctx: { userId, coach, organisations, allSessions, sessionPeople, sessionsOlder, todayKey: p.todayKey } });
