@@ -1,4 +1,5 @@
-import { Checkbox, DatePicker, GuestEye, GuidedSummary, GuidedTool, PdfDownload, TextBox, TimePick, todayKey, useToast } from '../../components/design';
+import { Checkbox, GuestEye, GuidedSummary, GuidedTool, PdfDownload, TextBox, useToast } from '../../components/design';
+import CommitDay from '../toolFocus/CommitDay';
 import '../toolFocus/draft6.css';
 import { FormField } from '../toolFocus/FormTool';
 import {
@@ -96,10 +97,9 @@ export default function GuestFeedbackTool({ plan, onPlan, coachName, onShare, dr
       check: () => whenMissing(plan),
       render: () => (
         <div className="d6-when">
-          <div className="d6-when-row d6-when-row--two">
-            <DatePicker label={WHEN_LABELS.day} value={plan.whenOn || ''} min={todayKey()} onChange={(whenOn) => set({ whenOn })} />
-            <TimePick label={WHEN_LABELS.time} optional value={plan.whenTime || ''} onChange={(whenTime) => set({ whenTime })} />
-          </div>
+          {/* The one commit-day control (cycle 30, item 7; C28-COMMIT-DAY), as the signed-in tool's: Today, Tomorrow,
+              Next Monday, Another day, then the optional Time. */}
+          <CommitDay label={WHEN_LABELS.day} date={plan.whenOn || ''} onDate={(whenOn) => set({ whenOn })} time={plan.whenTime || ''} onTime={(whenTime) => set({ whenTime })} timeLabel={WHEN_LABELS.time} />
           <TextBox id="gf-when" label={WHEN_LABELS.where} lines="one" maxLength={200} value={plan.whenWhere} onChange={(whenWhere) => set({ whenWhere })} />
         </div>
       ),

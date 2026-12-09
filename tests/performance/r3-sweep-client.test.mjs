@@ -132,8 +132,8 @@ test('B100: the signed-in and guest screens pick the day and time', () => {
   // The guest's screen keeps the date picker; the signed-in one is the one commit-day control since cycle 29
   // (C28-COMMIT-DAY: Today, Tomorrow, Next Monday, Another day, and the optional Time).
   const guest = read('src/pages/guest/GuestFeedbackTool.jsx');
-  assert.match(guest, /<DatePicker label=\{WHEN_LABELS\.day\}/);
-  assert.match(guest, /<TimePick label=\{WHEN_LABELS\.time\} optional/);
+  // Since cycle 30 (item 7) the guest's day and time are the one commit-day control, as the signed-in tool's.
+  assert.match(guest, /<CommitDay label=\{WHEN_LABELS\.day\}[^\n]*timeLabel=\{WHEN_LABELS\.time\}/);
   assert.match(read('src/pages/ToughConversationStep2Coaching.jsx'), /<CommitDay label=\{WHEN_LABELS\.day\}[^\n]*onTime=\{setWhenTime\} timeLabel=\{WHEN_LABELS\.time\}/);
 });
 

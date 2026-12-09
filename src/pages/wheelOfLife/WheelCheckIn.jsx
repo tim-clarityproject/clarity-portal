@@ -2,9 +2,10 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
-  ChartTips, Choice, DatePicker, Dropdown, InlineChoice, MoreLink, TextBox, TimePick, TodoWhere, ToolFrame, useToolTodo,
+  ChartTips, Choice, Dropdown, InlineChoice, MoreLink, TextBox, TodoWhere, ToolFrame, useToolTodo,
 } from '../../components/design';
 import { clockText } from '../../components/design/clockTimes';
+import CommitDay from '../toolFocus/CommitDay';
 import { WHEN_LABELS, whenWords } from '../../lib/getUnstuck/model';
 import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { LIFE_BALANCE_TOOL } from '../../content/pageLines/client';
@@ -265,10 +266,10 @@ function CheckIn({ userId, areas, checkins }) {
       <div className="wol-tool-step day-stack">
         {box(question, extra.first, (first) => setExtra({ first }))}
         {need === FIRST_NEEDED && needLine}
-        {/* When? and an optional Time beside it, 15-minute picks (B298; Get unstuck's B234 shape). */}
-        <div className="d6-when-row d6-when-row--two wol-when">
-          <DatePicker label="When?" value={extra.firstOn || null} min={getAppDay()} onChange={(firstOn) => setExtra({ firstOn })} />
-          <TimePick label={WHEN_LABELS.time} optional value={extra.firstTime || ''} onChange={(firstTime) => setExtra({ firstTime })} />
+        {/* The one commit-day control (cycle 30, item 7; C28-COMMIT-DAY): Today, Tomorrow, Next Monday, Another day, then
+            the optional Time in 15-minute picks (B298), as every other tool's commit. */}
+        <div className="d6-when-row wol-when">
+          <CommitDay label={WHEN_LABELS.day} today={getAppDay()} date={extra.firstOn || ''} onDate={(firstOn) => setExtra({ firstOn })} time={extra.firstTime || ''} onTime={(firstTime) => setExtra({ firstTime })} timeLabel={WHEN_LABELS.time} />
         </div>
         {todo.canAdd && (
           <>

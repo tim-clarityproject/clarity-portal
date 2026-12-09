@@ -4,7 +4,7 @@
 //                 signs in: the step is a to-do on that day at that time (166), and the page says "Your next step is on
 //                 Friday's list." (the weekday it's on; NEXT.md 9 Dec 16:22 item 7)
 //   today   B296  a step put on today says "Your next step is on today's list."
-//   life    B298  Life balance's first step: When? with an optional Time beside it (15-minute picks); B297 Your review
+//   life    B298  Life balance's first step: the one commit-day control with the optional Time (15-minute picks; cycle 30 item 7); B297 Your review
 //                 says "Fri 11 Dec, 07:15" in a grey line under the step; the to-do keeps the day and time
 //
 //   node --import ./tests/scores/register.mjs tests/suites/run-suites.mjs --only c27-guest --api-port 54530 --app-port 4430
@@ -236,13 +236,13 @@ async function life(p, width) {
     await page.waitForTimeout(700);
     check(`${t}: the first step`, (await question(page)) === 'What will you do first, and when?', await question(page));
     const tool = page.locator('.ds-tool');
-    check(`${t}: B298 When? with an optional Time beside it`, (await tool.getByText('When?', { exact: true }).count()) === 1 && (await tool.getByRole('combobox', { name: 'Time' }).count()) === 1);
-    const dayBox = await tool.locator('button.ds-date').first().boundingBox();
+    // Since cycle 30 (item 7) the first step's day is the one commit-day control, the optional Time under it.
+    check(`${t}: B298 the day is the one commit-day control with an optional Time`, (await tool.locator('.commit-days').count()) === 1 && (await tool.getByRole('combobox', { name: 'Time' }).count()) === 1 && (await tool.locator('button.ds-date').count()) === 0);
+    const dayBox = await tool.locator('.commit-days').first().boundingBox();
     const timeBox = await tool.getByRole('combobox', { name: 'Time' }).first().boundingBox();
-    if (width >= 600) check(`${t}: B298 Time sits beside When? on a laptop`, dayBox && timeBox && Math.abs(dayBox.y - timeBox.y) < 2 && timeBox.x > dayBox.x, JSON.stringify({ dayBox, timeBox }));
-    else check(`${t}: B298 Time sits under When? on a phone`, dayBox && timeBox && timeBox.y > dayBox.y, JSON.stringify({ dayBox, timeBox }));
+    check(`${t}: B298 Time sits under the day`, dayBox && timeBox && timeBox.y > dayBox.y, JSON.stringify({ dayBox, timeBox }));
     await page.locator('.ds-tool textarea').first().fill('Book Thursday evening off in the diary');
-    await pickDay(page, tool.locator('button.ds-date').first(), day);
+    await pickDay(page, tool.getByRole('button', { name: 'Another day' }).first(), day);
     await tool.getByRole('combobox', { name: 'Time' }).first().click();
     await page.waitForTimeout(250);
     const opts = await page.locator('.ds-tp-option').allInnerTexts();

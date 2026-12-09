@@ -1,20 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   Choice,
-  DatePicker,
   GuidedSummary,
   GuidedTool,
   MultiChoice,
   RowList,
   TextBox,
   TodoWhere,
-  todayKey,
   useCoach,
   useToast,
   useToolTodo,
 } from '../../components/design';
 import { useStartChat } from '../../components/coach/startChat';
 import StrategyInPlace from '../../components/design/StrategyInPlace';
+import CommitDay from '../toolFocus/CommitDay';
+import { clockText } from '../../components/design/clockTimes';
+import { WHEN_LABELS } from '../../lib/getUnstuck/model';
 import { newId } from '../../lib/syncQueue';
 import { needsConnection } from '../../lib/friendlyError';
 import {
@@ -93,7 +94,7 @@ function Summary({ wash, tool }) {
   return (
     <GuidedSummary
       stacked
-      rows={summaryRows(wash).map((r) => ({ ...r, step: r.step ? tool.steps.findIndex((s) => s.key === r.step) : null }))}
+      rows={summaryRows(wash, new Date(), { clock: clockText }).map((r) => ({ ...r, step: r.step ? tool.steps.findIndex((s) => s.key === r.step) : null }))}
       onChange={(to, opts) => { if (to != null && to >= 0) tool.go(to, opts); }}
     />
   );
@@ -236,6 +237,7 @@ export default function EmotionalWashTool({
         strategyId: wanted.strategyId,
         where: wanted.where,
         when: wanted.when,
+        time: wanted.time,
         source: TODO_SOURCE,
         sourceId,
         // The toast's Undo: the step stays, with nowhere to go.
@@ -243,7 +245,7 @@ export default function EmotionalWashTool({
       });
       if (saved?.id) madeHere.current.add(saved.id);
       if (saved?.id) {
-        onWash((w) => withTodo(w, th.id, { id: saved.id, text: wanted.text, where: saved.where, strategyId: wanted.strategyId, when: wanted.when,
+        onWash((w) => withTodo(w, th.id, { id: saved.id, text: wanted.text, where: saved.where, strategyId: wanted.strategyId, when: wanted.when, time: wanted.time,
           week: saved.week ?? null, later: saved.week != null && saved.week !== todo.currentWeek }));
       }
     } finally {
@@ -256,13 +258,9 @@ export default function EmotionalWashTool({
   const story = storyOf(wash);
   const hasFamily = wordsOf(wash.family).length > 0;
   const line = strengthLine(wash);
-  // "Step n of 9" by the kind of screen (Draft 6's nine screens, the summary the ninth), so the total stays steady
-  // while thoughts are typed and chosen; each thought's own screens say "Thought 2 of 3" above the question (Stage D, P3).
-  const SCREENS = { what: 1, family: 2, words: 3, strength: 4, story: 5, others: 6, d: 7, c: 8 };
-  const placed = (step) => {
-    const n = SCREENS[String(step.key).split(':')[0]];
-    return n ? { ...step, place: { n, of: 9 } } : step;
-  };
+  // B348 (cycle 30): no fixed place by the kind of screen any more (every thought's screens shared one, so the line
+  // stood still across them): the line moves on every screen by GuidedTool's own forward share, and each thought's
+  // screens still say "Thought 2 of 3" above the question (Stage D, P3).
 
   const steps = [
     {
@@ -398,12 +396,18 @@ export default function EmotionalWashTool({
               value={th.step}
               onChange={(step) => onWash((w) => setThought(w, th.id, { step }))}
             />
-            <DatePicker
-              label="When"
-              value={th.when}
-              min={todayKey()}
-              onChange={(when) => onWash((w) => setThought(w, th.id, { when }))}
-            />
+            {/* The one commit-day control (B349, cycle 30; C28-COMMIT-DAY): Today, Tomorrow, Next Monday, Another day,
+                then the optional Time, as Get unstuck's next steps. */}
+            <div className="d6-when-row ew-when">
+              <CommitDay
+                label={WHEN_LABELS.day}
+                date={th.when || ''}
+                onDate={(when) => onWash((w) => setThought(w, th.id, { when }))}
+                time={th.time || ''}
+                onTime={(time) => onWash((w) => setThought(w, th.id, { time }))}
+                timeLabel={WHEN_LABELS.time}
+              />
+            </div>
             {todo.canAdd ? (
               <>
                 <TodoWhere options={todo.whereOptionsFor(th.when)} value={where} onChange={(to) => onWash((w) => setThought(w, th.id, { where: to }))} />
@@ -449,7 +453,7 @@ export default function EmotionalWashTool({
     <GuidedTool
       calm
       name={TOOL_NAME}
-      steps={steps.map(placed)}
+      steps={steps}
       finishLabel="Finish my wash"
       draftKey={draftKey}
       initialStep={initialStep}

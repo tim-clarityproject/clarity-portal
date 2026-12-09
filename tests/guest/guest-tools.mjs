@@ -59,7 +59,9 @@ const done = async (page) => { const d = page.getByRole('button', { name: 'Done'
 const write = async (page, box, words) => { await box.click(); await page.waitForTimeout(250); const open = page.locator('.ds-focus textarea').first(); if (await open.isVisible().catch(() => false)) { await open.fill(words); await done(page); } else await box.fill(words); };
 // The commit's day: the shared date box, next month's 15th (never in the past).
 const pickDay = async (page) => {
-  await page.locator('.ds-date').first().click();
+  // The one commit-day control since cycle 30 (item 7): "Another day" opens the month picker where there's no date box.
+  const box = page.locator('.ds-date').first();
+  if (await box.count()) await box.click(); else await page.getByRole('button', { name: 'Another day' }).first().click();
   await page.getByRole('button', { name: 'Next month' }).click();
   await page.getByRole('button', { name: /^15 [A-Z][a-z]+ 20\d\d$/ }).first().click();
   await page.waitForTimeout(300);

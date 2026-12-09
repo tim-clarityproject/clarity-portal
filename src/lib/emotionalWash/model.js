@@ -163,7 +163,11 @@ const inWords = (words) => list(words.map((w, i) => (i ? w.toLowerCase() : w)));
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const newThought = (id, words = '') => ({ id, text: words, choice: null, step: '', when: null, where: null, strategyId: null });
+const newThought = (id, words = '') => ({ id, text: words, choice: null, step: '', when: null, time: '', where: null, strategyId: null });
+
+// B349 (cycle 30): a step's optional time ('HH:MM'), kept only with a day, as Get unstuck's next steps (B234).
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const timeOf = (v, day) => (day && typeof v === 'string' && TIME_RE.test(v.slice(0, 5)) ? v.slice(0, 5) : '');
 
 /** A new, empty wash: the story's box and one empty box for another thought. */
 export function emptyWash(newId) {
@@ -337,14 +341,17 @@ export function wantedTodo(thought) {
   if (!thought || thought.choice !== 'act' || !clean(thought.step)) return null;
   if (thought.where !== WHERE.week && thought.where !== WHERE.backlog) return null;
   // The step's day goes with it (FK2), so its to-do lands in that day's week.
-  return { text: clean(thought.step), where: thought.where, strategyId: thought.strategyId || null, when: dateKey(thought.when) || null };
+  const when = dateKey(thought.when) || null;
+  return { text: clean(thought.step), where: thought.where, strategyId: thought.strategyId || null, when, time: timeOf(thought.time, when) || null };
 }
 
 /** True when the to-do already made for a thought is the one wanted. */
 export function sameTodo(made, wanted) {
   // A to-do made before its day was kept (FK2) has no `when`: it stays as it is rather than being made again.
   return Boolean(made && wanted && made.text === wanted.text && made.where === wanted.where && (made.strategyId || null) === (wanted.strategyId || null)
-    && (!('when' in made) || (made.when || null) === (wanted.when || null)));
+    && (!('when' in made) || (made.when || null) === (wanted.when || null))
+    // Its time (B349): a to-do made before times were kept has none to compare.
+    && (!('time' in made) || (made.time || null) === (wanted.time || null)));
 }
 
 /** The to-dos made for thoughts that no longer want one (taken out, parked, let go): [{ thoughtId, id }]. */
@@ -373,19 +380,21 @@ export function whereLine(wash, thought) {
   return null;
 }
 
-/** A step's day as the summary says it: "Thu 3 Dec", with the year only outside this one (writing rule 28). */
-export function whenWords(key, today = new Date()) {
+/** A step's day as the summary says it: "Thu 3 Dec", with the year only outside this one (writing rule 28), and
+ * its time after a comma when one was picked ("Thu 3 Dec, 09:30"; `clock` shows it as the person reads it). */
+export function whenWords(key, today = new Date(), time = '', clock = (t) => t) {
   const k = dateKey(key);
   if (!k) return '';
   const [y, m, d] = k.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  return `${DAY[date.getDay()]} ${d} ${MON[m - 1]}${y === today.getFullYear() ? '' : ` ${y}`}`;
+  const t = timeOf(time, k);
+  return `${DAY[date.getDay()]} ${d} ${MON[m - 1]}${y === today.getFullYear() ? '' : ` ${y}`}${t ? `, ${clock(t)}` : ''}`;
 }
 
 // ------------------------------------------------------------ the summary
 
 /** What was named and chosen, with blanks left out: the summary, the PDF and the tests read this. */
-export function washContent(wash, today = new Date()) {
+export function washContent(wash, today = new Date(), { clock } = {}) {
   const thoughts = typedThoughts(wash);
   const legacy = wash?.legacy || {};
   const strength = STRENGTHS.find((s) => s.value === wash?.strength) || null;
@@ -400,7 +409,7 @@ export function washContent(wash, today = new Date()) {
       id: th.id,
       thought: clean(th.text),
       step: clean(th.step),
-      when: whenWords(th.when, today),
+      when: whenWords(th.when, today, th.time, clock),
       where: whereLine(wash, th),
     })),
     park: thoughts.filter((th) => th.choice === 'park').map((th) => ({ id: th.id, thought: clean(th.text), question: clean(legacy.questions?.[th.id]) })),
@@ -416,8 +425,8 @@ const stepSub = (a) => [a.when ? `By ${a.when}.` : '', a.where || ''].filter(Boo
  * (the screen it opens), label, editName, lines: [{ text, sub, good }] }.
  * Several thoughts get a row each, so each opens its own screen.
  */
-export function summaryRows(wash, today = new Date()) {
-  const c = washContent(wash, today);
+export function summaryRows(wash, today = new Date(), { clock } = {}) {
+  const c = washContent(wash, today, { clock });
   const rows = [
     { key: 'what', step: 'what', label: 'What happened', editName: 'what happened', lines: [{ text: c.what || SKIPPED }] },
     { key: 'feeling', step: 'family', label: 'The feeling', editName: 'the feeling', lines: [{ text: c.words.length ? inWords(c.words) : (c.family || SKIPPED), sub: c.words.length && c.family ? c.family : undefined }] },
@@ -461,6 +470,7 @@ export function savedAnswers(wash, { finished = false } = {}) {
       choice: chosen(th.choice),
       step: th.choice === 'act' ? text(th.step).slice(0, STEP_MAX) : '',
       when: th.choice === 'act' ? dateKey(th.when) : null,
+      time: th.choice === 'act' ? (timeOf(th.time, dateKey(th.when)) || null) : null,
       where: th.choice === 'act' ? place(th.where) : null,
       strategy_id: th.choice === 'act' ? (th.strategyId || null) : null,
       ...(th.old ? { old: true } : {}),
@@ -478,7 +488,7 @@ export function savedAnswers(wash, { finished = false } = {}) {
       .filter(([thoughtId, made]) => ids.has(thoughtId) && made?.id)
       .map(([thoughtId, made]) => [thoughtId, { id: text(made.id), text: text(made.text), where: place(made.where), strategy_id: made.strategyId || null,
         // Its day and week (FK2), kept only once known, so an older wash reads as before.
-        ...('when' in made ? { when: dateKey(made.when) } : {}), ...(Number.isInteger(made.week) ? { week: made.week, later: Boolean(made.later) } : {}) }])),
+        ...('when' in made ? { when: dateKey(made.when) } : {}), ...('time' in made ? { time: timeOf(made.time, dateKey(made.when)) || null } : {}), ...(Number.isInteger(made.week) ? { week: made.week, later: Boolean(made.later) } : {}) }])),
   };
   if (wash.legacy && (wash.legacy.related?.length || Object.keys(wash.legacy.questions || {}).length)) out.legacy = wash.legacy;
   return out;
@@ -556,6 +566,7 @@ export function tidyWash(value, newId = () => `thought-${Math.random().toString(
         choice: chosen(th.choice),
         step: words(th.step),
         when: dateKey(th.when),
+        time: timeOf(th.time, dateKey(th.when)),
         where: place(th.where),
         strategyId: words(th.strategyId) || null,
         ...(th.old === true ? { old: true } : {}),
