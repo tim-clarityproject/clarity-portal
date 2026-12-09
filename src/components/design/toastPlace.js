@@ -98,6 +98,9 @@ export function placeToast({ region, toast, layer }) {
   const free = (box) => box.left >= 0 && box.right <= W && box.top >= 0 && box.bottom <= H && !seenUnder(box, region).length;
   const done = (mode) => Object.assign(() => undo.reverse().forEach((f) => f()), { mode });
   if (free(here)) return done('here');
+  // B315: while Quick add's sheet or the phone menu is open, design.css puts the toast at the top on purpose (their Add,
+  // Cancel and foot are at the foot): it stays there, and no strip is drawn over the sheet's box at the foot.
+  if (here.top < window.innerHeight / 2 && document.querySelector('.ds-qa--sheet, .ds-pmenu')) return done('held');
 
   const moveTo = (box) => {
     const before = region.getAttribute('style');

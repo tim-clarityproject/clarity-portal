@@ -2375,6 +2375,8 @@
   z-index: var(--z-toast);
   display: flex;
   justify-content: center;
+  /* B315: a toast is only ever as tall as its words, whatever the region's own height. */
+  align-items: flex-start;
   padding: 0 var(--space-3);
   pointer-events: none;
 }

@@ -28,3 +28,35 @@ test('“Nothing is booked” only when both are empty', () => {
 test('Today’s closed line', () => {
   assert.equal(dayClosedLine('18:04'), 'Day closed at 18:04.');
 });
+
+// B309 (sweep slice 3, against B182): Tomorrow at a glance left out every calendar item that isn't a coaching session,
+// such as tomorrow's discovery call and a poll just confirmed as a call. They come from the Calendar's own entries now.
+import { calendarEntries } from '../../src/lib/coach/calendar.js';
+import { glanceEvents } from '../../src/lib/coach/day.js';
+
+const Z = 'Europe/London';
+const item = (id, extra) => ({ id, coach_id: 'c', calendar: 'work', busy: true, all_day: false, removed: false, ...extra });
+const entriesFor = (items, sessions = []) => calendarEntries({ items, sessions, clients: [{ id: 'p1', name: 'Jordan Lee' }] }, { fromDay: T, toDay: T, coachZone: Z, showTodos: false });
+
+test('B309: tomorrow’s discovery call, a confirmed poll call and an all-day event join the glance in time order', () => {
+  const items = [
+    item('d1', { kind: 'chemistry', title: 'Lucy Fairbairn', starts_at: '2026-12-10T16:00:00Z', ends_at: '2026-12-10T16:30:00Z' }),
+    item('p1', { kind: 'connection', title: 'Season review with the board', starts_at: '2026-12-10T14:00:00Z', ends_at: '2026-12-10T15:00:00Z' }),
+    item('a1', { kind: 'other', title: 'Harbour Rowing regatta', all_day: true, starts_on: T, ends_on: T, starts_at: '2026-12-10T00:00:00Z', ends_at: '2026-12-11T00:00:00Z' }),
+    item('x1', { kind: 'other', title: 'Not tomorrow', starts_at: '2026-12-11T09:00:00Z', ends_at: '2026-12-11T10:00:00Z' }),
+  ];
+  const sessions = [{ id: 's1', profile_id: 'p1', starts_at: '2026-12-10T11:30:00Z', minutes: 60, outcome: null }];
+  const g = tomorrowGlance({ sessions, todos: [todo('t', { planned_time: '15:30:00', minutes: 30 })], dayKey: T, events: entriesFor(items, sessions) });
+  assert.equal(g.empty, false);
+  assert.deepEqual(g.timed.map((r) => [r.kind, r.allDay ? 'All day' : r.time, r.title || r.todo?.title || r.session?.id]),
+    [['event', 'All day', 'Harbour Rowing regatta'], ['call', '11:30', 's1'], ['event', '14:00', 'Season review with the board'], ['todo', '15:30', 'To-do t'], ['event', '16:00', 'Discovery call: Lucy Fairbairn']]);
+});
+
+test('B309: a day with only a discovery call is never “Nothing is booked”, and a session’s own item is listed once', () => {
+  const sessions = [{ id: 's1', profile_id: 'p1', starts_at: '2026-12-10T11:30:00Z', minutes: 60, outcome: null }];
+  const items = [item('c1', { kind: 'client_call', title: 'Jordan Lee', session_id: 's1', starts_at: '2026-12-10T11:30:00Z', ends_at: '2026-12-10T12:30:00Z' })];
+  assert.deepEqual(glanceEvents(entriesFor(items, sessions), T), []);
+  const only = tomorrowGlance({ sessions: [], todos: [], dayKey: T, events: entriesFor([item('d1', { kind: 'chemistry', title: 'Lucy Fairbairn', starts_at: '2026-12-10T16:00:00Z', ends_at: '2026-12-10T16:30:00Z' })]) });
+  assert.equal(only.empty, false);
+  assert.equal(only.timed[0].minutes, 30);
+});

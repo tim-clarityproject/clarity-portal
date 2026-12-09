@@ -16,6 +16,11 @@
 // previews too:
 //   POST /api/guest-copy  { token, kind: 'email' }
 //   200 { ok: true, email } | { ok: false } (no such open link, or not set up)
+// and, with kind 'hc-email' (B314, C7-T12 for the Strategic Alignment Health Check), the email a Health Check link was
+// sent to (alignment_sessions.respondent_email, read with the server's key by the link's own token), so its start page
+// shows it masked with "Not you?" as guest links do. Only for a link not switched off; never sends anything:
+//   POST /api/guest-copy  { token, kind: 'hc-email' }
+//   200 { ok: true, email } | { ok: false }
 //   200 { ok: true, sent: true } | { ok: true, sent: false } (never sends here)
 //   200 { ok: false, sent: false } nothing to send (a limit, or 046 not run)
 //
@@ -99,6 +104,7 @@ export default async function handler(req, res) {
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   if (body.kind === 'email') return linkEmail(res, body.token);
+  if (body.kind === 'hc-email') return healthCheckEmail(res, body.token);
   const { visit } = body;
   if (typeof visit !== 'string' || !VISIT.test(visit)) return reply(res, 400, { ok: false, sent: false, error: 'invalid' });
 
@@ -174,6 +180,25 @@ async function sendCode(res, visit) {
 }
 
 // The email a link was made for (046's for_email), for the start page's box: only while the link is open.
+// A Health Check link's token: 32 random bytes in URL-safe base64 (075, 094), 43 characters.
+const HC_TOKEN = /^[A-Za-z0-9_-]{32,64}$/;
+async function healthCheckEmail(res, token) {
+  if (typeof token !== 'string' || !HC_TOKEN.test(token)) return reply(res, 400, { ok: false });
+  const { url, key } = config();
+  if (!url || !key) return reply(res, 200, { ok: false });
+  const headers = { apikey: key };
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
+  try {
+    const r = await fetch(`${url}/rest/v1/alignment_sessions?select=respondent_email,link_disabled&token=eq.${encodeURIComponent(token)}&limit=1`, { headers });
+    if (!r.ok) return reply(res, 200, { ok: false });
+    const [s] = await r.json();
+    const email = s && !s.link_disabled ? oneAddress(s.respondent_email) : null;
+    return reply(res, 200, email ? { ok: true, email } : { ok: false });
+  } catch {
+    return reply(res, 200, { ok: false });
+  }
+}
+
 async function linkEmail(res, token) {
   if (typeof token !== 'string' || !VISIT.test(token)) return reply(res, 400, { ok: false });
   const { url, key } = config();

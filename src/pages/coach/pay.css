@@ -7,6 +7,8 @@
 /* Lead reports' four figures in one row on a laptop (M11 C10), each kept whole: one wraps to the next row rather than
    breaking its number. */
 .ui-root .cc-rep-figures { display: flex; flex-wrap: wrap; gap: var(--space-px22) var(--space-5); }
+/* B307: the first card keeps 32px clear of the figures, as it does of a page's opening (card-gap); at 390 By stage touched "67%". */
+.ui-root .cc-rep-figures { margin-bottom: var(--space-5); }
 .ui-root .cc-rep-figures > .ds-stat { flex: 1 1 0; min-width: min-content; }
 .ui-root .cc-today-part .cc-pay-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

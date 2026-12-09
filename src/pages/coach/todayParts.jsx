@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Figure, MoreLink, Row, Rows } from '../../components/design';
 import { Button, ChartTips, Checkbox, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
-import { deviceZone, isZone, wallClock } from '../../lib/time';
-import { callPlaceWords } from '../../lib/coach/calendar';
+import { deviceZone, isZone, shownZone, wallClock } from '../../lib/time';
+import { calendarEntries, callPlaceWords } from '../../lib/coach/calendar';
 import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
 import {
@@ -558,6 +558,7 @@ export function PlanPanel({ open, onClose }) {
             <div className="cc-today-calls" role="list" aria-label="Your day, in time order">
               {line.map((r) => {
                 if (r.kind === 'todo') return <CallRow key={r.id} time={r.time} name={r.todo.title} facts={['To-do']} length={estimateWords(r.minutes)} />;
+                if (r.kind === 'event') return <CallRow key={r.id} time={r.allDay ? 'All day' : r.time} name={r.title} facts={[r.sub].filter(Boolean)} length={r.minutes ? minutesWords(r.minutes) : ''} />;
                 const w = callWords(r.session);
                 return <CallRow key={r.id} time={r.time} name={w.name} facts={w.facts} length={callLength(r.session)} />;
               })}
@@ -645,7 +646,7 @@ export function MovePanel({ open, onClose }) {
 
 /** Close the day: what got done, move the rest, tomorrow at a glance; then "Close the day" (with Undo). */
 export function ClosePanel({ open, onClose }) {
-  const { userId, todos, sessions, todayKey } = useCoachPortal();
+  const { userId, todos, sessions, todayKey, calItems = [], clients = [], groups = [], settings = null } = useCoachPortal();
   const rows = useDayRows();
   const save = useSaver();
   const callWords = useCallWords();
@@ -657,7 +658,14 @@ export function ClosePanel({ open, onClose }) {
   const rest = useMemo(() => todayTodos(todos, todayKey).work, [todos, todayKey]);
   const tomorrow = addDays(todayKey, 1);
   // B182: tomorrow's whole list, the to-dos just moved there included (they have no time).
-  const glance = tomorrowGlance({ sessions, todos, dayKey: tomorrow });
+  // B309: and tomorrow's other calendar items (discovery calls, a poll confirmed as a call, events), as the Calendar draws them.
+  const events = useMemo(() => {
+    const coachZone = shownZone() || deviceZone();
+    try {
+      return calendarEntries({ items: calItems, sessions, clients, groups }, { fromDay: tomorrow, toDay: tomorrow, coachZone, settings, showTodos: false });
+    } catch { return []; }
+  }, [calItems, sessions, clients, groups, settings, tomorrow]);
+  const glance = tomorrowGlance({ sessions, todos, dayKey: tomorrow, events });
 
   const moveRest = async () => {
     if (busy.current || !rest.length) return;
@@ -712,6 +720,7 @@ export function ClosePanel({ open, onClose }) {
             <div className="cc-today-calls" role="list" aria-label="Tomorrow, in time order">
               {glance.timed.map((r) => {
                 if (r.kind === 'todo') return <CallRow key={r.id} time={r.time} name={r.todo.title} facts={['To-do']} length={estimateWords(r.minutes)} />;
+                if (r.kind === 'event') return <CallRow key={r.id} time={r.allDay ? 'All day' : r.time} name={r.title} facts={[r.sub].filter(Boolean)} length={r.minutes ? minutesWords(r.minutes) : ''} />;
                 const w = callWords(r.session);
                 return <CallRow key={r.id} time={r.time} name={w.name} facts={w.facts} length={`${r.session.minutes} minutes`} />;
               })}
