@@ -93,6 +93,9 @@ const SUITES = [
   { name: 'setup-carry', file: 'tests/coach/setup-carry.mjs', sent: true, sql: ['tests/scenarios/seed-scenarios.sql'] },
   // Cycle 23 (152): the engagement kinds Tim sells, B172 and B181, at 1280 and 390; 152's SQL test runs on its snapshot.
   { name: 'kinds-152', file: 'tests/coach/kinds-152.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/152_engagement_kinds_test.sql'] },
+  // Cycle 23 (wrong): B198 a bank payment settles its invoice, B199 Plan my day's carried to-do on today, B207 the feedback
+  // commit's to-do, B216 Send a reminder now on every sent invoice, B220 the owner's waiting row (155), at 1280 and 390.
+  { name: 'c23-wrong', file: 'tests/coach/c23-wrong.mjs', sent: true },
   { name: 'setup-carry-no-rates', file: 'tests/coach/setup-carry.mjs', sent: true, runs: [{ tag: 'all', env: { NO_RATES: '1' } }] },
   // Cycle 4: B23, B24, B25a, R1, R2 and the refund email, at 1280 and 390.
   { name: 'cycle4-refunds', file: 'tests/coach/cycle4-refunds.mjs', sent: true },

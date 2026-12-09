@@ -512,8 +512,12 @@ export function InvoicePanels({ panel, onClose }) {
     if (busy.current) return false; // one request per press
     busy.current = true;
     try {
-      const answer = await coachBilling(userId, body);
+      // A reminder is asked as Needs you's Send a reminder is (askClient.js; B216, cycle 23), so the local stand-in runs
+      // the server's own code for it too; the rest as before.
+      const { kind, ...rest } = body;
+      const answer = kind === 'send_reminder' ? await askServer('billing', kind, rest) : await coachBilling(userId, body);
       if (!answer.ok) { setProblem(answer.message); return false; }
+      if (kind === 'send_reminder') loadCoach(userId, { again: true }).catch(() => {});
       // The invoice as the server now has it, on the device at once, so the list moves it without a reload (follow-up 14).
       if (answer.invoice?.id) noteRows(userId, [['invoices', answer.invoice]]);
       // Finalised in Stripe with nowhere to email it (M29: Stripe's own emails are off): said, so the coach sends its link.

@@ -497,6 +497,17 @@ function PoundsWithOriginal({ pounds, originals = {} }) {
   );
 }
 
+/**
+ * B198 (cycle 23): a payer picked with one open invoice has it picked, and an empty amount filled with what an invoice in
+ * pounds owes, so nothing is typed that could be picked (Xero's suggested match).
+ */
+function withOnlyInvoice(form, open) {
+  if (open.length !== 1) return form;
+  const inv = open[0];
+  const amount = !String(form.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? (owedMinor(inv) / 100).toFixed(2) : form.amount;
+  return { ...form, invoice: inv.id, amount };
+}
+
 /** Add bank payment (M11 C5; the brief's "Add a payment made to your bank"): the server saves it, marked Added by you. */
 function BankPaymentPanel({ open, onClose, sectors }) {
   const { userId, todayKey, invoices } = useCoachPortal();
@@ -546,7 +557,7 @@ function BankPaymentPanel({ open, onClose, sectors }) {
     <SlidePanel open={open} onClose={onClose} title="Add bank payment" draftKey="fin-bank-payment"
       footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Cancel</TextLink><Button variant="primary" onClick={add}>Add payment</Button></div>}>
       <div className="cc-field"><WhoPicker label="Who’s it from?" value={form.who} anyName detail={(f) => payerDetail(f.kind, openInvoicesFor(invoices, f).length)}
-        onChange={(who) => { setForm((f) => ({ ...f, who, invoice: null })); setProblem(null); }} />{at('who')}</div>
+        onChange={(who) => { setForm((f) => withOnlyInvoice({ ...f, who, invoice: null }, openInvoicesFor(invoices, who))); setProblem(null); }} />{at('who')}</div>
       {openOnes.length > 0 && (
         <div className="cc-field"><Dropdown label="Which invoice does it settle?" value={picked ? picked.id : 'none'} onChange={pickInvoice}
           options={[...openOnes.map((inv) => ({ value: inv.id, label: invoiceChoiceWords(inv, todayKey) })), { value: 'none', label: 'None of these' }]} /></div>
