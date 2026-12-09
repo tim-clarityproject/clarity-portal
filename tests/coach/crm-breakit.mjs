@@ -441,8 +441,11 @@ PARTS['r-tabs'] = async () => {
     await press(A, 'Archive', dialog(A));
     const umar = () => a.store.rows.network_people.find((p) => p.id === CRM.umar);
     await netCell(B, 'Organisation', 'Umar Young').click(); await settle(B, 300);
-    await B.locator('.cc-net-table .cc-cell-input').fill('Westgate Academy'); await B.keyboard.press('Enter'); await settle(B, 900);
-    pass(`${tag}: a person archived in one tab and edited in the other stays archived, with the edit kept`, Boolean(umar()?.archived_at) && umar()?.organisation === 'Westgate Academy', JSON.stringify([umar()?.archived_at, umar()?.organisation]));
+    // Cycle 22 (14:22 §3): Organisation is picked from Contacts' organisations, a new one made by its "Add “…”" option.
+    await B.locator('.cc-net-table .cc-org-cell input').fill('Westgate Academy'); await settle(B, 300);
+    await B.getByRole('option', { name: 'Add “Westgate Academy” as a new organisation' }).click(); await settle(B, 900);
+    const westgate = () => a.store.rows.organisations.find((o) => o.name === 'Westgate Academy');
+    pass(`${tag}: a person archived in one tab and edited in the other stays archived, with the edit kept`, Boolean(umar()?.archived_at) && umar()?.organisation === 'Westgate Academy' && Boolean(westgate()) && umar()?.organisation_id === westgate()?.id, JSON.stringify([umar()?.archived_at, umar()?.organisation, umar()?.organisation_id, westgate()?.id]));
     await go(B, '/coach/network?tab=table');
     if (!(await B.locator('.cc-net-table').count())) { await B.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(B, 900); }
     pass(`${tag}: and leaves the stale tab’s table once it asks again`, !(await rowNames(B)).includes('Umar Young'));
