@@ -225,6 +225,15 @@ async function gotrue(req, res, path, url) {
     }
     return send(res, 400, { error: 'unsupported_grant_type' });
   }
+  // B218 (cycle 24): the server's key reads one person's sign-in email, as Supabase's admin getUserById does (the
+  // workshop email's Reply-To falls back to the coach's sign-in email when "Email clients see" is empty).
+  const adminUser = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(path);
+  if (adminUser && req.method === 'GET') {
+    if (claimsOf(req)?.role !== 'service_role') return send(res, 403, { code: 'not_admin', msg: 'User not allowed' });
+    const r = await ownQuery('select u.id, lower(u.email) as email from auth.users u where u.id = $1', [adminUser[1]]);
+    const u = r.rows[0];
+    return u ? send(res, 200, { id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated' }) : send(res, 404, { code: 'user_not_found', msg: 'User not found' });
+  }
   // The authenticator's challenge and code (053, 054): a coach with an
   // authenticator turned on gives any six-digit code and the sign-in becomes
   // aal2, as Supabase's own verify does. The suites' standing coaches use it

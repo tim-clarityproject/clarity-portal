@@ -25,7 +25,7 @@ test('a registration reads the reader’s own clock, the join link, Add to calen
   assert.equal(subject, 'You’re registered for Leading under pressure');
   const text = textOf(doc);
   assert.match(text, /You have a place at Leading under pressure\./);
-  assert.match(text, /It’s on Thu 17 Dec at 4:30 am New York time, for 3 hours\./);
+  assert.match(text, /It’s on Thu 17 Dec, 4:30 am to 7:30 am New York time\./); // B218: an end time, never "for 3 hours"
   assert.match(text, /Join on Zoom/);
   assert.match(text, /The calendar invite is attached\./);
   assert.match(text, /Add to Google Calendar/);
@@ -36,7 +36,7 @@ test('a registration reads the reader’s own clock, the join link, Add to calen
 
 test('in person: the place, 24-hour in the UK, and no join button', () => {
   const text = textOf(workshopNoticeEmail({ kind: 'registered', title: 'Team day', at: at('2026-12-17', '09:30'), endsAt: at('2026-12-17', '12:30'), zone: LON, place: 'Leeds office', invite: 'attached' }));
-  assert.match(text, /It’s on Thu 17 Dec at 09:30 UK time, for 3 hours\./);
+  assert.match(text, /It’s on Thu 17 Dec, 09:30 to 12:30 UK time\./);
   assert.match(text, /Where: Leeds office/);
   assert.doesNotMatch(text, /Join/);
 });
@@ -54,7 +54,7 @@ test('moved: the new day and times, and the old time in the reader’s zone', ()
   const doc = workshopNoticeEmail({ kind: 'moved', title: 'Team day', at: at('2026-12-18', '14:00'), endsAt: at('2026-12-18', '17:00'), was: at('2026-12-17', '09:30'), zone: NY, invite: 'attached' });
   assert.equal(renderEmail(doc).subject, 'Team day has moved to Fri 18 Dec');
   const text = textOf(doc);
-  assert.match(text, /Team day is now on Fri 18 Dec at 9:00 am New York time, for 3 hours\./);
+  assert.match(text, /Team day is now on Fri 18 Dec, 9:00 am to 12:00 pm New York time\./);
   assert.match(text, /It was Thu 17 Dec at 4:30 am New York time\./);
 });
 
@@ -172,7 +172,7 @@ test('the server: a New York registrant gets their clock and an .ics; a move tel
   const dana = sent.find((m) => m.to === 'dana@example.invalid');
   assert.equal(dana.fromName, 'Alex Morgan');
   assert.equal(dana.replyTo, 'alex@example.invalid');
-  assert.match(textOf(dana.doc), /4:30 am New York time, for 3 hours/);
+  assert.match(textOf(dana.doc), /4:30 am to 7:30 am New York time/);
   assert.match(textOf(dana.doc), /https:\/\/portal\.theclarityproject\.co\.uk\/workshop\/place\/k1/);
   const ics = Buffer.from(dana.files[0].content, 'base64').toString('utf8');
   assert.match(ics, /METHOD:REQUEST/);
@@ -180,7 +180,7 @@ test('the server: a New York registrant gets their clock and an .ics; a move tel
   assert.match(ics, /DTSTART:20261217T093000Z/);
   const ola = sent.find((m) => m.to === 'ola@example.invalid');
   assert.equal(ola.files.length, 0); // the waiting list has no invite
-  assert.match(textOf(ola.doc), /09:30 UK time, for 3 hours/);
+  assert.match(textOf(ola.doc), /09:30 to 12:30 UK time/);
   assert.equal(tables.workshops[0].notice_starts_at, WS.starts_at);
 
   // Moved: both told, from the time they last knew.
@@ -190,7 +190,7 @@ test('the server: a New York registrant gets their clock and an .ics; a move tel
   server.rpc = fakeServer(tables, [{ id: 'n3', coach_id: 'c1', what: 'moved', workshop_id: 'w1', was_starts_at: WS.starts_at, was_ends_at: WS.ends_at, created_at: NOW.toISOString() }]).rpc;
   await inviteNotices({ server, send, now: () => NOW }).run();
   assert.equal(sent.length, 2);
-  assert.match(textOf(sent.find((m) => m.to === 'dana@example.invalid').doc), /now on Fri 18 Dec at 9:00 am New York time, for 3 hours[\s\S]*It was Thu 17 Dec at 4:30 am New York time/);
+  assert.match(textOf(sent.find((m) => m.to === 'dana@example.invalid').doc), /now on Fri 18 Dec, 9:00 am to 12:00 pm New York time[\s\S]*It was Thu 17 Dec at 4:30 am New York time/);
 
   // Moved back before anyone was told again: nothing.
   sent.length = 0;
@@ -284,4 +284,22 @@ test('B146: a coach with no "Email clients see" still sends the .ics, the no-rep
   const ola = sent.find((m) => m.to === 'ola@example.invalid');
   assert.equal(ola.files.length, 0);
   assert.doesNotMatch(textOf(ola.doc), /Google Calendar/);
+});
+
+// B218 (cycle 24; NEXT.md 9 Dec 07:22): with no "Email clients see", replies go to the coach's sign-in email, never
+// the no-reply address; and the time is an end time in the reader's zone ("14:00 to 16:30"), never "for 150 minutes".
+test('B218: Reply-To falls back to the coach’s sign-in email, and the workshop reads 14:00 to 16:30', async () => {
+  const attendees = [{ id: 'a1', workshop_id: 'w1', name: 'Harriet Pemberton', email: 'harriet@example.invalid', status: 'registered', time_zone: LON, survey_key: 'k1' }];
+  const ws = { ...WS, starts_at: at('2026-12-24', '14:00'), ends_at: at('2026-12-24', '16:30') };
+  const tables = { workshops: [ws], coaches: [{ ...COACH, email: null, user_id: 'u1' }], workshop_attendees: attendees };
+  const sent = [];
+  const server = fakeServer(tables, [{ id: 'n1', coach_id: 'c1', what: 'registered', workshop_id: 'w1', attendee_id: 'a1', created_at: NOW.toISOString() }]);
+  let asked = 0;
+  server.auth = { admin: { getUserById: async (id) => { asked += 1; return { data: { user: id === 'u1' ? { id, email: 'alex.signin@example.invalid' } : null }, error: null }; } } };
+  await inviteNotices({ server, send: async (_e, m) => { sent.push(m); return 'sent'; }, now: () => NOW }).run();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].replyTo, 'alex.signin@example.invalid');
+  assert.equal(asked, 1);
+  assert.match(textOf(sent[0].doc), /It’s on Thu 24 Dec, 14:00 to 16:30 UK time\./);
+  assert.doesNotMatch(textOf(sent[0].doc), /minutes|for 2/);
 });
