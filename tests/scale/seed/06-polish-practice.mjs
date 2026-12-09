@@ -656,6 +656,29 @@ insert into public.sponsor_sign_links (id, coach_id, agreement_id, version_id, t
 values ('${next('stagec')}', '${ALEX}', '${spAg}', '${spVer}', encode(sha256(convert_to(repeat('c', 64), 'UTF8')), 'hex'), 'Margaret Hale', 'polish-contact-3@example.com', 'Chief nursing officer', now() + interval '60 days');`);
 }
 
+// ------------------------------------------------------------------ cycle 27: reference rates and an organisation-billed client
+// NEXT.md 9 Dec 16:22 item 11 (see the SQL's own comments). Written as it is, so the generator and the SQL agree.
+out.push(`-- Cycle 27 (NEXT.md 9 Dec 16:22 item 11): today's reference rates, as the nightly round writes them (065: units of each
+-- currency to £1), for every currency but the Canadian dollar, so an agreement in another currency can be sent and
+-- B279's "no kept rate" (Hannah Brooks, Toronto) is still there to test. Made-up round figures near December 2026's.
+insert into public.fx_reference_rates (day, currency, units_per_gbp, source)
+select (now() at time zone 'Europe/London')::date, c, r, s from (values
+  ('USD', 1.27, 'ECB'), ('EUR', 1.17, 'ECB'), ('AUD', 1.93, 'ECB'), ('NZD', 2.13, 'ECB'), ('CHF', 1.12, 'ECB'),
+  ('SGD', 1.70, 'ECB'), ('HKD', 9.88, 'ECB'), ('SEK', 13.6, 'ECB'), ('NOK', 13.9, 'ECB'), ('DKK', 8.73, 'ECB'),
+  ('ZAR', 23.1, 'ECB'), ('JPY', 191.0, 'ECB'), ('AED', 4.664, 'peg')
+) as v(c, r, s)
+on conflict (day, currency) do nothing;
+-- Cycle 27 (item 11, for B231): one client billed to an organisation outside any agreement. Wren Callaway, a junior
+-- engineer Calder Wolfe Racing funds per session (£150, billed to the organisation), with one session held two days ago
+-- that no invoice covers yet, so Finances › New invoice for Calder Wolfe offers "Invoice the 1 session since the last
+-- invoice". Removed with the rest (every id 5eed0600-).
+insert into public.client_profiles (id, coach_id, user_id, name, email, mobile, organisation_id, job_title, city, time_zone, country, status, stage, sector, getting_started, last_contact_on, invited_at, ended_on, referred_by, created_by, created_at) values
+  ('5eed0600-0028-4000-8000-000000000001', 'c03c9b0e-1bc2-85f3-31d7-9bf5f15f8829', null, 'Wren Callaway', 'polish-client-29@example.com', null, '5eed0600-0003-4000-8000-000000000003', 'Junior engineer', 'Oxford', 'Europe/London', 'GB', 'active', null, 'Sport', '{}', polish_seed.d('2026-11-23'), null, null, null, '995896f5-d084-99f3-82f6-55e16cd34d79', polish_seed.ts('2026-10-26 09:00'));
+insert into public.engagements (id, coach_id, profile_id, kind, name, sessions_total, sessions_held, default_minutes, every_weeks, starts_on, ends_on, time_credit_minutes, funded_by, organisation_id, invoicing, price_minor, currency, status, created_at) values
+  ('5eed0600-0028-4000-8000-000000000002', 'c03c9b0e-1bc2-85f3-31d7-9bf5f15f8829', '5eed0600-0028-4000-8000-000000000001', 'pay_as_you_go', null, null, 1, 60, null, polish_seed.d('2026-11-02'), null, 0, 'Calder Wolfe Racing', '5eed0600-0003-4000-8000-000000000003', 'organisation', 15000, 'GBP', 'active', polish_seed.ts('2026-10-26 09:00'));
+insert into public.coach_sessions (id, coach_id, profile_id, engagement_id, kind, starts_at, minutes, place, outcome, written_up_at, recap, created_at) values
+  ('5eed0600-0028-4000-8000-000000000003', 'c03c9b0e-1bc2-85f3-31d7-9bf5f15f8829', '5eed0600-0028-4000-8000-000000000001', '5eed0600-0028-4000-8000-000000000002', 'coaching', polish_seed.ts('2026-11-23 10:00'), 60, 'Zoom', 'held', polish_seed.ts('2026-11-23 12:00'), 'We planned how to raise the tyre data with the race engineer.', polish_seed.ts('2026-11-16 09:00'));`);
+
 // ------------------------------------------------------------------ the end
 out.push(`select set_config('clarity.linking', '', false);
 drop schema polish_seed cascade;

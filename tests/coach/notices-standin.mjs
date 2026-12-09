@@ -42,13 +42,21 @@ async function fetcher(url, init = {}) {
 /** The Google events the stand-in holds (a suite reads the guests of a poll's call here). */
 export const standInGoogle = () => [...google.values()];
 
+// The server's env on the stand-in. NEXT.md 9 Dec 16:22 item 11: a from address, as the live site always has, so
+// _inviteNotices.js attaches a workshop's .ics (B146) for a coach with no "Email clients see" too (sweep slice 2: without
+// it noReplyAddress was empty and no invite was made). Nothing is ever sent: `send` below only writes the file.
+export const standInEnv = ({ google: withGoogle = false } = {}) => ({
+  COACH_EMAIL_FROM: 'The Clarity Project <no-reply@theclarityproject.co.uk>', ZOOM_ACCOUNT_ID: 'a', ZOOM_CLIENT_ID: 'b', ZOOM_CLIENT_SECRET: 'c',
+  ...(withGoogle ? { GOOGLE_CALENDAR_CLIENT_ID: 'id', GOOGLE_CALENDAR_CLIENT_SECRET: 's' } : {}),
+});
+
 /**
  * One notices round, as /api/session-notice: { sessions, invites }. `google`: the coach's Google Calendar stood in as
  * connected (the session notices make an event with the guests); otherwise an .ics goes with each email.
  */
 export async function noticesOnStandIn({ base, serviceKey, google: withGoogle = false, origin = 'https://portal.theclarityproject.co.uk' }) {
   const server = createClient(base, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const env = { ZOOM_ACCOUNT_ID: 'a', ZOOM_CLIENT_ID: 'b', ZOOM_CLIENT_SECRET: 'c', ...(withGoogle ? { GOOGLE_CALENDAR_CLIENT_ID: 'id', GOOGLE_CALENDAR_CLIENT_SECRET: 's' } : {}) };
+  const env = standInEnv({ google: withGoogle });
   const send = async (_env, m) => {
     const { subject, text } = renderEmail(m.doc);
     const files = (m.files || []).map((f) => ({ filename: f.filename, text: Buffer.from(String(f.content || ''), 'base64').toString('utf8') }));
