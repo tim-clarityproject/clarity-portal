@@ -109,7 +109,13 @@ export function TodoAddFields({ state, ctx, onEnter, onEscape }) {
   useEffect(() => { setFind(''); setPickDay(false); }, [open]);
   // A new "#name" typed that matches no list opens the list's choices, saying "Add list ‘name’" (never silent).
   const typedNewList = parsed.new_list && !todo.list_id ? parsed.new_list : null;
-  useEffect(() => { if (typedNewList && !open) setOpen('list'); }, [typedNewList]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened by the typing alone, it closes again once the words match a list or a client ("#Du" on the way to "#Dubuque").
+  const autoList = useRef(false);
+  useEffect(() => {
+    if (typedNewList && !open) { autoList.current = true; setOpen('list'); }
+    else if (!typedNewList && autoList.current && open === 'list') { autoList.current = false; setOpen(null); }
+  }, [typedNewList]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open !== 'list') autoList.current = false; }, [open]);
   const set = (field, value, typedFields) => {
     // A chip picked by hand wins: the words typed for it come out of the box, and its choices close.
     if (typedFields?.length) setText(withoutMarks(text, parsed, typedFields));

@@ -73,15 +73,14 @@ test('an unmatched "#name" offers "Add list ‘name’" in the list picker, neve
   assert.equal(p.new_list, 'Offsite');
   assert.equal(addListWords('Offsite'), 'Add list ‘Offsite’');
   const add = src('src/pages/coach/todoAdd.jsx');
-  assert.match(add, /if \(typedNewList && !open\) setOpen\('list'\)/, 'the picker opens by itself');
+  assert.match(add, /if \(typedNewList && !open\) \{ autoList\.current = true; setOpen\('list'\); \}/, 'the picker opens by itself');
   assert.match(add, /choice\('new', addListWords\(todo\.new_list\)/);
 });
 
 // ---------------------------------------------------------------- the Time chip, Todoist's way (14:22 §2, h8)
 test('the Daily plan\'s Time chip waits until the row is tapped, hovered or focused; a set time always shows', () => {
   const css = src('src/components/design/design.css');
-  assert.match(css, /\.ds-pick-item:has\(\.day-time-chip--quiet\):not\(:focus-within\) \.ds-pick-after \{ display: none; \}/);
-  assert.match(css, /@media \(hover: hover\) \{\s*\.ui-root \.ds-pick-item:has\(\.day-time-chip--quiet\):hover \.ds-pick-after \{ display: flex; \}/);
+  assert.match(css, /@media \(hover: hover\) \{\s*\.ui-root \.ds-pick-item:has\(\.day-time-chip--quiet\):not\(:focus-within\):not\(:hover\) \.ds-pick-after \{ display: none; \}/, 'hidden only where there is hover, so a touch screen can always reach it');
   assert.match(src('src/pages/performance/PlanMyDay.jsx'), /!t && timeOpen !== option\.id && lastPicked !== option\.value \? ' day-time-chip--quiet' : ''/);
 });
 

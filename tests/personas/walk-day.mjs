@@ -86,6 +86,8 @@ async function walkTool(page, w, p, tag, prefix, log, act) {
 async function giveTime(col, rec) {
   const chip = col.locator('.day-time-chip').first();
   if (!(await chip.count())) { rec.did.push('no Time chip on a chosen to-do'); return; }
+  // An unset Time chip waits for its row to be pointed at on a laptop (Todoist's way, NEXT.md 8 Dec 14:22 §2).
+  await chip.locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " ds-pick-item ")][1]').hover().catch(() => {});
   await chip.click(); rec.taps += 1; await col.page().waitForTimeout(300);
   const box = col.getByRole('combobox', { name: 'Time' }).first();
   await box.click(); rec.taps += 1; await col.page().waitForTimeout(200);

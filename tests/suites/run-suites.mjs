@@ -271,6 +271,12 @@ const SUITES = [
     { tag: 'drag+keys+zone+holiday+crowd', env: { SIZES: '1280', PARTS: 'drag,keys,zone,holiday,crowd' } },
     { tag: 'time+book+cancel', env: { PARTS: 'time,book,cancel' } },
   ] },
+  // Cycle 8, coacha: Sydney's times on the client's booking (19:24 §4), Write it up (B150), Merge with… on a phone (B147),
+  // Send a tool on Leads (B170), working hours first in Book a call, Country for holidays (14:22 §2), "#name" lists.
+  { name: 'c8-coacha', file: 'tests/coach/c8-coacha.mjs', runs: [
+    { tag: 'client', env: { PARTS: 'sydney' } },
+    { tag: 'coach', env: { PARTS: 'write,merge,sent,hours,zones,hash' } },
+  ] },
   // Cycle 7, h6: the Time audit's commit to-do and no naming panels (B133, B134), washes told apart (B132), at 1280 and 390.
   { name: 'c7-h6-tools', file: 'tests/c7/h6-tools.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C6-12 (cycle 7, h6): the older suites cycle 6 edited but the runner didn't hold, each split to run under 10 minutes.
