@@ -23,6 +23,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { loadPeople, standIn } from '../personas/lib/standin.mjs';
+import { getAppDay } from '../../src/lib/time/appDay.js';
 
 const API = (process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54760').replace(/\/$/, '');
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4760').replace(/\/$/, '');
@@ -222,8 +223,15 @@ async function wash(p, width, run) {
   const tag = `wash ${p.id.slice(0, 3)} ${width} r${run}`;
   const email = await retry(() => db.makeAccount(p, run));
   const uid = await uidOf(email);
-  const today = new Date();
-  const at = (h, m) => { const d = new Date(today); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  // Both on the app's own today (its day runs 04:00 to 03:59 London, time-zones.md rule 13), at 09:05 and 18:40 London
+  // time: before 04:00 the calendar's date is already the app's tomorrow, whose washes are named by their weekday.
+  const today = getAppDay();
+  const at = (h, m) => {
+    const guess = Date.parse(`${today}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`);
+    const london = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(guess));
+    const [lh, lm] = london.split(':').map(Number);
+    return new Date(guess - ((lh * 60 + lm) - (h * 60 + m)) * 60000).toISOString();
+  };
   await exec(`insert into public.tool_answers (user_id, tool, title, status, answers, finished_at, created_at, updated_at) values
     (${q(uid)}, 'emotional_wash', 'Your wash', 'completed', '{}'::jsonb, ${q(at(9, 5))}, ${q(at(9, 5))}, ${q(at(9, 5))}),
     (${q(uid)}, 'emotional_wash', 'Your wash', 'completed', '{}'::jsonb, ${q(at(18, 40))}, ${q(at(18, 40))}, ${q(at(18, 40))})`);
@@ -233,10 +241,10 @@ async function wash(p, width, run) {
     await page.getByText(/Today’s wash/).first().waitFor({ timeout: 20000 }).catch(() => {});
     await settle(page, 300);
     const body = await text(page.locator('main, .plan-page').first());
-    // The page reads times in the person's own zone; the seed's are this machine's clock, so read both back.
-    // Two on the person's same day carry their times; in a zone where they fall on two days (Brisbane), their days.
+    // The page reads times in the person's own zone, and days by the app's day (London), so two washes on one app day
+    // carry their times wherever the person is.
     const seen = (body.match(/(Today|Yesterday)’s wash(, \d{2}:\d{2})?/g) || []);
-    check(`${tag} B132: two washes are told apart (by time on one day, else by day)`, seen.length === 2 && seen[0] !== seen[1] && (seen.every((x) => /^Today/.test(x)) ? seen.every((x) => /, \d\d:\d\d$/.test(x)) : true), body.slice(0, 400));
+    check(`${tag} B132: two washes on one app day are told apart by their times`, seen.length === 2 && seen[0] !== seen[1] && seen.every((x) => /^Today’s wash, \d\d:\d\d$/.test(x)), body.slice(0, 400));
     check(`${tag}: never "Your wash" as a row's name`, !/Your wash/.test(body), body.slice(0, 400));
     await shot(page, `${tag}-my-plans`);
   } finally { await ctx.close(); }
