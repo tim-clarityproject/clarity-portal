@@ -1,3 +1,4 @@
+import { pickableClients } from '../../lib/coach/pickableClients';
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FindOnArrival } from '../../components/search/ClientSearch';
 import PartnerApp from './PartnerApp';
@@ -646,6 +647,9 @@ function CoachPortal() {
       bookingLinks: own('coach_booking_links'),
       bookings: own('coach_bookings'),
       leads: own('coach_leads'),
+      // B44 (cycle 8): the clients every picker offers, a record that only carries an open lead's quote left out
+      // (pickableClients.js); `clients` keeps it, since the lead's page and the agreement builder find it by id.
+      pickClients: pickableClients(own('client_profiles', (rows) => rows.filter((p) => !p.merged_into), ':current'), own('coach_leads')),
       reminderSends: own('coach_cal_reminder_sends'),
       // Your other Google calendars (run 8; migration 059): each with its switch, and the busy times of the ones switched on.
       googleCalendars: own('coach_google_calendars', (rows) => rows.sort((x, y) => (x.position || 0) - (y.position || 0)), ':sorted'),

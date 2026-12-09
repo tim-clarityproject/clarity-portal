@@ -37,7 +37,7 @@ function PollStartPanel({ cal, open, start, onClose, onGo }) {
   }, [open, startKey]);
   const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
   const read = invited(d.paste);
-  const found = pickPeople(q, { clients: cal.clients, contacts: rowsOf(cal.state, 'organisation_contacts'), coaches: cal.coaches.filter((c) => c.id !== cal.coach.id) }).filter((p) => !d.picked.some((x) => x.name === p.name && x.email === p.email));
+  const found = pickPeople(q, { clients: cal.pickClients || cal.clients, contacts: rowsOf(cal.state, 'organisation_contacts'), coaches: cal.coaches.filter((c) => c.id !== cal.coach.id) }).filter((p) => !d.picked.some((x) => x.name === p.name && x.email === p.email));
   const go = () => {
     if (!d.title.trim()) { setProblem('Type what it’s for to carry on.'); return; }
     const people = [...d.picked, ...read.people].map((p) => ({ ...p, time_zone: cal.clients.find((c) => c.id === p.profile_id)?.time_zone || null }));

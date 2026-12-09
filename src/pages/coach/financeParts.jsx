@@ -339,7 +339,8 @@ export function CashChart({ cash }) {
 
 /** Who an invoice or a payment is for: a client or an organisation, found as it is typed; a bank payment may name anyone. */
 export function WhoPicker({ label, value, onChange, anyName = false }) {
-  const { clients, organisations } = useCoachPortal();
+  // B44 (cycle 8): New invoice's search offers clients, never a record that only carries a lead's quote.
+  const { pickClients: clients, organisations } = useCoachPortal();
   const [q, setQ] = useState(value?.name || '');
   const [open, setOpen] = useState(false);
   useEffect(() => { setQ(value?.name || ''); }, [value?.name]);

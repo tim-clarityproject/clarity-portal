@@ -238,7 +238,7 @@ function AwayAndCover() {
 }
 
 function CoverPanel({ draft, setDraft, others }) {
-  const { userId, coach, clients, todayKey } = useCoachPortal();
+  const { userId, coach, clients, pickClients, todayKey } = useCoachPortal();
   const saved = useSaved();
   const [problem, setProblem] = useState(null);
   if (!draft) return <SlidePanel open={false} onClose={() => setDraft(null)} title="Add cover" />;
@@ -260,7 +260,7 @@ function CoverPanel({ draft, setDraft, others }) {
   return (
     <SlidePanel draftKey="cover:new" open onClose={() => setDraft(null)} title="Add cover" footer={<div className="cc-panel-foot cc-panel-foot--end"><Button variant="primary" onClick={save}>Add cover</Button></div>}>
       <div className="cc-field"><Dropdown label="Cover coach" options={others.map((c) => ({ value: c.coach_id, label: c.full_name || c.first_name }))} value={draft.cover_coach_id} onChange={(v) => set({ cover_coach_id: v })} /></div>
-      <div className="cc-field"><Dropdown label="Client" placeholder="Choose a client" search="Search clients" options={clients.filter((p) => p.status !== 'past').map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))} value={draft.profile_id} onChange={(v) => set({ profile_id: v })} /></div>
+      <div className="cc-field"><Dropdown label="Client" placeholder="Choose a client" search="Search clients" options={(pickClients || clients).filter((p) => p.status !== 'past').map((p) => ({ value: p.id, label: p.name })).sort((a, b) => a.label.localeCompare(b.label))} value={draft.profile_id} onChange={(v) => set({ profile_id: v })} /></div>
       <div className="cc-field cc-two">
         <DatePicker label="First day" value={draft.starts_on} min={todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ starts_on: k, ...(draft.ends_on && draft.ends_on < k ? { ends_on: k } : {}) })} />
         <DatePicker label="Last day" value={draft.ends_on} min={draft.starts_on || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ ends_on: k })} />

@@ -180,7 +180,8 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (ok) onClose(wallClock(starts[0], coachZone).date);
   };
 
-  const who = bookWhoChoices({ clients: data.clients, groups: data.groups });
+  // B44 (cycle 8): Who is it with? offers clients, never a record that only carries an open lead's quote.
+  const who = bookWhoChoices({ clients: portal?.pickClients || data.clients, groups: data.groups });
   const name = client?.name || group?.name || d.name;
   const whenOptions = offered.map((s) => { const w = suggestionWords(s, { coachZone, clientZone: several ? null : zone, name }); return { value: s.toISOString(), label: w.when, hint: w.theirs || undefined, note: outside ? OUTSIDE_HOURS : undefined }; });
   return (

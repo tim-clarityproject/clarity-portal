@@ -50,7 +50,8 @@ export function GuestLinkActions({ link, actions, children = null }) {
 
 /** The people to pick from as the coach types: their clients and (the owner's) leads, and contacts asked for as typed. */
 function usePeople(find, open, keep) {
-  const { userId, clients = [], leads = [], isOwner, todayKey, coach } = useCoachPortal() || {};
+  // B44 (cycle 8): a record that only carries an open lead's quote is offered as the lead, never as a client.
+  const { userId, pickClients: clients = [], leads = [], isOwner, todayKey, coach } = useCoachPortal() || {};
   // An associate sends to their own clients and leads (Tim, 3 Dec, 14:29; NEXT.md 8 Dec 08:35, answer 2), never anyone new.
   const ownLeads = useMemo(() => (isOwner ? leads : leads.filter((l) => l && l.coach_id === coach?.id)), [isOwner, leads, coach?.id]);
   const [contacts, setContacts] = useState([]);
@@ -73,7 +74,7 @@ function usePeople(find, open, keep) {
  */
 export function SendToolPanel({ open, onClose, onMade, person = null, newName = '', draftKey }) {
   const toast = useToast();
-  const { coach, userId, isOwner, clients = [], leads = [] } = useCoachPortal() || {};
+  const { coach, userId, isOwner, pickClients: clients = [], leads = [] } = useCoachPortal() || {};
   // An associate sends only to their own clients and leads: with none yet, the panel says so rather than "No one matches".
   const noClients = !isOwner && !clients.some((c) => !c.merged_into) && !leads.some((l) => l && l.coach_id === coach?.id && !l.merged_into && !l.won_at && !l.cold_at);
   const [find, setFind] = useState('');

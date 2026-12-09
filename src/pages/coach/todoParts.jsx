@@ -501,7 +501,8 @@ const QUICK_HELP = {
 };
 
 function useAddCtx() {
-  const { todoLists, tags, clients, leads = [], todayKey } = useCoachPortal();
+  // B44 (cycle 8): "#name" and the Client chip offer clients, never a record that only carries a lead's quote.
+  const { todoLists, tags, pickClients: clients = [], leads = [], todayKey } = useCoachPortal();
   return useMemo(() => ({ todayKey, lists: todoLists.filter((l) => !l.finished_at), tags, clients, leads }), [todayKey, todoLists, tags, clients, leads]);
 }
 
@@ -724,7 +725,7 @@ function Checklist({ todo, onSave }) {
  * with Undo). `id` is the to-do to show, or null for closed.
  */
 export function TodoPanel({ id, onClose }) {
-  const { todos, todoLists, todoHeadings, clients, leads = [], tags, state, todayKey, emails } = useCoachPortal();
+  const { todos, todoLists, todoHeadings, clients, pickClients, leads = [], tags, state, todayKey, emails } = useCoachPortal();
   const [mail, setMail] = useState(null);
   const actions = useTodoActions();
   const live = id ? todos.find((t) => t.id === id) || null : null;
@@ -827,7 +828,7 @@ export function TodoPanel({ id, onClose }) {
         <Dropdown
           label="Client"
           search="Search clients and leads"
-          options={[{ value: NONE, label: 'No client' }, ...[...clients].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name })),
+          options={[{ value: NONE, label: 'No client' }, ...[...(pickClients || clients)].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name })),
             ...[...leads].filter((l) => !l.won_at && !l.lost_at && !l.merged_into).sort((a, b) => a.name.localeCompare(b.name)).map((l) => ({ value: `lead:${l.id}`, label: `${l.name} (lead)` }))]}
           value={clients.some((c) => c.id === todo.profile_id) ? todo.profile_id : todo.lead_id && leads.some((l) => l.id === todo.lead_id) ? `lead:${todo.lead_id}` : NONE}
           onChange={(v) => change(v === NONE ? { profile_id: null, lead_id: null } : v.startsWith('lead:') ? { profile_id: null, lead_id: v.slice(5) } : { profile_id: v, lead_id: null })}
