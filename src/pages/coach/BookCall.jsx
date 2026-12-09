@@ -327,6 +327,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
   if (!d) return <SlidePanel open={false} onClose={onClose} title="Single-use link" />;
   const set = (patch) => { setD((was) => ({ ...was, ...patch })); setProblem(null); };
   const purpose = LINK_PURPOSES.find((p) => p.value === d.purpose) || LINK_PURPOSES[0];
+  const noTimes = !d.profileId && linkOffersNothing({ data: cal.data, settings: cal.settings, coachZone: cal.coachZone, now: cal.now, minutes: d.minutes, notice: d.notice, ahead: d.ahead });
   const address = (link) => publicLink(window.location.origin, BOOK_PATHS.link(link.key));
   const copy = async (link) => {
     const ok = await copyWords(bookingLinkText(link, address(link), cal.coach?.full_name || cal.coach?.display_first_name || ''));
@@ -370,6 +371,9 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
         </>
       ) : (
         <>
+          {/* B228 (cycle 25; Calendly warns before you share an event with no availability): a link that would offer
+              nothing says so first, where it's seen on a phone too, with the way to fix it; Create still works. */}
+          {noTimes && <p className="cc-note" data-no-open-times>{noOpenTimesLine(d.ahead)} <TextLink onClick={() => navigate('/coach/settings/booking')}>Set Open for calls</TextLink></p>}
           <div className="cc-field"><Dropdown label="What’s it for?" options={LINK_PURPOSES.map((p) => ({ value: p.value, label: p.label }))} value={d.purpose} onChange={(v) => set({ purpose: v, minutes: LINK_PURPOSES.find((p) => p.value === v).minutes })} /></div>
           <div className="cc-field"><TextBox lines="one" label="Who is it for?" value={d.forName} maxLength={120} onChange={(v) => set({ forName: v, profileId: null, forEmail: v.trim() ? d.forEmail : '' })} /></div>
           <div className="cc-field"><TextBox lines="one" label="Call name" placeholder={purpose.callName} value={d.callName} maxLength={80} onChange={(v) => set({ callName: v })} /></div>
@@ -379,10 +383,7 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
           <div className="cc-field cc-book-count"><span className="cc-field-label">Open this far ahead</span><Stepper label="Open this far ahead" value={d.ahead} min={1} max={12} unit="weeks" onChange={(n) => set({ ahead: n })} lessLabel="Fewer weeks ahead" moreLabel="More weeks ahead" /></div>
           {d.profileId
             ? <p className="cc-note">It’s for a client, so it offers your weekly hours and counts as one of their sessions.</p>
-            : linkOffersNothing({ data: cal.data, settings: cal.settings, coachZone: cal.coachZone, now: cal.now, minutes: d.minutes, notice: d.notice, ahead: d.ahead })
-              // B228 (cycle 25): a link that would offer nothing says so before it's made; Create still works.
-              ? <p className="cc-note" data-no-open-times>{noOpenTimesLine(d.ahead)} <TextLink onClick={() => navigate('/coach/settings/booking')}>Set Open for calls</TextLink></p>
-              : <p className="cc-note">It offers your Open for calls times.</p>}
+            : !noTimes && <p className="cc-note">It offers your Open for calls times.</p>}
           {problem && <p className="cc-problem" role="alert">{problem}</p>}
         </>
       )}
