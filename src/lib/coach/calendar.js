@@ -913,6 +913,14 @@ export function secondZoneLabel(zone, settings = null) {
   return city && isZone(kept?.zone) && isZone(zone) && kept.zone === zone ? city.slice(0, 40) : zonePlace(zone);
 }
 
+/**
+ * Whether a zone pressed in the second column's menu is saved as the coach's choice. Until the coach chooses, the column
+ * follows the next client call's zone (startingSecondZone), shown ticked; pressing that ticked zone is choosing it, so it
+ * stays when that call moves or passes (cycle 22: Chicago, ticked from Jordan's call, became Los Angeles once his call
+ * was dragged into the past). Once chosen, pressing the ticked zone again changes nothing.
+ */
+export const zoneMenuSaves = (settings, current, zone) => zone !== current || settings?.calendars?.second_zone_chosen !== true;
+
 /** M41: what choosing a second zone saves (from the column's menu, or a place picked in the zone search). */
 export function secondZonePatch(settings, zone, pick = null) {
   const place = pick && isZone(pick.zone) && pick.zone === zone ? { zone, place: clean(pick.place).slice(0, 200) || null, city: clean(pick.city).slice(0, 80) || null } : null;

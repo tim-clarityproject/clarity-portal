@@ -10,7 +10,7 @@ import { estimateWords, NO_PRIORITY, priorityOf } from '../../lib/coach/day';
 import { PriorityFlag } from './todoAdd';
 import {
   activeHolidays, bannerRows, calendarEntries, coachZoneOf, columnsThatFit, COLOURS, crowdedTiles, DRAG_STEP, entryLabel, entryLines, FULL_TITLE_AFTER_MS, hourLabels, hoursHandleWords, layoutDay, monthCell, monthGrid,
-  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS,
+  moveHours, nowLine, nudgeHours, outOfHours, hoursToSave, scheduleDays, secondZoneChoices, secondZoneLabel, snapMinutes, TODOS_TO_PLACE, todosToPlace, weekKeyOf, withPending, zoneColumnLabel, addKeyStep, keyRunPending, KEY_SETTLE_MS, zoneMenuSaves,
 } from '../../lib/coach/calendar';
 import { MenuItem, PopMenu, TICK, useCoachPortal } from './parts';
 import { useCalSync } from './calSync';
@@ -553,7 +553,7 @@ export function CalGrid({
       </PopMenu>
       {onOtherZone && (
         <PopMenu open={zoneMenu} onClose={() => setZoneMenu(false)} anchorRef={zoneBtn} title="Second time zone">
-          {secondZoneChoices(settings, coachZone, otherZone).map((z) => <MenuItem key={z.value} checked={z.value === otherZone} onClick={() => { setZoneMenu(false); if (z.value !== otherZone) onOtherZone(z.value); }}>{z.label}</MenuItem>)}
+          {secondZoneChoices(settings, coachZone, otherZone).map((z) => <MenuItem key={z.value} checked={z.value === otherZone} onClick={() => { setZoneMenu(false); if (zoneMenuSaves(settings, otherZone, z.value)) onOtherZone(z.value); }}>{z.label}</MenuItem>)}
           <MenuItem onClick={() => { setZoneMenu(false); setZoneSearch(true); }}>{ZONE_SEARCH_ITEM}</MenuItem>
           {onZoneList && <MenuItem onClick={() => { setZoneMenu(false); onZoneList(); }}>Edit this list</MenuItem>}
         </PopMenu>

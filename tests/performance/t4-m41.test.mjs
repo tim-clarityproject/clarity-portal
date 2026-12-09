@@ -137,6 +137,16 @@ test('a place picked in the zone search heads the second column by its own name 
   assert.match(parts, /ZONE_SEARCH_ITEM = 'Search for a place'/);
 });
 
+test('the ticked zone pressed before the coach has chosen becomes their choice, so the column stays on it (cycle 22)', () => {
+  assert.equal(cal.zoneMenuSaves({ calendars: {} }, 'America/Chicago', 'America/Chicago'), true, 'ticked from the next call: pressing it chooses it');
+  assert.equal(cal.zoneMenuSaves({ calendars: { second_zone_chosen: true } }, 'America/Chicago', 'America/Chicago'), false, 'already chosen: nothing to save');
+  assert.equal(cal.zoneMenuSaves({ calendars: { second_zone_chosen: true } }, 'America/Chicago', 'America/New_York'), true);
+  // Once saved, the column stays on it whatever the next call is.
+  const chosen = { second_time_zone: 'America/Chicago', ...cal.secondZonePatch({ calendars: {} }, 'America/Chicago') };
+  assert.equal(cal.startingSecondZone({ settings: chosen, now: NOW, coachZone: LON }), 'America/Chicago');
+  assert.match(src('src/pages/coach/calendarParts.jsx'), /if \(zoneMenuSaves\(settings, otherZone, z\.value\)\) onOtherZone\(z\.value\)/);
+});
+
 // ---------------------------------------------------------------- M41: public holidays
 
 const HOL = STAND_IN_HOLIDAY_CALENDARS.GB.id;

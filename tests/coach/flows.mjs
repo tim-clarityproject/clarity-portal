@@ -706,8 +706,10 @@ if (parts.some((p) => p !== 'associate' && !DAY_PARTS.includes(p))) {
     await button(page, 'Add a coach').click(); // the 32px square in the card's head (Stage E UI tester, item 17)
     await settle(page, 500);
     await panel(page).getByRole('button', { name: 'Send the invite' }).click();
-    pass('coaches: Add coach asks for a first name', /Type their first name to carry on\./.test(await panel(page).innerText()));
-    await panel(page).getByLabel('First name').fill('Noor');
+    // FC14 (cycle 22, c56-codes.mjs): one Full name box; the first name is its first word, said under it.
+    pass('coaches: Add coach asks for their full name', /Type their full name to carry on\./.test(await panel(page).innerText()));
+    await panel(page).getByLabel('Full name').fill('Noor Haddad');
+    pass('coaches: Add coach says the first name emails greet them by', /Emails will greet them as Noor\./.test(await panel(page).innerText()) && (await panel(page).getByLabel('First name', { exact: true }).count()) === 0);
     await panel(page).getByLabel('Email', { exact: true }).fill('noor@example.invalid');
     await panel(page).getByRole('button', { name: 'Send the invite' }).click();
     await settle(page, 900);
