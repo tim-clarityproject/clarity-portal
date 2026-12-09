@@ -727,6 +727,11 @@ const R3 = {
   'Invoice, settled, two refunds': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, timesheet: null, settled: { status: 'paid', paidMinor: 150000, paidOn: '2026-11-23',
     refunds: [{ amountMinor: 40000, on: '2026-12-01' }, { amountMinor: 25000, on: '2026-12-08' }] } }),
   'Invoice, part paid': invoicePdf({ ...INVOICE_BASE, timesheet: null, settled: { status: 'sent', paidMinor: 60000 } }),
+  // B266/B267 bug a (cycle 28): still owed, Pay online and the accepted ways; the settled copy beside it drops them.
+  'Invoice, owed, pay online': invoicePdf({ ...INVOICE_BASE, payUrl: 'https://invoice.stripe.com/i/acct_test/test_pay_online', settled: { status: 'sent', paidMinor: 0 } }),
+  'Invoice, owed, pay online, long name (stress)': invoicePdf({ ...INVOICE_BASE, orgName: `${LONG_NAME} Group 🚀`, timesheet: null, bank: null, poNumber: null,
+    payUrl: 'https://invoice.stripe.com/i/acct_test/test_pay_online', settled: { status: 'sent', paidMinor: 60000 } }),
+  'Invoice, organisation hours, settled': invoicePdf({ ...INVOICE_BASE, payUrl: 'https://invoice.stripe.com/i/acct_test/test_pay_online', settled: { status: 'paid', paidMinor: 150000, paidOn: '2026-12-12' } }),
   'Quote, set sessions with extras': quotePdf({ number: 42, terms: T065, clauses: clauses065.forStorage(T065), sentDay: '2026-11-25', validUntil: '2026-12-25',
     note: 'Sam, it was great to talk on Thursday.\n\nHere is the coaching we discussed, with the visit day as an option.', coachSignature: { kind: 'drawn', image: signaturePng(220, 64) } }),
   'Quote, retainer, long note': quotePdf({ number: 9999, terms: { ...terms065.blankTerms('retainer'), coaching: 'Monthly coaching retainer', clientName: LONG_NAME, coachName: 'Dr Tim Dutton',

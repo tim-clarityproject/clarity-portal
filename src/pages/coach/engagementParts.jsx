@@ -15,6 +15,7 @@ import { keyOf, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/co
 import { countWords } from '../../lib/coach/numbers';
 import { dayOfInstant } from '../../lib/time';
 import { payerCurrency, placeCountry } from '../../lib/agreements/fromEngagement';
+import { orgMadeWithCurrency } from '../../lib/billing/invoiceCurrency';
 import { TextLink, useCoachPortal } from './parts';
 import './engagement.css';
 
@@ -465,6 +466,9 @@ export function engagementSave({ draft, newOrg, before, profile = null, group = 
   const billed = !made && org && fundable(draft.kind) && draft.funder === 'org' && !org.billing_email && email && isEmail(email) ? { ...org, billing_email: email } : null;
   // B181: an organisation made here is billed in the engagement's currency (its billing profile), never pounds by default.
   const billing = made && row.currency ? { id: newId(), coach_id: coach.id, organisation_id: made.id, currency: row.currency, ...(made.billing_email ? { invoices_email: made.billing_email } : {}) } : null;
+  // Sweep slice 3 answer 10 (cycle 28; 170 keeps it so in the database): the organisation's own currency is its billing
+  // profile's from the moment it's made, never 026's GBP default (orgMadeWithCurrency).
+  if (billing) Object.assign(made, orgMadeWithCurrency(made, billing));
   const rows = [...(made ? [['organisations', made]] : []), ...(billing ? [['org_billing_profiles', billing]] : []), ...(billed ? [['organisations', billed]] : []), ...(joins ? [['client_profiles', joins]] : []), ['engagements', row]];
   const undo = async () => {
     if (before) await saveRow(userId, 'engagements', engagementToSave(before, allSessions, sessionPeople, sessionsOlder));

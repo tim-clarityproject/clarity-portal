@@ -5,7 +5,7 @@
 //   someone we put Executive forward for (recommend.js): the heading still says the tool is on Pro, while the value
 //   line, the price and the black button are Executive's, with a quiet "Or start Pro, £19/month" under it.
 import { TOOLS } from '../navigation';
-import { PLAN_WORDS, bothPrices, lowestLevel, planName, priceWords, startWords } from '../levels';
+import { PLAN_WORDS, bothPrices, lowestLevel, planName, priceWords, startWords, yearlySavingWords } from '../levels';
 import { levelsFor } from './toolLevels';
 import { valueLine } from './planWords';
 
@@ -37,15 +37,18 @@ export function planOffer({ toolKey, recommended = 'individual', switchUp = fals
     value: valueLine(lead),
     price: switching ? bothPrices(lead) : priceWords(lead, often),
     interval: often,
-    saving: switching ? null : yearlySaving(often),
+    saving: switching ? null : yearlySaving(often, lead),
     start: switching ? PLAN_WORDS.switchUp : startWords(lead),
     switching,
     also: lead !== on && !switchUp ? { level: on, words: `Or start ${planName(on)}, ${priceWords(on, often)}` } : null,
   };
 }
 
-/** B275: the yearly saving, under the price: chosen Yearly, "Two months free" (Your plan's words); Monthly, where it is. */
-export const yearlySaving = (interval) => (interval === 'year' ? PLAN_WORDS.twoMonthsFree : PLAN_WORDS.yearlySaving);
+/**
+ * B275: the yearly saving, under the price: worked out from the plan's two prices (levels.js yearlySavingWords), so
+ * "two months free" shows only while the yearly price is exactly ten months of the monthly one.
+ */
+export const yearlySaving = (interval, level = 'executive') => yearlySavingWords(level, interval === 'year' ? 'year' : 'month');
 
 /** A tool's tag and its screen-reader words: "Meeting planner, on the Executive plan, opens a plan offer". */
 export function tagWords(toolKey) {

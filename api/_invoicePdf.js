@@ -13,7 +13,7 @@ import { shownInvoiceLine, invoiceWhatFor } from '../src/lib/billing/invoiceLine
 import { shownInvoiceNumber } from '../src/lib/billing/money.js';
 import { pdfLine } from '../src/lib/billing/invoiceLines.js';
 import { termsDaysOf } from '../src/lib/billing/dueDate.js';
-import { invoicePdfStamp, invoicePdfPath, paidDayOf } from '../src/lib/billing/invoicePdfFile.js';
+import { asSentStamp, invoicePdfStamp, invoicePdfPath, orgFactsPath, paidDayOf } from '../src/lib/billing/invoicePdfFile.js';
 import { isZone } from '../src/lib/time/index.js';
 
 /** Everything the PDF says, read with the server's key. { input, zone, ownerUserId }. */
@@ -43,6 +43,8 @@ export async function invoicePdfInput(server, inv) {
     bank: null,
     timesheet: null,
     inPortal: false,
+    // B266/B267 bug a: while anything is owed the PDF says how to pay, its own Stripe page and the ways accepted.
+    payUrl: inv.hosted_url || null,
     credits: kept.filter((n) => n.kind === 'lowered').map((n) => ({ number: n.number, amountMinor: Number(n.amount_minor) || 0 })),
     settled: {
       status: inv.status,
@@ -62,30 +64,70 @@ export async function invoicePdfInput(server, inv) {
  */
 export async function keptInvoicePdf(server, inv) {
   if (!shownInvoiceNumber(inv)) { const e = new Error('That invoice isn’t sent yet, so it has no PDF.'); e.status = 409; e.calm = true; throw e; }
-  // An organisation's hours invoice: the one PDF it went with (its own send keeps it), as before.
-  if (inv.kind === 'org_hours' && inv.pdf_path) {
-    const { data } = await server.storage.from('coach-files').download(inv.pdf_path);
-    if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${shownInvoiceNumber(inv)}.pdf`, path: inv.pdf_path, made: false };
-  }
   const { input, zone, ownerUserId, refundedMinor } = await invoicePdfInput(server, inv);
-  const path = ownerUserId ? invoicePdfPath(ownerUserId, inv.id, invoicePdfStamp(inv, refundedMinor)) : null;
+  const stamp = invoicePdfStamp(inv, refundedMinor);
+  // B267 bug b (NEXT.md 9 Dec 17:22 answer 7): an organisation's hours invoice is the same invoice PDF (invoicePdf) with
+  // the same paid wording. While it still reads as sent, the file its own send made and kept (its timesheet and evidence
+  // pages) is given; once anything is settled, lowered or given back it is made again from the facts it was sent with
+  // (kept beside it at Send, orgFactsPath) and the invoice's state, with its evidence pages, like every other invoice.
+  let org = null;
+  if (inv.kind === 'org_hours') {
+    if (inv.pdf_path && asSentStamp(stamp)) {
+      const { data } = await server.storage.from('coach-files').download(inv.pdf_path).catch(() => ({ data: null }));
+      if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${shownInvoiceNumber(inv)}.pdf`, path: inv.pdf_path, made: false };
+    }
+    org = ownerUserId ? await orgFacts(server, ownerUserId, inv) : null;
+    // Sent before its facts were kept beside it (before cycle 28): the one PDF its send made, as before. Any other kept
+    // file (one this keeper made) is made again below like every invoice's.
+    if (!org && inv.pdf_path && ownerUserId && inv.pdf_path === `${ownerUserId}/finances/invoices/${inv.id}.pdf`) {
+      const { data } = await server.storage.from('coach-files').download(inv.pdf_path).catch(() => ({ data: null }));
+      if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: `Invoice ${shownInvoiceNumber(inv)}.pdf`, path: inv.pdf_path, made: false };
+    }
+  }
+  const path = ownerUserId ? invoicePdfPath(ownerUserId, inv.id, stamp) : null;
   if (path && inv.pdf_path === path) {
     const { data } = await server.storage.from('coach-files').download(path).catch(() => ({ data: null }));
-    if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: await storedName(inv, input), path, made: false };
+    if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), fileName: await storedName(inv, org ? { ...org.facts, ...orgState(input) } : input), path, made: false };
   }
-  const { pdfFrom } = await import('./_agreementPdf.js');
+  const { pdfFrom, invoiceFile } = await import('./_agreementPdf.js');
   const { invoicePdf } = await import('../src/lib/pdf/docs/invoice.js');
-  const made = await pdfFrom(invoicePdf(input), zone);
+  const made = org
+    ? await invoiceFile({ ...org.facts, ...orgState(input), business: input.business }, org.evidence, zone)
+    : await pdfFrom(invoicePdf(input), zone);
   if (path) {
     const up = await server.storage.from('coach-files').upload(path, made.bytes, { contentType: 'application/pdf', upsert: true }).catch((e) => ({ error: e }));
     if (!up?.error) {
       const older = inv.pdf_path;
       const { error } = await server.from('invoices').update({ pdf_path: path }).eq('id', inv.id);
-      if (!error && older && older !== path && older.startsWith(`${ownerUserId}/invoices/${inv.id}/`)) await server.storage.from('coach-files').remove([older]).catch(() => null);
+      if (!error && older && older !== path && (older.startsWith(`${ownerUserId}/invoices/${inv.id}/`) || older === `${ownerUserId}/finances/invoices/${inv.id}.pdf`)) await server.storage.from('coach-files').remove([older]).catch(() => null);
       if (!error) inv.pdf_path = path;
     }
   }
   return { bytes: made.bytes, fileName: made.fileName, path, made: true };
+}
+
+/** What the invoice's state says now, laid over an organisation's facts as sent: settled, credits and the page to pay on. */
+const orgState = (input) => ({ settled: input.settled, credits: input.credits, payUrl: input.payUrl, number: input.number });
+
+/**
+ * An organisation's hours invoice's facts as sent (its own send keeps them beside the PDF, orgFactsPath) and its evidence's
+ * bytes, each only from the coach's own folder; null when the facts weren't kept (sent before cycle 28) or can't be read.
+ */
+async function orgFacts(server, ownerUserId, inv) {
+  const { data } = await server.storage.from('coach-files').download(orgFactsPath(ownerUserId, inv.id)).catch(() => ({ data: null }));
+  if (!data) return null;
+  let facts;
+  try { facts = JSON.parse(await data.text()); } catch { return null; }
+  if (!facts || typeof facts !== 'object') return null;
+  const { data: evs } = await server.from('invoice_evidence').select('storage_path, file_name, position').eq('invoice_id', inv.id).order('position');
+  const evidence = [];
+  for (const ev of evs || []) {
+    if (!String(ev.storage_path || '').startsWith(`${ownerUserId}/`)) return null;
+    const { data: f } = await server.storage.from('coach-files').download(ev.storage_path).catch(() => ({ data: null }));
+    if (!f) return null;
+    evidence.push({ bytes: new Uint8Array(await f.arrayBuffer()), name: ev.file_name });
+  }
+  return { facts, evidence };
 }
 
 /** The file's name as the template names it (PDF rule 31), without making the PDF again. */

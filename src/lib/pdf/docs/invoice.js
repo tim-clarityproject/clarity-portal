@@ -53,6 +53,9 @@ import { dayKeyWords } from '../../time/words.js';
  * @param {{ status: string, paidMinor?: number, paidOn?: string|null, refunds?: { amountMinor: number, on: string }[] }|null} [o.settled]
  *   what has been settled and given back (B267): a settled invoice reads "Amount paid" and the day, a part payment what's
  *   still to pay, each refund its own line
+ * @param {string|null} [o.payUrl]       Stripe's own page for the invoice (`invoices.hosted_url`): while anything is still
+ *   owed the PDF says how to pay, a "Pay online" link and the accepted ways, as Stripe's invoice PDF does; the paid copy
+ *   drops both (B266/B267 bug a, NEXT.md 9 Dec 17:22 answer 7)
  */
 /** "Mon 23 Nov 2026": a document is filed, so its days keep their year (PDF rule 19). */
 export const docDay = (day) => (/^\d{4}-\d{2}-\d{2}/.test(String(day || '')) ? dayKeyWords(String(day).slice(0, 10), { year: true }) : '');
@@ -87,12 +90,27 @@ export function amountPanel({ due, currency = 'GBP', dueOn = null, po = '', sett
  * the business's from Settings, Business. The organisation's invoice email says "by bank transfer to the details on the
  * invoice" only when it does (cycle 5, B92b).
  */
+/** The accepted ways to pay on an invoice still owed: Stripe's page offers card and bank transfer (one-click answers, 1 Dec). */
+export const PAY_WAYS = 'Card and bank transfer are accepted through Pay online.';
+
+/**
+ * Whether an invoice's PDF still says how to pay (B266/B267 bug a): something is still owed on it, it isn't settled, void
+ * or written off, and it has its own page to pay on. One file, switched by state.
+ */
+export function stillToPay({ settled = null, due = 0, payUrl = null } = {}) {
+  if (!/^https:\/\//.test(String(payUrl || ''))) return false;
+  const status = settled?.status || 'sent';
+  if (['paid', 'void', 'uncollectible', 'draft'].includes(status)) return false;
+  const paid = Math.max(0, Math.round(Number(settled?.paidMinor) || 0));
+  return due - paid > 0;
+}
+
 export const hasPaymentDetails = (bank, business) => Boolean((bank && (bank.accountNumber || bank.iban)) || businessOf(business).bank);
 
 export function invoicePdf({
   number = null, issuedOn, dueOn, termsDays = 30, orgName, legalName = '', contact = '', address = '', email = '', poNumber = null,
   supplierNumber = null, theirReference = null, about = '', lines = [], currency = 'GBP', bank = null, timesheet = null, extraPages = 0,
-  business = null, coachName = '', inPortal = false, termsWords = '', credits = [], settled = null,
+  business = null, coachName = '', inPortal = false, termsWords = '', credits = [], settled = null, payUrl = null,
 }) {
   const biz = businessOf(business);
   // Four figures at least, as the approved 25 Nov PDF prints it (CLARITY-0151; the stored number is unchanged).
@@ -109,6 +127,8 @@ export function invoicePdf({
   const sameDay = dueOn && issuedOn && dueOn === issuedOn;
   const terms = one(termsWords) || (sameDay ? 'Due on receipt' : `${termsDays} days`);
   const panel = amountPanel({ due, currency, dueOn, po, settled });
+  const owing = stillToPay({ settled, due, payUrl });
+  const isPaid = settled?.status === 'paid';
   const addressLine = String(address || '').split(/\n/).map(one).filter(Boolean).join(', ');
 
   const columns = anyHours
@@ -138,7 +158,8 @@ export function invoicePdf({
     : kind === 'aba'
       ? [['Routing number', one(account.routingNumber)], ['Account number', one(account.accountNumber)], one(account.swiftCode) ? ['SWIFT', one(account.swiftCode)] : null]
       : [['Sort code', one(account?.sortCode)], ['Account number', one(account?.accountNumber)]];
-  const payRows = account ? [
+  // The paid copy drops the bank too: nothing is asked of anyone (Stripe's paid invoice has no "Pay online" either).
+  const payRows = account && !isPaid ? [
     ['Account name', one(account.accountName) || biz.name],
     one(account.bankName || account.name) ? ['Bank', one(account.bankName || account.name)] : null,
     ...accountRows,
@@ -146,9 +167,12 @@ export function invoicePdf({
   ].filter(Boolean) : [];
 
   const questions = biz.email ? biz.email : '';
-  const notes = po
-    ? [`Please quote the invoice number and PO number with your payment.${questions ? ` Remittance advice to ${questions}.` : ''}`]
+  const notes = isPaid
+    ? [questions ? `Questions about this invoice: ${questions}` : null].filter(Boolean)
+    : po
+    ? [owing ? PAY_WAYS : null, `Please quote the invoice number and PO number with your payment.${questions ? ` Remittance advice to ${questions}.` : ''}`].filter(Boolean)
     : [
+      owing ? PAY_WAYS : null,
       inPortal ? 'Card and Apple Pay are also accepted through your portal: open the invoice, then Settle my invoice.' : null,
       own ? `This account number is unique to ${who}, so your payment matches this invoice by itself.` : null,
       questions ? `Questions about this invoice: ${questions}` : null,
@@ -187,7 +211,8 @@ export function invoicePdf({
         fromColumn(business, coachName),
         { label: 'Bill to', name: one(legalName) || who, lines: [one(contact), addressLine, one(email), one(theirReference) ? `Your reference: ${one(theirReference)}` : ''] },
       ] }] },
-      { title: panel.label, look: 'none', gapMm: 8, blocks: [{ type: 'due', label: panel.label, value: panel.value, note: panel.note }] },
+      { title: panel.label, look: 'none', gapMm: 8, blocks: [{ type: 'due', label: panel.label, value: panel.value, note: panel.note,
+        pay: owing ? { words: 'Pay online', url: String(payUrl) } : null }] },
       { title: 'Line items', look: 'none', gapMm: 7, blocks: [
         { type: 'table', title: 'Line items', ruled: true, columns, rows },
         { type: 'totals', rows: [['Subtotal', money(total, currency)], vatRow(business),

@@ -62,3 +62,18 @@ export function invoiceCurrencyFor(who, known = {}) {
   const funder = newest(theirs.filter((e) => e.organisation_id && e.status !== 'ended'))[0]?.organisation_id;
   return organisationCurrency(funder, known) || fallback;
 }
+
+/**
+ * Sweep slice 3 answer 10 (cycle 28): an organisation's currency has one source of truth, its billing profile. An
+ * organisation made with its profile (Add client's "Add … as a new organisation") carries the profile's currency on its
+ * own row from the start; 170 keeps the two in step in the database after that. Answers the organisation's row.
+ */
+export function orgMadeWithCurrency(org, profile) {
+  return ok(profile?.currency) ? { ...org, currency: profile.currency } : org;
+}
+
+/** The currency an organisation is invoiced in: its billing profile's, else its own row's (170 keeps them the same). */
+export function organisationCurrencyOf(org, profiles = [], coachId = null) {
+  if (!org?.id) return null;
+  return organisationCurrency(org.id, { orgBillingProfiles: profiles, coachId }) || ok(org.currency) || null;
+}

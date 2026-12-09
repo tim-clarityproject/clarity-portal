@@ -115,6 +115,9 @@ const SUITES = [
   { name: 'c26-money', file: 'tests/coach/c26-money.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1', PARTS: 'pdf,back,restore' } }] },
   // Cycle 26 (money): the client side's run-through (rule 13): the plan pop-up's Monthly or Yearly, and the client's own invoice PDF.
   { name: 'c26-money-walk', file: 'tests/coach/c26-money-walk.mjs', sent: true },
+  // Cycle 28 (money): B131's toast on Harbour Rowing's page, B305 New invoice from the record, the invoice PDF's Pay online
+  // switched by state (B266/B267 bug a and b), and B311's Paid by in the export; c01 and c04, both sizes, each on a fresh stand-in.
+  { name: 'c28-money', file: 'tests/coach/c28-money.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }, { tag: 'swap', env: { SWAP: '1' } }] },
   { name: 'c24-setup', file: 'tests/coach/c24-setup.mjs', sql: ['tests/scenarios/seed-scenarios.sql', 'supabase/migrations/159_outgoing_currency.sql', 'supabase/159_outgoing_currency_test.sql'] },
   // Cycle 25 kinds (NEXT.md 9 Dec 08:22 answers 2 and 4): the block's draw-down and price, the retainer's one way, extras, a workshop's split, the Length menu.
   { name: 'c25-kinds', file: 'tests/coach/c25-kinds.mjs', sql: ['tests/scenarios/seed-scenarios.sql'] },

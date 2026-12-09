@@ -5,7 +5,10 @@
 // coaching line, no room for animations yet, "Create my free account" in public, and "your team" in public.
 
 import { valueLine } from '../lib/plans/planWords.js';
-import { planName, priceWords } from '../lib/levels.js';
+import { PLANS, planName, priceWords } from '../lib/levels.js';
+
+// B275: "A year is two months free" only while every paid plan's yearly price is exactly ten months of its monthly one.
+const twoMonthsEach = () => PLANS.filter((p) => p.month).every((p) => p.year === p.month * 10);
 
 export const HOW_IT_WORKS_TITLE = 'How it works';
 
@@ -60,7 +63,7 @@ export const HOW_IT_WORKS_PLANS = Object.freeze({
   label: 'Plans',
   line: 'Start free, and add more when you’re ready.',
   // Each plan in its value words (follow-up 11c, part 1; src/lib/plans/planWords.js), never a list of tools.
-  text: `${planName('free')} is free. ${valueLine('free')} ${planName('individual')} is ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}. ${valueLine('individual')} ${planName('executive')} is ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. ${valueLine('executive')} A year is two months free, you can cancel any time, and within 14 days of starting a plan you get a full refund.`,
+  text: `${planName('free')} is free. ${valueLine('free')} ${planName('individual')} is ${priceWords('individual', 'month')} or ${priceWords('individual', 'year')}. ${valueLine('individual')} ${planName('executive')} is ${priceWords('executive', 'month')} or ${priceWords('executive', 'year')}. ${valueLine('executive')} ${twoMonthsEach() ? 'A year is two months free, you' : 'You'} can cancel any time, and within 14 days of starting a plan you get a full refund.`,
 });
 
 /**

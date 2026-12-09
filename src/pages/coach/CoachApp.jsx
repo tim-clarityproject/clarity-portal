@@ -26,7 +26,7 @@ import { CoachPortalContext, InlineLink, TextLink, useCoachPortal, useGreyLines 
 import { CalSync } from './calSync';
 import CoachPhoneBar from './PhoneBar';
 import { eventTarget, eventTitle, inTitle, OPEN_BELL } from '../../lib/coach/events';
-import { bellCount, callKey, callRemindersDue, inQuietHours, toastFor } from '../../lib/coach/alerts';
+import { bellCount, callKey, callRemindersDue, inQuietHours, newsSince, toastFor } from '../../lib/coach/alerts';
 import { whenWords as callWhen } from '../../lib/coach/day';
 import { shownWithPending } from '../../lib/billing/settleByHand';
 import { closeDue } from '../../lib/coach/closeEnd';
@@ -322,11 +322,13 @@ function AlertToasts() {
   const { notifications, settings, whole, bookings = [], sessions = [], todayKey } = useCoachPortal();
   const toast = useToast();
   const seen = useRef(null);
+  // B131: when this visit began; only what was written since is news (newsSince), the rest waits in the bell.
+  const openedAt = useRef(Date.now());
   useEffect(() => {
     if (!whole) return;
     const ids = new Set(notifications.map((n) => n.id));
     if (!seen.current) { seen.current = ids; return; }
-    const fresh = notifications.filter((n) => !seen.current.has(n.id) && !n.read_at && n.item_kind !== 'todo');
+    const fresh = newsSince(notifications, { seen: seen.current, since: openedAt.current });
     seen.current = ids;
     const now = new Date();
     const zone = coachZoneOf(settings, deviceZone());
