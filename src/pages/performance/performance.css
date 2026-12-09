@@ -1790,9 +1790,15 @@
   flex-direction: column;
   gap: var(--space-5);
 }
-/* The Objective's own words, as typed: the label's size and grey, never turned into capitals (a person's "bps" stays). */
+/* The Objective's own words, as typed, 16px in the text colour over its section (cycle 8, NEXT.md 8 Dec 14:22 §3),
+   never turned into capitals (a person's "bps" stays). */
 .ui-root .plan-strategy-head {
   margin: 0 0 var(--space-2);
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  color: var(--text);
   overflow-wrap: anywhere;
   text-transform: none;
   letter-spacing: normal;

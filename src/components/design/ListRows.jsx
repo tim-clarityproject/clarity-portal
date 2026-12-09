@@ -30,6 +30,8 @@ export { moved } from '../../lib/moveInList.js';
 //   addOpens:  once the list has rows, the box waits behind its add (Todoist's "Add task"), so a list never shows an
 //              empty box and an add together (C6-10, cycle 6: every Strategies section showed both); an empty list
 //              still shows its box. The box stays while it has focus, so Enter keeps adding.
+//   boxWaits:  with addOpens, an empty list's box waits behind its add too (cycle 8, NEXT.md 8 Dec 14:22 §3: the long
+//              Strategies screen, Todoist's "Add task" under every section), so no section opens with an empty box.
 export default function ListRows({
   label,
   items = [],
@@ -46,6 +48,7 @@ export default function ListRows({
   maxLength,
   inputId,
   addOpens = false,
+  boxWaits = false,
   className = '',
 }) {
   const autoId = useId();
@@ -59,7 +62,7 @@ export default function ListRows({
   const drag = useRef(null);
   const focusGrip = useRef(null);
   const room = items.length < max;
-  const boxShown = !addOpens || items.length === 0 || boxOpen;
+  const boxShown = !addOpens || (items.length === 0 && !boxWaits) || boxOpen;
   const openBox = () => {
     setBoxOpen(true);
     requestAnimationFrame(() => boxRef.current?.focus({ preventScroll: false }));
@@ -193,7 +196,7 @@ export default function ListRows({
               }}
             />
           </div>}
-          {items.length > 0 && !(addOpens && boxShown) && (
+          {(items.length > 0 || (addOpens && boxWaits)) && !(addOpens && boxShown) && (
             <AddButton className="ds-lrows-add" onMouseDown={(e) => e.preventDefault()} onClick={() => (boxShown ? commit() : openBox())}>{addLabel}</AddButton>
           )}
         </>

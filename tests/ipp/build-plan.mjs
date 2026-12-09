@@ -262,6 +262,16 @@ try {
         await back(page); await page.waitForTimeout(250);
         check(`${tag} nodeadend: Back from the first sprint comes back to the Strategies`, (await question(page)).trim() === 'How will you achieve each of these?');
       }
+      // Cycle 8 (NEXT.md 8 Dec 14:22 §3): with several Objectives no section opens on an empty box; each has only its
+      // "Add a Strategy" row (Todoist's add task per section), which opens the box. The Objective's name is 16px.
+      const firstSec = page.locator('.plan-strategy-section').first();
+      check(`${tag} c8 strategies: every section waits behind "Add a Strategy", no empty box open`, await page.locator('.plan-strategy-section .ds-lrow--new').count() === 0
+        && await page.locator('.plan-strategy-section').getByRole('button', { name: 'Add a Strategy', exact: true }).count() === names.length);
+      const headSize = await page.locator('.plan-strategy-head').first().evaluate((el) => getComputedStyle(el).fontSize);
+      check(`${tag} c8 strategies: the Objective's name over its section is 16px`, headSize === '16px', headSize);
+      await firstSec.getByRole('button', { name: 'Add a Strategy', exact: true }).click();
+      await page.waitForTimeout(150);
+      check(`${tag} c8 strategies: "Add a Strategy" opens that section's box with the cursor in it`, await firstSec.locator('.ds-lrow--new input:focus, .ds-lrow--new textarea:focus').count() === 1);
       await t.click();
       await page.keyboard.type('Hold a short one-to-one with each person every week');
       await page.keyboard.press('Enter');
@@ -282,6 +292,7 @@ try {
       await shot(page, `${tag}-strategies-1-added`);
       await designOf(page, tag, 'a Strategies step');
       // a row added in another section is filed under that objective
+      await page.locator('.plan-strategy-section').nth(2).getByRole('button', { name: 'Add a Strategy', exact: true }).click();
       const third = page.locator('.plan-strategy-section').nth(2).locator('[id^=plan-strategy-new-]');
       await third.click();
       await page.keyboard.type('Keep every one-to-one in the diary');
