@@ -206,8 +206,12 @@ async function path(kind, role, width, run) {
     }
     await page.waitForTimeout(300);
     const foot = await footWords(page);
-    const want = kind === 'probono' ? ['Done'] : ['Done', 'Make their agreement'];
+    // NEXT.md 8 Dec 14:22 (h1): while Funded by waits for Alex to add the club, the agreement's button says so.
+    const want = kind === 'probono' ? ['Done']
+      : kind === 'club' && role === 'associate' ? ['Done', `Waiting for Alex to add ‘${club}’`]
+        : ['Done', 'Make their agreement'];
     check(`${id}: the foot is ${want.join(' and ')}, never Skip for now`, JSON.stringify(foot) === JSON.stringify(want), foot.join(' | '));
+    if (kind === 'club' && role === 'associate') check(`${id}: one line says why the agreement waits`, /Their agreement opens by itself once it’s added/.test(await panel(page).innerText()));
     // No answer box cuts its words (cycle 6: "When they book" was cut in How often? at 1280).
     const cut = await panel(page).evaluate((root) => [...root.querySelectorAll('.ds-answer, .ds-seg-btn')]
       .filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > root.getBoundingClientRect().right + 1)
