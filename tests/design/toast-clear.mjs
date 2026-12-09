@@ -14,6 +14,7 @@
 // test person, p01, with Sprint 1 running: tests/personas). Each toast is read once it has settled (a closing panel's
 // fade included) and must cover nothing, and its room must be put back once it goes.
 //
+// The app must be built or served with VITE_TEST_HOOKS=1 (run-suites does), or the toast's test event isn't there.
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54700 APP_URL=http://127.0.0.1:4700 [SIZES=1280,390] [MODES=light,dark] \
 //     [PARTS=coach,client,actions-coach,actions-client] node --import ./tests/scores/register.mjs tests/design/toast-clear.mjs
 import { chromium } from 'playwright';

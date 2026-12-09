@@ -152,11 +152,16 @@ export function placeToast({ region, toast, layer }) {
   if (under.some((u) => !moverOf(u.el))) return done('held');
   if (!atFoot || Math.abs(box.left - here.left) > 1 || floor < H) moveTo(box);
   const holder = under.find((u) => u.el.closest('.ds-dialog, .ds-frame-main'))?.el.closest('.ds-dialog, .ds-frame-main') || null;
-  const hr = holder ? holder.getBoundingClientRect() : { left: 0, right: W };
+  // No band across a card (NEXT.md 8 Dec 14:22, h11; 19:24 §4): on a phone the toast's room is the page's foot, the
+  // screen's whole width with a hairline at its top, as a bottom bar and the Breathe button's band are, so a card it
+  // meets reads as scrolled under the foot, never as cut. Inside a panel (a sheet) it is the panel's own width.
+  const phone = W < 1024;
+  const inPanel = Boolean(holder?.closest('.ds-dialog'));
+  const hr = holder && (!phone || inPanel) ? holder.getBoundingClientRect() : { left: 0, right: W };
   const left = Math.max(0, hr.left);
   const right = Math.min(W, hr.right);
   const strip = document.createElement('div');
-  strip.className = 'ds-toast-strip';
+  strip.className = phone ? 'ds-toast-strip ds-toast-strip--foot' : 'ds-toast-strip';
   Object.assign(strip.style, { left: `${left}px`, width: `${right - left}px`, top: `${top}px`, height: `${Math.max(0, bottom - top)}px`, background: backgroundOf(holder || document.body) });
   layer.insertBefore(strip, layer.firstChild);
   undo.push(() => strip.remove());

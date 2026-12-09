@@ -375,7 +375,8 @@ function snapshotFor(suite) {
 
 // 2. The app: one production build against the stand-in's address (reused with --keep-build), or Vite's dev server.
 const dist = join(WORK, `dist-${API_PORT}`);
-const appEnv = () => { const e = { ...process.env, VITE_SUPABASE_URL: API, VITE_SUPABASE_ANON_KEY: ANON_KEY }; delete e.VERCEL_ENV; return e; };
+// VITE_TEST_HOOKS: the stand-in's builds keep their test hooks (Toast.jsx's toast event for toast-clear); no other build does.
+const appEnv = () => { const e = { ...process.env, VITE_SUPABASE_URL: API, VITE_SUPABASE_ANON_KEY: ANON_KEY, VITE_TEST_HOOKS: '1' }; delete e.VERCEL_ENV; return e; };
 if (chosen.some((s) => s.app !== 'dev') && (!flag('keep-build') || !existsSync(join(dist, 'index.html')))) {
   console.log('  building the app…');
   run('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: appEnv() });

@@ -2431,6 +2431,13 @@
   z-index: var(--z-toast);
 }
 
+/* On a phone the toast's room is the page's foot (NEXT.md 8 Dec 14:22: no band across a card): a hairline at its top,
+   as a bottom bar's and the Breathe button's band, so what it meets reads as scrolled under the foot. */
+.ui-root .ds-toast-strip--foot {
+  box-sizing: border-box;
+  border-top: var(--line-w) solid var(--line);
+}
+
 .ui-root .ds-toast {
   pointer-events: auto;
   box-sizing: border-box;

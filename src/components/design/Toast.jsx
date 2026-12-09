@@ -6,6 +6,11 @@ import { useFocusModeOn } from './Frame';
 import { placeToast } from './toastPlace';
 import './design.css';
 
+// Test hooks are in the build only when it is made for the local stand-in's suites (VITE_TEST_HOOKS=1): a constant, so
+// the minifier drops the hook and its event name from every other build.
+const TEST_HOOKS = import.meta.env.VITE_TEST_HOOKS === '1';
+const TEST_TOAST_EVENT = TEST_HOOKS ? 'clarity-test-toast' : '';
+
 // Toast (design reference: Feedback; decisions: "Motion and feedback",
 // "Undo", "Errors"). One short line at the bottom of the screen:
 //   toast.show('Added to this week.')   about 3 seconds, mint tick
@@ -92,12 +97,14 @@ export function ToastProvider({ children }) {
   useEffect(() => { if (phase === 'leaving') current.current = null; }, [phase]);
 
   // The lasting browser check (tests/design/toast-clear.mjs) raises a toast with a page's own words where that page
-  // shows one, on the local stand-in only (127.0.0.1 or localhost): never on a preview or the live site.
+  // shows one, on the local stand-in only (127.0.0.1 or localhost). It is only in a build made with VITE_TEST_HOOKS=1
+  // (the stand-in's builds, tests/suites/run-suites.mjs): every other build leaves it out, and the build's
+  // check-test-hooks guard fails one that ships it (NEXT.md 8 Dec 14:22, h11).
   useEffect(() => {
-    if (!/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname)) return undefined;
+    if (!TEST_HOOKS || !/^(127\.0\.0\.1|localhost)$/.test(window.location.hostname)) return undefined;
     const raise = (e) => api.saved({ message: String(e.detail?.message || 'Saved'), onUndo: e.detail?.undo ? () => {} : undefined });
-    window.addEventListener('clarity-test-toast', raise);
-    return () => window.removeEventListener('clarity-test-toast', raise);
+    window.addEventListener(TEST_TOAST_EVENT, raise);
+    return () => window.removeEventListener(TEST_TOAST_EVENT, raise);
   }, [api]);
 
   useEffect(() => () => {
