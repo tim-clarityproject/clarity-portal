@@ -63,6 +63,8 @@ export const ASKS = Object.freeze({
     paid_by_hand: { who: 'coach', body: 'invoiceId, paidOn?, method? (bank_transfer|cash|cheque|other), zone?, landedMinor?', answer: 'status (pending|paid), dueAt, invoice' },
     // Cycle 6, 22a on the server (127): Undo inside the 12 seconds.
     settle_undo: { who: 'coach', body: 'invoiceId', answer: 'undone, settled?, invoice' },
+    // B198 (cycle 23): Add bank payment, from a client, an organisation or a typed name; with invoiceId, it settles that open invoice.
+    bank_payment: { who: 'owner', body: 'amount, arrivedOn, profileId? | organisationId? | payerName?, invoiceId?, sector?, whatFor?, receiptPath?', answer: 'id, settles?, number?, status?' },
     // Cycle 5, DE: a signed schedule's draft skipped (never drafted again).
     skip_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
@@ -143,6 +145,7 @@ export const STAND_INS = Object.freeze({
     lower: () => ({ kind: 'lowered', number: null }),
     void: () => ({ status: 'void' }),
     paid_by_hand: () => ({ status: 'pending' }),
+    bank_payment: (b) => (b.invoiceId ? { id: null, settles: b.invoiceId, status: 'pending' } : { id: null }),
     settle_undo: () => ({ undone: true }),
     skip_draft: () => ({ status: 'skipped' }),
     delete_draft: () => ({ status: 'deleted' }),

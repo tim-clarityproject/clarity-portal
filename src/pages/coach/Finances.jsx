@@ -4,11 +4,11 @@ import {
   AddButton, AddLink, Button, Card, dayTitle, DatePicker, Dropdown, Empty, ExplainLink, InlineChoice, Loading, PageOpening, SegmentedControl, SlidePanel, TextField, useIsPhone, useToast,
 } from '../../components/design';
 import { FINANCES, financesLine } from '../../content/pageLines/coach';
-import { coach062ReadyNow, newId, removeRow, rowNow, rowsOf, saveChange, saveChanges, saveRow, saveRows } from '../../lib/coach/store';
+import { coach062ReadyNow, loadCoach, newId, removeRow, rowNow, rowsOf, saveChange, saveChanges, saveRow, saveRows } from '../../lib/coach/store';
 import { SUPERSEDED_MESSAGE } from '../../lib/friendlyError';
 import { refreshPins, updatePreference, usePreferences } from '../../lib/menuPins';
 import { dayKeyWords, dayOfInstant } from '../../lib/time/index.js';
-import { moneyWords, rateWords } from '../../lib/billing/money';
+import { moneyWords, owedMinor, rateWords, shownInvoiceNumber } from '../../lib/billing/money';
 import {
   addMonths, clientRows, copyToNewYear, financialYear, incomeChart, expectedIncome, monthKey, monthName, moneyFigures, ofWords, OUTGOING_GROUPS, poundsWords,
   proBono, sameEveryMonth, sameEveryMonthSums, sectorsFor, shareWords, stripeFees, targetRows, targetsByMonth, targetsShown, outgoingRows, threeMonthAverage, yearExport,
@@ -23,6 +23,8 @@ import {
 } from '../../lib/coach/financeData';
 import { renewals, renewalsLine } from '../../lib/coach/associatePay';
 import { coachBilling, uploadReceipt } from '../../lib/coach/financeActions';
+import { ask } from '../../lib/agreements/askClient';
+import { invoiceChoiceWords, likelyInvoice, openInvoicesFor, payerDetail } from '../../lib/billing/bankMatch';
 import { UnderTabs } from './todoParts';
 import { useNeedsYouItems } from './needsYou/NeedsYou';
 import { draftedInvoiceCount } from '../../lib/agreements/needsYou';
@@ -497,13 +499,25 @@ function PoundsWithOriginal({ pounds, originals = {} }) {
 
 /** Add bank payment (M11 C5; the brief's "Add a payment made to your bank"): the server saves it, marked Added by you. */
 function BankPaymentPanel({ open, onClose, sectors }) {
-  const { userId, todayKey } = useCoachPortal();
+  const { userId, todayKey, invoices } = useCoachPortal();
   const toast = useToast();
   const busy = useRef(false);
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
-  useEffect(() => { if (open) { setForm({ who: null, amount: '', day: todayKey, sector: '', what: '', file: null }); setProblem(null); } }, [open, todayKey]);
+  useEffect(() => { if (open) { setForm({ who: null, amount: '', day: todayKey, sector: '', what: '', file: null, invoice: null }); setProblem(null); } }, [open, todayKey]);
+  // B198 (cycle 23): the picked payer's open invoices, one picked for the coach when it owes exactly what was typed (or is
+  // the only one), as Xero's bank reconciliation suggests the match; 'none' is the coach's own None of these.
+  const openOnes = useMemo(() => openInvoicesFor(invoices, form?.who), [invoices, form?.who]);
   if (!form) return null;
+  const typedMinor = poundsFromTyped(form.amount);
+  const suggested = likelyInvoice(openOnes, typedMinor);
+  const picked = form.invoice === 'none' ? null : openOnes.find((inv) => inv.id === form.invoice) || suggested;
+  const pickInvoice = (id) => setForm((f) => {
+    const inv = openOnes.find((i) => i.id === id);
+    // Picking an invoice in pounds fills an empty amount with what it owes, so nothing is typed that could be picked.
+    const amount = inv && !String(f.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? (owedMinor(inv) / 100).toFixed(2) : f.amount;
+    return { ...f, invoice: id, amount };
+  });
   const add = async () => {
     const amount = poundsFromTyped(form.amount);
     if (!form.who) { setProblem({ at: 'who', words: 'Type who it’s from to carry on.' }); return; }
@@ -513,11 +527,15 @@ function BankPaymentPanel({ open, onClose, sectors }) {
     try {
       let receiptPath;
       if (form.file) receiptPath = await uploadReceipt(userId, form.file);
-      const answer = await coachBilling(userId, { kind: 'bank_payment', amount, arrivedOn: form.day,
+      // B198 (cycle 23): asked as every billing ask is (askClient.js), so the local stand-in runs the server's own code too.
+      const answer = await ask('billing', 'bank_payment', { amount, arrivedOn: form.day,
         ...(form.who.kind === 'org' ? { organisationId: form.who.id } : form.who.kind === 'person' ? { profileId: form.who.id } : { payerName: form.who.name }),
+        ...(picked ? { invoiceId: picked.id } : {}),
         sector: form.sector || form.who.sector || undefined, whatFor: form.what.trim() || undefined, receiptPath });
       if (!answer.ok) { setProblem(answer.message); return; }
-      toast.saved({ message: monthKey(form.day) === monthKey(todayKey) ? 'Payment added. It counts towards this month.' : `Payment added. It counts towards ${monthName(form.day)}.` });
+      loadCoach(userId, { again: true }).catch(() => {});
+      const counts = monthKey(form.day) === monthKey(todayKey) ? 'It counts towards this month.' : `It counts towards ${monthName(form.day)}.`;
+      toast.saved({ message: picked ? `Payment added. ${shownInvoiceNumber(picked)} is settled.` : `Payment added. ${counts}` });
       onClose();
     } catch (error) {
       setProblem(error?.message || 'That didn’t save. Check your connection and try again.');
@@ -527,14 +545,19 @@ function BankPaymentPanel({ open, onClose, sectors }) {
   return (
     <SlidePanel open={open} onClose={onClose} title="Add bank payment" draftKey="fin-bank-payment"
       footer={<div className="cc-panel-foot"><TextLink onClick={onClose}>Cancel</TextLink><Button variant="primary" onClick={add}>Add payment</Button></div>}>
-      <div className="cc-field"><WhoPicker label="Who’s it from?" value={form.who} anyName onChange={(who) => { setForm((f) => ({ ...f, who })); setProblem(null); }} />{at('who')}</div>
+      <div className="cc-field"><WhoPicker label="Who’s it from?" value={form.who} anyName detail={(f) => payerDetail(f.kind, openInvoicesFor(invoices, f).length)}
+        onChange={(who) => { setForm((f) => ({ ...f, who, invoice: null })); setProblem(null); }} />{at('who')}</div>
+      {openOnes.length > 0 && (
+        <div className="cc-field"><Dropdown label="Which invoice does it settle?" value={picked ? picked.id : 'none'} onChange={pickInvoice}
+          options={[...openOnes.map((inv) => ({ value: inv.id, label: invoiceChoiceWords(inv, todayKey) })), { value: 'none', label: 'None of these' }]} /></div>
+      )}
       <div className="cc-field cc-two">
         <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
         <DatePicker label="When did it arrive?" value={form.day} min="2000-01-01" max={todayKey} onChange={(day) => setForm({ ...form, day })} />
       </div>
       {at('amount')}
       <div className="cc-field"><Dropdown label="Which sector?" options={sectors.map((s) => ({ value: s, label: s }))} value={form.sector || form.who?.sector || sectors[0]} onChange={(v) => setForm({ ...form, sector: v })} /></div>
-      <div className="cc-field"><TextField label="What was it for?" value={form.what} maxLength={200} placeholder="Such as an invoice number" autoComplete="off" onChange={(e) => setForm({ ...form, what: e.target.value })} /></div>
+      {!picked && <div className="cc-field"><TextField label="What was it for?" value={form.what} maxLength={200} placeholder="Such as an invoice number" autoComplete="off" onChange={(e) => setForm({ ...form, what: e.target.value })} /></div>}
       <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />
       {typeof problem === 'string' && <p className="cc-problem" role="alert">{problem}</p>}
     </SlidePanel>

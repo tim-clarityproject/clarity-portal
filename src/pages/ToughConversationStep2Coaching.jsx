@@ -1,4 +1,4 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -11,6 +11,8 @@ import FormTool from './toolFocus/FormTool';
 import DiscardDialog from '../components/ui/DiscardDialog';
 import { TextBox, Button, useToast, Checkbox, DatePicker, TimePick, todayKey } from '../components/design';
 import { WHEN_LABELS, WHEN_NEEDED, feedbackTitle, scriptText } from '../lib/feedback/model';
+import useCommitTodo from './toolFocus/useCommitTodo';
+import { newId } from '../lib/syncQueue';
 import './toolFocus/draft6.css';
 
 function cleanPhrase(text, phrasesToRemove, lowercaseFirst = false) {
@@ -30,7 +32,10 @@ export default function ToughConversationStep2Coaching() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useContext(AuthContext);
-  const [decisionId, setDecisionId] = useState(location.state?.decisionId || null);
+  // B207 (cycle 23): the entry's id is known from the start (made here for a new one), so the commit's to-do links back
+  // to it (source_id) and a reopened entry edits that same to-do; `stored` says whether the row exists yet.
+  const [decisionId, setDecisionId] = useState(() => location.state?.decisionId || newId());
+  const [stored, setStored] = useState(Boolean(location.state?.decisionId));
 
   // Stage D, Draft 11: the questions (3 of 4), then "When and where will you
   // have the conversation?" (4 of 4), the commit question: it can't be skipped.
@@ -54,6 +59,16 @@ export default function ToughConversationStep2Coaching() {
   const [saveError, setSaveError] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
   const toast = useToast();
+  // The commit's to-do (B207, cycle 23): the shared commit hook, as every tool's commit (the Meeting planner's, B185's
+  // Team check); its kept to-do rides in form_data.todo. A ref too, so Finish saves the id the hook has just kept.
+  const [todo, setTodo] = useState(location.state?.todo || null);
+  const todoRef = useRef(todo);
+  const commit = useCommitTodo({
+    tool: 'feedback',
+    answers: { observation, whenOn, whenTime: whenOn ? whenTime : '', todo },
+    set: (patch) => { if ('todo' in patch) { todoRef.current = patch.todo; setTodo(patch.todo); } },
+    decisionId,
+  });
 
   // Typing survives a refresh or a closed tab (Tim, 26 Oct). Nothing is
   // loaded from the server here (the words arrive from step 1), so the
@@ -119,13 +134,13 @@ export default function ToughConversationStep2Coaching() {
 
   const persist = async (draft, name) => {
     const payload = {
-      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime: whenOn ? whenTime : '', whenWhere },
+      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime: whenOn ? whenTime : '', whenWhere, ...(todoRef.current ? { todo: todoRef.current } : {}) },
       title: name,
       draft,
       status: draft ? 'draft' : 'completed',
       updated_at: new Date().toISOString(),
     };
-    if (decisionId) {
+    if (stored) {
       const { data, error } = await supabase
         .from('decisions')
         .update(payload)
@@ -138,10 +153,11 @@ export default function ToughConversationStep2Coaching() {
     }
     const { data, error } = await supabase
       .from('decisions')
-      .insert({ user_id: user.id, tool_type: 'tough-conversation', ...payload })
+      .insert({ id: decisionId, user_id: user.id, tool_type: 'tough-conversation', ...payload })
       .select();
     if (error) throw error;
     if (!data || data.length === 0) throw new Error('Save did not return an entry.');
+    setStored(true);
     return data[0].id;
   };
 
@@ -175,7 +191,7 @@ export default function ToughConversationStep2Coaching() {
   const handleBack = () => {
     clearDraft();
     navigate('/give-difficult-feedback', {
-      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, problemTitle: currentTitle, screen: 'script' },
+      state: { decisionId: stored ? decisionId : null, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, todo: todoRef.current, problemTitle: currentTitle, screen: 'script' },
     });
   };
 
@@ -186,7 +202,7 @@ export default function ToughConversationStep2Coaching() {
   // draft from a completed one in page code (patch D1).
   const handleDiscard = async () => {
     setDiscardOpen(false);
-    if (decisionId) {
+    if (stored) {
       try {
         await discardDecisionDraft(user.id, decisionId);
       } catch (error) {
@@ -218,9 +234,11 @@ export default function ToughConversationStep2Coaching() {
           step={4}
           steps={4}
           question="When and where will you have the conversation?"
-          onNext={() => {
+          onNext={async () => {
             if (whenMissing) { setAskedWhen(true); return; }
-            if (!isSaving) save('finish');
+            if (isSaving) return;
+            await commit.onNext();
+            save('finish');
           }}
           nextLabel="Finish"
           need={askedWhen && whenMissing ? WHEN_NEEDED : null}
@@ -236,6 +254,7 @@ export default function ToughConversationStep2Coaching() {
               <TimePick label={WHEN_LABELS.time} optional value={whenTime} onChange={setWhenTime} />
             </div>
             <TextBox id="tc-when" label={WHEN_LABELS.where} lines="one" maxLength={200} value={whenWhere} onChange={setWhenWhere} />
+            {commit.tick}
           </div>
         </FormTool>
         {dialogs}

@@ -37,6 +37,8 @@ export default function ToughConversationStep1Feedback() {
   const whenWhere = location.state?.whenWhere || '';
   const whenOn = location.state?.whenOn || '';
   const whenTime = location.state?.whenTime || '';
+  // The commit's kept to-do (B207, cycle 23), passed through unchanged so a reopened entry edits the same to-do.
+  const todo = location.state?.todo || null;
   const [observation, setObservation] = useState(location.state?.observation || '');
   const [impact, setImpact] = useState(location.state?.impact || '');
   const [need, setNeed] = useState(location.state?.need || '');
@@ -76,7 +78,7 @@ export default function ToughConversationStep1Feedback() {
 
   const persistDraft = async (name) => {
     const payload = {
-      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere },
+      form_data: { success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, ...(todo ? { todo } : {}) },
       title: name,
       draft: true,
       status: 'draft',
@@ -144,7 +146,7 @@ export default function ToughConversationStep1Feedback() {
   const goContinue = () => {
     clearDraft();
     navigate('/give-difficult-feedback/questions', {
-      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, problemTitle: currentTitle },
+      state: { decisionId, success, observation, impact, need, selectedQuestions, customQuestion, whenOn, whenTime, whenWhere, todo, problemTitle: currentTitle },
     });
   };
 

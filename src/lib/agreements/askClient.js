@@ -32,6 +32,8 @@ const LOCAL_WRITES = {
   'billing.void': (b) => ['billing', { invoiceId: b.invoiceId, tell: b.tell, sessions: b.sessions, kind: 'void' }],
   // Cycle 5: Mark as settled (22a) and Skip this invoice (DE) through the server's own code on the stand-in.
   'billing.paid_by_hand': (b) => ['billing', { invoiceId: b.invoiceId, paidOn: b.paidOn, method: b.method, zone: b.zone, landedMinor: b.landedMinor, kind: 'paid_by_hand' }],
+  // B198 (cycle 23): Add bank payment through the server's own code on the stand-in (a picked invoice settled by its round).
+  'billing.bank_payment': (b) => ['billing', { ...b, kind: 'bank_payment' }],
   'billing.skip_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'skip_draft' }],
   // Lower what's owed (cycle 4, B25): the server's own code on the stand-in, Stripe stood in.
   'billing.lower': (b) => ['billing', { invoiceId: b.invoiceId, amount: b.amount, reasonCode: b.reasonCode, tell: b.tell, kind: 'lower' }],

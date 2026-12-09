@@ -422,10 +422,11 @@ test('Plan my day: unticked carried-over to-dos go to tomorrow, ticked upcoming 
     todo('t4', { planned_on: '2026-11-18', planned_time: '10:00', minutes: 15 }), todo('t5', { planned_on: '2026-11-20' }), todo('t6', { planned_on: '2026-11-10', done_at: at(10, 9) }),
   ];
   const same = planChanges({ todos, todayKey: TODAY });
-  assert.equal(same.changed.length, 0, 'nothing ticked or unticked changes nothing');
+  // B199 (cycle 23): what carried over and is kept is planned on today; nothing else changes.
+  assert.deepEqual(same.changed.map((t) => [t.id, t.planned_on, t.first_planned_on]), [['t2', TODAY, '2026-11-13'], ['t3', TODAY, '2026-11-16']], 'a kept carried-over to-do moves to today, keeping its first day');
   assert.deepEqual(same.work.map((t) => t.id), ['t1', 't2', 't3']);
   const plan = planChanges({ todos, keep: { t2: true, t3: false }, picked: { t4: true }, times: { t1: '09:15', t4: '11:00', t5: '09:00' }, todayKey: TODAY });
-  assert.deepEqual(plan.changed.map((t) => t.id), ['t1', 't3', 't4']);
+  assert.deepEqual(plan.changed.map((t) => t.id), ['t1', 't2', 't3', 't4']);
   assert.deepEqual(plan.work.map((t) => t.id), ['t1', 't4', 't2'], 'Today: by priority, then time (follow-up 18): 09:15, 11:00, then the one with no time');
   const by = Object.fromEntries(plan.todos.map((t) => [t.id, t]));
   assert.deepEqual([by.t3.planned_on, by.t3.first_planned_on], ['2026-11-18', '2026-11-16'], 'it keeps the day it was first planned for');
@@ -433,6 +434,19 @@ test('Plan my day: unticked carried-over to-dos go to tomorrow, ticked upcoming 
   assert.equal(by.t1.planned_time, '09:15');
   assert.equal(by.t5.planned_time ?? null, null, 'a to-do that isn’t today’s takes no time');
   assert.equal(by.t6, todos[5], 'a done to-do is never moved');
+  assert.equal(by.t2.planned_on, TODAY, 'kept for today');
+});
+
+test('B199: a carried-over to-do given a time in Plan my day is saved on today with that time, never on the day it came from', () => {
+  const yesterday = '2026-11-16';
+  const todos = [todo('chase', { planned_on: yesterday, planned_time: '16:00', minutes: 15 }), todo('old', { planned_on: '2026-11-12', first_planned_on: '2026-11-10' })];
+  const plan = planChanges({ todos, times: { chase: '11:45' }, todayKey: TODAY });
+  const by = Object.fromEntries(plan.todos.map((t) => [t.id, t]));
+  assert.deepEqual([by.chase.planned_on, by.chase.planned_time, by.chase.first_planned_on], [TODAY, '11:45', yesterday]);
+  assert.deepEqual([by.old.planned_on, by.old.planned_time, by.old.first_planned_on], [TODAY, null, '2026-11-10'], 'kept with no time: today, its first day kept');
+  assert.ok(plan.work.some((t) => t.id === 'chase'), 'it is in Your day');
+  const moved = planChanges({ todos, keep: { chase: false }, todayKey: TODAY });
+  assert.equal(moved.todos[0].planned_on, '2026-11-18', 'unticked still goes to tomorrow');
 });
 
 test('the gaps between calls: quarter hours inside the working day, clear of calls and of what is already placed', () => {

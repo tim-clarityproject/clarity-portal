@@ -1,3 +1,4 @@
+import { invoicePanelKind } from '../../lib/coach/invoicePanelKind';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AddButton, AddLink, Button, Chip, ChipRow, DatePicker, Dropdown, ExplainLink, FilterButton, InlineChoice, SearchField, SlidePanel, Stat, StatGroup, TextField, useToast,
@@ -46,10 +47,9 @@ export function InvoicesTab() {
   const applied = [whoOptions.find((o) => o.value === who && who)?.label, STATUS_OPTIONS.find((o) => o.value === status && status)?.label, yearOptions.find((o) => o.value === year && year)?.label].filter(Boolean).join(', ');
   const any = GROUPS.some(([k]) => groups[k].length);
   const open = (row, group) => {
-    if (group === 'waiting') setPanel({ kind: 'draft', id: row.id });
-    else if (group === 'overdue') setPanel({ kind: 'overdue', id: row.id });
-    // Sent and paid: its facts in a panel, with Stripe's own page and Copy link (M29).
-    else setPanel({ kind: 'view', id: row.id });
+    // B216 (cycle 23; B144's rule): every sent invoice, overdue or not yet due, opens with Send a reminder now; a settled
+    // one its facts, with Stripe's own page and Copy link (M29).
+    setPanel({ kind: invoicePanelKind(group), id: row.id });
   };
   return (
     <>

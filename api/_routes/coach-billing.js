@@ -36,6 +36,7 @@ import { maySend } from '../_guestEmails.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../../src/lib/billing/money.js';
+import { settleRefusal } from '../../src/lib/billing/bankMatch.js';
 import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
 import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
@@ -128,7 +129,9 @@ export function askedFor(body, now = new Date()) {
       if (!realDay(b.arrivedOn) || String(b.arrivedOn) < '2000-01-01' || String(b.arrivedOn) > addDays(dayIn('Europe/London', now), 1)) return null;
       // 062's shape for a receipt (uploadReceipt's): <account>/finances/<kind>/<uuid>-<name>, never climbing out.
       const receipt = typeof b.receiptPath === 'string' && RECEIPT.test(b.receiptPath) && !b.receiptPath.includes('..') ? b.receiptPath : null;
-      return { kind: b.kind, amount, profileId, organisationId, payerName, whatFor: whatFor || null, arrivedOn: String(b.arrivedOn), sector: SECTOR(b.sector), receiptPath: receipt };
+      // B198 (cycle 23): the open invoice it settles, picked from the payer's (a client's or an organisation's, never a typed name's).
+      const invoiceId = (profileId || organisationId) && UUID.test(String(b.invoiceId || '')) ? String(b.invoiceId).toLowerCase() : null;
+      return { kind: b.kind, amount, profileId, organisationId, payerName, whatFor: whatFor || null, arrivedOn: String(b.arrivedOn), sector: SECTOR(b.sector), receiptPath: receipt, invoiceId };
     }
     if (!whatFor) return null;
     // Any of 065's currencies (follow-up 17: an engagement's price is in its own, picked when it was set up).
@@ -366,6 +369,18 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
     async bankPayment(asked) {
       ownerOnly();
       const who = await whoFor(asked);
+      // B198 (cycle 23): a payment picked against one of the payer's open invoices settles it, as Xero's bank
+      // reconciliation does: through Mark as settled's own path (the pending mark, then the server's round marks it paid
+      // in Stripe and keeps the one payment), on the day it arrived. A payment in pounds must be what's owed; one on an
+      // invoice in another currency is what landed in pounds.
+      if (asked.invoiceId) {
+        const inv = await mine('invoices', asked.invoiceId);
+        const payer = asked.organisationId ? { kind: 'org', id: asked.organisationId } : { kind: 'person', id: asked.profileId };
+        const refused = settleRefusal(inv, payer, asked.amount);
+        if (refused) throw calm(400, refused);
+        const settled = await this.markSettled(inv.id, currencyOf(inv) === 'GBP' ? null : asked.amount, { paidOn: asked.arrivedOn, method: 'bank_transfer', zone: 'Europe/London' });
+        return { id: null, settles: inv.id, number: shownInvoiceNumber(inv), status: settled.status };
+      }
       // Noon in London on the day it arrived, so the day never moves whichever zone reads it.
       const paidAt = new Date(`${asked.arrivedOn}T12:00:00Z`).toISOString();
       const { data, error } = await server.from('payments').insert({

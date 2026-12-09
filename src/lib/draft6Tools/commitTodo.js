@@ -20,7 +20,7 @@ import { clock, dateKey, quote, text } from './shared.js';
 export const TICK_LABEL = 'Add to my to-dos';
 
 /** Each tool's `todos.source` (028's list; the Pressure plan has none of its own, so 'other_tool', as its other to-dos). */
-export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool' });
+export const COMMIT_SOURCE = Object.freeze({ meeting: 'meeting_plan', premortem: 'pre_mortem', pressure: 'other_tool', peak: 'peak_moment', audit: 'other_tool', team: 'other_tool', feedback: 'other_tool' });
 
 /**
  * The peak review's to-do (B92, NEXT.md 08:35 answer 4): what they'll do next time, else what helped, else the
@@ -60,6 +60,13 @@ export function commitOf(tool, a = {}) {
     // The Team performance check (B185): "What will you do first with Owen?" with its day and optional time.
     const date = dateKey(a.commit?.on);
     return { text: text(a.commit?.text).trim(), date, time: date ? clock(a.commit?.time) : '' };
+  }
+  if (tool === 'feedback') {
+    // Give difficult feedback (B207, cycle 23): "When and where will you have the conversation?" asks only when and
+    // where, so the to-do says what, named by what they've noticed (feedbackTitle's words, kept short).
+    const about = quote(text(a.observation).trim().replace(/^(i['’]ve noticed|i noticed|observed)[\s,:]*/i, ''), 60);
+    const date = dateKey(a.whenOn);
+    return { text: about ? `Have the feedback conversation about “${about}”` : 'Have the feedback conversation', date, time: date ? clock(a.whenTime) : '' };
   }
   return { text: '', date: '', time: '' };
 }

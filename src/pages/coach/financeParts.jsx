@@ -338,7 +338,7 @@ export function CashChart({ cash }) {
 }
 
 /** Who an invoice or a payment is for: a client or an organisation, found as it is typed; a bank payment may name anyone. */
-export function WhoPicker({ label, value, onChange, anyName = false }) {
+export function WhoPicker({ label, value, onChange, anyName = false, detail = null }) {
   // B44 (cycle 8): New invoice's search offers clients, never a record that only carries a lead's quote.
   const { pickClients: clients, organisations } = useCoachPortal();
   const [q, setQ] = useState(value?.name || '');
@@ -346,7 +346,9 @@ export function WhoPicker({ label, value, onChange, anyName = false }) {
   useEffect(() => { setQ(value?.name || ''); }, [value?.name]);
   const typed = q.trim().toLowerCase();
   const found = useMemo(() => {
-    if (!typed || (value && value.name === q)) return [];
+    // B198 (cycle 23): a name typed into Add bank payment is held as the value with each key, so only a picked client or
+    // organisation stops the search (it never did for a typed name, so nobody was ever suggested).
+    if (!typed || (value && value.kind !== 'name' && value.name === q)) return [];
     const people = (clients || []).filter((c) => c.status !== 'past' && String(c.name || '').toLowerCase().includes(typed)).slice(0, 5).map((c) => ({ kind: 'person', id: c.id, name: c.name, sector: c.sector }));
     const orgs = (organisations || []).filter((o) => String(o.name || '').toLowerCase().includes(typed)).slice(0, 5).map((o) => ({ kind: 'org', id: o.id, name: o.name, sector: o.sector }));
     return [...orgs, ...people].slice(0, 8);
@@ -359,7 +361,7 @@ export function WhoPicker({ label, value, onChange, anyName = false }) {
         <div className="fin-who-list" role="listbox" aria-label={label}>
           {found.map((f) => (
             <button key={`${f.kind}:${f.id}`} type="button" role="option" aria-selected="false" className="fin-who-item" onClick={() => { onChange(f); setQ(f.name); setOpen(false); }}>
-              <span>{f.name}</span><small>{f.kind === 'org' ? 'Organisation' : 'Client'}</small>
+              <span>{f.name}</span><small>{detail ? detail(f) : f.kind === 'org' ? 'Organisation' : 'Client'}</small>
             </button>
           ))}
         </div>
@@ -687,6 +689,8 @@ export function InvoicePanels({ panel, onClose }) {
       <FigRow title="Amount" facts={[inv.due_on ? `Due ${dayWordsFrom(inv.due_on, todayKey)}` : null]} value={moneyWords(owedMinor(inv), inv.currency || 'GBP')} />
       <FigRow title="Reminders" facts={rem.lines} value={rem.count} />
       {rem.unsure && <p className="cc-note">Check before sending again.</p>}
+      {/* B216 (cycle 23): a sent invoice opened from Finances › Invoices keeps Stripe's own page here too. */}
+      {/^https:\/\//.test(inv.hosted_url || '') && <p className="cc-note"><TextLink onClick={() => window.open(inv.hosted_url, '_blank', 'noopener')}>Open Stripe’s page</TextLink></p>}
       <SwitchRow label={`Pause reminders for ${firstWord}`} note="For when you’ve agreed a later date." checked={Boolean(pause)} onChange={togglePause} />
       {moneyPart}
       {general}

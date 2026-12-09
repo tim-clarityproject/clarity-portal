@@ -29,6 +29,13 @@ export function askLine(people = [], waiting = 0) {
   return `${funds}, and ${waiting === 1 ? (people.length === 1 ? 'their agreement is' : 'an agreement is') : `${waiting} agreements are`} waiting on it.`;
 }
 
+/**
+ * An associate's clients as the owner reads them (coach_admin_clients) in the shape orgAskItems reads: their id, name and
+ * the agreement waiting on an organisation (155's `agreement_waits`; B220, cycle 23), so the owner's row says it waits.
+ */
+export const adminAsClients = (admin = []) => (admin || []).filter(Boolean)
+  .map((a) => ({ id: a.profile_id, name: a.name, getting_started: a.agreement_waits ? { agreement_waits: a.agreement_waits } : {} }));
+
 /** The owner's first name, for "Ask Tim to add …" (the practice's active owner). */
 export function ownerFirst(coaches = []) {
   const owner = (coaches || []).find((c) => c && c.role === 'owner' && c.active !== false);
