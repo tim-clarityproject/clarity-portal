@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Card, Dropdown, Row, Rows, SearchField, SlidePanel, useToast } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { dayWords } from '../../lib/coach/model';
@@ -81,6 +81,16 @@ export default function FathomWaiting({ waiting }) {
     [open, clients, shownLeads, calItems, calGuests, coachFirstName, coachEmails]);
   const list = useMemo(() => peopleToPick(q, { clients, leads: shownLeads, max: q ? 12 : 8 }).filter((p) => !suggestions.some((s) => s.kind === p.kind && s.id === p.id)),
     [q, clients, shownLeads, suggestions]);
+  // Change from the session page (`/coach?fathom=<id>`): the panel opens on that summary, matched or waiting.
+  const location = useLocation();
+  const asked = new URLSearchParams(location.search).get('fathom');
+  useEffect(() => {
+    if (!asked) return;
+    const r = all.find((x) => x.id === asked);
+    if (!r) return;
+    setOpen(r); setStep('who'); setPicked(null); setQ('');
+    navigate(location.pathname, { replace: true });
+  }, [asked, all, navigate, location.pathname]);
   const rows = (waitingRows || []).filter((r) => !hidden.has(r.id));
   const matched = matchedToShow(all, { sessions }).filter((r) => !hidden.has(r.id));
   if (!rows.length && !matched.length && !adding) return null;
@@ -91,12 +101,33 @@ export default function FathomWaiting({ waiting }) {
   const close = () => { setOpen(null); setStep('who'); setPicked(null); };
   const leadName = (id, fallback) => leads.find((l) => l.id === id)?.name || fallback || '';
 
-  const toSession = async (data) => {
+  // What the coach chose says who and why ("Matched to Dan by you"), with Undo for 10 seconds (NEXT.md 9 Dec 02:22 §3):
+  // Undo takes it off again, back to waiting, or back to where it was before a Change. Later, Change on Today or on
+  // the session page re-links it, as Fathom and HubSpot let a logged call be re-linked.
+  const undoChoice = (was, data) => async () => {
+    const { data: back } = await supabase.rpc('fathom_release', { p_recording: was.id });
+    if (back === 'waiting' && data?.session && data.session !== was.session_id) forgetRows(userId, [['coach_sessions', data.session]]);
+    if (was.status === 'attached') {
+      const args = was.lead_id ? { p_lead: was.lead_id }
+        : was.session_id && !was.made_session ? { p_session: was.session_id }
+          : was.profile_id ? { p_profile: was.profile_id, p_join: false } : null;
+      if (args) {
+        const { data: again } = await supabase.rpc('fathom_choose', { p_recording: was.id, ...args });
+        await noteSession(userId, again?.session);
+      }
+    }
+    reload();
+    navigate('/coach');
+  };
+  const toSession = async (data, was, name) => {
     await noteSession(userId, data.session);
-    toast.saved({ message: WORDS.attached });
+    toast.saved({ message: name ? WORDS.chosen(name) : WORDS.attached, long: true, onUndo: was ? undoChoice(was, data) : undefined });
     if (data.session) navigate(`/coach/sessions/${data.session}`);
   };
-  const toLead = (id, name) => { toast.saved({ message: WORDS.toLead(leadName(id, name)) }); navigate(`/coach/leads/${id}`); };
+  const toLead = (id, name, was) => {
+    toast.saved({ message: WORDS.chosenLead(leadName(id, name)), long: true, onUndo: was ? undoChoice(was, {}) : undefined });
+    navigate(`/coach/leads/${id}`);
+  };
   // One choice sent to 147's fathom_choose (a session, a client or a lead).
   const choose = async (args, after) => {
     if (going.current || !open) return;
@@ -115,18 +146,18 @@ export default function FathomWaiting({ waiting }) {
     if (was.made_session && was.session_id && was.session_id !== data.session) forgetRows(userId, [['coach_sessions', was.session_id]]);
     close();
     reload();
-    await after(data);
+    await after(data, was);
   };
   const pickPerson = (p) => {
-    if (p.kind === 'lead') { choose({ p_lead: p.id }, () => toLead(p.id, p.name)); return; }
+    if (p.kind === 'lead') { choose({ p_lead: p.id }, (data, was) => toLead(p.id, p.name, was)); return; }
     const s = sessionThatDay(open, p.id, sessions);
-    if (s) { choose({ p_session: s.id }, toSession); return; }
+    if (s) { choose({ p_session: s.id }, (data, was) => toSession(data, was, p.name)); return; }
     const running = rowsOf(state, 'engagements').filter((e) => e.profile_id === p.id && e.status === 'active');
     setPicked({ ...p, engagements: running });
     setHeld({ kind: 'coaching', engagement: running[0]?.id || null });
     setStep('held');
   };
-  const addHeld = () => choose({ p_profile: picked.id, p_kind: held.kind, p_engagement: held.engagement, p_join: false }, toSession);
+  const addHeld = () => choose({ p_profile: picked.id, p_kind: held.kind, p_engagement: held.engagement, p_join: false }, (data, was) => toSession(data, was, picked.name));
 
   // "It wasn't a client call": gone from the list at once, dismissed after 10 seconds unless Undo.
   const dismiss = () => {
@@ -162,8 +193,8 @@ export default function FathomWaiting({ waiting }) {
       if (!error && data?.status === 'attached') {
         close();
         reload();
-        if (args.p_lead) toLead(args.p_lead, name);
-        else await toSession(data);
+        if (args.p_lead) toLead(args.p_lead, name, recording);
+        else await toSession(data, recording, name);
         return;
       }
       if (error || data?.status !== 'not_found') break;
@@ -195,7 +226,7 @@ export default function FathomWaiting({ waiting }) {
               <Row key={r.id} name={r.title || 'A recording'}
                 sub={(
                   <>
-                    {WORDS.matchedTo(nameOf(r))}
+                    {WORDS.matchedTo(nameOf(r), r.matched_by)}
                     {' · '}
                     <TextLink onClick={() => begin(r)} aria-label={`${WORDS.change} who ${r.title || 'this recording'} was with`}>{WORDS.change}</TextLink>
                   </>
@@ -263,5 +294,32 @@ export default function FathomWaiting({ waiting }) {
           onAdded={(id) => { const r = open; setAdding(null); if (r) joinNew(r, { p_lead: id }, fromFathom.name); }} />
       )}
     </>
+  );
+}
+
+/**
+ * The session page's own line for a Fathom summary on it (NEXT.md 9 Dec 02:22 §3): "From Fathom. Matched to Dan by
+ * you." with Change, until the summary is sent, so a wrong match can be re-linked later from the session, as Fathom
+ * and HubSpot let a logged call be. Change opens Today's "Which client was it?" on this summary.
+ */
+export function FathomMatchLine({ session, name, sent }) {
+  const navigate = useNavigate();
+  const [rec, setRec] = useState(null);
+  const id = session?.id;
+  const fromFathom = session?.summary_source === 'fathom';
+  useEffect(() => {
+    if (!id || !fromFathom || sent) { setRec(null); return undefined; }
+    let live = true;
+    supabase.from('fathom_recordings').select('*').eq('session_id', id).eq('status', 'attached').limit(1)
+      .then(({ data, error }) => { if (live && !error) setRec(data?.[0] || null); }, () => {});
+    return () => { live = false; };
+  }, [id, fromFathom, sent]);
+  if (!rec || sent) return null;
+  return (
+    <p className="cc-quiet cc-ses-fathom" data-fathom-match="">
+      {WORDS.fromFathom(name || 'this client', rec.matched_by)}
+      {' '}
+      <TextLink onClick={() => navigate(`/coach?fathom=${rec.id}`)} aria-label={`${WORDS.change} who this summary was with`}>{WORDS.change}</TextLink>
+    </p>
   );
 }

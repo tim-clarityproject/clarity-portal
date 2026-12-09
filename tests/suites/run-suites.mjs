@@ -352,6 +352,9 @@ const SUITES = [
   // B185 (cycle 23): the Team performance check walked end to end, its commit filed as one to-do (Done, never a blank
   // Add to-do), Edit from the results editing the same to-do.
   { name: 'team-check', file: 'tests/phase8/team-check.mjs', runs: [{ tag: '1440', env: { SIZES: '1440' } }, { tag: '400', env: { SIZES: '400' } }] },
+  // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
+  // and Change from the session page.
+  { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
 ];
 
 if (flag('list')) {

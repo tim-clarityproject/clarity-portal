@@ -108,7 +108,8 @@ try {
   check('Today: "Fathom sent 3 summaries that aren\'t matched to a client yet."', cardText.includes('Fathom sent 3 summaries that aren’t matched to a client yet.'), cardText.slice(0, 200));
   check('Today: each row ends "Choose client"', (await card.locator('.ds-li').count()) === 3 && (cardText.match(/Choose client/g) || []).length === 3, cardText);
   const matchedText = (await page.locator('.cc-fathom-matched').innerText().catch(() => '')).replace(/\s+/g, ' ');
-  check('Today: "Matched to Eddy Vantroy · Change" and "Matched to Dan Merrow · Change"', matchedText.includes('Matched to Eddy Vantroy · Change') && matchedText.includes('Matched to Dan Merrow · Change'), matchedText);
+  // Who and why (NEXT.md 9 Dec 02:22 §3).
+  check('Today: "Matched to Eddy Vantroy by its booked session · Change" and "Matched to Dan Merrow by the calendar invite · Change"', matchedText.includes('Matched to Eddy Vantroy by its booked session · Change') && matchedText.includes('Matched to Dan Merrow by the calendar invite · Change'), matchedText);
   await card.scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, '01-today');
   await page.locator('.cc-fathom-matched').scrollIntoViewIfNeeded().catch(() => {});
@@ -164,6 +165,39 @@ try {
   const sesText = await page.locator('main').innerText().catch(() => '');
   check('3 the session page: check it, then Send', /\/coach\/sessions\//.test(page.url()) && sesText.includes('Fathom’s summary is ready, so check it, then send it.'), sesText.slice(0, 200));
   await shot(page, '06-session-review');
+  // NEXT.md 9 Dec 02:22 §3: the choice says who and why, with Undo for 10 seconds, and the session page says it too.
+  const toastWords = (await page.locator('.ds-toast').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('3 the toast: "Matched to Eddy Vantroy by you. Check it, then send it." with Undo', toastWords.includes('Matched to Eddy Vantroy by you. Check it, then send it.') && (await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).count()) > 0, toastWords);
+  const lineWords = (await page.locator('[data-fathom-match]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('3 the session page: "From Fathom. Matched to Eddy Vantroy by you. Change"', lineWords === 'From Fathom. Matched to Eddy Vantroy by you. Change', lineWords);
+  await shot(page, '06b-matched-by-you');
+  const heldFirst = r3.session_id;
+  await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).first().click();
+  await page.waitForURL((u) => new URL(u).pathname === '/coach', { timeout: 8000 }).catch(() => {});
+  const r3u = await until(() => recOf('Eddy & Alex - Leadership Check-In'), (r) => r.status === 'waiting');
+  const heldGone = await sql(`select count(*)::int n from public.coach_sessions where id = '${heldFirst}'`);
+  check('3 Undo takes it back: waiting again on Today, the held session it made gone', r3u.status === 'waiting' && heldGone?.[0]?.n === 0 && new URL(page.url()).pathname === '/coach', JSON.stringify({ r3u, heldGone, at: page.url() }));
+  // Chosen again, for good.
+  await today(page);
+  await rowOf(page, 'Eddy & Alex - Leadership Check-In').click();
+  await page.waitForTimeout(700);
+  await panel(page).locator('.cc-fathom-suggestion').first().click();
+  await page.waitForTimeout(500);
+  await panel(page).getByRole('button', { name: 'Add the summary' }).click();
+  await page.waitForURL(/\/coach\/sessions\//, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(11500);
+  const r3b = await recOf('Eddy & Alex - Leadership Check-In');
+  check('3 chosen again, it stays once the 10 seconds are over', r3b.status === 'attached' && r3b.matched_by === 'coach' && r3b.name === 'Eddy Vantroy', JSON.stringify(r3b));
+  // Later, from the session: Change opens "Which client was it?" on this summary.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.locator('[data-fathom-match]').getByRole('button', { name: /Change/ }).click();
+  await page.waitForTimeout(1500);
+  const changeWords = await panel(page).innerText().catch(() => '');
+  check('3 Change from the session opens "Which client was it?" on this summary', /Which client was it\?/i.test(changeWords) && changeWords.includes('Eddy & Alex - Leadership Check-In') && new URL(page.url()).pathname === '/coach', changeWords.slice(0, 160));
+  await shot(page, '06c-change-from-session');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
   const d6 = await deliver({ title: 'Eddy & Alex - Leadership Check-In 2', startsAt: T(40), invitees: [] });
   check('3 the next with the same title pattern matches by itself', d6.body.status === 'attached' && (await recOf('Eddy & Alex - Leadership Check-In 2')).matched_by === 'remembered', JSON.stringify(d6.body));
 

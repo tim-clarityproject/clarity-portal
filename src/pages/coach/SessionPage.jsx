@@ -22,6 +22,7 @@ import { Back, Detail, Eye, Part, TextLink, TICK, useCoachPortal } from './parts
 import { ClientTimeLine, SessionLength, putBack, useSay, useSessionOffer, useSessionWho } from './sessionParts';
 import { joinLink } from '../../lib/coach/calendar';
 import { MovedInGoogle } from './calSync';
+import { FathomMatchLine } from './FathomWaiting';
 import './sessions.css';
 import { dayOfInstant } from '../../lib/time/index.js';
 
@@ -361,6 +362,7 @@ function SessionBody({ session, who }) {
         <PageOpening label={whenWords(session.starts_at, todayKey)} title={title} line={sessionLine({ name: who.name, sent, happened: started, outcome: session.outcome, fathom: session.summary_source === 'fathom' })} />
         {/* The call's own calendar item (run 3): moved in Google Calendar, and its Zoom link until it has been written up. */}
         {dontRecord && <p className="cc-ses-flag">{DONT_RECORD}</p>}
+        <FathomMatchLine session={session} name={who.name} sent={sent} />
         <MovedInGoogle item={calItem} />
         {joinHref && joinStillOpen(session, now) && <div className="cc-acts"><a className="ds-link" href={joinHref} target="_blank" rel="noreferrer">Join on Zoom</a></div>}
 
