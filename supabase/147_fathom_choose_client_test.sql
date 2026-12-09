@@ -76,6 +76,8 @@ begin
     -- b: Dan's call only on the calendar (read back from Google), with him as a guest
     insert into public.coach_cal_items (id, coach_id, kind, title, starts_at, ends_at, time_zone) values (item, c, 'other', 'Dan & Tim - High-Performance Call 6', t0 + interval '1 day', t0 + interval '1 day' + interval '1 hour', 'Europe/London');
     insert into public.coach_cal_guests (item_id, coach_id, name, email) values (item, c, 'Dan', 'dan-147@example.invalid');
+    -- and a neighbouring call 45 minutes later with Eddy: the nearer item decides
+    insert into public.coach_cal_items (coach_id, kind, title, starts_at, ends_at, time_zone, profile_id) values (c, 'other', 'Eddy', t0 + interval '1 day' + interval '45 minutes', t0 + interval '1 day' + interval '105 minutes', 'Europe/London', eddy);
 
     -- a
     perform pg_temp.f147_server();

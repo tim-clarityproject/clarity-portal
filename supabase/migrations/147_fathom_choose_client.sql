@@ -6,7 +6,7 @@
 --
 --   1. fathom_take() matches better before asking, in order (stopping at the first that names exactly one):
 --        a. a portal session within 2 hours (080 said 45 minutes) whose client or group member was invited;
---        b. a calendar item starting within an hour of the recording whose client (profile_id) or guests' emails are
+--        b. a calendar item starting within 15 minutes (then an hour) of the recording whose client (profile_id) or guests' emails are
 --           one client's, or else one lead's (the guests read back from Google Calendar too: calendar.js);
 --        c. an invitee's email Fathom sent that is one client's, or else one lead's;
 --        d. what Tim matched before (fathom_match_rules): the same invitee email, or the same title before its " - "
@@ -309,6 +309,7 @@ declare
   v_leads  uuid[];
   v_by     text;
   v_key    text;
+  v_win    interval;
 begin
   if not (v_role = 'service_role' or (v_role = '' and (select auth.uid()) is null)) then
     raise exception 'Only the server can do this.' using errcode = '42501';
@@ -385,27 +386,33 @@ begin
     return jsonb_build_object('status', 'waiting', 'recording', v_rec, 'matches', array_length(v_found, 1));
   end if;
 
-  -- b. A calendar item at that time with one client on it (its client, or a guest's email), else one lead.
+  -- b. A calendar item at that time with one client on it (its client, or a guest's email), else one lead: first the
+  --    items starting within 15 minutes of the recording, then within an hour (a busy day's neighbouring call never
+  --    makes the one that was recorded ambiguous).
   if v_start is not null then
-    select array_agg(distinct p.id) into v_people
-      from public.coach_cal_items i
-      join public.client_profiles p on p.coach_id = v_coach and p.merged_into is null
-      left join auth.users u on u.id = p.user_id
-     where i.coach_id = v_coach and not i.removed and not i.all_day
-       and i.starts_at between v_start - interval '1 hour' and v_start + interval '1 hour'
-       and (i.profile_id = p.id
-            or exists (select 1 from public.coach_cal_guests g where g.item_id = i.id
-                        and (g.profile_id = p.id or lower(g.email) in (lower(p.email), lower(u.email)))));
-    if coalesce(array_length(v_people, 1), 0) = 1 then v_by := 'calendar'; end if;
-    if v_by is null and coalesce(array_length(v_people, 1), 0) = 0 then
-      select array_agg(distinct l.id) into v_leads
+    foreach v_win in array array[interval '15 minutes', interval '1 hour'] loop
+      exit when v_by is not null;
+      v_people := null; v_leads := null;
+      select array_agg(distinct p.id) into v_people
         from public.coach_cal_items i
-        join public.coach_cal_guests g on g.item_id = i.id
-        join public.coach_leads l on l.coach_id = v_coach and lower(l.email) = lower(g.email)
+        join public.client_profiles p on p.coach_id = v_coach and p.merged_into is null
+        left join auth.users u on u.id = p.user_id
        where i.coach_id = v_coach and not i.removed and not i.all_day
-         and i.starts_at between v_start - interval '1 hour' and v_start + interval '1 hour';
-      if coalesce(array_length(v_leads, 1), 0) = 1 then v_by := 'calendar'; end if;
-    end if;
+         and i.starts_at between v_start - v_win and v_start + v_win
+         and (i.profile_id = p.id
+              or exists (select 1 from public.coach_cal_guests g where g.item_id = i.id
+                          and (g.profile_id = p.id or lower(g.email) in (lower(p.email), lower(u.email)))));
+      if coalesce(array_length(v_people, 1), 0) = 1 then v_by := 'calendar'; end if;
+      if v_by is null and coalesce(array_length(v_people, 1), 0) = 0 then
+        select array_agg(distinct l.id) into v_leads
+          from public.coach_cal_items i
+          join public.coach_cal_guests g on g.item_id = i.id
+          join public.coach_leads l on l.coach_id = v_coach and lower(l.email) = lower(g.email)
+         where i.coach_id = v_coach and not i.removed and not i.all_day
+           and i.starts_at between v_start - v_win and v_start + v_win;
+        if coalesce(array_length(v_leads, 1), 0) = 1 then v_by := 'calendar'; end if;
+      end if;
+    end loop;
   end if;
   -- c. An invitee's email from Fathom that is one client's, else one lead's.
   if v_by is null and coalesce(array_length(v_emails, 1), 0) > 0 then
