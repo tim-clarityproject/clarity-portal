@@ -500,6 +500,12 @@ const SUITES = [
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.
   { name: 'c28-client', file: 'tests/tools/c28-client.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 29 (walks; working rule 13): the second people's run-throughs of B265, B257 and its line, B124 at 390, the
+  // poll's zone, B262, B258, Fathom's Remember and its three follow-ups, the plan pop-up's Monthly / Yearly (B275) and the
+  // peak review's, team check's and inside Health Check's commits with nothing pre-picked; each screen recorded.
+  { name: 'walk-c29', file: 'tests/personas/walk-c29.mjs', runs: [
+    { tag: '1280-guests', env: { SIZES: '1280', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '1280-coach', env: { SIZES: '1280', PARTS: 'stage,choosing,fathom,plan,commits' } },
+    { tag: '390-guests', env: { SIZES: '390', PARTS: 'visitor,cutoff,price,line,poll' } }, { tag: '390-coach', env: { SIZES: '390', PARTS: 'stage,choosing,fathom,plan,commits' } }] },
 ];
 
 if (flag('list')) {
