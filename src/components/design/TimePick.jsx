@@ -86,16 +86,24 @@ export default function TimePick({
   const list = useRef(null);
   const taken = useRef(false); // a row was just taken: the blur that follows changes nothing
 
-  // When a pointer last went down anywhere while the list was open (B338): a blur that follows it waits for its click.
-  const pressedAt = useRef(0);
+  // Whether a press is still on its way down while the list is open (B338): a blur it causes waits for its click. Once
+  // that click has started (or the press is cancelled) the press has landed, so a blur during or after it closes at
+  // once; otherwise a blur made inside a click handler would wait for the next click and close a list just reopened.
+  const pressing = useRef(false);
   useEffect(() => {
     if (!open) return undefined;
-    const mark = () => { pressedAt.current = Date.now(); };
-    document.addEventListener('pointerdown', mark, true);
-    document.addEventListener('mousedown', mark, true);
+    const down = () => { pressing.current = true; };
+    const landed = () => { pressing.current = false; };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('mousedown', down, true);
+    document.addEventListener('click', landed, true);
+    document.addEventListener('pointercancel', landed, true);
     return () => {
-      document.removeEventListener('pointerdown', mark, true);
-      document.removeEventListener('mousedown', mark, true);
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('mousedown', down, true);
+      document.removeEventListener('click', landed, true);
+      document.removeEventListener('pointercancel', landed, true);
+      pressing.current = false;
     };
   }, [open]);
 
@@ -169,7 +177,9 @@ export default function TimePick({
           // B338 (cycle 29): left by a press elsewhere, the list closes only once that press has landed. Closed at once,
           // the page shrank under the pointer (the list's room gone, the scroll pulled back), so the press ended on
           // something else and the first tap on "Another day" only closed the list. Tab and other keys close it at once.
-          if (open && Date.now() - pressedAt.current < 1000) afterPress(leave);
+          // A row just taken blurs the box itself on its mousedown, and the row goes before any click: close at once. A
+          // deferred close does nothing if the box has the focus again by then (opened again).
+          if (open && pressing.current && !taken.current) afterPress(() => { if (document.activeElement !== input.current) leave(); });
           else leave();
         }}
         onChange={(e) => {

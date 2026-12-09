@@ -380,7 +380,10 @@ async function fathom() {
   const home = `${first.toLowerCase()}.own.c29${SIZE}@example.invalid`;
   const coachAlt = `alex.other.c29${SIZE}@example.invalid`;
   const coachPeople = [{ name: `Dr ${owner.full || owner.first}`, email: coachAlt }, { name: owner.full || owner.first, email: OWNER }];
-  const at = new Date(Date.now() - 2 * 24 * 3600 * 1000 - SIZE * 60000).toISOString();
+  // 03:10 UTC three days ago (plus a few minutes per size): an hour no seeded session is near, so "no calendar link"
+  // holds whatever the clock says when the suite runs (at 21:30 the old "two days and SIZE minutes ago" sat by a session).
+  const quiet = new Date(Date.now() - 3 * 24 * 3600 * 1000); quiet.setUTCHours(3, 10 + (PHONE ? 20 : 0), 0, 0);
+  const at = quiet.toISOString();
   const title = `${first} & ${owner.first} - Week 4`;
   await db.sql(`delete from public.fathom_match_rules where coach_id = ${q(owner.id)} and kind = 'title' and key like ${q(`${first.toLowerCase()} & %`)} returning id`);
   const d = (await db.sql(`select public.fathom_take(${q(`c29-walk-${base}`)}, ${q(JSON.stringify(meeting(base + 1, title, at, [...coachPeople, { name: first, email: home }])))}::jsonb) as r`))[0].r;

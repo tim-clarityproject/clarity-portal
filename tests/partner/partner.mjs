@@ -186,7 +186,10 @@ try {
     await op.getByRole('button', { name: 'Begin the Health Check' }).click();
     await op.getByLabel('Email').fill('later.partner-suite@example.invalid');
     await op.getByLabel('Access code').fill(later.access_code);
-    await op.getByRole('button', { name: 'Start the Health Check' }).click();
+    // B314 (cycle 28): a whole code opens it by itself, as guest links do; press Start only if it's still there.
+    await op.waitForTimeout(800);
+    const start = op.getByRole('button', { name: 'Start the Health Check' });
+    if (await start.count()) await start.click({ timeout: 3000 }).catch(() => {});
     await op.locator('.hc-out-ended').waitFor({ timeout: 15000 }).catch(() => {});
     const saidLater = (await op.locator('.hc-out-ended').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
     check('the guest: details typed after the switch reach the run-out page', saidLater.toLowerCase() === `this link has ended ask ${first} for a new one.`.toLowerCase(), saidLater);

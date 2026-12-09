@@ -160,7 +160,14 @@ try {
       await until(async () => ((await question(g.page)) === 'What will you do?' ? 1 : null));
       const box = g.page.locator('.ds-guide-body .ds-text').first();
       if (await box.count() && !(await box.inputValue().catch(() => ''))) await typeInto(g.page, box, a.act);
-      await pickDay(g.page, g.page.locator('.ds-guide-body button.ds-date').first());
+      // The one commit-day control since cycle 29 (C28-COMMIT-DAY): Tomorrow is one tap.
+      const oldBox = g.page.locator('.ds-guide-body button.ds-date').first();
+      if (await oldBox.count()) await pickDay(g.page, oldBox);
+      else {
+        await g.page.waitForTimeout(600); // a step that has only just appeared takes no tap (B223's guard)
+        await g.page.getByRole('radio', { name: 'Tomorrow' }).first().click();
+      }
+      await g.page.waitForTimeout(250);
       await shot(g.page, `${t}-4-commit`);
       await pressNext(g.page);
       await g.page.waitForTimeout(450);
