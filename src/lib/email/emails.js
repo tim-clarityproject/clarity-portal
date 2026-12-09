@@ -248,7 +248,7 @@ export function guestPlanCopyEmail({ origin, toolName = 'Get unstuck', coachName
  * @param {string} o.toolName
  * @param {string} [o.coachName]
  */
-export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = '' }) {
+export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = '', attached = false }) {
   const tool = oneLine(toolName) || 'Get unstuck';
   const coach = oneLine(coachName).slice(0, 60);
   return {
@@ -257,6 +257,8 @@ export function toolReturnEmail({ link, toolName = 'Get unstuck', coachName = ''
     blocks: [
       { type: 'heading', text: 'Here’s your link.' },
       { type: 'text', text: `It opens your saved ${tool} once, with no password.` },
+      // A saved Health Check's email carries its results PDF (health-check.md rule 22; 186), and says so only when it does.
+      ...(attached ? [{ type: 'text', text: 'Your results are attached as a PDF.' }] : []),
       { type: 'button', label: `Open my ${tool}`, href: link },
     ],
     footer: { lines: [`You’re getting this because you saved ${tool} from a link from ${coach || 'your coach'}.`, EMAIL_SIGN_OFF] },

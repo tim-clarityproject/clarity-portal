@@ -19,6 +19,8 @@ export const STRAIGHT_IN_TOOLS = [
   { tool: 'grow', label: 'Get unstuck', words: 'get unstuck goal stuck options grow plan next step' },
   { tool: 'give-feedback', label: 'Give difficult feedback', words: 'give difficult feedback script tough conversation' },
   { tool: 'prepare-conversation', label: 'Prepare for a difficult conversation', words: 'prepare for a difficult conversation hard talk plan' },
+  // 186 (17:55 point 1): the outside Health Check straight in, with no email and no code first.
+  { tool: 'health-check', label: 'Strategic Alignment Health Check', words: 'strategic alignment team projects objective hc' },
 ];
 
 export const tokenOf = (raw) => (typeof raw === 'string' && HEX64.test(raw) ? raw : null);
@@ -84,7 +86,7 @@ export function tabCopyId(token, session, makeId = newCopyId) {
   return id;
 }
 
-/** What a browser kept of one copy, read safely: { tool, plan, phase, view, email, at } or null. */
+/** What a browser kept of one copy, read safely: { tool, plan, phase, view, email, shared, reached, account, at } or null. */
 export function readCopy(storage, copyId) {
   try {
     const v = JSON.parse(storage?.getItem(KEEP_PREFIX + copyId) || 'null');
@@ -95,6 +97,12 @@ export function readCopy(storage, copyId) {
       phase: ['tool', 'end', 'saved'].includes(v.phase) ? v.phase : 'tool',
       view: typeof v.view === 'string' && HEX64.test(v.view) ? v.view : null,
       email: typeof v.email === 'string' ? v.email.slice(0, 254) : '',
+      // Who sees it once saved (the Health Check's eye, rule 12): You and Tim unless chosen otherwise.
+      shared: v.shared !== false,
+      // The Health Check's results have been seen, so an edit goes back to them.
+      reached: v.reached === true,
+      // The saved email already has an account ("Sign in to keep it with your other work").
+      account: v.account === true,
       at: Number(v.at) || 0,
     };
   } catch {
@@ -117,4 +125,29 @@ export function saveProblem(error) {
   if (error === 'limit') return 'That’s as many as can be saved with this email today. Try again tomorrow.';
   if (error === 'invalid') return 'This link isn’t working any more. Ask your coach for a new one.';
   return 'That didn’t save. Check your connection and try again.';
+}
+
+/**
+ * Where the emails after Save are asked for (NEXT.md 9 Dec 17:55; 186). The live site's /api answers; anywhere else with
+ * no /api (a 404) and a local stand-in for its database, the stand-in's copy of the same server code writes them to its
+ * sent file (tests/scale/stack.mjs, /standin/v1/tool-return); a preview sends nothing.
+ */
+export function standInSendUrl({ status, live, base }) {
+  if (status !== 404 || live) return null;
+  const b = String(base || '').replace(/\/$/, '');
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(b) ? `${b}/standin/v1/tool-return` : null;
+}
+
+/** The coach's clients whose name holds every word typed, best first (a name that starts with it), at most 8. */
+export function pickClients(clients, query) {
+  const q = String(query || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!q || !Array.isArray(clients)) return [];
+  const parts = q.split(' ');
+  return clients
+    .filter((c) => c && c.id && c.name && c.status !== 'past' && !c.account_deleted_at)
+    .map((c) => ({ c, n: String(c.name).toLowerCase() }))
+    .filter(({ n }) => parts.every((p) => n.includes(p)))
+    .sort((a, b) => (b.n.startsWith(q) - a.n.startsWith(q)) || a.n.localeCompare(b.n))
+    .slice(0, 8)
+    .map(({ c }) => c);
 }

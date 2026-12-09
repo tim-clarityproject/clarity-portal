@@ -152,3 +152,14 @@ export function completeEmail({ origin, token, clientLabel, respondentEmail, com
     madeTheLink,
   }));
 }
+
+/**
+ * The coach's results email for a Health Check saved from their standing link (186; NEXT.md 9 Dec 17:55): the same
+ * email as a finished link's (rule 12: only while the person shares it with them, once), its button opening the saved
+ * results in the coach portal, named for the client when the link was made for one.
+ */
+export function straightInCoachEmail({ link, clientName = null, respondentEmail, completedText, objective, summary }) {
+  return ready(healthCheckFinishedForCoachEmail({
+    link, organisation: clientName, email: respondentEmail, finishedText: completedText, objective, summary, madeTheLink: true,
+  }));
+}

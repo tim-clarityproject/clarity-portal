@@ -496,6 +496,10 @@ const SUITES = [
   // is in the clipboard within 30 seconds (timed), a fresh browser opens the first question in one step, Save records a
   // one-time return link that reopens the work once. Owner and associate (c01, c02), guests p01 and p15.
   { name: 'straight-in', file: 'tests/guests/straight-in.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '640+390', env: { SIZES: '640,390' } }] },
+  // Cycle 30 (straight; NEXT.md 9 Dec 17:55 points 1, 2, 4 and 5; 186): the outside Health Check straight in from the
+  // coach's standing link, timed from Today, saved at the end with its return link and PDF (the stand-in's sent file),
+  // the coach's results email and the saved results, and For a client landing on the client's page.
+  { name: 'c30-straight', file: 'tests/guests/straight-in-hc.mjs', sent: true, runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '640+390', env: { SIZES: '640,390' } }] },
   { name: 'c27-guest', file: 'tests/guest/c27-guest.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
   { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

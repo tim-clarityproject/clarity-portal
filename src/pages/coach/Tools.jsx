@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loading, PageOpening, SearchField, useToast } from '../../components/design';
 import { Card, Empty, Row, Rows } from '../../components/design/Blocks';
+import { ToolSavedRows } from './toolSaves';
 import { supabase } from '../../lib/supabase';
 import { copyText } from '../../lib/copyText.js';
 import { TOOLS } from '../../lib/navigation';
-import { parseDbTimestamp } from '../../lib/dateFormatter';
-import { dayKeyWords, dayOfInstant, deviceZone, todayIn } from '../../lib/time/index.js';
-import { coachZoneOf } from '../../lib/coach/calendar';
-import { STRAIGHT_IN_TOOLS, linkLine, searchTools } from '../../lib/guest/straightIn';
+import { STRAIGHT_IN_TOOLS, linkLine, pickClients, searchTools } from '../../lib/guest/straightIn';
 import { TextLink, useCoachPortal } from './parts';
 
 // Tools (NEXT.md 9 Dec 17:55, Tim's Need; migration 175): every guest tool with Copy link beside it, found by typing,
@@ -18,14 +16,21 @@ import { TextLink, useCoachPortal } from './parts';
 // every coach's).
 //
 // The Tools button on Today and on a session's page opens this page (ToolsLink).
+//
+// "For a client" (17:55 point 2; 186): pick one of the coach's clients (found by typing, names shown only once something
+// is typed, so a shared screen never lists them) and Copy link copies that client's own standing link for the tool
+// (coach_tool_link_for), so what they save lands on their page. "Anyone" goes back to the standing links.
 
-const TIME = { grow: TOOLS.grow?.time, 'give-feedback': TOOLS.fb?.time, 'prepare-conversation': TOOLS.prep?.time };
+const TIME = { grow: TOOLS.grow?.time, 'give-feedback': TOOLS.fb?.time, 'prepare-conversation': TOOLS.prep?.time, 'health-check': TOOLS.hc?.time };
 const COPIED_MS = 4000;
 
 export default function Tools() {
   const toast = useToast();
-  const { settings } = useCoachPortal();
-  const zone = coachZoneOf(settings, deviceZone());
+  const { clients } = useCoachPortal();
+  const [forClient, setForClient] = useState(null); // { id, name } | null
+  const [picking, setPicking] = useState(false);
+  const [who, setWho] = useState('');
+  const matches = useMemo(() => pickClients(clients, who), [clients, who]);
   const [links, setLinks] = useState(null); // [{ tool, link_path }] | 'problem'
   const [saves, setSaves] = useState(null);
   const [find, setFind] = useState('');
@@ -44,7 +49,12 @@ export default function Tools() {
   const shown = useMemo(() => searchTools(STRAIGHT_IN_TOOLS, find), [find]);
   const pathOf = (tool) => (Array.isArray(links) ? links.find((l) => l.tool === tool)?.link_path : null);
   const copy = async (t) => {
-    const path = pathOf(t.tool);
+    let path = pathOf(t.tool);
+    if (forClient) {
+      const { data, error } = await supabase.rpc('coach_tool_link_for', { p_client: forClient.id, p_tool: t.tool });
+      path = !error && data?.ok ? data.link_path : null;
+      if (!path) { toast.error('That link didn’t load. Check your connection and try again.'); return; }
+    }
     if (!path) return;
     const line = linkLine(`${window.location.origin}${path}`);
     if (await copyText(line)) {
@@ -56,18 +66,32 @@ export default function Tools() {
       setCopied({ tool: t.tool, line, failed: true });
     }
   };
-  const today = todayIn(zone);
-  const when = (iso) => {
-    const d = iso ? parseDbTimestamp(iso) : null;
-    const key = d && !Number.isNaN(d.getTime()) ? dayOfInstant(d, zone) : null;
-    return key ? dayKeyWords(key, { year: true, today }) : '';
-  };
 
   return (
     <div className="cc-page cc-tools-page">
       <div className="cc-col">
         <PageOpening title="Tools" />
         <SearchField ref={findRef} label="Find a tool" placeholder="Find a tool" value={find} onChange={setFind} className="cc-tools-find" />
+        <div className="cc-tools-for" data-part="tools-for">
+          {forClient ? (
+            <p className="cc-note" role="status">
+              {`For ${forClient.name}. `}
+              <TextLink onClick={() => { setForClient(null); setCopied(null); }}>Anyone</TextLink>
+            </p>
+          ) : picking ? (
+            <>
+              <SearchField label="Find a client" placeholder="Find a client" value={who} onChange={setWho} className="cc-tools-find" autoFocus />
+              {who.trim() && (matches.length ? (
+                <Rows>
+                  {matches.map((c) => (
+                    <Row key={c.id} name={c.name} label={`For ${c.name}`} onClick={() => { setForClient({ id: c.id, name: c.name }); setPicking(false); setWho(''); setCopied(null); }} />
+                  ))}
+                </Rows>
+              ) : <p className="cc-quiet">{`No client matches “${who.trim()}”.`}</p>)}
+              <TextLink onClick={() => { setPicking(false); setWho(''); }}>Anyone</TextLink>
+            </>
+          ) : <TextLink aria-expanded="false" onClick={() => setPicking(true)}>For a client</TextLink>}
+        </div>
         <Card label="Tools" className="cc-part cc-tools-card">
           {links === null ? <Loading label="Loading your tools" /> : links === 'problem' ? (
             <p className="cc-quiet">Your tool links didn’t load. Check your connection and try again.</p>
@@ -91,14 +115,11 @@ export default function Tools() {
           {saves === null ? <Loading label="Loading saved work" /> : saves.length === 0 ? (
             <Empty>Nothing has been saved from your links yet.</Empty>
           ) : (
-            <Rows>
-              {saves.map((s) => (
-                <Row key={s.id} name={s.title || s.tool_label} sub={[s.tool_label, s.email, when(s.updated_at || s.created_at)].filter(Boolean).join(' · ')} />
-              ))}
-            </Rows>
+            <ToolSavedRows saves={saves} />
           )}
         </Card>
       </div>
     </div>
   );
 }
+

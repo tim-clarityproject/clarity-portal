@@ -22,7 +22,7 @@ function memory() {
 const HEX = 'a'.repeat(64);
 
 test('search as you type: every tool when empty, the name first, any word of the tool', () => {
-  assert.equal(searchTools(STRAIGHT_IN_TOOLS, '').length, 3);
+  assert.equal(searchTools(STRAIGHT_IN_TOOLS, '').length, 4);
   assert.deepEqual(searchTools(STRAIGHT_IN_TOOLS, 'unst').map((t) => t.tool), ['grow']);
   assert.deepEqual(searchTools(STRAIGHT_IN_TOOLS, 'Get').map((t) => t.tool), ['grow']);
   assert.deepEqual(searchTools(STRAIGHT_IN_TOOLS, 'difficult').map((t) => t.tool), ['give-feedback', 'prepare-conversation']);
@@ -68,7 +68,7 @@ test('unsaved work stays only 7 days in the browser, then is deleted', () => {
 test('what a browser kept is read safely', () => {
   const s = memory();
   s.setItem(`${KEEP_PREFIX}x`, JSON.stringify({ tool: 'grow', phase: 'nonsense', view: 'nope', plan: 5 }));
-  assert.deepEqual(readCopy(s, 'x'), { tool: 'grow', plan: null, phase: 'tool', view: null, email: '', at: 0 });
+  assert.deepEqual(readCopy(s, 'x'), { tool: 'grow', plan: null, phase: 'tool', view: null, email: '', shared: true, reached: false, account: false, at: 0 });
   s.setItem(`${KEEP_PREFIX}y`, JSON.stringify({ tool: 'grow', phase: 'saved', view: HEX, email: 'a@b.co' }));
   assert.equal(readCopy(s, 'y').view, HEX);
   assert.equal(readCopy(memory(), 'z'), null);

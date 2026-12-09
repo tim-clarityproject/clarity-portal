@@ -790,7 +790,7 @@ export default function GuidedTool({
                   aside={(
                     <span className="ds-guide-where">
                       {/* Straight in from a standing link (17:55): a calm "Step 3 of 8" for screen sharing, never Saved. */}
-                      {!step.plain && straightIn && !last && <span className="ds-guide-count">{stepCountWords(position + 1, countOf)}</span>}
+                      {!step.plain && straightIn && !last && <span className="ds-guide-count">{whereWords || stepCountWords(position + 1, countOf)}</span>}
                       {!step.plain && !straightIn && <SaveStatus state={saveState} />}
                       {/* A plain step's own corner (Sleep wind down's "4:54 left"; NEXT-BREATHE-TOOLS.md point 7). */}
                       {step.plain && step.where}

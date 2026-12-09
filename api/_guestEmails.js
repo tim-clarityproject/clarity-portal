@@ -69,7 +69,7 @@ export function guestCodeEmail({ toolLabel, code }) {
 }
 
 /** The one-time link back to work saved from a standing tool link (175): what Resend is given. */
-export function returnLinkEmail({ link, toolLabel, coachName }) {
-  const { subject, html, text, images } = renderEmail(toolReturnEmail({ link, toolName: toolLabel || TOOL_NAME, coachName }));
+export function returnLinkEmail({ link, toolLabel, coachName, attached = false }) {
+  const { subject, html, text, images } = renderEmail(toolReturnEmail({ link, toolName: toolLabel || TOOL_NAME, coachName, attached }));
   return { subject, html, text, attachments: imagesFor(images, EMAIL_IMAGE_BASE64) };
 }
