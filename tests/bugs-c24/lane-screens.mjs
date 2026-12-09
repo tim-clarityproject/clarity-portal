@@ -57,7 +57,7 @@ try {
     const appDay = dayIn('Europe/London', new Date(now.getTime() - (londonHour < 4 ? 86400000 : 0)));
     const dayName = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${appDay}T12:00:00Z`)).replace(',', '');
     const title = (await page.locator('h1').first().innerText()).trim();
-    const opening = await words(page, 'main');
+    const opening = await words(page);
     const greeting = /^(Good morning|Good afternoon|Good evening)/i.exec(title)?.[1] || null;
     check(`C6 the date is the app's day (${dayName})`, opening.toLowerCase().includes(dayName.toLowerCase()), opening.slice(0, 160));
     check(`C6 the greeting is from the same clock (${want})`, greeting == null || greeting.toLowerCase() === want.toLowerCase(), `${title} (London ${londonHour}:00)`);
@@ -106,10 +106,13 @@ try {
       const { ctx, page } = await as(OWNER);
       await page.goto(`${APP}/coach/invoices/${inv.id}`, { waitUntil: 'networkidle' });
       await wait(3000);
-      const said = await words(page, 'main');
+      // The reminders line is in Send a reminder's panel (B144), as Finances' own.
+      await page.getByRole('button', { name: /^Send a reminder/ }).first().click();
+      await wait(1200);
+      const said = (await page.locator('.ds-panel, [role="dialog"]').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
       check('B217 "None sent yet. The next one goes on …." as two sentences', /None sent yet\. The next one goes on [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}( \d{4})?\./.test(said), said.slice(0, 500));
       check('B217 … never "the last one" or "The first goes on"', !/The last one goes on|The first goes on|None sent yetThe/.test(said), said.slice(0, 500));
-      await shot(page, 'b217-invoice');
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/lane-${WIDTH}-b217-reminders.png` });
       await ctx.close();
     }
   }

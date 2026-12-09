@@ -337,7 +337,8 @@ async function askPart(width) {
     const addWords = (await add.innerText()).trim();
     check(`ask ${width}: its one action is Add “…”`, addWords === `Add “${a.club}”`, addWords);
     const said = await page.locator('.ny-detail, .ds-modal--shown .ds-dialog').filter({ hasText: title }).locator('.ny-hint').first().innerText().catch(() => '');
-    check(`ask ${width}: it names the client it funds`, /^It funds Wren Testwell .*’s coaching\./.test(said), said);
+    // B221 (cycle 24): the associate's one Done notes the wait, so the row also says the agreement waits on it (B220, 155).
+    check(`ask ${width}: it names the client it funds, and that their agreement waits on it`, /^It funds Wren Testwell .*’s coaching, and their agreement is waiting on it\./.test(said), said);
     await shot(page, `ask-${width}-alex-needs-you`);
     await add.click();
     const org = await until(async () => (await rest(`organisations?select=*&name=eq.${encodeURIComponent(a.club)}`))?.[0], 10000);

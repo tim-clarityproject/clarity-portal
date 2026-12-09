@@ -48,14 +48,16 @@ const notify = async (kind, title) => {
   if (r?.id) made.push(r.id);
   return r?.id;
 };
-const menuButton = (page) => page.getByRole('button', { name: 'Menu', exact: true }).first();
+// Under 600px the coach's bell is at the top of More's menu (the bottom bar); 600 to 1023 the header's crosshair menu.
+const menuButton = (page) => (WIDTH < 600 ? page.locator('[data-tab="more"]') : page.getByRole('button', { name: 'Menu', exact: true }).first());
 const badge = async (page) => {
   if (WIDTH >= 1024) return (await page.locator('.cc-bell').getAttribute('aria-label').catch(() => '')) || '';
   // On a phone the bell is the phone menu's top row: open the menu, read it, close it.
   await menuButton(page).click();
   await wait(600);
   const label = (await page.evaluate(() => [...document.querySelectorAll('button[aria-haspopup="dialog"]')].map((b) => b.getAttribute('aria-label')).find((l) => /^Notifications/.test(l || '')) || '')) || '';
-  await page.getByRole('button', { name: 'Close the menu' }).first().click().catch(() => {});
+  if (WIDTH < 600) await menuButton(page).click().catch(() => {});
+  else await page.getByRole('button', { name: 'Close the menu' }).first().click().catch(() => {});
   await wait(400);
   return label;
 };

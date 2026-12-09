@@ -385,6 +385,11 @@ const SUITES = [
   // app day's clock, B204, B197 and B217 on their screens.
   { name: 'b189-alerts', file: 'tests/bugs-c24/b189-alerts.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
   { name: 'fk14-ended-link', file: 'tests/bugs-c24/fk14-ended-link.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // Cycle 24's run-through (rule 13) of the alerts lane: c01 and c04 (the coach), p13 and p09 (yearly and monthly Pro).
+  { name: 'walk-alerts-c24', file: 'tests/bugs-c24/walk-alerts.mjs', runs: [
+    { tag: 'c01-1280', env: { WIDTH: '1280', PERSONA: 'c01', RUN: '1' } }, { tag: 'c04-390', env: { WIDTH: '390', PERSONA: 'c04', RUN: '1' } },
+    { tag: 'p13-390', env: { WIDTH: '390', PERSONA: 'p13', RUN: '1' } }, { tag: 'p09-1280', env: { WIDTH: '1280', PERSONA: 'p09', RUN: '1' } },
+  ] },
   { name: 'alerts-lane-screens', file: 'tests/bugs-c24/lane-screens.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
 ];
 
