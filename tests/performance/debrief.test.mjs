@@ -161,8 +161,8 @@ test('at or above the standard: the celebration heading', () => {
   d.sprintSettings[2] = { ...d.sprintSettings[2], limit_value: 3 };
   const v = debriefView(d, { today: '2026-10-12' });
   assert.equal(v.score.good, true, `${v.score.value}`);
-  assert.equal(debriefHeading(v), 'Great week, Sam! You smashed your standard.');
-  assert.equal(debriefHeading({ ...v, firstName: '' }), 'Great week! You smashed your standard.');
+  assert.equal(debriefHeading(v), 'Great week, Sam. You beat your standard.');
+  assert.equal(debriefHeading({ ...v, firstName: '' }), 'Great week. You beat your standard.');
 });
 
 test('a habit not logged says so, with no colour', () => {

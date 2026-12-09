@@ -1,0 +1,26 @@
+{
+  "debrief": {
+    "medianMinutes": 4.2,
+    "runs": 6,
+    "people": 3,
+    "from": "tests/personas/runs/reviews-c8/debrief"
+  },
+  "checkin": {
+    "medianMinutes": 9.5,
+    "runs": 6,
+    "people": 3,
+    "from": "tests/personas/runs/reviews-c8/checkin"
+  },
+  "monthly": {
+    "medianMinutes": 6.5,
+    "runs": 6,
+    "people": 3,
+    "from": "tests/personas/runs/reviews-c8/monthly"
+  },
+  "hc": {
+    "medianMinutes": 14.1,
+    "runs": 6,
+    "people": 3,
+    "from": "tests/personas/runs/reviews-c8/hc"
+  }
+}

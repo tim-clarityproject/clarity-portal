@@ -1,0 +1,387 @@
+{
+  "person": "p07-law-partner",
+  "name": "Hugo Ashendon",
+  "tool": "debrief",
+  "width": 390,
+  "run": 2,
+  "variant": {
+    "examples": true
+  },
+  "screens": [
+    {
+      "n": 1,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "WEEKLY PERFORMANCE DEBRIEF",
+      "question": "Out of 10, how did week 1 go?",
+      "questionLines": 1,
+      "progress": 3,
+      "body": "1 2 3 4 5 6 7 8 9 10",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 31,
+      "taps": 3,
+      "typed": 24,
+      "pickers": 0,
+      "did": [
+        "chose 8",
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-01.png",
+      "humanSeconds": 28
+    },
+    {
+      "n": 2,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "Here’s week 1 in numbers.",
+      "questionLines": 1,
+      "progress": 20,
+      "body": "Mon 30 Nov to Sun 6 Dec Tap a day to fill it in. Originate from existing clients Client lunch or call with no fee attached 2 times a week Mo Tu We Th Fr Sa Su 0 of 2 0% Delegate whole matters, not tasks Matters handed down with a clear brief 1 time a week Mo Tu We Th Fr Sa Su 0 of 1 0% UNPLANNED WINS No unplanned wins this week yet.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add an unplanned win"
+      ],
+      "boxes": 14,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 90,
+      "taps": 9,
+      "typed": 8,
+      "pickers": 0,
+      "did": [
+        "typed 14 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-02.png",
+      "humanSeconds": 42
+    },
+    {
+      "n": 3,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "This past week, how much did you feel tense, restless, nervous or anxious?",
+      "questionLines": 3,
+      "progress": 30,
+      "body": "Not at all A little Moderately Quite a lot Very much",
+      "foot": [
+        "Skip this step"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Not at all",
+        "A little",
+        "Moderately",
+        "Quite a lot",
+        "Very much"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 35,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "chose \"A little\"",
+        "moved on by itself"
+      ],
+      "flags": [
+        "question wraps to 3 lines on a phone"
+      ],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-03.png",
+      "humanSeconds": 14
+    },
+    {
+      "n": 4,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "Where are your Outcome Objectives now?",
+      "questionLines": 2,
+      "progress": 40,
+      "body": "Fees billed (£) Last week 1,700,000 Associates made up to partner Last week 0 Delegation Poor Fair Good Very good Excellent Last week Poor",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Poor",
+        "Fair",
+        "Good",
+        "Very good",
+        "Excellent"
+      ],
+      "boxes": 2,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 39,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "typed 2 boxes",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-04.png",
+      "humanSeconds": 15
+    },
+    {
+      "n": 5,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What went well this week?",
+      "questionLines": 1,
+      "progress": 50,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 2,
+      "typed": 61,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-05.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 6,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What got in the way?",
+      "questionLines": 1,
+      "progress": 60,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 16,
+      "taps": 2,
+      "typed": 60,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-06.png",
+      "humanSeconds": 41
+    },
+    {
+      "n": 7,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What will you change this week?",
+      "questionLines": 1,
+      "progress": 70,
+      "body": "",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 15,
+      "taps": 2,
+      "typed": 47,
+      "pickers": 0,
+      "did": [
+        "typed 1 box",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-07.png",
+      "humanSeconds": 34
+    },
+    {
+      "n": 8,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What’s planned for this week?",
+      "questionLines": 1,
+      "progress": 80,
+      "body": "Mon 7 Dec to Sun 13 Dec THIS WEEK’S TO-DOS Harrowgate brief for Priya Originate from existing clients Call the GC at Lysander Shipping Sponsor my two strongest associates Associate review notes Delegate whole matters, not tasks Habits carry on with the same targets. You can change them in the sprint.",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Add a to-do"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1,
+      "width": 390,
+      "words": 66,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-08.png",
+      "humanSeconds": 22
+    },
+    {
+      "n": 9,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "What will you do first?",
+      "questionLines": 1,
+      "progress": 90,
+      "body": "Which day? Today Tomorrow Thu 10 Dec Fri 11 Dec Sat 12 Dec Sun 13 Dec Which Strategy does it serve? Originate from existing clients",
+      "foot": [
+        "Next"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "Today",
+        "Tomorrow",
+        "Thu 10 Dec",
+        "Fri 11 Dec",
+        "Sat 12 Dec",
+        "Sun 13 Dec",
+        "Originate from existing clients"
+      ],
+      "boxes": 1,
+      "mistakes": [],
+      "screens": 1.1,
+      "width": 390,
+      "words": 39,
+      "taps": 3,
+      "typed": 30,
+      "pickers": 1,
+      "did": [
+        "typed 1 box",
+        "picked Tomorrow",
+        "pressed \"Next\""
+      ],
+      "flags": [],
+      "namesCoach": false,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-09.png",
+      "humanSeconds": 38
+    },
+    {
+      "n": 10,
+      "url": "/performance-sprint/debrief",
+      "eyebrow": "DEBRIEF",
+      "question": "Great week, Hugo. You beat your standard.",
+      "questionLines": 2,
+      "progress": 100,
+      "body": "Week 1 Performance score 100% Your usual range appears after 6 weeks. Debrief streak 1week This week starts your streak. Week 1: 8 out of 10 Share with Alex Only you can see this debrief. PATTERNS IN YOUR NUMBERS Patterns in your numbers appear once there’s enough data, usually after 8 to 12 weeks. Weeks with fewer than 4 days logged are left out, so logging most days helps. Download my PDF",
+      "foot": [
+        "Finish my debrief"
+      ],
+      "placeholders": [],
+      "buttons": [
+        "How your Performance score is worked out",
+        "Download my PDF"
+      ],
+      "boxes": 0,
+      "mistakes": [],
+      "screens": 1.2,
+      "width": 390,
+      "words": 96,
+      "taps": 1,
+      "typed": 0,
+      "pickers": 0,
+      "did": [
+        "pressed \"Finish my debrief\""
+      ],
+      "flags": [],
+      "namesCoach": true,
+      "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-10.png",
+      "humanSeconds": 30
+    }
+  ],
+  "events": [],
+  "end": {
+    "url": "/performance-sprint",
+    "text": "My Mission Be the partner clients call first and juniors want to learn from. Plan WEEK 2 OF 8 PERFORMANCE SPRINT This sprint runs from Mon 30 Nov to Sun 24 Jan 2027. Log today Your score starts with your first log. See to-dos Sprint details Average Performance score 100% Week 1. Length 8 weeks Performance standard 85% Take a recovery week LOG TODAY Today This week Tue 8 Dec Client lunch or call with no fee attached 0 of 2 this week 0 Matters handed down with a clear brief 0 of 1 this week 0 TO-DOS THIS WEEK Add Add win Anything not done by Sunday rolls into next week. Harrowgate brief for Priya Originate from existing clients Call the GC at Lysander Shipping Sponsor my two strongest associates Associate review notes Delegate whole matters, not tasks Lunch with the GC at Corvanne. Wed 9 Dec Originate from existing clients LATER IN THIS SPRINT When you add a to-do for a later week, it shows here. BACKLOG A to-do with no week yet goes in your backlog. It waits there until you plan it into a week. View your year Open my plan Week 1 debriefed at 100%.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-99-end.png"
+  },
+  "home": {
+    "text": "My Mission Be the partner clients call first and juniors want to learn from. TUESDAY 8 DECEMBER GOOD EVENING, HUGO Start my wind down Not tonight Search everything LOG TODAY View your week This week 2 weekly habits to do So far this week you’ve still got 2 client lunch or call with no fee attached and 1 matters handed down with a clear brief to do. Client lunch or call with no fee attached 0 of 2 this week Mo Tu We Th Fr Matters handed down with a clear brief 0 of 1 this week Mo Tu We Th Fr Performance score this week Your score starts with your first log. TODAY Daily plan ~3 minutes Daily review This evening Get help with something WHAT NEEDS YOU , 2 View all Your first check-in ~6 minutes Your weekly debrief Open until Wed 9 Dec UPCOMING My coaching Nothing in the next few weeks.",
+    "shot": "/Users/timdutton/Downloads/clarity-phase-6a/cycle8-shots/tools/debrief/p07-law-partner-debrief-390-r2-00-home.png"
+  },
+  "wayIn": "not on Home: typed the address",
+  "errors": [],
+  "totals": {
+    "screens": 10,
+    "taps": 25,
+    "typedChars": 230,
+    "humanSeconds": 305,
+    "progress": [
+      3,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+    ],
+    "coachNamedOn": 1,
+    "flags": [
+      "question wraps to 3 lines on a phone"
+    ],
+    "finished": true
+  }
+}

@@ -456,7 +456,7 @@ async function playThrough(page, tag, { deep = false } = {}) {
 
   // 8. The summary
   const h = await heading(page);
-  pass(`${tag}: the summary greets by first name`, /^(Here’s your week, \S+\.|Great week, \S+! You smashed your standard\.)$/.test(h), h);
+  pass(`${tag}: the summary greets by first name`, /^(Here’s your week, \S+\.|Great week, \S+\. You beat your standard\.)$/.test(h), h);
   pass(`${tag}: the streak counts this one`, (await page.locator('.ds-stat', { hasText: 'Debrief streak' }).innerText()).includes('You’ve debriefed 3 weeks in a row, including this one.'));
   // Tim's answer (Stage E Q1): the out-of-10 answer as one plain line, in the summary only (before 069, the device's copy).
   pass(`${tag}: the summary says "Week ${WEEK}: ${SCALE.rating} out of 10"`, (await page.locator('.deb-scaling-line').innerText().catch(() => '')).trim() === `Week ${WEEK}: ${SCALE.rating} out of 10`);

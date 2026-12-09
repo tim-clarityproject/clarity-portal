@@ -948,7 +948,8 @@ function DebriefFlow({ userId, today, loaded, view }) {
     {
       key: 'well',
       name: 'Went well',
-      question: 'What went well this week?',
+      // Late, the week debriefed is last week (C7-T3: the words are true on the day), so it's named by its number.
+      question: view.late ? `What went well in week ${week}?` : 'What went well this week?',
       eye: eye(),
       render: () => (
         <div>
@@ -979,7 +980,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
               </Collapsible>
             </div>
           )}
-          {box('wentWell', 'What went well this week?')}
+          {box('wentWell', view.late ? `What went well in week ${week}?` : 'What went well this week?')}
         </div>
       ),
     },
@@ -1179,7 +1180,7 @@ function DebriefFlow({ userId, today, loaded, view }) {
         steps={shownSteps}
         progress="percent"
         skipLabel="Skip"
-        finishLabel="Finish my debrief"
+        finishLabel={view.finished ? 'Save my edit' : 'Finish my debrief'} // B171: a finished debrief never offers Finish again
         saveState={save}
         draftKey={draftKey}
         initialStep={view.finished ? 'summary' : undefined}

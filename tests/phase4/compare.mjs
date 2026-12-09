@@ -261,7 +261,7 @@ function measure({ side, frame, CORAL, MINT, BANNED, scope }) {
   const words = (l) => l.toLowerCase().replace(/[’']/g, "'");
   // Approved wording: help panels' "For example: …" (writing rule 23), the
   // celebration word for word (writing rule 19), and the stepper's empty value.
-  const approved = [/^For example: /, /^Great (week|sprint)(, [^!]+)?! You (smashed your standard|averaged \d+%)\.$/, /^–$/];
+  const approved = [/^For example: /, /^Great (week|sprint)(, [^.]+)?\. You (beat your standard|averaged \d+%)\.$/, /^–$/];
   for (const l of lines) {
     if (approved.some((re) => re.test(l))) continue;
     const plain = l.replace(/\bDr\. /g, 'Dr ').replace(/\be\.g\. /gi, 'eg ').replace(/\d\.\d/g, '0');

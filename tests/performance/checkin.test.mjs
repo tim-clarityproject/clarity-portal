@@ -156,7 +156,7 @@ test('Home: the First check-in card for a new coaching client, then the monthly 
   const first = checkinPrompt({ hasCoach: true, coachName: 'Tim', checkins: [draft], today: TODAY });
   assert.equal(first.question, 'Ready to finish your first check-in?');
   assert.deepEqual(first.lines, ['You’re about halfway through.', 'It helps Tim get the most from your first session.']);
-  assert.equal(first.time, '~3 minutes');
+  assert.equal(first.time, '~7 minutes');
   assert.equal(first.action.label, 'Finish my first check-in');
   const card = homeSuggestion({ today: TODAY, hour: 9, person: 'new', hasCoach: true, firstCheckin: first });
   assert.equal(card.question, 'Ready to finish your first check-in?');
@@ -170,10 +170,10 @@ test('Home: the First check-in card for a new coaching client, then the monthly 
   assert.equal(checkinPrompt({ hasCoach: true, coachName: 'Tim', checkins: [], today: TODAY }).action.label, 'Start my first check-in');
 
   const monthly = checkinPrompt({ hasCoach: false, coachName: null, checkins: [{ month: '2026-09-01', kind: 'monthly', status: 'finished' }], today: TODAY });
-  assert.deepEqual([monthly.question, monthly.action.label, monthly.time], ['Your monthly review is ready.', 'Start my monthly review', '~3 minutes']);
+  assert.deepEqual([monthly.question, monthly.action.label, monthly.time], ['Your monthly review is ready.', 'Start my monthly review', '~7 minutes']);
   const lines = quietLines({ person: 'new', hasCoach: false, mission: null, joinedDaysAgo: 20, checkin: monthly });
   assert.deepEqual(lines.map((q) => q.key), ['mission']); // the check-in waits for the card
-  assert.equal(monthly.time, '~3 minutes');
+  assert.equal(monthly.time, '~7 minutes');
   // Gone once done.
   assert.equal(checkinPrompt({ hasCoach: false, checkins: [{ month: '2026-10-01', kind: 'monthly', status: 'finished' }], today: TODAY }), null);
   assert.equal(quietLines({ person: 'sprint', hasCoach: false, checkin: null }).length, 0);

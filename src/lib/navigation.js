@@ -189,7 +189,8 @@ export const TOOLS = {
     name: 'Monthly Hardware and Software review',
     short: 'Monthly review',
     line: 'Check your Hardware and Software are supporting your performance.',
-    time: '~5 minutes',
+    // Its walked median, rounded up (C7-T4; checkin.js's CHECKIN_TIME, tool-time-labels.test.mjs).
+    time: '~7 minutes',
     to: '/monthly-review',
     routes: ['/monthly-review', '/check-in'],
   },

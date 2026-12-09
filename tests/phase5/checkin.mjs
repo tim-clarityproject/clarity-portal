@@ -340,7 +340,7 @@ if (part('A')) {
     pass('Home: the check-in is never a quiet line', (await page.locator('.ds-quiet-row', { hasText: 'check-in' }).count()) === 0);
     const card = page.locator('.ds-suggest', { hasText: 'Ready for your monthly review?' });
     if (await card.count()) {
-      pass('Home: ~3 minutes', (await card.locator('.ds-suggest-time').innerText().catch(() => '')) === '~3 minutes');
+      pass('Home: ~7 minutes', (await card.locator('.ds-suggest-time').innerText().catch(() => '')) === '~7 minutes');
       await card.locator('button', { hasText: 'Start my monthly review' }).click();
       pass('the card opens the check-in', Boolean(await until(async () => path(page) === '/monthly-review')));
     } else {

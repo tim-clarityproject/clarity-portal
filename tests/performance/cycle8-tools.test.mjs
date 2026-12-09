@@ -10,6 +10,7 @@ import { FILL_DAYS_LINE, debriefHeading, hasEmptyDay } from '../../src/lib/perfo
 import { reviewOpening } from '../../src/lib/performance/sprintReview.js';
 import { planSteps } from '../../src/lib/performance/home.js';
 import { HC_STOP_LINE, HC_TIME } from '../../src/health-check/words.js';
+import { WAY_FULL_LINE, WAY_MAX } from '../../src/lib/performance/dayPlan.js';
 
 test('C7-T10: the Monthly review\'s day is Today, Tomorrow or Next Monday (or any day), required once a step is written', () => {
   // Wed 9 Dec 2026.
@@ -79,4 +80,9 @@ test('C7-L1: Home\'s fourth starting step is "Your first Performance Sprint", ne
 test('§3.12: the Health Check link\'s first screen gives its time and says it can be picked up again', () => {
   assert.equal(HC_TIME, '~15 minutes');
   assert.equal(HC_STOP_LINE, 'You can stop and come back to this link.');
+});
+
+test('B168: a full "How do you want to be today?" box says so', () => {
+  assert.equal(WAY_MAX, 60);
+  assert.equal(WAY_FULL_LINE, 'That’s as much as this box holds, so a few words is enough.');
 });

@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { loadPeople, standIn } from './lib/standin.mjs';
 import { seedPlan } from './lib/seedPlan.mjs';
+import { ANON_KEY } from '../scale/local-keys.mjs';
 
 const API = process.env.LOCAL_SUPABASE_URL || process.env.API_URL || 'http://127.0.0.1:54790';
 const APP = process.env.APP_URL || 'http://127.0.0.1:4790';
@@ -248,8 +249,85 @@ try {
       }
       heading = await questionOf(pg);
       check(`C7-T16 ${w}: the summary's heading has no "!"`, !/!/.test(heading), heading);
+      // B171: a finished debrief reopened offers Save my edit, never Finish my debrief again.
+      const finish = pg.locator('button:visible', { hasText: /^Finish my debrief$/ });
+      if (await finish.count()) {
+        await finish.click(); await pg.waitForTimeout(1500);
+        await pg.goto(`${APP}/performance-sprint/debrief`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1500);
+        const foot = (await pg.locator('.ds-guide-foot').allInnerTexts().catch(() => [])).join(' ');
+        check(`B171 ${w}: a finished debrief reopened says Save my edit, not Finish my debrief`, /Save my edit/.test(foot) && !/Finish my debrief/.test(foot), foot);
+      }
       await pg.screenshot({ path: join(SHOTS, `t3-debrief-${w}.png`), fullPage: true });
       await c6.close();
+    }
+
+    // ------------------------------------------------------------------ B168 (the Daily plan's way of being)
+    {
+      const { ctx: c9, page: pg } = await grace(w, `b168-${w}`);
+      await pg.goto(`${APP}/daily-plan`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1200);
+      let reached = false;
+      for (let i = 0; i < 16; i += 1) {
+        const tq = await pg.locator('.ds-tool-q, .ds-guide-question').first().innerText().catch(() => '');
+        if (/How do you want to be today/.test(tq)) { reached = true; break; }
+        const radio = pg.locator('.ds-tool [role=radio]:visible, .ds-guide-col [role=radio]:visible');
+        if (await radio.count() && !(await pg.locator('.ds-tool [role=radio][aria-checked=true], .ds-guide-col [role=radio][aria-checked=true]').count())) { await radio.first().click().catch(() => {}); await pg.waitForTimeout(500); continue; }
+        const skip = pg.locator('button:visible', { hasText: /^Skip this step$/ });
+        const next = pg.locator('.ds-guide-next:visible, .ds-tool-next:visible').first();
+        if (await skip.count()) await skip.first().click().catch(() => {}); else if (await next.count()) await next.click().catch(() => {}); else break;
+        await pg.waitForTimeout(500);
+      }
+      check(`B168 ${w}: the Daily plan's "How do you want to be today?" is reached`, reached);
+      if (reached) {
+        const box = pg.locator('.ds-tool input:visible, .ds-tool textarea:visible, .ds-guide-col input:visible, .ds-guide-col textarea:visible').first();
+        await box.fill('Calm and present with every patient and nurse, even before the operating list starts');
+        await pg.waitForTimeout(300);
+        const col = (await pg.locator('.ds-tool, .ds-guide-col').last().innerText()).replace(/\s+/g, ' ');
+        check(`B168 ${w}: a full box says so, never a silent cut`, /That’s as much as this box holds, so a few words is enough\./.test(col), col.slice(0, 300));
+        await pg.screenshot({ path: join(SHOTS, `b168-way-${w}.png`) });
+      }
+      await c9.close();
+    }
+
+    // ------------------------------------------------------------------ 17:22 §3.12 (the Health Check link)
+    // The link's first screen gives its time and says it can be picked up again; reopening the same link on another
+    // device, with the same email and code, carries on where they stopped (answers save as they're typed).
+    {
+      const coach = await (await fetch(`${API}/__session?email=local-coach-owner@example.com&aal=aal2`)).json();
+      const email = `persona-hc-resume-${w}-${Date.now().toString(36)}@example.com`;
+      const r = await fetch(`${API}/rest/v1/rpc/coach_hc_create`, { method: 'POST', headers: { apikey: ANON_KEY, Authorization: `Bearer ${coach.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_label: 'Wren Halloway', p_email: email }) });
+      const link = await r.json();
+      check(`3.12 ${w}: a Health Check link is made`, r.ok && link.link_path, link.message);
+      const openLink = async (ctx) => {
+        const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
+        await pg.goto(`${APP}${link.link_path}`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(900);
+        const welcome = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
+        const begin = pg.getByRole('button', { name: 'Begin the Health Check' });
+        if (await begin.count()) { await begin.click(); await pg.waitForTimeout(600); }
+        const boxes = pg.locator('input:visible');
+        await boxes.nth(0).fill(email); await boxes.nth(1).fill(link.access_code);
+        await pg.locator('button.ds-btn--primary:visible').first().click(); await pg.waitForTimeout(1800);
+        return { pg, welcome };
+      };
+      const size = { viewport: { width: w, height: w < 600 ? 844 : 900 }, reducedMotion: 'reduce', locale: 'en-GB' };
+      const c7 = await browser.newContext(size);
+      const { pg, welcome } = await openLink(c7);
+      check(`3.12 ${w}: the link's first screen says "~15 minutes" and "You can stop and come back to this link."`, /~15 minutes/.test(welcome) && /You can stop and come back to this link\./.test(welcome), welcome.slice(0, 400));
+      // The objective, then on to the next question; then stop (the tab closes).
+      let q1 = await questionOf(pg);
+      for (let i = 0; i < 4 && !/trying to achieve/i.test(q1); i += 1) { await pg.locator('.ds-guide-next:visible').first().click().catch(() => {}); await pg.waitForTimeout(700); q1 = await questionOf(pg); }
+      await pg.locator('.ds-guide-col textarea:visible').first().fill('Win the regional league with a fitter squad');
+      await pg.locator('.ds-guide-next:visible').first().click(); await pg.waitForTimeout(900);
+      const q2 = await questionOf(pg);
+      await pg.waitForTimeout(2500);
+      await c7.close();
+      // Another device, the same link.
+      const c8 = await browser.newContext(size);
+      const { pg: pg2 } = await openLink(c8);
+      const back = await questionOf(pg2);
+      await pg2.screenshot({ path: join(SHOTS, `hc-resume-${w}.png`) });
+      const kept = await pg2.evaluate(() => document.body.innerText).then((t) => /Win the regional league/.test(t)).catch(() => false);
+      check(`3.12 ${w}: reopening the link carries on where they stopped (at "${q2.slice(0, 40)}")`, back === q2 || kept, `${back} | ${q2}`);
+      await c8.close();
     }
   }
 } finally {

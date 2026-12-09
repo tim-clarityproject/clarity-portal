@@ -21,9 +21,12 @@
 
 import { HARDWARE_AREAS, SOFTWARE_AREAS, m0Bands, m0Round, m13CheckinScores, m13Results } from '../scores/index.js';
 
-export const CHECKIN_TIME = '~3 minutes';
-/** The First check-in with its goals (spec: about 6 minutes the first time). */
-export const FIRST_CHECKIN_TIME = '~6 minutes';
+// Each from its walked median, rounded up (C7-T4, NEXT.md 8 Dec 17:22 §3.2: a label must be true): the Monthly review
+// 6.5 minutes and the First check-in 9.5 over cycle 8's walks (tests/personas/tool-medians.json, checked by
+// tests/performance/tool-time-labels.test.mjs).
+export const CHECKIN_TIME = '~7 minutes';
+/** The First check-in with its goals. */
+export const FIRST_CHECKIN_TIME = '~10 minutes';
 export const CHECKIN_ROUTE = '/monthly-review';
 /** Each goal answer is kept short enough for the coach's page (029 caps the goals at 20,000 bytes in all). */
 export const GOAL_MAX = 1000;

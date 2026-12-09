@@ -480,7 +480,7 @@ try {
   pass('debrief: the commit question has no Skip', (await page.locator('.ds-tool-skip').count()) === 0);
   await body().locator('textarea, input').first().fill(MONDAY_FIRST);
   await next();
-  pass('debrief: the summary', /^(Here’s your week, \S+\.|Great week, \S+! You smashed your standard\.)$/.test(await heading()), await heading());
+  pass('debrief: the summary', /^(Here’s your week, \S+\.|Great week, \S+\. You beat your standard\.)$/.test(await heading()), await heading());
   const streakLine = await page.locator('.ds-stat', { hasText: 'Debrief streak' }).innerText();
   pass('debrief: the streak counts four weeks', streakLine.includes('You’ve debriefed 4 weeks in a row, including this one.'), streakLine);
   const summaryScore = (await page.locator('.ds-stat', { hasText: 'performance score' }).locator('.ds-stat-value').textContent()).trim();
