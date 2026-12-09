@@ -397,7 +397,7 @@ export function hideEchoes(items = []) {
   return items.filter((i) => !echo(i));
 }
 
-export function calendarEntries({ items = [], sessions = [], todos = [], openBlocks = [], bookings = [], clients = [], groups = [], callTypes = [], busy = [], holidays = [] } = {}, { fromDay, toDay, coachZone, settings = null, showTodos = true, showOpen = false }) {
+export function calendarEntries({ items = [], sessions = [], todos = [], openBlocks = [], bookings = [], clients = [], groups = [], callTypes = [], busy = [], holidays = [], workshops = [] } = {}, { fromDay, toDay, coachZone, settings = null, showTodos = true, showOpen = false }) {
   const from = instantAt(fromDay, '00:00', coachZone);
   const to = instantAt(addDays(toDay, 1), '00:00', coachZone);
   const out = [];
@@ -473,6 +473,7 @@ export function calendarEntries({ items = [], sessions = [], todos = [], openBlo
     }
   }
   out.push(...busyEntries(busy, { fromDay, toDay, coachZone }));
+  out.push(...workshopEntries(workshops, { fromDay, toDay, coachZone }));
   out.push(...holidayEntries(holidays, { fromDay, toDay, coachZone }));
   if (showOpen) {
     for (const b of openBlocks) {
@@ -508,6 +509,38 @@ export function busyEntries(rows, { fromDay, toDay, coachZone }) {
       key: `busy:${b.id}`, type: 'busy', kind: 'busy', colour: 'busy', title: clean(b.title) || 'Busy', sub: clean(b.calendar_name) || 'Google',
       startsAt, endsAt, allDay, ...(allDay ? { fromDay: first, toDay: last } : {}), busy: true, fixed: true, busyRow: b,
     }, coachZone));
+  }
+  return out;
+}
+
+/**
+ * B287 (cycle 27; NEXT.md 9 Dec 16:22, Google Calendar's pattern: an event you host is on your calendar and makes you
+ * busy): each workshop the coach runs that isn't cancelled, as a tile at the coach's own time, opening the workshop's
+ * page. It is moved from that page (Edit the day and time tells everyone registered), never dragged here (`fixed`).
+ * @param {{ id, title, starts_at, ends_at, cancelled_at, place }[]} rows
+ */
+export function workshopEntries(rows, { fromDay, toDay, coachZone }) {
+  const from = instantAt(fromDay, '00:00', coachZone);
+  const to = instantAt(addDays(toDay, 1), '00:00', coachZone);
+  const out = [];
+  for (const w of liveWorkshops(rows)) {
+    const startsAt = new Date(w.starts_at);
+    const endsAt = new Date(w.ends_at);
+    if (!(startsAt < to && endsAt > from)) continue;
+    out.push(entry({ key: `workshop:${w.id}`, type: 'workshop', kind: 'workshop', colour: 'other', title: clean(w.title) || 'Workshop', sub: WORKSHOP_SUB, startsAt, endsAt, busy: true, fixed: true, workshop: w }, coachZone));
+  }
+  return out;
+}
+export const WORKSHOP_SUB = 'Workshop';
+/** The workshops that take the coach's time: not cancelled, with a start and an end after it (a missing end: 1 hour). */
+export function liveWorkshops(rows) {
+  const out = [];
+  for (const w of Array.isArray(rows) ? rows : []) {
+    if (!w?.id || w.cancelled_at || !w.starts_at) continue;
+    const a = new Date(w.starts_at);
+    const z = w.ends_at ? new Date(w.ends_at) : new Date(a.getTime() + 60 * MIN);
+    if (Number.isNaN(a.getTime()) || Number.isNaN(z.getTime()) || z <= a) continue;
+    out.push({ ...w, starts_at: a.toISOString(), ends_at: z.toISOString() });
   }
   return out;
 }
@@ -1774,7 +1807,7 @@ export const hasOpenWeek = (settings) => WEEK_KEYS.some((k) => daySpans(settings
  * estimate or 15 minutes, as 102's _cal_free_times reads them.
  * @returns {{ start: Date, end: Date, isCall: boolean, title: string, id: string }[]}
  */
-export function busySpans({ items = [], sessions = [], busy = [], from, to, skipItemId = null, todos = [], todosBusy = false, coachZone = null }) {
+export function busySpans({ items = [], sessions = [], busy = [], from, to, skipItemId = null, todos = [], todosBusy = false, coachZone = null, workshops = [] }) {
   const out = occurrences(items, from, to).filter((o) => o.item.busy !== false && o.item.id !== skipItemId)
     .map((o) => ({ start: o.startsAt, end: o.endsAt, isCall: CALL_KINDS.includes(o.item.kind), title: o.item.title, id: o.item.id }));
   const linked = new Set(items.map((i) => i.session_id).filter(Boolean));
@@ -1790,6 +1823,12 @@ export function busySpans({ items = [], sessions = [], busy = [], from, to, skip
     const end = new Date(b?.ends_at);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) continue;
     if (start < new Date(to) && end > new Date(from)) out.push({ start, end, isCall: false, title: clean(b.title) || 'something busy', id: `busy:${b.id}` });
+  }
+  // B287 (cycle 27): a workshop the coach runs makes them busy (never a call), as 167's _cal_free_times reads it.
+  for (const w of liveWorkshops(workshops)) {
+    const start = new Date(w.starts_at);
+    const end = new Date(w.ends_at);
+    if (start < new Date(to) && end > new Date(from)) out.push({ start, end, isCall: false, title: clean(w.title) || 'a workshop', id: `workshop:${w.id}` });
   }
   if (todosBusy && coachZone) {
     for (const t of Array.isArray(todos) ? todos : []) {
@@ -1823,7 +1862,7 @@ export const todosCountBusy = (settings) => Boolean(settings?.booking?.todos_bus
  */
 export function freeTimes({
   source = 'hours', minutes, from, to, now, coachZone, clientZone = coachZone, bookerZone = clientZone, settings = null, items = [], sessions = [], busy: googleBusy = [], openBlocks = [], away = [],
-  callType = null, noticeHours = null, aheadWeeks = null, earlyAndLate = false, skipItemId = null, todos = [],
+  callType = null, noticeHours = null, aheadWeeks = null, earlyAndLate = false, skipItemId = null, todos = [], workshops = [],
 }) {
   if (!minutes || minutes < 15) return [];
   const limits = bookingLimits(settings);
@@ -1849,7 +1888,7 @@ export function freeTimes({
       for (const span of h?.spans || []) windows.push([instantAt(d, span.from, coachZone).getTime(), instantAt(d, span.to, coachZone).getTime()]);
     }
   }
-  const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone });
+  const busy = busySpans({ items, sessions, busy: googleBusy, from: lo - DAY_MS, to: hi + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone, workshops });
   const calls = {};
   for (const o of busy) if (o.isCall) { const d = wallClock(o.start, coachZone).date; calls[d] = (calls[d] || 0) + 1; }
   const out = [];
@@ -1870,12 +1909,12 @@ export function freeTimes({
  * Why a start can't be booked on the coach's calendar, as one calm line, or
  * null when it can: used when the coach places a call by hand.
  */
-export function callProblem({ start, minutes, clientZone, coachZone, settings = null, items = [], sessions = [], busy: googleBusy = [], skipItemId = null, todos = [] }) {
+export function callProblem({ start, minutes, clientZone, coachZone, settings = null, items = [], sessions = [], busy: googleBusy = [], skipItemId = null, todos = [], workshops = [] }) {
   const s = ms(start);
   const len = minutes * MIN;
   const limits = bookingLimits(settings);
   if (!onQuarterHour(s, clientZone)) return `Calls start on a quarter hour in ${zoneLabel(clientZone)}. Choose the nearest one.`;
-  const busy = busySpans({ items, sessions, busy: googleBusy, from: s - DAY_MS, to: s + len + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone });
+  const busy = busySpans({ items, sessions, busy: googleBusy, from: s - DAY_MS, to: s + len + DAY_MS, skipItemId, todos, todosBusy: todosCountBusy(settings), coachZone, workshops });
   const clash = busy.find((o) => o.start < s + len && o.end > s);
   if (clash) return `That overlaps ${clash.title}. Choose another time.`;
   const near = busy.find((o) => o.isCall && o.start < s + len + limits.gap * MIN && o.end > s - limits.gap * MIN);
@@ -2094,11 +2133,11 @@ export function seriesStarts({ first, clientZone, every = 0, count = 1 }) {
  * "Thu 17 Dec at 15:30 clashes with Supervision with Maya."
  * @returns {{ at: Date, with: string, words: string }[]}
  */
-export function seriesClashes(starts, minutes, { items = [], sessions = [], busy = [], coachZone }) {
+export function seriesClashes(starts, minutes, { items = [], sessions = [], busy = [], coachZone, workshops = [] }) {
   const out = [];
   for (const at of starts) {
     const s = ms(at);
-    const clash = busySpans({ items, sessions, busy, from: s - DAY_MS, to: s + DAY_MS }).find((o) => o.start < s + minutes * MIN && o.end > s);
+    const clash = busySpans({ items, sessions, busy, workshops, from: s - DAY_MS, to: s + DAY_MS }).find((o) => o.start < s + minutes * MIN && o.end > s);
     if (clash) out.push({ at: new Date(s), with: clash.title, words: `${zoneDayWords(at, coachZone)} at ${wallClock(at, coachZone).time} clashes with ${clash.title}.` });
   }
   return out;
@@ -2203,7 +2242,7 @@ export function placeOpen({ block = null, starts_at, ends_at, call_type_id = blo
   const s = ms(starts_at);
   const e = ms(ends_at);
   if (!(e - s >= DRAG_STEP * MIN)) return refused('An open time is at least 15 minutes. Drag a little further.');
-  const busy = busySpans({ items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], from: s, to: e }).find((o) => o.start < e && o.end > s);
+  const busy = busySpans({ items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], from: s, to: e }).find((o) => o.start < e && o.end > s);
   if (busy) return refused(`That overlaps ${busy.title}.`);
   if (now != null && e <= ms(now)) return refused('That time has passed. Choose a later one.');
   if (now != null && e > openUntil(now, coachZone).getTime()) return refused('Open times go up to 4 weeks ahead. Choose a nearer week.');
@@ -2874,7 +2913,7 @@ export function bookFromDay({ day, todayKey, coachZone, now }) {
 
 export function bookSuggestions({ minutes, zone, coachZone, settings = null, data = {}, now, days = 14, earlyAndLate = false }) {
   return freeTimes({
-    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [],
+    source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone, settings, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [],
     todos: data.todos || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7), earlyAndLate,
   });
 }
@@ -2914,7 +2953,7 @@ export function outsideHoursSuggestions({ minutes, zone, coachZone, settings = n
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   const all = freeTimes({
     source: 'hours', minutes, from: now, to: new Date(ms(now) + days * DAY_MS), now, coachZone, clientZone: zone, bookerZone: zone,
-    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7),
+    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], noticeHours: 1, aheadWeeks: Math.ceil(days / 7),
   });
   const best = {};
   for (const s of all) {
@@ -2951,7 +2990,7 @@ export function coachFreeStarts({ minutes, zone, coachZone, settings = null, dat
   for (const key of WEEK_KEYS) wide[key] = { from: OUTSIDE_HOURS_FROM, to: OUTSIDE_HOURS_TO };
   return freeTimes({
     source: 'hours', minutes, from: instantAt(fromDay, '00:00', coachZone), to: instantAt(addDays(toDay, 1), '00:00', coachZone), now, coachZone, clientZone: zone, bookerZone: zone,
-    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], todos: data.todos || [],
+    settings: { ...(settings || {}), booking_hours: wide }, items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], todos: data.todos || [],
     noticeHours: 0, aheadWeeks: 520, earlyAndLate: true,
   });
 }
@@ -2977,7 +3016,7 @@ export function startsInHours(times, { day, settings = null, minutes = 60 }) {
 export function linkOffersNothing({ data = {}, settings = null, coachZone, now, minutes, notice = 24, ahead = 4 }) {
   const from = new Date(now);
   const to = new Date(from.getTime() + ahead * 7 * DAY_MS);
-  return freeTimes({ source: 'open', minutes, from, to, now: from, coachZone, settings, items: data.items || [], sessions: data.sessions || [], openBlocks: data.openBlocks || [],
+  return freeTimes({ source: 'open', minutes, from, to, now: from, coachZone, settings, items: data.items || [], sessions: data.sessions || [], openBlocks: data.openBlocks || [], workshops: data.workshops || [],
     noticeHours: notice, aheadWeeks: ahead, earlyAndLate: true }).length === 0;
 }
 
@@ -3026,7 +3065,7 @@ export function pickTime(starts, { day, startMin, minutes, coachZone, data = {},
   if (hit) return { starts: starts.filter((s) => s !== hit), problem: null };
   if (now != null && at <= new Date(now)) return { starts, problem: 'That time has passed. Pick a later one.' };
   if (starts.length >= max) return { starts, problem: max === POLL_MAX ? 'Up to 5 times in one poll.' : `Up to ${max} times at once.` };
-  const busy = busySpans({ items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], from: at, to: new Date(end) }).find((o) => o.start < end && o.end > at);
+  const busy = busySpans({ items: data.items || [], sessions: data.sessions || [], busy: data.busy || [], workshops: data.workshops || [], from: at, to: new Date(end) }).find((o) => o.start < end && o.end > at);
   if (busy) return { starts, problem: `That overlaps ${busy.title}. Pick a free time.` };
   return { starts: [...starts, at].sort((a, b) => a - b), problem: null };
 }

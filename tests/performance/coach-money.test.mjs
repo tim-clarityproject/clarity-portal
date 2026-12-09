@@ -130,11 +130,12 @@ test('Needs you’s line: M28’s "Five things are drafted…", in words to ten'
 });
 
 test('walk item 11 (27 Nov): the workshop line names the real organisation and place each time', () => {
-  assert.equal(workshopLine({ organisation: 'Halden', place: 'Leeds' }), 'See who has registered for Halden at Leeds, and what goes to them.');
-  assert.equal(workshopLine({ organisation: 'Brightwater', place: 'the Manchester office' }), 'See who has registered for Brightwater at the Manchester office, and what goes to them.');
-  assert.equal(workshopLine({ place: 'Leeds' }), 'See who has registered at Leeds, and what goes to them.');
-  assert.equal(workshopLine({}), 'See who has registered, and what goes to them.');
-  assert.equal(workshopLine({ organisation: 'Halden', place: 'Leeds', past: true }), 'See who came from Halden at Leeds, and what they said.');
+  // B288 (cycle 27): "who's coming", the place without "In person, ".
+  assert.equal(workshopLine({ organisation: 'Halden', place: 'Leeds' }), 'See who’s coming from Halden to Leeds, and what goes to them.');
+  assert.equal(workshopLine({ organisation: 'Brightwater', place: 'the Manchester office' }), 'See who’s coming from Brightwater to the Manchester office, and what goes to them.');
+  assert.equal(workshopLine({ place: 'Leeds' }), 'See who’s coming to Leeds, and what goes to them.');
+  assert.equal(workshopLine({}), 'See who’s coming, and what goes to them.');
+  assert.equal(workshopLine({ organisation: 'Halden', place: 'Leeds', past: true }), 'See who came from Halden to Leeds, and what they said.');
   assert.equal(workshopLine({ past: true }), 'See who came and what they said.');
 });
 

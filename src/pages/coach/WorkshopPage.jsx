@@ -2,8 +2,8 @@ import { copyText } from '../../lib/copyText';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddButton, Addressed, Button, Checkbox, DatePicker, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
-import { dayKeyWords, instantAt, isZone, wallClock } from '../../lib/time/index.js';
+import { AddButton, Addressed, Button, Checkbox, Chevron, DatePicker, Row, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { dayKeyWords, deviceZone, instantAt, isZone, wallClock } from '../../lib/time/index.js';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { useInviteNoticesReady, usePasteConfirmReady } from '../../lib/coach/inviteReady';
 import { EMAIL_CONFIRMATION, EMAIL_CONFIRMATION_NOTE, heldPlaces, pastedRows, waitingInOrder, WORKSHOP_KEPT, workshopEndings } from '../../lib/coach/workshopPlaces';
@@ -16,15 +16,29 @@ import { coachReadyNow, newId, removeRow, rowsOf, saveRow, saveRows } from '../.
 import { followUpWords, NEEDS_049, sendWorkshopFollowUp } from '../../lib/coach/actions';
 import { clean, parsePeople, workshopCounts, workshopEmailRows, workshopIsPast } from '../../lib/coach/model';
 import { Back, Line, SettingRow, TextLink, useCoachPortal, Part } from './parts';
-import { workshopWhen } from './workshopWords';
+import { workshopWhenForCoach } from './workshopWords';
+import { coachZoneOf } from '../../lib/coach/calendar';
 import './leftovers.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
+import { ANSWERS_LABEL, attendeeAnswers, attendeeCsv, attendeeFileName, DOWNLOAD_LIST, DOWNLOAD_NOTE, joinedWords, noAnswersWords } from '../../lib/coach/workshopAttendees';
 
 // A workshop (M11): the page before and after the day. Registration with
 // its public page, questions, capacity and a waiting list; reminders;
 // attendance ticked on the day; materials; the follow-up; and a short
 // survey the day after. Attendees are emails, not clients, pasted with the
 // same parser as "Who's invited?". Nothing here sends by itself.
+
+// B286: the downloaded list, as the Network's export saves its file.
+function downloadText(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 const KINDS = [{ value: 'short', label: 'Short answer' }, { value: 'long', label: 'Long answer' }];
 const SAVE_PROBLEM = 'That didn’t save. Check your connection and try again.';
@@ -44,6 +58,8 @@ export default function WorkshopPage() {
   const [followUp, setFollowUp] = useState(null);
   const [all, setAll] = useState(false);
   const [when, setWhen] = useState(null);
+  // B286: the person a Who's coming row opens (Eventbrite's attendee details), by id so a save shows at once.
+  const [personId, setPersonId] = useState(null);
   const fileRef = useRef(null);
   const sending = useRef(false);
   // 106: the server emails each registrant (a confirmation, a move, a cancel), so the page says so and offers Cancel.
@@ -64,6 +80,8 @@ export default function WorkshopPage() {
     try { const status = await work(); toast.saved({ message: status === 'queued' ? 'Will sync' : message, onUndo, long: true }); return true; } catch (error) { toast.error(error?.message || SAVE_PROBLEM); return false; }
   };
   const save = (change, message) => done(() => saveRow(userId, 'workshops', { ...workshop, ...change }), message, () => saveRow(userId, 'workshops', workshop));
+  // 16:22 answer 10: the place's time, then the coach's own (Settings › Time zones, else the device's; rule 12).
+  const coachZone = coachZoneOf(settings, deviceZone());
   const pageAddress = `${window.location.origin}/workshop/${workshop.page_key}`;
   // The day and times, edited in the workshop's own zone, picked (Google Calendar's pattern); a cancel, with one check.
   const zone = isZone(workshop.time_zone) ? workshop.time_zone : 'Europe/London';
@@ -149,12 +167,14 @@ export default function WorkshopPage() {
   const yes = answers.filter((s) => s.answers?.recommend === 'yes').length;
   const said = answers.map((s) => clean(s.answers?.differently)).filter(Boolean);
   const list = all ? registered : registered.slice(0, 8);
+  const person = personId ? attendees.find((a) => a.id === personId) || null : null;
+  const personAnswers = person ? attendeeAnswers(person, workshop.questions) : [];
 
   return (
     <div className="cc-page">
       <div className="cc-col">
         <Back onClick={() => navigate('/coach/clients?tab=workshops')} />
-        <PageOpening label={workshopWhen(workshop, { readerZone: settings.time_zone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: joinLinkOf(workshop.place) ? null : workshop.place, past })} />
+        <PageOpening label={workshopWhenForCoach(workshop, { coachZone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: workshop.place, online: Boolean(joinLinkOf(workshop.place)), past })} />
         {cancelled && <p className="cc-quiet" role="status">This workshop is cancelled.</p>}
         <StatGroup className="cc-stats">
           {past
@@ -167,7 +187,7 @@ export default function WorkshopPage() {
 
         {!past && !cancelled && (
           <Part title="Registration">
-            <Line title="Day and time" small={workshopWhen(workshop, { readerZone: settings.time_zone })}>
+            <Line title="Day and time" small={workshopWhenForCoach(workshop, { coachZone })}>
               <TextLink aria-label="Edit the day and time" onClick={openWhen}>Edit</TextLink>
             </Line>
             <SwitchRow label="Registration page" note={workshop.registration_open ? 'Open: anyone with the link can register.' : 'Closed: the page says registration isn’t open.'} checked={workshop.registration_open === true} onChange={(on) => save({ registration_open: on }, on ? 'Registration is open' : 'Registration is closed')} />
@@ -217,13 +237,20 @@ export default function WorkshopPage() {
 
         <Part title={past ? 'Attendance' : 'Who’s coming'}>
           {registered.length === 0 && <p className="cc-quiet">Nobody is registered yet.</p>}
-          {list.map((a) => (
-            <div key={a.id} className="cc-tickrow">
-              <Checkbox checked={a.attended === true} onChange={(on) => done(() => saveRow(userId, 'workshop_attendees', { ...a, attended: on }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>
-                <span className="cc-tickrow-words"><Addressed>{a.name || a.email}</Addressed>{a.name && <small className="ds-address">{a.email}</small>}</span>
-              </Checkbox>
-            </div>
-          ))}
+          {list.map((a) => {
+            // B286: the tick box still ticks them in on the day; the name opens them, with their answers.
+            const who = a.name || a.email;
+            return (
+              <div key={a.id} className="cc-attendee">
+                <button type="button" role="checkbox" className="ds-check-box" aria-checked={a.attended === true} aria-label={`${who} came`}
+                  onClick={() => done(() => saveRow(userId, 'workshop_attendees', { ...a, attended: !(a.attended === true) }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+                </button>
+                <Row className="cc-attendee-open" name={<Addressed>{who}</Addressed>} sub={a.name ? <span className="ds-address">{a.email}</span> : null}
+                  value={<Chevron direction="right" />} label={`Open ${who}`} aria-haspopup="dialog" onClick={() => setPersonId(a.id)} />
+              </div>
+            );
+          })}
           {registered.length > 8 && !all && <div className="cc-acts"><TextLink aria-expanded="false" onClick={() => setAll(true)}>Show all {countFigure(registered.length)}</TextLink></div>}
           {waiting.length > 0 && <p className="cc-small-label">Waiting list</p>}
           {waiting.map((a) => (
@@ -233,6 +260,13 @@ export default function WorkshopPage() {
           ))}
           <div className="cc-add"><AddButton onClick={() => { setPasted(''); setTellPasted(true); setProblem(null); setPanel('attendees'); }}>Add attendees</AddButton></div>
           {!past && <p className="cc-note">Tick people in as they arrive on the day.</p>}
+          {/* B286: the list with everyone's answers, as Eventbrite's attendee report. */}
+          {(registered.length > 0 || waiting.length > 0) && (
+            <div className="cc-acts">
+              <TextLink onClick={() => { downloadText(attendeeFileName(workshop), attendeeCsv(workshop, attendees, coachZone)); toast.show('Downloaded'); }}>{DOWNLOAD_LIST}</TextLink>
+              <span className="cc-quiet">{DOWNLOAD_NOTE}</span>
+            </div>
+          )}
         </Part>
 
         {workshop.survey_on && past && answers.length > 0 && (
@@ -282,6 +316,25 @@ export default function WorkshopPage() {
           {endings.delete && <TextLink onClick={() => done(async () => { await removeRow(userId, 'workshops', workshop.id); return 'saved'; }, 'Deleted', () => saveRows(userId, [['workshops', workshop], ...attendees.map((a) => ['workshop_attendees', a]), ...materials.map((m) => ['workshop_materials', m])])).then((ok) => { if (ok) navigate('/coach/clients?tab=workshops'); })}>Delete this workshop</TextLink>}
         </div>
       </div>
+
+      <SlidePanel open={Boolean(person)} onClose={() => setPersonId(null)} eyebrow={person?.status === 'waiting' ? 'Waiting list' : 'Registered'} title={person ? (person.name || person.email) : ''}>
+        {person && (
+          <>
+            {person.name && <p className="cc-quiet"><Addressed>{person.email}</Addressed></p>}
+            <p className="cc-quiet">{joinedWords(person, coachZone)}</p>
+            <p className="cc-small-label">{ANSWERS_LABEL}</p>
+            {personAnswers.length === 0 && <p className="cc-quiet">{noAnswersWords(workshop.questions)}</p>}
+            {personAnswers.map(({ q, a }) => (
+              <div key={q} className="cc-attendee-answer"><span className="cc-attendee-q">{q}</span><p>{a}</p></div>
+            ))}
+            {person.status === 'registered' && (
+              <Checkbox checked={person.attended === true} onChange={(on) => done(() => saveRow(userId, 'workshop_attendees', { ...person, attended: on }), 'Saved', () => saveRow(userId, 'workshop_attendees', person))}>
+                <span className="cc-tickrow-words">{past ? 'They came' : 'They’ve arrived'}</span>
+              </Checkbox>
+            )}
+          </>
+        )}
+      </SlidePanel>
 
       <SlidePanel
         open={panel === 'follow-up'}

@@ -88,3 +88,12 @@
    ("Import from a spreadsheet", "Add a team from a spreadsheet"); the chevron stays after the last word. */
 .ui-root .cc-pfoot .ds-more { white-space: normal; max-width: 100%; }
 .ui-root .cc-pfoot .ds-more > span { min-width: 0; }
+
+/* B286 (cycle 27): a Who's coming row is the tick box (ticked in on the day) leading, then the person as a row that
+   opens them with their answers (Eventbrite's attendee details). The row keeps its own divider. */
+.ui-root .cc-attendee { display: flex; align-items: center; gap: var(--space-px12); }
+.ui-root .cc-attendee > .ds-check-box { flex: none; }
+.ui-root .cc-attendee > .cc-attendee-open { flex: 1 1 auto; min-width: 0; }
+.ui-root .cc-attendee-answer { padding: var(--space-px12) 0; border-bottom: var(--line-w) solid var(--line-soft); }
+.ui-root .cc-attendee-q { display: block; font-size: var(--fs-note); color: var(--text-2); }
+.ui-root .cc-attendee-answer p { margin: var(--space-1) 0 0; font-size: var(--fs-body); overflow-wrap: anywhere; white-space: pre-wrap; }

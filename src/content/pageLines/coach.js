@@ -126,9 +126,27 @@ export const SETTINGS_LINE = 'Set how your practice runs here: your details, boo
 // A section whose name doesn't read after "Your … settings" has its own line (fix list 2, the UI tester).
 // B56 (cycle 5): Notifications says what the section is for, never "Your notifications settings are here.".
 // B243 (cycle 25): Away and cover says what it's for too.
-const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.', Notifications: 'Choose what the bell tells you about, and when it stays quiet.',
-  'Away and cover': 'Plan time away, and who covers your clients while you’re gone.' };
-export const settingsSectionLine = (label) => SECTION_LINES[label] || `Your ${label.charAt(0).toLowerCase()}${label.slice(1)} settings are here.`;
+// B277 (cycle 27; NEXT.md 9 Dec 16:22 answer 2): every section has a line of its own, one sentence, never the old
+// "Your … settings are here." (it read "Your my calendars settings are here."). Time zones, My calendars, Your details
+// and Activity log are Tim's approved words; the others were written in the same shape (For Claude, cycle 27).
+export const SECTION_LINES = Object.freeze({
+  'Your details': 'Your name, photo and the details your clients see.',
+  'Away and cover': 'Plan time away, and who covers your clients while you’re gone.',
+  Notifications: 'Choose what the bell tells you about, and when it stays quiet.',
+  Booking: 'Choose how clients book, move and cancel their sessions.',
+  'Working hours': 'Choose the hours you work each day, and when clients can book.',
+  'Time zones': 'Choose the second time zone and holidays your calendar shows.',
+  'My calendars': 'Choose which calendars count as busy, and connect Google and Zoom.',
+  Agreements: 'Set the packages, wording and signature your agreements start from.',
+  Business: 'Add the company and bank details your invoices and documents carry.',
+  Email: 'Choose how emails with your clients are kept in your portal.',
+  'Tags and fields': 'Make the tags and fields you keep on clients and leads.',
+  Coaches: 'Here are the coaches and partners who work with you.',
+  'Activity log': 'See what changed in your portal, and when.',
+  Appearance: 'Choose light, dark or to match your device.',
+});
+/** A Settings section's line; a section with none (never expected: the unit test lists them all) reads Settings' own. */
+export const settingsSectionLine = (label) => SECTION_LINES[label] || SETTINGS_LINE;
 export const BOARDS_LINE = 'Track anything that moves in stages, one card at a time.';
 export const boardPageLine = (shared) => (shared ? 'The cards on this board move through it stage by stage.' : 'Your cards move across this board stage by stage.');
 export const AUTOMATIONS_LINE = 'Small jobs are done for you as leads move, and nothing is ever sent.';
@@ -205,13 +223,27 @@ export function clientLine({ first = '', role = '', city = '' } = {}) {
 }
 
 /**
- * A workshop's line, with the real organisation and place each time (Tim, 27 Nov, walk item 11): "See who has
- * registered for Halden at Leeds, and what goes to them."; once it has happened, "See who came from Halden at Leeds,
- * and what they said."
+ * A workshop's place as it reads in a sentence (B288, cycle 27): "In person, Dubuque, Iowa" is "Dubuque, Iowa"; a place
+ * that is only "In person" names nowhere; a link, or a place that says Online, is online.
+ * @returns {{ online: boolean, place: string|null }}
  */
-export function workshopLine({ organisation = null, place = null, past = false }) {
-  const where = `${organisation ? ` ${past ? 'from' : 'for'} ${organisation}` : ''}${place ? ` at ${place}` : ''}`;
-  return past ? `See who came${where}${where ? ',' : ''} and what they said.` : `See who has registered${where}, and what goes to them.`;
+export function workshopPlaceWords(place, { online = false } = {}) {
+  const text = String(place ?? '').replace(/\s+/g, ' ').trim();
+  if (online || /^https?:\/\//i.test(text) || /^online\b/i.test(text)) return { online: true, place: null };
+  const left = text.replace(/^in[ -]person\b\s*[,:;–—-]?\s*/i, '').trim();
+  return { online: false, place: left || null };
+}
+
+/**
+ * A workshop's line, with the real organisation and place each time (Tim, 27 Nov, walk item 11). B288 (NEXT.md 9 Dec
+ * 16:22 answer 4, Tim's approved words): "See who's coming to Dubuque, Iowa, and what goes to them."; online, "See
+ * who's coming online, and what goes to them."; for an organisation, "See who's coming from Halden to Leeds, and what
+ * goes to them."; once it has happened, "See who came from Halden to Leeds, and what they said."
+ */
+export function workshopLine({ organisation = null, place = null, online = false, past = false }) {
+  const at = workshopPlaceWords(place, { online });
+  const where = `${organisation ? ` from ${organisation}` : ''}${at.online ? ' online' : at.place ? ` to ${at.place}` : ''}`;
+  return past ? `See who came${where}${where ? ',' : ''} and what they said.` : `See who’s coming${where}, and what goes to them.`;
 }
 
 /** A lead's page (B4): what the page is for, in a sentence. */
