@@ -85,11 +85,11 @@ export function useQuickAddClient() {
   };
 }
 
-export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
+export function AddClientPanel({ open, onClose, onAdded, initialName = '', initialEmail = '' }) {
   const { userId, coach, isOwner, coaches, tags, organisations, clients } = useCoachPortal();
   const done = useDone();
   const zones = useZoneOptions();
-  const start = { name: initialName, email: '', org: null, orgName: '', coachId: coach.id, tagIds: [], zone: null, traveller: false, referred: '' };
+  const start = { name: initialName, email: initialEmail, org: null, orgName: '', coachId: coach.id, tagIds: [], zone: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   const busy = useRef(false);
