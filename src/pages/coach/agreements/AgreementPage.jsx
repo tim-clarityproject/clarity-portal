@@ -1,3 +1,4 @@
+import { reminderLog } from '../../../lib/coach/financeData';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Chevron, Loading, useToast } from '../../../components/design';
@@ -134,7 +135,8 @@ export default function AgreementPage() {
     // B174 (cycle 25; DocuSign's Resend and Void): while it waits to be signed, a reminder now (the next of the two the
     // nightly round would draft) and Withdraw, each with one check. A client's agreement only: an organisation's goes
     // to its sponsor.
-    remindNext && { key: 'remind', title: 'Send a reminder now', line: `An email to ${first} with the link to sign` },
+    // The reminder log (174; Stripe's activity log): every time a signing reminder for this version went.
+    remindNext && { key: 'remind', title: 'Send a reminder now', line: reminderLog(rowsOf(p.state, 'agreement_reminders').filter((r) => r.version_id === v.id && r.kind !== 'first_payment'), p.todayKey) || `An email to ${first} with the link to sign` },
     outToSign && { key: 'withdraw', title: 'Withdraw this agreement', line: `${first || 'They'} can’t sign it any more` },
     a.status !== 'cancelled' && { key: 'change', title: 'Make a change', line: 'A new version you both sign' },
     live && !earlyEnd(a) && (!end || endEarlyOptions(today, end).length > 0) && { key: 'end', title: 'End early', line: endEarlyLine(t) },

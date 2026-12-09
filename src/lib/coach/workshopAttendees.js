@@ -5,6 +5,7 @@
 // src/pages/coach/WorkshopPage.jsx. Checked by tests/performance/c27-workshops.test.mjs.
 import { dayWords, wallClock } from '../time/index.js';
 import { toCsv } from './model.js';
+import { possessive } from '../possessive.js';
 
 const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const kept = (v) => String(v ?? '').trim();
@@ -79,3 +80,16 @@ export function attendeeFileName(workshop) {
   const base = clean(workshop?.title).replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/[^\p{L}\p{N} .,'’&()-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Workshop';
   return `${base} attendees.csv`;
 }
+
+// B286 (NEXT.md 9 Dec 18:22 item 4; 173): Cancel their place, as Eventbrite's attendee cancel. The tick is ticked by
+// default, as Void's "Tell [client] they don't need to settle this".
+export const CANCEL_PLACE = 'Cancel their place';
+export const PLACE_CANCELLED = 'Place cancelled';
+const whoOf = (a) => clean(a?.name) || clean(a?.email) || 'them';
+const firstOf = (a) => clean(a?.name).split(/\s+/)[0] || clean(a?.email) || 'them';
+/** "Cancel Kwame Mensah's place?" */
+export const cancelPlaceTitle = (a) => `Cancel ${possessive(whoOf(a))} place?`;
+/** "Kwame comes off the list for Season-start leadership morning." (the waiting list: "comes off the waiting list") */
+export const cancelPlaceRow = (a, workshop) => `${firstOf(a)} comes off the ${a?.status === 'waiting' ? 'waiting list' : 'list'} for ${clean(workshop?.title) || 'this workshop'}.`;
+/** "Email Kwame to say their place is cancelled" */
+export const tellPlaceWords = (a) => `Email ${firstOf(a)} to say their place is cancelled`;

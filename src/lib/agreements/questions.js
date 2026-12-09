@@ -1,7 +1,8 @@
 import { addDays, dayKeyWords } from '../time/index.js';
 import { planName } from '../levels.js';
 import { MAX_MINOR, andList, lowerFirst, moneyText, rateText, unitMinor } from './currency.js';
-import { afterRhythm, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm, suggestEnd } from './endDate.js';
+import { afterRhythm, lastSessionWeek, momentumWeeks, rhythmOf, sessionCount, sessionsInTerm } from './endDate.js';
+import { termEnds } from './renewals.js';
 import { localFor, localFigures } from './fx.js';
 import { base, discountLines, keepTotal, planTotal } from './pricing.js';
 import { agreementTotal, equalCount, teamOptions } from './settling.js';
@@ -269,9 +270,12 @@ const SAMPLE_START = '2027-01-04';
  * sessions and the end date worked out. A draft priced as a total (a package, a run 3 draft) becomes its total spread
  * over its months; the £ figure is the price itself while it is in pounds.
  */
-export function asQuestionnaire(t) {
+export function asQuestionnaire(t, { pkgMode = false } = {}) {
   const k = kindOf(t);
   let next = { ...t };
+  // B310 (NEXT.md 9 Dec 17:22 answer 4): an agreement made from a package keeps the package's own count of sessions,
+  // whatever the term; only a package's own questions (pkgMode) and a blank agreement (blankFrom: null) work it out.
+  if (k === 'sessions' && !pkgMode && next.sessionsKept === undefined && sessionCount(next.blocks) > 0) next.sessionsKept = sessionCount(next.blocks);
   if (next.adhoc === undefined) next.adhoc = true;
   if (next.portal === undefined) next.portal = true;
   if (k === 'sessions') {
@@ -295,14 +299,34 @@ export function asQuestionnaire(t) {
   return next;
 }
 
+/**
+ * B310: the start is never before signing: the first booked session's day, or the signing day (`today` until it is
+ * signed) when the first session would come earlier or none is booked. Day keys. Returns the start to use.
+ */
+export function startFor({ startsOn = null, signedOn, firstBooked = null } = {}) {
+  if (!signedOn) return startsOn;
+  if (firstBooked && firstBooked >= signedOn) return firstBooked;
+  return startsOn && startsOn > signedOn && !firstBooked ? startsOn : signedOn;
+}
+/** A draft whose start has passed starts today, its end and sessions worked out again (never sent starting before it). */
+export function startNotPast(t, today) {
+  if (!t || !today || !t.startsOn || t.startsOn >= today || kindOf(t) === 'oneoff') return t;
+  return recount({ ...t, startsOn: today });
+}
+
 /** The coaching sessions and the end date, worked out again from the start, the rhythm, the term and the length. */
 export function recount(t) {
   if (kindOf(t) !== 'sessions' || t.priceMode !== 'monthly') return withCarriedPrice(t);
   // A set number of sessions made from the engagement is that many, whatever the term (fromEngagement.js).
-  const n = Number(t.carried?.sessions) > 0 ? Number(t.carried.sessions) : sessionsInTerm(t.startsOn || SAMPLE_START, t.rhythm, Number(t.months) || 6);
+  // B310: the count is never silently recounted: the engagement's, else the package's kept count, else (a package's own
+  // questions, a blank agreement) worked out from the term and shown on the term's screen.
+  const n = Number(t.carried?.sessions) > 0 ? Number(t.carried.sessions)
+    : Number(t.sessionsKept) > 0 ? Number(t.sessionsKept)
+      : sessionsInTerm(t.startsOn || SAMPLE_START, t.rhythm, Number(t.months) || 6);
   const blocks = blocksFor(lengthOf(t), n);
   const next = { ...t, blocks };
-  if (t.startsOn) { next.endsOn = suggestEnd(t.startsOn, blocks, t.rhythm); next.endsPicked = false; }
+  // B310: the length the coach set decides the end date (and equalCount the instalments); the sessions sit inside it.
+  if (t.startsOn) { next.endsOn = termEnds(t.startsOn, Number(t.months) || 6); next.endsPicked = false; }
   // The engagement's price of a session follows the count (never asked again).
   return withCarriedPrice(next);
 }
@@ -515,6 +539,9 @@ export function checkLines(t, { first = 'your client', coachFirst = 'you', keys 
   const where = PLACE_WORDS[t.place] || PLACE_WORDS.zoom;
   if (k === 'sessions') {
     out.push({ key: 'when', text: `${sessionsLine(t)}, ${where}, from ${startWords(t.startsOn, today)} to ${endWords(t.endsOn, today)}${place}`, edit: at('When') });
+    // B310: sessions that don't fill the length the coach set are said before sending, never recounted.
+    const fit = termFit(t);
+    if (fit) out.push({ key: 'fit', text: fit.words, edit: keys.includes('often') ? 'often' : at('When') });
   } else if (isPerSession(t)) {
     out.push({ key: 'when', text: `Booked when ${first === 'your client' ? 'they like' : `${first} likes`}, ${perSessionMinutes(t)} minutes each, ${where}, from ${startWords(t.startsOn, today)}, with no fixed term${place}`, edit: at('When') });
   } else if (isOngoing(t)) {
@@ -621,6 +648,42 @@ export function termRows(t, today = null) {
   };
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Whole calendar months from one day key to a later one (6 Aug to 6 Dec: 4). */
+const wholeMonths = (a, b) => {
+  const [y1, m1, d1] = a.split('-').map(Number);
+  const [y2, m2, d2] = b.split('-').map(Number);
+  return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+};
+const gapWords = (a, b) => {
+  const m = wholeMonths(a, b);
+  if (m >= 1) return `${m} ${m === 1 ? 'month' : 'months'}`;
+  const w = Math.max(1, Math.floor((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (7 * 864e5)));
+  return `${w} ${w === 1 ? 'week' : 'weeks'}`;
+};
+/**
+ * B310 (NEXT.md 9 Dec 17:22 answer 4): whether the sessions, as spaced, fill the length the coach set. Null when they
+ * do (the last is inside it, and either another session of the rhythm wouldn't fit or less than a month is left); else
+ * { short, last, end, words }: "18 sessions every 2 weeks end in August, 4 months before the 12 months are up. Change
+ * the spacing or the length?" Set sessions only, with a start; "As we agree" has no spacing to change.
+ */
+export function termFit(t) {
+  if (kindOf(t) !== 'sessions' || t.priceMode !== 'monthly' || !t.startsOn || afterRhythm(t.rhythm) === 'As we agree') return null;
+  const n = sessionCount(t.blocks);
+  const months = Number(t.months) || 6;
+  if (!(n > 0)) return null;
+  const end = termEnds(t.startsOn, months);
+  const last = lastSessionWeek(t.startsOn, n, t.rhythm);
+  const often = lowerFirst(String(t.rhythm || 'Every 2 weeks'));
+  const month = MONTH_NAMES[Number(last.slice(5, 7)) - 1];
+  const many = `${n} ${n === 1 ? 'session' : 'sessions'} ${often}`;
+  if (last > end) return { short: false, last, end, words: `${many} run to ${month}, ${gapWords(end, last)} after the ${months} months are up. Change the spacing or the length?` };
+  // Short only when another session of the rhythm would still fit and at least a whole month is left over (the
+  // question is about months, as Tim's example: a week or two spare is the length working as agreed).
+  if (sessionsInTerm(t.startsOn, t.rhythm, months) <= n || wholeMonths(last, end) < 1) return null;
+  return { short: true, last, end, words: `${many} end in ${month}, ${gapWords(last, end)} before the ${months} months are up. Change the spacing or the length?` };
+}
+
 /** "In all" under the fee: { total: "£4,500", note: "6 months at £750" }, in pounds. */
 export function feeRows(t) {
   const k = kindOf(t);
@@ -661,7 +724,7 @@ export function blankFrom(t) {
   const keep = ['clientName', 'clientFirst', 'coachName', 'coachFirst', 'orgName', 'funder', 'fundedBy', 'sponsor', 'needsPO', 'poNumber', 'poAnswer',
     'organisationId', 'invoicesEmail', 'startsOn', 'clientZone', 'basedIn', 'currency', 'localMode', 'personalNote'];
   const fresh = blankTerms('sessions');
-  const next = { ...fresh, ...Object.fromEntries(keep.filter((x) => t[x] !== undefined).map((x) => [x, t[x]])), coaching: 'Coaching', priceMode: 'monthly', months: 6, monthlyMinor: 0, gbpMinor: 0 };
+  const next = { ...fresh, ...Object.fromEntries(keep.filter((x) => t[x] !== undefined).map((x) => [x, t[x]])), coaching: 'Coaching', priceMode: 'monthly', months: 6, monthlyMinor: 0, gbpMinor: 0, sessionsKept: null };
   return asQuestionnaire(next);
 }
 

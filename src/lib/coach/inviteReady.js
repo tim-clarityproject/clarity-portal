@@ -49,3 +49,24 @@ export function useInviteNoticesReady() {
   }, []);
   return ready;
 }
+
+// 173 (B286): whether a place the coach cancels can be told ("Email [name] to say their place is cancelled"). Asked once
+// a visit and kept, as above; before 173 runs the place is cancelled as before (status only) and nobody is told.
+let placeAsked = null;
+let placeKnown = false;
+export function placeCancelReady() {
+  if (!placeAsked) {
+    placeAsked = Promise.resolve(supabase.rpc('workshop_place_cancel_ready'))
+      .then(({ data, error }) => { placeKnown = !error && data === true; if (error) placeAsked = null; return placeKnown; }, () => { placeAsked = null; return false; });
+  }
+  return placeAsked;
+}
+export function usePlaceCancelReady() {
+  const [ready, setReady] = useState(placeKnown);
+  useEffect(() => {
+    let live = true;
+    placeCancelReady().then((v) => { if (live) setReady(v); });
+    return () => { live = false; };
+  }, []);
+  return ready;
+}

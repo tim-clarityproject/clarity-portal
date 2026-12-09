@@ -5,7 +5,7 @@ import { idFromAddress } from '../../lib/coach/address';
 import { AddButton, Addressed, Button, Checkbox, Chevron, DatePicker, Row, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast } from '../../components/design';
 import { dayKeyWords, deviceZone, instantAt, isZone, wallClock } from '../../lib/time/index.js';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
-import { useInviteNoticesReady, usePasteConfirmReady } from '../../lib/coach/inviteReady';
+import { useInviteNoticesReady, usePasteConfirmReady, usePlaceCancelReady } from '../../lib/coach/inviteReady';
 import { EMAIL_CONFIRMATION, EMAIL_CONFIRMATION_NOTE, heldPlaces, pastedRows, waitingInOrder, WORKSHOP_KEPT, workshopEndings } from '../../lib/coach/workshopPlaces';
 import {
   ATTENDEES_TOLD, CANCEL_WORKSHOP, CANCELLED_TOAST, cancelWorkshopLine, CONFIRMATION_ROW, joinLinkOf, movedToast, workshopAudience,
@@ -20,7 +20,7 @@ import { workshopDayWords, workshopWhenForCoach } from './workshopWords';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import './leftovers.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
-import { ANSWERS_LABEL, attendeeAnswers, attendeeCsv, attendeeFileName, DOWNLOAD_LIST, DOWNLOAD_NOTE, joinedWords, noAnswersWords } from '../../lib/coach/workshopAttendees';
+import { ANSWERS_LABEL, attendeeAnswers, attendeeCsv, attendeeFileName, CANCEL_PLACE, cancelPlaceRow, cancelPlaceTitle, DOWNLOAD_LIST, DOWNLOAD_NOTE, joinedWords, noAnswersWords, PLACE_CANCELLED, tellPlaceWords } from '../../lib/coach/workshopAttendees';
 
 // A workshop (M11): the page before and after the day. Registration with
 // its public page, questions, capacity and a waiting list; reminders;
@@ -66,6 +66,10 @@ export default function WorkshopPage() {
   // 106: the server emails each registrant (a confirmation, a move, a cancel), so the page says so and offers Cancel.
   const told = useInviteNoticesReady();
   const confirmKnown = usePasteConfirmReady();
+  // B286 (173): Cancel their place, with "Email [name] to say their place is cancelled" ticked (Eventbrite's attendee cancel).
+  const placeTellKnown = usePlaceCancelReady();
+  const [cancelling, setCancelling] = useState(null);
+  const [tellPlace, setTellPlace] = useState(true);
   if (!workshop) {
     return <div className="cc-page"><div className="cc-col"><Back onClick={() => navigate('/coach/clients?tab=workshops')} /><PageOpening title="Workshop" line="This workshop isn’t here any more." /></div></div>;
   }
@@ -169,6 +173,16 @@ export default function WorkshopPage() {
   const said = answers.map((s) => clean(s.answers?.differently)).filter(Boolean);
   const list = all ? registered : registered.slice(0, 8);
   const person = personId ? attendees.find((a) => a.id === personId) || null : null;
+  const dropping = cancelling ? attendees.find((a) => a.id === cancelling) || null : null;
+  // B286: the place goes at once with Undo; the email waits for the Undo on the server (173), and only with the tick.
+  const cancelPlace = async () => {
+    if (!dropping) return;
+    const a = dropping;
+    const tell = placeTellKnown && told && tellPlace;
+    const change = placeTellKnown ? { status: 'cancelled', coach_cancelled_at: new Date().toISOString(), tell_cancelled: tell } : { status: 'cancelled' };
+    const ok = await done(() => saveRow(userId, 'workshop_attendees', { ...a, ...change }), PLACE_CANCELLED, () => saveRow(userId, 'workshop_attendees', a));
+    if (ok) { setCancelling(null); if (tell) setTimeout(askNoticesSoon, 16000); }
+  };
   const personAnswers = person ? attendeeAnswers(person, workshop.questions) : [];
 
   return (
@@ -331,10 +345,29 @@ export default function WorkshopPage() {
             {personAnswers.map(({ q, a }) => (
               <div key={q} className="cc-attendee-answer"><span className="cc-attendee-q">{q}</span><p>{a}</p></div>
             ))}
+            {!past && !cancelled && (
+              <div className="cc-acts"><TextLink onClick={() => { setTellPlace(true); setCancelling(person.id); setPersonId(null); }}>{CANCEL_PLACE}</TextLink></div>
+            )}
             {person.status === 'registered' && (
               <Checkbox checked={person.attended === true} onChange={(on) => done(() => saveRow(userId, 'workshop_attendees', { ...person, attended: on }), 'Saved', () => saveRow(userId, 'workshop_attendees', person))}>
                 <span className="cc-tickrow-words">{past ? 'They came' : 'They’ve arrived'}</span>
               </Checkbox>
+            )}
+          </>
+        )}
+      </SlidePanel>
+
+      <SlidePanel
+        open={Boolean(dropping)}
+        onClose={() => setCancelling(null)}
+        title={dropping ? cancelPlaceTitle(dropping) : ''}
+        footer={<div className="cc-panel-foot"><TextLink onClick={() => setCancelling(null)}>Not now</TextLink><Button variant="primary" onClick={cancelPlace}>{CANCEL_PLACE}</Button></div>}
+      >
+        {dropping && (
+          <>
+            <p className="cc-quiet">{cancelPlaceRow(dropping, workshop)}</p>
+            {placeTellKnown && told && (
+              <Checkbox checked={tellPlace} onChange={setTellPlace}><span className="cc-tickrow-words">{tellPlaceWords(dropping)}</span></Checkbox>
             )}
           </>
         )}

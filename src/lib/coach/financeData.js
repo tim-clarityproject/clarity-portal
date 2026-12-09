@@ -600,3 +600,23 @@ export function sentInvoiceLabel({ number = null, who = '', backNamesThem = fals
   const parts = [number || null, backNamesThem ? null : (who || null)].filter(Boolean);
   return parts.length ? parts.join(', ') : null;
 }
+
+/**
+ * The reminder log (cycle 29; NEXT.md 9 Dec 18:22 item 4; 174), as Stripe's activity log: every time any of these
+ * reminders went, oldest first, on the coach's own clock. "Sent 3 times: Wed 9 Dec 15:28, Thu 10 Dec 09:02, Fri 11 Dec
+ * 10:15." and "Sent once: Wed 9 Dec 15:28." Before 174 a row's `sends` isn't there, so its one `sent_at` is read.
+ * Null when none has gone.
+ */
+export function reminderLog(reminders = [], today = null) {
+  const at = [];
+  for (const r of reminders || []) {
+    const list = Array.isArray(r?.sends) && r.sends.length ? r.sends : r?.sent_at ? [r.sent_at] : [];
+    for (const s of list) if (s && !Number.isNaN(new Date(s).getTime())) at.push(new Date(s));
+  }
+  if (!at.length) return null;
+  const seen = new Set();
+  const times = at.sort((a, b) => a - b).filter((d) => (seen.has(d.getTime()) ? false : seen.add(d.getTime())))
+    .map((d) => `${dayWordsFrom(dayOfInstant(d), today)} ${clockOfInstant(d)}`);
+  const n = times.length;
+  return `Sent ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}: ${times.join(', ')}.`;
+}

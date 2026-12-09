@@ -70,19 +70,19 @@ export function inviteNotices({ server, env = {}, send = sendAs, now = () => new
     const organiser = coach.email || noReplyAddress(env);
     if (!waiting && organiser && at && endsAt) {
       try {
-        ics = sessionIcs({ method: kind === 'cancelled' ? 'CANCEL' : 'REQUEST', uid: `ws-${w.id}`, startsAt: at, endsAt, title,
+        ics = sessionIcs({ method: kind === 'cancelled' || kind === 'place_cancelled' ? 'CANCEL' : 'REQUEST', uid: `ws-${w.id}`, startsAt: at, endsAt, title,
           organizer: { name: fromOf(coach), email: organiser }, attendee: { name: a.name || '', email: a.email },
-          location: joinLink || place, description: kind === 'cancelled' ? '' : details, now: now() });
+          location: joinLink || place, description: kind === 'cancelled' || kind === 'place_cancelled' ? '' : details, now: now() });
       } catch { ics = null; }
     }
     const doc = workshopNoticeEmail({
       kind: kind === 'registered' && waiting ? 'waiting' : kind, waiting, title: w.title, at, endsAt, was, zone, place, joinLink,
       // Add to Google Calendar and Outlook: a workshop sends no Google invite of its own, so the links always go with a
       // place (7 Dec 15:40: only when no Google invite is sent), never with a cancel or the waiting list.
-      calendarLinks: !waiting && kind !== 'cancelled' && at && endsAt ? calendarLinks({ title, startsAt: at, endsAt, details, location: joinLink || place }) : null,
+      calendarLinks: !waiting && kind !== 'cancelled' && kind !== 'place_cancelled' && at && endsAt ? calendarLinks({ title, startsAt: at, endsAt, details, location: joinLink || place }) : null,
       invite: ics ? 'attached' : null, cancelLink: a.survey_key ? `${origin}/workshop/place/${a.survey_key}` : null,
     });
-    return mail(coach, a.email, doc, ics ? [{ filename: kind === 'cancelled' ? 'cancel.ics' : 'invite.ics', content: Buffer.from(ics).toString('base64') }] : []);
+    return mail(coach, a.email, doc, ics ? [{ filename: kind === 'cancelled' || kind === 'place_cancelled' ? 'cancel.ics' : 'invite.ics', content: Buffer.from(ics).toString('base64') }] : []);
   }
 
   async function tellWorkshop(job) {
@@ -110,6 +110,11 @@ export function inviteNotices({ server, env = {}, send = sendAs, now = () => new
     for (const [id, what] of job.people) {
       const a = attendees.find((x) => x.id === id);
       if (!a || a.status !== what) continue; // left, or moved on, since
+      // 173 (B286): a place the coach cancelled, still cancelled: that person alone hears, and never of a move too.
+      if (what === 'cancelled') {
+        if (await tellOne({ coach, w, a, kind: 'place_cancelled' })) emailed += 1;
+        continue;
+      }
       fresh.add(id);
       if (await tellOne({ coach, w, a, kind: what })) { emailed += 1; toldIds.push(a.id); }
     }
