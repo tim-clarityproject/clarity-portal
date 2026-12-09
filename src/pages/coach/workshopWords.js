@@ -60,3 +60,10 @@ export function workshopWhenForCoach(workshop, { coachZone = null, thisYear = ne
   const otherDay = dayOf(c) !== dayOf(a) ? `${dayOf(c)}, ` : '';
   return `${here} · ${otherDay}${d ? `${c.time} to ${d.time}` : c.time} ${zoneLabel(coachZone)}`;
 }
+
+/** A workshop's day alone, in its own place ("Sat 12 Dec"): the label on a phone, where both times won't fit one line. */
+export function workshopDayWords(workshop, { thisYear = new Date().getFullYear() } = {}) {
+  const a = workshop?.starts_at ? partsIn(workshop.starts_at, workshop?.time_zone || 'Europe/London') : null;
+  if (!a) return '';
+  return `${DAYS.includes(a.weekday) ? a.weekday : a.weekday.slice(0, 3)} ${a.day} ${MONTHS[a.month - 1]}${a.year === thisYear ? '' : ` ${a.year}`}`;
+}

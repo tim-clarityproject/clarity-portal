@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { attendeeAnswers, attendeeCsv, attendeeFileName, attendeeRows, joinedWords, noAnswersWords } from '../../src/lib/coach/workshopAttendees.js';
 import { busySpans, calendarEntries, callProblem, freeTimes, liveWorkshops, workshopEntries } from '../../src/lib/coach/calendar.js';
-import { workshopWhenForCoach } from '../../src/pages/coach/workshopWords.js';
+import { workshopDayWords, workshopWhenForCoach } from '../../src/pages/coach/workshopWords.js';
 import { SECTION_LINES, SETTINGS_LINE, settingsSectionLine, workshopLine, workshopPlaceWords } from '../../src/content/pageLines/coach.js';
 import { SETTINGS_SECTIONS } from '../../src/lib/coach/navigation.js';
 
@@ -68,8 +68,10 @@ test('16:22 answer 10: the place’s time, then the coach’s own, 24-hour', () 
   const london = { ...W, time_zone: LONDON, starts_at: '2026-12-12T09:30:00Z', ends_at: '2026-12-12T12:30:00Z' };
   assert.equal(workshopWhenForCoach(london, { coachZone: CHICAGO, thisYear: 2026 }), 'Sat 12 Dec, 09:30 to 12:30 UK time · 03:30 to 06:30 Chicago time');
   assert.equal(workshopWhenForCoach(london, { coachZone: CHICAGO, thisYear: 2027 }), 'Sat 12 Dec 2026, 09:30 to 12:30 UK time · 03:30 to 06:30 Chicago time');
+  assert.equal(workshopDayWords(W, { thisYear: 2026 }), 'Sat 12 Dec');
   const page = read('src/pages/coach/WorkshopPage.jsx');
-  assert.match(page, /label=\{workshopWhenForCoach\(workshop, \{ coachZone \}\)\}/);
+  assert.match(page, /label=\{isPhone \? workshopDayWords\(workshop\) : workshopWhenForCoach\(workshop, \{ coachZone \}\)\}/);
+  assert.match(page, /\{isPhone && \(past \|\| cancelled\) && <p className="cc-quiet">\{workshopWhenForCoach\(workshop, \{ coachZone \}\)\}<\/p>\}/);
   assert.match(page, /title="Day and time" small=\{workshopWhenForCoach\(workshop, \{ coachZone \}\)\}/);
 });
 

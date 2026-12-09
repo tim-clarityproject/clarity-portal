@@ -2,7 +2,7 @@ import { copyText } from '../../lib/copyText';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { idFromAddress } from '../../lib/coach/address';
-import { AddButton, Addressed, Button, Checkbox, Chevron, DatePicker, Row, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useToast } from '../../components/design';
+import { AddButton, Addressed, Button, Checkbox, Chevron, DatePicker, Row, InlineChoice, PageOpening, SlidePanel, Stat, StatGroup, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast } from '../../components/design';
 import { dayKeyWords, deviceZone, instantAt, isZone, wallClock } from '../../lib/time/index.js';
 import { askNoticesSoon } from '../../lib/coach/noticeAsk';
 import { useInviteNoticesReady, usePasteConfirmReady } from '../../lib/coach/inviteReady';
@@ -16,7 +16,7 @@ import { coachReadyNow, newId, removeRow, rowsOf, saveRow, saveRows } from '../.
 import { followUpWords, NEEDS_049, sendWorkshopFollowUp } from '../../lib/coach/actions';
 import { clean, parsePeople, workshopCounts, workshopEmailRows, workshopIsPast } from '../../lib/coach/model';
 import { Back, Line, SettingRow, TextLink, useCoachPortal, Part } from './parts';
-import { workshopWhenForCoach } from './workshopWords';
+import { workshopDayWords, workshopWhenForCoach } from './workshopWords';
 import { coachZoneOf } from '../../lib/coach/calendar';
 import './leftovers.css';
 import { countFigure, countWords } from '../../lib/coach/numbers';
@@ -47,6 +47,7 @@ export default function WorkshopPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
   const toast = useToast();
+  const isPhone = useIsPhone();
   const { userId, state, workshops, organisations, settings, now } = useCoachPortal();
   const workshop = workshops.find((w) => w.id === id) || null;
   const [panel, setPanel] = useState(null);
@@ -174,8 +175,11 @@ export default function WorkshopPage() {
     <div className="cc-page">
       <div className="cc-col">
         <Back onClick={() => navigate('/coach/clients?tab=workshops')} />
-        <PageOpening label={workshopWhenForCoach(workshop, { coachZone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: workshop.place, online: Boolean(joinLinkOf(workshop.place)), past })} />
+        <PageOpening label={isPhone ? workshopDayWords(workshop) : workshopWhenForCoach(workshop, { coachZone })} title={workshop.title} line={workshopLine({ organisation: org?.name, place: workshop.place, online: Boolean(joinLinkOf(workshop.place)), past })} />
         {cancelled && <p className="cc-quiet" role="status">This workshop is cancelled.</p>}
+        {/* On a phone the label is the day alone (a label stays on one line); the times are under Day and time, or here
+            once Registration has gone (past or cancelled). */}
+        {isPhone && (past || cancelled) && <p className="cc-quiet">{workshopWhenForCoach(workshop, { coachZone })}</p>}
         <StatGroup className="cc-stats">
           {past
             ? <Stat label="Came" value={`${counts.came} of ${counts.registered}`} bar={counts.registered ? counts.came / counts.registered : 0} />
@@ -237,11 +241,11 @@ export default function WorkshopPage() {
 
         <Part title={past ? 'Attendance' : 'Who’s coming'}>
           {registered.length === 0 && <p className="cc-quiet">Nobody is registered yet.</p>}
-          {list.map((a) => {
+          {list.length > 0 && <div role="list" className="cc-attendees">{list.map((a) => {
             // B286: the tick box still ticks them in on the day; the name opens them, with their answers.
             const who = a.name || a.email;
             return (
-              <div key={a.id} className="cc-attendee">
+              <div key={a.id} role="listitem" className="cc-attendee">
                 <button type="button" role="checkbox" className="ds-check-box" aria-checked={a.attended === true} aria-label={`${who} came`}
                   onClick={() => done(() => saveRow(userId, 'workshop_attendees', { ...a, attended: !(a.attended === true) }), 'Saved', () => saveRow(userId, 'workshop_attendees', a))}>
                   <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
@@ -250,7 +254,7 @@ export default function WorkshopPage() {
                   value={<Chevron direction="right" />} label={`Open ${who}`} aria-haspopup="dialog" onClick={() => setPersonId(a.id)} />
               </div>
             );
-          })}
+          })}</div>}
           {registered.length > 8 && !all && <div className="cc-acts"><TextLink aria-expanded="false" onClick={() => setAll(true)}>Show all {countFigure(registered.length)}</TextLink></div>}
           {waiting.length > 0 && <p className="cc-small-label">Waiting list</p>}
           {waiting.map((a) => (
@@ -262,10 +266,10 @@ export default function WorkshopPage() {
           {!past && <p className="cc-note">Tick people in as they arrive on the day.</p>}
           {/* B286: the list with everyone's answers, as Eventbrite's attendee report. */}
           {(registered.length > 0 || waiting.length > 0) && (
-            <div className="cc-acts">
-              <TextLink onClick={() => { downloadText(attendeeFileName(workshop), attendeeCsv(workshop, attendees, coachZone)); toast.show('Downloaded'); }}>{DOWNLOAD_LIST}</TextLink>
-              <span className="cc-quiet">{DOWNLOAD_NOTE}</span>
-            </div>
+            <>
+              <div className="cc-acts"><TextLink onClick={() => { downloadText(attendeeFileName(workshop), attendeeCsv(workshop, attendees, coachZone)); toast.show('Downloaded'); }}>{DOWNLOAD_LIST}</TextLink></div>
+              <p className="cc-note">{DOWNLOAD_NOTE}</p>
+            </>
           )}
         </Part>
 
