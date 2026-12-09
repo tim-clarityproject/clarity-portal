@@ -98,7 +98,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
   const first = d.at ? new Date(d.at) : null;
   const series = useMemo(() => (first ? seriesStarts({ first, clientZone: zone, every: Number(d.often), count: Number(d.often) ? d.count : 1 }).starts : []), [d.at, zone, d.often, d.count]); // eslint-disable-line react-hooks/exhaustive-deps
   const starts = series.map((s, i) => (d.moved[i] ? new Date(d.moved[i]) : s));
-  const clashes = starts.length > 1 ? starts.map((s, i) => ({ i, clash: seriesClashes([s], minutes, { items: data.items, sessions: data.sessions, busy: data.busy, coachZone })[0] })).filter((c) => c.clash) : [];
+  const clashes = starts.length > 1 ? starts.map((s, i) => ({ i, clash: seriesClashes([s], minutes, { items: data.items, sessions: data.sessions, busy: data.busy, workshops: data.workshops, coachZone })[0] })).filter((c) => c.clash) : [];
   const fixTimes = d.fixing != null && starts[d.fixing]
     ? suggestTimes(bookSuggestions({ minutes, zone, coachZone, settings, data, now: new Date(Math.max(now.getTime(), starts[d.fixing].getTime() - 3 * 86400000)), days: 7 }), FIRST_TIMES) : [];
 
@@ -165,7 +165,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
     if (clashes.length) { setProblem(clashes.length === 1 ? 'One call clashes. Choose another time for it to carry on.' : 'Some calls clash. Choose another time for each to carry on.'); return; }
     if (!firstLoaded) { setProblem(CHECKING_CALENDAR); return; }
     for (const s of starts) {
-      const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy, todos: data.todos });
+      const line = callProblem({ start: s, minutes, clientZone: zone, coachZone, settings, items: data.items, sessions: data.sessions, busy: data.busy, todos: data.todos, workshops: data.workshops });
       if (line) {
         // The next free times that day and after, offered right there, so the coach picks one rather than tries again.
         const day = wallClock(s, coachZone).date;

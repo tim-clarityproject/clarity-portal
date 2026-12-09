@@ -387,6 +387,9 @@ const SUITES = [
   // Cycle 27 (agree; NEXT.md 9 Dec 16:22): B290 New agreement asks who, B279 today's rate typed on the check, B278 no stray
   // Version 2 after a send (Withdraw and Send a reminder now offered), B293, B295 and B294 (each price labelled on a phone).
   { name: 'c27-agree', file: 'tests/agree/c27-agree.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 27, work: B286 (a workshop's answers, the list downloaded), B287 (on the Calendar, busy: 167), the coach's own
+  // time on a workshop, B288's line and B277's Settings lines, as c01 (London) and c04 (Chicago).
+  { name: 'c27-workshops', file: 'tests/coach/c27-workshops.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).

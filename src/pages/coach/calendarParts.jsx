@@ -84,7 +84,9 @@ export function useCalendar() {
     // Offer times, polls and Open for calls here; the database blocks them for everyone outside (059).
     busy: activeBusy(p.busyTimes, p.googleCalendars, p.coach.id),
     holidays: hasGoogleHolidays ? activeHolidays(holidayRows, p.googleCalendars, p.coach.id) : ownHolidays,
-  }), [hasGoogleHolidays, ownHolidays, holidayRows, p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
+    // B287 (cycle 27): the coach's own workshops, on the calendar at their time and busy for booking (167 on the database).
+    workshops: p.workshops || [],
+  }), [p.workshops, hasGoogleHolidays, ownHolidays, holidayRows, p.calItems, p.calGuests, p.sessions, p.todos, p.openBlocks, p.polls, p.pollPeople, p.pollOptions, p.bookingLinks, p.bookings, p.clients, p.groups, p.callTypes, p.busyTimes, p.googleCalendars, p.coach.id]);
   const last = useRef(null);
   const busy = useRef(false);
   const [tell, setTell] = useState(null);

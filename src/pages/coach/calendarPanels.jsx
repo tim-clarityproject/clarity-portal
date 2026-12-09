@@ -546,6 +546,8 @@ export function useCalPanels(cal, { days }) {
   };
   const open = (e) => {
     if (e.type === 'assoc' || e.type === 'busy' || e.type === 'holiday') { setTheirs(e); return; }
+    // B287: a workshop opens its own page, where its day and time are edited and everyone registered is told.
+    if (e.type === 'workshop') { navigate(`/coach/workshops/${e.workshop.id}`); return; }
     if (e.kind === 'hold') {
       const option = cal.pollOptions.find((o) => o.id === e.item?.poll_option_id);
       if (option) { navigate(CAL_HOOKS.poll(option.poll_id)); return; }
@@ -564,7 +566,7 @@ export function useCalPanels(cal, { days }) {
     setItem({ key: e.key, day: e.fromDay });
   };
   // An associate's session is theirs, and a busy time from Google is changed in Google (run 8): neither moves from here.
-  const fixedHere = (e) => e.type === 'assoc' || e.type === 'busy' || e.type === 'holiday';
+  const fixedHere = (e) => e.type === 'assoc' || e.type === 'busy' || e.type === 'holiday' || e.type === 'workshop';
   // T4, drag to move (Google Calendar): a call the server tells its client about asks first, "Move … with Sam to …?"
   // with Tell ticked (as Cancel the session), then goes through moveEntry exactly as Edit the call's move does, so the
   // server's one notice tells the client (095). Anything else moves at once, with Undo.
