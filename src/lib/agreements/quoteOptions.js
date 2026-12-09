@@ -12,9 +12,10 @@
 // Accepting an option other than the agreement's own makes the agreement from that option (withOption): its months,
 // coaching sessions and total, the rest as the coach set it. Checked by tests/performance/quote-options.test.mjs.
 import { addDays, dayKeyWords } from '../time/index.js';
-import { lowerFirst, moneyText } from './currency.js';
+import { lowerFirst, moneyText, rateText } from './currency.js';
 import { mixedLengths, sessions as sessionTotal } from './pricing.js';
-import { finalTotal } from './upfront.js';
+import { UPFRONT_PERCENT, canChoose, finalTotal, sixUpFront } from './upfront.js';
+import { agreementTotal, firstPayment, settleOptions } from './settling.js';
 import { isPerSession, kindOf, PLACES } from './terms.js';
 import { termMonths } from './standardWording.js';
 
@@ -39,6 +40,9 @@ export const QUOTE_WORDS = Object.freeze({
   ask: (coachFirst) => `Ask ${String(coachFirst || '').trim().split(/\s+/)[0] || 'your coach'} a question`,
   next: 'Next, you’ll sign your agreement and settle your first invoice.',
   pickFirst: 'Choose an option first.',
+  // B183 (NEXT.md 9 Dec 05:22 item 6): the quote asks how the client settles, picked, never typed.
+  pay: 'How you’d like to settle',
+  payFirst: 'Choose how you’d like to settle first.',
 });
 
 /** "For Priya Mehta, open until Sun 27 Dec". */
@@ -80,7 +84,11 @@ export const optionName = (o) => `${o.months} ${o.months === 1 ? 'month' : 'mont
 /** "12 sessions. £9,600 in full, or £1,600/month for 6 months" (a month's figure only where it's settled monthly). */
 export function optionLine(o, t) {
   const c = t?.currency || 'GBP';
-  const head = `${o.sessions} ${o.sessions === 1 ? 'session' : 'sessions'}. ${moneyText(o.totalMinor, c)} in full`;
+  const count = `${o.sessions} ${o.sessions === 1 ? 'session' : 'sessions'}.`;
+  // B183: where the client chooses between in full (5% off) and the plan, the line is the count alone and the choice
+  // below it carries the figures (payChoices), so the quote never shows a figure the agreement won't.
+  if (canChoose(t) && kindOf(t) === 'sessions') return count;
+  const head = `${count} ${moneyText(o.totalMinor, c)} in full`;
   if (t?.settle === 'equal' && o.months > 1) {
     // Exact, as the instalments are (settling.js: the pennies left over go on the first).
     const each = Math.floor(o.totalMinor / o.months);
@@ -155,3 +163,31 @@ export function outcomesList(t) {
 
 /** Whether the break point is offered (coaching sessions and a retainer, as the agreement's ending clause says it). */
 export const hasBreakPoint = (t) => ['sessions', 'retainer'].includes(kindOf(t)) && !isPerSession(t);
+
+/**
+ * B183 (NEXT.md 9 Dec 05:22 item 6 and 08:22): how the client settles, asked on the quote when the agreement lets them
+ * choose (upfront.js canChoose): [{ value: 'upfront' | 'plan', label, totalMinor, firstMinor }], in full first.
+ * "In full, £16,606 (5% off)" and "12 monthly payments of £1,456.66, with £1,456.74 for the first". The figures come from
+ * the same rules the agreement's Main points and its first invoice use (settling.js agreementTotal and firstPayment),
+ * so the quote, the signed agreement and the first invoice show one figure. `t` is the chosen option's terms
+ * (withOption), `chosen` the extras ticked. Empty when there's nothing to choose.
+ */
+export function payChoices(t, chosen = []) {
+  if (!canChoose(t)) return [];
+  const c = t?.currency || 'GBP';
+  const k = kindOf(t);
+  const at = (choice) => ({ totalMinor: agreementTotal(t, choice, chosen), firstMinor: firstPayment(t, choice, chosen) });
+  if (k === 'retainer') {
+    const fee = Number(t.retainer?.feeMinor) || 0;
+    return [
+      { value: 'upfront', label: `6 months in full, ${moneyText(sixUpFront(fee), c)} (${UPFRONT_PERCENT}% off)`, ...at('upfront') },
+      { value: 'plan', label: rateText(fee, 'month', c), ...at('plan') },
+    ];
+  }
+  const plan = settleOptions(t, chosen).find((x) => x.value === t.settle);
+  const up = at('upfront');
+  return [
+    { value: 'upfront', label: `In full, ${moneyText(up.totalMinor, c)} (${UPFRONT_PERCENT}% off)`, ...up },
+    { value: 'plan', label: plan ? plan.label.charAt(0).toUpperCase() + plan.label.slice(1) : '', ...at('plan') },
+  ].filter((x) => x.label);
+}

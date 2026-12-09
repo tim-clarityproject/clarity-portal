@@ -360,6 +360,10 @@ const SUITES = [
   // C54 (cycle 7, h10): the stand-in's sign-in service invites, confirms sign-ups and sets up authenticators, and its
   // own statements never run inside PostgREST's transaction; then the owner invites an associate who gets all the way in.
   { name: 'standin-auth', file: 'tests/scale/standin-auth-check.mjs' },
+  // Cycle 25, agree: B183 (the quote asks in full or monthly; one figure from quote to first invoice) and B224 (an
+  // invite link checked only at Set my password; Send the invite again until a password is set).
+  { name: 'c25-quote-pay', file: 'tests/agree/c25-quote-pay.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  { name: 'c25-invite-link', file: 'tests/agree/c25-invite-link.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).

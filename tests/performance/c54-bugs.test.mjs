@@ -22,7 +22,8 @@ test('B138: the invite page’s line names the owner and the role, and a client 
 
 test('B139: Set my password (and Google) send an invited coach on to the coach portal', () => {
   const page = read('src/pages/signin/Invite.jsx');
-  assert.equal((page.match(/if \(names\.role\) rememberNext\('\/coach'\);/g) || []).length, 2, 'both ways in');
+  // B224 (cycle 25): the role is the one read after the link is handed in (or before, once signed in), so `role`.
+  assert.equal((page.match(/if \(role\) rememberNext\('\/coach'\);/g) || []).length, 2, 'both ways in');
   assert.ok(page.indexOf("rememberNext('/coach');\n      return enter(") > 0, 'before entering, so the stops lead there');
 });
 

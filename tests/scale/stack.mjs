@@ -288,7 +288,12 @@ async function gotrue(req, res, path, url) {
     const p = already || await makeUser(email, body.data || {}, { invited: true });
     // {{ .SiteURL }} is the project's own Site URL on Supabase: here STANDIN_SITE_URL (the app this stand-in serves).
     const site = process.env.STANDIN_SITE_URL || linkOrigin(url.searchParams.get('redirect_to'), 'http://localhost');
-    keepMail('invite', email, `${site}/auth/invite?token_hash=${tokenFor(email, 'invite')}&type=invite`, { firstName: body.data?.first_name || '' });
+    const inviteToken = tokenFor(email, 'invite');
+    // As GoTrue: the invite's {{ .TokenHash }} is kept in auth.users.confirmation_token until the link is used (162's
+    // invite_preview reads it; B224, cycle 25). A second invite replaces the first one's token, as Supabase's does.
+    for (const [t, v] of linkTokens) if (v.email === email && v.type === 'invite' && t !== inviteToken) linkTokens.delete(t);
+    await ownQuery('update auth.users set confirmation_token = $1, confirmation_sent_at = now() where id = $2', [inviteToken, p.id]);
+    keepMail('invite', email, `${site}/auth/invite?token_hash=${inviteToken}&type=invite`, { firstName: body.data?.first_name || '' });
     return send(res, 200, userFor(p));
   }
   // A sign-up (a client's invite to Create your account, a guest's account; cycle 7): confirmation is on, as on live,
@@ -319,7 +324,7 @@ async function gotrue(req, res, path, url) {
     if (!p) return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Email link is invalid or has expired' });
     if (own && !own.confirmedAt) {
       own.confirmedAt = new Date().toISOString();
-      await ownQuery('update auth.users set email_confirmed_at = now() where id = $1', [p.id]);
+      await ownQuery('update auth.users set email_confirmed_at = now(), confirmation_token = null where id = $1', [p.id]);
     }
     return send(res, 200, sessionFor(p, 'aal1'));
   }

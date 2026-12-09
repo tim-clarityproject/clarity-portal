@@ -7,7 +7,7 @@ import { isAsk } from '../../lib/agreements/asks';
 import { moneyText } from '../../lib/agreements/currency';
 import { extras as extrasOf } from '../../lib/agreements/pricing';
 import {
-  QUOTE_WORDS, hasBreakPoint, includedList, optionLine, optionName, optionsOf, outcomesList, quoteFor,
+  QUOTE_WORDS, hasBreakPoint, includedList, optionLine, optionName, optionsOf, outcomesList, payChoices, quoteFor, withOption,
 } from '../../lib/agreements/quoteOptions';
 import { LINK_WORDS, QUOTE_TITLE, sendChangeWords } from '../../lib/coaching/clientMoney';
 import { clientAsk, isLive } from '../../lib/coaching/clientAsk';
@@ -43,6 +43,26 @@ function Section({ label, id, children, first = false }) {
   );
 }
 
+/** Answer boxes with a tick on the chosen one (Choose your option, and how to settle). */
+function Picks({ labelledBy, items, value, onPick }) {
+  return (
+    <div className="oc-picks" role="radiogroup" aria-labelledby={labelledBy}>
+      {items.map((o) => {
+        const on = value === o.key;
+        return (
+          <button key={o.key} type="button" role="radio" aria-checked={on} className={`ds-answer ds-answer--box oc-pick${on ? ' is-on' : ''}`} onClick={() => onPick(o.key)}>
+            <span className="oc-pick-tick" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8.5 3 3 6-7" /></svg></span>
+            <span className="oc-pick-words">
+              <span>{o.name}</span>
+              {o.line && <small>{o.line}</small>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const List = ({ items }) => <ul className="oc-qlist">{items.map((x) => <li key={x}>{x}</li>)}</ul>;
 const paragraphs = (s) => String(s || '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
 
@@ -64,6 +84,8 @@ export default function QuotePage({ preview = null }) {
   const [loadProblem, setLoadProblem] = useState(null);
   const [chosen, setChosen] = useState([]);
   const [option, setOption] = useState('main');
+  // B183: how the client settles, asked here when they can choose (in full with 5% off, or the plan), never assumed.
+  const [pay, setPay] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const [done, setDone] = useState(null); // 'needsAccount'
@@ -101,9 +123,11 @@ export default function QuotePage({ preview = null }) {
     if (preview) { setProblem(PREVIEW_ONLY); return; }
     if (busy) return;
     if (!isOnline()) { setProblem(LINK_WORDS.offline); return; }
+    const ways = payChoices(option === 'main' ? terms : withOption(terms, option), chosen);
+    if (ways.length && !ways.some((w) => w.value === pay)) { setProblem(QUOTE_WORDS.payFirst); return; }
     setBusy(true);
     setProblem(null);
-    const a = await clientAsk('link', 'quote_accept', { token, extras: chosen, choice: null, option });
+    const a = await clientAsk('link', 'quote_accept', { token, extras: chosen, choice: ways.length ? pay : null, option });
     setBusy(false);
     if (!a.ok) { setProblem(a.message); return; }
     if (!goSign(a)) setDone('needsAccount');
@@ -141,6 +165,7 @@ export default function QuotePage({ preview = null }) {
   const roi = terms.quote?.roi?.on ? paragraphs(terms.quote.roi.text) : [];
   const said = terms.quote?.clientQuote?.on && String(terms.quote.clientQuote.text || '').trim() ? terms.quote.clientQuote : null;
   const c = terms.currency || 'GBP';
+  const ways = payChoices(option === 'main' ? terms : withOption(terms, option), chosen);
   const firstName = String(coachFirst || '').trim().split(/\s+/)[0] || '';
 
   return (
@@ -157,23 +182,16 @@ export default function QuotePage({ preview = null }) {
       {outcomes.length > 0 && <Section first={!note.length} label={QUOTE_WORDS.outcomes} id="q-outcomes"><List items={outcomes} /></Section>}
       <Section first={!note.length && !outcomes.length} label={QUOTE_WORDS.included} id="q-included"><List items={includedList(terms)} /></Section>
       <Section label={options.length > 1 ? QUOTE_WORDS.choose : QUOTE_WORDS.investment} id="q-option">
-        {options.length > 1 ? (
-          <div className="oc-picks" role="radiogroup" aria-labelledby="q-option">
-            {options.map((o) => {
-              const on = option === o.key;
-              return (
-                <button key={o.key} type="button" role="radio" aria-checked={on} className={`ds-answer ds-answer--box oc-pick${on ? ' is-on' : ''}`} onClick={() => setOption(o.key)}>
-                  <span className="oc-pick-tick" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8.5 3 3 6-7" /></svg></span>
-                  <span className="oc-pick-words">
-                    <span>{optionName(o)}</span>
-                    <small>{optionLine(o, terms)}</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ) : <p className="oc-qp">{optionLine(options[0], terms)}.</p>}
+        {options.length > 1
+          ? <Picks labelledBy="q-option" value={option} onPick={(k) => { setOption(k); setProblem(null); }} items={options.map((o) => ({ key: o.key, name: optionName(o), line: optionLine(o, terms) }))} />
+          : <p className="oc-qp">{optionLine(options[0], terms).replace(/\.?$/, '.')}</p>}
       </Section>
+      {ways.length > 0 && (
+        <Section label={QUOTE_WORDS.pay} id="q-pay">
+          <Picks labelledBy="q-pay" value={pay} onPick={(k) => { setPay(k); setProblem(null); }} items={ways.map((w) => ({ key: w.value, name: w.label }))} />
+          {problem === QUOTE_WORDS.payFirst && <MistakeLine>{problem}</MistakeLine>}
+        </Section>
+      )}
       {offered.length > 0 && (
         <Section label={QUOTE_WORDS.extras} id="q-extras">
           {offered.map((e) => (
@@ -193,7 +211,7 @@ export default function QuotePage({ preview = null }) {
         {quote.valid_until && <p className="cc-book-note">{QUOTE_WORDS.openUntil(quote.valid_until)}</p>}
       </Section>
       <Section label={QUOTE_WORDS.firstSession} id="q-first"><p className="cc-book-note">{QUOTE_WORDS.firstSessionLine}</p></Section>
-      {problem && <MistakeLine>{problem}</MistakeLine>}
+      {problem && problem !== QUOTE_WORDS.payFirst && <MistakeLine>{problem}</MistakeLine>}
       <div className="oc-acts">
         <Button variant="primary" className="cc-book-go" aria-busy={busy || undefined} onClick={accept}>{QUOTE_WORDS.accept}</Button>
         {askSent ? (
