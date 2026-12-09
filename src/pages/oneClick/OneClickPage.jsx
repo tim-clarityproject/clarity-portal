@@ -42,7 +42,8 @@ import './oneClick.css';
 // for a client who has an account. Coral only for a mistake. The kinds: the agreement to read and sign (then Settle my
 // first invoice, straight to Stripe's own page), a coaching session (Join on Zoom, Move, Cancel within the agreement's
 // notice), the booking page for the next session in their package, the session summaries, and a block of hours.
-// A link past its 90 days says so and offers Send my new link (to the email address on file only).
+// A link past its 90 days says so and offers Send my new link (to the email address on file only); a link the coach
+// ended says so and offers nothing (FK14, 9 Dec).
 
 const DAY_MS = 86400000;
 const failedWords = () => (isOnline() ? LINK.didntLoad : LINK.offline);
@@ -682,6 +683,8 @@ export default function OneClickPage() {
   if (!link) return <Message title={LINK.endedTitle} lines={[LINK.endedLine(null)]} />;
   if (link.state === 'run_out') return <RunOut token={token} link={link} />;
   if (link.state === 'ended') {
+    // FK14 (9 Dec): a link the coach ended says who ended it, with no self-service resend (156's `ended_by`).
+    if (link.ended_by === 'coach') return <Message title={LINK.endedTitle} lines={[LINK.coachEndedLine(link.coach_first)]} />;
     return <Message title={LINK.endedTitle} lines={[link.kind === 'summary' ? LINK.summaryEndedLine(link.coach_first) : LINK.endedLine(link.coach_first)]} />;
   }
   if (link.kind === 'agreement') return <AgreementLink token={token} link={link} reload={load} />;

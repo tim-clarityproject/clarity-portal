@@ -210,9 +210,18 @@ async function path(kind, role, width, run) {
     const foot = await footWords(page);
     // NEXT.md 8 Dec 14:22 (h1): while Funded by waits for Alex to add the club, the agreement's button says so.
     // Cycle 23 (152): pro bono coaching has an agreement to sign too (no money in it), so Make their agreement is offered.
-    const want = kind === 'club' && role === 'associate' ? ['Done', `Waiting for Alex to add ‘${club}’`]
+    // B221 (NEXT.md 9 Dec 07:22): while it waits, one black Done with the waiting line above it.
+    const want = kind === 'club' && role === 'associate' ? ['Done']
         : ['Done', 'Make their agreement'];
     check(`${id}: the foot is ${want.join(' and ')}, never Skip for now`, JSON.stringify(foot) === JSON.stringify(want), foot.join(' | '));
+    if (kind === 'club' && role === 'associate') {
+      const line = (await panel(page).locator('[data-note="waiting-for"]').innerText().catch(() => '')).trim();
+      const above = await panel(page).evaluate(() => {
+        const l = document.querySelector('[data-note="waiting-for"]'); const b = document.querySelector('.cc-setup-foot [data-action="done"]');
+        return Boolean(l && b && l.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1 && b.classList.contains('ds-btn--primary'));
+      });
+      check(`${id}: "Waiting for Alex to add ‘…’" sits above the black Done (B221)`, line === `Waiting for Alex to add ‘${club}’` && above, line);
+    }
     if (kind === 'club' && role === 'associate') check(`${id}: one line says why the agreement waits`, /Their agreement opens by itself once it’s added/.test(await panel(page).innerText()));
     // No answer box cuts its words (cycle 6: "When they book" was cut in How often? at 1280).
     const cut = await panel(page).evaluate((root) => [...root.querySelectorAll('.ds-answer, .ds-seg-btn')]
@@ -328,7 +337,8 @@ async function askPart(width) {
     const addWords = (await add.innerText()).trim();
     check(`ask ${width}: its one action is Add “…”`, addWords === `Add “${a.club}”`, addWords);
     const said = await page.locator('.ny-detail, .ds-modal--shown .ds-dialog').filter({ hasText: title }).locator('.ny-hint').first().innerText().catch(() => '');
-    check(`ask ${width}: it names the client it funds`, /^It funds Wren Testwell .*’s coaching\./.test(said), said);
+    // B221 (cycle 24): the associate's one Done notes the wait, so the row also says the agreement waits on it (B220, 155).
+    check(`ask ${width}: it names the client it funds, and that their agreement waits on it`, /^It funds Wren Testwell .*’s coaching, and their agreement is waiting on it\./.test(said), said);
     await shot(page, `ask-${width}-alex-needs-you`);
     await add.click();
     const org = await until(async () => (await rest(`organisations?select=*&name=eq.${encodeURIComponent(a.club)}`))?.[0], 10000);

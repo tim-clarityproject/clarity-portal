@@ -71,7 +71,7 @@ import {
   EVENING_FROM,
   TIMES,
   dayStrategyNames,
-  homeGreeting,
+  homeGreetingAt,
   homePerson,
   RECOVERY_NUMBERS_LINE,
   dayState,
@@ -382,7 +382,7 @@ function TodayBody({ userId, user, now, today, sprint, view, day, setDay = () =>
   const named = (words) => (firstName ? `${words}, ${firstName}` : words);
   // The day's done (Tim, 5 Nov): "Your day's done, Sam." at any time of day.
   const dayDone = state === 'reviewed' && person !== 'recovery' && person !== 'new';
-  const title = welcomeBack ? named('Welcome back') : comingBack ? named('Good to see you') : dayDone ? named('Your day’s done') : named(homeGreeting(hour));
+  const title = welcomeBack ? named('Welcome back') : comingBack ? named('Good to see you') : dayDone ? named('Your day’s done') : named(homeGreetingAt(now));
 
   // Today's to-dos: the day's picks from Daily plan, highest priority first
   // (the habits and order as kept on the device; dayPlanHabits.js).

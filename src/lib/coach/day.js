@@ -153,11 +153,21 @@ export const priorityWords = (p) => `Priority ${PRIORITIES.includes(Number(p)) ?
  * carried over to Today) and its deadline. Empty when nothing has passed. It replaces run 2's "From yesterday" (rule
  * 16), which the brief's "An overdue to-do says Overdue" supersedes (Tim to confirm; listed in the report).
  */
-export function overdueWords(todo, todayKey) {
-  if (!todo || todo.done_at) return '';
-  const carried = todo.planned_on && todo.planned_on < todayKey
+/** The past day a to-do was planned for and carried on from (its first planned day), or null. */
+function carriedFrom(todo, todayKey) {
+  return todo.planned_on && todo.planned_on < todayKey
     ? (todo.first_planned_on && todo.first_planned_on < todo.planned_on ? todo.first_planned_on : todo.planned_on)
     : (todo.first_planned_on && todo.first_planned_on < todayKey && todo.planned_on === todayKey ? todo.first_planned_on : null);
+}
+/** Whether the to-do's deadline is today or later: its planned day passing then isn't "overdue" (B204). */
+const dueStillAhead = (todo, todayKey) => Boolean(todo.due_on && fromDayKey(todo.due_on) && todo.due_on >= todayKey);
+
+export function overdueWords(todo, todayKey) {
+  if (!todo || todo.done_at) return '';
+  // B204 (NEXT.md 9 Dec 07:22): a deadline today or later wins over a planned day gone by. Nothing is overdue yet; the
+  // planned day reads "Planned Wed 9 Dec" beside "Due today" (todoFacts), never "Overdue since … · Due today".
+  if (dueStillAhead(todo, todayKey)) return '';
+  const carried = carriedFrom(todo, todayKey);
   const due = todo.due_on && fromDayKey(todo.due_on) && todo.due_on < todayKey ? todo.due_on : null;
   const from = [carried, due].filter(Boolean).sort()[0];
   if (!from) return '';
@@ -178,7 +188,12 @@ export function todoFacts(todo, ctx = {}, todayKey) {
   const out = [];
   const overdue = overdueWords(todo, todayKey);
   if (overdue) out.push(overdue);
-  if (ctx.view === 'list' || ctx.view === 'upcoming' || ctx.view === 'plan' || ctx.view === 'someday') {
+  // B204: planned for a day gone by, with its deadline today or later: "Planned Wed 9 Dec", then "Due today".
+  const plannedBefore = !overdue && !todo.done_at && dueStillAhead(todo, todayKey) ? carriedFrom(todo, todayKey) : null;
+  if (plannedBefore) {
+    out.push(`Planned ${dayWords(plannedBefore, todayKey)}`);
+    if (timeWords(todo.planned_time)) out.push(timeWords(todo.planned_time));
+  } else if (ctx.view === 'list' || ctx.view === 'upcoming' || ctx.view === 'plan' || ctx.view === 'someday') {
     const w = !overdue ? plannedWords(todo, todayKey) : '';
     if (w) out.push(w);
     else if (overdue && timeWords(todo.planned_time)) out.push(timeWords(todo.planned_time));

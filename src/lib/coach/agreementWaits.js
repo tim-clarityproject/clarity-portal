@@ -35,10 +35,16 @@ export function waitingFor(engagement, organisations = []) {
   return funderOf(engagement, organisations) ? null : name;
 }
 
-/** The set-up's button and its line while the organisation waits (Tim's words, 14:22). */
+/**
+ * The set-up's words while the organisation waits (Tim's words, 14:22): `waiting`, the line above the one black Done
+ * (B221, NEXT.md 9 Dec 07:22: a status is never a button's words), and `line`, under the fields. `button` is the same
+ * words, kept for the agreement start's own note.
+ */
 export function waitButtonWords(owner, name) {
+  const waiting = `Waiting for ${owner || 'the owner'} to add ‘${name}’`;
   return {
-    button: `Waiting for ${owner || 'the owner'} to add ‘${name}’`,
+    waiting,
+    button: waiting,
     line: 'Their agreement opens by itself once it’s added, so it’s made out to the organisation, never to them.',
   };
 }

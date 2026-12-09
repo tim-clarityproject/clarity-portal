@@ -380,6 +380,17 @@ const SUITES = [
   // C6-6 (cycle 8, hotfix 1b): the round Breathe button never covers content on a phone, and isn't drawn at 1280; put in
   // the runner in cycle 23 (fixl).
   { name: 'breathe-clear', file: 'tests/breathe/clear-of-content.mjs', runs: [{ tag: '390+1280', env: { WIDTHS: '390,1280' } }] },
+  // Cycle 24, alerts (NEXT.md 9 Dec 07:22): B189 the notification switches badge the bell and toast, quiet hours hold the
+  // toasts; FK14 (156) a coach-ended link says so with no resend, the server refusing it too; C6 Home's greeting on the
+  // app day's clock, B204, B197 and B217 on their screens.
+  { name: 'b189-alerts', file: 'tests/bugs-c24/b189-alerts.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  { name: 'fk14-ended-link', file: 'tests/bugs-c24/fk14-ended-link.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // Cycle 24's run-through (rule 13) of the alerts lane: c01 and c04 (the coach), p13 and p09 (yearly and monthly Pro).
+  { name: 'walk-alerts-c24', file: 'tests/bugs-c24/walk-alerts.mjs', runs: [
+    { tag: 'c01-1280', env: { WIDTH: '1280', PERSONA: 'c01', RUN: '1' } }, { tag: 'c04-390', env: { WIDTH: '390', PERSONA: 'c04', RUN: '1' } },
+    { tag: 'p13-390', env: { WIDTH: '390', PERSONA: 'p13', RUN: '1' } }, { tag: 'p09-1280', env: { WIDTH: '1280', PERSONA: 'p09', RUN: '1' } },
+  ] },
+  { name: 'alerts-lane-screens', file: 'tests/bugs-c24/lane-screens.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
 ];
 
 if (flag('list')) {

@@ -304,7 +304,7 @@ try {
   ok(/Coaching agreement, version 1/.test(text) && /Next coaching session/.test(text) && /Booking page/.test(text) && /Session summary/.test(text), 'coach: a row for each thing');
   ok((await card.getByRole('button', { name: /^Copy the link/ }).count()) >= 4, 'coach: Copy link on every row');
   await shot(page, 'coach-links-1280-light');
-  // End this link: one confirm, then the link reads as run out, and Send my new link still works there.
+  // End this link: one confirm, then the link says the coach ended it, and nothing renews it (FK14, 156).
   const end = card.getByRole('button', { name: /^End the link to .*booking page/ });
   ok(await end.count() === 1, 'coach: End this link on a row with a working link');
   if (await end.count()) {
@@ -316,7 +316,8 @@ try {
     const after = await page.context().newPage();
     await after.goto(`${APP}/l/${made.links.book}`, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
     await sleep(1200);
-    ok(/THIS LINK HAS RUN OUT|This link has run out/.test(await after.innerText('body')), 'coach: an ended link reads as run out');
+    // FK14 (9 Dec, 156): it says the coach ended it, with no Send my new link.
+    ok(/has ended this link\. Ask .+ for a new one\./.test(await after.innerText('body')) && (await after.getByRole('button', { name: 'Send my new link' }).count()) === 0, 'coach: an ended link says the coach ended it, with no Send my new link');
     await after.close();
   }
   await ctx.close();

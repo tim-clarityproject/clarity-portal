@@ -309,7 +309,8 @@ function Notifications() {
           onChange={(on) => set({ notifications: { ...(settings.notifications || {}), [k.key]: on } }, { notifications: settings.notifications || {} })}
         />
       ))}
-      <SwitchRow label="On my phone" note="Phone notifications arrive with the phone app. This keeps your choice." checked={settings.phone_notifications === true} onChange={(on) => set({ phone_notifications: on }, { phone_notifications: settings.phone_notifications === true })} />
+      {/* B189 (NEXT.md 9 Dec 07:22): "On my phone" is hidden until phone notifications exist (web push from the Home
+          Screen app, a build-list row of its own); hidden, not dropped: `phone_notifications` keeps any choice made. */}
       <SettingRow
         label="Quiet hours"
         value={quiet}
