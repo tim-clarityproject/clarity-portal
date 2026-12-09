@@ -48,7 +48,7 @@ test('B188: the confirmed poll page offers the zone choice, on the column’s le
   const confirmed = page.slice(page.indexOf("p.status === 'confirmed' && p.confirmed"), page.indexOf("if (p.status !== 'open')"));
   assert.match(confirmed, /<ZoneSearch label="Your time zone"/);
   assert.doesNotMatch(confirmed, /<Frame message>/);
-  assert.match(page, /setZone\(pollStartZone\(p\.data, deviceZone\(\)\)\)/);
+  assert.match(page, /setZone\(pollStartZone\(p\.data, deviceZone\(\)(, rememberedPollZone\(\))?\)\)/);
   assert.match(read('supabase/migrations/154_guest_first_name_poll_zone.sql'), /'person_zone', pp\.time_zone/);
 });
 
