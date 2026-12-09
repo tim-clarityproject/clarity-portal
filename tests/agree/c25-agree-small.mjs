@@ -60,7 +60,10 @@ const away = await words(page);
 // On a phone the section is its own page with its own line; on a laptop it sits beside the Settings list.
 if (PHONE) check('A1 B243 the page line says what Away and cover is for', away.includes('Plan time away, and who covers your clients while you’re gone.'), away.slice(0, 300));
 check('A1 B243 the foot reads "Ask each client before cover starts."', away.includes('Ask each client before cover starts.') && !away.includes('Each client agrees first'));
-check('A2 B232 "1 session is booked inside." under the time away', away.includes('1 session is booked inside.'), away.slice(0, 500));
+// The seed may book more than one session that day (it's dated to the day it's made): expect the day's own count.
+const dayCount = Number((await db.sql(`select count(*)::int as n from public.coach_sessions where coach_id = ${q(coach.id)} and outcome is null and (starts_at at time zone 'Europe/London')::date = ${q(next.day)}::date`))[0]?.n ?? 0);
+const insideWords = dayCount === 1 ? '1 session is booked inside.' : `${dayCount} sessions are booked inside.`;
+check(`A2 B232 "${insideWords}" under the time away`, dayCount >= 1 && away.includes(insideWords), away.slice(0, 500));
 const first = next.name.split(' ')[0];
 const move = page.getByRole('button', { name: new RegExp(`^Move or cancel ${first}`) }).or(page.getByRole('link', { name: new RegExp(`^Move or cancel ${first}`) })).first();
 check('A2 B232 the session has Move or cancel', await move.isVisible().catch(() => false));

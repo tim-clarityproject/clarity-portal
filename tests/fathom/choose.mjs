@@ -77,8 +77,8 @@ await cleanup();
 const set = await until(() => exec(`
   -- Cycle 23: the seed's own calls (Sam Carter's among them) can fall within 2 hours of these deliveries at some hours of
   -- the day, so one would match by its session and the test would depend on when it runs: the window is cleared first.
-  delete from public.coach_sessions where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(33)}';
-  delete from public.coach_cal_items where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(33)}';
+  delete from public.coach_sessions where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(41)}';
+  delete from public.coach_cal_items where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(41)}';
   insert into public.client_profiles (id, coach_id, name, email, status, getting_started) values
     ('${ids.dan}', ${COACH}, 'Dan Merrow', 'dan-hf3@example.invalid', 'active', '{}'),
     ('${ids.eddy}', ${COACH}, 'Eddy Vantroy', 'eddy-hf3@example.invalid', 'active', '{}'),
@@ -202,8 +202,9 @@ try {
   await shot(page, '06c-change-from-session');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
+  let r6;
   const d6 = await deliver({ title: 'Eddy & Alex - Leadership Check-In 2', startsAt: T(40), invitees: [] });
-  check('3 the next with the same title pattern matches by itself', d6.body.status === 'attached' && (await recOf('Eddy & Alex - Leadership Check-In 2')).matched_by === 'remembered', JSON.stringify(d6.body));
+  check('3 the next with the same title pattern matches by itself', d6.body.status === 'attached' && (r6 = await recOf('Eddy & Alex - Leadership Check-In 2')).matched_by === 'remembered', JSON.stringify({ ...d6.body, matched_by: r6?.matched_by }));
 
   // 4. someone new: Add client filled from Fathom, then joined
   await today(page);
