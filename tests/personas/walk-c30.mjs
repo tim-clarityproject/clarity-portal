@@ -213,6 +213,21 @@ async function partner() {
     const oldWords = flat(await rowOld.innerText());
     check('FP2 sasha: the list names who it went to, and that it has ended', /To ines\.galloway@example\.com\. Sent .+, not started yet\. This link has ended\./.test(oldWords), oldWords);
     await screen(page, 'partner', 'sasha', 'list'); seen.push('Health Checks list');
+    if (PHONE) {
+      // Cycle 30 lead: a partner has no bottom bar, so the header's crosshair must stay as the phone's menu (coach.css's :has(.cc-tabbar)).
+      const menuBtn = page.locator('.cc-frame-menu').first();
+      const shown = await until(() => menuBtn.isVisible(), 5000);
+      check('partner 390: the header crosshair opens the menu (no bottom bar for a partner)', shown);
+      if (shown) {
+        await menuBtn.click();
+        const out = page.getByRole('button', { name: 'Sign out' }).first();
+        check('partner 390: the menu has Sign out', await until(() => out.isVisible(), 5000));
+        await screen(page, 'partner', 'sasha', 'phone-menu'); seen.push('phone menu');
+        await page.keyboard.press('Escape');
+        const x = page.locator('.ds-pmenu .ds-x, .ds-pmenu [aria-label^="Close"]').first();
+        if (await x.isVisible().catch(() => false)) await x.click();
+      }
+    }
     await rowOld.click();
     const againBtn = page.getByRole('button', { name: 'Send it again' });
     await againBtn.waitFor();

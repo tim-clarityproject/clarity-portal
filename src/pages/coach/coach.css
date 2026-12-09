@@ -995,7 +995,7 @@ body:has(> #root .ui-root.cc-app) {
   /* More opens the frame's menu, which ends above the bar so More can close it again. */
   .ui-root.cc-app .ds-pmenu { padding-bottom: calc(var(--cc-phone-bar-h) + var(--space-4) + env(safe-area-inset-bottom, 0px)); }
   /* The bar is the phone's menu now: the header's crosshair steps aside, the glass stays at its right. */
-  .ui-root.cc-app .cc-header--frame .cc-frame-menu { display: none; }
+  .ui-root.cc-app:has(.cc-tabbar) .cc-header--frame .cc-frame-menu { display: none; }
   .ui-root.cc-app .cc-header--frame .cc-glass-btn--head { grid-column: -2; justify-self: end; }
   /* Focus mode or a page's own bottom bar: the bar isn't drawn, so the page needn't keep its room. */
   .ui-root.cc-app.ds-frame-root--focus .cc-page { padding-bottom: var(--space-5); }
