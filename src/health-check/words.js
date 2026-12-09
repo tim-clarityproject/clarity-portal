@@ -294,3 +294,5 @@ export const endedLine = (name) => {
 export const HC_TIME = '~15 minutes';
 /** Under Begin (17:22 §3.12): answers save as they're typed and the same link picks up where they stopped. */
 export const HC_STOP_LINE = 'You can stop and come back to this link.';
+// Email my link on a preview (C22-HC-EMAIL): the server sends nothing there, so the page says so, as the coach side does.
+export const HC_PREVIEW_LINE = 'Nothing is sent from a preview.';

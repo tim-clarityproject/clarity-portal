@@ -28,7 +28,7 @@ import { CSF, PR, STEPS, appPage, kestrel, signIn } from './hc-shared.mjs';
 import { titleIcons } from './hc-measure.mjs';
 import { backGaps } from '../buttons/buttons-check.mjs';
 
-const out = process.argv[2] || join(process.cwd(), 'tmp-hc-flow');
+const out = process.argv[2] || process.env.SHOTS || join(process.cwd(), 'tmp-hc-flow');
 mkdirSync(out, { recursive: true });
 const SIZES = (process.env.SIZES || '1440,400').split(',').map(Number);
 const MODES = (process.env.MODES || 'dark,light').split(',');
@@ -853,7 +853,7 @@ part('keep', async ({ browser, w, mode, tag }) => {
   const { page, session, ctx } = b;
   // "Create my free account" opens the sign-up page in a new tab: answered here, never loaded.
   const asked = [];
-  await ctx.route(/localhost:\d+\/auth\/sign-up/, (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }); });
+  await ctx.route(/(localhost|127\.0\.0\.1):\d+\/auth\/sign-up/, (route) => { asked.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }); });
   await signIn(page, session);
   await page.locator('button.hc-prow').first().waitFor();
   // Download my PDF: Light or Dark, then a download.
@@ -900,6 +900,23 @@ part('keep', async ({ browser, w, mode, tag }) => {
   pass(`${tag}, keep: the offer names The Clarity Portal and says it’s free`, card.includes('Keep all your work in The Clarity Portal, your personal performance tool.') && card.includes('It’s free, and this Health Check moves into it.'), card);
   if (tab) await tab.close().catch(() => {});
   noProblems(b, `${tag}, keep`);
+  await b.ctx.close();
+});
+
+// C22-HC-EMAIL (cycle 23, fixl): on a preview the server sends nothing ({ ok: true, sent: false }), and Email my link
+// says so, as the coach side does, never silence and never "We've sent".
+part('keep on a preview', async ({ browser, w, mode, tag }) => {
+  const b = await appPage(browser, w, mode, { ...DONE, previewEmail: true });
+  const { page, session } = b;
+  await signIn(page, session);
+  const link = page.getByRole('button', { name: 'Email my link' });
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  const note = async () => (await page.locator('.hc-out-keep .hc-keep-note').innerText().catch(() => '')).trim();
+  pass(`${tag}, keep on a preview: “Email my link” says “Nothing is sent from a preview.”`, await until(async () => (await note()) === 'Nothing is sent from a preview.', 8000), await note());
+  pass(`${tag}, keep on a preview: never “We’ve sent your link”`, !/We’ve sent/.test(await page.locator('.hc-out-keep').innerText()));
+  await page.locator('.hc-out-keep').screenshot({ path: join(out, `keep-preview-${w}-${mode}.png`) }).catch(() => {});
+  noProblems(b, `${tag}, keep on a preview`);
   await b.ctx.close();
 });
 

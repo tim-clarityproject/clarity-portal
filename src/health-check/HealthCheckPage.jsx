@@ -7,7 +7,7 @@ import { linkFromPartner, requestAlignmentEmail } from '../lib/alignmentEmail';
 import { formatDocDate, getLocalDateKey, parseDbTimestamp } from '../lib/dateFormatter';
 import { emptyDraft, draftFromData, dataFromDraft } from '../pages/alignment/alignmentFlow';
 import { at, clampStep, firstGap, stepFromJson, stepToJson } from './flow';
-import { HC_STOP_LINE, HC_TIME, HEALTH_DATA_NOTICE, READING, endedLine } from './words';
+import { HC_PREVIEW_LINE, HC_STOP_LINE, HC_TIME, HEALTH_DATA_NOTICE, READING, endedLine } from './words';
 import { Button } from '../components/design/Button';
 import ButtonNote from '../components/design/ButtonNote';
 import { Card } from '../components/design/Blocks';
@@ -643,8 +643,9 @@ function Page() {
     try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { /* the PDF's paper then follows the browser's language alone */ }
     const r = await requestAlignmentEmail({ token, email: creds.email, code: creds.code, kind: 'link', timeZone });
     mailBusy.current = false;
-    // A preview never sends (api/_routes/alignment-email.js), so it claims nothing.
-    if (r.ok && r.sent === false) { setLinkMail({ status: 'idle' }); return; }
+    // A preview never sends (api/_routes/alignment-email.js), so it claims nothing and says so, as the coach side does
+    // (C22-HC-EMAIL): pressing Email my link never ends in silence.
+    if (r.ok && r.sent === false) { setLinkMail({ status: 'preview' }); return; }
     setLinkMail({ status: r.ok ? 'sent' : (r.error === 'limit' ? 'limit' : 'error'), to: creds.email });
   };
   const createAccount = () => {
@@ -826,6 +827,7 @@ function Page() {
               <p>We’ll email you a link, so you can find your results again at any time.</p>
               <Button variant="outline" onClick={emailLink}>Email my link</Button>
               {linkMail.status === 'sent' && <p className="hc-keep-note" role="status">We’ve sent your link to {linkMail.to}.</p>}
+              {linkMail.status === 'preview' && <p className="hc-keep-note" role="status">{HC_PREVIEW_LINE}</p>}
               {linkMail.status === 'limit' && <p className="hc-keep-note" role="status">You’ve asked for this a few times already. Try again tomorrow.</p>}
               {linkMail.status === 'error' && <p className="hc-keep-note" role="status">That didn’t send. Check your connection and try again.</p>}
               {linkMail.status === 'unsaved' && <ErrorMessage className="hc-keep-mistake">Your latest answers haven’t saved yet, so we didn’t send your link. Check your connection and try again.</ErrorMessage>}

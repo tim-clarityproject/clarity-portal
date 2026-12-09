@@ -130,7 +130,7 @@ export function guestError(error, fallback, coachName = '') {
 
 const KEY = 'clarity-guest:';
 
-/** What this tab keeps of a link: { visit, email, tool, toolLabel, coachName, draft }. */
+/** What this tab keeps of a link: { visit, email, tool, toolLabel, coachName, firstName, draft }. */
 export function readVisit(token) {
   try {
     const raw = window.sessionStorage.getItem(KEY + token);
@@ -138,7 +138,7 @@ export function readVisit(token) {
     if (!v || typeof v !== 'object' || Array.isArray(v) || !GUEST_TOKEN.test(v.visit)) return null;
     // Only what the page wrote reads back: a damaged copy never reaches a screen.
     const word = (x) => (typeof x === 'string' ? x : '');
-    return { ...v, email: word(v.email), tool: word(v.tool), toolLabel: word(v.toolLabel), coachName: word(v.coachName) };
+    return { ...v, email: word(v.email), tool: word(v.tool), toolLabel: word(v.toolLabel), coachName: word(v.coachName), firstName: word(v.firstName).slice(0, 60) };
   } catch {
     return null;
   }
@@ -168,6 +168,8 @@ export function visitFrom(answer, email) {
     tool: answer.tool,
     toolLabel: answer.tool_label || '',
     coachName: (answer.coach_name || '').trim(),
+    // 154 (C22-FG1): the first name the coach typed when sending the link, for Create my free account; '' without one.
+    firstName: typeof answer.first_name === 'string' ? answer.first_name.trim().slice(0, 60) : '',
     // 046: the link holds earlier answers this visit sees only once the email is confirmed (Only you).
     earlierHidden: answer.earlier_hidden === true,
   };
@@ -208,4 +210,12 @@ export function newLinkAsk({ coachName = '', coachEmail = '', tool = '' } = {}) 
   if (!name || !to) return null;
   const subject = `A new link for ${String(tool || 'the tool').trim()}`;
   return { label: `Email ${name} for a new link`, mail: `mailto:${to}?subject=${encodeURIComponent(subject)}` };
+}
+
+/** Create my free account from a guest page (C22-FG1): the email and the first name the coach typed go across in the
+ * router's state, never in the address (fix list 4, w). */
+export function signUpState(visit) {
+  const state = { email: visit?.email || '' };
+  if (visit?.firstName) state.firstName = visit.firstName;
+  return state;
 }

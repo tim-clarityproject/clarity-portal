@@ -26,6 +26,8 @@ import { possessive } from '../../lib/possessive';
 // here sends anything: an invite goes only once Google Calendar is connected.
 
 // Item 61 (cycle 5): Zoom, phone or in person, the client's engagement choosing first (118).
+// Where? is measured (`fit`), never forced into pills: at twice the text size on a phone its three parts become rows
+// rather than running off the side (C22-L2).
 const WHERE = PLACES.map((p) => (p.value === 'phone' ? { ...p, label: 'By phone' } : p));
 const LENGTHS = BOOKING_LENGTHS.map((m) => ({ value: String(m), label: `${m} minutes` }));
 const TRAVEL = [{ value: '0', label: 'None' }, ...[15, 30, 45, 60, 90].map((m) => ({ value: String(m), label: `${m} minutes` }))];
@@ -209,7 +211,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           {onPoll && <div className="cc-acts"><TextLink onClick={() => onPoll({ title: name || '', minutes, placeKind: where, paste: d.paste, clientId: client?.id || null })}>Find a time with a poll</TextLink></div>}
         </div>
       )}
-      <div className="cc-field"><InlineChoice label="Where?" form="pills" options={WHERE} value={where} onChange={(v) => set({ where: v, location: ownKind && v === offer.place.kind ? null : '' })} /></div>
+      <div className="cc-field"><InlineChoice label="Where?" fit options={WHERE} value={where} onChange={(v) => set({ where: v, location: ownKind && v === offer.place.kind ? null : '' })} /></div>
       {where === 'phone' && <div className="cc-field"><InlineChoice label="Who calls?" form="pills" options={WHO_CALLS} value={whoCalls} onChange={(v) => set({ whoCalls: v, location: v === 'coach' && ownKind && offer.place.whoCalls !== 'client' ? null : d.location })} /></div>}
       {where === 'phone' && whoCalls === 'coach' && (
         <div className="cc-field"><TextBox lines="one" label="Their phone number" placeholder="For example +44 7700 900123" value={location} maxLength={200} onChange={(v) => set({ location: v })} /></div>

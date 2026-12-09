@@ -365,6 +365,18 @@ const SUITES = [
   // Hotfix 3 (147) and its 9 Dec 02:22 §3 addition (cycle 23): Which client was it?, "Matched to Dan by you" with Undo,
   // and Change from the session page.
   { name: 'fathom-choose', file: 'tests/fathom/choose.mjs', runs: [{ tag: '1280', env: { WIDTH: '1280' } }, { tag: '390', env: { WIDTH: '390' } }] },
+  // B188 (cycle 23, fixl; 154): a poll's own page in the visitor's own zone, the confirmed page with the zone choice.
+  { name: 'poll-zone', file: 'tests/coach/poll-zone.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },
+  // B169 (cycle 23, fixl): the wind down's first screen, the eye beside the question and one unnumbered box.
+  { name: 'winddown-first', file: 'tests/winddown/first-screen.mjs', runs: [{ tag: '390+1280', env: { SIZES: '390,1280' } }] },
+  // B187 (cycle 23, fixl): the Journal in two tabs, on the app's day.
+  { name: 'journal-two-tabs', file: 'tests/polish/journal-two-tabs.mjs' },
+  // The outside Health Check's Keep your results, with C22-HC-EMAIL's preview answer (cycle 23, fixl): the page on the dev
+  // server, its database and /api answered in the page (tests/healthcheck/hc-shared.mjs). The report goes to the run's shots.
+  { name: 'hc-keep', file: 'tests/healthcheck/flow.mjs', app: 'dev', runs: [{ tag: 'keep', env: { ONLY: '^keep', SIZES: '1440,400', MODES: 'light,dark' } }] },
+  // C6-6 (cycle 8, hotfix 1b): the round Breathe button never covers content on a phone, and isn't drawn at 1280; put in
+  // the runner in cycle 23 (fixl).
+  { name: 'breathe-clear', file: 'tests/breathe/clear-of-content.mjs', runs: [{ tag: '390+1280', env: { WIDTHS: '390,1280' } }] },
 ];
 
 if (flag('list')) {

@@ -34,6 +34,7 @@ import {
   guestSetSharing,
   guestSharing,
   keepVisit,
+  signUpState,
   maskEmail,
   openProblem,
   readVisit,
@@ -173,7 +174,7 @@ function Guest({ token }) {
   const navigate = useNavigate();
   const toast = useToast();
   const [kept] = useState(() => readVisit(token));
-  const [visit, setVisit] = useState(() => (kept ? { visit: kept.visit, email: kept.email, tool: kept.tool, toolLabel: kept.toolLabel, coachName: kept.coachName } : null));
+  const [visit, setVisit] = useState(() => (kept ? { visit: kept.visit, email: kept.email, tool: kept.tool, toolLabel: kept.toolLabel, coachName: kept.coachName, firstName: kept.firstName } : null));
   const [phase, setPhase] = useState(() => (kept?.phase === 'end' || kept?.phase === 'tool' ? kept.phase : 'start'));
   // What the tab kept is read into a plan the screens can always draw.
   const [item, setItem] = useState(() => (kept?.item && typeof kept.item === 'object' && typeof kept.item.id === 'string' && kept.item.id && kept.item.plan
@@ -586,7 +587,7 @@ function Guest({ token }) {
         coach={coach}
         copySent={copySent}
         onShare={page?.plan ? planShare : onShare}
-        onAccount={() => navigate('/auth/sign-up', { state: { email: visit.email } })}
+        onAccount={() => navigate('/auth/sign-up', { state: signUpState(visit) })}
         onRemove={remove}
       />
     );
@@ -622,7 +623,7 @@ function Guest({ token }) {
             line="Plan this into your week with The Clarity Portal, your personal performance tool."
             sub="It’s free, and this plan moves into it."
           >
-            <Button onClick={() => navigate('/auth/sign-up', { state: { email: visit.email } })}>Create my free account</Button>
+            <Button onClick={() => navigate('/auth/sign-up', { state: signUpState(visit) })}>Create my free account</Button>
           </CalmCard>
           <div className="ds-guest-legal">
             <Button variant="text" onClick={remove}>Delete my answers</Button>

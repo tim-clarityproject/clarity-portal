@@ -205,7 +205,7 @@ test('guest links: the token, the code and the email as 035 reads them', () => {
 test('guest links: 035’s answers in the page’s names, and one calm line for a refusal', () => {
   // guest_open's answer, exactly as 035 builds it.
   const answer = { ok: true, visit: 'cd'.repeat(32), tool: 'grow', tool_label: 'Get unstuck', coach_name: 'Tim', link_expires_at: '2026-12-14T10:00:00+00:00', confirmed: false };
-  assert.deepEqual(visitFrom(answer, 'alex@example.com'), { visit: answer.visit, email: 'alex@example.com', tool: 'grow', toolLabel: 'Get unstuck', coachName: 'Tim', earlierHidden: false });
+  assert.deepEqual(visitFrom(answer, 'alex@example.com'), { visit: answer.visit, email: 'alex@example.com', tool: 'grow', toolLabel: 'Get unstuck', coachName: 'Tim', firstName: '', earlierHidden: false });
   // 046: the link's earlier answers show once the email is confirmed (Only you).
   assert.equal(visitFrom({ ...answer, earlier_hidden: true }, 'alex@example.com').earlierHidden, true);
   // The functions aren't there yet (035 not run): one calm line.
@@ -304,7 +304,7 @@ test('what a guest’s tab kept reads back only as the page wrote it', () => {
     const visit = 'b'.repeat(64);
     const read = (v) => { store.set(`clarity-guest:${token}`, typeof v === 'string' ? v : JSON.stringify(v)); return readVisit(token); };
     for (const bad of ['{oops', '5', '[1]', { phase: 'tool' }, { visit: 'short' }, { visit: 5 }, { visit: `${visit}\n` }]) assert.equal(read(bad), null);
-    assert.deepEqual(read({ visit, email: { a: 1 }, tool: 7, toolLabel: null, coachName: ['x'], phase: 'end' }), { visit, email: '', tool: '', toolLabel: '', coachName: '', phase: 'end' });
+    assert.deepEqual(read({ visit, email: { a: 1 }, tool: 7, toolLabel: null, coachName: ['x'], phase: 'end' }), { visit, email: '', tool: '', toolLabel: '', coachName: '', phase: 'end', firstName: '' });
     assert.equal(read({ visit, email: 'alex@example.com', coachName: 'Tim' }).email, 'alex@example.com');
   } finally {
     globalThis.window = before;

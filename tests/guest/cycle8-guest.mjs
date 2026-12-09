@@ -13,7 +13,7 @@
 //   life      B161, B162, B163: the Life balance first step, nothing pre-filled, None of these filing it on its day, a
 //             no-plan client's step filed on its day; one check-in has one score column
 //   expired   a link past its day says so before anything is typed, with "Email Alex for a new link" (150)
-//   account   Create my free account from a guest's end page opens sign-up with their email filled
+//   account   Create my free account from a guest's end page opens sign-up with their email and first name filled (154)
 //   offline   B160: on a phone, the offline notice sits above a tool's top row, which stays tappable
 // Prints page words and counts only, never a token or a code. Everything it makes is for invented people.
 import { chromium } from 'playwright';
@@ -49,9 +49,9 @@ await exec(`update public.coaches set email = '${COACH_EMAIL}' where user_id = (
 const bookKey = (await sql(`select ct.page_key::text k from public.coach_call_types ct join public.coaches c on c.id = ct.coach_id
   join auth.users u on u.id = c.user_id where u.email = 'local-coach-owner@example.com' and ct.active and ct.makes_lead order by ct.position limit 1`))[0]?.k;
 
-async function makeLink(tool, who = 'guest') {
+async function makeLink(tool, who = 'guest', name = who) {
   const email = `${who}.${tool}.${stamp}@example.invalid`;
-  const r = await rpc('guest_link_make', { p_tool: tool, p_email: email, p_name: who });
+  const r = await rpc('guest_link_make', { p_tool: tool, p_email: email, p_name: name });
   if (!r.ok) throw new Error(`the link wasn't made (${tool})`);
   return { ...r.body, email };
 }
@@ -316,7 +316,7 @@ try {
   }
   if (PARTS.includes('account')) {
     for (const width of SIZES) {
-      const link = await makeLink('give-feedback', `priyanka${width}`);
+      const link = await makeLink('give-feedback', `priyanka${width}`, 'Priyanka');
       const { ctx, page, errors } = await contextFor(width);
       check(`account ${width}: opened`, await openByPaste(page, link));
       await write(page, page.locator('textarea').first(), 'We agree what the staffroom rota looks like from January');
@@ -337,6 +337,9 @@ try {
       await sleep(1200);
       const email = await page.getByLabel(/email/i).first().inputValue().catch(() => '');
       check(`account ${width}: Create my free account opens sign-up with their email filled`, /\/auth\/sign-up/.test(page.url()) && email === link.email, `${page.url().replace(APP, '')} ${email ? 'filled' : 'empty'}`);
+      // C22-FG1 (cycle 23, 154): the first name the coach typed is filled in too, and can still be changed.
+      const first = await page.getByLabel('First name').inputValue().catch(() => '');
+      check(`account ${width}: and the first name the coach typed (Priyanka) is filled in`, first === 'Priyanka', first || 'empty');
       await page.screenshot({ path: join(SHOTS, `account-signup-${width}.png`), fullPage: true });
       check(`account ${width}: no page error`, errors.length === 0, errors.join(' | '));
       await ctx.close();

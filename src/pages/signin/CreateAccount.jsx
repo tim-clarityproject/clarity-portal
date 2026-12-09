@@ -23,11 +23,13 @@ export default function CreateAccount() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const enter = useEnter();
-  const [firstName, setFirstName] = useState('');
   // A guest's or the Health Check's "Create my free account" brings the email with it, on the device and never in the
   // address (fix list 4, w): the router's state from a guest page, the short handover from the Health Check's new tab.
   // An older address's ?email= is ignored, and taken out of the address below.
   const location = useLocation();
+  // A guest's Create my free account brings the first name the coach typed (C22-FG1, 154's guest_open), in the router's
+  // state like the email; they can still change it.
+  const [firstName, setFirstName] = useState(() => { const n = location.state?.firstName; return typeof n === 'string' ? n.trim().slice(0, 80) : ''; });
   const [email, setEmail] = useState(() => {
     const s = location.state?.email;
     return (typeof s === 'string' && s.trim() ? s.trim().slice(0, 254) : '') || handedSignUpEmail();

@@ -140,6 +140,8 @@ export async function appPage(browser, width, mode, opts = {}) {
     else session.emails.push(kind);
     const reply = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     // 045: the new code goes to the guest's own address; the reply never holds it
+    // C22-HC-EMAIL (cycle 23): a preview's server sends nothing and says so ({ ok: true, sent: false }).
+    if (kind === 'link' && opts.previewEmail) return reply({ ok: true, sent: false });
     if (kind === 'code') {
       if (opts.codeMailFails) return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'failed' }) });
       const known = [session.code, session.oldCode].includes(String(sent.code || '').toUpperCase());
