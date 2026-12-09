@@ -1,4 +1,5 @@
-import { AddButton, DatePicker, IconButton, RowList, TextBox, TimePick, todayKey } from '../../components/design';
+import { AddButton, IconButton, RowList, TextBox } from '../../components/design';
+import CommitDay from './CommitDay';
 import { newId } from '../../lib/syncQueue';
 import { rowTexts, withRows } from '../../lib/draft6Tools/shared';
 import './draft6.css';
@@ -34,10 +35,8 @@ export function BoxAndWhen({ question, text, onText, date, onDate, time, onTime,
   return (
     <div className="d6-when">
       {onText && <TextBox lines="many" ariaLabel={question} value={text} onChange={onText} />}
-      <div className={`d6-when-row${onTime ? ' d6-when-row--two' : ''}`}>
-        <DatePicker label={dayLabel} value={date || ''} onChange={onDate} min={todayKey()} />
-        {onTime && <TimePick label={timeLabel || (timeOptional ? 'Time' : 'What time?')} optional={timeOptional} value={time || ''} onChange={onTime} />}
-      </div>
+      {/* The one commit-day control (sweep slice 3 answer 8): Today, Tomorrow, Next Monday, Another day, then Time. */}
+      <CommitDay label={dayLabel} date={date} onDate={onDate} time={time} onTime={onTime} timeLabel={timeLabel || (timeOptional ? 'Time' : 'What time?')} timeOptional={timeOptional} />
       {after}
     </div>
   );

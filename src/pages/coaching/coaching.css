@@ -58,7 +58,11 @@
 .ui-root .coaching-problem { margin: var(--space-px10) 0 0; font-size: var(--fs-note); color: var(--error-text); }
 .ui-root .coaching-book .coaching-acts { flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-px20); }
 .ui-root .coaching-acts--links { justify-content: flex-start; margin-top: var(--space-1); gap: var(--space-3); }
+/* B124 (cycle 28): the booking's price line is in the foot with Book on a phone, above the page's own copy on a laptop. */
+.ui-root .coaching-price--foot { display: none; }
 @media (max-width: 600px) {
+  .ui-root .coaching-price--page { display: none; }
+  .ui-root .coaching-price--foot { display: block; flex: 1 1 100%; margin: 0; }
   .ui-root .coaching-book { padding: var(--space-px18); }
   .ui-root .coaching-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ui-root .coaching-acts--links .ds-btn { width: auto; }

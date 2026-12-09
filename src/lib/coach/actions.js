@@ -61,6 +61,8 @@ export async function saveCoachDetails(coach, change) {
  * be written directly (026's rule lets the owner change a coach's row); anyone else is told it needs the update.
  */
 export const NEEDS_094 = 'Changing this needs an update to the database first.';
+/** B257 (cycle 28): the email clients see, shown on Settings › Your details: the one set, else the sign-in email (165). */
+export const clientsSeeEmail = (coach, user) => String(coach?.email || '').trim() || String(user?.email || '').trim() || null;
 export const contactEmailProblem = (v) => {
   const e = String(v || '').trim();
   if (!e) return 'Type the email clients see to carry on.';

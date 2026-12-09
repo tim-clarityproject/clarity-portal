@@ -354,6 +354,8 @@ export const PARTNER = Object.freeze({
   none: 'You haven’t sent a Health Check yet.',
   send: 'Send a Health Check',
   sendTitle: 'Send a Health Check',
+  // B244 (NEXT.md 9 Dec 17:22, item 14): beside "Works until …" on a link nobody has started.
+  sendNew: 'Send a new link',
   sendLine: 'They get their own link and access code by email.',
   sendButton: 'Send the Health Check',
   sentTitle: 'Sent',

@@ -672,7 +672,7 @@ function PeakReview() {
       required: !had || Boolean(had.nextChance),
       // The day is picked, and a time if it has one, as Google Calendar picks them (B92, cycle 5: it was a typed box;
       // working rule 2). An answer typed before the pickers counts as answered until a day is picked over it.
-      check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED),
+      check: () => (r.nextChance.trim() || (had && !had.nextChance) ? null : NEXT_CHANCE_NEEDED) || commit.problem,
       nextLabel: 'See my review',
       onNext: commit.onNext,
       render: () => {

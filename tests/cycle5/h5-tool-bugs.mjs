@@ -257,7 +257,9 @@ async function b64(width, n) {
 
 // ---------------------------------------------------------------- b77: dates and times picked, never typed
 async function pickDayIn(page, scope, label, daysAhead) {
-  const box = scope.locator('.ds-choice', { hasText: label }).locator('button.ds-date').first();
+  const dateBox = scope.locator('.ds-choice', { hasText: label }).locator('button.ds-date').first();
+  // The one commit-day control (cycle 28): "Another day" opens the month picker.
+  const box = (await dateBox.count()) ? dateBox : scope.getByRole('button', { name: 'Another day' }).first();
   await box.click();
   await page.waitForTimeout(300);
   const on = new Date(Date.now() + daysAhead * 86400000);

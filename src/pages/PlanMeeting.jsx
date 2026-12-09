@@ -109,7 +109,7 @@ function MeetingTool({ answers: a, onAnswers, draftKey, initialStep, onClose, on
       question: MP.QUESTIONS.before,
       // The commit question: the one that can't be skipped (question rule 34).
       required: true,
-      check: () => MP.beforeProblem(a),
+      check: () => MP.beforeProblem(a) || commit.problem,
       onNext: commit.onNext,
       render: () => (
         <BoxAndWhen

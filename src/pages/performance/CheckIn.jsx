@@ -104,6 +104,7 @@ import { B2_LINES } from '../../content/pageLines/client';
 import './performance.css';
 import { PLAN_FIRST_QUESTION, commitDayOptions, commitDayProblem, commitTodo, dayAfter, shortDay } from '../../lib/performance/commitQuestions';
 import { LEAD_IN_CODES, PAST_LEAD_IN, coachReadsLine } from '../../lib/performance/checkin';
+import { STRATEGY_TO_CARRY_ON, commitStrategyOf } from '../../lib/draft6Tools/commitTodo';
 import { commitStillThere, commitToShow, keepCommit, readCommit, withCommitEdited } from '../../lib/performance/commitKept';
 import CommitTodo from './CommitTodo';
 import { firstTodoPlace } from '../../lib/performance/sprintStart';
@@ -601,10 +602,12 @@ function CheckinFlow({ userId, today, month, loaded }) {
   // no sprint running), for the Strategy it serves, made when Next is
   // pressed and edited in place after. Kept on the device as _first until then.
   const planStrategies = (sprint.data?.strategies || []).map((x) => ({ value: x.id, label: x.name }));
-  const firstStrategy = planStrategies.some((x) => x.value === answers._firstStrategy) ? answers._firstStrategy : planStrategies[0]?.value;
+  // B272 everywhere (cycle 28): never the first Strategy for them; the only one when there is one, else their own pick.
+  const firstStrategy = commitStrategyOf(answers._firstStrategy, planStrategies, true);
   const committing = useRef(false);
   const commitFirst = async () => {
-    const t = commitTodo(latest.current.answers._first, latest.current.answers._firstStrategy, planStrategies);
+    const sid = commitStrategyOf(latest.current.answers._firstStrategy, planStrategies, true);
+    const t = sid ? commitTodo(latest.current.answers._first, sid, planStrategies) : null;
     const sv = sprint.data ? sprintPageView(sprint.data, { today }) : null;
     // Words need their day (C7-T10, NEXT.md 8 Dec 17:22 §2): without one nothing is made (Skip this step).
     if (!t || committing.current || !sv || commitDayProblem({ text: t.text, day: latest.current.answers._firstOn })) return;
@@ -668,7 +671,11 @@ function CheckinFlow({ userId, today, month, loaded }) {
     skipMoves: true,
     ...(workOnExamples.length ? { example: workOnExamples } : {}),
     eye,
-    check: () => (finishedBefore ? null : commitDayProblem({ text: answers._first, day: answers._firstOn })),
+    check: () => (finishedBefore ? null : commitDayProblem({ text: answers._first, day: answers._firstOn })
+      || (planStrategies.length > 1 && !firstStrategy ? STRATEGY_TO_CARRY_ON : null)),
+    // The Guided tool frame (8 Dec 04:25; NEXT.md 9 Dec 17:22, sweep slice 3 answer 7): before anything is typed only
+    // Skip this step shows; once something is typed only Next shows, and a press with no day says so.
+    empty: () => !finishedBefore && !String(answers._first || '').trim(),
     onNext: () => { commitFirst(); },
     render: () => (
       <CommitTodo

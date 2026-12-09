@@ -4,7 +4,6 @@ import {
   Button,
   ChartTable,
   Choice,
-  DatePicker,
   ErrorMessage,
   GuidedTool,
   NameRows,
@@ -16,17 +15,16 @@ import {
   StepBars,
   TextBox,
   TextField,
-  TimePick,
   ToolTodoPanel,
   WhoSees,
   dayTimeWords,
-  todayKey,
   useCoach,
   useToast,
 } from '../../components/design';
 import '../toolFocus/draft6.css';
 import { newId } from '../../lib/syncQueue';
 import useCommitTodo from '../toolFocus/useCommitTodo';
+import CommitDay from '../toolFocus/CommitDay';
 import { cleanTodo } from '../../lib/draft6Tools/commitTodo';
 import {
   NAME_MAX,
@@ -340,7 +338,7 @@ export default function TeamCheckTool({
       question: question('c', commitPerson(check)),
       percent: Math.round(((4 * people.length) / (4 * people.length + 1)) * 100),
       required: true,
-      check: () => commitMessage(check),
+      check: () => commitMessage(check) || commit.problem,
       // The answer becomes a to-do as every tool's commit does (B185; Stage D: for the Strategy it serves, in the sprint
       // week of the picked day or the Backlog, timed when a time is picked), made once and edited on a reopen.
       onNext: commit.onNext,
@@ -353,10 +351,8 @@ export default function TeamCheckTool({
             value={commitText(check)}
             onChange={(words) => onCheck((c) => setCommit(c, words))}
           />
-          <div className="d6-when-row d6-when-row--two">
-            <DatePicker label="Which day?" value={commitWhen(check).on} min={todayKey()} onChange={(on) => onCheck((c) => setCommitWhen(c, { on }))} />
-            <TimePick label="Time" optional value={commitWhen(check).time} onChange={(time) => onCheck((c) => setCommitWhen(c, { time }))} />
-          </div>
+          {/* The one commit-day control (sweep slice 3 answer 8; it was the month picker alone). */}
+          <CommitDay date={commitWhen(check).on} onDate={(on) => onCheck((c) => setCommitWhen(c, { on }))} time={commitWhen(check).time} onTime={(time) => onCheck((c) => setCommitWhen(c, { time }))} />
           {commit.tick}
         </div>
       ),

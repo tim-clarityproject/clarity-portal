@@ -3,7 +3,7 @@ import { toastReaches } from './toastAbove';
 import { createPortal } from 'react-dom';
 import { IconButton } from './Button';
 import { ToolTopRow } from './Blocks';
-import { percentWidth, progressWords, stepSkip } from './stepFrame';
+import { percentWidth, progressWords, lineForward, stepSkip } from './stepFrame';
 import InfoIcon from './InfoIcon';
 import { ExplainInfo } from './Explain';
 import InfoPop from './InfoPop';
@@ -372,6 +372,8 @@ export default function GuidedTool({
   // The step Next was pressed on while its check still had something to say.
   const [asked, setAsked] = useState(null);
   const rootRef = useRef(null);
+  // The progress line's last place ({ at: step index, shown: percent }), so it only ever moves forward (B312).
+  const lineAt = useRef(null);
   const scrollRef = useRef(null);
   const headingRef = useRef(null);
   const lastMove = useRef(0);
@@ -588,7 +590,12 @@ export default function GuidedTool({
   const place = step.place && Number.isInteger(step.place.n) && Number.isInteger(step.place.of) ? step.place : null;
   const position = place ? place.n - 1 : listed.findIndex(({ j }) => j === i);
   const countOf = place ? place.of : listed.length;
-  const stepPercent = steps.length > 1 ? Math.round((i / (steps.length - 1)) * 100) : 100;
+  // B312 (cycle 28): the line moves forward on every Next and is full on the last step, even when steps appear part-way
+  // (the Monthly review's travel follow-ups held it at 64%): a forward move shares what is left of the line among the
+  // steps still to come (`lineForward`); with no steps added this is exactly i / (n - 1). A move back shows that step's
+  // own place, as before.
+  lineAt.current = lineForward(lineAt.current, i, steps.length);
+  const stepPercent = Math.round(lineAt.current.shown);
   // One question opened from the summary: the plan is whole, so the bar is full (M9).
   const percent = calm && returnTo != null && returnTo !== i ? 100 : (Number.isFinite(step.percent) ? step.percent : stepPercent);
   // The step's own words (the Health Check's "Project 2 of 7") are said to screen readers with where they are; nothing
@@ -611,12 +618,19 @@ export default function GuidedTool({
   // Skip only where Next would be blocked or isn't there (NEXT.md 8 Dec 00:00, item 3): a one-tap answer (no Next), a
   // step whose check still has something to say (Next won't move on yet), or a quiet word that does another job (the
   // First check-in's "Do this later" leaves the tool). A step that can be left empty has Next alone: it simply moves on.
-  const { show: showSkip, why: skipWhy } = stepSkip({
+  const skipFound = stepSkip({
     hasNext,
     blocked: hasNext && !ownFoot && Boolean(step.check?.()),
     leaves: !(step.skipMoves ?? skipMoves),
     allowed: skipAllowed,
   });
+  // `step.empty` (the Guided tool frame, NEXT.md 8 Dec 04:25; the Monthly review's commit, cycle 28): () => true while
+  // nothing is answered. Then Skip this step stands in Next's place, alone; once something is typed Next stands alone,
+  // and a press that still lacks something says so (the step's check).
+  const emptyNow = !ownFoot && typeof step.empty === 'function' ? Boolean(step.empty()) : null;
+  const nextShown = emptyNow === true ? false : hasNext;
+  const showSkip = emptyNow === null ? skipFound.show : emptyNow && skipAllowed;
+  const skipWhy = emptyNow === null ? skipFound.why : emptyNow ? 'blocked' : null;
   changingRef.current = changing;
   backToSummaryRef.current = () => { if (!editOn()) savedEdit(); };
   // tool.go(to, { fromSummary: true }) opens one question from a summary
@@ -694,7 +708,8 @@ export default function GuidedTool({
   const guardAnswer = (e) => {
     if (Date.now() - lastMove.current >= NEXT_GUARD_MS) return;
     const answer = e.target?.closest?.('.ds-answer, [role="radio"], [role="checkbox"], [role="option"], [aria-pressed], input[type="radio"], input[type="checkbox"]');
-    if (!answer) return;
+    // "Another day" looks like an answer but opens the month picker (the commit-day control, cycle 28): never held.
+    if (!answer || answer.hasAttribute('aria-haspopup')) return;
     e.preventDefault();
     e.stopPropagation();
   };
@@ -797,9 +812,9 @@ export default function GuidedTool({
               {/* The foot (rule 21): Next, and Skip only where Next would be blocked or isn't there, in one row on a
                   laptop, stacked and centred on a phone (rule 11). Back is at the top. */}
               {footShown && (
-                <div className={`ds-tool-foot ds-guide-foot${hasNext ? '' : ' ds-guide-foot--quiet'}`}>
+                <div className={`ds-tool-foot ds-guide-foot${nextShown ? '' : ' ds-guide-foot--quiet'}`}>
                   {ownFoot ? (step.foot && <div className="ds-guide-foot-own">{step.foot}</div>) : (
-                    hasNext && (
+                    nextShown && (
                       <button type="button" className="ds-btn ds-btn--primary ds-guide-next" onClick={next}>
                         {nextWords}
                       </button>

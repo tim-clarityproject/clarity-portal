@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { apiFetch } from '../../lib/readShare';
 import { friendlyError } from '../../lib/friendlyError';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
-import { partnerStatusLine, when } from './partnerLines';
+import { partnerStatusLine, when, worksUntilLine } from './partnerLines';
 import { draftFromData } from '../alignment/alignmentFlow';
 import { HealthCheckResults } from '../healthCheck';
 import { PARTNER } from '../../content/pageLines/coach';
@@ -59,7 +59,7 @@ function List() {
                 {links.length === 0 ? <p className="cc-quiet">{PARTNER.none}</p> : (
                   <Rows>
                     {links.map((l) => (
-                      <Row key={l.token} name={l.label} sub={partnerStatusLine(l)} onClick={() => navigate(`/coach/health-checks/${encodeURIComponent(l.token)}`)} />
+                      <Row key={l.token} name={l.label} sub={partnerStatusLine(l)} onClick={() => navigate(`/coach/health-checks/${encodeURIComponent(l.token)}`, { state: { link: l } })} />
                     ))}
                   </Rows>
                 )}
@@ -72,8 +72,11 @@ function List() {
 
 function Send({ me = null }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
-  const [f, setF] = useState({ label: '', firstName: '', email: '' });
+  // "Send a new link" (B244) opens this filled in with the organisation and email of the link it replaces.
+  const again = location.state?.again || null;
+  const [f, setF] = useState({ label: again?.label || '', firstName: '', email: again?.email || '' });
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState(null);
@@ -160,6 +163,9 @@ function Send({ me = null }) {
 function Results() {
   const { token } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // The list's own row for this link (B244: how long it works, and Send a new link while nobody has started it).
+  const listed = location.state?.link?.token === token ? location.state.link : null;
   const [state, setState] = useState({ loading: true });
   const [sort, setSort] = useState('att');
   const [turn, setTurn] = useState(0);
@@ -182,6 +188,12 @@ function Results() {
       <div className="cc-col">
         {back}
         <PageOpening label={d.completed_at ? when(d.completed_at) : null} title={d.client_label || PARTNER.title} line={line} />
+        {listed && worksUntilLine(listed) && (
+          <Card>
+            <p className="cc-quiet" data-works-until>{worksUntilLine(listed)}</p>
+            <p><MoreLink onClick={() => navigate('/coach/send', { state: { again: { label: listed.label, email: listed.email } } })}>{PARTNER.sendNew}</MoreLink></p>
+          </Card>
+        )}
       </div>
       {!line && draft && (
         <div className="hc-in hc-in--cards">

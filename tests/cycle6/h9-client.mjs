@@ -71,7 +71,9 @@ const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 function thisMonday() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
 
 async function pickDay(page, label, n) {
-  const box = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  const dateBox = page.locator('.ds-choice', { hasText: label }).locator('button.ds-date').last();
+  // The one commit-day control (cycle 28): "Another day" opens the month picker.
+  const box = (await dateBox.count()) ? dateBox : page.getByRole('button', { name: 'Another day' }).last();
   await box.click();
   await page.waitForTimeout(300);
   const on = addDays(n);
@@ -221,7 +223,8 @@ async function b46(p, width, run) {
     await until(async () => /What will you do first with/.test(await text(page.locator('.ds-guide-question'))));
     const question = await text(page.locator('.ds-guide-question'));
     check(`${tag}: the commit asks what, naming the person, with no typed "and when"`, question === `What will you do first with ${who}?`, question);
-    check(`${tag}: its day is the one date picker, never a typed box`, (await page.locator('.ds-choice', { hasText: 'Which day?' }).locator('button.ds-date').count()) === 1 && (await page.locator('input[type=date]:visible').count()) === 0);
+    // Cycle 28: the one commit-day control (Today, Tomorrow, Next Monday, Another day), never a typed box.
+    check(`${tag}: its day is the one commit-day control, never a typed box`, (await page.getByRole('button', { name: 'Another day' }).count()) === 1 && (await page.locator('input[type=date]:visible').count()) === 0);
     await page.locator('.ds-guide-body textarea').first().fill('Ask them to walk me through their plan');
     await nextIn(page);
     await page.waitForTimeout(300);

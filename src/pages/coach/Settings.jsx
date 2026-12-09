@@ -12,7 +12,7 @@ import { partnerSignedLine, signedWhen } from '../../lib/partners/agreement';
 import { openPartnerPdf } from '../../lib/partners/pdf';
 import { parseDbTimestamp } from '../../lib/dateFormatter';
 import { newId, removeRow, rowsOf, saveRow, saveRows, keyOf } from '../../lib/coach/store';
-import { addCoach, resendCoachInvite, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
+import { addCoach, resendCoachInvite, clientsSeeEmail, contactEmailProblem, decideProfile, saveCapacity, saveCoachContactEmail, saveCoachDetails, saveCoachFacts, switchCoach } from '../../lib/coach/actions';
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, countsSessions, coverState, dayWords, firstName, invitePending, inviteStateWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
@@ -131,7 +131,9 @@ function YourDetails() {
       <SettingRow
         label="Email clients see"
         value={coach.email || ''}
-        words={coach.email ? <span className="ds-address">{coach.email}</span> : 'Not added yet'}
+        // B257 (NEXT.md 9 Dec 17:22, answer 3): the email clients really see, never hidden: the one set here, else the
+        // sign-in email, as 165's my_coach_email() falls back to it.
+        words={clientsSeeEmail(coach, user) ? <>{'Clients see: '}<span className="ds-address" data-clients-see>{clientsSeeEmail(coach, user)}</span></> : 'Not added yet'}
         editor={textEditor({ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 })}
         check={contactEmailProblem}
         onSave={(v) => saved(async () => { await saveCoachContactEmail(coach, v); reloadRole(); reloadCoaches(); }, {

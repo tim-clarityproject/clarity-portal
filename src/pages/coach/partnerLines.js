@@ -4,14 +4,41 @@ import { formatSavedDate, parseDbTimestamp } from '../../lib/dateFormatter.js';
 // "today", "yesterday" or "Mon 30 Nov", inside a sentence.
 export const when = (v) => (v ? formatSavedDate(parseDbTimestamp(v)).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase()) : '');
 
+// B244 (cycle 28; NEXT.md 9 Dec 17:22, item 14): a Health Check link works for 30 days from sending (169): from when
+// its email went, else from when it was made. A link nobody has started then ends ("This link has ended. Ask Rowan
+// for a new one."); one already started carries on to the end, as 076 lets a switched-off partner's guest finish.
+export const LINK_DAYS = 30;
+
+/** The last moment an unstarted link works (a Date), or null for a started, finished or switched-off one. */
+export function worksUntil(link) {
+  if (!link || link.disabled || link.status !== 'invited') return null;
+  const from = parseDbTimestamp(link.emailed_at || link.created_at);
+  if (!from || Number.isNaN(from.getTime())) return null;
+  return new Date(from.getTime() + LINK_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/** Whether an unstarted link has run its 30 days. */
+export const linkOver = (link, now = new Date()) => {
+  const until = worksUntil(link);
+  return Boolean(until && until.getTime() <= now.getTime());
+};
+
+/** "Works until Fri 8 Jan." (the year only outside this year), or "This link has ended."; null for a started link. */
+export function worksUntilLine(link, now = new Date()) {
+  const until = worksUntil(link);
+  if (!until) return null;
+  return until.getTime() <= now.getTime() ? 'This link has ended.' : `Works until ${formatSavedDate(until)}.`;
+}
+
 /** One link's line: how far it has got, in a sentence. */
-export function partnerStatusLine(link) {
+export function partnerStatusLine(link, now = new Date()) {
   if (link?.disabled) return 'This link is switched off.';
   if (link?.status === 'complete') return link.shared === false ? `Finished ${when(link.completed_at)}, kept to themselves.` : `Finished ${when(link.completed_at)}.`;
   if (link?.status === 'in_progress') return 'Started, not finished yet.';
   // C5-10 (cycle 6; 132): "Sent" only once the email went; a link made with no email (a preview, or one the partner
   // copies to send themselves) says so.
-  if (link?.emailed_at) return `Sent ${when(link.emailed_at)}, not started yet.`;
-  return `Link made ${when(link?.created_at)}, not started yet.`;
+  const until = worksUntilLine(link, now);
+  if (link?.emailed_at) return `Sent ${when(link.emailed_at)}, not started yet.${until ? ` ${until}` : ''}`;
+  return `Link made ${when(link?.created_at)}, not started yet.${until ? ` ${until}` : ''}`;
 }
 

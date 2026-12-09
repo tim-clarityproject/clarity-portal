@@ -79,7 +79,7 @@ export default function PrepareConversationTool({
       question: QUESTIONS.when,
       // The commit question can't be skipped (question rule 34).
       required: true,
-      check: () => commitMissing(plan),
+      check: () => commitMissing(plan) || (guest ? null : commit.problem),
       onNext: guest ? undefined : commit.onNext,
       // The shared box and its day (Draft 6's parts): the box first, then the day, never in the past.
       render: () => (

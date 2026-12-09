@@ -80,8 +80,9 @@ test('B46: the Team check commit asks what, and its own day is picked', () => {
 
 test('B46: the commit step draws the one date picker and the time picker, never a typed box', () => {
   const tool = src('src/pages/teamCheck/TeamCheckTool.jsx');
-  assert.match(tool, /<DatePicker label="Which day\?" value=\{commitWhen\(check\)\.on\}/);
-  assert.match(tool, /<TimePick label="Time" optional/);
+  // Cycle 28 (sweep slice 3 answer 8): the one commit-day control, Today, Tomorrow, Next Monday and Another day.
+  assert.match(tool, /<CommitDay date=\{commitWhen\(check\)\.on\}[\s\S]*?onTime=/);
+  assert.match(src('src/pages/toolFocus/CommitDay.jsx'), /<TimePick label=\{timeLabel\} optional=\{timeOptional\}/);
 });
 
 test('B37: a new own question is kept on Enter or on leaving the row, never on a pause', () => {

@@ -890,6 +890,8 @@ function NextStepCard({ versionId, step, onStep, onSave }) {
     const wrong = nextStepProblem(kept);
     setProblem(wrong);
     if (wrong) return;
+    // B272 everywhere: with several Strategies the next step's to-do waits for the person's own pick.
+    if (commit.check()) return;
     const before = kept.todo?.id || null;
     latest.current = null;
     await commit.onNext();
