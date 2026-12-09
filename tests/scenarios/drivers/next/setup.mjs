@@ -150,8 +150,8 @@ async function price({ page, s, rec, scope, state }) {
   // scenario's differs from what's shown.
   const shown = (await scope.locator('[data-field="currency"]').first().getAttribute('data-currency').then((v) => v || '').catch(() => '')).trim();
   if (!shown.includes(f.money.currency)) {
-    // M30 (cycle 8; NEXT.md 8 Dec 19:24): the currency shows as "US$ · Edit" beside the price, and Edit shows the list's
-    // box: one tap more than the drop-down before it, counted as it is.
+    // M30 (cycle 8; NEXT.md 8 Dec 19:24): the currency shows as "US$ · Edit" beside the price, and Edit opens the list
+    // itself (cycle 22), so Edit and the pick are two steps, as the drop-down's were.
     const edit = scope.locator('[data-action="edit-currency"]').first();
     if (await edit.count()) { await edit.click(); rec.step('opened the currency'); }
     const got = await pickFrom(page, scope.locator('[data-field="currency"]'), 'Currency', f.money.currency, rec);

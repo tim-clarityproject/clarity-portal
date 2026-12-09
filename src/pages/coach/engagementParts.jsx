@@ -55,11 +55,11 @@ export function PriceField({ value, currency, onChange, onCurrency, optional = t
       {/* A second amount in the same engagement (a deposit, 131) is in its price's currency: no second picker. */}
       {currencyShown && !currencyPick && <div data-field="currency"><Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={onCurrency} /></div>}
       {/* M30 (NEXT.md 8 Dec 19:24 §4 h4): on an engagement the currency is a visible pick beside the price, "US$ · Edit",
-          so a coach can't miss which currency it is; Edit opens the list. */}
+          so a coach can't miss which currency it is; Edit opens the list itself (one press, then the pick). */}
       {currencyShown && currencyPick && (
         <div data-field="currency" data-currency={currency} className="cc-currency-pick">
           {editCurrency
-            ? <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} onChange={(c) => { onCurrency(c); setEditCurrency(false); }} />
+            ? <Dropdown label="Currency" options={MONEY_CURRENCIES} value={currency} startOpen onChange={(c) => { onCurrency(c); setEditCurrency(false); }} />
             : (
               <>
                 <span className="cc-field-label">Currency</span>

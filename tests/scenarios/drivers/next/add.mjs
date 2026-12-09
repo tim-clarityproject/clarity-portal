@@ -24,7 +24,9 @@ export async function pickFrom(page, scope, label, wants, rec) {
 }
 const listOptions = (page) => page.locator('.ds-listbox [role="option"]');
 async function openList(page, box, rec, label) {
-  await box.click(); rec.step(`opened ${label}`);
+  // A list already open (M30's currency Edit opens it itself) is read as it is: pressing would close it.
+  const already = (await box.getAttribute('aria-expanded').catch(() => null)) === 'true';
+  if (!already) { await box.click(); rec.step(`opened ${label}`); }
   await page.locator('.ds-listbox').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(150);
   return (await listOptions(page).allInnerTexts()).map((o) => o.split('\n')[0].trim());

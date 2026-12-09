@@ -131,7 +131,10 @@ try {
       const before = (await cur.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
       check(`C ${at} the currency shows beside the price as a visible pick`, /£ · Edit/.test(before) || /£\s*·\s*Edit/.test(before), before);
       await panel(page).locator('[data-action="edit-currency"]').first().click();
-      if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: 'Currency' }).click();
+      await page.waitForTimeout(200);
+      const openAtOnce = await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false);
+      check(`C ${at} Edit opens the currency list in one press (cycle 22: Add client's steps)`, openAtOnce, openAtOnce);
+      if (!openAtOnce) await panel(page).getByRole('combobox', { name: 'Currency' }).click();
       await page.getByRole('option', { name: 'USD', exact: true }).click();
       await page.waitForTimeout(250);
       const after = (await cur.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
