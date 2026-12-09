@@ -205,7 +205,7 @@ function Tip({ tip, onClosed }) {
   );
 }
 
-function StepHead({ step, headingRef, positionId }) {
+function StepHead({ step, headingRef, positionId, onlyYou = false }) {
   // The "i" opens as every "i" does (useInfoToggle), and Escape closes open help first.
   const { open: infoOpen, buttonRef: infoButtonRef, panelRef: infoPanelRef, buttonProps: infoProps } = useInfoToggle();
   const { open: nudgeOpen, buttonRef: nudgeButtonRef, panelRef: nudgePanelRef, buttonProps: nudgeProps } = useInfoToggle();
@@ -255,6 +255,9 @@ function StepHead({ step, headingRef, positionId }) {
             word so it is never on its own line (Tim, 5 Nov, 11:09). */}
         {titleWithAside(step.title || step.question, step.eye)}
       </Heading>
+      {/* Straight in (17:55 point 1; B361, cycle 30): "Only you see this until you save it." is the first screen's one
+          line, straight under the question, before any nudge or See an example. */}
+      {onlyYou && <p className="ds-guide-only-you">{ONLY_YOU_LINE}</p>}
       {step.statement && <StatementPanel>{step.statement}</StatementPanel>}
       {step.nudges?.map((line, n) => (
         <p key={line} className="ds-guide-nudge">
@@ -699,7 +702,10 @@ export default function GuidedTool({
   const firstShare = 100 / Math.max(1, steps.length) / 3;
   const rawWidth = last ? 100 : progress === 'percent' ? percentWidth({ percent, steps: steps.length })
     // From the first share to full in even steps (stepFrame.js's progressWidth).
-    : Math.min(100, firstShare + ((place ? position : i) / Math.max(1, (place ? countOf : steps.length) - 1)) * (100 - firstShare));
+    // B348 (cycle 30): by the line's own forward share (`lineForward`), so a screen added ahead (the Emotional wash's
+    // thought screens, the Monthly review's follow-ups) never holds the line still on the next Next.
+    : place ? Math.min(100, firstShare + (position / Math.max(1, countOf - 1)) * (100 - firstShare))
+      : Math.min(100, firstShare + (lineAt.current.shown / 100) * (100 - firstShare));
   const before = shownLine.current;
   const lineWidth = before && i >= before.i && direction !== 'back' && rawWidth < before.width ? before.width : rawWidth;
   shownLine.current = { i, width: lineWidth };
@@ -815,8 +821,7 @@ export default function GuidedTool({
                   step.render(tool)
                 ) : (
                   <>
-                    <StepHead step={step} headingRef={headingRef} positionId={positionId} />
-                    {straightIn && position === 0 && <p className="ds-guide-only-you">{ONLY_YOU_LINE}</p>}
+                    <StepHead step={step} headingRef={headingRef} positionId={positionId} onlyYou={straightIn && position === 0} />
                     <div className="ds-guide-body">{step.render(tool)}</div>
                     {/* Never a greyed-out button: a calm line says what is needed (M9). */}
                     {problem && (

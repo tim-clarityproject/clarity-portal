@@ -181,9 +181,9 @@ async function run(browser, width) {
   await page.locator('.ds-guide-body .ew-commit textarea, .ds-guide-body .ew-commit input').first().fill(stepText);
   await pressNext(page);
   pass(`${tag}: then asks when`, await problem(page, 'Choose when to carry on.'));
-  await page.locator('.ew-commit .ds-date').click();
-  await sleep(400);
-  await page.locator('[role="dialog"] button[aria-label]').filter({ hasNotText: /^$/ }).last().click();
+  // The one commit-day control since cycle 30 (B349): Tomorrow is one tap.
+  await sleep(450);
+  await page.locator('.ew-commit').getByRole('radio', { name: 'Tomorrow' }).first().click();
   const dd = page.locator('.ew-commit button', { hasText: 'Choose one' });
   if (await dd.count()) { await dd.first().click(); await sleep(300); await page.getByRole('option').first().click(); }
   await checkScreen(page, `${tag}, what you’ll do and when`);

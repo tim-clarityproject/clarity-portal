@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../supabase';
-import { saveOrQueue, waitingToSend } from '../syncQueue';
+import { saveOrQueue, subscribeQueue, waitingToSend } from '../syncQueue';
 import { isMissingTable, tableReady } from '../performance/tableReady';
 import { parseDbTimestamp } from '../dateFormatter';
 import { deviceKey, readJson, writeJson } from '../deviceStore';
@@ -319,7 +319,41 @@ async function sendReview(userId, key, r) {
       if (again && !again.gone) return sendReview(userId, key, again);
     }
   }
+  // B365 (cycle 30): a first review sent through the queue (it waited behind another save, or the connection dropped)
+  // never reached the read-back above, so its next chance waited for a later visit and a later move. It is now
+  // followed: once the queue lands the review, the row is read back and the next chance sent.
+  if (res?.status === 'queued' && !r.gone && r.nextPending && r.nextChance?.trim() && !nextKnown()) followLanding(userId);
   return res?.status === 'queued' ? 'queued' : 'saved';
+}
+
+// The people whose first review's next chance waits for the queue to land the review (B365).
+const waitingNext = new Set();
+let landingOff = null;
+function followLanding(userId) {
+  waitingNext.add(userId);
+  if (landingOff) return;
+  // peak_reviews isn't one of the queue's versioned tables, so its landing is heard as the queue emptying.
+  landingOff = subscribeQueue(() => {
+    for (const uid of [...waitingNext]) {
+      if (waitingToSend(uid)) continue;
+      waitingNext.delete(uid);
+      sendWaitingNext(uid).catch(() => {});
+    }
+    if (!waitingNext.size && landingOff) { landingOff(); landingOff = null; }
+  });
+}
+
+/** Every review here whose next chance waited for 070: read one back, and once the column shows, send them again. */
+async function sendWaitingNext(userId) {
+  const pending = Object.entries(read(userId).reviews).filter(([, r]) => !r.gone && r.nextPending && r.nextChance?.trim());
+  if (!pending.length) return false;
+  if (!nextKnown() && !(await learnNextFrom(userId, pending[0][1]))) return false;
+  const cur = read(userId);
+  const reviews = { ...cur.reviews };
+  for (const [key] of pending) if (reviews[key]) reviews[key] = { ...reviews[key], sent: false, refused: false };
+  write(userId, { ...cur, reviews });
+  await movePeak(userId);
+  return true;
 }
 
 /** Read one saved review back with select=*: true when it shows 070's column is there now. Never throws. */
@@ -567,6 +601,9 @@ export async function refreshPeak(userId) {
     }
     for (const [key, r] of Object.entries(reviews)) if (!keys.has(key) && (r.sent === true || r.gone === true)) delete reviews[key];
     write(userId, { ...s, moments, reviews });
+    // B365: a next chance kept before the column was seen is sent now, not on the person's next move.
+    const resend = Object.values(reviews).some((r) => r.nextPending && r.sent === false && !r.gone && r.nextChance?.trim());
+    if (resend && nextKnown()) movePeak(userId).catch(() => {});
     return true;
   } catch {
     return false;

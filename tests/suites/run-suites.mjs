@@ -526,6 +526,9 @@ const SUITES = [
   // Another day with the Time list open (B338), the browser's Back inside the form tools (FK7), and the feedback script
   // (B322, B331) and saved page (B332).
   { name: 'c29-commits', file: 'tests/tools/c29-commits.mjs', sql: ['supabase/migrations/169_health_check_link_30_days.sql', 'supabase/169_health_check_link_30_days_test.sql'], runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 30 (tools): B348 the wash's line moves on every screen, B349 its step's day and time, B365 a first peak review's
+  // next chance (once through the queue), B366, B361 straight in, B364 a guest's Prepare time at sign-up (183), item 7.
+  { name: 'c30-tools', file: 'tests/tools/c30-tools.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // Cycle 28 (client): B244 the Health Check link's 30 days (Rowan Pell's list, Send a new link, the guest's ended page),
   // B257 "Clients see:" on Your details, the Monthly review's skippable commit and its line (B312), at 1280 and 390.
   { name: 'c28-client', file: 'tests/tools/c28-client.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },

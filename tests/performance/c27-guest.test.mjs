@@ -65,7 +65,8 @@ test('B297: each next step with its day and time, as one grey line', () => {
 
 test('B298: Life balance’s first step takes an optional Time beside When?, kept with its day only', () => {
   const life = read('src/pages/wheelOfLife/WheelCheckIn.jsx');
-  assert.match(life, /<DatePicker label="When\?"[^\n]*\n\s*<TimePick label=\{WHEN_LABELS\.time\} optional/);
+  // Since cycle 30 (item 7) the day and the optional Time are the one commit-day control.
+  assert.match(life, /<CommitDay label=\{WHEN_LABELS\.day\}[^\n]*onTime=\{\(firstTime\) => setExtra\(\{ firstTime \}\)\} timeLabel=\{WHEN_LABELS\.time\}/);
   assert.match(life, /time: firstTime \}\);/);
   assert.deepEqual(lifeBalanceAnswers({ first: 'Book the gym', firstOn: '2026-12-11', firstTime: '07:15' }, 'c1'),
     { version: 1, checkinId: 'c1', first: 'Book the gym', firstOn: '2026-12-11', firstTime: '07:15' });

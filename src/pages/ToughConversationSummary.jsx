@@ -129,7 +129,8 @@ export default function ToughConversationSummary() {
           )}
           <div className="plan-sum-row">
             <p className="plan-sum-label">Coaching questions</p>
-            <div className="plan-sum-value plan-sum-value--list">
+            {/* B366 (cycle 30): the list's indent only for a list, so "No coaching questions chosen." starts on the column's edge. */}
+            <div className={`plan-sum-value${chosenQuestions.length > 0 ? ' plan-sum-value--list' : ''}`}>
               {chosenQuestions.length > 0 ? (
                 <ul style={{ margin: 0, padding: 0, listStylePosition: 'inside' }}>
                   {chosenQuestions.map((q, i) => <li key={i}>{q}</li>)}

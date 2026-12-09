@@ -19,7 +19,7 @@ import { repeatsItsAnswer } from './second-lines.test.mjs';
 let n = 0;
 const id = () => `id-${(n += 1)}`;
 const TODAY = new Date(2026, 10, 27);
-const th = (tid, text, more = {}) => ({ id: tid, text, choice: null, step: '', when: null, where: null, strategyId: null, ...more });
+const th = (tid, text, more = {}) => ({ id: tid, text, choice: null, step: '', when: null, time: '', where: null, strategyId: null, ...more });
 // An invented wash, as the tool keeps it.
 const sample = () => ({
   what: 'The chair backed the board member who undermined my plan in front of everyone.',
@@ -190,7 +190,7 @@ test('where an unfinished wash carries on: the first screen with nothing in it y
 test('the to-do for a step: wanted only for a thought to act on that goes to this week or the backlog', () => {
   const t = sample().thoughts[2];
   // Its day goes with it (FK2, 7 Dec), so the to-do lands in that day's week.
-  assert.deepEqual(wantedTodo(t), { text: t.step, where: 'week', strategyId: 's1', when: t.when });
+  assert.deepEqual(wantedTodo(t), { text: t.step, where: 'week', strategyId: 's1', when: t.when, time: null });
   assert.equal(wantedTodo({ ...t, where: WHERE.none }), null);
   assert.equal(wantedTodo({ ...t, choice: 'park' }), null);
   assert.equal(wantedTodo({ ...t, step: '  ' }), null);
@@ -241,7 +241,7 @@ test('saving: version 2 keeps every answer; a finished wash lets its empty boxes
   assert.equal(s.thoughts.length, 4);
   const done = savedAnswers({ ...sample(), thoughts: [...sample().thoughts, th('e', '')] }, { finished: true });
   assert.equal(done.thoughts.length, 3);
-  assert.deepEqual(done.thoughts[2], { id: 'c', text: sample().thoughts[2].text, choice: 'act', step: sample().thoughts[2].step, when: '2026-12-03', where: 'week', strategy_id: 's1' });
+  assert.deepEqual(done.thoughts[2], { id: 'c', text: sample().thoughts[2].text, choice: 'act', step: sample().thoughts[2].step, when: '2026-12-03', time: null, where: 'week', strategy_id: 's1' });
   assert.deepEqual(done.todos, { c: { id: 'todo-1', text: sample().todos.c.text, where: 'week', strategy_id: 's1' } });
   // It opens as it was.
   const back = washFrom(done, id);

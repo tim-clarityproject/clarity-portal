@@ -3678,8 +3678,9 @@
   white-space: nowrap;
 }
 
+/* Straight under the question, as a nudge sits (B361): 8px under it, then 20px to See an example or the answers. */
 .ui-root .ds-guide-only-you {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  margin: calc(var(--space-2) - var(--space-px28)) 0 var(--space-px20);
   font-size: var(--fs-body);
   color: var(--text-2);
 }
