@@ -30,7 +30,9 @@ import {
 } from '../../lib/coach/model';
 import { EmailPanel } from './LeadPanels';
 import { carriedTimeline, leadTimeline } from '../../lib/coach/crm';
-import { clientHistory, FIRST_RESULTS, historyByMeaning, historyMeaningKey, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
+import { clientHistory, emptyHistoryHint, FIRST_RESULTS, historyByMeaning, historyInvoices, historyMeaningKey, resultsWords, searchHistory } from '../../lib/coach/clientSearch';
+import { landOnNote } from '../../lib/coach/landOnNote';
+import { noteTitle, notesPinnedFirst, PIN_REFUSED } from '../../lib/coach/pinnedNotes';
 import './leads.css';
 import { engagementLengths, engagementPlace, engagementToSave, heldWords, lengthPlace, placeLine, nextSession, openWords, sortTodos, whenWords, withHeldTyped, withSessions } from '../../lib/coach/day';
 import { Back, Detail, EditCell, EditTitle, Eye, Fold, InlineLink, Line, TextLink, useCoachPortal, useEverySecond } from './parts';
@@ -346,7 +348,7 @@ export default function ClientPage() {
     } finally { busy.current = false; }
   };
   const pin = (n, on) => {
-    if (on && pinned.length >= 3) { toast.show('Up to 3 notes can be pinned. Unpin one first.'); return; }
+    if (on && pinned.length >= 3) { toast.say(PIN_REFUSED); return; }
     done(() => saveRow(userId, 'client_notes', { ...n, pinned: on }), on ? 'Pinned to the top' : 'Unpinned', () => saveRow(userId, 'client_notes', n));
   };
 
@@ -549,13 +551,13 @@ export default function ClientPage() {
               if (r?.run1) { setPdfProblem(null); if (r.version?.status === 'signed' || r.version?.client_signed_at) navigate(r.to); else setPanel('agreement'); }
               else if (r) navigate(r.to);
             } else if (open.type === 'note') {
-              // Back to the page with its Private notes open, the note in view.
+              // Back to the page with its Private notes open, the note in view and its words marked (B284, cycle 27:
+              // Notion jumps to the match). The overview comes back once the address has changed (?q= cleared) and
+              // draws in stages, so the note is scrolled to only once its place has settled, and again if it moves.
+              const words = q;
               setQ('');
               if (!folds.notes) toggle('notes');
-              // The overview comes back once the address has changed (?q= cleared), so wait for the note to be drawn.
-              let tries = 0;
-              const show = () => { const el = document.getElementById(`cc-note-${open.id}`); if (el) el.scrollIntoView({ block: 'center' }); else if ((tries += 1) < 30) requestAnimationFrame(show); };
-              requestAnimationFrame(show);
+              landOnNote(`cc-note-${open.id}`, words);
             }
           }}
         />
@@ -664,8 +666,8 @@ export default function ClientPage() {
                 {!engagement && <p className="cc-quiet">Add an engagement to count sessions against it.</p>}
               </Fold>
               <Fold title="Private notes" eye={<Eye sentence="Only you can see these." />} open={Boolean(folds.notes)} onToggle={() => toggle('notes')} summary={!notes.length ? '' : `${countWords(notes.length, 'note')}${pinned.length ? `, ${countFigure(pinned.length)} pinned` : ''}`}>
-                {notes.map((n) => (
-                  <Line key={n.id} id={`cc-note-${n.id}`} title={n.pinned ? 'Pinned' : dayWords(n.noted_on, todayKey)} small={n.body}>
+                {notesPinnedFirst(notes).map((n) => (
+                  <Line key={n.id} id={`cc-note-${n.id}`} title={noteTitle(n, dayWords(n.noted_on, todayKey))} small={n.body}>
                     <span className="cc-line-actions">
                       <TextLink aria-label={`${n.pinned ? 'Unpin' : 'Pin'} the note of ${dayWords(n.noted_on, todayKey)}`} onClick={() => pin(n, !n.pinned)}>{n.pinned ? 'Unpin' : 'Pin to the top'}</TextLink>
                       <TextLink aria-label={`Delete the note of ${dayWords(n.noted_on, todayKey)}`} onClick={() => done(() => removeRow(userId, 'client_notes', n.id).then(() => 'saved'), 'Deleted', () => saveRow(userId, 'client_notes', n))}>Delete</TextLink>
@@ -886,18 +888,20 @@ function PackPanel({ open, onClose, engagement }) {
  * client is searched (clientSearch.js), so another coach's client can never show here.
  */
 function ClientHistory({ q, setQ, profile, first, mySessions, notes, files, todos, agreementList, zone, onOpen, isOwner }) {
-  const { todayKey, sessionNotes = [], agreements = [], invoices = [], emails = [], emailLinks = [], leads = [], leadEvents = [], callTypes = [] } = useCoachPortal();
+  const { todayKey, sessionNotes = [], agreements = [], invoices = [], emails = [], emailLinks = [], leads = [], leadEvents = [], callTypes = [], state, organisations = [] } = useCoachPortal();
   const carried = useMemo(() => carriedTimeline(leadEvents, leads, profile.id), [leadEvents, leads, profile.id]);
   const leadHistory = useMemo(() => leadTimeline(carried, { emails, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) }), [carried, emails, todayKey, callTypes]);
-  const theirAgreementIds = useMemo(() => new Set(agreements.filter((a) => a.profile_id === profile.id).map((a) => a.id)), [agreements, profile.id]);
+  // B285: their own invoices, and the funding organisation's for their coaching ("To Tessaline Partners").
+  const engagementRows = useMemo(() => rowsOf(state, 'engagements'), [state]);
+  const theirInvoices = useMemo(() => historyInvoices({ profileId: profile.id, invoices, agreements, engagements: engagementRows, organisations }), [profile.id, invoices, agreements, engagementRows, organisations]);
   // Built once something is typed, and again only when what it reads changes, never for each letter (the tester).
   const typing = Boolean(clean(q));
   const items = useMemo(() => (typing ? clientHistory({
     profileId: profile.id, person: profile, zone, todayKey, sessions: mySessions, sessionNotes, notes, todos, files, emails, emailLinks,
     leadHistory, leadOf: (eventId) => carried.find((e) => e.id === eventId)?.lead_id || null,
     agreements: agreementList.map((r) => ({ ...r, at: agreements.find((a) => a.id === r.id)?.created_at || null })),
-    invoices: invoices.filter((i) => i.profile_id === profile.id || (i.agreement_id && theirAgreementIds.has(i.agreement_id))),
-  }) : []), [typing, profile, zone, todayKey, mySessions, sessionNotes, notes, todos, files, emails, emailLinks, agreementList, agreements, invoices, theirAgreementIds, leadHistory, carried]);
+    invoices: theirInvoices,
+  }) : []), [typing, profile, zone, todayKey, mySessions, sessionNotes, notes, todos, files, emails, emailLinks, agreementList, agreements, theirInvoices, leadHistory, carried]);
   const { userId } = useCoachPortal();
   // Meaning too (client-search.md): what's close in meaning follows what matches the words, by Supabase's own model.
   const meaningItems = useMemo(() => items.map((i) => ({ key: historyMeaningKey(i), title: i.title, words: i.body })), [items]);
@@ -936,7 +940,7 @@ function ClientHistory({ q, setQ, profile, first, mySessions, notes, files, todo
           {found.length > FIRST_RESULTS && (
             <div className="cc-acts"><MoreLink bare aria-expanded={all} aria-controls="cc-hist-card" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${found.length}`}</MoreLink></div>
           )}
-          {found.length === 0 && <p className="cc-note">Try a word you wrote, or a kind of thing such as invoice or summary.</p>}
+          {found.length === 0 && <p className="cc-note">{emptyHistoryHint(typed)}</p>}
         </Card>
       )}
     </div>

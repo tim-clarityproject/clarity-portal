@@ -9,10 +9,10 @@ import { deviceKey, readJson, writeJson } from '../../lib/deviceStore';
 import { keyOf, newId, removeRow, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { fieldValue, fieldWords } from '../../lib/coach/model';
 import {
-  BOARD_FOLD, dismissWaiting, EMPTY_LEAD_FILTERS, headingWords, LEAD_LAYOUTS, LEAD_ROW_MENU, leadBoard, leadCard, leadCountWords, leadDuplicates, leadFilterCount, leadFromWaiting,
+  alreadyALead, alreadyALeadWords, BOARD_FOLD, dismissWaiting, EMPTY_LEAD_FILTERS, headingWords, LEAD_LAYOUTS, LEAD_ROW_MENU, leadBoard, leadCard, leadCountWords, leadDuplicates, leadFilterCount, leadFromWaiting,
   leadListFromView, LEADS_EMPTY, LEADS_NO_MATCH, leadTableColumns, filterLeads, sortLeads, stageBesideLead, stageOf, WAITING_BUTTONS, WAITING_DISMISSED, waitingLine, waitingRows,
 } from '../../lib/coach/crm';
-import { EditCell, MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal, useNarrowerThan } from './parts';
+import { EditCell, InlineLink, MenuItem, MenuLabel, PopMenu, TextLink, useCoachPortal, useNarrowerThan } from './parts';
 import { BarDrop, ListBar, PersonRow } from './peopleParts';
 import { PickTick, useEvenCards, useTouchFirst } from './Clients';
 import { MORE, SAVE_PROBLEM, useLeadActions, useLeadData, useStartStages } from './leadParts';
@@ -317,13 +317,24 @@ export default function Leads() {
       label="Add lead: their name"
       addLabel="Add lead"
       onAdd={async (name) => { await actions.add({ name, email: '', organisation: '', source: 'other', referredBy: '' }); }}
-      more={(name) => (
+      more={(name) => {
+        // B289 (HubSpot, Pipedrive): a lead already here is named under the box, with a link to open it; adding stays allowed.
+        const same = alreadyALead(name, all);
+        const said = same ? alreadyALeadWords(same) : null;
+        return (
         <>
+          {said && (
+            <p className="cc-note cc-lead-already" role="status">
+              {said.line}{' '}
+              <InlineLink onClick={() => { setAdding(false); navigate(`/coach/leads/${same.id}`); }}>{said.open}</InlineLink>
+            </p>
+          )}
           <TextLink onClick={() => { setAddName(name); setAdding(false); setPanel('add'); }}>{PEOPLE.quickMore}</TextLink>
           {/* Send a tool from the quick add (CM): the name carried over; their email asked once; they join Leads. */}
           <TextLink onClick={() => { setAddName(name); setAdding(false); setSendingNew(true); }}>{GUEST_WORDS.sendThem}</TextLink>
         </>
-      )}
+        );
+      }}
     />
   );
 

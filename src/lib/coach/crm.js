@@ -1124,6 +1124,40 @@ export function leadDuplicates(leads, notSame = []) {
   }
   return pairs;
 }
+/**
+ * B289 (cycle 27; NEXT.md 9 Dec 16:22, HubSpot and Pipedrive warn on a duplicate as it is added): the lead a Quick add
+ * is about to repeat. The name typed (before any ", organisation") is held against every lead that isn't merged away
+ * or won, accents, case and spaces forgiven ("Amélia Hart" finds "Amelia Hart"), and, as leadDuplicates reads two
+ * names, the same last name with one first name starting the other ("Chris Doyle", "Christopher Doyle"). The typed
+ * email, when one is typed, finds the lead with that email too. Null when nothing matches; the add is never stopped.
+ * @returns {object|null} the lead
+ */
+export function alreadyALead(typed, leads = []) {
+  const bare = (v) => clean(String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '')).toLowerCase();
+  const text = String(typed ?? '');
+  const email = (text.match(/[^\s,<>]+@[^\s,<>]+\.[^\s,<>]+/) || [])[0] || '';
+  const name = bare(text.replace(email, '').split(',')[0]);
+  if (name.length < 2 && !email) return null;
+  const parts = name.split(' ');
+  const live = (leads || []).filter((l) => l && !l.merged_into && !l.won_at);
+  for (const l of live) {
+    if (email && l.email && lower(l.email) === lower(email)) return l;
+    const theirs = bare(l.name);
+    if (!theirs || !name) continue;
+    if (theirs === name) return l;
+    const them = theirs.split(' ');
+    if (parts.length > 1 && them.length > 1 && parts[parts.length - 1] === them[them.length - 1]) {
+      const a = parts[0];
+      const b = them[0];
+      if (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a))) return l;
+    }
+  }
+  return null;
+}
+
+/** B289's words under the Quick add box: "Amelia Hart is already a lead." and the link "Open Amelia". */
+export const alreadyALeadWords = (lead) => ({ line: `${clean(lead?.name)} is already a lead.`, open: `Open ${leadFirst(lead) || 'them'}` });
+
 /** The setting after "They’re different people": the pair is never asked about again. */
 export const withNotSame = (crm, a, b) => ({ ...(crm || {}), not_same: [...((crm || {}).not_same || []), [a.id, b.id].sort()].slice(-500) });
 

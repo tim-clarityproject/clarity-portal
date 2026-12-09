@@ -240,7 +240,7 @@ async function flows() {
   await press(page, 'Start my day');
   report.pass('flow: Start my day says so, with Undo', (await toast(page)) === 'Your day is planned', await toast(page));
   let text = await words(page);
-  report.pass('flow: the plan moved the to-dos and the offer has gone', !/Plan my day/.test(text) && /Call Priya about the keynote/.test(text) && !/Draft the Northfield workshop outline/.test(text));
+  report.pass('flow: the plan moved the to-dos and the offer has gone (B154: Plan my day again stays)', !/Plan my day(?! again)/.test(text) && /Call Priya about the keynote/.test(text) && !/Draft the Northfield workshop outline/.test(text));
   await undo(page);
   text = await words(page);
   report.pass('flow: Undo puts every to-do and the day back', /Plan my day/.test(text) && !/Call Priya about the keynote/.test(text) && /Draft the Northfield workshop outline/.test(text));

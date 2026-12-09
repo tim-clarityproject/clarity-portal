@@ -15,6 +15,7 @@ const TEST_TOAST_EVENT = TEST_HOOKS ? 'clarity-test-toast' : '';
 // "Undo", "Errors"). One short line at the bottom of the screen:
 //   toast.show('Added to this week.')   about 3 seconds, mint tick
 //   toast.saved({ onUndo })              "Saved · Undo", about 5 seconds
+//   toast.say('Up to 3 notes can be pinned. Unpin one first.')   about 3 seconds, no tick
 //   toast.error()                        "That didn't save. Check your connection and try again."
 // One at a time: a new toast replaces the one showing. The timer pauses
 // while the pointer or keyboard focus is on the toast, so Undo can always
@@ -89,6 +90,9 @@ export function ToastProvider({ children }) {
       if (keepUndo && current.current?.kind === 'undo') return;
       open({ kind: 'done', message }, TOAST_MS);
     },
+    // A calm line with no tick (B283, cycle 27): what a press couldn't do, said plainly ("Up to 3 notes can be
+    // pinned. Unpin one first."); never a success's tick, never an error's coral.
+    say: (message) => open({ kind: 'note', message }, TOAST_MS),
     // `action` (B230, cycle 25): one next step beside Undo, { label, onPress } ("Make her agreement" after Won).
     saved: ({ message = 'Saved', onUndo, long = false, action = null } = {}) => open({ kind: 'undo', message, onUndo, action }, long ? TOAST_LONG_UNDO_MS : TOAST_UNDO_MS),
     error: (message = ERROR_MESSAGE) => open({ kind: 'error', message }, TOAST_UNDO_MS),
@@ -248,7 +252,7 @@ export function ToastProvider({ children }) {
                   restoreFocus(back);
                 }}
               >
-                {toast.kind !== 'error' && <Tick />}
+                {toast.kind !== 'error' && toast.kind !== 'note' && <Tick />}
                 <span className="ds-toast-text">{toast.message}</span>
                 {toast?.action?.label && typeof toast.action.onPress === 'function' && (
                   <button type="button" className="ds-toast-undo" onClick={() => { const go = toast.action.onPress; hide(); go(); }}>{toast.action.label}</button>
