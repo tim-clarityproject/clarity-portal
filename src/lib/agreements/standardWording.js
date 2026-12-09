@@ -3,7 +3,7 @@ import { planName } from '../levels.js';
 import { hoursWords, lowerFirst, moneyText, rateText, upperFirst } from './currency.js';
 import { blocksText } from './pricing.js';
 import { firstPayment, hasRest, investmentWords } from './settling.js';
-import { isPerSession, kindOf, perSessionMinutes, PLACES, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, kindOf, minMonths, perSessionMinutes, PLACES, selfFunded } from './terms.js';
 import { blockMinutes } from './hours.js';
 import { DIRECT_DEBIT_ON, SETTLE_WAYS } from '../billing/directDebit.js';
 
@@ -256,6 +256,14 @@ export const STANDARD = {
       // Per session (SU, Claude 8 Dec 04:25): no term and no count; either side ends it with notice.
       ? P('This agreement has no fixed term. Either of you can end it with 30 days’ notice in writing.',
         'You book coaching sessions as you need them, and you only invest in the ones you have.')
+      // Ongoing (cycle 8, NEXT.md 8 Dec 14:22 §2): rolling month to month, 30 days' notice either way, and a minimum
+      // term only where one was picked (wording waiting for Tim's approval: coachb's hand-back).
+      : isOngoing(t)
+      ? (minMonths(t)
+        ? P(`This agreement carries on month to month after a minimum term of ${minMonths(t)} months. Either of you can end it with 30 days’ notice in writing, ending no sooner than the last day of those ${minMonths(t)} months.`,
+          'A few months gives the coaching time to work, and after that you’re never locked in.')
+        : P('This agreement has no fixed term and carries on month to month. Either of you can end it with 30 days’ notice in writing.',
+          'You’re never locked in, and you only invest in the months you have.'))
       : k === 'retainer'
       ? P('This agreement runs in 6-month terms, and renews for another 6 months unless either of you says otherwise at least 30 days before a term ends.')
       : t.fullTerm
@@ -271,7 +279,8 @@ export const STANDARD = {
         // The first-month break point (M29's quote, Tim, 30 Nov 14:13): either side can stop after the first month, and
         // the client only invests in that month. Coaching sessions and a retainer; never a one-off piece of work, a
         // block of hours or a team's programme. Said without money for a client their organisation funds.
-        ...((k === 'sessions' || k === 'retainer') && !isPerSession(t) ? [breakPoint(t)] : []),
+        // Ongoing with no minimum term: 30 days' notice already ends it any month, so no break point is said.
+        ...((k === 'sessions' || k === 'retainer') && !isPerSession(t) && !(isOngoing(t) && !minMonths(t)) ? [breakPoint(t)] : []),
         // Polish 1, Stage C (M28 version 6's "What happens after the six months?"): only "It renews" changes the wording.
         ...(k === 'sessions' && t.after === 'renew' ? [P(`It then renews for another ${termMonths(t)} months, unless either of you says otherwise at least 30 days before it ends.`)] : []),
         ...(k === 'sessions' ? [P('Coaching sessions not used by the end date expire, unless you agree an extension with your coach.',

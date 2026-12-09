@@ -46,13 +46,13 @@ test('a waiting person with no name is named by their email', () => {
   assert.equal(freePlaceTitle('  Board day '), 'A place is free at Board day');
 });
 
-test('Delete shows only when nobody is registered, once cancelled, or once past; Cancel only while it can tell', () => {
-  assert.deepEqual(workshopEndings({ workshop: w, audience: 3, now }), { cancel: true, delete: false });
-  assert.deepEqual(workshopEndings({ workshop: w, audience: 0, now }), { cancel: true, delete: true });
-  assert.deepEqual(workshopEndings({ workshop: { ...w, cancelled_at: '2026-12-07T10:00:00Z' }, audience: 3, now }), { cancel: false, delete: true });
-  assert.deepEqual(workshopEndings({ workshop: { ...w, starts_at: '2026-12-01T09:00:00Z' }, audience: 3, now }), { cancel: false, delete: true });
-  // Before 106 there's nothing to tell them with, so Delete stays as it was.
-  assert.deepEqual(workshopEndings({ workshop: w, audience: 3, now, told: false }), { cancel: false, delete: true });
+test('Delete shows only when nobody is registered or once cancelled; a past one with people is archived (cycle 8); Cancel only while it can tell', () => {
+  assert.deepEqual(workshopEndings({ workshop: w, audience: 3, now }), { cancel: true, delete: false, archived: false });
+  assert.deepEqual(workshopEndings({ workshop: w, audience: 0, now }), { cancel: true, delete: true, archived: false });
+  assert.deepEqual(workshopEndings({ workshop: { ...w, cancelled_at: '2026-12-07T10:00:00Z' }, audience: 3, now }), { cancel: false, delete: true, archived: false });
+  assert.deepEqual(workshopEndings({ workshop: { ...w, starts_at: '2026-12-01T09:00:00Z' }, audience: 3, now }), { cancel: false, delete: false, archived: true });
+  // Before 106 there's nothing to tell them with, so Delete stays as it was, but never for a record.
+  assert.deepEqual(workshopEndings({ workshop: w, audience: 3, now, told: false }), { cancel: false, delete: true, archived: false });
 });
 
 test('pasted rows: places first, then waiting in the pasted order; confirm false only when unticked and 135 is there', () => {

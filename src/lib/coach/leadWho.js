@@ -138,3 +138,19 @@ export function withTitle(lead, title) {
   }
   return { ...lead, name: t };
 }
+
+/**
+ * The contact a person added in Add lead's "Who?" becomes (cycle 8, NEXT.md 8 Dec 19:24 §4, h3; Pipedrive, where adding
+ * a deal's new person adds them to Contacts): Contacts is one list, so a person named on a lead is a contact too, linked
+ * by the lead's network_person_id. Only with a name (a role alone, "Their head of people", isn't anyone to keep in
+ * touch with yet); the owner's Contacts only (an associate has none).
+ * @returns {object|null} a network_people row, or null when there is no one to add
+ */
+export function contactFromWho({ id, coachId, first = '', last = '', role = '', email = '', organisation = '', organisationId = null, todayKey = null } = {}) {
+  const name = [clean(first), clean(last)].filter(Boolean).join(' ');
+  if (!id || !coachId || !name) return null;
+  return {
+    id, coach_id: coachId, name: name.slice(0, 120), role: clean(role).slice(0, 120) || null, email: clean(email).toLowerCase() || null,
+    organisation: clean(organisation).slice(0, 120) || null, organisation_id: organisationId || null, ...(todayKey ? { added_on: todayKey } : {}),
+  };
+}

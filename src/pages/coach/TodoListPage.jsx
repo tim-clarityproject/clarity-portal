@@ -45,7 +45,7 @@ function HeadingBox({ start = '', button, onSave, onCancel }) {
 
 export default function TodoListPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
-  const { userId, coach, isOwner, todos, todoLists, todoHeadings, clients, organisations, todayKey } = useCoachPortal();
+  const { userId, coach, isOwner, todos, todoLists, todoHeadings, clients, pickClients, organisations, todayKey } = useCoachPortal();
   const navigate = useNavigate();
   const toast = useToast();
   const picks = useTodoPicks();
@@ -128,7 +128,7 @@ export default function TodoListPage() {
             <Dropdown
               label="Client"
               search="Search clients"
-              options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past' || c.id === list.profile_id).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
+              options={[{ value: 'none', label: 'No client' }, ...[...(pickClients || clients)].filter((c) => c.status !== 'past' || c.id === list.profile_id).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
               value={list.profile_id || 'none'}
               onChange={(v) => done(() => saveRow(userId, 'coach_todo_lists', { ...list, profile_id: v === 'none' ? null : v }), 'Saved', () => saveRow(userId, 'coach_todo_lists', list).catch(() => {}))}
             />

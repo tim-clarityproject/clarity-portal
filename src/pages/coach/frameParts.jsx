@@ -57,7 +57,7 @@ function useFocusBack(open) {
 
 /** One box finds everything (client-search.md): one list by words and meaning, recent searches before anything is typed. */
 export function Search({ open, onClose }) {
-  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, whole, state, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
+  const { userId, isOwner, clients, groups, workshops, organisations, admin, adminReady, coaches, coach, calItems, calGuests, settings, todayKey, leads, leadStages, boards, partial, whole, state, pickClients, sessions = [], sessionNotes = [], todos = [], invoices = [], emails = [], emailLinks = [] } = useCoachPortal();
   const navigate = useNavigate();
   const here = useLocation();
   const toast = useToast();
@@ -106,7 +106,8 @@ export function Search({ open, onClose }) {
     const orgName = (id) => orgNames.get(id) || '';
     const mine = new Set(clients.map((c) => c.id));
     return [
-      ...clients.map((p) => ({ key: `c:${p.id}`, title: p.name, kind: p.status === 'past' ? 'Past client' : 'Client', also: `${orgName(p.organisation_id)} ${p.email || ''}`, to: `/coach/clients/${p.id}` })),
+      // B44 (cycle 8): a record that only carries an open lead's quote is found as the lead, never as a client.
+      ...(pickClients || clients).map((p) => ({ key: `c:${p.id}`, title: p.name, kind: p.status === 'past' ? 'Past client' : 'Client', also: `${orgName(p.organisation_id)} ${p.email || ''}`, to: `/coach/clients/${p.id}` })),
       // The owner finds associates' clients by name only, for admin.
       ...(isOwner ? admin.filter((a) => !mine.has(a.profile_id) && a.coach_id !== coach.id).map((a) => ({ key: `a:${a.profile_id}`, title: a.name, kind: `${possessive(a.coach_first_name)} client`, admin: a.coach_first_name })) : []),
       ...groups.map((g) => ({ key: `g:${g.id}`, title: g.name, kind: 'Group', also: orgName(g.organisation_id), to: `/coach/groups/${g.id}` })),
@@ -118,7 +119,7 @@ export function Search({ open, onClose }) {
       // (walk of Stage C, item 1).
       ...(BOARDS_ON ? boardSearchItems(boards, { isOwner }) : []),
     ];
-  }, [armed, clients, groups, workshops, organisations, admin, isOwner, coach, leads, leadStages, boards]);
+  }, [armed, clients, pickClients, groups, workshops, organisations, admin, isOwner, coach, leads, leadStages, boards]);
   const fixed = useMemo(() => ({
     pages: [
       ...menuFor({ isOwner, live: LIVE, hasShared: BOARDS_ON && boardsFor(boards, { isOwner }).length > 0 }).map((i) => ({ key: `p:${i.key}`, title: i.label, kind: 'Page', to: i.to })),

@@ -301,7 +301,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   const repeats = Boolean(i?.repeat_rule);
   const guests = i ? cal.calGuests.filter((g) => g.item_id === i.id && !d.gone.includes(g.id)) : [];
   const read = invited(d.paste);
-  const found = pickPeople(q, { clients: cal.clients, contacts: rowsOf(cal.state, 'organisation_contacts'), coaches: cal.coaches.filter((c) => c.id !== cal.coach.id) })
+  const found = pickPeople(q, { clients: cal.pickClients || cal.clients, contacts: rowsOf(cal.state, 'organisation_contacts'), coaches: cal.coaches.filter((c) => c.id !== cal.coach.id) })
     .filter((p) => !d.picked.some((x) => x.name === p.name && x.email === p.email) && !guests.some((g) => g.name === p.name));
   const length = d.allDay ? null : typedTimes({ day: d.day, from: d.from, to: d.to, coachZone: cal.coachZone });
   const link = i ? joinLink(i, e.session) : null;

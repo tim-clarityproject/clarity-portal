@@ -8,7 +8,7 @@ import {
 import { ONE_TAP_MS } from '../../../components/design/GuidedTool';
 import { newId, removeRow, rowsOf, saveRow } from '../../../lib/coach/store';
 import { withdrawQuote } from '../../../lib/coach/withdrawQuote';
-import { checkTerms, isPerSession, kindOf, perSessionLine, perSessionMinutes, selfFunded } from '../../../lib/agreements/terms';
+import { checkTerms, isPerSession, kindOf, minMonths, MIN_TERMS, minTermWords, perSessionLine, perSessionMinutes, selfFunded } from '../../../lib/agreements/terms';
 import { LENGTHS, lengthWords, otherLengths } from '../../../lib/coach/engagementForm';
 import { CURRENCY, moneyText, rateText } from '../../../lib/agreements/currency';
 import { gbpValue, underWarning } from '../../../lib/agreements/fx';
@@ -583,6 +583,11 @@ function Question({ qkey, t, set, save, soon, next, ctx, todayKey, pkgs, chooseP
         ]} />
       );
     }
+    // Ongoing (cycle 8, 14:22 §2): the minimum term, picked, None first and chosen to start.
+    case 'minterm': return (
+      <Choose label={words} soon={soon} value={String(minMonths(t))} onPick={(v) => set('minterm', Number(v))}
+        options={MIN_TERMS.map((n) => ({ value: String(n), label: minTermWords(n) }))} />
+    );
     case 'owner': return (
       <Choose label={words} soon={soon} value={t.hours?.owner || 'client'} onPick={pick('owner')} options={[
         { value: 'client', label: `${first}, once it’s settled` }, { value: 'coach', label: `You, licensed to ${first}` },

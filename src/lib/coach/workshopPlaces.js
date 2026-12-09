@@ -70,13 +70,46 @@ export function freePlaceItems({ workshops = [], attendees = [], now = new Date(
 /**
  * The workshop page's ways out. `audience`: the people registered or waiting (with an email). `told`: 106 is there, so
  * Cancel can tell them. Before 106 Delete stays as it was (there is nothing to tell them with).
+ * `registered`: the people who held a place (registered, or marked as came). Cycle 8 (NEXT.md 8 Dec 14:22 §2, h9's
+ * calls, with 04:25): a workshop that has happened with people in it is a record of who came and what they said, so it
+ * is archived, never deleted: no Delete, and the list keeps it under Past workshops. Delete stays for one nobody
+ * registered for, or once it's cancelled. `registered` defaults to `audience` for callers that don't tell them apart.
+ * @returns {{ cancel: boolean, delete: boolean, archived: boolean }}
  */
-export function workshopEndings({ workshop, audience = 0, now = new Date(), told = true } = {}) {
+export function workshopEndings({ workshop, audience = 0, registered = audience, now = new Date(), told = true } = {}) {
   const cancelled = Boolean(workshop?.cancelled_at);
   const past = Boolean(workshop?.starts_at) && ms(workshop.starts_at) <= ms(now);
   const cancel = told && !past && !cancelled;
-  const del = !told || cancelled || past || audience === 0;
-  return { cancel, delete: del };
+  const archived = past && !cancelled && registered > 0;
+  const del = !archived && (!told || cancelled || past || audience === 0);
+  return { cancel, delete: del, archived };
+}
+
+/** What a past workshop with people in it says where Delete was (cycle 8): it's a record, so it stays. */
+export const WORKSHOP_KEPT = 'This workshop is kept as a record of who came and what they said.';
+
+/** The label over the workshops that have happened with people in them, kept as records (cycle 8). */
+export const WORKSHOPS_PAST = 'Past workshops';
+
+/** Who held a place at a workshop: registered, or marked as came (a cancelled or waiting row never counts). */
+export const heldPlaces = (attendees = []) => (attendees || []).filter((a) => a && a.status !== 'cancelled' && (a.status === 'registered' || a.attended === true)).length;
+
+/**
+ * The workshops list in two parts (cycle 8): those still to come or cancelled, newest first as before, then Past
+ * workshops, the ones that happened with people in them, kept as records, newest first.
+ * @returns {{ current: object[], past: object[] }}
+ */
+export function workshopsInParts(workshops = [], attendees = [], now = new Date()) {
+  const byWorkshop = new Map();
+  for (const a of attendees || []) { if (!byWorkshop.has(a.workshop_id)) byWorkshop.set(a.workshop_id, []); byWorkshop.get(a.workshop_id).push(a); }
+  const newest = (a, b) => String(b.starts_at || '').localeCompare(String(a.starts_at || ''));
+  const current = [];
+  const past = [];
+  for (const w of [...(workshops || [])].sort(newest)) {
+    const rows = byWorkshop.get(w.id) || [];
+    (workshopEndings({ workshop: w, audience: rows.length, registered: heldPlaces(rows), now }).archived ? past : current).push(w);
+  }
+  return { current, past };
 }
 
 /** The rows a paste adds: places first, the rest waiting, each told only when ticked. */

@@ -67,6 +67,18 @@ export const kindOf = (t) => (KINDS.includes(t?.kind) ? t.kind : 'sessions');
  * invoiced after each one is held, and either side ends it with notice.
  */
 export const isPerSession = (t) => kindOf(t) === 'retainer' && t?.retainer?.perSession === true;
+/**
+ * Ongoing (cycle 8, coachb; NEXT.md 8 Dec 14:22 §2, h5's call): an ongoing engagement's agreement is not a retainer in
+ * 6-month terms. It rolls on from month to month, either side ends it with 30 days' notice, and it has a minimum term
+ * picked from None, 3, 6 or 12 months, starting on None (`retainer.ongoing`, `retainer.minMonths`).
+ */
+export const isOngoing = (t) => kindOf(t) === 'retainer' && t?.retainer?.ongoing === true && !isPerSession(t);
+/** The minimum terms an ongoing agreement offers, None first (where it starts). */
+export const MIN_TERMS = Object.freeze([0, 3, 6, 12]);
+/** An ongoing agreement's minimum term in months (0: none). */
+export const minMonths = (t) => (MIN_TERMS.includes(Number(t?.retainer?.minMonths)) ? Number(t.retainer.minMonths) : 0);
+/** "None", "3 months", … */
+export const minTermWords = (n) => (Number(n) > 0 ? `${Number(n)} months` : 'None');
 /** A per-session agreement's sessions line: "Booked when you like, 60 minutes each". */
 export const perSessionLine = (minutes) => `Booked when you like, ${Number(minutes) > 0 ? Number(minutes) : 60} minutes each`;
 /** The minutes a per-session agreement's sessions line says (60 when it says none). */

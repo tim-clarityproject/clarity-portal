@@ -49,6 +49,8 @@ import LinksToSend from './LinksToSend';
 import SendTool from './SendTool';
 import ClientCards from './money/ClientCards';
 import { agreementRows, somethingWaiting } from '../../lib/coach/money';
+import { waitPageLine, waitState, withWait } from '../../lib/coach/agreementWaits';
+import { ownerFirst } from '../../lib/coach/orgAsks';
 import { ExportStatus } from '../../components/DataExport';
 import { EXPORT_WORDS } from '../../lib/dataExport/words';
 import { useDataExport } from '../../lib/dataExport/useDataExport';
@@ -233,6 +235,18 @@ export default function ClientPage() {
       requests: rowsOf(state, 'client_view_requests').filter((r) => r.profile_id === profile.id),
     };
   }, [state, profile, coach.id]);
+
+  // Cycle 8 (14:22 §2, h1): an agreement asked for while Funded by waited for the owner opens by itself here once the
+  // organisation is added (126 links the engagement), once; a wait that no longer applies is let go quietly.
+  const wait = useMemo(() => (profile && !partial ? waitState({ profile, engagements: data?.engagements || [], organisations, agreements }) : null), [profile, partial, data, organisations, agreements]);
+  const waitActed = useRef(null);
+  useEffect(() => {
+    if (!wait || wait.state === 'wait' || !profile || waitActed.current === profile.id) return;
+    waitActed.current = profile.id;
+    saveRow(userId, 'client_profiles', { ...profile, getting_started: withWait(profile, null) }).catch(() => {});
+    if (wait.state === 'open') navigate(`/coach/agreements/new?for=client:${profile.id}&engagement=${wait.engagement.id}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wait?.state, profile?.id]);
 
   // What the client shares (their Mission, their latest week score), through the checked function of 032. The
   // Overview waits for it, so the Mission card and the score never push the page down once drawn (tidy follow-up 4,
@@ -474,7 +488,7 @@ export default function ClientPage() {
   const fold = agreementFold({ agreements, versions: agreementVersions, profileId: profile.id, engagement, contacts: rowsOf(state, 'organisation_contacts'), organisation: org, credit, zone: coachZone, todayKey });
   const agreementLoading = Boolean(partial) && coach061ReadyNow() !== false;
   const agreementList = agreementRows({ agreements, versions: agreementVersions, quotes: rowsOf(state, 'agreement_quotes'), profileId: profile.id, today: todayKey });
-  const newAgreement = !agreementLoading && !somethingWaiting(agreementList);
+  const newAgreement = !agreementLoading && !somethingWaiting(agreementList) && wait?.state !== 'wait';
   // The opening's one main button (M28 v6 "client"; UI tester F8): New agreement, or, while one is already on its way
   // (nothing new starts then: money.js's somethingWaiting), the way to that one.
   const waitingRow = agreementLoading || newAgreement ? null : agreementList.find((r) => ['draft', 'sent', 'quote'].includes(r.state)) || null;
@@ -495,6 +509,7 @@ export default function ClientPage() {
           action={newAgreement ? <Button variant="primary" onClick={() => navigate(`/coach/agreements/new?for=client:${profile.id}`)}>New agreement</Button>
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
         />
+        {wait?.state === 'wait' && <p className="cc-note" data-note="agreement-waits">{waitPageLine(ownerFirst(coaches) || 'the owner', wait.name, isOwner)}</p>}
         {isOwner && org && <div className="cc-links"><TextLink onClick={() => navigate(`/coach/organisations/${org.id}`)}>{org.name}</TextLink></div>}
         {/* The client's own signing choices (086; legal M4 and M5): "Don't record" and "No consent to note health
             details", from their newest signed agreement, before anything else about them. */}

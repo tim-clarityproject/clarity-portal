@@ -24,7 +24,7 @@ export default function GroupPage() {
   const id = idFromAddress(useParams().id); // any case in the address (tidy follow-up 4)
   const navigate = useNavigate();
   const toast = useToast();
-  const { userId, state, groups, clients, organisations, sessions: allSessions, sessionPeople, sessionsOlder, todayKey, now } = useCoachPortal();
+  const { userId, state, groups, clients, pickClients, organisations, sessions: allSessions, sessionPeople, sessionsOlder, todayKey, now } = useCoachPortal();
   const group = groups.find((g) => g.id === id) || null;
   const [adding, setAdding] = useState(false);
   // B115 (cycle 7): Add member opens on the clients, searched as letters are typed, several ticked at once, with
@@ -47,7 +47,7 @@ export default function GroupPage() {
   const done = async (work, message, onUndo) => {
     try { const status = await work(); toast.saved({ message: status === 'queued' ? 'Will sync' : message, onUndo, long: true }); return true; } catch (error) { toast.error(error?.message || 'That didn’t save. Check your connection and try again.'); return false; }
   };
-  const free = clients.filter((p) => p.status !== 'past' && !members.some((m) => m.profile_id === p.id));
+  const free = (pickClients || clients).filter((p) => p.status !== 'past' && !members.some((m) => m.profile_id === p.id));
   const add = async () => {
     const made = membersToAdd({ picked: f.picked, name: f.name, email: f.email, counts: f.counts, clients, members, groupId: group.id, newId });
     if (made.problem) { setProblem(made.problem); return; }

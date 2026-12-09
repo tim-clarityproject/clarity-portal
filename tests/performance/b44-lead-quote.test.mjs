@@ -72,7 +72,7 @@ test('an alert about the lead\'s agreement opens the lead; any other opens the a
 
 test('the pages are wired: Send a quote keeps the lead, Clients leaves the record out, the client page opens the lead', () => {
   const start = read('src/pages/coach/agreements/AgreementStart.jsx');
-  assert.match(start, /asQuote \? <LeadQuote/);
+  assert.match(start, /<LeadQuote lead=\{lead\} first=\{first\} asQuote=\{asQuote\} \/>/, 'a quote and New agreement alike keep the lead (cycle 8)');
   assert.match(start, /quote_profile_id: profile\.id/);
   assert.match(start, /coach136Ready\(\)/);
   assert.match(read('src/pages/coach/clientData.js'), /quoteOnlyProfiles\(leads\)/);

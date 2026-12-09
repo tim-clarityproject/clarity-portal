@@ -1,6 +1,6 @@
 import { moneyText, rateText } from './currency.js';
 import { planTotal } from './pricing.js';
-import { isPerSession, kindOf, selfFunded } from './terms.js';
+import { isOngoing, isPerSession, kindOf, selfFunded } from './terms.js';
 
 // Settling up front earns 5% off, automatically (brief item 37; Tim, 25 Nov, 12:42). Set sessions in instalments
 // offer "Up front, 5% off" as the client's choice; a monthly retainer offers "6 months up front, 5% off" (6 × the fee ×
@@ -15,6 +15,8 @@ export function canChoose(t) {
   if (t?.offerUpfront === false || !selfFunded(t)) return false;
   // Per session (SU): nothing is settled ahead, so there's nothing to take 5% off.
   if (isPerSession(t)) return false;
+  // Ongoing (cycle 8): rolling month to month, so there's no 6-month term to settle up front.
+  if (isOngoing(t)) return false;
   const k = kindOf(t);
   return k === 'retainer' || (k === 'sessions' && t.settle !== 'full');
 }

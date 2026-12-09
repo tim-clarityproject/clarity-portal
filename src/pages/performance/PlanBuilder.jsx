@@ -524,7 +524,7 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
       <div className="plan-strategy-sections">
         {(sections.length ? sections : [{ objective: null, strategies: draft.strategies.filter((x) => (x.name || '').trim()) }]).map(({ objective: o, strategies: mine }) => (
           <section key={o?.id || 'all'} className="plan-strategy-section" aria-label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}>
-            {o && named.length > 1 && <h3 className="ds-label plan-strategy-head">{o.name.trim()}</h3>}
+            {o && named.length > 1 && <h3 className="plan-strategy-head">{o.name.trim()}</h3>}
             <ListRows
               label={o ? `Strategies for ${o.name.trim()}` : 'Your Strategies'}
               items={mine.map((x) => ({ id: x.id, name: x.name.trim() }))}
@@ -536,6 +536,11 @@ export function PlanTool({ userId, data, mode, guest = null, start = null }) {
               addLabel="Add a Strategy"
               // One add per section (C6-10): a section with Strategies shows "Add a Strategy", which opens its box.
               addOpens
+              // With more than one section (cycle 8, NEXT.md 8 Dec 14:22 §3, the long Strategies screen), an empty
+              // section's box waits behind its "Add a Strategy" too, as Todoist's add task under each section; one
+              // section alone keeps its box open, as it is the screen's only question.
+              boxWaits={sections.length > 1}
+              addName={o && sections.length > 1 ? `Add a Strategy for ${o.name.trim()}` : undefined}
               onAdd={(name) => addStrategy(o?.id || null, name)}
               onOpen={(item) => setOpened({ kind: 'strategy', id: item.id, objectiveId: o?.id || null })}
               onMove={(from, to) => set((d) => ({ strategies: reorderWithin(d.strategies, mine.map((x) => x.id), from, to) }))}

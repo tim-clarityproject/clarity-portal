@@ -76,7 +76,7 @@ test('C6-7: a coached client with no agreement sent is never told the coaching "
 
 test('C6-10: a Strategies section offers one add: its box when empty, "Add a Strategy" once it has rows', () => {
   const rows = read('src/components/design/ListRows.jsx');
-  assert.match(rows, /const boxShown = !addOpens \|\| items\.length === 0 \|\| boxOpen;/);
-  assert.match(rows, /items\.length > 0 && !\(addOpens && boxShown\)/);
+  assert.match(rows, /const boxShown = !addOpens \|\| \(items\.length === 0 && !boxWaits\) \|\| boxOpen;/);
+  assert.match(rows, /\(items\.length > 0 \|\| \(addOpens && boxWaits\)\) && !\(addOpens && boxShown\)/);
   assert.match(read('src/pages/performance/PlanBuilder.jsx'), /addLabel="Add a Strategy"[\s\S]{0,200}addOpens/);
 });

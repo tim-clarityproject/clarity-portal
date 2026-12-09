@@ -1,15 +1,16 @@
 import { wonFromQuoteToast } from '../../lib/coach/leadQuote';
 import { useEffect, useMemo, useRef } from 'react';
-import { splitPerson, withTitle } from '../../lib/coach/leadWho';
+import { contactFromWho, splitPerson, withTitle } from '../../lib/coach/leadWho';
 import { useToast } from '../../components/design';
-import { coachState, forgetRows, keyOf, loadCoach, newId, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { coachState, forgetRows, keyOf, loadCoach, newId, noteRows, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
+import { supabase } from '../../lib/supabase';
 import { leadStagesStart, leadUnsettle } from '../../lib/coach/crmData';
 import { fieldFromTyped, fieldValue } from '../../lib/coach/model';
 import {
-  alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
+  alreadyRan, automationsSaid, claimed, stagesInOrder, coldPlan, crmProblem, discoveryPatch, firstStage, LEAD_ADDED, CONTACT_ADDED, leadDeletePlan, LEAD_GOES_WITH, LEAD_LINKED, leadDetailsPatch, leadEvent, leadNote, logCall, moneyFromTyped,
   isRefusal, NEEDS_AMOUNT, newLead, openLeads, referrerOf, runAutomations, stageEvent, stageMove, stageOf, startStages, warmPlan, withFirstStage, withNextStep, wonEvent, wonPlan,
 } from '../../lib/coach/crm';
-import { networkPageOf } from '../../lib/coach/networkData';
+import { networkPageOf, removeNetworkPerson, saveNetworkPerson } from '../../lib/coach/networkData';
 import { searchQuery } from '../../lib/coach/network';
 import { useCoachPortal } from './parts';
 
@@ -166,16 +167,36 @@ export function useLeadActions() {
   const saveLead = (before, after, message = 'Saved') => act({ pairs: [['coach_leads', after]], message, undo: () => saveRow(userId, 'coach_leads', before) });
 
   /** A lead deleted from its page's More (12:40 item 4), with its timeline; Undo puts both back. */
+  // Cycle 8 (19:24 §4, h3): Undo puts everything back, its to-dos' link, deals, bookings and automation runs included
+  // (crm.js's leadDeletePlan).
   const remove = async (lead) => {
     if (busy.current) return false;
     busy.current = true;
-    const lines = rowsOf(coachState(userId), 'coach_lead_events').filter((e) => e.lead_id === lead.id);
+    const here = coachState(userId);
+    // The device may not hold everything yet (the timeline and older to-dos are read later): what the database has
+    // pointing at the lead is read too, so Undo has every row to put back.
+    const fromDb = new Map();
+    await Promise.all([...LEAD_GOES_WITH, ...LEAD_LINKED, 'coach_bookings'].map((t) => Promise.resolve(supabase.from(t).select('*').eq('lead_id', lead.id))
+      .then(({ data }) => { if (Array.isArray(data)) fromDb.set(t, data); }, () => {})));
+    const rowsFor = (t) => {
+      const mine = rowsOf(here, t);
+      const extra = (fromDb.get(t) || []).filter((r) => !mine.some((m) => m.id === r.id));
+      return [...mine, ...extra];
+    };
+    const plan = leadDeletePlan(lead, rowsFor);
     try {
       await removeRow(userId, 'coach_leads', lead.id);
-      forgetRows(userId, lines.map((e) => ['coach_lead_events', e.id]));
+      forgetRows(userId, plan.forget.map(([t, r]) => [t, keyOf(t, r)]));
+      if (plan.unlinked.length) noteRows(userId, plan.unlinked);
       toast.saved({
         message: 'Deleted', long: true,
-        onUndo: async () => { try { await saveRows(userId, [['coach_leads', lead], ...lines.map((e) => ['coach_lead_events', e])]); } catch (e) { problem(e); } },
+        onUndo: async () => {
+          try {
+            await saveRows(userId, plan.restore);
+            for (const pair of plan.runs) await saveRows(userId, [pair]).catch(() => {});
+            if (plan.bookings.length) await supabase.rpc('coach_lead_relink', { p_lead: lead.id, p_bookings: plan.bookings }).then(() => loadCoach(userId).catch(() => {}), () => {});
+          } catch (e) { problem(e); }
+        },
       });
       return true;
     } catch (e) { problem(e); return false; } finally { busy.current = false; }
@@ -245,18 +266,27 @@ export function useLeadActions() {
       }
       const org = madeOrg || (made.lead.organisation_id ? organisations.find((o) => o.id === made.lead.organisation_id) || null : null)
         || (made.lead.organisation ? organisations.find((o) => o.name.toLowerCase() === made.lead.organisation.toLowerCase()) || null : null);
-      const lead = { ...made.lead, organisation_id: org?.id ?? null, referred_by_person: made.lead.referred_by ? await referrerIn(made.lead.referred_by) : null };
+      // Cycle 8 (19:24 §4, h3; Pipedrive): a person added in "Who?" is added to Contacts too (one list), and the lead
+      // points at them; Undo takes both away. The owner's alone (an associate has no Contacts).
+      const contact = isOwner && typed.newPerson && !made.lead.network_person_id
+        ? contactFromWho({ id: newId(), coachId: coach.id, ...typed.newPerson, email: made.lead.email || '', organisation: org?.name || made.lead.organisation || '', organisationId: org?.id || null, todayKey: stamp().todayKey })
+        : null;
+      if (contact) { try { await saveNetworkPerson(userId, contact); } catch (e) { problem(e); return false; } }
+      const lead = { ...made.lead, organisation_id: org?.id ?? null, ...(contact ? { network_person_id: contact.id } : {}), referred_by_person: made.lead.referred_by ? await referrerIn(made.lead.referred_by) : null };
       const line = lead.referred_by ? leadEvent({ id: newId(), lead, kind: 'referred', ...stamp(), title: `Referred by ${lead.referred_by}`, data: { by: lead.referred_by } }) : null;
       const ok = await act({
-        pairs: [['coach_leads', lead], ...(line ? [['coach_lead_events', line]] : [])], message: LEAD_ADDED(firstStage(stages)),
-        undo: async () => { if (line) await drop('coach_lead_events', line.id); await drop('coach_leads', id); },
+        pairs: [['coach_leads', lead], ...(line ? [['coach_lead_events', line]] : [])], message: contact ? `${LEAD_ADDED(firstStage(stages))} ${CONTACT_ADDED(contact.name)}` : LEAD_ADDED(firstStage(stages)),
+        undo: async () => { if (line) await drop('coach_lead_events', line.id); await drop('coach_leads', id); if (contact) await removeNetworkPerson(userId, contact.id).catch(() => {}); },
       });
+      if (!ok && contact) await removeNetworkPerson(userId, contact.id).catch(() => {});
       return ok ? id : false;
     },
     /** Edit details. Resolves true, false, or `{ error, at }`. */
     details: async (lead, typed) => {
       const patch = leadDetailsPatch(lead, typed, { organisations });
       if (patch.error) return patch;
+      // Cycle 8 (14:22 §3): an organisation picked (or added from the pick) is linked by its id, never by its words.
+      if (typed.organisationId && patch.lead.organisation) patch.lead = { ...patch.lead, organisation_id: typed.organisationId };
       if (patch.lead.referred_by && !patch.lead.referred_by_person) patch.lead = { ...patch.lead, referred_by_person: await referrerIn(patch.lead.referred_by) };
       const to = patch.toStageId ? stageOf(stages, patch.toStageId) : null;
       if (to?.is_won) {

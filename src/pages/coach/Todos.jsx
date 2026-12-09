@@ -25,7 +25,7 @@ const DONE_FIRST = 5;
 const PANEL = 'cc-todo-tab';
 
 export default function Todos() {
-  const { todos, todayKey, todoLists, userId, coach, clients } = useCoachPortal();
+  const { todos, todayKey, todoLists, userId, coach, clients, pickClients } = useCoachPortal();
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -161,7 +161,7 @@ export default function Todos() {
                     label="For a client"
                     search="Search clients"
                     className="cc-list-client"
-                    options={[{ value: 'none', label: 'No client' }, ...[...clients].filter((c) => c.status !== 'past').sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
+                    options={[{ value: 'none', label: 'No client' }, ...[...(pickClients || clients)].filter((c) => c.status !== 'past').sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: c.name }))]}
                     value={listClient}
                     onChange={setListClient}
                   />
