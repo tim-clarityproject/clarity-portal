@@ -142,6 +142,8 @@ const isoOf = (v) => { if (!v) return null; const d = v instanceof Date ? v : ne
 // People made on this stand-in by an invite or a sign-up (C54, cycle 7): their own password, metadata, confirmation and
 // authenticator, kept in memory beside the database's auth.users row. Seeded people are answered exactly as before.
 const made = new Map(); // user id -> { password, meta, invitedAt, confirmedAt, createdAt, factors: [{ id, status }] }
+const emailChanges = new Map(); // user id -> { new_email, email_change_sent_at }: a change asked for, never confirmed
+const withEmailChange = (p) => ({ ...userFor(p), ...(emailChanges.get(p.id) || {}) });
 function userFor(p) {
   const own = made.get(p.id);
   const seededFactor = p.has_code ? [{ id: p.factor_id || randomUUID(), friendly_name: 'Authenticator', factor_type: 'totp', status: 'verified', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }] : [];
@@ -345,14 +347,20 @@ async function gotrue(req, res, path, url) {
       own.meta = { ...own.meta, ...body.data };
       await ownQuery('update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, \'{}\'::jsonb) || $2::jsonb where id = $1', [p.id, JSON.stringify(body.data)]);
     }
+    // An email change (My Account › Email, Profile's Save my new email): kept as pending, as Supabase does with secure
+    // email change on, so the page can say "Check your email" (sweep cycle 25, B274). Nothing is sent; the address on
+    // the account stays the old one until a link is opened, which the stand-in never does.
+    if (typeof body.email === 'string' && body.email.trim() && body.email.trim().toLowerCase() !== String(p.email || '').toLowerCase()) {
+      emailChanges.set(p.id, { new_email: body.email.trim().toLowerCase(), email_change_sent_at: new Date().toISOString() });
+    }
     if (!own.seeded) made.set(p.id, own);
-    return send(res, 200, userFor(p));
+    return send(res, 200, withEmailChange(p));
   }
   if (path === '/user') {
     const c = claimsOf(req);
     const p = c && [...people.values()].find((x) => x.id === c.sub);
     if (!p) return send(res, 401, { code: 401, msg: 'not signed in' });
-    return send(res, 200, userFor(p));
+    return send(res, 200, withEmailChange(p));
   }
   if (path === '/logout') { res.writeHead(204); res.end(); return 0; }
   // An already-signed-in coach (aal2) never needs these; answered, never sent anywhere.
