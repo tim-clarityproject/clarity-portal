@@ -28,6 +28,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { loadPeople, standIn } from '../personas/lib/standin.mjs';
+import { addAppDays, getAppDay } from '../../src/lib/time/appDay.js';
 
 const API = (process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54630').replace(/\/$/, '');
 const APP = (process.env.APP_URL || 'http://127.0.0.1:4730').replace(/\/$/, '');
@@ -169,7 +170,9 @@ async function b91(p, width, run) {
   const tag = `b91 ${p.id} ${width}`;
   const email = await makeAccount(p, run);
   const uid = await uidOf(email);
-  const yesterday = dayKey(addDays(-1));
+  // The app's yesterday (its day runs 04:00 to 03:59 London, time-zones.md rule 13): at 02:00 the calendar's yesterday
+  // is still the app's today, and a moment that ends today has nothing to review yet.
+  const yesterday = addAppDays(getAppDay(), -1);
   const name = p.id.startsWith('p03') ? 'Conference opener against Loras' : 'Quarter-end board pack review';
   await exec(`insert into public.peak_moments (user_id, name, area, kind, starts_on, ends_on) values (${q(uid)}, ${q(name)}, 'work', 'perform', '${yesterday}', '${yesterday}')`);
   const { ctx, page } = await pageAs(email, width, p.timeZone);

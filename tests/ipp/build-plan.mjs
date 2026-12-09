@@ -64,6 +64,7 @@ const check = (name, ok, said = '') => { if (ok) pass += 1; else { fail += 1; co
 const EMAIL = 'local-client@example.com';
 const uid = (await sql(`select id from auth.users where email = '${EMAIL}'`))[0]?.id;
 if (!uid) { console.error('The stand-in has no standing client.'); process.exit(2); }
+const madeAt = (await sql(`select created_at::text as t from auth.users where id = '${uid}'`))[0]?.t;
 const was = (await sql(`select describes_you, country, time_zone from public.person_settings where user_id = '${uid}'`))[0] || {};
 const lit = (v) => (v == null ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const setPerson = (role, country = 'GB', tz = 'Europe/London') => exec(`update public.person_settings set describes_you = ${lit(role)}, country = ${lit(country)}, time_zone = ${lit(tz)} where user_id = '${uid}'`);
@@ -529,7 +530,7 @@ try {
       await emptyPlan();
       await exec(`delete from public.todos where user_id = '${uid}'; delete from public.sprints where user_id = '${uid}'; delete from public.checkins where user_id = '${uid}';`);
       await setPerson('ceo_executive', 'GB', 'Europe/London');
-      const { ctx, page } = await open(width);
+      let { ctx, page } = await open(width);
       await page.waitForSelector('.ds-guide-question');
       const taps = { n: 0 };
       // C5-1: the saving tip is on the Mission step, never over an unsaved Objective.
@@ -642,8 +643,16 @@ try {
       const plan = await page.locator('.ui-root').first().innerText();
       check(`${tag} B69: "12, aiming for 4 (started at 12)"`, /aiming for 4 \(started at 12\)/.test(plan) && !/12 of 4/.test(plan), plan.slice(0, 400));
 
-      // C5-2 and C5-3 on Home, a day-old account with its plan made today.
+      // The standing client's account is 60 days old, so it is an existing client (made before go-live, the hotfix of
+      // 8 Dec, NEXT.md 8 Dec 19:24 §4): never asked for a "first" check-in.
       await page.goto(`${APP}/welcome`);
+      await page.waitForTimeout(3000);
+      check(`${tag} hotfix: an existing client (made before go-live) is never asked for a first check-in`, !/first check-in/i.test(await page.locator('.home-needs').innerText().catch(() => '')), await page.locator('.home-needs').innerText().catch(() => ''));
+      await ctx.close();
+
+      // C5-2 and C5-3 on Home, a day-old account (made after go-live, as a new client) with its plan made today.
+      await exec(`update auth.users set created_at = now() - interval '1 day' where id = '${uid}'`);
+      ({ ctx, page } = await open(width, '/welcome'));
       await page.waitForTimeout(3000);
       const needs = page.locator('.home-needs');
       const label = await needs.locator('.ds-label').first().innerText().catch(() => '');
@@ -662,6 +671,7 @@ try {
   }
   check('no page errors', errors.length === 0, errors.join(' | '));
 } finally {
+  await exec(`update auth.users set created_at = '${madeAt}' where id = '${uid}'`);
   await emptyPlan();
   await exec(`update public.person_settings set describes_you = ${lit(was.describes_you)}, country = ${lit(was.country)}, time_zone = ${lit(was.time_zone)} where user_id = '${uid}'`);
   await browser.close();
