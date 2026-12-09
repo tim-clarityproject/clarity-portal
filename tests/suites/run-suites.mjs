@@ -388,6 +388,8 @@ const SUITES = [
   // Cycle 24 (tools): B208 the feedback script's first slot lower-cased (never a name), B209 the browser's Back one screen
   // at a time in Give difficult feedback, at 1280 and 390.
   { name: 'c24-feedback', file: 'tests/tools/c24-feedback.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 24 (tools): B205, peak moments and travel plans' flights in Home's Upcoming, "Today: …" on the day, 1280 and 390.
+  { name: 'c24-upcoming', file: 'tests/home/c24-upcoming.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

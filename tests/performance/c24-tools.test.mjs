@@ -129,3 +129,38 @@ test('B209: each of Give difficult feedback\'s four screens is its own history e
   assert.match(one, /replace: true, state: \{ \.\.\.\(location\.state \|\| \{\}\), \.\.\.words, screen: 'script' \}/);
   assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-feedback', file: 'tests\/tools\/c24-feedback\.mjs'/);
 });
+
+// ---------------------------------------------------------------- B205 (Home's Upcoming)
+test('B205: Upcoming lists peak moments and travel flights in the next four weeks, "Today: …" on the day, soonest first', async () => {
+  const { homeUpcoming } = await import('../../src/lib/performance/homeCards.js');
+  const today = '2026-12-09';
+  const moments = [
+    { id: 'a', name: 'World Rowing Cup regatta final', startsOn: '2026-12-19', endsOn: '2026-12-19', repeat: null },
+    { id: 'b', name: 'Board meeting', startsOn: '2026-12-09', endsOn: '2026-12-09', repeat: null },
+    { id: 'c', name: 'Weekly match', startsOn: '2026-11-07', endsOn: '2026-11-07', repeat: { every: 'week' } },
+    { id: 'd', name: 'Three-day offsite', startsOn: '2026-12-08', endsOn: '2026-12-10', repeat: null },
+    { id: 'e', name: 'Too far away', startsOn: '2027-03-01', endsOn: '2027-03-01', repeat: null },
+  ];
+  const plans = [{ id: 't', flightOut: { from: { city: 'London', zone: 'Europe/London' }, to: { city: 'New York', zone: 'America/New_York' }, leaves: '2026-12-09T18:05' },
+    flightHome: { from: { city: 'New York', zone: 'America/New_York' }, to: { city: 'London', zone: 'Europe/London' }, leaves: '2026-12-14T19:30' } }];
+  const rows = homeUpcoming({ today, zone: 'Europe/London', peakMoments: moments, travelPlans: plans });
+  const names = rows.map((r) => r.name);
+  assert.ok(names.includes('Today: Board meeting'));
+  assert.ok(names.includes('Today: Three-day offsite'), 'a moment running today reads Today too');
+  assert.equal(rows.find((r) => r.name === 'Today: Flight to New York')?.value, '18:05');
+  assert.equal(rows.find((r) => r.name === 'Flight to London')?.value, 'Mon 14 Dec, 7:30 pm', 'New York\'s own clock and its 12 hours');
+  // The three soonest moments only: the regatta is the fourth here, and shows once a sooner one goes.
+  assert.equal(rows.find((r) => r.name === 'World Rowing Cup regatta final'), undefined);
+  const fewer = homeUpcoming({ today, zone: 'Europe/London', peakMoments: moments.filter((m) => m.id !== 'd') });
+  assert.equal(fewer.find((r) => r.name === 'World Rowing Cup regatta final')?.value, 'Sat 19 Dec');
+  assert.ok(!names.includes('Too far away'));
+  // At most three peak moments (the weekly match once, its next time) and two flights.
+  assert.equal(rows.filter((r) => r.key.startsWith('peak:')).length, 3);
+  assert.equal(rows.filter((r) => r.name === 'Weekly match').length <= 1, true);
+  const ats = rows.map((r) => r.at);
+  assert.deepEqual(ats, [...ats].sort());
+  // Nothing passed: as before.
+  assert.equal(homeUpcoming({ today, zone: 'Europe/London' }).length, 0);
+  assert.match(read('src/pages/Home.jsx'), /homeUpcoming\(\{[^)]*peakMoments: peak\.moments, travelPlans: travel\.plans/);
+  assert.match(read('tests/suites/run-suites.mjs'), /name: 'c24-upcoming', file: 'tests\/home\/c24-upcoming\.mjs'/);
+});
