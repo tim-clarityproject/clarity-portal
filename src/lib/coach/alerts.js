@@ -6,6 +6,7 @@
 // them the same way.
 import { notificationOn } from './model.js';
 import { shownZone, wallClock } from '../time/index.js';
+import { parseDbTimestamp } from '../dateFormatter.js';
 
 /**
  * Which switch a notification answers to, from the kind the database wrote (`_coach_notify`, 099's coach_event_note):
@@ -59,6 +60,26 @@ export function inQuietHours(settings, now = new Date(), zone = null) {
  * reminder has no switch, but quiet hours hold its toast as any other's (it waits in the bell).
  */
 export const toastFor = (n, settings, { now = new Date(), zone = null } = {}) => alertOn(settings, n) && !inQuietHours(settings, now, zone);
+
+/** How far before the portal opened a notification may have been written and still count as news (a clock a little off). */
+export const NEWS_SLACK_MS = 60 * 1000;
+
+/**
+ * B131 (NEXT.md 9 Dec 17:22, rule 9): which notifications are news, so they may toast. Only what happened while the coach
+ * is looking: not seen on an earlier read this visit, not read, not a to-do's reminder (TodoReminders tells those), and
+ * written after the portal opened (`since`, with a minute's slack). Everything from before (a burst of 97 settled invoices
+ * loaded with the portal, or arriving after the first, partial read) waits quietly in the bell, as Gmail's and Stripe's
+ * bells do: no toast. A row with no readable time is never news.
+ * @param {object[]} notifications  @param {{ seen?: Set<string>|null, since: Date|number }} opts
+ */
+export function newsSince(notifications, { seen = null, since } = {}) {
+  const from = new Date(since).getTime() - NEWS_SLACK_MS;
+  return (notifications || []).filter((n) => {
+    if (!n || n.read_at || n.item_kind === 'todo' || (seen && seen.has(n.id))) return false;
+    const at = parseDbTimestamp(n.created_at);
+    return Boolean(at) && !Number.isNaN(at.getTime()) && at.getTime() >= from;
+  });
+}
 
 /** How long before a call its reminder shows (the "10 minutes before each call" switch). */
 export const CALL_REMINDER_MINUTES = 10;

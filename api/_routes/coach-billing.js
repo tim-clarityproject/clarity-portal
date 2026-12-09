@@ -66,6 +66,7 @@ import { noteBlocks, orgInvoiceEmail, updatedAgreementEmail } from '../../src/li
 import { calm, sendAs, standardsFor } from './coach-agreements.js';
 import { portalOrigin } from '../_portalOrigin.js';
 import { keptInvoicePdf } from '../_invoicePdf.js';
+import { orgFactsPath } from '../../src/lib/billing/invoicePdfFile.js';
 import { DIRECT_DEBIT_ON } from '../../src/lib/billing/directDebit.js';
 import { SETTLE_UNDO_MS, SETTLE_WAY_VALUES, paidAtFor, settleDayProblem } from '../../src/lib/billing/settleByHand.js';
 import { cleanEditLines, editLinesShape } from '../../src/lib/billing/invoiceLines.js';
@@ -1434,7 +1435,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       return out;
     },
 
-    async _orgPdf(o, { number = null, issuedOn, dueOn = null, bank = null }) {
+    async _orgPdf(o, { number = null, issuedOn, dueOn = null, bank = null, payUrl = null, keepFacts = null }) {
       const { invoiceFile } = await import('../_agreementPdf.js');
       // Polish 1, Stage C (C2, with C5's rebuilt invoice): Bill to's contact (their finance or invoices contact) and email,
       // who it's from (the coach's full name) and each timesheet row's participant (the line's own detail would only repeat
@@ -1443,7 +1444,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const { data: people } = await server.from('organisation_contacts').select('name, role, roles').eq('organisation_id', o.org.id);
       const finance = (people || []).find((c) => /finance|invoice|accounts/i.test(`${c.role || ''} ${c.roles || ''}`));
       const { data: me } = await server.from('coaches').select('full_name, display_first_name').eq('id', coach.id).maybeSingle();
-      return invoiceFile({
+      const facts = {
         number, issuedOn, dueOn: dueOn || orgDueOn(issuedOn, o.profile.terms_days), termsDays: o.profile.terms_days, orgName: o.org.name,
         legalName: o.profile.legal_name, contact: finance?.name || '', email: o.profile.invoices_email || '', address: o.profile.billing_address,
         poNumber: o.poNumber || null, supplierNumber: o.profile.supplier_number, theirReference: o.profile.their_reference,
@@ -1451,7 +1452,13 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         lines: o.lines,
         currency: o.currency, bank: bank || bankFor(o.profile.bank_details, o.currency) || null,
         timesheet: o.profile.timesheet ? o.rows.map((r) => ({ day: r.day, what: r.what, who: r.who || '', minutes: r.minutes })) : null,
-      }, await this._evidenceBytes(o.evidence));
+        // B266/B267 bug a: a sent invoice says how to pay (its own Stripe page); the preview has no page yet.
+        payUrl,
+      };
+      // B267 bug b: the facts it was sent with, kept beside its PDF, so a settled copy is the same invoice PDF made again
+      // with the paid wording (api/_invoicePdf.js).
+      if (keepFacts) await server.storage.from('coach-files').upload(keepFacts, Buffer.from(JSON.stringify(facts)), { contentType: 'application/json', upsert: true }).catch(() => null);
+      return invoiceFile(facts, await this._evidenceBytes(o.evidence));
     },
 
     /** The one PDF before Send (M28 s-inv-pdf): not numbered yet (numbers are taken at Send). */
@@ -1549,7 +1556,8 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const number = await this._keepStripeNumber({ ...row, stripe_number: null }, fin);
       const issued = days.issuedOn;
       const due = dueDayOfStripe(fin?.due_date) || days.dueOn;
-      const pdf = await this._orgPdf(o, { number, issuedOn: issued, dueOn: due, bank });
+      const pdf = await this._orgPdf(o, { number, issuedOn: issued, dueOn: due, bank, payUrl: fin?.hosted_invoice_url || null,
+        keepFacts: coach.user_id ? orgFactsPath(coach.user_id, row.id) : null });
       const path = coach.user_id ? `${coach.user_id}/finances/invoices/${row.id}.pdf` : null;
       if (path) await server.storage.from('coach-files').upload(path, pdf.bytes, { contentType: 'application/pdf', upsert: true }).catch(() => null);
       const { data: me } = await server.from('coaches').select('full_name, display_first_name, email').eq('id', coach.id).maybeSingle();

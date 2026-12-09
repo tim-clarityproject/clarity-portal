@@ -107,8 +107,8 @@ test('B266: kept at the first ask, given back from the store after, made again o
   const first = await keptInvoicePdf(server, inv);
   assert.equal(first.made, true);
   assert.match(first.fileName, /^Invoice CLARITY-16331, Nina Price/);
-  assert.equal(server.rows.invoices[0].pdf_path, 'u-c1/invoices/i1/sent-p0-l0-r0.pdf');
-  assert.ok(server.files.has('u-c1/invoices/i1/sent-p0-l0-r0.pdf'));
+  assert.equal(server.rows.invoices[0].pdf_path, 'u-c1/invoices/i1/sent-p0-l0-r0-v2.pdf');
+  assert.ok(server.files.has('u-c1/invoices/i1/sent-p0-l0-r0-v2.pdf'));
   // The same file again, from the store, not made again.
   const again = await keptInvoicePdf(server, server.rows.invoices[0]);
   assert.equal(again.made, false);
@@ -117,9 +117,9 @@ test('B266: kept at the first ask, given back from the store after, made again o
   Object.assign(server.rows.invoices[0], { status: 'paid', paid_minor: 170000, paid_at: '2026-12-10 12:00:00' });
   const paid = await keptInvoicePdf(server, server.rows.invoices[0]);
   assert.equal(paid.made, true);
-  assert.equal(server.rows.invoices[0].pdf_path, 'u-c1/invoices/i1/paid-p170000-l0-r0.pdf');
-  assert.ok(!server.files.has('u-c1/invoices/i1/sent-p0-l0-r0.pdf'));
-  assert.ok(server.log.some(([what, , paths]) => what === 'remove' && paths[0] === 'u-c1/invoices/i1/sent-p0-l0-r0.pdf'));
+  assert.equal(server.rows.invoices[0].pdf_path, 'u-c1/invoices/i1/paid-p170000-l0-r0-v2.pdf');
+  assert.ok(!server.files.has('u-c1/invoices/i1/sent-p0-l0-r0-v2.pdf'));
+  assert.ok(server.log.some(([what, , paths]) => what === 'remove' && paths[0] === 'u-c1/invoices/i1/sent-p0-l0-r0-v2.pdf'));
   assert.ok(pdfText(paid.bytes).startsWith('%PDF'));
 });
 

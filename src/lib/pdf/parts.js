@@ -1081,8 +1081,13 @@ function dueBlock(L, b, parent) {
   // A note is one line or several (B267: "Paid Mon 23 Nov 2026", then each refund), each wrapped on its own; the panel
   // grows to hold them.
   const note = (Array.isArray(b.note) ? b.note : [b.note]).filter((n) => !blank(n)).flatMap((n) => ts.wrap(String(n), noteS, noteW));
-  const h = Math.max(padY * 2 + S.lab.lh + S.big.lh, padY * 2 + note.length * noteS.lh);
+  // B266/B267 bug a: an invoice still owed carries "Pay online", a working link to its own Stripe page, under the due
+  // line on the right (as Stripe's invoice PDF puts it beside the amount due); the paid copy has none.
+  const pay = b.pay && /^https:\/\//.test(String(b.pay.url || '')) && !blank(b.pay.words) ? b.pay : null;
+  const noteLines = note.length + (pay ? 1 : 0);
+  const h = Math.max(padY * 2 + S.lab.lh + S.big.lh, padY * 2 + noteLines * noteS.lh);
   const p = tagNode('P', parent);
+  const linkNode = pay ? tagNode('Link', parent) : null;
   return [{
     kind: 'due',
     h,
@@ -1096,6 +1101,15 @@ function dueBlock(L, b, parent) {
         ts.draw(String(b.value), x + padX, y + padY + S.lab.lh + ts.baseline(S.big), S.big, ctx.t.text);
         note.forEach((ln, k) => ts.draw(ln, x + L.contentW - padX, y + padY + ts.baseline(S.lab) + k * noteS.lh, noteS, ctx.t.detail, 'right'));
       });
+      if (pay) {
+        const words = String(pay.words);
+        const w = ts.width(words, noteS);
+        const right = x + L.contentW - padX;
+        const base = y + padY + ts.baseline(S.lab) + note.length * noteS.lh;
+        ctx.mark(linkNode, () => ts.draw(words, right, base, noteS, ctx.t.text, 'right'));
+        ctx.artifact(() => { ctx.doc.moveTo(right - w, base + 1.5).lineTo(right, base + 1.5).lineWidth(0.5).stroke(ctx.t.text); });
+        ctx.doc.link(right - w, base - noteS.size, w, noteS.lh, pay.url, { structParent: linkNode.el, Contents: new String(`${words}, ${pay.url}`) });
+      }
     },
   }];
 }

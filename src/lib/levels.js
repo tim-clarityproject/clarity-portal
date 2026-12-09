@@ -21,7 +21,8 @@ export const INTERVALS = Object.freeze(['month', 'year']);
 
 /**
  * M28's three plans (s-levels), with the daily tools' names of CLAUDE.md rule 26a. Tim's prices (2 Dec; paid-plans-and-
- * legal.md): Pro £19/month or £190/year, Executive £49/month or £490/year (a year is two months free).
+ * legal.md): Pro £19/month or £190/year, Executive £49/month or £490/year (a year is two months free; B275: that
+ * saving is worked out from these two prices, `yearlySavingWords`, never written in by hand).
  * `month` and `year` are pence, so the Stripe script and the page can never disagree (scripts/stripe-plan-products.mjs).
  *
  * The names people see (Tim, 3 Dec, 15:01; follow-up 7 part 6): Basic, Pro and Executive. The database keeps its values
@@ -53,6 +54,27 @@ export function priceWords(level, interval = 'month') {
   const p = PLANS.find((x) => x.level === level) || PLANS[0];
   if (!p.month) return p.price;
   return interval === 'year' ? p.yearly : p.price;
+}
+
+/**
+ * B275 (NEXT.md 9 Dec 17:22, answer 6): the yearly saving, worked out from the plan's two prices, never written by hand.
+ * "Two months free" (and the pop-up's "Yearly gives you two months free") only when the yearly price is exactly ten
+ * months of the monthly one; any other saving is its amount, "Yearly saves you £38" (chosen Yearly, "You save £38");
+ * no saving, null. `interval` is the one chosen: 'month' gives the line under a monthly price, 'year' under a yearly.
+ */
+export function yearlySavingWords(level, interval = 'month') {
+  const p = PLANS.find((x) => x.level === level);
+  return savingFromPrices(Number(p?.month), Number(p?.year), interval);
+}
+
+/** The saving's words from a monthly and a yearly price in pence (yearlySavingWords' rule, for any two prices). */
+export function savingFromPrices(month, year, interval = 'month') {
+  if (!(month > 0) || !(year > 0)) return null;
+  const saved = month * 12 - year;
+  if (saved <= 0) return null;
+  if (year === month * 10) return interval === 'year' ? PLAN_WORDS.twoMonthsFree : PLAN_WORDS.yearlySaving;
+  const pounds = saved % 100 === 0 ? `£${(saved / 100).toLocaleString('en-GB')}` : `£${(saved / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return interval === 'year' ? `You save ${pounds}` : `Yearly saves you ${pounds}`;
 }
 
 /** Both prices, for the plan pop-up: "£49/month or £490/year". */

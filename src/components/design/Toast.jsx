@@ -218,15 +218,26 @@ export function ToastProvider({ children }) {
     const panels = panelsSaid;
     let shown = panels();
     let risen = 0;
-    const watch = typeof window.MutationObserver === 'function' ? new window.MutationObserver(() => {
+    // B131 (NEXT.md 9 Dec 17:22): the page's own content arriving under a toast already placed (a page still loading
+    // when the toast came: "Sam Carter settled invoice …" sat over Harbour Rowing's Details at 1280) places it again
+    // once the page has drawn. Never while the page keeps room for it (that room is itself a change to the page).
+    let drawn = 0;
+    const layer = layerRef.current;
+    const watch = typeof window.MutationObserver === 'function' ? new window.MutationObserver((changes) => {
       const now = panels();
-      if (now === shown) return;
-      shown = now;
-      clearTimeout(risen);
-      risen = setTimeout(place, 320);
+      if (now !== shown) {
+        shown = now;
+        clearTimeout(risen);
+        risen = setTimeout(place, 320);
+        return;
+      }
+      if (putBack.mode === 'room' || putBack.mode === 'held') return;
+      if (!changes.some((c) => c.type === 'childList' && !(layer && layer.contains(c.target)))) return;
+      clearTimeout(drawn);
+      drawn = setTimeout(place, 200);
     }) : null;
     watch?.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-    return () => { clearTimeout(settled); clearTimeout(resized); clearTimeout(risen); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
+    return () => { clearTimeout(settled); clearTimeout(resized); clearTimeout(risen); clearTimeout(drawn); watch?.disconnect(); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onScroll, { capture: true }); putBack(); };
   }, [toastId, focus]);
 
   return (

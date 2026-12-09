@@ -12,7 +12,25 @@ import { toCsv } from './csv.js';
 // `yearExportCsv`. Checked by tests/performance/finance-export.test.mjs.
 
 export const EXPORT_COLUMNS = Object.freeze(['Date', 'Type', 'Who', 'Where they live', 'What for', 'Invoice', 'Sector', 'Amount', 'Currency',
-  'In pounds', 'Rate, dollars to the pound', 'Stripe fee in pounds', 'Receipt']);
+  'In pounds', 'Rate, dollars to the pound', 'Stripe fee in pounds', 'Receipt', 'Paid by']);
+
+/**
+ * B311 (NEXT.md 9 Dec 17:22, slice 3 answer 5): how a payment was made, as Stripe's payments export has a payment method:
+ * Card, Bank transfer (Stripe's customer_balance too), Cheque, Cash or Other, from payments.method (the coach's check, or
+ * the charge Stripe's webhook reads). A Stripe payment whose way wasn't told reads "Through Stripe"; refunds and costs
+ * leave it empty.
+ */
+export function paidByWords(line) {
+  // The way as kept (a value such as 'bank_transfer', or an older row's words, 'Bank transfer').
+  switch (String(line?.method || '').trim().toLowerCase().replace(/\s+/g, '_') || null) {
+    case 'card': return 'Card';
+    case 'bank_transfer': case 'customer_balance': case 'bacs_debit': case 'sepa_debit': case 'us_bank_account': return 'Bank transfer';
+    case 'cheque': return 'Cheque';
+    case 'cash': return 'Cash';
+    case 'other': return 'Other';
+    default: return line?.kind === 'payment' && !line?.added_by_coach ? 'Through Stripe' : '';
+  }
+}
 
 const pounds = (minor) => (minor == null ? null : Math.round(Number(minor)) / 100);
 
@@ -43,22 +61,22 @@ export function yearExport({ yearLabel, startMonth = DEFAULT_YEAR_START_MONTH, t
     const what = l.kind === 'refund' ? `Refund${l.number ? `, ${l.number}` : ''}` : (i.lines?.[0]?.description || l.what_for || (l.added_by_coach ? 'Settled into your bank' : ''));
     rows.push([l.day, l.kind === 'refund' ? 'Refund' : 'Payment', w.name || '', w.country || '', what, shownInvoiceNumber(i),
       l.sector || '', pounds(l.amount_minor), l.currency, pounds(l.pounds), l.rate ? Math.round(l.rate * 10000) / 10000 : null,
-      l.fee_minor ? pounds(l.fee_minor) : null, (l.id && receipts[l.id]) || '']);
+      l.fee_minor ? pounds(l.fee_minor) : null, (l.id && receipts[l.id]) || '', l.kind === 'refund' ? '' : paidByWords(l)]);
     if (l.kind === 'refund') refunds += 1; else payments += 1;
   }
   const costs = [];
-  for (const c of costsBetween(outgoings, year.start, to)) costs.push([c.day, 'Cost', c.name, '', c.group || '', '', '', -pounds(c.amount), 'GBP', -pounds(c.amount), null, null, c.receipt || '']);
+  for (const c of costsBetween(outgoings, year.start, to)) costs.push([c.day, 'Cost', c.name, '', c.group || '', '', '', -pounds(c.amount), 'GBP', -pounds(c.amount), null, null, c.receipt || '', '']);
   for (const d of deadlines || []) {
     if (!(Number(d.amount_minor) > 0)) continue;
     for (const day of occurrences({ every: d.every || 'once', starts_on: d.due_on, on_date: d.due_on }, year.start, to)) {
-      costs.push([day, 'Cost', d.name, '', isTaxDeadline(d) ? 'Tax' : 'Company deadline', '', '', -pounds(d.amount_minor), 'GBP', -pounds(d.amount_minor), null, null, '']);
+      costs.push([day, 'Cost', d.name, '', isTaxDeadline(d) ? 'Tax' : 'Company deadline', '', '', -pounds(d.amount_minor), 'GBP', -pounds(d.amount_minor), null, null, '', '']);
     }
   }
   for (const p of associatePayouts || []) {
     if (!p.paid_at) continue;
     const day = dayOnTimsClock(p.paid_at, zone);
     if (day < year.start || day > to) continue;
-    costs.push([day, 'Cost', p.name || 'Associate', '', 'Associates', '', '', -pounds(p.amount_minor), 'GBP', -pounds(p.amount_minor), null, null, '']);
+    costs.push([day, 'Cost', p.name || 'Associate', '', 'Associates', '', '', -pounds(p.amount_minor), 'GBP', -pounds(p.amount_minor), null, null, '', '']);
   }
   const all = [...rows, ...costs].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const costMinor = costs.reduce((a, r) => a - Math.round(r[9] * 100), 0);

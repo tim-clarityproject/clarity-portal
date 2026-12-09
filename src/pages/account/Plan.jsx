@@ -10,7 +10,7 @@ import { GO_HOME, PAID_SLOW, PAID_WAITING, openToolWords, paidLine } from '../..
 import { TOOLS } from '../../lib/navigation';
 import { getLocalDateKey, parseDbTimestamp } from '../../lib/dateFormatter';
 import { askPlan, loadFirstPaid, usePortalLevel } from '../../lib/plans/planClient';
-import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine, switchNote } from '../../lib/levels';
+import { GATING_ON, PLANS, PLAN_WORDS, PLAN_REFUND_DAYS, canSwitchUp, cancelLine, graceLines, included, includedLine, planName, priceWords, refundUntilLine, renewLine, switchNote, yearlySavingWords } from '../../lib/levels';
 import { useAgreements } from '../coaching/agreementData';
 import { currentAgreement } from '../../lib/coaching/agreementRules';
 import '../coaching/coaching.css';
@@ -222,7 +222,7 @@ export default function Plan() {
                     <h2 className="cl-plan-name">{p.name}</h2>
                     <div className="cl-plan-cost">
                       <p className="cl-plan-price" data-price="">{figure}{unit && <span className="cl-plan-unit">{unit}</span>}</p>
-                      {often === 'year' && p.month && <p className="cl-plan-note">{PLAN_WORDS.twoMonthsFree}</p>}
+                      {often === 'year' && p.month && yearlySavingWords(p.level, 'year') && <p className="cl-plan-note">{yearlySavingWords(p.level, 'year')}</p>}
                     </div>
                     <p className="cl-plan-line">{p.line}</p>
                     {level === p.level ? <p className="cl-plan-cur">{PLAN_WORDS.current}</p>

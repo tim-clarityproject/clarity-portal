@@ -529,7 +529,14 @@ export function InvoicePanels({ panel, onClose }) {
   const [focusLine, setFocusLine] = useState(null);
   useEffect(() => {
     // One line by default (follow-up 14): a description, a quantity and a unit price; "Add a line" adds another.
-    if (panel?.kind === 'new') setForm({ who: null, what: '', currency: 'GBP', due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
+    // B305 (NEXT.md 9 Dec 17:22, slice 3 answer 3): opened from an organisation's page, it's for that organisation already
+    // (`panel.who`), its currency the organisation's own, as Stripe's customer page and HubSpot's company record start
+    // an invoice from the record.
+    if (panel?.kind === 'new') {
+      const who = panel.who || null;
+      const known = { engagements: rowsOf(state, 'engagements'), agreements, agreementVersions, orgBillingProfiles: rowsOf(state, 'org_billing_profiles'), coachId: coach?.id };
+      setForm({ who, what: '', currency: who ? invoiceCurrencyFor(who, known) : 'GBP', due: 'in_30', lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] });
+    }
     // Edit on a draft (cycle 2, B5): the same form, filled from the draft; who it's for stays as it is.
     if (panel?.kind === 'edit') {
       const was = (invoices || []).find((i) => i.id === panel.id);
@@ -631,7 +638,7 @@ export function InvoicePanels({ panel, onClose }) {
   if (panel?.kind === 'new') {
     const pendingWords = form?.who?.kind === 'org' ? pendingInvoiceWords(waitingFor(form.who.id)) : null;
     return (
-      <SlidePanel open onClose={onClose} title="New invoice" draftKey="fin-invoice:new"
+      <SlidePanel open onClose={onClose} title="New invoice" draftKey={panel.who ? `fin-invoice:new:${panel.who.id}` : 'fin-invoice:new'}
         footer={<div className="cc-panel-foot"><TextLink onClick={() => form && sendNew(false)}>Save as a draft</TextLink><Button variant="primary" onClick={() => form && sendNew(true)}>Send in Stripe</Button></div>}>
         {form && (
           <>

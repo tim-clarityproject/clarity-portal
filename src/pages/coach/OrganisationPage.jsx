@@ -30,6 +30,8 @@ import { coachZoneOf } from '../../lib/coach/calendar';
 import { orgBillTo, orgClients, orgInvoices, sessionsUsed, sessionsUsedTotal } from '../../lib/coach/orgAccount';
 import { agreementRows } from '../../lib/coach/money';
 import { OrganisationPanel } from './OrganisationsTab';
+// B305: New invoice from the record is Finances' own New invoice panel.
+import { InvoicePanels } from './financeParts';
 import { billingFrom, billingOffer, cityOf, useBuyerWords, zoneFromCity } from '../../lib/coach/orgFacts';
 
 // An organisation (M11, with version 3.6's account map), the owner's: Who's
@@ -67,6 +69,7 @@ export default function OrganisationPage() {
   const toast = useToast();
   const { userId, coach, state, organisations, clients, groups, workshops, admin, todayKey, orgDeals, orgGrowth, leadStages, emails, emailLinks, settings, agreements = [], agreementVersions = [], isOwner } = useCoachPortal();
   const [editing, setEditing] = useState(false); // the organisation's record (follow-up 16)
+  const [invoicePanel, setInvoicePanel] = useState(null); // B305: New invoice, the organisation filled in
   useStartStages(); // Room to grow adds to the pipeline, which needs its stages
   const org = organisations.find((o) => o.id === id) || null;
   const [contact, setContact] = useState(null);
@@ -273,7 +276,9 @@ export default function OrganisationPage() {
           </div>
         </Card>
 
-        <Card label="Invoices">
+        {/* B305 (NEXT.md 9 Dec 17:22): New invoice starts from the record, the organisation filled in (Stripe's customer
+            page, HubSpot's company record). The owner's, as every invoice is. */}
+        <Card label="Invoices" add={isOwner ? <AddLink label={`New invoice for ${org.name}`} haspopup="dialog" onClick={() => setInvoicePanel({ kind: 'new', who: { kind: 'org', id: org.id, name: org.name, sector: org.sector } })} /> : null}>
           {invoices.length === 0 && <Empty>{`No invoice has gone to ${org.name} yet.`}</Empty>}
           {invoices.length > 0 && (
             <div className="ds-rows-list">
@@ -463,6 +468,7 @@ export default function OrganisationPage() {
           </>
         )}
       </SlidePanel>
+      {invoicePanel && <InvoicePanels panel={invoicePanel} onClose={() => setInvoicePanel(null)} />}
     </div>
   );
 }
