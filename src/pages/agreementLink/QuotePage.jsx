@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, Checkbox, Label, MoreLink, PageOpening, QuickAdd } from '../../components/design';
+import { Button, Checkbox, Label, MoreLink, PageOpening, TextBox } from '../../components/design';
 import { supabase } from '../../lib/supabase';
 import { isOnline } from '../../lib/connection';
 import { isAsk } from '../../lib/agreements/asks';
@@ -92,6 +92,9 @@ export default function QuotePage({ preview = null }) {
   const [asking, setAsking] = useState(false);
   const [askNeed, setAskNeed] = useState(null);
   const [askSent, setAskSent] = useState(false);
+  // B248: the question in the shared growing TextBox (rule 18); B225: its words are kept until they've gone.
+  const [askText, setAskText] = useState('');
+  const [askWait, setAskWait] = useState(null);
 
   useEffect(() => {
     if (preview) return undefined;
@@ -147,14 +150,24 @@ export default function QuotePage({ preview = null }) {
   }
   if (done === 'needsAccount') return <Calm line={LINK_WORDS.needsAccount} />;
 
-  // Ask a question: Quick Add (rule 10), sent to the coach by email (one a minute per quote, held by the server).
-  const sendQuestion = async (words) => {
+  // Ask a question (B248: the shared TextBox, which grows; rule 18), sent to the coach in the portal. One a minute per
+  // quote is held by the server; a second within the minute is joined to the first notice (B225), so nothing typed is
+  // lost and nothing is said in coral but a real mistake.
+  const sendQuestion = async () => {
+    const words = askText.trim();
     setAskNeed(null);
+    setAskWait(null);
+    if (!words) { setAskNeed('Type your question to send it.'); return; }
     if (preview) { setAskNeed(PREVIEW_ONLY); return; }
     if (!isOnline()) { setAskNeed(LINK_WORDS.offline); return; }
     const a = isAsk('link', 'quote_question') ? await clientAsk('link', 'quote_question', { token, text: words }) : { ok: !isLive(), message: 'That didn’t send. Try again in a moment.' };
-    if (!a.ok) { setAskNeed(a.message); return; }
-    setAskSent(true);
+    if (!a.ok) {
+      if (/Wait a minute before sending another/.test(String(a.message || ''))) { setAskWait(LINK_WORDS.questionWait); return; }
+      setAskNeed(a.message);
+      return;
+    }
+    setAskText('');
+    setAskSent(a.joined ? LINK_WORDS.questionsJoined(coachFirst) : LINK_WORDS.questionSent(coachFirst));
   };
 
   const options = optionsOf(terms);
@@ -215,13 +228,19 @@ export default function QuotePage({ preview = null }) {
       <div className="oc-acts">
         <Button variant="primary" className="cc-book-go" aria-busy={busy || undefined} onClick={accept}>{QUOTE_WORDS.accept}</Button>
         {askSent ? (
-          <p className="cc-book-note oc-after" role="status">{LINK_WORDS.questionSent(coachFirst)}</p>
+          <p className="cc-book-note oc-after" role="status">{askSent}</p>
         ) : (
           <MoreLink bare className="oc-link" aria-expanded={asking} aria-controls="cl-quote-ask" onClick={() => { setAsking((v) => !v); setAskNeed(null); }}>{QUOTE_WORDS.ask(coachFirst)}</MoreLink>
         )}
       </div>
-      <QuickAdd id="cl-quote-ask" open={asking && !askSent} onClose={() => setAsking(false)} onAdd={sendQuestion} placeholder={LINK_WORDS.questionLabel} label={LINK_WORDS.questionLabel} addLabel={sendChangeWords(coachFirst)} />
-      {askNeed && <MistakeLine>{askNeed}</MistakeLine>}
+      {asking && !askSent && (
+        <div id="cl-quote-ask" className="oc-ask">
+          <TextBox label={LINK_WORDS.questionLabel} value={askText} maxLength={2000} onChange={(v) => { setAskText(v); setAskNeed(null); }} />
+          {askNeed && <MistakeLine>{askNeed}</MistakeLine>}
+          {askWait && <p className="cc-book-note" role="status">{askWait}</p>}
+          <div className="oc-acts"><Button onClick={sendQuestion}>{sendChangeWords(coachFirst)}</Button></div>
+        </div>
+      )}
       <p className="cc-book-note oc-after">{QUOTE_WORDS.next}</p>
       <div className="oc-foot"><p className="oc-foot-ask">The Clarity Project LTD</p></div>
     </Frame>

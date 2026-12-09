@@ -4,6 +4,8 @@
 // page's /api/agreement-link, against the stand-in with its own key; nothing is sent. Seed part 6's Nathan Cole quote
 // (Q-…, 18 sessions, £17,480, 12 equal monthly instalments, up front offered). Invented names.
 //
+//   Q   B225 and B248: a question, then a second within the minute on another visit: "Sent. Alex gets both questions
+//       together." in the normal colour, the coach's one notice holding both whole; the box is the growing TextBox
 //   P1  the quote reads "18 sessions." and asks How you'd like to settle: "In full, £16,606 (5% off)" and
 //       "12 monthly payments of £1,456.66, with £1,456.74 for the first"; nothing chosen to start with
 //   P2  Accept with nothing chosen says "Choose how you'd like to settle first." under the choice, and accepts nothing
@@ -66,6 +68,36 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(20000);
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
 await page.route('**/api/agreement-link', runLink);
+
+// Q (B225, B248): two questions within the minute, on two visits; the second is joined to the first notice.
+const FIRST_Q = 'Before I accept: could the first session be in person in Chicago, and could we move the start to January if my board meeting runs over? 🙂';
+const SECOND_Q = 'هل يمكن الدفع بالدولار؟ And could my company settle the invoice in US dollars?';
+const askOnce = async (words) => {
+  await page.getByRole('button', { name: /^Ask Alex a question/ }).first().click();
+  const box = page.getByLabel('What would you like to ask?');
+  await box.fill(words);
+  await page.getByRole('button', { name: 'Send to Alex' }).click();
+};
+await page.goto(`${APP}/quote/${token}`);
+await page.getByRole('button', { name: 'Accept my quote' }).waitFor();
+await settle(page);
+await askOnce(FIRST_Q);
+check('Q the first question is sent', Boolean(await until(async () => /Sent to Alex\./.test(await words(page)))));
+await page.goto(`${APP}/quote/${token}`);
+await page.getByRole('button', { name: 'Accept my quote' }).waitFor();
+await settle(page);
+await page.getByRole('button', { name: /^Ask Alex a question/ }).first().click();
+await page.getByLabel('What would you like to ask?').fill(SECOND_Q);
+const boxTag = await page.getByLabel('What would you like to ask?').evaluate((el) => el.tagName);
+check('Q B248 the question box is the growing TextBox', boxTag === 'TEXTAREA', boxTag);
+await page.getByRole('button', { name: 'Send to Alex' }).click();
+const joinedLine = page.getByText('Sent. Alex gets both questions together.');
+check('Q B225 the second, 20 seconds on, says "Sent. Alex gets both questions together."', Boolean(await until(async () => joinedLine.isVisible())));
+const colour = await joinedLine.evaluate((el) => getComputedStyle(el).color).catch(() => '');
+check('Q B225 in the normal colour, never coral', colour && !/255, 111, 92|204, 7|rgb\(2[0-9]{2}, [0-9]{1,2}, [0-9]{1,2}\)/.test(colour), colour);
+await shot(page, 'questions-joined');
+const notes = await db.sql(`select detail from public.coach_notifications where item_id = '${AG}' and kind = 'agreement' order by created_at`);
+check('Q B225 the coach has one notice with both questions, whole', notes.length === 1 && notes[0].detail.includes(FIRST_Q) && notes[0].detail.includes(SECOND_Q), JSON.stringify(notes).slice(0, 300));
 
 // P1
 await page.goto(`${APP}/quote/${token}`);
