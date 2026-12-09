@@ -154,7 +154,8 @@ for (const due of ['on_receipt', 'in_14', 'in_30']) {
     // 3. the email (and the PDF it carries)
     const mail = mails.at(-1);
     const words = mail.doc.blocks.map((x) => x.text || x.label || '').join(' | ');
-    assert.match(words, new RegExp(`is due on ${dayKeyWords(expected)}\\.`));
+    // B226 (cycle 25): a due day in another year than the payer's today keeps its year ("Thu 7 Jan 2027").
+    assert.match(words, new RegExp(`is due on ${dayKeyWords(expected, { year: true, today: '2026-12-08' })}\\.`));
     assert.match(words, /Here’s your invoice for Team day, March\./, 'a one-off says what it\'s for, never "December’s coaching"');
     assert.equal(mail.fromName, 'Dr Tim Dutton', 'from the coach\'s full name');
     // The lines on Stripe's invoice: one item each with its quantity and unit price.

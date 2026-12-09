@@ -36,10 +36,10 @@ import { maySend } from '../_guestEmails.js';
 import { invoiceReminderEmail } from '../../src/lib/email/billingEmails.js';
 import { dayKeyWords } from '../../src/lib/time/index.js';
 import { INVOICE_NUMBER, moneyWords, owedMinor, shownInvoiceNumber } from '../../src/lib/billing/money.js';
-import { settleRefusal } from '../../src/lib/billing/bankMatch.js';
+import { paymentFit, settleRefusal } from '../../src/lib/billing/bankMatch.js';
 import { invoiceWhatFor, shownInvoiceLine } from '../../src/lib/billing/invoiceLine.js';
 import { cleanLines, linesTotal, pdfLine } from '../../src/lib/billing/invoiceLines.js';
-import { daysForChoice, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
+import { daysForChoice, dueDayEmailWords, dueDayOfStripe, invoiceDue, stripeDueDate, termsDaysOf } from '../../src/lib/billing/dueDate.js';
 import { bankFor, FUNDING_TRANSFER, stripeApi, stripeKeyCheck, withBank } from '../../src/lib/billing/stripe.js';
 import { dueToDraft, invoicesFor } from '../../src/lib/billing/invoicePlan.js';
 import { addDays, dayIn, isZone } from '../../src/lib/time/index.js';
@@ -131,7 +131,11 @@ export function askedFor(body, now = new Date()) {
       const receipt = typeof b.receiptPath === 'string' && RECEIPT.test(b.receiptPath) && !b.receiptPath.includes('..') ? b.receiptPath : null;
       // B198 (cycle 23): the open invoice it settles, picked from the payer's (a client's or an organisation's, never a typed name's).
       const invoiceId = (profileId || organisationId) && UUID.test(String(b.invoiceId || '')) ? String(b.invoiceId).toLowerCase() : null;
-      return { kind: b.kind, amount, profileId, organisationId, payerName, whatFor: whatFor || null, arrivedOn: String(b.arrivedOn), sector: SECTOR(b.sector), receiptPath: receipt, invoiceId };
+      // B198 part payments (cycle 25): a payment above what the invoice owes names where the rest goes, another of
+      // their open invoices or credit.
+      const restInvoiceId = invoiceId && UUID.test(String(b.restInvoiceId || '')) ? String(b.restInvoiceId).toLowerCase() : null;
+      const restCredit = Boolean(invoiceId) && !restInvoiceId && b.restCredit === true;
+      return { kind: b.kind, amount, profileId, organisationId, payerName, whatFor: whatFor || null, arrivedOn: String(b.arrivedOn), sector: SECTOR(b.sector), receiptPath: receipt, invoiceId, restInvoiceId, restCredit };
     }
     if (!whatFor) return null;
     // Any of 065's currencies (follow-up 17: an engagement's price is in its own, picked when it was set up).
@@ -182,8 +186,10 @@ export function askedFor(body, now = new Date()) {
     const entryIds = IDS(b.entryIds || []);
     const evidenceIds = IDS(b.evidenceIds || [], 20);
     if (!sessionIds || !entryIds || !evidenceIds) return null;
-    const rateMinor = b.rateMinor == null || b.rateMinor === '' ? null : strictMinor(b.rateMinor);
-    if (b.rateMinor != null && b.rateMinor !== '' && rateMinor == null) return null;
+    // B222 (cycle 25): no rate (null, '' or 0, as an older page sent) means none; only a rate that is given and wrong is refused.
+    const noRate = b.rateMinor == null || b.rateMinor === '' || b.rateMinor === 0;
+    const rateMinor = noRate ? null : strictMinor(b.rateMinor);
+    if (!noRate && rateMinor == null) return null;
     const poNumber = typeof b.poNumber === 'string' ? b.poNumber.trim().slice(0, 80) : '';
     if (/[<>{}]/.test(poNumber)) return null;
     return { kind: b.kind, organisationId: String(b.organisationId).toLowerCase(), sessionIds, entryIds, evidenceIds, rateMinor, poNumber,
@@ -376,10 +382,38 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       if (asked.invoiceId) {
         const inv = await mine('invoices', asked.invoiceId);
         const payer = asked.organisationId ? { kind: 'org', id: asked.organisationId } : { kind: 'person', id: asked.profileId };
-        const refused = settleRefusal(inv, payer, asked.amount);
+        // B198 part payments (cycle 25; NEXT.md 9 Dec 08:22, Xero and Stripe Invoicing): less than what's owed goes
+        // against the invoice, which stays open for the rest; more settles it, and the rest goes to another of their
+        // open invoices or is kept as credit, as picked.
+        const restInv = asked.restInvoiceId ? await mine('invoices', asked.restInvoiceId) : null;
+        const refused = settleRefusal(inv, payer, asked.amount, asked.restCredit ? 'credit' : restInv);
         if (refused) throw calm(400, refused);
+        const fit = paymentFit(inv, asked.amount);
+        if (fit === 'part') {
+          const part = await this.partPayment(inv, asked.amount, asked.arrivedOn, who);
+          return { id: null, settles: null, number: shownInvoiceNumber(inv), status: 'sent', owedMinor: part.owedMinor };
+        }
+        const owedHere = owedMinor(inv);
         const settled = await this.markSettled(inv.id, currencyOf(inv) === 'GBP' ? null : asked.amount, { paidOn: asked.arrivedOn, method: 'bank_transfer', zone: 'Europe/London' });
-        return { id: null, settles: inv.id, number: shownInvoiceNumber(inv), status: settled.status };
+        const out = { id: null, settles: inv.id, number: shownInvoiceNumber(inv), status: settled.status, owedMinor: 0 };
+        if (fit !== 'over') return out;
+        const rest = asked.amount - owedHere;
+        if (restInv) {
+          if (paymentFit(restInv, rest) === 'whole') {
+            const also = await this.markSettled(restInv.id, null, { paidOn: asked.arrivedOn, method: 'bank_transfer', zone: 'Europe/London' });
+            return { ...out, rest: { number: shownInvoiceNumber(restInv), settles: restInv.id, status: also.status, owedMinor: 0 } };
+          }
+          const part = await this.partPayment(restInv, rest, asked.arrivedOn, who);
+          return { ...out, rest: { number: shownInvoiceNumber(restInv), settles: null, status: 'sent', owedMinor: part.owedMinor } };
+        }
+        // Kept as credit: a payment from them settling nothing, named so.
+        const { data: credit, error: creditError } = await server.from('payments').insert({
+          coach_id: coach.id, amount_minor: rest, currency: 'GBP', landed_gbp_minor: rest, added_by_coach: true, paid_at: new Date(`${asked.arrivedOn}T12:00:00Z`).toISOString(),
+          profile_id: who.profile?.id || null, organisation_id: who.organisationId || null, payer_name: who.organisation?.name || who.profile?.name || null,
+          sector: asked.sector || who.sector || null, what_for: `Credit from a payment on ${shownInvoiceNumber(inv) || 'an invoice'}`, method: 'bank_transfer',
+        }).select('id').maybeSingle();
+        if (creditError) throw creditError;
+        return { ...out, rest: { credit: rest, id: credit?.id || null } };
       }
       // Noon in London on the day it arrived, so the day never moves whichever zone reads it.
       const paidAt = new Date(`${asked.arrivedOn}T12:00:00Z`).toISOString();
@@ -392,6 +426,32 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       }).select('id').maybeSingle();
       if (error) throw error;
       return { id: data?.id || null };
+    },
+
+    /**
+     * B198 part payments (cycle 25): a payment in pounds below what an open invoice owes, made to the coach's bank. It
+     * is kept against the invoice (its payment, and the invoice's paid_minor), and Stripe is asked for a credit note
+     * before payment for that amount, so Stripe's own page asks for only what's still to pay. The invoice stays sent:
+     * its reminders carry on, each asking for what's left (owedMinor). The payment that pays the rest settles it.
+     */
+    async partPayment(inv, amount, arrivedOn, who = {}) {
+      const before = Number(inv.paid_minor) || 0;
+      const owed = owedMinor(inv);
+      if (!(amount > 0 && amount < owed)) throw calm(400, `That invoice has ${moneyWords(owed, 'GBP')} still to pay.`);
+      if (inv.stripe_invoice_id) {
+        await stripe.creditNote({ invoice: inv.stripe_invoice_id, amount, memo: `Part payment by bank transfer, ${dayKeyWords(arrivedOn, { year: true })}` }, `part_payment:${inv.id}:${before}:${amount}`);
+      }
+      const { data: moved, error: moveError } = await server.from('invoices').update({ paid_minor: before + amount, updated_at: now().toISOString() })
+        .eq('id', inv.id).eq('paid_minor', before).eq('status', 'sent').select('id');
+      if (moveError) throw moveError;
+      if (!moved?.length) throw calm(409, 'That invoice changed a moment ago. Open it again and add the payment.');
+      const { error } = await server.from('payments').insert({
+        invoice_id: inv.id, coach_id: coach.id, amount_minor: amount, currency: 'GBP', landed_gbp_minor: amount, added_by_coach: true,
+        paid_at: new Date(`${arrivedOn}T12:00:00Z`).toISOString(), method: 'bank_transfer',
+        ...(who?.profile?.id ? { profile_id: who.profile.id } : {}), ...(who?.organisationId ? { organisation_id: who.organisationId } : {}),
+      });
+      if (error) throw error;
+      return { owedMinor: owed - amount };
     },
 
     /** An invoice of the caller's as the database has it now (handed back after New invoice and Send), or null. */
@@ -707,7 +767,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
       const outcome = await send(env, {
         to,
         doc: invoiceEmail({ firstName: greetName({ name: toOrg ? (inv.payer_name || '') : (p?.name || inv.payer_name || ''), toOrganisation: toOrg, orgNames: toOrg ? await orgNamesOf(server, inv, coach.id) : [] }), forWords: invoiceForWords(inv),
-          number: shownInvoiceNumber(inv), amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dayKeyWords(inv.due_on),
+          number: shownInvoiceNumber(inv), amountWords: moneyWords(Number(inv.total_minor), inv.currency || 'GBP'), dueDayWords: dueDayEmailWords(inv.due_on, { payerZone: p?.time_zone || inv.payer_zone, now: now() }),
           coachFirst: me?.display_first_name || 'Tim', settleLink: inv.hosted_url, coachee: toOrg ? (p?.name || null) : null, poNumber: toOrg ? (inv.po_number || null) : null }),
         // The sender's name is the coach's full name ("Dr Tim Dutton"), else their first name (follow-up 14).
         fromName: senderName(me), replyTo: me?.email || null, files, ...(cc ? { cc } : {}),
@@ -1007,7 +1067,7 @@ export function billing({ server, stripe, coach, now = () => new Date(), db = se
         to: who.to,
         doc: invoiceLoweredEmail({ firstName: who.name, coachFirst: who.me?.display_first_name || senderName(who.me), number: note.number, invoiceNumber: number,
           amountWords: moneyWords(Number(note.amount_minor), currency), owedWords: owed > 0 ? moneyWords(owed, currency) : null,
-          dueDayWords: owed > 0 && inv.due_on ? dayKeyWords(inv.due_on) : null, settleLink: inv.hosted_url || null,
+          dueDayWords: owed > 0 && inv.due_on ? dueDayEmailWords(inv.due_on, { payerZone: who.zone, now: now() }) : null, settleLink: inv.hosted_url || null,
           reasonLine: lowerReasonForClient(code), coachee: who.coachee }),
         fromName: senderName(who.me), replyTo: who.me?.email || null, files,
       });
@@ -1681,7 +1741,7 @@ export async function sendReminder(env, server, coach, { reminder, invoice, sett
   }
   const doc = invoiceReminderEmail({
     stage: reminder.stage, firstName: greetName({ name: invoice.payer_name, toOrganisation: invoice.settles_to === 'organisation', orgNames: invoice.settles_to === 'organisation' ? await orgNamesOf(server, invoice, coach.id) : [] }), number: shownInvoiceNumber(invoice),
-    amountWords: moneyWords(owedMinor(invoice), invoice.currency), dueDayWords: dayKeyWords(invoice.due_on),
+    amountWords: moneyWords(owedMinor(invoice), invoice.currency), dueDayWords: dueDayEmailWords(invoice.due_on, { payerZone: invoice.payer_zone, now: at || new Date() }),
     settleByWords: by?.words || null, coachFirst: me?.display_first_name || '', settleLink: invoice.hosted_url, coachee, poNumber: invoice.po_number,
     toOrganisation: invoice.settles_to === 'organisation',
     // The days overdue on the day it goes, on the payer's own clock (Stage D, F3).

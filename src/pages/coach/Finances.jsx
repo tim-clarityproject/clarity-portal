@@ -24,7 +24,7 @@ import {
 import { renewals, renewalsLine } from '../../lib/coach/associatePay';
 import { coachBilling, uploadReceipt } from '../../lib/coach/financeActions';
 import { ask } from '../../lib/agreements/askClient';
-import { invoiceChoiceWords, likelyInvoice, openInvoicesFor, payerDetail } from '../../lib/billing/bankMatch';
+import { amountBoxWords, invoiceChoiceWords, likelyInvoice, openInvoicesFor, payerDetail, paymentAddedWords, paymentFit, restOf } from '../../lib/billing/bankMatch';
 import { UnderTabs } from './todoParts';
 import { useNeedsYouItems } from './needsYou/NeedsYou';
 import { draftedInvoiceCount } from '../../lib/agreements/needsYou';
@@ -504,7 +504,8 @@ function PoundsWithOriginal({ pounds, originals = {} }) {
 function withOnlyInvoice(form, open) {
   if (open.length !== 1) return form;
   const inv = open[0];
-  const amount = !String(form.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? (owedMinor(inv) / 100).toFixed(2) : form.amount;
+  // A payment amount reads with its currency and thousands ("£12,900.00"; NEXT.md 9 Dec 08:22 polish).
+  const amount = !String(form.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? amountBoxWords(owedMinor(inv)) : form.amount;
   return { ...form, invoice: inv.id, amount };
 }
 
@@ -526,13 +527,19 @@ function BankPaymentPanel({ open, onClose, sectors }) {
   const pickInvoice = (id) => setForm((f) => {
     const inv = openOnes.find((i) => i.id === id);
     // Picking an invoice in pounds fills an empty amount with what it owes, so nothing is typed that could be picked.
-    const amount = inv && !String(f.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? (owedMinor(inv) / 100).toFixed(2) : f.amount;
-    return { ...f, invoice: id, amount };
+    const amount = inv && !String(f.amount).trim() && (inv.currency || 'GBP') === 'GBP' ? amountBoxWords(owedMinor(inv)) : f.amount;
+    return { ...f, invoice: id, amount, rest: null };
   });
+  // B198 part payments (cycle 25; NEXT.md 9 Dec 08:22, Xero and Stripe Invoicing): less than what's owed goes against the
+  // picked invoice; more asks where the rest goes, another of their open invoices in pounds or credit, picked, never assumed.
+  const fit = picked ? paymentFit(picked, typedMinor) : null;
+  const rest = fit === 'over' ? restOf(picked, typedMinor) : 0;
+  const restHomes = fit === 'over' ? openOnes.filter((inv) => inv.id !== picked.id && (inv.currency || 'GBP') === 'GBP' && owedMinor(inv) >= rest) : [];
   const add = async () => {
     const amount = poundsFromTyped(form.amount);
     if (!form.who) { setProblem({ at: 'who', words: 'Type who it’s from to carry on.' }); return; }
     if (amount == null) { setProblem({ at: 'amount', words: amountProblem(form.amount, '1,200') }); return; }
+    if (fit === 'over' && !form.rest) { setProblem({ at: 'rest', words: `Choose where the other ${moneyWords(rest, 'GBP')} goes to carry on.` }); return; }
     if (busy.current) return;
     busy.current = true;
     try {
@@ -542,11 +549,14 @@ function BankPaymentPanel({ open, onClose, sectors }) {
       const answer = await ask('billing', 'bank_payment', { amount, arrivedOn: form.day,
         ...(form.who.kind === 'org' ? { organisationId: form.who.id } : form.who.kind === 'person' ? { profileId: form.who.id } : { payerName: form.who.name }),
         ...(picked ? { invoiceId: picked.id } : {}),
+        ...(fit === 'over' ? (form.rest === 'credit' ? { restCredit: true } : { restInvoiceId: form.rest }) : {}),
         sector: form.sector || form.who.sector || undefined, whatFor: form.what.trim() || undefined, receiptPath });
       if (!answer.ok) { setProblem(answer.message); return; }
       loadCoach(userId, { again: true }).catch(() => {});
       const counts = monthKey(form.day) === monthKey(todayKey) ? 'It counts towards this month.' : `It counts towards ${monthName(form.day)}.`;
-      toast.saved({ message: picked ? `Payment added. ${shownInvoiceNumber(picked)} is settled.` : `Payment added. ${counts}` });
+      const restWords = !answer.rest ? '' : answer.rest.credit ? ` ${moneyWords(answer.rest.credit, 'GBP')} is kept as credit for them.`
+        : ` ${paymentAddedWords(answer.rest.number, answer.rest.owedMinor).replace(/^Payment added\. /, '')}`;
+      toast.saved({ message: picked ? `${paymentAddedWords(shownInvoiceNumber(picked), Number(answer.owedMinor) || 0, picked.currency || 'GBP')}${restWords}` : `Payment added. ${counts}`, ...(answer.rest ? { long: true } : {}) });
       onClose();
     } catch (error) {
       setProblem(error?.message || 'That didn’t save. Check your connection and try again.');
@@ -563,10 +573,15 @@ function BankPaymentPanel({ open, onClose, sectors }) {
           options={[...openOnes.map((inv) => ({ value: inv.id, label: invoiceChoiceWords(inv, todayKey) })), { value: 'none', label: 'None of these' }]} /></div>
       )}
       <div className="cc-field cc-two">
-        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value }); setProblem(null); }} />
+        <TextField label="Amount" inputMode="decimal" value={form.amount} placeholder="£" autoComplete="off" onChange={(e) => { setForm({ ...form, amount: e.target.value, rest: null }); setProblem(null); }} />
         <DatePicker label="When did it arrive?" value={form.day} min="2000-01-01" max={todayKey} onChange={(day) => setForm({ ...form, day })} />
       </div>
       {at('amount')}
+      {fit === 'over' && (
+        <div className="cc-field"><Dropdown label={`Where does the other ${moneyWords(rest, 'GBP')} go?`} value={form.rest || ''} placeholder="Choose one"
+          onChange={(v) => { setForm((f) => ({ ...f, rest: v })); setProblem(null); }}
+          options={[...restHomes.map((inv) => ({ value: inv.id, label: invoiceChoiceWords(inv, todayKey) })), { value: 'credit', label: 'Keep it as credit' }]} />{at('rest')}</div>
+      )}
       <div className="cc-field"><Dropdown label="Which sector?" options={sectors.map((s) => ({ value: s, label: s }))} value={form.sector || form.who?.sector || sectors[0]} onChange={(v) => setForm({ ...form, sector: v })} /></div>
       {!picked && <div className="cc-field"><TextField label="What was it for?" value={form.what} maxLength={200} placeholder="Such as an invoice number" autoComplete="off" onChange={(e) => setForm({ ...form, what: e.target.value })} /></div>}
       <ReceiptField file={form.file} onChange={(file) => setForm((f) => ({ ...f, file }))} />

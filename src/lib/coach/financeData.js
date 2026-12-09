@@ -9,6 +9,7 @@ import { leadValue } from './crm.js';
 import { invoiceWhatFor, shownInvoiceLine } from '../billing/invoiceLine.js';
 import { termsDaysOf } from '../billing/dueDate.js';
 import { linesTotal, MAX_QUANTITY } from '../billing/invoiceLines.js';
+import { partPaidWords } from '../billing/bankMatch.js';
 import { countFigure, countWords } from './numbers.js';
 import { exponent, isCurrency, moneyText } from '../agreements/currency.js';
 
@@ -320,6 +321,8 @@ export function invoiceGroups({ invoices = [], today, names = {}, q = '', who = 
     let group;
     if (inv.status === 'draft') { group = 'waiting'; row.when = draftDue(inv, today).row; row.sort = dueOf(inv, today); }
     else if (inv.status === 'sent' && left(inv) > 0) {
+      // B198 part payments (cycle 25): "Part paid: £6,000 of £12,900, £6,900 still to pay" (NEXT.md 9 Dec 08:22).
+      row.partPaid = partPaidWords(inv);
       const due = dueOf(inv, today);
       if (due < today) { group = 'overdue'; row.when = overdueWords(due, today); row.sort = due; }
       else { group = 'sent'; row.when = `Due ${dayWordsFrom(due, today)}`; row.sort = due; }

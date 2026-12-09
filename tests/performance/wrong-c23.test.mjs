@@ -33,7 +33,8 @@ test('B198: a picked client or organisation has its open invoices, the one owing
 test('B198: the server settles only the payer\'s own open invoice, for what it owes', () => {
   const chloe = { kind: 'person', id: CHLOE };
   assert.equal(settleRefusal(inv('36'), chloe, 174666), null);
-  assert.match(settleRefusal(inv('36'), chloe, 100000), /That invoice is for £1,746\.66\. Type that amount, or pick None of these\./);
+  // Cycle 25 (B198 part payments, NEXT.md 9 Dec 08:22): less than what's owed is a part payment against it, never refused.
+  assert.equal(settleRefusal(inv('36'), chloe, 100000), null);
   assert.match(settleRefusal(inv('36', { profile_id: 'someone-else' }), chloe, 174666), /isn’t theirs/);
   assert.match(settleRefusal(inv('36', { status: 'paid' }), chloe, 174666), /already settled/);
   assert.equal(settleRefusal(inv('36', { currency: 'USD' }), chloe, 140000), null, 'in another currency the amount is what landed in pounds');
@@ -41,7 +42,7 @@ test('B198: the server settles only the payer\'s own open invoice, for what it o
   assert.equal(asked.invoiceId, '33333333-3333-4333-8333-333333333333');
   assert.equal(askedFor({ kind: 'bank_payment', amount: 100, payerName: 'Someone', invoiceId: '33333333-3333-4333-8333-333333333333', arrivedOn: '2026-12-01' }).invoiceId, null, 'a typed name settles nothing');
   const route = readFileSync(new URL('../../api/_routes/coach-billing.js', import.meta.url), 'utf8');
-  assert.match(route, /if \(asked\.invoiceId\) \{[\s\S]{0,600}this\.markSettled\(/, 'it settles through Mark as settled\'s own path');
+  assert.match(route, /if \(asked\.invoiceId\) \{[\s\S]{0,2000}this\.markSettled\(/, 'it settles through Mark as settled\'s own path');
   const picker = readFileSync(new URL('../../src/pages/coach/financeParts.jsx', import.meta.url), 'utf8');
   assert.match(picker, /value\.kind !== 'name' && value\.name === q/, 'a typed name never stops the search');
 });

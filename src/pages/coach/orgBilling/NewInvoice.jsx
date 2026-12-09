@@ -78,7 +78,9 @@ export default function NewInvoice() {
   const pages = pageCount({ timesheet: Boolean(profile?.timesheet), attachments: evidence.length });
   const body = {
     organisationId: id, sessionIds: rows.filter((r) => r.kind === 'session').map((r) => r.id), entryIds: rows.filter((r) => r.kind === 'entry').map((r) => r.id),
-    poNumber: pon.trim() || null, rateMinor, evidenceIds: evidence.map((e) => e.id), supplierNumber: sup.trim() || null, reference: ref.trim() || null,
+    // B222 (cycle 25): with no hourly rate, no rate is sent at all (null, never 0, which the server refuses); a rate is
+    // asked only when an hourly line needs one (send's "Add your hourly rate for them first.").
+    poNumber: pon.trim() || null, rateMinor: rateMinor > 0 ? rateMinor : null, evidenceIds: evidence.map((e) => e.id), supplierNumber: sup.trim() || null, reference: ref.trim() || null,
   };
   const send = async () => {
     const list = problems({ orgName: org.name, profile: profile || {}, rows, poNumber: pon, evidence });

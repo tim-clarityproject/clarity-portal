@@ -9,7 +9,7 @@
 // - Finances' list read `terms_days || 14`, so on receipt's 0 became 14 days from today (21 Dec) whenever the row had no
 //   due_on; and it had none because Stripe's own "finalised" message reached the portal first and marked the row sent,
 //   so Send's last write (kept only while the row was still a draft) never landed.
-import { addDays, dayIn, instantAt, isZone } from '../time/index.js';
+import { addDays, dayIn, dayKeyWords, instantAt, isZone } from '../time/index.js';
 
 /** The zone Stripe's account shows its dates in (The Clarity Project LTD's account, in the UK). */
 export const STRIPE_ZONE = 'Europe/London';
@@ -47,4 +47,15 @@ export const stripeDueDate = (dueOn) => Math.floor(instantAt(dueOn, '23:59', STR
 export function dueDayOfStripe(unix) {
   const n = Number(unix);
   return Number.isFinite(n) && n > 0 ? dayIn(STRIPE_ZONE, new Date(n * 1000)) : null;
+}
+
+/**
+ * B226 (cycle 25): an invoice's or reminder's due day in an email, on the payer's own clock: "Fri 8 Jan 2027" when it
+ * falls in a year after (or before) the payer's today, "Fri 8 Jan" in the same year (a date drops its year only in the
+ * reader's current year; Stage D's functionality fixes).
+ */
+export function dueDayEmailWords(dueOn, { payerZone = null, now = new Date() } = {}) {
+  if (!dueOn) return null;
+  const today = dayIn(isZone(payerZone) ? payerZone : STRIPE_ZONE, now);
+  return dayKeyWords(dueOn, { year: true, today });
 }
