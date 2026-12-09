@@ -433,6 +433,12 @@ const SUITES = [
   // Cycle 24 (tools): B200 the coach's weekly review opens with last week's change and makes it a to-do for Monday; B201
   // no bare zeros in What got done; the page's clock on this week's Friday, the owner at 1280 and the second coach at 390.
   { name: 'c24-weekly-review', file: 'tests/coach/c24-weekly-review.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26 (small): B272 the Time audit's Strategy never picked for the person and its Time picked in 15-minute steps;
+  // B276 one Done finishes a phone Journal entry. Two people from tests/personas at each size.
+  { name: 'c26-small', file: 'tests/tools/c26-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // Cycle 26 (small, the coach): B262 the phone stage list with Undo, B258 the ticks inside the card, B260 and B261 a
+  // group's lines, Fathom's two real shapes and "Remember <email> for Dan?" (164).
+  { name: 'c26-small-coach', file: 'tests/coach/c26-small-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
 ];
 
 if (flag('list')) {

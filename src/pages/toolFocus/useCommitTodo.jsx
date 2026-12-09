@@ -40,11 +40,13 @@ export default function useCommitTodo({ tool, answers, set, decisionId, keyName 
 
   const keep = (patch) => set({ todo: { ...(cleanTodo(answersRef.current.todo) || {}), ...patch } });
 
+  // The picker shows only while ticked, so a pick keeps the tick too: a kept to-do with neither is dropped by cleanTodo,
+  // and a Strategy picked before the tick was ever touched was lost (cycle 26, found walking B272).
   const tick = todos.canAdd ? (
     <div className="d6-commit-todo">
       <Checkbox checked={ticked} onChange={(add) => keep({ add })}>{tickLabel}</Checkbox>
       {ticked && todos.strategies.length > 1 && (
-        <Dropdown label={COMMIT_STRATEGY} placeholder={CHOOSE_STRATEGY} options={todos.strategies} value={strategyId} onChange={(v) => { setStrategyError(''); keep({ strategyId: v }); }} />
+        <Dropdown label={COMMIT_STRATEGY} placeholder={CHOOSE_STRATEGY} options={todos.strategies} value={strategyId} onChange={(v) => { setStrategyError(''); keep({ add: true, strategyId: v }); }} />
       )}
       {ticked && strategyError && <ErrorMessage>{strategyError}</ErrorMessage>}
     </div>

@@ -996,3 +996,6 @@ body:has(> #root .ui-root.cc-app) {
 
 /* Send a tool (CM): the search over the people to pick keeps a step clear of the first one. */
 .cc-send-who .ds-search { margin-bottom: var(--space-2); }
+
+/* 164: "Remember <email> for Dan?" on the session page: its two links a gap apart, never run together. */
+.ui-root .cc-ses-fathom-acts { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-3); }

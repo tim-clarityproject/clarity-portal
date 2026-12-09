@@ -351,9 +351,10 @@ export function FathomMatchLine({ session, name, sent }) {
         <p className="cc-quiet cc-ses-fathom cc-ses-fathom-remember" data-fathom-remember="">
           <span className="ds-address">{WORDS.remember(offer, first)}</span>
           {' '}
-          <TextLink onClick={remember} aria-label={`Remember ${offer} for ${first}`}>{WORDS.rememberYes}</TextLink>
-          {' '}
-          <TextLink onClick={() => setAsked(true)}>{WORDS.rememberNo}</TextLink>
+          <span className="cc-ses-fathom-acts">
+            <TextLink onClick={remember} aria-label={`Remember ${offer} for ${first}`}>{WORDS.rememberYes}</TextLink>
+            <TextLink onClick={() => setAsked(true)}>{WORDS.rememberNo}</TextLink>
+          </span>
         </p>
       )}
     </>
