@@ -72,7 +72,7 @@ const panel = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 const pick = async (page, label, option) => {
   // M30 (cycle 8): the currency shows beside the price as "US$ · Edit"; Edit opens the list.
   if (label === 'Currency') { const edit = panel(page).locator('[data-action="edit-currency"]').first(); if (await edit.count()) await edit.click(); }
-  await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click();
+  if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option, exact: true }).click();
 };
 const client = async (email) => (await rest(`client_profiles?select=*&email=eq.${encodeURIComponent(email)}`))?.[0] || null;
 

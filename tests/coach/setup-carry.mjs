@@ -106,7 +106,7 @@ async function pickCurrency(page, code) {
   // M30 (cycle 8): the currency shows as "US$ · Edit"; Edit opens the list.
   const edit = panel(page).locator('[data-action="edit-currency"]').first();
   if (await edit.count()) await edit.click();
-  await panel(page).getByRole('combobox', { name: 'Currency' }).click();
+  if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) await panel(page).getByRole('combobox', { name: 'Currency' }).click();
   await page.getByRole('option', { name: code, exact: true }).click();
 }
 

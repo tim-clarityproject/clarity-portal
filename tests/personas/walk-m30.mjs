@@ -117,7 +117,7 @@ try {
           const edit = panel(page).locator('[data-action="edit-currency"]').first();
           if (await edit.count()) { await edit.click(); rec.tap(); }
           const cur = panel(page).getByRole('combobox', { name: 'Currency' });
-          await cur.click(); rec.tap(); await page.getByRole('option', { name: pair.currency, exact: true }).click(); rec.tap();
+          if (!(await page.locator('.ds-listbox [role="option"]').first().isVisible().catch(() => false))) { await cur.click(); rec.tap(); } await page.getByRole('option', { name: pair.currency, exact: true }).click(); rec.tap();
         }
       }
       await panel(page).getByRole('textbox', { name: 'Price of a session' }).fill(pair.price); rec.type(pair.price);
