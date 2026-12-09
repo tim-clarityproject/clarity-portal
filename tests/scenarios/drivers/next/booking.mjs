@@ -7,6 +7,7 @@
 import { esc, instantIn, wallIn, until, addDaysKey } from '../../lib/util.mjs';
 import { pickFrom } from './add.mjs';
 import { tellNow } from './notices.mjs';
+import { BEST, bestSteps, googleMonthPresses } from '../../benchmarks.mjs';
 import { randomUUID } from 'node:crypto';
 import { ANON_KEY, signJwt } from '../../../scale/local-keys.mjs';
 
@@ -128,24 +129,19 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
     const box = dlg.locator('textarea').first();
     if (await box.count()) { await box.fill(`Pat Thistlewood pat.s${f.n}@example.com`); rec.step('typed who else is invited'); }
   }
-  // Where: the engagement's place is chosen already (item 61), with its place or number in its box; a call outside the
-  // engagement (a Discovery call, a group session) picks it and types it, as Google Calendar's Location.
-  const checked = async (r) => (await r.getAttribute('aria-checked')) === 'true';
-  if (mode === 'in_person') {
-    const r = dlg.getByRole('radio', { name: 'In person' });
-    if (!(await checked(r))) { await r.click(); rec.step('In person'); }
-    const box = dlg.getByLabel('Where is it?');
-    if (!(await box.inputValue())) { await box.fill('Saltash Rowing Club boathouse'); rec.step('typed where'); }
+  // Where: the one-box "Where?" (NEXT.md 9 Dec 18:22; Google Calendar's Location). The engagement's place is in it
+  // already (item 61); otherwise the place or the number is typed once into the box (one step, as Google's Location),
+  // and a place used before or Zoom is picked from what it offers.
+  const whereBox = dlg.getByRole('combobox', { name: 'Where?' });
+  const shownWhere = async () => (await whereBox.inputValue().catch(() => '')) || '';
+  if (!(await whereBox.count())) rec.workaround('no-one-box-where', 'Where? is not the one box');
+  else if (mode === 'in_person') {
+    if (!/Saltash Rowing Club boathouse/.test(await shownWhere())) { await whereBox.fill('Saltash Rowing Club boathouse'); await whereBox.blur(); rec.step('typed where'); }
   } else if (mode === 'phone') {
-    const phone = dlg.getByRole('radio', { name: /phone/i });
-    if (await phone.count()) {
-      if (!(await checked(phone))) { await phone.click(); rec.step('By phone'); }
-      const box = dlg.getByLabel('Their phone number');
-      if ((await box.count()) && !(await box.inputValue())) { await box.fill(f.person.mobile || '+447700900123'); rec.step('typed their number'); }
-    } else rec.workaround('no-phone-sessions', 'Where? offers Zoom and In person');
-  } else {
-    const zoom = dlg.getByRole('radio', { name: 'Zoom' });
-    if ((await zoom.count()) && !(await checked(zoom))) { await zoom.click(); rec.step('Zoom'); }
+    if (!/^By phone/.test(await shownWhere())) { await whereBox.fill(f.person.mobile || '+447700900123'); await whereBox.blur(); rec.step('typed their number'); }
+  } else if ((await shownWhere()) !== 'Zoom') {
+    await whereBox.click(); rec.step('opened where');
+    await dlg.getByRole('option', { name: /^Zoom/ }).click(); rec.step('Zoom');
   }
   const lengthRadio = dlg.getByRole('radio', { name: `${length} minutes` });
   if (await lengthRadio.count()) {
@@ -164,6 +160,9 @@ export async function book({ page, s, rec, app, rest, state, coachId, api }) {
   } else {
     const want = wantedTime(s, today);
     chosen = { words: `${want.day} ${want.coachTime}`, want };
+    // Google Calendar presses on by month to reach a later month's day too (NEXT.md 9 Dec 18:22): its own presses count.
+    const months = googleMonthPresses(today, want.day);
+    if (months) { rec.setBest(bestSteps('book', s) + BEST.book.month * months); rec.note('googleMonths', months); }
     // Cycle 6: the month sits under the suggestions (Calendly; no "Choose my own time" step), any month one tap from its
     // name, a day with no free time greyed.
     if (!(await pickFreeDay(page, dlg, want.day, rec))) { rec.blocked('day-not-pickable', want.day); await page.keyboard.press('Escape'); return; }

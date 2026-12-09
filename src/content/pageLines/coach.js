@@ -45,6 +45,8 @@ export const COACH_TODAY = Object.freeze({
   // Calls with leads (NEXT.md 7 Dec, 20:35, item 5): the Discovery and Connection calls booked, held or to come.
   weekCalls: 'Calls with leads this week',
   weekCallsNone: 'None booked',
+  // B330 (NEXT.md 9 Dec 18:22, approved): never a bare "0 of 15" while nothing is booked.
+  weekHoursNone: 'Nothing booked this week yet.',
   weekHeld: 'Held',
   weekToCome: 'To come',
   weekCancelled: 'Cancelled sessions don’t count.',
@@ -210,12 +212,16 @@ export const PEOPLE = Object.freeze({
 /**
  * A client's page, with their first name (fix list 2, item k): "Nadia is Chief people officer, based in Manchester.",
  * only what's known ("Nadia is based in Manchester.", "Nadia is Chief people officer."), and no line when neither is.
+ * B327 (NEXT.md 9 Dec 18:22, with FC13): the organisation stays with the role, "Zara is Managing partner at Orchard Lane
+ * Ventures."; an organisation with no role reads "Zara is at Orchard Lane Ventures.".
  */
-export function clientLine({ first = '', role = '', city = '' } = {}) {
+export function clientLine({ first = '', role = '', city = '', organisation = '' } = {}) {
   // As typed, without a closing full stop of its own and never past one line's worth (the break-it tester).
   const tidy = (v, max) => { const t = String(v || '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t; };
   const who = tidy(first, 40);
-  const r = tidy(role, 80);
+  const o = tidy(organisation, 80);
+  const job = tidy(role, 80);
+  const r = o ? (job ? `${job} at ${o}` : `at ${o}`) : job;
   const c = tidy(city, 60);
   if (!r && !c) return null;
   const subject = who ? `${who} is` : 'They’re';
@@ -366,8 +372,20 @@ export const PARTNER = Object.freeze({
   linkLabel: 'To send',
   notYours: 'This Health Check isn’t one of yours.',
   notFinished: 'They haven’t finished it yet, so there’s nothing to show.',
+  // FP1: a link nobody has opened yet (its own page then offers Send it again).
+  notStarted: 'They haven’t started it yet.',
   keptPrivate: 'They finished it and chose to keep their answers to themselves.',
+  // FP1 and FP2 (NEXT.md 9 Dec 18:22, as DocuSign: resend a link, and the PDF; migration 179).
+  sendAgain: 'Send it again',
+  sentAgainLine: (email) => `We’ve sent it again to ${String(email || '').trim() || 'them'}, with a new access code.`,
+  againNotEmailedLine: 'Here’s their link with a new access code, so you can send it yourself.',
+  againNote: 'Their old access code stops working, and the link works for 30 days from now.',
+  sentTo: 'Sent to',
+  download: 'Download the PDF',
 });
+
+/** FP2: who a partner's Health Check went to, before where it stands: "To zoe@example.com." */
+export const partnerToLine = (email) => (String(email || '').trim() ? `To ${String(email).trim()}.` : '');
 
 /** B232 (cycle 25; Google Calendar's out of office): the sessions already booked inside a time away. */
 export const awayInsideLine = (n) => (n === 1 ? '1 session is booked inside.' : `${n} sessions are booked inside.`);

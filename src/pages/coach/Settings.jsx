@@ -353,7 +353,8 @@ function Notifications() {
         check={(v) => (Boolean(v?.from) === Boolean(v?.to) ? (v?.from && v.from === v.to ? QUIET_WORDS.same : null) : QUIET_WORDS.both)}
         onSave={(v) => set(v?.from && v?.to ? { quiet_from: v.from, quiet_to: v.to } : { quiet_from: null, quiet_to: null }, { quiet_from: settings.quiet_from || null, quiet_to: settings.quiet_to || null })}
       />
-      <p className="cc-note">The bell in the header keeps everything, whatever you choose here.</p>
+      {/* B328 (NEXT.md 9 Dec 18:22): a phone has no bell in the header, so the line names the list itself. */}
+      <p className="cc-note">Your notifications list keeps everything, whatever you choose here.</p>
     </>
   );
 }

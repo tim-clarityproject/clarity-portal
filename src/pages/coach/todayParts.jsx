@@ -136,7 +136,8 @@ export function ThisWeekRows({ sessions, target, todayKey, zone = null, onOpenSe
         <Row
           name={COACH_TODAY.weekHours}
           sub={cap.hoursSplit || undefined}
-          value={<><span className="ds-sr">{cap.spokenShort}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span>{chevron(goHours)}</>}
+          // B330 (NEXT.md 9 Dec 18:22): never a bare "0 of 15" while nothing is booked.
+          value={cap.calls > 0 ? <><span className="ds-sr">{cap.spokenShort}.</span><span aria-hidden="true">{cap.overWords ? `${cap.words}, ${cap.overWords}` : cap.words}</span>{chevron(goHours)}</> : COACH_TODAY.weekHoursNone}
           onClick={goHours ? () => setOpen('hours') : undefined}
           aria-haspopup={goHours ? 'dialog' : undefined}
           data-week-row="hours"

@@ -204,11 +204,11 @@ async function run() {
     // ---- in person, with travel time either side
     await go('/coach/calendar/book');
     await pick(dialog(page), page, 'Who is it with', 'Leo Grant');
-    await dialog(page).getByRole('radio', { name: 'In person' }).click(); await settle(page, 300);
+    // The one-box Where? (cycle 29; Google Calendar's Location): the place typed once is in person, there.
+    const whereBox = dialog(page).getByRole('combobox', { name: 'Where?' });
+    await whereBox.fill('Northfield Logistics, Leeds'); await whereBox.blur(); await settle(page, 300);
+    pass(`${tag}: in person is the place typed in Where?`, (await whereBox.inputValue()) === 'Northfield Logistics, Leeds');
     await dialog(page).locator('.ds-answer:not(.ds-answer--box)').first().click(); await settle(page, 300);
-    await book();
-    pass(`${tag}: in person asks where it is`, (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) === 'Type where it is to carry on.');
-    await dialog(page).getByLabel('Where is it?').fill('Northfield Logistics, Leeds');
     await pick(dialog(page), page, 'Travel time each way', '30 minutes');
     const travelWas = await count('coach_cal_items', (i) => i.kind === 'travel');
     await book();

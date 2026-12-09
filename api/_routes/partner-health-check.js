@@ -34,7 +34,42 @@ export function partnerRefusal(error, { asCoach = false } = {}) {
   return { status: 502, message: 'That didn’t work. Try again in a moment.' };
 }
 
+// FP1 (NEXT.md 9 Dec 18:22, as DocuSign's Resend; migration 179): POST { again: <link token> } sends a link nobody has
+// started again: the same link with a new access code (179's hc_link_send_again, the sender's own link only), its 30
+// days started again, emailed to the address on the link as a new one is, or handed back to copy when nothing is sent.
+// 179's refusals: the same words as the page's own (SEND_AGAIN_REFUSED in src/lib/coach/guestLinkWords.js; the test
+// tests/performance/fp1-send-again.test.mjs keeps the two equal), so the server and the stand-in say the same.
+export const AGAIN_REFUSED = Object.freeze({
+  started: 'They’ve started it already, so their link carries on as it is.',
+  switched_off: 'This link is switched off.',
+  invalid: 'That link isn’t one of yours.',
+});
+
+export async function sendLinkAgain({ env, origin, token, body, client = null, send = sendOutcome }) {
+  const again = clean(body?.again, 200);
+  if (!again) return { status: 400, body: { message: 'That didn’t work. Try again in a moment.' } };
+  const noCode = codeRefusal(token, {});
+  if (noCode) return noCode;
+  const asCaller = client || asCallerClient(env, token);
+  const { data, error } = await asCaller.rpc('hc_link_send_again', { p_token: again });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return { status: 503, body: { message: 'Sending it again needs an update to the database first.' } };
+    const r = partnerRefusal(error, { asCoach: body?.as === 'coach' });
+    return { status: r.status, body: { message: r.message } };
+  }
+  if (!data?.ok) return { status: 409, body: { message: AGAIN_REFUSED[data?.error] || AGAIN_REFUSED.invalid } };
+  const link = `${origin}${data.link_path}`;
+  let emailed = false;
+  if (maySend(env) && canSend(env) && oneAddress(String(data.email || ''))) {
+    const doc = healthCheckLinkEmail({ firstName: clean(body?.firstName, 60), coachFirst: data.coach_name || '', link, code: data.access_code });
+    emailed = (await send(env, { to: data.email, ...emailFrom(doc) })) === 'sent';
+    if (emailed) await Promise.resolve(asCaller.rpc('hc_link_emailed', { p_token: data.token })).catch(() => null);
+  }
+  return { status: 200, body: { ok: true, link, code: data.access_code, emailed, email: data.email || null, label: data.label || null } };
+}
+
 export async function sendPartnerLink({ env, origin, token, body, client = null, send = sendOutcome }) {
+  if (body?.again) return sendLinkAgain({ env, origin, token, body, client, send });
   const label = clean(body?.label, 120);
   const email = clean(body?.email, 254).toLowerCase();
   const firstName = clean(body?.firstName, 60);

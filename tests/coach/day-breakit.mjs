@@ -1099,7 +1099,7 @@ export async function runDayBreak({ browser, report, parts }) {
       const { page, store } = t;
       const text = flat(await words(page));
       // Coaching sessions' empty line, and the week's calls as a sentence, never a bare 0 (Polish 1, `bare-zero`).
-      pass(`${tag}: Today says “No coaching sessions today.”, capacity reads 0 of 15 and the week “No calls this week.”`, /No coaching sessions today\./.test(text) && /0 of 15/.test(text) && /No calls this week\./.test(text), text.slice(-200));
+      pass(`${tag}: Today says “No coaching sessions today.”, capacity reads “Nothing booked this week yet.” (B330) and the week “No calls this week.”`, /No coaching sessions today\./.test(text) && /Nothing booked this week yet\./.test(text) && /No calls this week\./.test(text), text.slice(-200));
       // Rate my energy put off with Not now: the review is offered unrated, so it asks the energy itself, once (B62).
       await page.locator('.cc-today-notnow').first().click(); await settle(page, 600);
       pass(`${tag}: Not now on Rate my energy offers the weekly review`, /weekly review/i.test(await offerWords(page)), await offerWords(page));

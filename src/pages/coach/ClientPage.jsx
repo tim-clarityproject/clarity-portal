@@ -513,7 +513,7 @@ export default function ClientPage() {
         <PageOpening
           label={[profile.status === 'past' ? 'Past client' : since ? `Client since ${since}` : null, !isOwner && org ? org.name : null, profile.status === 'paused' ? 'Paused' : null].filter(Boolean).join(', ') || null}
           title={<EditTitle label="Client’s name" value={profile.name} onSave={(typed) => { if (!typed) { toast.show('Type their name to carry on.'); return false; } save({ name: typed.slice(0, 120) }); return true; }} />}
-          line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city || profile.time_zone_place })}
+          line={clientLine({ first: firstName(profile.name), role: profile.job_title, city: profile.city || profile.time_zone_place, organisation: org?.name || rowsOf(state, 'coach_leads').find((l) => l.won_profile_id === profile.id)?.organisation || '' })}
           action={newAgreement ? <Button variant="primary" onClick={() => navigate(`/coach/agreements/new?for=client:${profile.id}`)}>New agreement</Button>
             : waitingRow ? <Button variant="primary" onClick={() => navigate(waitingRow.to)}>{waitingRow.state === 'draft' ? 'Carry on the draft agreement' : waitingRow.state === 'quote' ? 'Open the quote sent' : 'Open the agreement sent'}</Button> : null}
         />

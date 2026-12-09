@@ -169,8 +169,9 @@ try {
     await dlg.waitFor();
     await settle(page, 500);
     check('2 How long? offers exactly the engagement\'s 45 and 90 minutes', JSON.stringify(await radios(dlg, /How long/)) === '["45 minutes","90 minutes"]', JSON.stringify(await radios(dlg, /How long/)));
-    check('2 Where? is By phone, from the engagement', (await dlg.getByRole('radio', { name: 'By phone' }).getAttribute('aria-checked')) === 'true');
-    check('2 ... with Sam\'s number already there', (await dlg.getByLabel('Their phone number').inputValue()) === SAM_PHONE);
+    // The one-box Where? (cycle 29; NEXT.md 9 Dec 18:22): the engagement's phone call and Sam's number in the one box.
+    check('2 Where? is By phone, from the engagement', /^By phone, you call them on /.test(await dlg.getByRole('combobox', { name: 'Where?' }).inputValue()));
+    check('2 ... with Sam\'s number already there', (await dlg.getByRole('combobox', { name: 'Where?' }).inputValue()) === `By phone, you call them on ${SAM_PHONE}`);
     const when = dlg.getByRole('radiogroup', { name: /When/ }).getByRole('radio');
     const offered = await until(async () => (await when.count()) > 0, 8000);
     if (offered) await when.first().click();

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast,
+  Button, Checkbox, Chip, ChipRow, DatePicker, Dropdown, IconButton, InlineChoice, SearchField, SegmentedControl, SlidePanel, SwitchRow, TextBox, TextField, TimePick, useIsPhone, useToast, WhereBox,
 } from '../../components/design';
 import { addDays, dayKeyWords, wallClock, weekdayOf } from '../../lib/time/index.js';
 import { newId, rowsOf } from '../../lib/coach/store';
@@ -9,10 +9,11 @@ import { blankTodo, lastPosition } from '../../lib/coach/todoActions';
 import { clean, cut, firstName } from '../../lib/coach/model';
 import {
   allDayItem, ASSOCIATES_CALENDAR, holidayLines, associateLines, endFollowsStart, busyLines, CAL_REPEATS, CALENDARS, calendarShown, calQuickAddChips, calRepeatValue, calRepeatWords, deleteEntry, duplicateEntry, editRepeat, guestRows, invited, INVITED_EXAMPLE,
-  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, PLACES, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
+  gridColumnsMax, hoursWindow, INVITED_LABEL, ITEM_KINDS, joinLink, lengthLine, moveAsks, moveButton, moveEntry, moveQuestion, NEEDS_TITLE, newItem, nudgeTo, parseCalQuickAdd, pickPeople, placeTodo, QUICK_KINDS, QUICK_SIDES, QUICK_TITLE, EVENT_KINDS,
   quickAddPlan, quickSaveLabel, removeLabel, REPEAT_SCOPES, secondZonePatch, startingSecondZone, viewRange, repeatOk, REPLIES, replyWords, resizeEntry, spanWords, T, timesAt, typedTimes, undoOf,
 } from '../../lib/coach/calendar';
-import { TextLink } from './parts';
+import { TextLink, useCoachPortal } from './parts';
+import { placesUsedBefore } from '../../lib/coach/whereBox';
 import { MovedInGoogle, useCalSync, useConflictLine } from './calSync';
 import { GoogleCalendarSwitches } from './googleCalendars';
 import { CALENDAR_GROUPS } from '../../lib/coach/googleBusy';
@@ -274,6 +275,7 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
   // Cycle 6 (08:35 answer 3): opened from the session's time line, the Starts picker is open straight away (Google
   // Calendar lets you click the time in the event), so the time is one tap from the session.
   const startsRef = useRef(null);
+  const coachMobile = String(useCoachPortal().coach?.mobile || '').trim();
   const open = Boolean(entry || fresh);
   const shown = useRef({ entry, fresh });
   if (open) shown.current = { entry, fresh };
@@ -396,8 +398,12 @@ function ItemPanel({ cal, entry, fresh, days, onClose, focusTime = false }) {
             </>
           )}
 
-          <div className="cc-field"><Dropdown label="Where is it?" options={[{ value: NONE, label: 'Nowhere set' }, ...PLACES]} value={d.place} onChange={(v) => set({ place: v })} /></div>
-          {d.place === 'in_person' && <div className="cc-field"><TextBox lines="one" label="Location" value={d.location} maxLength={200} onChange={(v) => set({ location: v })} /></div>}
+          {/* The one-box Where? (NEXT.md 9 Dec 18:22; Google Calendar's Location), as Book a call's. */}
+          <div className="cc-field">
+            <WhereBox label="Where is it?" allowNone value={{ where: d.place === NONE ? null : d.place, location: d.location, whoCalls: d.place === 'phone' && coachMobile && d.location === coachMobile ? 'client' : 'coach' }}
+              places={placesUsedBefore({ sessions: cal.data?.sessions, engagements: rowsOf(cal.state, 'engagements'), items: cal.data?.items })} coachMobile={coachMobile}
+              onChange={(c) => set({ place: c.where || NONE, location: c.where === 'zoom' ? (d.place === 'zoom' ? d.location : '') : c.location || '' })} />
+          </div>
 
           <div className="cc-field">
             <TextBox label={INVITED_LABEL} placeholder={INVITED_EXAMPLE} value={d.paste} maxLength={4000} onChange={(v) => set({ paste: v })} />

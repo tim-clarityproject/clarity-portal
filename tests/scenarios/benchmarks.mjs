@@ -13,8 +13,10 @@ export const BEST = {
   // Use a template (Start, Use a template, the template, name, email, Send).
   setup: { tool: 'Stripe Billing (subscription or invoice from a saved price) and DocuSign (send from a template)', docusign: 6, stripe: 5, startDate: 2, split: 5, deposit: 4 },
   // Google Calendar: click the slot, More options, title, guest by search, add Zoom, Save, Send. Length other than the
-  // default hour: drag or pick the end (1). In person: Location (1). Phone: the number in Location (1).
-  book: { tool: 'Google Calendar, create an event with a guest', base: 8, length: 1, location: 1 },
+  // default hour: drag or pick the end (1). In person: Location (1). Phone: the number in Location (1). A day in a later
+  // month: Google's own "Next month" presses to reach it, one a month from the month it opens on (NEXT.md 9 Dec 18:22,
+  // booking 0002, 0014, 0022 and 0029: "that's a real step in Google too"), added by the driver that knows the day.
+  book: { tool: 'Google Calendar, create an event with a guest', base: 8, length: 1, location: 1, month: 1 },
   // Open the event, the time by its picker (open, pick), Save, Send the update.
   move: { tool: 'Google Calendar, change an event\'s time', base: 5 },
   // Open the event, Delete, Send the cancellation.
@@ -34,6 +36,14 @@ export const BEST = {
 };
 
 const v = (s, k) => s.values[k];
+
+/** Google Calendar's own month presses from the month it opens on (today's) to a day's month: one a month, never fewer than 0. */
+export function googleMonthPresses(todayKey, dayKey) {
+  const a = String(todayKey || '');
+  const b = String(dayKey || '');
+  if (!/^\d{4}-\d{2}/.test(a) || !/^\d{4}-\d{2}/.test(b)) return 0;
+  return Math.max(0, (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)));
+}
 
 /** The best tool's steps for a part of a scenario. */
 export function bestSteps(part, s) {

@@ -133,9 +133,9 @@ try {
       const { ctx, page } = await pageAs(OWNER, size);
       const dlg = await bookCall(page);
       await untilKnown(dlg);
-      const group = dlg.getByRole('radiogroup', { name: 'Who calls?' });
-      const chosen = await group.locator('[aria-checked="true"]').innerText().catch(() => '');
-      check(`B ${tag}: Book a call shows "Who calls?" with the engagement's "They call you"`, chosen === 'They call you', chosen);
+      // The one-box Where? (cycle 29): who calls is in the box's words.
+      const chosen = await dlg.getByRole('combobox', { name: 'Where?' }).inputValue().catch(() => '');
+      check(`B ${tag}: Book a call's Where? has the engagement's "they call you"`, chosen === 'By phone, they call you', chosen);
       check(`B ${tag}: and says the number they'll ring`, (await dlg.innerText()).includes(`They'll call you on ${MOBILE}, your number in Settings.`));
       check(`B ${tag}: with no box for their number`, (await dlg.getByLabel('Their phone number').count()) === 0);
       await shot(page, `B-who-calls-${tag}`);

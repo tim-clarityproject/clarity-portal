@@ -106,9 +106,7 @@ export const ALLOWED = [
   { file: 'src/pages/coach/parts.jsx', rule: 'date', match: /label/, row: 'C-PARTS-02', bug: 'B-F12' },
   { file: 'src/pages/coach/BoardPage.jsx', rule: 'date', match: /c\.name/, row: 'C-BOARDPAGE-04', bug: 'B-F12' },
   // A place typed with nothing to pick from.
-  { file: 'src/pages/coach/BookCall.jsx', rule: 'place', match: /^Where is it\?$/, row: 'C-BOOKCALL-06', bug: 'B-F13' },
   { file: 'src/pages/coach/engagementParts.jsx', rule: 'place', match: /^Where is it\?$/, row: 'C-ENGAGEMENTPARTS-21', bug: 'B-F13' },
-  { file: 'src/pages/coach/calendarPanels.jsx', rule: 'place', match: /^Location$/, row: 'C-CALENDARPANELS-17', bug: 'B-F13' },
   { file: 'src/pages/coach/ClientPanels.jsx', rule: 'place', match: /^Place\b/, row: 'C-CLIENTPANELS-26', bug: 'B-F13' },
   // A person or organisation typed, not searched and picked.
   { file: 'src/pages/coach/BookCall.jsx', rule: 'person', match: /^Who is it for\?$/, row: 'C-BOOKCALL-17', bug: 'B-F14' },
