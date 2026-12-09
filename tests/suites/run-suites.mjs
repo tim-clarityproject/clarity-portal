@@ -364,6 +364,8 @@ const SUITES = [
   // invite link checked only at Set my password; Send the invite again until a password is set).
   { name: 'c25-quote-pay', file: 'tests/agree/c25-quote-pay.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c25-invite-link', file: 'tests/agree/c25-invite-link.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B174: a sent agreement's Send a reminder now and Withdraw (DocuSign's Resend and Void), the server's own code.
+  { name: 'c25-sent-agreement', file: 'tests/agree/c25-sent-agreement.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).

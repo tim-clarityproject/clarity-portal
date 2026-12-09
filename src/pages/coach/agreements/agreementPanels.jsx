@@ -435,7 +435,47 @@ export const sayLines = (say) => String(say || '').split(/(?<=[.!?])\s+(?=[A-Z0-
 
 export const pauseZone = (p, a) => (p.clients || []).find((c) => c.id === a?.profile_id)?.time_zone || 'Europe/London';
 
-const FLOWS = { extend: useExtend, unend: useCancelEarlyEnd, unpause: useCancelPause, endpause: useEndPause, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
+/**
+ * B174 (cycle 25; DocuSign's Resend): Send a reminder now, one check. The next of the two sign reminders goes now, as
+ * Needs you sends them (send_sign_reminder: claimed once, from the coach's name, the link to sign), and the nightly
+ * round never drafts that one again.
+ */
+function useRemindNow({ a, v, name, reminder, done }) {
+  const [problem, setProblem] = useState(null);
+  const run = useAsk(done);
+  const first = whoOf(a, name);
+  return {
+    name: 'Send a reminder now',
+    problem,
+    steps: [],
+    facts: [`${first} gets an email from you now, with the link to sign.`],
+    finish: 'Send the reminder',
+    go: () => run(() => ask('agreements', 'send_sign_reminder', { versionId: v.id, reminder: reminder || 'sign_3' }),
+      (ans) => (ans.already ? `That reminder has gone to ${first} already.` : `Reminder sent to ${first}.`), setProblem),
+  };
+}
+
+/**
+ * B174 (cycle 25; DocuSign's Void): Withdraw this agreement, one check. The agreement is cancelled before anyone signs
+ * it: its link no longer signs, an open quote of it is withdrawn and its drafted reminders leave Needs you. Nothing is
+ * emailed, so the check says to tell them.
+ */
+function useWithdraw({ a, name, done }) {
+  const [problem, setProblem] = useState(null);
+  const run = useAsk(done);
+  const first = whoOf(a, name);
+  return {
+    name: 'Withdraw this agreement',
+    problem,
+    steps: [],
+    facts: [`${first} can’t sign it any more, and its link stops working.`],
+    say: `No email goes, so let ${first} know.`,
+    finish: 'Withdraw this agreement',
+    go: () => run(() => ask('agreements', 'withdraw', { agreementId: a.id }), () => `Withdrawn. ${first} can’t sign it now.`, setProblem),
+  };
+}
+
+const FLOWS = { remind: useRemindNow, withdraw: useWithdraw, extend: useExtend, unend: useCancelEarlyEnd, unpause: useCancelPause, endpause: useEndPause, pause: usePause, end: useEndEarly, refund: useRefund, cancel14: useCancel14 };
 
 /** One change to a running agreement, in focus mode. `kind` picks it; `onClose` returns to the agreement's page. */
 export function AgreementChange({ kind, onClose, ...facts }) {

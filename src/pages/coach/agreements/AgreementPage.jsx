@@ -17,6 +17,7 @@ import {
   versionInForce,
 } from '../../../lib/agreements/duringAgreement';
 import { coachZoneOf } from '../../../lib/coach/calendar';
+import { nextSignReminder } from '../../../lib/coach/money';
 import { rowsOf } from '../../../lib/coach/store';
 import { whereItIs } from '../../../lib/coach/whereItIs';
 import WhereItIs from '../money/WhereItIs';
@@ -60,7 +61,8 @@ export default function AgreementPage() {
   const where = useMemo(() => whereItIs({ agreement: a, versions: p.agreementVersions, quotes: rowsOf(p.state, 'agreement_quotes'), opens: rowsOf(p.state, 'agreement_link_opens'),
     invoices: p.invoices, clients: p.clients, organisations: p.organisations, reminders: rowsOf(p.state, 'agreement_reminders'), now: new Date(p.now), today: p.todayKey }),
   [a, p.agreementVersions, p.state, p.invoices, p.clients, p.organisations, p.now, p.todayKey]);
-  const waiting = where && !where.signed ? where : null;
+  // A withdrawn agreement (B174) waits for nothing.
+  const waiting = where && !where.signed && a?.status !== 'cancelled' ? where : null;
 
   if (!a) {
     if (p.partial || !p.whole) return <div className="cc-page"><div className="cc-col"><Loading label="Loading the agreement" /></div></div>;
@@ -115,6 +117,8 @@ export default function AgreementPage() {
     const undo = pauseUndo({ how, paused, today, end, signedEnd: t.endsOn || null });
     return undo.ok && undo.end ? `It runs to ${words(undo.end)}` : 'Coaching carries on as agreed';
   };
+  const outToSign = a.status === 'sent' && v?.status === 'sent' && !signed;
+  const remindNext = outToSign && client?.email && a.kind === 'coaching' ? nextSignReminder(rowsOf(p.state, 'agreement_reminders'), v.id) : null;
   const actions = [
     // Once an early end is set, Extend is hidden and "Cancel the early end" takes its place (Tim, Stage E, item 16).
     live && end && k !== 'hours' && k !== 'oneoff' && !earlyEnd(a) && { key: 'extend', title: 'Extend the end date', line: 'Move it on, with no change to the price' },
@@ -126,6 +130,11 @@ export default function AgreementPage() {
     // Pause only where the server would take it (F6, pauseProblem): one pause per agreement, a day to start it before the
     // end, and never once it is ending early (the Stage D break-it tester: the early end would still stop it).
     live && t.pausing !== false && k !== 'hours' && k !== 'oneoff' && end && !a.paused_from && !earlyEnd(a) && pauseFromOptions(today, end).length > 0 && { key: 'pause', title: 'Pause coaching', line: k === 'retainer' ? 'Dates and invoices move on by the pause' : 'Dates move on by the pause' },
+    // B174 (cycle 25; DocuSign's Resend and Void): while it waits to be signed, a reminder now (the next of the two the
+    // nightly round would draft) and Withdraw, each with one check. A client's agreement only: an organisation's goes
+    // to its sponsor.
+    remindNext && { key: 'remind', title: 'Send a reminder now', line: `An email to ${first} with the link to sign` },
+    outToSign && { key: 'withdraw', title: 'Withdraw this agreement', line: `${first || 'They'} can’t sign it any more` },
     a.status !== 'cancelled' && { key: 'change', title: 'Make a change', line: 'A new version you both sign' },
     live && !earlyEnd(a) && (!end || endEarlyOptions(today, end).length > 0) && { key: 'end', title: 'End early', line: endEarlyLine(t) },
     canRefund && { key: 'refund', title: 'Give money back', line: 'A refund or credit, with a credit note' },
@@ -156,7 +165,7 @@ export default function AgreementPage() {
     return (
       <div className="cc-page">
         <div className="cc-col ap-page">
-          <AgreementChange kind={change} onClose={closeChange} invoiceId={params.get('invoice')} a={a} v={v} t={t} name={name} end={end} today={today} signed={signDay} sessions={sessions} firstV={firstV} zone={zone} />
+          <AgreementChange kind={change} onClose={closeChange} invoiceId={params.get('invoice')} a={a} v={v} t={t} name={name} end={end} today={today} signed={signDay} sessions={sessions} firstV={firstV} zone={zone} reminder={remindNext} />
         </div>
       </div>
     );

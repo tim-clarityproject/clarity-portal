@@ -248,7 +248,8 @@ export const insideToast = (n) => (n === 1 ? '1 coaching session is still booked
 
 /** An agreement's own page: where it stands, in one sentence. Days are already in words. */
 export function agreementLine({ first = '', status = '', signedOn = '', end = '', pausedTo = '', pausedFrom = '', endingOn = '' } = {}) {
-  if (status === 'cancelled') return 'It was cancelled within the 14 days.';
+  // B174 (cycle 25): an agreement withdrawn before it was signed (DocuSign's Void) is cancelled with no signing.
+  if (status === 'cancelled') return signedOn ? 'It was cancelled within the 14 days.' : `You withdrew it, so ${first || 'they'} can’t sign it.`;
   if (status === 'ended' || status === 'ended_not_renewed' || status === 'expired') return end ? `It ended on ${end}.` : 'It has ended.';
   if (!signedOn) return first ? `${first} hasn’t signed it yet.` : 'It hasn’t been signed yet.';
   if (endingOn) return `It was signed on ${signedOn}, and it ends early, on ${endingOn}.`;
