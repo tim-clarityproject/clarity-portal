@@ -662,7 +662,7 @@ export default function GuidedTool({
   // Where you are: the 2px progress line under the top row, never "Step 2 of 3" (NEXT.md 8 Dec 00:00, item 3). A tool
   // with uneven parts (progress 'percent') fills the line by the step's own percent.
   // Step 1 already shows a short filled start (the example's Plan my day: a third of a step's share; UI tester P15),
-  // as ToolFrame's line does (at least 8%, the example's first step); each later step adds its share, and the last fills it.
+  // as ToolFrame's line does (no floor since C7-T14, NEXT.md 8 Dec 17:22 §3.9); each later step adds its share, and the last fills it.
   // The last step is full whichever questions showed (NEXT.md 8 Dec 00:35, answer 6), and a move on (or answers that add
   // steps ahead) never shows less than before: only Back shows an earlier step's share.
   // No 8% floor (C7-T14, NEXT.md 8 Dec 17:22 §3.9): over 27 steps the floor held the line still for three screens, so
