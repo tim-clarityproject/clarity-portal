@@ -1,4 +1,5 @@
 import { getLocalDateKey } from './dateFormatter.js';
+import { getAppDay } from './time/appDay.js';
 
 // Wheel of Life (wheel-of-life-spec.md sections 1, 3, 3b, 4 and 6).
 // Pure logic only: no Supabase, no UI. The maths is ported from the
@@ -285,7 +286,7 @@ export function differsFromStandard(areas) {
  * @example formatCheckinDate('2025-10-15', 'auto', '2026-11-30') // '15 Oct 2025'
  * @example formatCheckinDate('2026-05-08', false) // '8 May'
  */
-export function formatCheckinDate(dateKey, withYear = 'auto', today = getLocalDateKey()) {
+export function formatCheckinDate(dateKey, withYear = 'auto', today = getAppDay()) {
   if (!dateKey) return '';
   const p = String(dateKey).split('-');
   const shown = withYear === 'auto' ? p[0] !== String(today).slice(0, 4) : withYear !== false;

@@ -76,9 +76,10 @@ test('the three day states: not planned, planned, then reviewed or closed until 
   assert.equal(dayState({ hour: 9, dayPlanned: true, reviewed: false }), 'planned');
   // Reviewed at any time of day, planned or not.
   assert.equal(dayState({ hour: 10, dayPlanned: false, reviewed: true }), 'reviewed');
-  // After midnight, the day before's review still counts until 04:00.
-  assert.equal(dayState({ hour: 2, dayPlanned: false, reviewed: false, yesterday: { reviewed: true } }), 'reviewed');
-  assert.equal(dayState({ hour: 4, dayPlanned: false, reviewed: false, yesterday: { reviewed: true } }), 'not-planned');
+  // `today` is the app's day (Tim, 8 Dec: 04:00 to 03:59 London): only the day's own review makes it done, so the
+  // day before's review never does, at 02:00 or at 09:00 (before, a review at 00:30 was saved under the new day).
+  assert.equal(dayState({ hour: 2, dayPlanned: false, reviewed: false, yesterday: { reviewed: true } }), 'not-planned');
+  assert.equal(dayState({ hour: 9, dayPlanned: false, reviewed: false, yesterday: { reviewed: true } }), 'not-planned');
 
   // The done card: tomorrow's priorities 1 to 3, waiting in tomorrow's Daily plan, and Edit my review.
   const done = homeSuggestion(base({ hour: 11, dayPlanned: true, reviewed: true, tomorrow: ['Send the Q3 numbers', '', 'Book the physio', 'Call Jo', 'A fourth'] }));
@@ -90,8 +91,9 @@ test('the three day states: not planned, planned, then reviewed or closed until 
   assert.equal(done.link.label, 'Edit my review');
   assert.deepEqual(homeSuggestion(base({ hour: 18, reviewed: true })).lines, ['Nothing is set for tomorrow yet.']);
   assert.deepEqual(tomorrowPriorities(['  a ', null, 'b']), ['a', 'b']);
-  // Before 04:00 the day before's review keeps the day done.
-  assert.equal(homeSuggestion(base({ hour: 3, yesterday: { reviewed: true, planned: true } })).key, 'done');
+  // Before 04:00 `today` is still the evening's day: its own review keeps it done; the day before's never does.
+  assert.equal(homeSuggestion(base({ hour: 3, reviewed: true })).key, 'done');
+  assert.equal(homeSuggestion(base({ hour: 3, yesterday: { reviewed: true, planned: true } })), null);
   // Wind down still takes its turn in the evening.
   assert.equal(homeSuggestion(base({ hour: 21, reviewed: true })).key, 'wind-down');
 });
@@ -118,9 +120,9 @@ test('Sleep wind down from 21:00 until 03:00, and Not tonight', () => {
   assert.equal(c.notTonight, TODAY);
   assert.equal(c.time, '~6 minutes');
   assert.equal(homeSuggestion(base({ hour: 20, minute: 59 })).key, 'review');
-  // After midnight it is still the evening before.
-  assert.equal(homeSuggestion(base({ hour: 2, minute: 30 })).notTonight, '2026-10-20');
-  assert.equal(homeSuggestion(base({ hour: 3, yesterday: { planned: true, reviewed: false } })).key, 'review');
+  // After midnight it is still the evening before: `today` is the app's day, already that evening's.
+  assert.equal(homeSuggestion(base({ hour: 2, minute: 30 })).notTonight, TODAY);
+  assert.equal(homeSuggestion(base({ hour: 3, dayPlanned: true })).key, 'review');
   assert.equal(homeSuggestion(base({ hour: 3 })), null);
   // Dismissed tonight: the review instead.
   assert.equal(homeSuggestion(base({ hour: 22, windDown: { dismissed: [TODAY] } })).key, 'review');

@@ -8,7 +8,7 @@ import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { LIFE_BALANCE_TOOL } from '../../content/pageLines/client';
 import DiscardDialog from '../../components/ui/DiscardDialog';
 import WheelSectional from '../../components/wheelOfLife/WheelSectional';
-import { getLocalDateKey } from '../../lib/dateFormatter';
+import { getAppDay } from '../../lib/time/appDay.js';
 import { activeAreas, areaName, lastScoreFor, newestCheckin, reconcileInProgress } from '../../lib/wheelOfLife';
 import { clearInProgress, createCheckin, readInProgress, writeInProgress } from '../../lib/wheelOfLifeApi';
 import {
@@ -152,7 +152,7 @@ function CheckIn({ userId, areas, checkins }) {
       notes: {},
       focusAreaKey: st.focusAreaKey,
       focusNote: (st.focusNote || '').slice(0, LB_TEXT_MAX),
-      checkinDate: getLocalDateKey(),
+      checkinDate: getAppDay(),
     });
     if (res.error) {
       setBusy(false);
@@ -254,7 +254,7 @@ function CheckIn({ userId, areas, checkins }) {
       <div className="wol-tool-step day-stack">
         {box(question, extra.first, (first) => setExtra({ first }))}
         {needLine}
-        <DatePicker label="When?" value={extra.firstOn || null} min={getLocalDateKey()} onChange={(firstOn) => setExtra({ firstOn })} />
+        <DatePicker label="When?" value={extra.firstOn || null} min={getAppDay()} onChange={(firstOn) => setExtra({ firstOn })} />
         {todo.canAdd && (
           <>
             <TodoWhere options={todo.whereOptions} value={where} onChange={(to) => setExtra({ where: to })} />

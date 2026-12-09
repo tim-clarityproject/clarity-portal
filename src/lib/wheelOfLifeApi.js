@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { getLocalDateKey, parseDbTimestamp } from './dateFormatter';
+import { parseDbTimestamp } from './dateFormatter';
+import { getAppDay } from './time/appDay.js';
 import { dropLifeBalanceAnswers, restoreLifeBalanceAnswers } from './lifeBalance/answers';
 import {
   STANDARD_AREAS, CHART_STYLES, DEFAULT_CHART_STYLE, FOCUS_NOTE_MAX, NOTE_MAX,
@@ -269,7 +270,7 @@ export async function createCheckin({ scores, areas, notes, focusAreaKey, focusN
       .from('wheel_of_life_checkins')
       .insert({
         user_id: userId,
-        checkin_date: checkinDate || getLocalDateKey(),
+        checkin_date: checkinDate || getAppDay(),
         scores: outScores,
         areas: list.map((a) => ({ key: a.key, label: areaName(a) })),
         notes: outNotes,

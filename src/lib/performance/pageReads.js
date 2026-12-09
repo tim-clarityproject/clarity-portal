@@ -1,5 +1,5 @@
 import { supabase } from '../supabase';
-import { getLocalDateKey } from '../dateFormatter';
+import { getAppDay } from '../time/appDay.js';
 import { ownProfileQuery, ownSettingsQuery } from '../sharedReads';
 
 // The reads the client pages open with, written once (the scale check,
@@ -47,7 +47,7 @@ export function dayBefore(key, n) {
 }
 
 /** Where the running sprint's wins are read from, before its start is known. */
-export const runningWinsFrom = () => dayBefore(getLocalDateKey(), WINS_WINDOW_DAYS);
+export const runningWinsFrom = () => dayBefore(getAppDay(), WINS_WINDOW_DAYS);
 
 const from = (table) => supabase.from(table);
 
@@ -124,7 +124,7 @@ function storedUserId() {
 }
 
 /** The reads a client page opens with, by its address: null for any other page. */
-export function openingReadsFor(pathname, userId, today = getLocalDateKey()) {
+export function openingReadsFor(pathname, userId, today = getAppDay()) {
   const path = String(pathname || '').replace(/\/+$/, '') || '/';
   if (path === '/welcome') {
     return [...sprintPageReads(userId), newestTwoRead(userId, 'day_plans', today), newestTwoRead(userId, 'day_reviews', today), lastLogRead(userId, today), checkinsRead(userId)];

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { getLocalDateKey } from '../lib/dateFormatter';
+import { getAppDay } from '../lib/time/appDay.js';
 import { useCachedLoad } from '../lib/pageCache';
 import { useSavedItemsChanged } from '../lib/savedItemsChanged';
 import { savedItemRef } from '../lib/savedItemDelete';
@@ -38,7 +38,7 @@ export default function MyPlans() {
   // Deleted with Undo from inside an item: read the list again when one goes or comes back.
   useSavedItemsChanged(() => loaded.reload?.());
   const online = useOnline();
-  const today = getLocalDateKey();
+  const today = getAppDay();
   const rows = useMemo(() => planRows(loaded.data, today), [loaded.data, today]);
   const { filters, subFilters, subLabels } = useMemo(() => listFilters(rows), [rows]);
   const query = new URLSearchParams(location.search);

@@ -7,7 +7,7 @@ import { Button, HubGroup, HubGrid, HubRecent, HubTeams, HubTile, PageOpening, P
 import { HUB_FIRST_GROUP, HUB_LINES, HUB_TIMES } from '../../content/pageLines/client';
 import { HUBS, PIN_GROUPS, TOOLS, isNewTool, toolCount, MAX_PINS } from '../../lib/navigation';
 import { usePins } from '../../lib/menuPins';
-import { getLocalDateKey } from '../../lib/dateFormatter';
+import { getAppDay } from '../../lib/time/appDay.js';
 import { useCachedLoad } from '../../lib/pageCache';
 import { healthCheckTeams, planRows, recentRows, reviewRows } from '../../lib/savedItems';
 import { usePlanOffer } from '../../components/plans/PlanGate';
@@ -39,7 +39,7 @@ export default function HubPage({ hub: hubKey }) {
   const wantsPlans = recent?.list === 'plans' || Boolean(hub.anchor);
   const plans = useCachedLoad({ userId: wantsPlans ? user?.id : null, name: SAVED_PLANS_CACHE, load: () => loadSavedPlans(user.id), deps: [hubKey] });
   const reviews = useCachedLoad({ userId: recent?.list === 'reviews' ? user?.id : null, name: SAVED_REVIEWS_CACHE, load: () => loadSavedReviews(user.id), deps: [hubKey] });
-  const today = getLocalDateKey();
+  const today = getAppDay();
   const planList = useMemo(() => (wantsPlans ? planRows(plans.data, today) : []), [wantsPlans, plans.data, today]);
   const reviewList = useMemo(() => (recent?.list === 'reviews' ? reviewRows(reviews.data, today) : []), [recent, reviews.data, today]);
   const recentItems = recent

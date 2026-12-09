@@ -12,12 +12,14 @@ import {
   windDownNight,
 } from '../../src/lib/performance/windDown.js';
 
-test('a wind-down before 04:00 counts for the night before, as Daily review', () => {
-  assert.equal(windDownNight({ today: '2026-10-22', hour: 0 }), '2026-10-21');
-  assert.equal(windDownNight({ today: '2026-10-22', hour: 3 }), '2026-10-21');
-  assert.equal(windDownNight({ today: '2026-10-22', hour: 4 }), '2026-10-22');
+test('a wind-down before 04:00 counts for the night before: `today` is the app’s day, so the night is today (Tim, 8 Dec)', async () => {
+  const { localToday } = await import('../../src/lib/performance/rows.js');
+  // 00:30 and 03:59 London on Thu 22 Oct are still Wednesday night; 04:00 is Thursday.
+  assert.equal(windDownNight({ today: localToday(undefined, new Date('2026-10-21T23:30:00Z')) }), '2026-10-21');
+  assert.equal(windDownNight({ today: localToday(undefined, new Date('2026-10-22T02:59:00Z')) }), '2026-10-21');
+  assert.equal(windDownNight({ today: localToday(undefined, new Date('2026-10-22T03:00:00Z')) }), '2026-10-22');
   assert.equal(windDownNight({ today: '2026-10-21', hour: 22 }), '2026-10-21');
-  assert.equal(windDownNight({ today: '2026-11-01', hour: 1 }), '2026-10-31');
+  assert.equal(windDownNight({ today: '2026-10-31', hour: 1 }), '2026-10-31');
   assert.equal(nightBefore('2026-11-01'), '2026-10-31');
 });
 
