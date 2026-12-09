@@ -119,14 +119,14 @@ export const SETUP_STEPS = Object.freeze([
 // The usual length a new engagement starts on (Google Calendar's hour), still shown chosen and changed in one tap.
 export const SETUP_MINUTES = 60;
 
-export function AddClientPanel({ open, onClose, onAdded, initialName = '' }) {
+export function AddClientPanel({ open, onClose, onAdded, initialName = '', initialEmail = '' }) {
   const p = useCoachPortal();
   const { userId, coach, isOwner, coaches, tags, clients } = p;
   const done = useDone();
   const reader = useReaderZone();
   const navigate = useNavigate();
   const payerOf = usePayerCurrency();
-  const start = { name: initialName, email: '', mobile: '', ccEmail: '', employerId: null, employerNew: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
+  const start = { name: initialName, email: initialEmail, mobile: '', ccEmail: '', employerId: null, employerNew: '', coachId: coach.id, tagIds: [], zone: null, zonePlace: null, traveller: false, referred: '' };
   const [f, setF] = useState(start);
   const [step, setStep] = useState(0);
   const [saved, setSaved] = useState(null); // the client's row once step 1 has saved it

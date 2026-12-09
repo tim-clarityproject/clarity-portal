@@ -39,10 +39,10 @@ const Problem = ({ line }) => (line ? <p className="cc-problem" role="alert">{li
 // ---------------------------------------------------------------- Add lead
 const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 
-export function AddLeadPanel({ open, onClose, onAdded, initialName = '' }) {
+export function AddLeadPanel({ open, onClose, onAdded, initialName = '', initialEmail = '' }) {
   const { isOwner, organisations = [] } = useCoachPortal();
   const actions = useLeadActions();
-  const start = { person: null, org: null, adding: false, first: '', last: '', role: '', title: '', titleTyped: false, email: '', source: 'referral', referredBy: '' };
+  const start = { person: null, org: null, adding: false, first: '', last: '', role: '', title: '', titleTyped: false, email: initialEmail, source: 'referral', referredBy: '' };
   const [f, setF] = useState(start);
   const [problem, setProblem] = useState(null);
   useEffect(() => {
