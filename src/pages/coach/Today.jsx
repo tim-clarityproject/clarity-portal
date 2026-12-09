@@ -16,7 +16,7 @@ import { InlineLink, TextLink, useCoachPortal } from './parts';
 import { TodoBulkBar, TodoQuickAdd, TodoList, TodoPanel, useTodoPicks } from './todoParts';
 import {
   ThisMonthCard, ThisWeekRows, ClosePanel, EnergyPanel, MovePanel, OverLine, OverPanel, PlanPanel,
-  ReviewPanel, SessionRow, joinLink, useCallWords, useDayRows,
+  DayClosed, ReviewPanel, SessionRow, joinLink, useCallWords, useDayRows,
 } from './todayParts';
 import NameNote from './NameNote';
 import { YourHoursAndPay } from './AssociatePay';
@@ -279,6 +279,7 @@ export default function Today() {
     <div className="cc-page cc-today-page">
       <div className="cc-col cc-today-col">
         <PageOpening label={dayTitle(todayKey)} title="Today" action={action} />
+        <DayClosed zone={coachZone} />
         {(birthdays.length > 0 || clockLines.length > 0) && (
           <div className="cc-today-quiet">
             {birthdays.map((p) => (

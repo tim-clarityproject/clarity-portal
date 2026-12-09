@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Figure, MoreLink, Row, Rows } from '../../components/design';
 import { Button, ChartTips, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
-import { deviceZone, isZone } from '../../lib/time';
+import { deviceZone, isZone, wallClock } from '../../lib/time';
 import { callPlaceWords } from '../../lib/coach/calendar';
 import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
 import {
-  callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
+  callLength, capacity, carriedWords, dayDone, dayLine, dayLoad, tomorrowGlance, dayClosedLine, doneWords, dueWords, ENERGY, estimateWords, freeStarts,
   movedWords, moveState, moveToDay, NO_PRIORITY, overWords, planChanges, plannedWords, priorityOf, suggestMoves, timeWords, todayTodos, upcomingGroups, weekDone, weekRangeWords, weekStart,
   whenWords, leadCalls, reviewAsksEnergy, onceEach,
 } from '../../lib/coach/day';
@@ -349,7 +349,7 @@ function StillRow({ title, facts = [], children }) {
 }
 
 /** Saves, then says so with Undo for 10 seconds; resolves whether it saved. */
-function useSaver() {
+export function useSaver() {
   const toast = useToast();
   return async (work, message, onUndo) => {
     try {
@@ -640,7 +640,8 @@ export function ClosePanel({ open, onClose }) {
   const done = dayDone({ sessions, todos, todayKey });
   const rest = useMemo(() => todayTodos(todos, todayKey).work, [todos, todayKey]);
   const tomorrow = addDays(todayKey, 1);
-  const glance = dayLine({ sessions, todos, dayKey: tomorrow });
+  // B182: tomorrow's whole list, the to-dos just moved there included (they have no time).
+  const glance = tomorrowGlance({ sessions, todos, dayKey: tomorrow });
 
   const moveRest = async () => {
     if (busy.current || !rest.length) return;
@@ -688,19 +689,57 @@ export function ClosePanel({ open, onClose }) {
     },
     {
       title: 'Tomorrow at a glance',
-      nudge: glance.length ? dayWords(tomorrow, todayKey) : 'Nothing is booked for tomorrow yet.',
-      body: glance.length > 0 && (
-        <div className="cc-today-calls" role="list" aria-label="Tomorrow, in time order">
-          {glance.map((r) => {
-            if (r.kind === 'todo') return <CallRow key={r.id} time={r.time} name={r.todo.title} facts={['To-do']} length={estimateWords(r.minutes)} />;
-            const w = callWords(r.session);
-            return <CallRow key={r.id} time={r.time} name={w.name} facts={w.facts} length={`${r.session.minutes} minutes`} />;
-          })}
-        </div>
+      nudge: glance.empty ? 'Nothing is booked for tomorrow yet.' : dayWords(tomorrow, todayKey),
+      body: !glance.empty && (
+        <>
+          {glance.timed.length > 0 && (
+            <div className="cc-today-calls" role="list" aria-label="Tomorrow, in time order">
+              {glance.timed.map((r) => {
+                if (r.kind === 'todo') return <CallRow key={r.id} time={r.time} name={r.todo.title} facts={['To-do']} length={estimateWords(r.minutes)} />;
+                const w = callWords(r.session);
+                return <CallRow key={r.id} time={r.time} name={w.name} facts={w.facts} length={`${r.session.minutes} minutes`} />;
+              })}
+            </div>
+          )}
+          {glance.untimed.length > 0 && (
+            <>
+              <p className="cc-quiet" data-glance-untimed="">{glance.untimedLine}</p>
+              <div className="cc-today-list" role="list" aria-label="Tomorrow’s to-dos with no time">
+                {glance.untimed.map((t) => <StillRow key={t.id} title={t.title} facts={[estimateWords(t.minutes)]} />)}
+              </div>
+            </>
+          )}
+        </>
       ),
     },
   ];
   return <StepPanel open={open} onClose={onClose} title="Close the day" time="~2 minutes" steps={steps} step={step} setStep={setStep} last="Close the day" onFinish={close} />;
+}
+
+/**
+ * B182: once the day is closed Today says so, "Day closed at 18:04.", with Reopen (Sunsama's shutdown reads as done
+ * and can be undone); Reopen clears closed_at with Undo, and Close the day is offered again.
+ */
+export function DayClosed({ zone }) {
+  const { userId } = useCoachPortal();
+  const rows = useDayRows();
+  const save = useSaver();
+  const busy = useRef(false);
+  if (!rows.day?.closed_at) return null;
+  const reopen = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const made = rows.dayRow({ closed_at: null });
+    await save(() => saveRow(userId, 'coach_days', made), 'Day reopened', rows.undoDay(made));
+    busy.current = false;
+  };
+  return (
+    <p className="cc-quiet cc-today-closed" role="status" data-day-closed="">
+      {dayClosedLine(wallClock(rows.day.closed_at, zone).time)}
+      {' '}
+      <InlineLink onClick={reopen}>Reopen</InlineLink>
+    </p>
+  );
 }
 
 // ---------------------------------------------------------------- the week: energy and the review

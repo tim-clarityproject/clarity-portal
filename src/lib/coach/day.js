@@ -1408,6 +1408,24 @@ export function dayLine({ sessions = [], todos = [], dayKey }) {
   ].sort((a, b) => a.time.localeCompare(b.time) || (a.kind === b.kind ? 0 : a.kind === 'call' ? -1 : 1));
 }
 
+/**
+ * Close the day's "Tomorrow at a glance" (B182, sweep slice 3; Sunsama's shutdown shows tomorrow's whole list, timed or
+ * not): the timed calls and to-dos in time order (dayLine), then tomorrow's to-dos with no time, and the step's line.
+ * "Nothing is booked for tomorrow yet." only when both are empty; untimed to-dos are counted with their estimates (one
+ * with none counts 15 minutes, as Settings' busy time does).
+ */
+export function tomorrowGlance({ sessions = [], todos = [], dayKey }) {
+  const timed = dayLine({ sessions, todos, dayKey });
+  const untimed = sortDay((todos || []).filter((t) => !t.done_at && !t.deleted_at && t.planned_on === dayKey && !timeWords(t.planned_time)));
+  const minutes = untimed.reduce((n, t) => n + (Number(t.minutes) || 15), 0);
+  const n = untimed.length;
+  const untimedLine = n ? `${n === 1 ? 'One to-do has' : `${n} to-dos have`} no time yet, ~${minutesWords(minutes)} in all.` : '';
+  return { timed, untimed, untimedLine, empty: !timed.length && !n };
+}
+
+/** "Day closed at 18:04." (B182): Today's line once the day is closed, the time on the coach's own clock. */
+export const dayClosedLine = (time) => (time ? `Day closed at ${time}.` : 'Day closed.');
+
 export const PRESSURE_DAYS = 7;
 /**
  * The pressure forecast: each client's shared work peak moments in the

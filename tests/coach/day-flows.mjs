@@ -735,9 +735,17 @@ export async function runDay({ browser, report, parts }) {
     pass(`${tag}: Move them to tomorrow moves what is left, and says how many`, left === 6 && (await toast(page)) === '6 moved to tomorrow' && work.every((r) => r.planned_on === TOMORROW), `${left} left; ${await toast(page)}`);
     await press(page, 'Next');
     pass(`${tag}: it ends with tomorrow at a glance`, (await dialog(page).locator('[role=progressbar]').getAttribute('aria-valuenow')) === '100' && /Tomorrow at a glance/i.test(await dialog(page).innerText()));
+    // B182 (sweep slice 3): the to-dos just moved there are on tomorrow's list, counted, never "Nothing is booked".
+    const glanceText = flat(await dialog(page).innerText());
+    pass(`${tag}: tomorrow at a glance lists the 6 to-dos just moved there (B182)`, !/Nothing is booked for tomorrow/.test(glanceText) && /\b([6-9]|1\d) to-dos have no time yet, ~/.test(glanceText) && (await dialog(page).locator('[aria-label="Tomorrow’s to-dos with no time"] .cc-today-still').count()) >= 6, glanceText.slice(0, 300));
     await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 800);
     pass(`${tag}: Close the day says “Day closed”, and the day is kept as closed with what was moved`, (await toast(page)) === 'Day closed' && Boolean((await dayRow())?.closed_at) && (await dayRow())?.shutdown?.moved === 6, `${await toast(page)} ${JSON.stringify(await dayRow()).slice(0, 120)}`);
     pass(`${tag}: a closed day offers nothing more`, (await offer(page)) === '');
+    // B182: Today says the day is closed, with Reopen; Reopen puts Close my day back.
+    const closedLine = flat(await page.locator('[data-day-closed]').innerText().catch(() => ''));
+    pass(`${tag}: Today says “Day closed at …” with Reopen (B182)`, /^Day closed at \d{2}:\d{2}\. Reopen$/.test(closedLine), closedLine);
+    await page.locator('[data-day-closed]').getByRole('button', { name: 'Reopen' }).click(); await settle(page, 800);
+    pass(`${tag}: Reopen opens the day again, with Undo, and Close my day is offered again (B182)`, (await toast(page)) === 'Day reopened' && !(await dayRow())?.closed_at && /Close my day/.test(await offer(page)) && (await page.locator('[data-day-closed]').count()) === 0, `${await toast(page)} ${JSON.stringify(await dayRow())?.slice(0, 120)}`);
     await t.done();
 
     // ---- 11. Capacity
