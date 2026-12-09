@@ -88,3 +88,11 @@ test('B164: each area’s own question is drafted, shown only once approved', as
   assert.equal(rateQuestion({ key: 'own_x1', label: 'Travel' }, true), 'How’s travel right now?');
   if (!AREA_QUESTIONS_APPROVED) assert.equal(rateQuestion({ key: 'financial' }), 'How’s financial and money right now?', 'the built question until Claude approves');
 });
+
+test('a closed link offers "Email Alex for a new link", never a dead end', async () => {
+  const { newLinkAsk } = await import('../../src/lib/guest/rules.js');
+  assert.deepEqual(newLinkAsk({ coachName: 'Alex Morgan', coachEmail: 'alex@example.com', tool: 'Give difficult feedback' }), {
+    label: 'Email Alex for a new link', mail: 'mailto:alex@example.com?subject=A%20new%20link%20for%20Give%20difficult%20feedback',
+  });
+  assert.equal(newLinkAsk({ coachName: 'Alex' }), null);
+});

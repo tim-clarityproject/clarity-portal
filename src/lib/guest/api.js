@@ -47,7 +47,8 @@ async function call(name, args) {
 export async function guestLinkInfo(token) {
   try {
     const info = await call('guest_link_info', { p_token: token });
-    // coach_email and book_key (150): the coach's "Email clients see" and booking page, for an open link only.
+    // coach_email and book_key (150): the coach's "Email clients see" (a closed link too, for a new one) and booking
+    // page (an open link only).
     return info && info.ok ? {
       tool: info.tool,
       toolLabel: info.tool_label || '',

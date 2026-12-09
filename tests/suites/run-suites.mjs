@@ -201,6 +201,11 @@ const SUITES = [
   { name: 'persona-day', file: 'tests/personas/day-checks.mjs' },
   // Cycle 7 (h9): the bugs the test people found in the debrief, the check-ins and the guest links, held to their fixes.
   { name: 'persona-reviews', file: 'tests/personas/review-checks.mjs' },
+  // Cycle 8 (guest): C7-T6, C7-T11, C7-T12, B166, B161 to B163, B160, an expired link and a guest's Create my free account.
+  { name: 'cycle8-guest', file: 'tests/guest/cycle8-guest.mjs', runs: [
+    { tag: 'guest', env: { PARTS: 'link,feedback,prepare,claim,expired,account' } },
+    { tag: 'client', env: { PARTS: 'life,offline' } },
+  ] },
   // Cycle 6 (h8): Start a sprint's Strategy, measure and impact chips, the start day, peak moments only when one falls in
   // the sprint, the plan page's Start a sprint; the Daily plan's no-plan to-dos (134), Habit label, Time chip (B99),
   // sleep from last night, the risk quoted, and the review's fixed way-of-being question and one went-well box.

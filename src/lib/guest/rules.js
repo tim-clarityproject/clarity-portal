@@ -197,3 +197,15 @@ export function healthCheckCoachLine(coachName, shared = true) {
   const name = String(coachName || '').trim().split(/\s+/)[0];
   return name && shared !== false ? `${name} has your results and will be in touch to talk them through.` : null;
 }
+
+/**
+ * A closed link's way forward (rule 13: never a dead end): "Email Alex for a new link", to the coach's "Email clients
+ * see" (150), with the tool in the subject. Null without a coach's name or address.
+ */
+export function newLinkAsk({ coachName = '', coachEmail = '', tool = '' } = {}) {
+  const name = String(coachName || '').trim().split(/\s+/)[0];
+  const to = cleanEmail(coachEmail);
+  if (!name || !to) return null;
+  const subject = `A new link for ${String(tool || 'the tool').trim()}`;
+  return { label: `Email ${name} for a new link`, mail: `mailto:${to}?subject=${encodeURIComponent(subject)}` };
+}

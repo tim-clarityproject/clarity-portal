@@ -6,9 +6,11 @@
 -- adds two things to it, for an open link only:
 --   coach_email  the coach's "Email clients see" (coaches.email, 094), the address every email from the coach already
 --                carries as its Reply-To and the one-click pages already offer; null without one.
---   book_key     the page key of the coach's first active call type (coach_call_types, 051, in the coach's own order),
---                the public booking page /book/<key> anyone may open (booking_page, anon); null without one.
--- Nothing of the guest's is given (no email, code or id), as before; a closed or unknown link gives neither.
+--   book_key     the page key of the coach's first active call type open to someone new (makes_lead: the Discovery
+--                call; coach_call_types, 051, in the coach's own order), the public booking page /book/<key> anyone
+--                may open (booking_page, anon); null without one.
+-- Nothing of the guest's is given (no email, code or id), as before. A link that has closed still gives coach_email, so
+-- its page offers "Email Alex for a new link" rather than a dead end (rule 13), never book_key; an unknown token, nothing.
 -- Replaces guest_link_info with the same answer plus these two keys; safe to run twice. Needs 042, 051 and 094.
 --
 -- B166 (NEXT.md 8 Dec 15:22 §3.6): on claim (a guest's work moving into the new account, 035's guest_claim), each
@@ -54,9 +56,7 @@ begin
     return jsonb_build_object('ok', false);
   end if;
   v_open := (l.switched_off_at is null and l.expires_at > now());
-  if v_open then
-    select * into v_coach from public.coaches c where c.user_id = l.coach_user_id and c.active limit 1;
-  end if;
+  select * into v_coach from public.coaches c where c.user_id = l.coach_user_id and c.active limit 1;
   return jsonb_build_object(
     'ok', true,
     'tool', l.tool,
@@ -64,9 +64,9 @@ begin
     'coach_name', left(public._coach_first_name(l.coach_user_id), 60),
     'open', v_open,
     'coach_email', case when v_coach.id is not null then nullif(btrim(v_coach.email), '') end,
-    'book_key', case when v_coach.id is not null then
+    'book_key', case when v_open and v_coach.id is not null then
       (select ct.page_key from public.coach_call_types ct
-        where ct.coach_id = v_coach.id and ct.active
+        where ct.coach_id = v_coach.id and ct.active and ct.makes_lead
         order by ct.position, ct.created_at limit 1) end);
 end;
 $$;

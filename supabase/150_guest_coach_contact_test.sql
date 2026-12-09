@@ -5,10 +5,11 @@
 -- at the end, so it leaves nothing behind.
 --
 -- WHAT IT CHECKS (invented people only)
---   a  an open link gives the coach's first name, "Email clients see" and the first active call type's page key
+--   a  an open link gives the coach's first name, "Email clients see" and the first active call type open to someone
+--      new (makes_lead, the Discovery call)'s page key
 --   b  with no address set and no active call type, both are null (never the coach's sign-in email)
---   c  a link the coach ended gives neither, and says it is closed
---   d  a link past its day gives neither
+--   c  a link the coach ended says it is closed, keeps the coach's address (for a new link) and gives no booking page
+--   d  a link past its day the same
 --   e  an unknown token is {ok: false}; the answer never carries the guest's email or the code
 --   f  guest_link_info is granted to anon and signed-in people, and 150 records itself
 --   g  B166: the claim files each Get unstuck next step as a to-do today (no Strategy, no sprint, todo_id kept), Give
@@ -37,7 +38,7 @@ begin
   -- a
   update public.coaches set email = 'rowan.ashby-kerr@example.com' where id = c.id;
   update public.coach_call_types set active = true where coach_id = c.id;
-  select ct.page_key into v_key from public.coach_call_types ct where ct.coach_id = c.id and ct.active order by ct.position, ct.created_at limit 1;
+  select ct.page_key into v_key from public.coach_call_types ct where ct.coach_id = c.id and ct.active and ct.makes_lead order by ct.position, ct.created_at limit 1;
   j := public.guest_link_info(v_tok);
   if (j->>'ok')::boolean is not true or (j->>'open')::boolean is not true then f := f || format('a open link, got %s', j); end if;
   if j->>'coach_email' is distinct from 'rowan.ashby-kerr@example.com' then f := f || format('a coach_email, got %s', j->>'coach_email'); end if;
@@ -55,12 +56,12 @@ begin
   -- c
   update public.guest_links set switched_off_at = now() where id = v_link;
   j := public.guest_link_info(v_tok);
-  if (j->>'open')::boolean is not false or j->>'coach_email' is not null or j->>'book_key' is not null then f := f || format('c an ended link gives nothing, got %s', j); end if;
+  if (j->>'open')::boolean is not false or j->>'coach_email' is distinct from 'rowan.ashby-kerr@example.com' or j->>'book_key' is not null then f := f || format('c an ended link: the address only, got %s', j); end if;
 
   -- d
   update public.guest_links set switched_off_at = null, expires_at = now() - interval '1 minute' where id = v_link;
   j := public.guest_link_info(v_tok);
-  if (j->>'open')::boolean is not false or j->>'coach_email' is not null then f := f || format('d a link past its day gives nothing, got %s', j); end if;
+  if (j->>'open')::boolean is not false or j->>'book_key' is not null or j->>'coach_email' is null then f := f || format('d a link past its day: the address only, got %s', j); end if;
 
   -- e
   j := public.guest_link_info(repeat('b2', 32));

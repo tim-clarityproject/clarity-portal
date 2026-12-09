@@ -131,7 +131,9 @@ try {
       const filled = await g.page.getByLabel('Email').inputValue();
       if (!filled) await g.page.getByLabel('Email').fill(`gwen.${width}@${DOMAIN}`);
       await g.page.getByLabel('Access code').fill(codeIn(words));
-      await g.page.locator('form button[type=submit]').click();
+      // A whole code moves on by itself (C7-T12); the button is pressed only if the form is still there.
+      await g.page.waitForTimeout(400);
+      if (await g.page.locator('form button[type=submit]').isVisible().catch(() => false)) await g.page.locator('form button[type=submit]').click().catch(() => null);
       const opened = await g.page.locator('.ds-guide-question, h2.ds-tool-q, .ds-guide .ds-guide-title, h2.ds-q').first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
       const q = opened ? (await g.page.locator('.ds-guide-question, h2.ds-tool-q, .ds-guide .ds-guide-title, h2.ds-q').first().innerText()).trim() : await g.page.locator('body').innerText().then((t) => t.slice(0, 200));
       check(`${width} guest link: signed out, the copied link and code open Get unstuck at its first question`, opened && new URL(g.page.url()).pathname.startsWith('/guest/'), q);

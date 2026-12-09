@@ -127,7 +127,10 @@ for (const width of SIZES) {
     await foot(page).click();
     pass(`${tag}: Next with nothing typed says what's missing`, Boolean(await until(async () => (await page.getByText('Type what you’ll do to carry on.').count()) === 1, 4000)));
     await page.locator('.ds-tool textarea').first().fill(FIRST);
-    // Don't add it, where a to-do can be added (the test keeps the sprint as it is).
+    // B162: nothing is pre-filled; with Strategies, pick the first (then "Where should it go?" shows), so Don't add it
+    // keeps the sprint as it is. With no plan the step is filed on its day (B161).
+    const strat = page.getByRole('combobox', { name: 'Which Strategy does it serve?' });
+    if (await strat.count()) { await strat.click(); await page.getByRole('option').first().click(); await sleep(300); }
     const dont = page.locator('.ds-tool .ds-todo-where').getByRole('radio', { name: 'Don’t add it' });
     if (await dont.count()) await dont.first().click();
     await screenCheck(page, `${tag} first step`, width);

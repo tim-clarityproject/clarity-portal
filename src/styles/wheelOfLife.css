@@ -1149,9 +1149,9 @@
 @media (min-width: 769px) {
   .ui-root .wol-tb--one .wol-th,
   .ui-root .wol-tb--one .wol-tr {
-    grid-template-columns: minmax(0, 1.6fr) 54px 58px 92px minmax(96px, 1fr);
+    grid-template-columns: minmax(0, 1.6fr) 54px 92px minmax(96px, 1fr);
   }
-  .ui-root .wol-tb--one .wol-th span:nth-child(5) { text-align: left; }
+  .ui-root .wol-tb--one .wol-th span:nth-child(4) { text-align: left; }
 }
 
 .ui-root .wol-tr {

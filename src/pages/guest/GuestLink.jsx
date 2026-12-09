@@ -43,7 +43,7 @@ import {
   visitFrom,
 } from '../../lib/guest/api';
 import { guestLinkEmail, sendGuestCode, sendGuestCopy } from '../../lib/guest/copyEmail';
-import { closedLine } from '../../lib/guest/rules';
+import { closedLine, newLinkAsk } from '../../lib/guest/rules';
 import { functionMissing, keptChoice, openingChoice, saveChoice, sendKeptChoice } from '../../lib/guest/sharing';
 import { TOOL_NAME, emptyPlan, hasAnswers, planContent, planFrom, planTitle, savedForm, tidyPlan } from '../../lib/getUnstuck/model';
 import {
@@ -665,6 +665,10 @@ function Guest({ token }) {
         <GuestFrame message>
           <h1 className="ds-guest-question">{page?.name || info.toolLabel || TOOL_NAME}</h1>
           <p className="ds-guest-sub" role="status">{closedLine(info.coachName)}</p>
+          {(() => {
+            const ask = newLinkAsk({ coachName: info.coachName, coachEmail: info.coachEmail, tool: page?.name || info.toolLabel });
+            return ask ? <p className="ds-guest-talk-links"><a className="ds-link-words ds-guest-talk-link" href={ask.mail}>{ask.label}</a></p> : null;
+          })()}
         </GuestFrame>
       </div>
     );
@@ -799,6 +803,9 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
   const busy = useRef(false); // one request per press
   const emailRef = useRef(null);
   const codeRef = useRef(null);
+  // The masked email arrives after the first draw: the code box then takes the cursor, as DocuSign's access code does.
+  const hasMask = Boolean(masked);
+  useEffect(() => { if (hasMask) codeRef.current?.focus(); }, [hasMask]);
 
   const start = async (e, codeNow = code) => {
     e?.preventDefault();
@@ -889,7 +896,6 @@ function Start({ token, page, title, coachName, startEmail, carryOn, message, on
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
-            autoFocus={Boolean(masked)}
             value={code}
             onPaste={(e) => {
               const text = e.clipboardData?.getData('text') || '';
