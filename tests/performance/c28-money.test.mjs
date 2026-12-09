@@ -52,7 +52,8 @@ test('B305: the organisation\'s page starts New invoice with the organisation fi
   assert.match(page, /<InvoicePanels panel=\{invoicePanel\}/);
   const panels = read('src/pages/coach/financeParts.jsx');
   assert.match(panels, /const who = panel\.who \|\| null;/);
-  assert.match(panels, /currency: who \? invoiceCurrencyFor\(who, known\) : 'GBP'/);
+  // Cycle 29 (invoicing 0014): currencyChoice is invoiceCurrencyFor's order, with the suggestion from where they are after it.
+  assert.match(panels, /const c = who \? currencyChoice\(who, \{ \.\.\.known, clients: portal\.clients, organisations: portal\.organisations \}\)/);
 });
 
 test('B275: the yearly saving is worked out from the two prices; "two months free" only at exactly ten months', () => {

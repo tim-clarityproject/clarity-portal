@@ -123,3 +123,45 @@ test('B334: Add payment closes with "Payment added" and Undo; Undo takes back a 
   assert.match(page, /`Payment added\. \$\{counts\}`, onUndo/);
   assert.match(page, /'settle_undo', \{ invoiceId: answer\.settles \}/);
 });
+
+// ------------------------------------------------------------------ invoicing 0035, 0014, 0021 and 0048 (18:22 answer 5)
+import { typedInvoiceLines, withReadyLine } from '../../src/lib/coach/financeData.js';
+import { currencyChoice } from '../../src/lib/billing/invoiceCurrency.js';
+
+test('0035: one empty line is always ready at the foot, and it is never sent or asked about', () => {
+  let n = 1;
+  const next = () => `l${++n}`;
+  let form = { lines: [{ key: 'l1', description: '', quantity: '1', price: '' }] };
+  assert.equal(withReadyLine(form, next).lines.length, 1, 'an empty first line is the ready one');
+  form = withReadyLine({ lines: [{ key: 'l1', description: '', quantity: '1', price: '1200' }] }, next);
+  assert.deepEqual(form.lines.map((l) => l.key), ['l1', 'l2']);
+  form = withReadyLine({ lines: [{ ...form.lines[0] }, { ...form.lines[1], description: 'Travel' }] }, next);
+  assert.equal(form.lines.length, 3);
+  assert.equal(withReadyLine(form, next).lines.length, 3, 'never two ready lines');
+  const typed = typedInvoiceLines([{ key: 'l1', description: '', quantity: '1', price: '1200' }, { key: 'l2', description: 'Travel', quantity: '1', price: '85' }, { key: 'l3', description: '', quantity: '1', price: '' }], 'GBP');
+  assert.equal(typed.problem, null);
+  assert.deepEqual(typed.lines.map((l) => l.unitMinor), [120000, 8500]);
+  const full = { lines: Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, description: 'x', quantity: '1', price: '1' })) };
+  assert.equal(withReadyLine(full, next, 20).lines.length, 20, 'up to the 20 lines an invoice holds');
+  const page = readFileSync(new URL('../../src/pages/coach/financeParts.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /label="Add a line"/);
+});
+
+test('0014: the billing currency when it is set; else one suggested from where they are, said; else pounds, nothing said', () => {
+  const orgs = [{ id: 'o-iowa', name: 'Iowa Rowing Association', country: 'US' }, { id: 'o-none', name: 'Somewhere Club' }];
+  const profiles = [{ organisation_id: 'o-billed', coach_id: 'c', currency: 'EUR' }];
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-billed' }, { orgBillingProfiles: profiles, coachId: 'c', organisations: orgs }), { currency: 'EUR', line: null, from: 'billing' });
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-iowa' }, { organisations: orgs }), { currency: 'USD', line: 'Suggested from where they are: US dollars.', from: 'place' });
+  const toronto = { id: 'p-hannah', name: 'Hannah Brooks', time_zone: 'America/Toronto', time_zone_place: 'Toronto, Ontario, CA' };
+  assert.equal(currencyChoice({ kind: 'person', id: 'p-hannah' }, { clients: [toronto] }).currency, 'CAD');
+  assert.deepEqual(currencyChoice({ kind: 'org', id: 'o-none' }, { organisations: orgs }), { currency: 'GBP', line: null, from: null });
+  // An engagement's currency is the client's billing currency, and wins over where they are.
+  assert.equal(currencyChoice({ kind: 'person', id: 'p-hannah' }, { clients: [toronto], engagements: [{ profile_id: 'p-hannah', currency: 'GBP', status: 'active' }] }).from, 'billing');
+});
+
+test('0021 and 0048: Who is it for? offers "Add “…” as a new organisation", made with its billing profile on Send', () => {
+  const page = readFileSync(new URL('../../src/pages/coach/financeParts.jsx', import.meta.url), 'utf8');
+  assert.match(page, /Add “\$\{f\.newName\}” as a new organisation/);
+  assert.match(page, /canAddOrg=\{Boolean\(portal\.isOwner\)\}/);
+  assert.match(page, /\['organisations', orgMadeWithCurrency\(made, billing\)\], \['org_billing_profiles', billing\]/);
+});

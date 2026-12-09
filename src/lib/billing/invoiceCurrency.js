@@ -1,4 +1,5 @@
-import { isCurrency } from '../agreements/currency.js';
+import { CURRENCY, isCurrency } from '../agreements/currency.js';
+import { currencyOfPlace } from '../agreements/fromEngagement.js';
 
 // New invoice's currency, picked for the coach before they pick (SC1, 7 Dec 2026; the Stripe Invoicing pattern: an
 // invoice opens in the customer's own currency). Plain rules with no database, checked by
@@ -50,17 +51,20 @@ function organisationCurrency(orgId, { agreements, agreementVersions, orgBilling
  * @returns {string} one of currency.js's CURRENCY_LIST
  */
 export function invoiceCurrencyFor(who, known = {}) {
-  const fallback = ok(known.fallback) || 'GBP';
-  if (!who?.id) return fallback;
-  if (who.kind === 'org') return organisationCurrency(who.id, known) || fallback;
-  if (who.kind !== 'person') return fallback;
+  return knownCurrency(who, known) || ok(known.fallback) || 'GBP';
+}
+/** The billing currency the records say for `who` (invoiceCurrencyFor's order), or null when none says. */
+function knownCurrency(who, known = {}) {
+  if (!who?.id) return null;
+  if (who.kind === 'org') return organisationCurrency(who.id, known) || null;
+  if (who.kind !== 'person') return null;
   const theirs = (known.engagements || []).filter((e) => e.profile_id === who.id);
   const own = engagementCurrency(theirs)
     || agreementCurrency((known.agreements || []).filter((a) => a.profile_id === who.id), known.agreementVersions);
   if (own) return own;
   // Coaching funded by an organisation: the organisation's currency.
   const funder = newest(theirs.filter((e) => e.organisation_id && e.status !== 'ended'))[0]?.organisation_id;
-  return organisationCurrency(funder, known) || fallback;
+  return organisationCurrency(funder, known) || null;
 }
 
 /**
@@ -76,4 +80,22 @@ export function orgMadeWithCurrency(org, profile) {
 export function organisationCurrencyOf(org, profiles = [], coachId = null) {
   if (!org?.id) return null;
   return organisationCurrency(org.id, { orgBillingProfiles: profiles, coachId }) || ok(org.currency) || null;
+}
+
+/**
+ * Invoicing 0014 (NEXT.md 9 Dec 18:22 answer 5; Stripe uses the customer's currency): New invoice's currency and what
+ * to say about it. The billing currency when it's set (invoiceCurrencyFor's order, `line` null: nothing to say);
+ * otherwise one suggested from where they are (their country, the place their zone was picked from, or their zone;
+ * fromEngagement's currencyOfPlace), said under the box: "Suggested from where they are: US dollars."; otherwise the
+ * fallback, with nothing said. `known` also takes `clients` and `organisations` (their place).
+ * @returns {{ currency: string, line: string | null, from: 'billing' | 'place' | null }}
+ */
+export function currencyChoice(who, known = {}) {
+  const fallback = ok(known.fallback) || 'GBP';
+  const set = knownCurrency(who, known);
+  if (ok(set)) return { currency: set, line: null, from: 'billing' };
+  const record = who?.kind === 'org' ? (known.organisations || []).find((o) => o.id === who.id) : who?.kind === 'person' ? (known.clients || []).find((c) => c.id === who.id) : null;
+  const placed = ok(currencyOfPlace(record));
+  if (placed) return { currency: placed, line: `Suggested from where they are: ${CURRENCY[placed].name}.`, from: 'place' };
+  return { currency: fallback, line: null, from: null };
 }

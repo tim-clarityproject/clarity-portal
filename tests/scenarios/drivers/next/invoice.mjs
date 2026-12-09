@@ -200,16 +200,23 @@ async function byHand({ page, s, rec: r, app, state, sent, api, rest }) {
   const hit = dlg.getByRole('option').filter({ hasText: whoName }).first();
   if (await until(async () => (await hit.count()) > 0, 3000)) { await hit.click(); r.step('picked who'); }
   else if (v.payer === 'sponsor') {
-    r.workaround('sponsor-is-not-a-payer', `${f.sponsor} pays, but isn't one of the coach's organisations yet`);
-    await who.fill(f.organisation);
-    const alt = dlg.getByRole('option').filter({ hasText: f.organisation }).first();
-    if (await until(async () => (await alt.count()) > 0, 3000)) await alt.click();
+    // Cycle 29 (invoicing 0021 and 0048, as Stripe adds a customer from its invoice): a sponsor who isn't one of the
+    // coach's organisations yet is added from Who is it for? itself, one pick.
+    const add = dlg.locator('[data-option="new-org"]').first();
+    if (await until(async () => (await add.count()) > 0, 3000)) { await add.click(); r.step('added the sponsor as a new organisation'); }
+    else {
+      r.workaround('sponsor-is-not-a-payer', `${f.sponsor} pays, but isn't one of the coach's organisations yet`);
+      await who.fill(f.organisation);
+      const alt = dlg.getByRole('option').filter({ hasText: f.organisation }).first();
+      if (await until(async () => (await alt.count()) > 0, 3000)) await alt.click();
+    }
   } else r.wrong('payer-not-findable', `${whoName} isn't offered`);
   await dlg.getByLabel('What is it for?').fill(what); r.step('typed what it’s for');
   // The lines (follow-up 14): one by default; "several" is two, the work and its travel.
   const lines = v.lines === 'several' ? [[`${what}`, Math.round(amount * 0.8)], ['Travel', amount - Math.round(amount * 0.8)]] : [[null, amount]];
   for (let i = 0; i < lines.length; i += 1) {
-    if (i > 0) { await dlg.getByRole('button', { name: 'Add a line' }).click(); r.step('Add a line'); await page.waitForTimeout(150); }
+    // Cycle 29 (invoicing 0035, as Stripe): an empty line is always ready at the foot, so nothing is pressed to add one.
+    if (i > 0 && (await dlg.locator('.fin-line').count()) <= i) { await dlg.getByRole('button', { name: 'Add a line' }).click(); r.step('Add a line'); await page.waitForTimeout(150); }
     const line = dlg.locator('.fin-line').nth(i);
     // C26-L2 (cycle 27): the first line left empty reads what it's for, however many lines follow, so its words are
     // typed only where they differ from "What is it for?".

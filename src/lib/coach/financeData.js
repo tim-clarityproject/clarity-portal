@@ -77,10 +77,26 @@ export function quantityFromTyped(text) {
  * @returns {{ lines: { description: string, quantity: number, unitMinor: number }[], total: number,
  *   problem: { at: string, words: string } | null }}
  */
-export function typedInvoiceLines(rows = [], currency = 'GBP') {
+/** A line with nothing typed but its quantity (the empty line kept ready at the foot, withReadyLine). */
+export const blankInvoiceLine = (r) => !String(r?.description || '').trim() && !String(r?.price ?? '').trim() && !(r?.locked);
+
+/**
+ * Invoicing 0035 (NEXT.md 9 Dec 18:22 answer 5, as Stripe's invoice editor): the lines with one empty line ready at the
+ * foot, made with `nextKey()` once the last line has anything typed in it, up to `max` lines.
+ */
+export function withReadyLine(form, nextKey, max = 20) {
+  const lines = form?.lines || [];
+  const last = lines[lines.length - 1];
+  if (!last || blankInvoiceLine(last) || lines.length >= max) return form;
+  return { ...form, lines: [...lines, { key: nextKey(), description: '', quantity: '1', price: '' }] };
+}
+
+export function typedInvoiceLines(given = [], currency = 'GBP') {
   const lines = [];
   let problem = null;
   const say = (at, words) => { if (!problem) problem = { at, words }; };
+  // The ready line (and any other left empty) after the first is never sent and never asks for anything (0035).
+  const rows = given.filter((r, i) => i === 0 || !blankInvoiceLine(r));
   for (const [i, r] of rows.entries()) {
     const quantity = quantityFromTyped(r.quantity);
     // Read in the invoice's own currency (SC1): yen has no point.

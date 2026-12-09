@@ -258,7 +258,8 @@ try {
     check('E the currency is shown, not a drop-down', (await panel.locator('[data-field="invoice-currency"]').count()) === 0);
     await panel.getByLabel('What is it for?').fill('December coaching, two sessions');
     await panel.getByLabel('Description').first().fill('Coaching session, December');
-    await panel.getByRole('button', { name: 'Add a line' }).click();
+    // Cycle 29 (invoicing 0035): an empty line is always ready at the foot, so the next line is typed straight in.
+    check('E an empty line is ready at the foot, and no "Add a line"', (await panel.getByRole('button', { name: 'Add a line' }).count()) === 0);
     await panel.getByLabel('Description').last().fill('Room hire');
     await panel.getByLabel('Unit price').last().fill('40');
     await panel.getByLabel('Note on the invoice').fill('With thanks, Alex.');
