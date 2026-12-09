@@ -201,14 +201,16 @@ async function path(kind, role, width, run) {
       const per = panel(page).locator('[data-field="invoicing"]').getByRole('radio', { name: 'Per session' });
       if (await per.count()) await per.click();
     } else {
+      // Cycle 23 (kinds, 152; NEXT.md 8 Dec 14:22 §4): pro bono is who pays, not a kind: ongoing coaching, nobody pays.
+      await radio(page, 'Ongoing').click();
       await radio(page, 'Pro bono').click();
       await radio(page, 'Monthly').click();
     }
     await page.waitForTimeout(300);
     const foot = await footWords(page);
     // NEXT.md 8 Dec 14:22 (h1): while Funded by waits for Alex to add the club, the agreement's button says so.
-    const want = kind === 'probono' ? ['Done']
-      : kind === 'club' && role === 'associate' ? ['Done', `Waiting for Alex to add ‘${club}’`]
+    // Cycle 23 (152): pro bono coaching has an agreement to sign too (no money in it), so Make their agreement is offered.
+    const want = kind === 'club' && role === 'associate' ? ['Done', `Waiting for Alex to add ‘${club}’`]
         : ['Done', 'Make their agreement'];
     check(`${id}: the foot is ${want.join(' and ')}, never Skip for now`, JSON.stringify(foot) === JSON.stringify(want), foot.join(' | '));
     if (kind === 'club' && role === 'associate') check(`${id}: one line says why the agreement waits`, /Their agreement opens by itself once it’s added/.test(await panel(page).innerText()));
@@ -267,7 +269,7 @@ async function path(kind, role, width, run) {
       } else if (kind === 'session') {
         check(`${id}: per session at £150, invoiced per session`, eng?.kind === 'pay_as_you_go' && eng?.price_minor === 15000 && eng?.invoicing === 'per_session', JSON.stringify([eng?.kind, eng?.price_minor, eng?.invoicing]));
       } else {
-        check(`${id}: pro bono, monthly, nothing invoiced`, eng?.kind === 'pro_bono' && eng?.every_weeks === 4 && !eng?.invoicing, JSON.stringify([eng?.kind, eng?.every_weeks, eng?.invoicing]));
+        check(`${id}: pro bono, monthly, nothing invoiced`, eng?.kind === 'ongoing' && eng?.pro_bono === true && eng?.every_weeks === 4 && !eng?.invoicing, JSON.stringify([eng?.kind, eng?.pro_bono, eng?.every_weeks, eng?.invoicing]));
       }
     }
     note(`${id}: ${screens.join(' › ')}`);

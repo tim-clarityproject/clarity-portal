@@ -122,6 +122,9 @@ const ORGPAGE = {
     [/^(DETAILS|Billing contact|Not added yet|Invoices go to|.+@example\.invalid|Time zone|Not chosen yet|AGREEMENTS|No agreement with .+ is kept in the portal yet\. New agreement makes one for them to sign\.|COACHING FUNDED|No engagement names .+ as its funder yet\. Choose it under Funded by on a client’s engagement\.|INVOICES|No invoice has gone to .+ yet\.)$/, ORG_RECORD, null, { say: 'the organisation’s record: Details, Agreements, Coaching funded, Invoices' }],
     // Cycle 4, B26: Coaching funded lists each person the organisation funds (Sam here), with their sessions used and
     // the agreement it's under, or "No agreement linked" when none is.
+    // Cycle 23: B176's Use the Buyer as billing contact and the city's time zone, and B181's line naming coaching an
+    // organisation funds with no agreement of its own yet (in the one Agreements and proposals card).
+    [/^(Use .+|Use .+’s time zone|No agreement with .+ is signed yet\. Coaching without one: .+\.)$/, 'B176 and B181 (cycle 23): Use the Buyer, the city’s time zone, and the coaching with no agreement yet', null, { say: 'Use Lee Hart, Use London’s time zone' }],
     [/^(Sessions used|\d+ of \d+ sessions used|No agreement linked|Under .+|Sam Okafor)$/, 'B26 (cycle 4): Coaching funded lists the people the organisation funds, their sessions used and the agreement they are under', null, { say: 'Sessions used, 5 of 12 sessions used, No agreement linked' }],
     [/^(No access code is set\.|Make an access code)$/, HASHED], ['Delete', 'a document can be deleted, with Undo (run 1)'],
     [/^name: (Edit .+|Delete .+|Offer the seats: .+|Plan a renewal: .+|Add to the pipeline: .+)$/, 'each Edit, Delete and Room to grow action is named for what it is about (5e rule 29am)', null, { say: 'Edit Dana Whitfield, Offer the seeds: …' }]],

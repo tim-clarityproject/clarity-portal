@@ -119,7 +119,8 @@ try {
     await press(page, 'add-client');
     await until(async () => (await step(page)) === 'coaching');
     const who = await panel(page).locator('[data-field="funder"]').getByRole('radio').allInnerTexts();
-    check('A Who pays? offers the client, an organisation, or both', who.map((t) => t.trim()).join('|') === 'Kit does|An organisation|Both', who.join('|'));
+    // Cycle 23 (kinds, 152): Pro bono is who pays, not a kind (NEXT.md 8 Dec 14:22 §4).
+    check('A Who pays? offers the client, an organisation, both, or pro bono', who.map((t) => t.trim()).join('|') === 'Kit does|An organisation|Both|Pro bono', who.join('|'));
     await panel(page).locator('[data-field="funder"]').getByRole('radio', { name: 'Both' }).click();
     const box = panel(page).locator('[data-field="organisation"] input[role="combobox"]');
     await box.click(); await box.fill(club.name);

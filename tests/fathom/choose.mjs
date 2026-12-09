@@ -75,6 +75,10 @@ const recOf = async (title) => (await sql(`select r.status, r.matched_by, r.made
 
 await cleanup();
 const set = await until(() => exec(`
+  -- Cycle 23: the seed's own calls (Sam Carter's among them) can fall within 2 hours of these deliveries at some hours of
+  -- the day, so one would match by its session and the test would depend on when it runs: the window is cleared first.
+  delete from public.coach_sessions where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(33)}';
+  delete from public.coach_cal_items where coach_id = ${COACH} and starts_at between '${T(-3)}' and '${T(33)}';
   insert into public.client_profiles (id, coach_id, name, email, status, getting_started) values
     ('${ids.dan}', ${COACH}, 'Dan Merrow', 'dan-hf3@example.invalid', 'active', '{}'),
     ('${ids.eddy}', ${COACH}, 'Eddy Vantroy', 'eddy-hf3@example.invalid', 'active', '{}'),
