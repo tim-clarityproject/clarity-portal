@@ -115,7 +115,17 @@ try {
       check(`${size} 1 Mira: Home is never the preparing page`, (await preparing(page)) === 0);
       const words = await menuWords(page, width);
       check(`${size} 1 Mira: the full menu, not Home and My Account only`, words.some((w) => /^(Plan|Dashboard|Review|Reset)$/.test(w)), words.join(' | '));
+      // An existing client is never asked for a "first" check-in (NEXT.md 8 Dec 19:24 §4): Home's one main button is her
+      // normal day (with no plan, Build my plan), and the check-in itself is the monthly one.
+      const homeWords = await page.locator('body').innerText();
+      check(`${size} 1 Mira: Home never asks for a first check-in or speaks of a first session`, !/first check-in|first session/i.test(homeWords), homeWords.slice(0, 300));
+      check(`${size} 1 Mira: Build my plan is offered once (no Start on my own beside it)`, (await page.getByRole('button', { name: 'Start on my own' }).count()) === 0);
+      check(`${size} 1 Mira: Home's main button is Build my plan`, (await page.getByRole('button', { name: 'Build my plan' }).filter({ visible: true }).count()) > 0);
       await shot(page, `${size}-1-mira-home`);
+      await page.goto(`${APP}/monthly-review`); await settle(page);
+      const reviewWords = await page.locator('body').innerText();
+      check(`${size} 1 Mira: the check-in is the monthly one, never "first"`, !/first check-in|first session/i.test(reviewWords), reviewWords.slice(0, 300));
+      await shot(page, `${size}-1-mira-checkin`);
       await page.goto(`${APP}/performance-plan`); await settle(page);
       check(`${size} 1 Mira: the plan page, not the preparing page`, (await preparing(page)) === 0);
       check(`${size} 1 Mira: no plan, so Build my plan`, (await page.getByRole('button', { name: 'Build my plan' }).count()) > 0);
@@ -140,6 +150,8 @@ try {
       check(`${size} 2 Callum: his newest Mission shows as his plan`, (await page.getByText(MISSION).count()) > 0);
       check(`${size} 2 Callum: its Strategies show`, (await page.getByText('Protect my thinking time').count()) > 0 && (await page.getByText('Coach the coaches').count()) > 0);
       check(`${size} 2 Callum: never the older version's Mission`, (await page.getByText(OLD_MISSION).count()) === 0);
+      // A status only where one was saved (NEXT.md 8 Dec 19:24 §4): his old actions were never ticked, so none says "Not done".
+      check(`${size} 2 Callum: his old plan never says "Not done" by default`, (await page.getByText('Not done', { exact: true }).count()) === 0);
       check(`${size} 2 Callum: read only (no Edit on the version)`, (await page.getByRole('button', { name: /^Edit/ }).count()) === 0);
       const start = page.getByRole('button', { name: 'Start from my last plan' });
       check(`${size} 2 Callum: Start from my last plan, once`, (await start.count()) === 1, String(await start.count()));
@@ -163,6 +175,15 @@ try {
       check(`${size} 3 ${who} was made after go-live on this stand-in`, after, createdAt);
       await page.goto(`${APP}/welcome`); await settle(page);
       check(`${size} 3 ${who}: still the preparing page on Home`, (await preparing(page)) > 0);
+      // The header is the crosshair alone while being prepared (NEXT.md 8 Dec 14:22, 17:22): no My Mission box with
+      // "Add your Mission" (a dead end), no search glass.
+      const head = await page.evaluate(() => ({
+        box: [...document.querySelectorAll('.hdr-mbox, .ds-mission-line, .ds-mi-mission')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').length,
+        words: document.body.innerText.includes('Add your Mission'),
+        glass: [...document.querySelectorAll('.ds-glass-btn')].filter((el) => el.getClientRects().length).length,
+      }));
+      check(`${size} 3 ${who}: no My Mission box or "Add your Mission" while being prepared`, head.box === 0 && !head.words, JSON.stringify(head));
+      check(`${size} 3 ${who}: no search glass while being prepared`, head.glass === 0, JSON.stringify(head));
       if (who === 'Juno') {
         const words = await menuWords(page, width);
         check(`${size} 3 Juno: the menu is Home and My Account only`, !words.some((w) => /^(Plan|Dashboard|Review|Reset)$/.test(w)), words.join(' | '));

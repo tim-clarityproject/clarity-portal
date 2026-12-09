@@ -1,0 +1,119 @@
+{
+  "id": "p09-new-manager",
+  "name": "Callum Ferrie",
+  "role": "Team manager (first management role), payments operations",
+  "sector": "Retail bank",
+  "seniority": "New manager (promoted from the team 6 weeks ago)",
+  "country": "GB",
+  "city": "Glasgow",
+  "timeZone": "Europe/London",
+  "describesYou": "leader",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Pass his probation as a manager",
+    "Get the team's backlog under control",
+    "Stop doing the work himself"
+  ],
+  "howTheyTalk": "Friendly Scottish English, unsure of manager words, asks \"is that right?\".",
+  "time": "Twenty minutes at lunch, laptop.",
+  "techComfort": "High: grew up online.",
+  "mood": "Anxious and keen to do it right.",
+  "devices": [
+    1280,
+    390
+  ],
+  "ipp": {
+    "mission": "Be a manager my old teammates trust, and get us out of firefighting.",
+    "objectives": [
+      {
+        "name": "Backlog of payment cases",
+        "kind": "number",
+        "start": 340,
+        "target": 50,
+        "months": 4
+      },
+      {
+        "name": "Probation passed",
+        "kind": "milestone",
+        "months": 5
+      }
+    ],
+    "strategies": [
+      [
+        "Hold proper one-to-ones",
+        "Stop jumping in to fix cases"
+      ],
+      [
+        "Ask my manager for feedback every fortnight"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "One-to-ones held",
+        "measure": "count",
+        "target": 6
+      },
+      {
+        "s": 1,
+        "name": "Cases I fixed myself",
+        "measure": "count_limit",
+        "target": 2
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "8 weeks",
+    "start": "next",
+    "standard": "85%",
+    "firstStep": "Put six one-to-ones in the diary for next week"
+  },
+  "email": "persona-p09-new-manager@example.com",
+  "invented": true,
+  "sprint": {
+    "length": "8 weeks",
+    "label": "First quarter as a manager",
+    "start": "next",
+    "standard": "85%",
+    "newHabits": [
+      "Write down one thing I let go each day"
+    ],
+    "dayOne": "Put six one-to-ones in the diary for next week",
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Stop jumping in to fix cases"
+    ]
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Aileen showing me the reporting",
+    "way": "Calm",
+    "weekTodos": [
+      "Book six one-to-ones",
+      "Ask my manager for feedback",
+      "Read the payments exceptions report"
+    ],
+    "pick": 2,
+    "add": "Reply to the audit query",
+    "risk": "I jump in on a tricky case again",
+    "response": "Ask who on the team could take it"
+  },
+  "dailyReview": {
+    "done": 2,
+    "rating": "Fair",
+    "where": "Gave a case back to Ross",
+    "wentWell": "Two one-to-ones booked and confirmed",
+    "differently": "Ask the question before giving the answer",
+    "tomorrow": [
+      "Feedback chat with Linda",
+      "Exceptions report"
+    ],
+    "onMind": "Am I doing this right?"
+  }
+}

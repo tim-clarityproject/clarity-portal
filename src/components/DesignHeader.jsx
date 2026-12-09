@@ -1,3 +1,4 @@
+import { usePortalPreparing } from '../lib/portalPreparing';
 import { useCallback, useContext, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { SearchGlass } from './search/ClientSearch';
 import keepWords from './design/keepWords';
@@ -175,6 +176,9 @@ export default function DesignHeader({ className = '' }) {
   // real one (UI tester, scale check).
   const missionPending = !hasMission && !activePlan && (activePlanLoad.loading || !missionKnown);
   const { inFrame } = useFrame();
+  // A client whose portal is still being prepared (NEXT.md 8 Dec 14:22, 17:22): the header is the crosshair alone. My
+  // Mission's "Add your Mission" would be a dead end (nothing can be added yet), and the search has nothing to find.
+  const preparing = usePortalPreparing();
 
   // Inside the frame (polish 1, rules 18 to 20): on a phone the header holds
   // the crosshair, which opens the frame's menu, and My Mission when it's
@@ -189,7 +193,7 @@ export default function DesignHeader({ className = '' }) {
       <div className={`ui-root hdr-frame-root ${className}`.trim()}>
         <div className="hdr hdr-frame">
           <MenuButton className="hdr-frame-menu" />
-          {showPill && (
+          {showPill && !preparing && (
             <button
               type="button"
               className={`hdr-mbox${hasMission ? '' : ' hdr-mbox--none'}`}
@@ -201,9 +205,9 @@ export default function DesignHeader({ className = '' }) {
               <b className={missionPending ? 'hdr-mbox-pending' : undefined}>{hasMission ? mission : NO_MISSION}</b>
             </button>
           )}
-          {startChat && <span className="hdr-frame-chat"><ChatButton onClick={startChat} /></span>}
+          {startChat && !preparing && <span className="hdr-frame-chat"><ChatButton onClick={startChat} /></span>}
           {/* The client search's glass, right of My Mission (client-search.md); the menu column has it on a laptop. */}
-          <SearchGlass />
+          {!preparing && <SearchGlass />}
         </div>
         {activePlan && planPanelUsed && (
           <PlanMissionPanel open={planPanelOpen} onClose={() => setPlanPanelOpen(false)} />

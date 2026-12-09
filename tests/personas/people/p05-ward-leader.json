@@ -1,0 +1,126 @@
+{
+  "id": "p05-ward-leader",
+  "name": "Grace Okonkwo-Hale",
+  "role": "Ward manager (senior sister), acute medical unit",
+  "sector": "NHS hospital",
+  "seniority": "Middle manager (Band 7)",
+  "country": "GB",
+  "city": "Manchester",
+  "timeZone": "Europe/London",
+  "describesYou": "leader",
+  "plan": "individual",
+  "goalsThisYear": [
+    "Cut agency nurse spend",
+    "Get staff sickness under 5%",
+    "Pass the CQC visit"
+  ],
+  "howTheyTalk": "Kind, practical, NHS words (\"rota\", \"band 5s\", \"Datix\", \"handover\").",
+  "time": "Five-minute bursts on her phone on her break; nights some weeks.",
+  "techComfort": "Medium: e-rostering, the trust's apps, WhatsApp.",
+  "mood": "Exhausted after three long days; caring but stretched.",
+  "devices": [
+    390
+  ],
+  "ipp": {
+    "mission": "Run a ward where patients feel safe and my nurses want to stay.",
+    "objectives": [
+      {
+        "name": "Agency shifts a month",
+        "kind": "number",
+        "start": 46,
+        "target": 20,
+        "months": 6
+      },
+      {
+        "name": "Staff sickness %",
+        "kind": "number",
+        "start": 7.8,
+        "target": 5,
+        "months": 9
+      },
+      {
+        "name": "CQC visit passed with Good",
+        "kind": "milestone",
+        "months": 4
+      }
+    ],
+    "strategies": [
+      [
+        "Fill rota gaps from our own bank"
+      ],
+      [
+        "Proper return-to-work chats"
+      ],
+      [
+        "Daily safety huddle"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 1,
+        "name": "Return-to-work chat within 24 hours",
+        "measure": "yes_no_days_target",
+        "target": 4
+      },
+      {
+        "s": 2,
+        "name": "Safety huddle at 10:00",
+        "measure": "yes_no_days_target",
+        "target": 5
+      }
+    ],
+    "days": [
+      0,
+      1,
+      3,
+      4,
+      6
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "80%",
+    "firstStep": "Ask the bank office on Thursday for our ward's regulars list"
+  },
+  "email": "persona-p05-ward-leader@example.com",
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Winter pressures",
+    "start": "next",
+    "standard": "80%",
+    "newHabits": [
+      "Leave on time twice a week"
+    ],
+    "dayOne": "Ask the bank office on Thursday for our ward's regulars list",
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Proper return-to-work chats"
+    ]
+  },
+  "dailyPlan": {
+    "hours": 5,
+    "quality": "Poor",
+    "grateful": "Bola covering my late shift",
+    "way": "Kind but firm",
+    "weekTodos": [
+      "Regulars list from the bank office",
+      "Return-to-work chat with Dee",
+      "Huddle board refresh"
+    ],
+    "pick": 2,
+    "add": "Datix follow-up for bay 3",
+    "risk": "Two sick calls before 7",
+    "response": "Ring the bank office first, then the site manager"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Kept the huddle to 10 minutes even on a bad morning",
+    "wentWell": "Dee came back and the chat went well",
+    "differently": "Eat before the 2pm board round",
+    "tomorrow": [
+      "Rota gaps for next week"
+    ],
+    "onMind": "I am tired"
+  }
+}

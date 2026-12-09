@@ -1,0 +1,126 @@
+{
+  "id": "p11-portfolio-manager-dubai",
+  "name": "Rafael Montague-Oyelaran",
+  "role": "Portfolio manager, emerging-market equities",
+  "sector": "Asset management (DIFC)",
+  "seniority": "Senior individual contributor with two analysts",
+  "country": "AE",
+  "city": "Dubai",
+  "timeZone": "Asia/Dubai",
+  "describesYou": "leader",
+  "plan": "executive",
+  "goalsThisYear": [
+    "Beat the benchmark by 200 basis points",
+    "Fewer impulsive trades after bad days",
+    "Develop his junior analyst"
+  ],
+  "howTheyTalk": "Numerate, terse, finance words (\"alpha\", \"drawdown\", \"bps\"); British-educated.",
+  "time": "Ten minutes before the market opens, laptop with three screens.",
+  "techComfort": "High: Bloomberg, Excel, some Python.",
+  "mood": "Steady but irritable after a drawdown.",
+  "devices": [
+    1280
+  ],
+  "ipp": {
+    "mission": "Compound clients' money with discipline and stay calm when markets aren't.",
+    "objectives": [
+      {
+        "name": "Excess return vs benchmark (bps)",
+        "kind": "number",
+        "start": -40,
+        "target": 200,
+        "months": 12
+      },
+      {
+        "name": "Trades broken from my rules",
+        "kind": "number",
+        "start": 6,
+        "target": 0,
+        "months": 3
+      },
+      {
+        "name": "Analyst ready to cover a sector",
+        "kind": "milestone",
+        "months": 9
+      }
+    ],
+    "strategies": [
+      [
+        "Write the thesis before every trade"
+      ],
+      [
+        "Pause after a bad day"
+      ],
+      [
+        "Teach my analyst one sector"
+      ]
+    ],
+    "habits": [
+      {
+        "s": 0,
+        "name": "Thesis written before trading",
+        "measure": "yes_no_days_target",
+        "target": 5
+      },
+      {
+        "s": 1,
+        "name": "No trades in the first hour after a 1% loss",
+        "measure": "yes_no_days_limit",
+        "target": 1
+      }
+    ],
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "length": "12 weeks",
+    "start": "next",
+    "standard": "90%",
+    "firstStep": "Write a one-page trade checklist before Monday's open"
+  },
+  "email": "persona-p11-portfolio-manager-dubai@example.com",
+  "invented": true,
+  "sprint": {
+    "length": "12 weeks",
+    "label": "Rebuild after the drawdown",
+    "start": "next",
+    "standard": "90%",
+    "newHabits": [
+      "Review one losing trade each Friday"
+    ],
+    "dayOne": "Write a one-page trade checklist before Monday's open",
+    "dayOneS": 0,
+    "newHabitStrategies": [
+      "Write the thesis before every trade"
+    ]
+  },
+  "dailyPlan": {
+    "hours": 6,
+    "quality": "Fair",
+    "grateful": "Analyst caught the FX error",
+    "way": "Disciplined",
+    "weekTodos": [
+      "Thesis for the Egyptian bank position",
+      "Sector lesson with the analyst",
+      "Risk call with the CIO"
+    ],
+    "pick": 2,
+    "add": "Reply to the Abu Dhabi client",
+    "risk": "A bad open and I chase it",
+    "response": "No trades for an hour after a 1% loss"
+  },
+  "dailyReview": {
+    "done": 1,
+    "rating": "Good",
+    "where": "Waited the full hour after the open",
+    "wentWell": "Thesis done before trading",
+    "differently": "Write the thesis the night before",
+    "tomorrow": [
+      "CIO risk call"
+    ],
+    "onMind": "The drawdown"
+  }
+}
