@@ -13,6 +13,11 @@ import { toNearestHundredPounds } from './words.js';
 export const OUTGOING_GROUPS = Object.freeze(['Associates', 'Software', 'Marketing', 'Travel', 'Training and supervision', 'Insurance and professional fees', 'Premises and office', 'Tax', 'Other']);
 /** The groups never offered for a new or edited outgoing, though old rows keep them (B291). */
 export const RETIRED_GROUPS = Object.freeze(['Your pay']);
+/**
+ * An old outgoing still in a retired group opens with no group picked and says why (NEXT.md 9 Dec 18:22, answer 4):
+ * "Your pay isn’t a group any more. Choose where this goes." Nothing is moved for the coach. Null for any other group.
+ */
+export const retiredGroupLine = (groupName) => (RETIRED_GROUPS.includes(groupName) ? `${groupName} isn’t a group any more. Choose where this goes.` : null);
 /** The order Recurring outgoings lists its groups in (M11 C6): an old Your pay first, then Associates, then the rest, Other last. */
 export const OUTGOING_LIST_ORDER = Object.freeze(['Your pay', 'Associates', 'Insurance and professional fees', 'Premises and office', 'Training and supervision', 'Marketing', 'Software', 'Travel', 'Tax', 'Other']);
 /**

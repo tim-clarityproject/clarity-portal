@@ -51,3 +51,75 @@ test('B325: monthly in arrears says it bills the sessions held, and a monthly pr
   assert.equal(label('ongoing'), 'At the end of each month', 'ongoing coaching’s monthly price bills no sessions');
   assert.notEqual(label('sessions'), invoicingOptions('sessions', 'self').find((o) => o.value === 'monthly_advance')?.label);
 });
+
+// ------------------------------------------------------------------ the part-settled row on a phone (18:22 answer 5)
+import { trimGreyLine } from '../../src/lib/coach/greyLine.js';
+import { readFileSync } from 'node:fs';
+import { retiredGroupLine } from '../../src/lib/finance/outgoings.js';
+import { historyInvoices } from '../../src/lib/coach/clientSearch.js';
+
+/** A grey line of parts whose height is one line only while what's shown fits `room` characters. */
+function fakeLine(parts, room) {
+  const spans = parts.map(([text, drop, keep]) => ({ tagName: 'SPAN', text, style: {}, dataset: { drop: String(drop), ...(keep ? { keep: '' } : {}) } }));
+  return {
+    children: spans,
+    spans,
+    get offsetHeight() { return spans.filter((p) => !p.dataset.trimmed).reduce((n, p) => n + p.text.length + 3, 0) > room ? 40 : 20; },
+  };
+}
+const style = () => ({ lineHeight: '20px', fontSize: '13px' });
+
+test('the part-settled row on a phone: the invoice number is never left out, the amount wraps instead', () => {
+  const line = fakeLine([['Part paid: £6,000 of £12,900, £6,900 still to pay', 0, true], ['CLARITY-0142', 1, true], ['Chloe Martin', 2], ['Sent Tue 1 Dec', 3]], 40);
+  trimGreyLine(line, true, { styleOf: style });
+  const shown = line.spans.filter((p) => !p.dataset.trimmed).map((p) => p.text);
+  assert.deepEqual(shown, ['Part paid: £6,000 of £12,900, £6,900 still to pay', 'CLARITY-0142']);
+  // Without the keep (as before), the number was the next to go.
+  const old = fakeLine([['Part paid: £6,000 of £12,900, £6,900 still to pay', 0], ['CLARITY-0142', 1], ['Chloe Martin', 2], ['Sent Tue 1 Dec', 3]], 40);
+  trimGreyLine(old, true, { styleOf: style });
+  assert.ok(old.spans[1].dataset.trimmed, 'the old line dropped the number');
+  const page = readFileSync(new URL('../../src/pages/coach/FinancesMore.jsx', import.meta.url), 'utf8');
+  assert.match(page, /keep=\{r\.partPaid \? \[r\.partPaid, r\.number\] : \[\]\}/);
+});
+
+// ------------------------------------------------------------------ an old "Your pay" outgoing (18:22 answer 4)
+test('an old Your pay outgoing opens with no group picked and says why; nothing is moved', () => {
+  assert.equal(retiredGroupLine('Your pay'), 'Your pay isn’t a group any more. Choose where this goes.');
+  assert.equal(retiredGroupLine('Software'), null);
+  const panel = readFileSync(new URL('../../src/pages/coach/financeParts.jsx', import.meta.url), 'utf8');
+  assert.match(panel, /!form\.group && retiredGroupLine\(before\?\.group_name\)/);
+});
+
+// ------------------------------------------------------------------ an organisation's invoice naming nobody (18:22 answer 4)
+test('an organisation’s invoice that names no person is on its page only, never in each funded client’s history', () => {
+  const org = { id: 'o', name: 'Harbour Rowing' };
+  const engagements = [{ id: 'e-elena', profile_id: 'elena', organisation_id: 'o' }, { id: 'e-marcus', profile_id: 'marcus', organisation_id: 'o' }];
+  const invoices = [
+    { id: 'team-deposit', organisation_id: 'o', settles_to: 'organisation', agreement_id: 'ag-team', lines: [{ description: 'Team coaching programme: deposit' }] },
+    { id: 'elena-month', organisation_id: 'o', settles_to: 'organisation', engagement_id: 'e-elena', lines: [{ description: 'Elena Vasquez: Coaching session, Wed 2 Dec 2026' }] },
+    { id: 'hours', organisation_id: 'o', settles_to: 'organisation', lines: [{ description: 'Marcus Bell: Coaching session, Wed 9 Dec 2026' }] },
+  ];
+  const agreements = [{ id: 'ag-team', organisation_id: 'o', profile_id: null }];
+  const ids = (profileId, clientName) => historyInvoices({ profileId, invoices, agreements, engagements, organisations: [org], clientName }).map((i) => i.id);
+  assert.deepEqual(ids('elena', 'Elena Vasquez'), ['elena-month']);
+  assert.deepEqual(ids('marcus', 'Marcus Bell'), ['hours']);
+});
+
+// ------------------------------------------------------------------ B334: "Payment added" with Undo
+test('B334: Add payment closes with "Payment added" and Undo; Undo takes back a payment that settled nothing', async () => {
+  const { db, b } = world();
+  const loose = await b.bankPayment(askedFor({ kind: 'bank_payment', amount: 25000, profileId: CHLOE, arrivedOn: '2026-12-09', sector: 'Business', whatFor: 'Workshop' }));
+  assert.ok(loose.id);
+  assert.equal(db.tables.payments.length, 1);
+  const asked = askedFor({ kind: 'bank_payment_undo', paymentId: loose.id });
+  assert.deepEqual(asked, { kind: 'bank_payment_undo', paymentId: loose.id });
+  assert.deepEqual(await b.undoBankPayment(asked.paymentId), { undone: true });
+  assert.equal(db.tables.payments.length, 0);
+  assert.equal(askedFor({ kind: 'bank_payment_undo', paymentId: 'not-an-id' }), null);
+  // A payment against an invoice is never taken out this way (its Undo is settle_undo inside the 12 seconds).
+  db.tables.payments.push({ id: '77777777-7777-4777-8777-777777777777', coach_id: OWNER.id, added_by_coach: true, invoice_id: 'inv-1', amount_minor: 100 });
+  await assert.rejects(b.undoBankPayment('77777777-7777-4777-8777-777777777777'), /can’t be undone here/);
+  const page = readFileSync(new URL('../../src/pages/coach/Finances.jsx', import.meta.url), 'utf8');
+  assert.match(page, /`Payment added\. \$\{counts\}`, onUndo/);
+  assert.match(page, /'settle_undo', \{ invoiceId: answer\.settles \}/);
+});

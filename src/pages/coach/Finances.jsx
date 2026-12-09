@@ -556,7 +556,20 @@ function BankPaymentPanel({ open, onClose, sectors }) {
       const counts = monthKey(form.day) === monthKey(todayKey) ? 'It counts towards this month.' : `It counts towards ${monthName(form.day)}.`;
       const restWords = !answer.rest ? '' : answer.rest.credit ? ` ${moneyWords(answer.rest.credit, 'GBP')} is kept as credit for them.`
         : ` ${paymentAddedWords(answer.rest.number, answer.rest.owedMinor).replace(/^Payment added\. /, '')}`;
-      toast.saved({ message: picked ? `${paymentAddedWords(shownInvoiceNumber(picked), Number(answer.owedMinor) || 0, picked.currency || 'GBP')}${restWords}` : `Payment added. ${counts}`, ...(answer.rest ? { long: true } : {}) });
+      // B334 (sweep slice 4, approved 18:22): "Payment added" with Undo, as every other save. A payment that settles an
+      // invoice is undone inside the 12 seconds before the server settles it (settle_undo, with the rest's invoice too);
+      // one that settled nothing is taken out again (bank_payment_undo). A part payment has already lowered what Stripe
+      // asks for, so it has no Undo (said in the cycle 29 report).
+      const undoWork = answer.settles ? async () => {
+        await ask('billing', 'settle_undo', { invoiceId: answer.settles });
+        if (answer.rest?.settles) await ask('billing', 'settle_undo', { invoiceId: answer.rest.settles });
+        if (answer.rest?.id) await ask('billing', 'bank_payment_undo', { paymentId: answer.rest.id });
+      } : !picked && answer.id ? () => ask('billing', 'bank_payment_undo', { paymentId: answer.id }) : null;
+      const onUndo = undoWork && !(answer.rest && !answer.rest.settles && !answer.rest.id) ? async () => {
+        try { await undoWork(); } catch (error) { toast.error(error?.message || 'That didn’t undo. Check your connection and try again.'); }
+        loadCoach(userId, { again: true }).catch(() => {});
+      } : undefined;
+      toast.saved({ message: picked ? `${paymentAddedWords(shownInvoiceNumber(picked), Number(answer.owedMinor) || 0, picked.currency || 'GBP')}${restWords}` : `Payment added. ${counts}`, onUndo, ...(answer.rest ? { long: true } : {}) });
       onClose();
     } catch (error) {
       setProblem(error?.message || 'That didn’t save. Check your connection and try again.');

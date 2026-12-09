@@ -38,6 +38,7 @@ const LOCAL_WRITES = {
   'billing.send_reminder': (b) => ['billing', { ...b, kind: 'send_reminder' }],
   // B198 (cycle 23): Add bank payment through the server's own code on the stand-in (a picked invoice settled by its round).
   'billing.bank_payment': (b) => ['billing', { ...b, kind: 'bank_payment' }],
+  'billing.bank_payment_undo': (b) => ['billing', { paymentId: b.paymentId, kind: 'bank_payment_undo' }],
   'billing.skip_draft': (b) => ['billing', { invoiceId: b.invoiceId, kind: 'skip_draft' }],
   // Lower what's owed (cycle 4, B25): the server's own code on the stand-in, Stripe stood in.
   'billing.lower': (b) => ['billing', { invoiceId: b.invoiceId, amount: b.amount, reasonCode: b.reasonCode, tell: b.tell, kind: 'lower' }],

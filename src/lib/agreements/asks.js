@@ -66,6 +66,8 @@ export const ASKS = Object.freeze({
     settle_undo: { who: 'coach', body: 'invoiceId', answer: 'undone, settled?, invoice' },
     // B198 (cycle 23): Add bank payment, from a client, an organisation or a typed name; with invoiceId, it settles that open invoice.
     bank_payment: { who: 'owner', body: 'amount, arrivedOn, profileId? | organisationId? | payerName?, invoiceId?, sector?, whatFor?, receiptPath?', answer: 'id, settles?, number?, status?' },
+    // B334 (cycle 29): Undo on Add bank payment's toast, for a payment that settled no invoice.
+    bank_payment_undo: { who: 'owner', body: 'paymentId', answer: 'undone' },
     // Cycle 5, DE: a signed schedule's draft skipped (never drafted again).
     skip_draft: { who: 'coach', body: 'invoiceId', answer: 'status' },
     // Cycle 2, B5: a draft's own page (Stripe Invoicing's draft: Send, Edit, Delete draft).
@@ -151,6 +153,7 @@ export const STAND_INS = Object.freeze({
     paid_by_hand: () => ({ status: 'pending' }),
     bank_payment: (b) => (b.invoiceId ? { id: null, settles: b.invoiceId, status: 'pending' } : { id: null }),
     settle_undo: () => ({ undone: true }),
+    bank_payment_undo: () => ({ undone: true }),
     skip_draft: () => ({ status: 'skipped' }),
     delete_draft: () => ({ status: 'deleted' }),
     edit_draft: () => ({ status: 'draft' }),

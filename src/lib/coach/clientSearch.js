@@ -104,6 +104,12 @@ export function clientHistory({
   return items.sort((x, y) => momentOf(y) - momentOf(x));
 }
 
+/** Whether one of an invoice's lines names the client by their full name. */
+const namesClient = (inv, name) => {
+  const who = clean(name).toLowerCase();
+  return Boolean(who) && (Array.isArray(inv?.lines) ? inv.lines : []).some((l) => clean(l?.description).toLowerCase().includes(who));
+};
+
 /**
  * The invoices a client's history searches (B285, cycle 27; NEXT.md 9 Dec 16:22, HubSpot shows a contact's company's
  * invoices on the contact): the client's own (theirs, or under one of their agreements), and the invoices addressed to
@@ -111,9 +117,12 @@ export function clientHistory({
  * invoice is plainly another client's (it names another person, another client's engagement or another client's
  * agreement). An organisation's invoice carries `funderName`, so its result reads "To Tessaline Partners". Voided ones
  * stay, as the client's own do. Pure: only the rows handed in.
+ * NEXT.md 9 Dec 18:22 answer 4 (HubSpot links an invoice to the company, not to every contact): an organisation's invoice
+ * that names no person (no engagement of theirs, no agreement of theirs, no line with their name, `clientName`) is on
+ * the organisation's page only, never in each funded client's history.
  * @returns {object[]}
  */
-export function historyInvoices({ profileId, invoices = [], agreements = [], engagements = [], organisations = [] }) {
+export function historyInvoices({ profileId, invoices = [], agreements = [], engagements = [], organisations = [], clientName = '' }) {
   if (!profileId) return [];
   const mineEng = new Set((engagements || []).filter((e) => e && e.profile_id === profileId).map((e) => e.id));
   const mineAg = new Set((agreements || []).filter((a) => a && a.profile_id === profileId).map((a) => a.id));
@@ -134,6 +143,9 @@ export function historyInvoices({ profileId, invoices = [], agreements = [], eng
     if (i.engagement_id && !mineEng.has(i.engagement_id)) continue; // another client's engagement
     const ag = i.agreement_id ? agreementOf.get(i.agreement_id) : null;
     if (i.agreement_id && ag?.profile_id && ag.profile_id !== profileId) continue; // another client's agreement
+    // It names this client: their engagement, or a line with their name (B13's "Elena Vasquez: Coaching session, …").
+    const named = (i.engagement_id && mineEng.has(i.engagement_id)) || namesClient(i, clientName);
+    if (!named) continue; // the organisation's alone: its page lists it
     out.push({ ...i, funderName: clean(org.name) });
   }
   return out;

@@ -2,6 +2,7 @@ import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffec
 import { Button, DisclosureArrow, EyeIcon, InfoPop, Popover, useInfoToggle, useIsPhone } from '../../components/design';
 import { BackLink } from '../../components/ui/DiscardLink';
 import { quietFocus } from '../../lib/quietFocus';
+import { trimGreyLine } from '../../lib/coach/greyLine';
 
 // The coach portal's own small parts (Phase 6a run 1; M11, version 3.6),
 // each built from the shared set (src/components/design) and used on every
@@ -82,7 +83,7 @@ export function Fold({ title, summary, eye, open, onToggle, add = null, children
  * `[data-grey-line]` inside `rootRef` is a grey line of parts: while it wraps,
  * the part with the highest `data-drop` goes first (the last of them when
  * several share it), until one part is left. A part with no `data-drop` is
- * dropped after every numbered one. Parts come back whenever the words or the
+ * dropped after every numbered one, and one marked `data-keep` never is. Parts come back whenever the words or the
  * width change, and nothing is trimmed on a wider screen.
  */
 export function useGreyLines(rootRef, on) {
@@ -103,28 +104,8 @@ export function useGreyLines(rootRef, on) {
   }, [rootRef, on]);
 }
 
-/** One grey line, trimmed as useGreyLines trims it: every part back, then (on a phone) the highest data-drop first while it wraps. */
-export function trimGreyLine(line, on) {
-  if (!line) return;
-  const all = [...line.children].filter((c) => c.tagName === 'SPAN');
-  all.forEach((p) => { if (p.dataset.trimmed) { p.style.display = ''; delete p.dataset.trimmed; } });
-  if (!on) return;
-  const wraps = (el) => {
-    const cs = getComputedStyle(el);
-    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45;
-    return el.offsetHeight > lh * 1.5;
-  };
-  let guard = all.length;
-  while (guard-- > 0 && wraps(line)) {
-    const shown = all.filter((p) => !p.dataset.trimmed);
-    if (shown.length < 2) break;
-    const rank = (p) => (p.dataset.drop == null ? 0 : Number(p.dataset.drop) + 1);
-    const top = Math.max(...shown.map(rank));
-    const go = shown.filter((p) => rank(p) === top).pop();
-    go.dataset.trimmed = '1';
-    go.style.display = 'none';
-  }
-}
+// trimGreyLine lives in src/lib/coach/greyLine.js (plain, so a unit test runs it), shared here as before.
+export { trimGreyLine };
 
 /**
  * A grey line trimmed as it is drawn, before anything is painted or read (coach rule 49: a first screen's line is the

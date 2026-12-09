@@ -901,7 +901,7 @@ function ClientHistory({ q, setQ, profile, first, mySessions, notes, files, todo
   const leadHistory = useMemo(() => leadTimeline(carried, { emails, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) }), [carried, emails, todayKey, callTypes]);
   // B285: their own invoices, and the funding organisation's for their coaching ("To Tessaline Partners").
   const engagementRows = useMemo(() => rowsOf(state, 'engagements'), [state]);
-  const theirInvoices = useMemo(() => historyInvoices({ profileId: profile.id, invoices, agreements, engagements: engagementRows, organisations }), [profile.id, invoices, agreements, engagementRows, organisations]);
+  const theirInvoices = useMemo(() => historyInvoices({ profileId: profile.id, invoices, agreements, engagements: engagementRows, organisations, clientName: profile.name }), [profile.id, profile.name, invoices, agreements, engagementRows, organisations]);
   // Built once something is typed, and again only when what it reads changes, never for each letter (the tester).
   const typing = Boolean(clean(q));
   const items = useMemo(() => (typing ? clientHistory({

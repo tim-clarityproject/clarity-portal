@@ -84,21 +84,23 @@ test('B285: the funding organisation\'s invoices for this client are searched, n
     { id: 'org-under-ag', organisation_id: 'org-t', settles_to: 'organisation', agreement_id: 'ag-org', status: 'paid' },
     { id: 'other-org', organisation_id: 'org-x', settles_to: 'organisation', status: 'paid' },
     { id: 'priya-own', profile_id: 'priya', organisation_id: 'org-t', settles_to: 'client' },
+    // NEXT.md 9 Dec 18:22 answer 4: an organisation's invoice whose line names Ellis is in his history; one naming nobody isn't.
+    { id: 'org-names-ellis', organisation_id: 'org-t', settles_to: 'organisation', agreement_id: 'ag-org', status: 'sent', total_minor: 15000, issued_on: '2026-11-30', lines: [{ description: 'Ellis Grant: Coaching session, Tue 24 Nov 2026' }] },
   ];
-  const got = historyInvoices({ profileId: 'ellis', invoices, agreements, engagements, organisations: [org] });
-  assert.deepEqual(got.map((i) => i.id).sort(), ['org-ellis', 'org-under-ag', 'org-wide', 'own']);
-  assert.equal(got.find((i) => i.id === 'org-wide').funderName, 'Tessaline Partners');
+  const got = historyInvoices({ profileId: 'ellis', invoices, agreements, engagements, organisations: [org], clientName: 'Ellis Grant' });
+  assert.deepEqual(got.map((i) => i.id).sort(), ['org-ellis', 'org-names-ellis', 'own'], 'org-wide and org-under-ag name nobody: the organisation’s page only');
+  assert.equal(got.find((i) => i.id === 'org-names-ellis').funderName, 'Tessaline Partners');
   assert.equal(got.find((i) => i.id === 'own').funderName, undefined);
   // A client nobody funds gets their own only.
   assert.deepEqual(historyInvoices({ profileId: 'sam', invoices: [...invoices, { id: 'sam', profile_id: 'sam' }], agreements, engagements, organisations: [org] }).map((i) => i.id), ['sam']);
 
   const items = clientHistory({ profileId: 'ellis', invoices: got, zone: 'Europe/London', todayKey: TODAY });
-  const org1 = items.find((i) => i.open.id === 'org-wide');
+  const org1 = items.find((i) => i.open.id === 'org-names-ellis');
   assert.match(org1.body, /^To Tessaline Partners, Sent, /);
   const found = searchHistory(items, 'invoice', { todayKey: TODAY });
-  assert.ok(found.some((r) => r.open.id === 'org-wide' && /^Invoice to Tessaline Partners, /.test(r.kindLine)), '"invoice" finds the organisation\'s invoice, named for who it went to');
+  assert.ok(found.some((r) => r.open.id === 'org-names-ellis' && /^Invoice to Tessaline Partners, /.test(r.kindLine)), '"invoice" finds the organisation\'s invoice, named for who it went to');
   assert.ok(found.some((r) => r.open.id === 'own' && /^Invoice, /.test(r.kindLine)));
-  assert.ok(searchHistory(items, 'tessaline', { todayKey: TODAY }).some((r) => r.open.id === 'org-wide'));
+  assert.ok(searchHistory(items, 'tessaline', { todayKey: TODAY }).some((r) => r.open.id === 'org-names-ellis'));
 });
 
 // ---------------------------------------------------------------- B283
