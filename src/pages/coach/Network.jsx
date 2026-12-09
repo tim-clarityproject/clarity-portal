@@ -131,7 +131,8 @@ export default function Network() {
         </div>
       </div>
       <PersonPanel id={personId} onClose={closePerson} />
-      <AddPersonPanel open={panel === 'add'} onClose={() => setPanel(null)} />
+      {/* B175: the person just added opens at once, so they're never hidden until they're due. */}
+      <AddPersonPanel open={panel === 'add'} onClose={() => setPanel(null)} onAdded={(person) => openPerson(person.id)} />
       <ReadyPanel open={panel === 'ready'} onClose={() => setPanel(null)} />
       <ImportPanel open={panel === 'import'} onClose={() => setPanel(null)} />
       <ExportPanel open={panel === 'export'} onClose={() => setPanel(null)} state={table.state} counts={{ view: table.total, active: counts?.active || 0, archived: counts?.archived || 0 }} />

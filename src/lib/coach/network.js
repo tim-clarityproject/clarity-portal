@@ -1013,6 +1013,8 @@ export function contactChange(person, { email = '', phone = '' } = {}) {
   return { patch: { id: person.id, email: e, phone: ph }, undo: { id: person.id, email: person.email ?? null, phone: person.phone ?? null }, toast: TABLE_WORDS.saved };
 }
 
+/** B175: the person just added opens straight away (their record), so they're never hidden until they're due. */
+export const ADDED_TOAST = 'Added';
 /** Add someone: who they are to you, and how often. */
 export const ROLES = ['Referrer', 'Sponsor', 'Client', 'Past client', 'Key contact', 'Network'];
 export const ADD_RHYTHMS = [1, 3, 6, 12];
@@ -1020,14 +1022,15 @@ export const ADD_RHYTHMS = [1, 3, 6, 12];
  * A new Network person from Add someone.
  * @returns {{ person: object, toast: string }|{ error: string }}
  */
-export function newPerson({ id, coachId, name, role = '', rhythm = 3, organisation = '', email = '', today, profileId = null }) {
+export function newPerson({ id, coachId, name, role = '', rhythm = 3, organisation = '', organisationId = null, email = '', phone = '', today, profileId = null }) {
   const n = cut(clean(name), 120);
   if (!n) return { error: 'Type their name to carry on.' };
   const e = clean(email).toLowerCase();
-  if (e && !isEmail(e)) return { error: 'That email doesn’t look right. Check it and try again.' };
-  return { person: { id, coach_id: coachId, name: n, organisation: cut(clean(organisation), 120) || null, organisation_id: null, role: cut(clean(role), 80) || null, email: e || null, phone: null,
+  if (e && !isEmail(e)) return { error: 'That email doesn’t look right. Check it and try again.', at: 'email' };
+  // B175 (sweep slice 3): Email, Phone and Organisation in the one form, as HubSpot's create contact asks them.
+  return { person: { id, coach_id: coachId, name: n, organisation: cut(clean(organisation), 120) || null, organisation_id: organisationId || null, role: cut(clean(role), 80) || null, email: e || null, phone: cut(clean(phone), 40) || null,
     influence: null, trust: null, value_delivery: null, what_you_get: null, rhythm_months: Number.isInteger(rhythm) && rhythm >= 1 && rhythm <= 24 ? rhythm : null, last_spoke_on: null, snoozed_until: null,
-    added_on: today, own: {}, archived_at: null, keep: false, profile_id: profileId, notes: null, merged_into: null }, toast: 'Added. You’ll see them here when it’s time.' };
+    added_on: today, own: {}, archived_at: null, keep: false, profile_id: profileId, notes: null, merged_into: null }, toast: ADDED_TOAST };
 }
 
 // ---------------------------------------------------------------- Today, and the menu
@@ -1115,7 +1118,7 @@ export const COLUMNS_WORDS = { title: 'Columns', add: 'Add column', name: 'What�
 export const giveDays = (today) => Array.from({ length: 7 }, (_, i) => { const day = addDays(today, -i); return { value: day, label: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : dayWords(day, today) }; });
 
 /** Add someone's panel. */
-export const ADD_WORDS = { title: 'Add to your contacts', who: 'Who?', role: 'Who are they to you?', rhythm: 'How often?', button: 'Add' };
+export const ADD_WORDS = { title: 'Add to your contacts', who: 'Who?', email: 'Email', phone: 'Phone', organisation: 'Organisation', role: 'Who are they to you?', rhythm: 'How often?', button: 'Add' };
 /** Edit contact details', Edit ratings' and the logs' panels. */
 export const PANEL_WORDS = { contact: 'Contact details', email: 'Email', phone: 'Phone', ratings: 'Edit ratings', notRated: 'Not rated', save: 'Save', kind: 'What was it?', when: 'When?', history: 'Earlier ratings' };
 
