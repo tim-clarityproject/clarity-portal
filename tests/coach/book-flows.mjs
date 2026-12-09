@@ -373,8 +373,8 @@ async function run() {
     pass(`${tag}: both clocks show once a time is chosen`, /am New York time · \d{2}:\d{2} UK time/.test(await a.page.locator('.cc-book-when').textContent()));
     await a.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(a.page, 300);
     pass(`${tag}: the button is never greyed out: it asks for a name`, (await a.page.locator('.cc-book-form .cc-problem').first().textContent()) === 'Type your name to carry on.');
-    await a.page.getByLabel('Your name').fill('Grace Liu');
-    await a.page.getByLabel('Your email').fill('grace@example.invalid');
+    await a.page.getByLabel('What’s your name?').fill('Grace Liu');
+    await a.page.getByLabel('What’s your email?').fill('grace@example.invalid');
     await a.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(a.page, 300);
     pass(`${tag}: a question that is needed is asked for`, (await a.page.locator('.cc-book-form .cc-problem').first().textContent()) === 'Answer this one to carry on.');
     await a.page.getByLabel('What would you like from the call?').fill('To think through a new role.');
@@ -397,8 +397,8 @@ async function run() {
     const c = await guestPage(store, { theme: 'dark' });
     for (const g of [b, c]) { await g.open(`/book/${CAL.chemKey}`); await g.page.locator('.cc-book-time').first().click(); await settle(g.page, 300); await carryOn(g.page); await g.page.getByLabel('What would you like from the call?').fill('A first conversation.'); }
     const same = (await b.page.locator('.cc-book-when').textContent()) === (await c.page.locator('.cc-book-when').textContent());
-    await b.page.getByLabel('Your name').fill('Owen Hart'); await b.page.getByLabel('Your email').fill('owen@example.invalid');
-    await c.page.getByLabel('Your name').fill('Ines Duarte'); await c.page.getByLabel('Your email').fill('ines@example.invalid');
+    await b.page.getByLabel('What’s your name?').fill('Owen Hart'); await b.page.getByLabel('What’s your email?').fill('owen@example.invalid');
+    await c.page.getByLabel('What’s your name?').fill('Ines Duarte'); await c.page.getByLabel('What’s your email?').fill('ines@example.invalid');
     await b.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(b.page, 900);
     await c.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(c.page, 900);
     pass(`${tag}: two guests choose the same time, and one gets it`, same && /You’re booked/.test(await b.words()) && store.rows.coach_bookings.filter((x) => ['Owen Hart', 'Ines Duarte'].includes(x.name)).length === 1);
@@ -437,11 +437,11 @@ async function run() {
 
     // ---- a single-use link, used twice
     await a.open(`/book/link/${CAL.linkDanaKey}`);
-    pass(`${tag}: a single-use link opens with who it is for`, (await a.page.getByLabel('Your name').count()) === 0 && /Sponsor call/.test(await a.words()));
+    pass(`${tag}: a single-use link opens with who it is for`, (await a.page.getByLabel('What’s your name?').count()) === 0 && /Sponsor call/.test(await a.words()));
     await a.page.locator('.cc-book-time').first().click(); await settle(a.page, 300);
     await carryOn(a.page);
-    pass(`${tag}: its name is already filled in`, (await a.page.getByLabel('Your name').inputValue()) === 'Dana Whitfield');
-    await a.page.getByLabel('Your email').fill('dana@example.invalid');
+    pass(`${tag}: its name is already filled in`, (await a.page.getByLabel('What’s your name?').inputValue()) === 'Dana Whitfield');
+    await a.page.getByLabel('What’s your email?').fill('dana@example.invalid');
     await a.page.locator('.cc-book-form .ds-btn--primary').click(); await settle(a.page, 1000);
     pass(`${tag}: it books once`, /You’re booked/.test(await a.words()) && Boolean(store.rows.coach_booking_links.find((l) => l.id === CAL.linkDana).used_at));
     const d = await guestPage(store);

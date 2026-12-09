@@ -282,7 +282,7 @@ function hiddenBeside() {
 }
 
 /** The visible strokes' top and bottom inside a box, in CSS pixels, from the screen's own pixels. */
-async function strokeMiddle(page, box, pad = 3, view = null) {
+export async function strokeMiddle(page, box, pad = 3, view = null) {
   const clip = { x: Math.max(0, Math.floor(box.x) - pad), y: Math.max(0, Math.floor(box.y) - pad), width: Math.ceil(box.width) + 2 * pad, height: Math.ceil(box.height) + 2 * pad };
   // Kept inside the screen: a chevron at the very edge is still read.
   if (view) {

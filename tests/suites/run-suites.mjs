@@ -324,11 +324,23 @@ const SUITES = [
   // The calm rules on every client page, at 1280 and 390, light and dark.
   { name: 'calm-rules', file: 'tests/phase5/calm-rules.mjs', runs: [
     { tag: 'menu+hubs+plan', env: { ONLY: '^(menu|hub-|performance-sprint|view-your-year|plan|edit-my-plan|dashboard)' } },
-    { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-working)' } },
+    { tag: 'daily+reviews+account', env: { ONLY: '^(daily-|weekly-|monthly-|recovery|my-|sprint-review|build-first)' } },
     { tag: 'tools', env: { ONLY: '^(get-unstuck|guest-|team-check|wash-|peak-|travel-|home-travel)' } },
     { tag: 'hc+agreements', env: { ONLY: '^(hc-inside|client-agreement|quote|sponsor-sign)' } },
     { tag: 'health-check', env: { ONLY: '^health-check' } },
     { tag: 'chevrons', env: { ONLY: '^chevrons' } },
+  ] },
+  // Leads walked (Phase 6a run 4) and the CRM's break-it tester, brought up to 12:40 and 12:45's lead page (cycle 7, h3:
+  // Who? in Add lead, the one row of actions and More, values edited where they show) and Contacts as one list, put in
+  // the runner in cycle 8 (lane 2; NEXT.md 8 Dec 19:24 part 4). Their pages are answered by the in-page stand-in.
+  { name: 'leads-flows', file: 'tests/coach/leads-flows.mjs', runs: [
+    { tag: 'pipeline..cold', env: { PARTS: 'lead-pipeline,lead-page,lead-won,lead-cold' } },
+    { tag: 'merge..export', env: { PARTS: 'lead-merge,lead-waiting,lead-import,lead-export' } },
+    { tag: 'stages..arrives', env: { PARTS: 'lead-stages,lead-many,lead-associate,lead-arrives' } },
+  ] },
+  { name: 'crm-breakit', file: 'tests/coach/crm-breakit.mjs', runs: [
+    { tag: 'reach+many+tabs+offline', env: { PARTS: 'r-reach,r-many,r-tabs,r-offline' } },
+    { tag: 'merge+sheet+loop+odd', env: { PARTS: 'r-merge,r-sheet,r-loop,r-odd' } },
   ] },
   // C54 (cycle 7, h10): the stand-in's sign-in service invites, confirms sign-ups and sets up authenticators, and its
   // own statements never run inside PostgREST's transaction; then the owner invites an associate who gets all the way in.

@@ -68,14 +68,25 @@ import { coachRowsWaiting } from '../../src/lib/coach/copyWaiting.js';
 import { xlsxBytes, xlsxTable } from '../../src/lib/coach/xlsx.js';
 
 // Polish 1 (B4): "+ Add" by the list's label opens Quick Add; "Add their details too" opens the whole Add lead form,
-// the name typed there carried over (cleared here, so the form starts as it always did).
-async function openAddLead(page) {
+// with what was typed searched in Who? (NEXT.md 8 Dec 12:40 item 3; cycle 8 lane 2: "Who is it?" is gone).
+async function openAddLead(page, typed = 'x') {
   await page.locator('.ds-addlink[aria-label="Add a lead"]').first().click(); // walk item 4: named by what it adds
-  await page.locator('#cc-add-lead .ds-qa-box').fill('x');
+  await page.locator('#cc-add-lead input, #cc-add-lead .ds-qa-box').first().fill(typed);
   await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await page.waitForTimeout(500);
-  await page.locator('.ds-modal--shown .ds-dialog').last().getByLabel('Who is it?').fill('');
 }
+// A person's lead as the coach adds one now: the name typed in Quick add, "Add a person" picked in Who?.
+async function addPersonLead(page, name) {
+  await openAddLead(page, name);
+  const d = page.locator('.ds-modal--shown .ds-dialog').last();
+  await d.locator('#lead-who').click();
+  await d.getByRole('option', { name: /^Add a person/ }).click();
+  await page.waitForTimeout(300);
+}
+// A value shown on a lead's page, edited where it shows (NEXT.md 8 Dec 12:45): the cell's button, then its box.
+const cell = (page, label) => page.locator(`button[aria-label^="${label},"]`).first();
+// Mark as won, Mark as cold, Booking link and Delete are in the lead page's More (12:40 item 4).
+const fromMore = async (page, name) => { await page.getByRole('button', { name: /^More for / }).first().click(); await settle(page, 300); await page.getByRole('menuitem', { name, exact: true }).click(); await settle(page, 600); };
 
 
 export const CRM_BREAK_PARTS = ['r-reach', 'r-many', 'r-tabs', 'r-offline', 'r-merge', 'r-sheet', 'r-loop', 'r-odd'];
@@ -325,8 +336,9 @@ PARTS['r-many'] = async () => {
     };
     pass(`${tag}: Actions opens with the 8 most overdue and the 150 ready to archive`, (await actionRows(page, 'Due now')).length === 8 && (await words(page)).includes('150 people have had no contact for 18 months'), (await words(page)).slice(0, 160).replace(/\n/g, ' '));
     await timed('the table’s first page', () => page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(), () => document.querySelectorAll('.cc-net-table tbody tr').length === 50, 2000);
-    pass(`${tag}: 50 rows of 4,850 (“Showing 50 of 4,850”)`, (await rowNames(page)).length === 50 && (await count()) === '4,850 people', await count());
-    await timed('a search (“kestrel”)', () => page.getByRole('searchbox', { name: 'Search your network' }).fill('kestrel'), () => /^[\d,]+ of 4,850 people$/.test(document.querySelector('.cc-net-ctl .cc-net-count')?.innerText || ''), 2000);
+    // Contacts is one list since cycle 6 (h6): its count names the organisations too ("4,850 people and 4 organisations").
+    pass(`${tag}: 50 rows of 4,850 (“Showing 50 of 4,850”)`, (await rowNames(page)).length === 50 && /^4,850 people\b/.test(await count()), await count());
+    await timed('a search (“kestrel”)', () => page.getByRole('searchbox', { name: 'Search your contacts' }).fill('kestrel'), () => /^[\d,]+ of 4,850 people\b/.test(document.querySelector('.cc-net-ctl .cc-net-count')?.innerText || ''), 2000);
     await press(page, 'Clear', page.locator('.cc-net-ctl'));
     await timed('a sort (Influence, highest first)', async () => { await page.locator('.cc-net-table thead').getByRole('button', { name: 'Influence', exact: true }).click(); await page.getByRole('menuitemcheckbox', { name: 'Highest first' }).click(); }, () => document.querySelector('.cc-net-table thead th[aria-sort=descending]') && document.querySelector('.cc-net-table tbody tr')?.children[6]?.innerText.trim() === '10', 2000);
     await timed('Show only Keep close', async () => { await page.locator('.cc-net-table thead').getByRole('button', { name: 'Where to focus', exact: true }).click(); await page.getByRole('menuitemcheckbox', { name: 'Keep close', exact: true }).click(); }, () => /^[\d,]+ of 4,850 people$/.test(document.querySelector('.cc-net-ctl .cc-net-count')?.innerText || ''), 2000);
@@ -382,7 +394,7 @@ PARTS['r-many'] = async () => {
     pass(`${tag}: with the device full (${filled} pieces of filler added), adding someone says calmly there is no room`, said.includes('This device has no room left to keep that. Free some space and try again.'), said.replace(/\n/g, ' ').slice(0, 200));
     await page.keyboard.press('Escape'); await settle(page, 400);
     await page.locator('.cc-net-views').getByRole('button', { name: 'Table', exact: true }).click(); await settle(page, 600);
-    await page.getByRole('searchbox', { name: 'Search your network' }).fill('Nell'); await settle(page, 900);
+    await page.getByRole('searchbox', { name: 'Search your contacts' }).fill('Nell'); await settle(page, 900);
     pass(`${tag}: and Nell isn’t shown as kept anywhere (nothing shown that isn’t on the device)`, !(await rowNames(page)).includes('Nell Okoye') && !(await a.peopleNow()).some((p) => p.name === 'Nell Okoye'), (await rowNames(page)).join(','));
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('f4-fill-')) localStorage.removeItem(k); });
     const after = await a.peopleNow();
@@ -446,9 +458,10 @@ PARTS['r-tabs'] = async () => {
     const leads = () => a.store.rows.coach_leads;
     const drop = () => leads().find((l) => l.id === CRM.christopherDoyle);
     pass(`${tag}: merged in the first tab`, drop()?.merged_into === CRM.chrisDoyle);
-    await press(B, 'Edit details');
-    await dialog(B).getByLabel('Role', { exact: true }).fill('Partner');
-    await press(B, 'Save my edit', dialog(B)); await settle(B, 900);
+    // The role edited where it shows (12:45), in the stale tab.
+    await cell(B, 'Role').click();
+    await B.locator('.cc-cell-input').first().fill('Partner');
+    await B.locator('.cc-cell-input').first().press('Enter'); await settle(B, 900);
     const said = await toastText(B);
     pass(`${tag}: the stale tab’s edit of the lead merged away never undoes the merge`, drop()?.merged_into === CRM.chrisDoyle, JSON.stringify([drop()?.merged_into, said]));
     await go(A, '/coach/leads');
@@ -554,8 +567,7 @@ PARTS['r-offline'] = async () => {
   } else archiveSaid = `(Actions: ${flat(await words(page)).slice(0, 160)})`;
   said.push(['an archive review', archiveSaid]);
   // Leads, in the other tab: a lead added, a move that sets an automation off, a stage renamed, then a board card.
-  await openAddLead(B); await settle(B, 600);
-  await dialog(B).getByLabel('Who is it?').fill('Hana Okafor');
+  await addPersonLead(B, 'Hana Okafor');
   await press(B, 'Add lead', dialog(B)); await settle(B, 900);
   said.push(['a lead added', flat(await toastText(B))]);
   await card(B, 'Ruth Adeyemi').focus(); await B.keyboard.press('ArrowRight'); await settle(B, 1400);
@@ -965,28 +977,39 @@ PARTS['r-odd'] = async () => {
     } });
     const { page, store } = a;
     // Names.
-    const addLead = async (name) => { await openAddLead(page); await settle(page, 500); await dialog(page).getByLabel('Who is it?').fill(name); await press(page, 'Add lead', dialog(page)); await settle(page, 700); const t = flat(await panelWords(page)); if (await dialog(page).count()) { await page.keyboard.press('Escape'); await settle(page, 400); } return t; };
+    // The odd name is the lead's title (12:40 item 3: "What should this lead be called?"), for a person whose role is known.
+    const addLead = async (name) => {
+      await addPersonLead(page, 'x'); await settle(page, 300);
+      await dialog(page).getByLabel('Role', { exact: true }).fill('Partner');
+      await dialog(page).getByLabel('What should this lead be called?').fill(name);
+      await press(page, 'Add lead', dialog(page)); await settle(page, 700);
+      const t = flat(await panelWords(page));
+      if (await dialog(page).count()) { await page.keyboard.press('Escape'); await settle(page, 400); }
+      if (await dialog(page).count()) { await page.keyboard.press('Escape'); await settle(page, 400); }
+      return t;
+    };
     let said = await addLead('L'.repeat(300));
     const long = store.rows.coach_leads.find((l) => /^L{20,}$/.test(l.name));
     pass(`${tag}: a 300-character name is kept to the 120 the database holds, never refused by it`, long?.name.length === 120 && !store.calls.some((c) => c.startsWith('refused')), String(long?.name.length));
     said = await addLead('     ');
-    pass(`${tag}: a name of only spaces: “Type their name to carry on.”`, said.includes('Type their name to carry on.') && !store.rows.coach_leads.some((l) => !l.name.trim()), said.slice(0, 120));
+    pass(`${tag}: a name of only spaces: “Type what to call this lead to carry on.”`, said.includes('Type what to call this lead to carry on.') && !store.rows.coach_leads.some((l) => !l.name.trim()), said.slice(0, 120));
     said = await addLead('​‍⁠');
-    pass(`${tag}: a name of only unseen characters is no name either`, said.includes('Type their name to carry on.') && !store.rows.coach_leads.some((l) => !l.name.replace(/[​-‍⁠﻿]/g, '').trim()), said.slice(0, 120));
+    pass(`${tag}: a name of only unseen characters is no name either`, /Type (what to call this lead|their name) to carry on\./.test(said) && !store.rows.coach_leads.some((l) => !l.name.replace(/[​-‍⁠﻿]/g, '').trim()), said.slice(0, 120));
     // Values.
     await go(page, `/coach/leads/${CRM.chrisLowe}`);
     const value = async (typed) => {
-      await press(page, 'Edit details');
-      await dialog(page).getByLabel('Value', { exact: true }).fill(typed);
-      await press(page, 'Save my edit', dialog(page)); await settle(page, 800);
-      const t = `${flat(await panelWords(page))} ${flat(await toastText(page))}`;
-      if (await dialog(page).count()) { await page.keyboard.press('Escape'); await settle(page, 400); }
+      // The value edited where it shows (12:45): its cell, the box, Enter.
+      await cell(page, 'Value').click();
+      await page.locator('.cc-cell-input').first().fill(typed);
+      await page.locator('.cc-cell-input').first().press('Enter'); await settle(page, 800);
+      const t = `${flat(await words(page))} ${flat(await toastText(page))}`;
+      if (await page.locator('.cc-cell-input').count()) { await page.keyboard.press('Escape'); await settle(page, 400); }
       return t;
     };
     const vals = {};
     for (const typed of ['-1', '1e12', 'ten', '999999999', '£13,500']) vals[typed] = await value(typed);
     const kept = store.rows.coach_leads.find((l) => l.id === CRM.chrisLowe)?.value;
-    console.log(`  COUNT values: ${Object.entries(vals).map(([k, v]) => `${k}: “${v.replace(/^EDIT DETAILS.*?(Name|$)/, '').slice(-110)}”`).join('; ')}`);
+    console.log(`  COUNT values: ${Object.entries(vals).map(([k, v]) => `${k}: “${(v.match(/.{0,60}(Type|value|number|amount).{0,60}/i) || [''])[0]}”`).join('; ')}`);
     pass(`${tag}: a value of -1, 1e12, “ten” or 999,999,999 is never kept, and said calmly (never the database’s words)`, ['-1', '1e12', 'ten', '999999999'].every((k) => !/violates|constraint|23514/.test(vals[k])) && Number(kept) === 13500, JSON.stringify(kept));
     pass(`${tag}: “£13,500” is kept as 13,500`, Number(kept) === 13500);
     // Stages: a likelihood of 101, none before Won, 60.
@@ -1014,7 +1037,9 @@ PARTS['r-odd'] = async () => {
     // Won twice (a double tap): one client.
     const clientsBefore = store.rows.client_profiles.length;
     await go(page, `/coach/leads/${CRM.tom}`);
-    await twice(page.getByRole('button', { name: 'Mark as won', exact: true })); await settle(page, 1500);
+    // Mark as won is in More (12:40 item 4): the menu opened, its item pressed twice at once.
+    await page.getByRole('button', { name: /^More for / }).first().click(); await settle(page, 300);
+    await twice(page.getByRole('menuitem', { name: 'Mark as won', exact: true })); await settle(page, 1500);
     const toms = store.rows.client_profiles.filter((p) => p.name === 'Tom Hale');
     pass(`${tag}: Mark as won pressed twice at once makes one client and one Won line`, toms.length === 1 && store.rows.client_profiles.length === clientsBefore + 1 && store.rows.coach_lead_events.filter((e) => e.lead_id === CRM.tom && e.kind === 'won').length === 1, `${toms.length} clients`);
     // A waiting email answered in two tabs: one lead.
@@ -1036,12 +1061,14 @@ PARTS['r-odd'] = async () => {
     const NOBODY = '00000000-0000-4000-8000-000000099999';
     const boardsGone = BOARDS_ON ? [['/coach/boards/not-a-real-id', 'This board isn’t here any more.'], [`/coach/boards/${NOBODY}`, 'This board isn’t here any more.']] : [];
     if (!BOARDS_ON) console.log(`  skipped: ${tag}: a board's address that isn't real: Boards are off (BOARDS_ON), so every board address goes to Leads`);
-    for (const [to, want] of [['/coach/leads/not-a-real-id', 'This lead isn’t in your list any more.'], [`/coach/leads/${NOBODY}`, 'This lead isn’t in your list any more.'], ['/coach/network/not-a-real-id', null],
-      [`/coach/network?person=${NOBODY}`, 'This person isn’t in your Network any more.'], ...boardsGone]) {
+    // Network became Contacts (CM, cycle 4; one list since cycle 6): every old /coach/network address goes to Contacts
+    // with what followed it (NetworkMoved), so a person's old link still opens them, or says they're gone.
+    for (const [to, want, lands] of [['/coach/leads/not-a-real-id', 'This lead isn’t in your list any more.'], [`/coach/leads/${NOBODY}`, 'This lead isn’t in your list any more.'], ['/coach/network/not-a-real-id', null, '/coach/contacts'],
+      [`/coach/network?person=${NOBODY}`, 'This person isn’t in your contacts any more.'], [`/coach/contacts?person=${NOBODY}`, 'This person isn’t in your contacts any more.'], ...boardsGone]) {
       await go(page, to, 1800);
       const text = flat(`${await allWords(page)} ${await panelWords(page)}`);
       const path = new URL(page.url()).pathname;
-      pass(`${tag}: ${to.replace(NOBODY, '<an id nobody has>')} says calmly that it isn’t there${want ? '' : ' (an address the portal doesn’t have goes to Today)'}`, want ? text.includes(want) : path === '/coach', `${path}: ${text.slice(0, 120)}`);
+      pass(`${tag}: ${to.replace(NOBODY, '<an id nobody has>')} says calmly that it isn’t there${want ? '' : ` (an old address goes to ${lands})`}`, want ? text.includes(want) : path === lands, `${path}: ${text.slice(0, 120)}`);
     }
     // Back out of every panel.
     await go(page, '/coach/leads');
@@ -1054,10 +1081,14 @@ PARTS['r-odd'] = async () => {
       if (!opened || await dialog(page).count()) stuck.push(`${name}${opened ? ' stayed open' : ' never opened'}`);
     }
     await go(page, `/coach/leads/${CRM.amy}`);
-    for (const name of ['Log a call', 'Add note', 'Edit details', 'Mark as cold']) {
-      const b = page.getByRole('button', { name, exact: true }).first();
-      if (!(await b.count())) { stuck.push(`${name} not found`); continue; }
-      await b.click(); await settle(page, 600);
+    // The page's own panels (12:40 item 4): Log a call and Add note on the page, Mark as cold from More.
+    for (const name of ['Log a call', 'Add note', 'Mark as cold']) {
+      if (name === 'Mark as cold') await fromMore(page, name);
+      else {
+        const b = page.getByRole('button', { name, exact: true }).first();
+        if (!(await b.count())) { stuck.push(`${name} not found`); continue; }
+        await b.click(); await settle(page, 600);
+      }
       const opened = await dialog(page).count();
       await page.keyboard.press('Escape'); await settle(page, 500);
       if (!opened || await dialog(page).count()) stuck.push(`${name}${opened ? ' stayed open' : ' never opened'}`);
