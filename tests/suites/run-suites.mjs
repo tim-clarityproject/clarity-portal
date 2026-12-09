@@ -368,6 +368,8 @@ const SUITES = [
   { name: 'c25-sent-agreement', file: 'tests/agree/c25-sent-agreement.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // B177 and B233: a lead's timed next step and a cold lead's check-in are to-dos linked to the lead (Pipedrive's activities).
   { name: 'c25-lead-todos', file: 'tests/agree/c25-lead-todos.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
+  // B227, B228, B230, B232, B243, B245: the smaller items, on the real screens.
+  { name: 'c25-agree-small', file: 'tests/agree/c25-agree-small.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   { name: 'c54-invite-coach', file: 'tests/coach/c54-invite-coach.mjs', runs: [{ tag: '1280', env: { SIZES: '1280' } }, { tag: '390', env: { SIZES: '390' } }] },
   // C56 (cycle 8, 151): the recovery codes made once and read back (two tabs, a reload, another page, then a new device
   // with the first set shown), Keep my old codes, and C54's bugs (B138, B139, B140, FC14, FC20).

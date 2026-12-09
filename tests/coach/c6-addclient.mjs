@@ -369,14 +369,14 @@ async function coverPart(width) {
     await page.getByRole('button', { name: 'Add cover' }).first().click();
     await panel(page).getByRole('combobox', { name: 'Client' }).waitFor();
     const ask0 = await panel(page).locator('[data-field="cover-ask"]').innerText();
-    check(`cover ${width}: before a client is chosen, "Ask them first, then tick when they’ve said yes"`, ask0 === 'Ask them first, then tick when they’ve said yes', ask0);
+    check(`cover ${width}: before a client is chosen, "Ask them first, then tick when they’ve said yes"`, ask0 === 'Ask them first, then tick when they’ve said yes.', ask0);
     await panel(page).getByRole('combobox', { name: 'Client' }).click();
     const opt = page.getByRole('option').first();
     const who = (await opt.innerText()).split('\n')[0].trim();
     await opt.click();
     const first = who.split(' ')[0];
     const ask = await panel(page).locator('[data-field="cover-ask"]').innerText();
-    check(`cover ${width}: "Ask ${first} first, then tick when they’ve said yes"`, ask === `Ask ${first} first, then tick when they’ve said yes`, ask);
+    check(`cover ${width}: "Ask ${first} first, then tick when they’ve said yes"`, ask === `Ask ${first} first, then tick when they’ve said yes.`, ask);
     const tick = panel(page).getByRole('checkbox', { name: `${first} said yes` });
     check(`cover ${width}: the tick "${first} said yes", unticked`, (await tick.count()) === 1 && (await tick.getAttribute('aria-checked')) === 'false');
     for (const [label, sel] of [['First day', 0], ['Last day', 2]]) {

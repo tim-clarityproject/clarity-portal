@@ -183,7 +183,8 @@ test('the next-call bar from the coach’s own calls: 8 minutes before, coral fr
   assert.equal(barAt('12:41'), null, '11 minutes in: gone');
   // Only calls: the Admin block at 12:25 never shows. A Discovery call has no session and no brief.
   const chemBar = barAt('14:55');
-  assert.deepEqual([chemBar.name, chemBar.sessionId, chemBar.zoom], ['Grace Liu', null, null]);
+  // B245 (cycle 25): named as the call it is.
+  assert.deepEqual([chemBar.name, chemBar.sessionId, chemBar.zoom], ['Discovery call: Grace Liu', null, null]);
   // A session with no calendar item (added from a client's page) shows too, with its own link.
   const now = new Date(at('2026-11-17', '09:55'));
   const run2 = cal.barCalls({ items: [], sessions: [{ ...session, id: 'ses-2', starts_at: at('2026-11-17', '10:00'), place: 'https://zoom.example/j/77' }], clients: data.clients, groups: [], now, coachZone: LON });

@@ -423,7 +423,7 @@ async function run() {
         const tomLines = (await a.rowsNow('coach_lead_events')).filter((e) => e.lead_id === CRM.tom && e.title).map((e) => e.title);
         await go(page, `/coach/leads/${CRM.tom}`);
         await press(page, 'Mark as won');
-        pass(`${tag}: Mark as won: “Won. Tom is now a client…”`, (await toastText(page)).startsWith('Won. Tom is now a client'), await toastText(page));
+        pass(`${tag}: Mark as won: “Tom is a client now.” (B230)`, (await toastText(page)).startsWith('Tom is a client now.'), await toastText(page));
         const wonNow = async () => {
           const tom = (await a.rowsNow('coach_leads')).find((l) => l.id === CRM.tom);
           const client = (await a.rowsNow('client_profiles')).find((p) => p.id === tom?.won_profile_id);

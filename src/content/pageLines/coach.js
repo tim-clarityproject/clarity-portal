@@ -125,7 +125,9 @@ export const todoListLine = (finished) => (finished ? 'This list is finished, an
 export const SETTINGS_LINE = 'Set how your practice runs here: your details, booking, calendars and the rest.';
 // A section whose name doesn't read after "Your … settings" has its own line (fix list 2, the UI tester).
 // B56 (cycle 5): Notifications says what the section is for, never "Your notifications settings are here.".
-const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.', Notifications: 'Choose what the bell tells you about, and when it stays quiet.' };
+// B243 (cycle 25): Away and cover says what it's for too.
+const SECTION_LINES = { Coaches: 'Here are the coaches and partners who work with you.', Notifications: 'Choose what the bell tells you about, and when it stays quiet.',
+  'Away and cover': 'Plan time away, and who covers your clients while you’re gone.' };
 export const settingsSectionLine = (label) => SECTION_LINES[label] || `Your ${label.charAt(0).toLowerCase()}${label.slice(1)} settings are here.`;
 export const BOARDS_LINE = 'Track anything that moves in stages, one card at a time.';
 export const boardPageLine = (shared) => (shared ? 'The cards on this board move through it stage by stage.' : 'Your cards move across this board stage by stage.');
@@ -327,3 +329,6 @@ export const PARTNER = Object.freeze({
   notFinished: 'They haven’t finished it yet, so there’s nothing to show.',
   keptPrivate: 'They finished it and chose to keep their answers to themselves.',
 });
+
+/** B232 (cycle 25; Google Calendar's out of office): the sessions already booked inside a time away. */
+export const awayInsideLine = (n) => (n === 1 ? '1 session is booked inside.' : `${n} sessions are booked inside.`);

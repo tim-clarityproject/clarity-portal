@@ -21,7 +21,9 @@ import WeekHours from './WeekHours';
 import { settingsSectionsFor } from '../../lib/coach/navigation';
 import { CoachSignInSecurity } from '../signin/SignInSecurity';
 import { SIGN_IN_LINES } from '../../content/pageLines/signin';
-import { SETTINGS_LINE, settingsSectionLine } from '../../content/pageLines/coach';
+import { awayInsideLine, SETTINGS_LINE, settingsSectionLine } from '../../content/pageLines/coach';
+import { sessionsInPause } from '../../lib/agreements/endDate';
+import { coverFrom } from '../../lib/coach/model';
 import { Back, InlineLink, Line, MenuItem, PopMenu, SettingRow, TextLink, useCoachPortal } from './parts';
 import { supabase } from '../../lib/supabase';
 import { needsConnection, isOffline } from '../../lib/friendlyError';
@@ -165,7 +167,11 @@ function YourDetails() {
 const awayDay = (k) => dayKeyWords(k, { year: true, today: todayIn(shownZone()) });
 
 function AwayAndCover() {
-  const { userId, coach, isOwner, state, coaches, clients, todayKey } = useCoachPortal();
+  const { userId, coach, isOwner, state, coaches, clients, todayKey, sessions = [], settings } = useCoachPortal();
+  const navigate = useNavigate();
+  const coachZone = coachZoneOf(settings, deviceZone());
+  // B242 (cycle 25): Add cover's dates start from the time away just added (else the next one with no cover yet).
+  const [lastAway, setLastAway] = useState(null);
   const saved = useSaved();
   const [adding, setAdding] = useState(false);
   const [from, setFrom] = useState('');
@@ -182,6 +188,7 @@ function AwayAndCover() {
     if (to < from) { setProblem('The last day comes after the first.'); return; }
     const row = { id: newId(), coach_id: coach.id, starts_on: from, ends_on: to };
     await saved(() => saveRow(userId, 'coach_away', row), { onUndo: () => removeRow(userId, 'coach_away', row.id) }).catch(() => {});
+    setLastAway(row);
     setAdding(false); setFrom(''); setTo(''); setProblem(null);
   };
   const removeAway = (row) => saved(() => removeRow(userId, 'coach_away', row.id).then(() => 'saved'), { message: 'Deleted', onUndo: () => saveRow(userId, 'coach_away', row) }).catch(() => {});
@@ -189,13 +196,37 @@ function AwayAndCover() {
   return (
     <>
       {away.length === 0 && <p className="cc-quiet">You have no time away planned.</p>}
-      {away.map((a) => (
-        <div key={a.id} className="cc-setrow">
-          <span className="cc-setrow-label">Away</span>
-          <span className="cc-setrow-value">{rangeWords(a.starts_on, a.ends_on, todayKey)}</span>
-          <TextLink aria-label={`Delete away ${rangeWords(a.starts_on, a.ends_on, todayKey)}`} onClick={() => removeAway(a)}>Delete</TextLink>
-        </div>
-      ))}
+      {away.map((a) => {
+        // B232 (cycle 25; Google Calendar's out of office): the coaching sessions already booked inside it, each with Move
+        // and Cancel (both in the session's own pop-up on the calendar, as a pause's list does). Nothing moves by itself.
+        const inside = sessionsInPause(sessions, { from: a.starts_on, to: a.ends_on, people: clients.map((c) => c.id), zone: coachZone, now: Date.now() });
+        return (
+          <div key={a.id}>
+            <div className="cc-setrow">
+              <span className="cc-setrow-label">Away</span>
+              <span className="cc-setrow-value">{rangeWords(a.starts_on, a.ends_on, todayKey)}</span>
+              <TextLink aria-label={`Delete away ${rangeWords(a.starts_on, a.ends_on, todayKey)}`} onClick={() => removeAway(a)}>Delete</TextLink>
+            </div>
+            {inside.length > 0 && (
+              <div className="cc-away-inside" data-away-inside={a.id}>
+                <p className="cc-note">{awayInsideLine(inside.length)}</p>
+                {inside.map((x) => {
+                  const who = clients.find((c) => c.id === x.profile_id)?.name || 'A client';
+                  const when = `${dayKeyWords(dayOfInstant(x.starts_at), { year: true, today: todayKey })}, ${clockOfInstant(x.starts_at)}`;
+                  return (
+                    <Line key={x.id} title={who} small={when}>
+                      <span className="cc-line-actions">
+                        <TextLink aria-label={`Move ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Move</TextLink>
+                        <TextLink aria-label={`Cancel ${possessive(who.split(' ')[0])} session on ${when}`} onClick={() => navigate(`/coach/calendar?item=${encodeURIComponent(x.id)}`)}>Cancel</TextLink>
+                      </span>
+                    </Line>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
       {adding ? (
         <form noValidate className="cc-setrow cc-setrow--edit" onSubmit={add}>
           <span className="cc-setrow-label">Away</span>
@@ -230,9 +261,9 @@ function AwayAndCover() {
             );
           })}
           {others.length > 0 && clients.length > 0
-            ? <div className="cc-add"><AddButton onClick={() => setCover({ cover_coach_id: others[0].coach_id, profile_id: '', starts_on: away[0]?.starts_on || '', ends_on: away[0]?.ends_on || '' })}>Add cover</AddButton></div>
+            ? <div className="cc-add"><AddButton onClick={() => { const from = coverFrom(lastAway, away, covers); setCover({ cover_coach_id: others[0].coach_id, profile_id: '', starts_on: from?.starts_on || '', ends_on: from?.ends_on || '' }); }}>Add cover</AddButton></div>
             : <p className="cc-note">{others.length === 0 ? 'Cover needs another coach. Add one under Coaches.' : 'Cover is for a client. Add one under Clients.'}</p>}
-          <p className="cc-note">Each client agrees first, and the cover coach sees only what they share, between the dates.</p>
+          <p className="cc-note">Ask each client before cover starts. The cover coach sees only what they share, between the dates.</p>
           <CoverPanel draft={cover} setDraft={setCover} others={others} />
         </>
       )}
@@ -269,7 +300,7 @@ function CoverPanel({ draft, setDraft, others }) {
         <DatePicker label="Last day" value={draft.ends_on} min={draft.starts_on || todayKey} placeholder="Choose a day" format={awayDay} onChange={(k) => set({ ends_on: k })} />
       </div>
       {problem && <p className="cc-problem" role="alert">{problem}</p>}
-      <p className="cc-note" data-field="cover-ask">{`Ask ${whoFirst} first, then tick when they’ve said yes`}</p>
+      <p className="cc-note" data-field="cover-ask">{`Ask ${whoFirst} first, then tick when they’ve said yes.`}</p>
       <div className="cc-field" data-field="cover-yes"><Checkbox checked={Boolean(draft.said_yes)} onChange={(on) => set({ said_yes: on })}>{`${coverFirst ? coverFirst : 'They'} said yes`}</Checkbox></div>
     </SlidePanel>
   );

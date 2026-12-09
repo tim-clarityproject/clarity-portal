@@ -289,7 +289,8 @@ test('Won makes a client, carries the timeline over without copying, and leaves 
   assert.deepEqual(out.agreementDraft, { lead_id: 'amy', profile_id: 'p-amy', organisation_id: 'org-n', name: 'Coaching for Amy', value: 13500, currency: 'GBP', status: 'draft' });
   assert.deepEqual([out.deal.kind, out.deal.status, out.deal.lead_id, out.deal.organisation_id], ['agreement', 'draft', 'amy', 'org-n']);
   assert.deepEqual([out.event.kind, out.event.title, out.event.data.profile_id], ['won', 'Won', 'p-amy']);
-  assert.equal(out.toast, 'Won. Amy is now a client, with an agreement ready to fill in.');
+  // B230 (cycle 25): no false claim of an agreement; its next step is the toast's "Make their agreement".
+  assert.equal(out.toast, 'Amy is a client now.');
   assert.deepEqual(out.undo, { lead: AMY, removeProfile: 'p-amy', removeEvent: 'e-won', removeDeal: 'd-amy' });
   // The client's page reads the lead's own events: nothing is copied.
   const events = [ev('1', 'call', NOW, 'Call'), ev('2', 'call', NOW, 'Call', null, {}, 'tom'), out.event];

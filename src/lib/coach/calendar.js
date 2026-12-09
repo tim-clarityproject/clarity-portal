@@ -88,6 +88,16 @@ const refused = (problem) => ({ save: [], remove: [], undo: { save: [], remove: 
 // ---------------------------------------------------------------- kinds, colours and names
 
 export const CALL_KINDS = ['client_call', 'chemistry', 'connection'];
+/**
+ * B245 (cycle 25; NEXT.md 9 Dec 09:22 item 4, approved): a Discovery call reads "Discovery call: Søren" on the calendar,
+ * from its kind rather than its stored title, so one a visitor booked (stored by their name alone) reads as the call it
+ * is, old rows too. Null when the title says so already, or for any other kind.
+ */
+export function discoveryTitle(item) {
+  const t = String(item?.title || '').trim();
+  if (item?.kind !== 'chemistry' || !t || /^discovery call\b/i.test(t)) return null;
+  return `Discovery call: ${t}`;
+}
 
 /** A calendar item's kinds as people read them, with the colour each is drawn in. */
 export const ITEM_KINDS = Object.freeze({
@@ -399,6 +409,7 @@ export function calendarEntries({ items = [], sessions = [], todos = [], openBlo
   for (const o of occurrences(timed, from, to)) {
     const i = o.item;
     if (!calendarShown(settings, i.calendar || 'work')) continue;
+    const named = discoveryTitle(i);
     const colour = colourOf(i);
     const isCall = CALL_KINDS.includes(i.kind);
     const booking = bookingOf.get(i.id) || null;
@@ -407,11 +418,11 @@ export function calendarEntries({ items = [], sessions = [], todos = [], openBlo
     const sub = i.kind === 'hold' ? 'Held for a poll'
       : colour === 'life' ? (i.calendar === 'family' ? 'Family' : 'Personal')
         : i.group_id ? 'Group'
-          : type ? shownCallName(type.name)
+          : type && !named ? shownCallName(type.name)
             : isCall ? placeWord(i.place_kind || 'zoom')
               : i.kind === 'own_time' || i.kind === 'admin' || i.kind === 'writing' || i.kind === 'travel' ? '' : (placeWord(i.place_kind) || ITEM_KINDS[i.kind]?.label || '');
     out.push(entry({
-      key: o.key, type: 'item', kind: i.kind, colour, title: i.title, sub, startsAt: o.startsAt, endsAt: o.endsAt, isCall, busy: i.busy !== false, clientZone,
+      key: o.key, type: 'item', kind: i.kind, colour, title: named || i.title, sub, startsAt: o.startsAt, endsAt: o.endsAt, isCall, busy: i.busy !== false, clientZone,
       clientWords: clientZone ? clientTimeWords(o.startsAt, clientZone, coachZone) : '', movedInGoogle: Boolean(i.moved_in_google_at || booking?.moved_in_google_at),
       item: i, booking, on: o.on, repeats: o.repeats, session: i.session_id ? sessions.find((s) => s.id === i.session_id) || null : null,
     }, coachZone));
@@ -2940,6 +2951,21 @@ export function startsInHours(times, { day, settings = null, minutes = 60 }) {
 }
 
 /** Free starts by the coach's own day: Map of day key -> ['HH:MM', …] on the coach's clock. */
+/**
+ * B228 (cycle 25; Calendly warns when an event has no availability): whether a single-use link for someone outside
+ * would offer no time at all in its window (no Open for calls blocks and no weekly pattern there, or all of it busy),
+ * as freeTimes reads it for the visitor ('open'). The panel then says so in one line with "Set Open for calls".
+ */
+export function linkOffersNothing({ data = {}, settings = null, coachZone, now, minutes, notice = 24, ahead = 4 }) {
+  const from = new Date(now);
+  const to = new Date(from.getTime() + ahead * 7 * DAY_MS);
+  return freeTimes({ source: 'open', minutes, from, to, now: from, coachZone, settings, items: data.items || [], sessions: data.sessions || [], openBlocks: data.openBlocks || [],
+    noticeHours: notice, aheadWeeks: ahead, earlyAndLate: true }).length === 0;
+}
+
+/** "You’ve no Open for calls times in the next 4 weeks." (B228). */
+export const noOpenTimesLine = (weeks) => `You’ve no Open for calls times in the next ${weeks === 1 ? 'week' : `${weeks} weeks`}.`;
+
 export function freeTimesByDay(starts, coachZone) {
   const out = new Map();
   for (const s of starts) {

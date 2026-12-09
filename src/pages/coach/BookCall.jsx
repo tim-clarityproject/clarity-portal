@@ -1,5 +1,6 @@
 import { copyText } from '../../lib/copyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, FreeMonth, InlineChoice, SlidePanel, Stepper, TextBox, TextField, TimePick, useToast } from '../../components/design';
 import { monthOf, stepMonth } from '../../components/design/freeMonths';
 import { addDays, dayKeyWords, wallClock, zoneLabel } from '../../lib/time/index.js';
@@ -7,7 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { coachCalReadyNow, coachState, ensureCalRange, loadCoach, newId, noteRows, rowsOf, saveRow, saveRows, useCoachFirstLoaded } from '../../lib/coach/store';
 import { firstName } from '../../lib/coach/model';
 import {
-  anchorZone, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
+  anchorZone, linkOffersNothing, noOpenTimesLine, BOOK_KINDS, CHECKING_CALENDAR, coachFreeStarts, freeTimesByDay, startsInHours, holidayZonesFor, OUTSIDE_ENGAGEMENT, SEVERAL_KINDS, BOOK_PATHS, bookingLinkText, BOOK_WITH_SOMEONE_ELSE, bookCallLabel, bookCallPlan, BOOKING_LENGTHS, BOOKING_WORDS, bookFromDay, bookSuggestions, noSharedHours, OUTSIDE_HOURS, outsideHoursSuggestions, bookWhenWords, bookWhoChoices, callProblem,
   CLASH_ACTION, holidayLineFor, HOW_OFTEN, invited, INVITED_EXAMPLE, INVITED_LABEL, linkCopiedWords, LINK_PURPOSES, linkPurposeFor, linkState, LINK_STATE_WORDS, newLink, PLACES, publicLink, SERIES_MAX,
   seriesClashes, seriesStarts, startingCallTypes, suggestedLengthLine, suggestionWords, suggestTimes, TRAVEL_HELP, TRAVEL_LABEL, typedStart,
 } from '../../lib/coach/calendar';
@@ -40,7 +41,8 @@ const blank = (start, data) => {
   const group = start?.groupId ? data.groups.find((g) => g.id === start.groupId) : null;
   return {
     who: client ? `c:${client.id}` : group ? `g:${group.id}` : start?.title ? BOOK_WITH_SOMEONE_ELSE : '', name: client || group ? '' : start?.title || '', kind: !client && !group && start?.kind === 'chemistry' ? 'chemistry' : 'coaching', where: null, location: null, whoCalls: null, travel: '0',
-    minutes: null, at: start?.starts_at || null, own: Boolean(start?.starts_at), more: FIRST_TIMES, often: 0, count: 6, paste: '', moved: {}, fixing: null,
+    // B227 (cycle 25): a lead's Book a call starts with the lead invited (Google Calendar adds the contact as a guest).
+    minutes: null, at: start?.starts_at || null, own: Boolean(start?.starts_at), more: FIRST_TIMES, often: 0, count: 6, paste: !client && !group && start?.email ? String(start.email).trim() : '', moved: {}, fixing: null,
     ownMonth: null, ownDay: null, instead: [],
   };
 };
@@ -193,7 +195,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
       title="Book a call"
       footer={(
         <div className="cc-panel-foot">
-          <TextLink onClick={() => onLink({ forName: other ? d.name : client?.name || '', profileId: client?.id || null, minutes })}>Make a single-use link instead</TextLink>
+          <TextLink onClick={() => onLink({ forName: other ? d.name : client?.name || '', forEmail: other ? start?.email || '' : client?.email || '', purpose: d.kind === 'chemistry' ? 'discovery' : undefined, profileId: client?.id || null, minutes })}>Make a single-use link instead</TextLink>
           <Button variant="primary" className="ds-panel-go" onClick={save}>{bookCallLabel(Math.max(1, starts.length))}</Button>
         </div>
       )}
@@ -307,6 +309,7 @@ export const copyWords = (text) => copyText(text);
  */
 export function LinkPanel({ cal, open, onClose, start = null }) {
   const toast = useToast();
+  const navigate = useNavigate();
   const [d, setD] = useState(null);
   const [problem, setProblem] = useState(null);
   const [made, setMade] = useState(null);
@@ -375,7 +378,10 @@ export function LinkPanel({ cal, open, onClose, start = null }) {
           <div className="cc-field cc-book-count"><span className="cc-field-label">Open this far ahead</span><Stepper label="Open this far ahead" value={d.ahead} min={1} max={12} unit="weeks" onChange={(n) => set({ ahead: n })} lessLabel="Fewer weeks ahead" moreLabel="More weeks ahead" /></div>
           {d.profileId
             ? <p className="cc-note">It’s for a client, so it offers your weekly hours and counts as one of their sessions.</p>
-            : <p className="cc-note">It offers your Open for calls times.</p>}
+            : linkOffersNothing({ data: cal.data, settings: cal.settings, coachZone: cal.coachZone, now: cal.now, minutes: d.minutes, notice: d.notice, ahead: d.ahead })
+              // B228 (cycle 25): a link that would offer nothing says so before it's made; Create still works.
+              ? <p className="cc-note" data-no-open-times>{noOpenTimesLine(d.ahead)} <TextLink onClick={() => navigate('/coach/settings/booking')}>Set Open for calls</TextLink></p>
+              : <p className="cc-note">It offers your Open for calls times.</p>}
           {problem && <p className="cc-problem" role="alert">{problem}</p>}
         </>
       )}

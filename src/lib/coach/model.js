@@ -982,3 +982,13 @@ export function timeline({ notes = [], files = [], entries = [], engagements = [
     .filter((i) => words.every((w) => `${i.title} ${i.line}`.toLowerCase().includes(w)))
     .sort((a, b) => new Date(b.at) - new Date(a.at));
 }
+
+/**
+ * B242 (cycle 25): the time away Add cover starts from: the one just added while it's still ahead, else the first
+ * with no cover yet, else the first. Null with none.
+ */
+export function coverFrom(lastAway, away = [], covers = []) {
+  if (lastAway && away.some((a) => a.id === lastAway.id)) return lastAway;
+  const covered = (a) => covers.some((c) => c.starts_on <= a.ends_on && c.ends_on >= a.starts_on);
+  return away.find((a) => !covered(a)) || away[0] || null;
+}

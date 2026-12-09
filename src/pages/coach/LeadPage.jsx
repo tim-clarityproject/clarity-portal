@@ -53,7 +53,7 @@ export default function LeadPage() {
     if (!lead) return [];
     const mine = leadEvents.filter((e) => e.lead_id === lead.id);
     const booking = lead.booking_id ? bookings.find((b) => b.id === lead.booking_id) || null : null;
-    return leadTimeline([...mine, ...bookingLines(lead, { events: mine, booking, callName: callTypes.find((t) => t.key === lead.call_type_key)?.name || '' })], { emails, lead, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])) });
+    return leadTimeline([...mine, ...bookingLines(lead, { events: mine, booking, callName: callTypes.find((t) => t.key === lead.call_type_key)?.name || '' })], { emails, lead, todayKey, callNames: Object.fromEntries(callTypes.map((t) => [t.key, t.name])), bookings });
   }, [lead, leadEvents, bookings, callTypes, emails, todayKey]);
 
   if (kept?.merged_into && leads.some((l) => l.id === kept.merged_into)) return <Navigate to={`/coach/leads/${kept.merged_into}`} replace />;
@@ -121,7 +121,7 @@ export default function LeadPage() {
         <div className="cc-lead-acts" data-part="lead-actions">
           {lqWords.action && !cold && <TextLink onClick={() => setPanel('call')}>Log a call</TextLink>}
           <TextLink onClick={() => setPanel('note')}>Add note</TextLink>
-          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: bookName, kind: 'chemistry' } })}>Book a call</TextLink>}
+          {!won && <TextLink onClick={() => navigate('/coach/calendar/book', { state: { title: bookName, kind: 'chemistry', email: lead.email || '' } })}>Book a call</TextLink>}
           <TextLink aria-haspopup="dialog" onClick={() => setSendOpen(true)}>Send a tool</TextLink>
           {quoteFree && !won && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}&as=quote`)}>Send a quote</TextLink>}
           {quoteFree && <TextLink onClick={() => navigate(`/coach/agreements/new?for=lead:${lead.id}`)}>New agreement</TextLink>}
