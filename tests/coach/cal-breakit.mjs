@@ -48,6 +48,7 @@ import { accountId, APP, clearDevice, coachContext, frameMenu, frameMenuWords, m
 import { CAL, DAY, ID, seedClock, seedWithCal } from './seed.mjs';
 import { bookStore, guestStandIn } from './book-standin.mjs';
 import { addDays, instantAt, wallClock } from '../../src/lib/time/index.js';
+import { KEY_SETTLE_MS } from '../../src/lib/coach/calendar.js';
 import { bookOwnTime } from './bookOwnTime.mjs';
 
 /** T4: the one time picker (TimePick) takes a typed time on Enter, as Google Calendar's time box. */
@@ -63,6 +64,9 @@ const startsOf = async (page) => {
 };
 const typeTime = async (box, value) => { await box.fill(value); await box.press('Enter'); };
 
+// Arrow presses on a tile add up and are asked as one move once the keys rest (KEY_SETTLE_MS, NEXT.md 8 Dec 14:22 §2,
+// cycle 22): a check waits that long and then for the save, never less.
+const keysRest = (p) => p.waitForTimeout(KEY_SETTLE_MS).then(() => settle(p, 700));
 export const CAL_BREAK_PARTS = ['b-double', 'b-tabs', 'b-offline', 'b-midnight', 'b-repeat', 'b-forced', 'b-google', 'b-reach', 'b-odd'];
 const TUE = new Date(2026, 10, 17, 9, 0);
 const LON = 'Europe/London';
@@ -461,7 +465,12 @@ PARTS['b-odd'] = async (role) => {
       await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 600);
       const line = (await dialog(page).locator('.cc-problem[role=alert]').textContent().catch(() => '')) || '';
       const row = await t.one('coach_cal_items', CAL.admin);
-      pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
+      // "9" is 09:00, as Google Calendar's time box reads it (the one time picker, TimePick, since T4); the rest aren't times.
+      if (typed === '9') pass(`${tag}: “9” put into Starts is read as 09:00, as Google Calendar reads it`, same(row.starts_at, at(D.wed, '09:00')) && !(await broke(page)), `${row.starts_at}, box holds "${kept}"`);
+      else pass(`${tag}: “${typed}” put into Starts is never saved as a time`, same(row.starts_at, at(D.wed, '14:00')) && (kept === '' ? /carry on\.$/.test(line) : true) && !(await broke(page)), `box holds "${kept}", says "${line}"`);
+      // The box takes back its own time when what was put in isn't one (as Google Calendar's does), so Save may close
+      // the panel with 14:00 unchanged: open it again for the next one.
+      if (!(await page.locator('.ds-modal--shown').count())) { await tile(page, D.wed, 'Admin').click(); await settle(page, 700); }
       await typeTime(await startsOf(page), '14:00'); await settle(page, 200);
     }
     await typeTime(await startsOf(page), '14:03'); await settle(page, 250);
@@ -563,10 +572,16 @@ PARTS['b-odd'] = async (role) => {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/crowd-day-${size}.png` }).catch(() => {});
       console.log(`  COUNT odd, ${size}px: 40 items at 10:00 on one day, in the Day view: ${day.n} tiles, the narrowest ${day.min}px wide, ${day.readable} with room for a word, ${day.overlaps} overlapping.`);
       const dayMore = await more();
+      // Part 4's rule: every tile shown 44px wide or more, none over another or off its day, one "+N more" (44px to tap)
+      // holding exactly the rest of `total` (the seed's own call at 13:00 on the 24th folds with the Eights).
+      const folds = (shown, fold, total) => shown.n >= 1 && shown.min >= 44 && shown.overlaps === 0 && shown.out === 0
+        && fold.length === 1 && fold[0].h >= 44 && shown.n + Number((fold[0].words.match(/^\+(\d+) more$/) || [])[1]) === total;
       if (phone) {
         pass(`${tag}: on a phone 3 of the 40 sit side by side and the other 37 fold into “+37 more”, nothing scrolls sideways`, day.n === 3 && day.overlaps === 0 && day.out === 0 && dayMore.length === 1 && dayMore[0].words === '+37 more' && day.wide <= 1, JSON.stringify({ day, dayMore }));
       } else {
-        pass(`${tag}: 40 items at the same time each get a tile in a laptop's Day view, and nothing scrolls sideways`, day.n === 40 && day.wide <= 1 && day.min > 0 && dayMore.length === 0, JSON.stringify(day));
+        // Thursday 3 Dec, part 4 (over tidy follow-up 3's "a laptop's Day view keeps every tile"): in every view a day's
+        // column holds only as many side by side as stay 44px wide, the rest in "+N more", none lost.
+        pass(`${tag}: 40 items at the same time in a laptop's Day view: as many as fit at 44px side by side, the rest in “+N more”, nothing scrolls sideways`, folds(day, dayMore, 40) && day.n >= 4 && day.wide <= 1, JSON.stringify({ day, dayMore }));
       }
       await t.go('/coach/calendar?view=day&day=2026-11-24');
       const eight = await read('Eight');
@@ -577,7 +592,7 @@ PARTS['b-odd'] = async (role) => {
         const eightWeek = await read('Eight');
         const weekMore = await more();
         // (The seed's own 13:00 call on that Tuesday overlaps them too, so the fold holds the other 5 Eights and it: “+6 more”.)
-        pass(`${tag}: and in the week 3 sit side by side, then “+6 more”`, eightWeek.n === 3 && eightWeek.overlaps === 0 && eightWeek.out === 0 && weekMore.some((m) => m.words === '+6 more'), JSON.stringify({ eightWeek, weekMore }));
+        pass(`${tag}: and in the week as many as fit sit side by side, then “+N more” for the rest and the seed's call`, folds(eightWeek, weekMore.filter((m) => /at 13:00/.test(m.label)), 9), JSON.stringify({ eightWeek, weekMore }));
       }
       await t.go('/coach/calendar?view=day&day=2026-11-25');
       if (phone) {
@@ -603,7 +618,7 @@ PARTS['b-odd'] = async (role) => {
         const weekMore = await more();
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/crowd-week-${size}.png` }).catch(() => {});
         console.log(`  COUNT odd, ${size}px: the same day in the Week view: ${week.n} tiles, the narrowest ${week.min}px wide, ${week.readable} with room for a word, then ${weekMore.map((m) => m.words).join(', ')}.`);
-        pass(`${tag}: in the week 3 of the 40 show, with “+37 more” for the rest`, week.n === 3 && week.overlaps === 0 && week.readable === 3 && weekMore.some((m) => m.words === '+37 more') && week.wide <= 1, JSON.stringify({ week, weekMore }));
+        pass(`${tag}: in the week as many of the 40 as fit show, each with room for a word, with “+N more” for the rest`, folds(week, weekMore.filter((m) => /at 10:00/.test(m.label)), 40) && week.readable === week.n && week.wide <= 1, JSON.stringify({ week, weekMore }));
         await t.go('/coach/calendar?view=month&day=2026-11-25');
         // Polish 1 (25 Nov; rule 17): the month is a plain grid with a dot under a day with something on, and the chosen
         // day's whole list under it.
@@ -638,7 +653,7 @@ PARTS['b-odd'] = async (role) => {
         await page.mouse.move(box.x + box.width / 2, box.y + 6); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2, box.y + 120, { steps: 6 }); await page.mouse.up(); await settle(page, 700);
         pass(`${tag}: it can't be dragged: nothing is saved and it stays at 15:00`, !(await t.rowsNow('coach_sessions')).some((x) => x.id === u(9802) && x.starts_at !== at(D.wed, '15:00')) && /15:00 to 16:00/.test((await theirs.first().getAttribute('aria-label')) || ''));
         await closePanel(page);
-        await theirs.first().focus(); await page.keyboard.press('ArrowDown'); await settle(page, 500);
+        await theirs.first().focus(); await page.keyboard.press('ArrowDown'); await keysRest(page);
         pass(`${tag}: nor moved with the arrow keys`, /15:00 to 16:00/.test((await theirs.first().getAttribute('aria-label')) || ''));
         await page.keyboard.press('Enter'); await settle(page, 700);
         const panel = flat(await dialog(page).innerText().catch(() => ''));
@@ -1267,11 +1282,11 @@ PARTS['b-midnight'] = async (role) => {
   pass(`${tag}: dragged past the foot of the day it stops at 23:45, an hour long still`, same(row.starts_at, at(D.tue, '23:45')) && same(row.ends_at, at(D.wed, '00:45')), `${row.starts_at}`);
   // The arrow keys carry it over midnight into the next day.
   await keyed(D.tue).first().focus();
-  await page.keyboard.press('ArrowDown'); await settle(page, 900);
+  await page.keyboard.press('ArrowDown'); await keysRest(page);
   row = await t.one('coach_cal_items', CAL.priyaTue);
   pass(`${tag}: one arrow key later it starts at 00:00 on Wednesday, and sits on Wednesday alone`, same(row.starts_at, at(D.wed, '00:00')) && (await keyed(D.tue).count()) === 0 && (await keyed(D.wed).count()) === 1, `${row.starts_at}`);
   await keyed(D.wed).first().focus();
-  await page.keyboard.press('ArrowUp'); await settle(page, 900);
+  await page.keyboard.press('ArrowUp'); await keysRest(page);
   row = await t.one('coach_cal_items', CAL.priyaTue);
   pass(`${tag}: and one back, 23:45 on Tuesday again`, same(row.starts_at, at(D.tue, '23:45')), row.starts_at);
   // The continuation on Wednesday can be dragged too: the whole call moves, by its own start.
@@ -1300,10 +1315,10 @@ PARTS['b-midnight'] = async (role) => {
   // ---- in the second time column's zone: a Chicago client's call moved so that it is the day before for them
   await t.go('/coach/calendar?view=day&day=2026-11-17'); await whole();
   await page.locator('.cc-cal-zone-btn').click(); await settle(page, 400);
-  // The second zone may be Chicago already (the stand-in's settings since cycle 6): ticked, it is left as it is, since
-  // pressing a ticked zone takes it away (C7-L6, cycle 8).
-  const chicago = page.getByRole('menuitemcheckbox', { name: 'Chicago' });
-  if ((await chicago.getAttribute('aria-checked')) === 'true') await page.keyboard.press('Escape'); else await chicago.click();
+  // The second zone may be Chicago already, ticked because Jordan's is the next client call (the stand-in's settings
+  // since cycle 6). Pressing it chooses it, so the column stays on Chicago once his call is dragged into the past
+  // (cycle 22: unchosen, it followed the next call to Los Angeles; zoneMenuSaves).
+  await page.getByRole('menuitemcheckbox', { name: 'Chicago' }).click();
   await settle(page, 600);
   const jordan0 = await t.one('coach_cal_items', CAL.jordanTue);
   await dragTile(page, tile(page, D.tue, 'Jordan Reyes'), { fromDay: D.tue, toDay: D.tue, minutes: -(15 * 60 + 45 - 5 * 60 - 30) }); // 15:45 to 05:30 UK time: 23:30 on Monday in Chicago
@@ -1315,7 +1330,8 @@ PARTS['b-midnight'] = async (role) => {
   const cols = await page.evaluate(() => { const c = [...document.querySelectorAll('.cc-cal-times')].map((x) => [...x.querySelectorAll('.cc-cal-hour')].map((h) => h.textContent.trim())); return { zone: document.querySelector('.cc-cal-zone')?.textContent.trim(), rows: c[1].map((uk, i) => [c[0][i], uk]) }; });
   pass(`${tag}: the Chicago column reads 18:00 beside midnight UK time and 00:00 beside 06:00`, cols.zone === 'Chicago' && cols.rows.some(([o, k]) => k === '00:00' && o === '18:00') && cols.rows.some(([o, k]) => k === '06:00' && o === '00:00'), `${cols.zone} ${JSON.stringify(cols.rows.slice(0, 7))}`);
   await tile(page, D.tue, 'Jordan Reyes').focus();
-  for (let i = 0; i < 2; i += 1) { await page.keyboard.press('ArrowDown'); await settle(page, 900); }
+  for (let i = 0; i < 2; i += 1) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150); }
+  await keysRest(page); // the two presses are asked as one move once the keys rest (14:22 §2)
   row = await t.one('coach_cal_items', CAL.jordanTue);
   pass(`${tag}: two arrow keys on, 06:00 UK time is midnight on Tuesday in Chicago, and the tile drops the day`, same(row.starts_at, at(D.tue, '06:00')) && /12:00 am Chicago/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()) && !/Mon 16 Nov/.test(await tile(page, D.tue, 'Jordan Reyes').textContent()), await tile(page, D.tue, 'Jordan Reyes').textContent());
 
@@ -1356,16 +1372,16 @@ PARTS['b-tabs'] = async (role) => {
 
   // ---- the same item moved in both
   await tile(a, D.wed, 'Admin').focus();
-  await a.keyboard.press('ArrowDown'); await settle(a, 1000);
+  await a.keyboard.press('ArrowDown'); await keysRest(a);
   pass(`${tag}: an item moved in one tab moves in the other, with no reload`, /14:15 to 16:15/.test((await span(b, D.wed, 'Admin')) || ''), (await span(b, D.wed, 'Admin')) || '');
   await tile(b, D.wed, 'Admin').focus();
-  await b.keyboard.press('ArrowDown'); await settle(b, 1000);
+  await b.keyboard.press('ArrowDown'); await keysRest(b);
   let row = await t.one('coach_cal_items', CAL.admin);
   pass(`${tag}: then moved in the other, it builds on the first move (14:30), never back from an old copy`, same(row.starts_at, at(D.wed, '14:30')) && /14:30 to 16:30/.test((await span(a, D.wed, 'Admin')) || ''), `${row.starts_at} / ${await span(a, D.wed, 'Admin')}`);
   // In the same moment, in both.
   await tile(a, D.wed, 'Admin').focus(); await tile(b, D.wed, 'Admin').focus();
   await Promise.all([a.keyboard.press('ArrowDown'), b.keyboard.press('ArrowRight')]);
-  await settle(a, 1500); await settle(b, 300);
+  await keysRest(a); await settle(b, 300);
   row = await t.one('coach_cal_items', CAL.admin);
   const w = wallClock(row.starts_at, LON);
   const seenFirst = [await a.locator('[data-cal-key]', { hasText: 'Admin' }).first().getAttribute('aria-label').catch(() => ''), await b.locator('[data-cal-key]', { hasText: 'Admin' }).first().getAttribute('aria-label').catch(() => '')];
@@ -1481,7 +1497,7 @@ PARTS['b-offline'] = async (role) => {
   await dialog(page).locator('.ds-btn--primary').click(); await settle(page, 1200);
   said.push(await toast(page));
   // moved
-  await tile(page, D.wed, 'Admin').focus(); await page.keyboard.press('ArrowDown'); await settle(page, 1200);
+  await tile(page, D.wed, 'Admin').focus(); await page.keyboard.press('ArrowDown'); await keysRest(page);
   said.push(await toast(page));
   // deleted
   await tile(page, D.thu, 'Supervision with Maya').click(); await settle(page, 700);
@@ -1619,11 +1635,11 @@ PARTS['b-google'] = async (role) => {
   const writing = await eventOf(CAL.writing);
   await google('edit', writing.id, { summary: 'Writing, Google’s title' });
   await t.tick(new Date(TUE.getTime() + 4 * 60000));
-  await tile(page, D.wed, 'Writing').focus(); await page.keyboard.press('ArrowDown'); await settle(page, 800); // the portal's change is the later one
+  await tile(page, D.wed, 'Writing').focus(); await page.keyboard.press('ArrowDown'); await keysRest(page); // the portal's change is the later one
   await t.round();
   item = await t.one('coach_cal_items', CAL.writing); event = await eventOf(CAL.writing);
   pass(`${tag}: changed in Google, then here, between two rounds: the later change (here) wins whole, and the two sides end the same`, same(item.starts_at, at(D.wed, '09:15')) && item.title === 'Writing' && event?.summary === 'Writing' && event?.start?.dateTime === '2026-11-18T09:15:00', `${item.title} ${item.starts_at} / ${event?.summary} ${event?.start?.dateTime}`);
-  await tile(page, D.wed, 'Writing').focus(); await page.keyboard.press('ArrowDown'); await settle(page, 800);
+  await tile(page, D.wed, 'Writing').focus(); await page.keyboard.press('ArrowDown'); await keysRest(page);
   await t.tick(new Date(TUE.getTime() + 6 * 60000));
   await google('move', writing.id, { dateTime: '2026-11-18T11:00:00', timeZone: LON }, { dateTime: '2026-11-18T14:00:00', timeZone: LON }); // Google's is the later one
   await t.round();
