@@ -25,15 +25,29 @@ import { CAL, CRM, ID, manyLeads, networkDeviceSeed, seedClock, seedWithCrm } fr
 import { xlsxBytes } from '../../src/lib/coach/xlsx.js';
 
 // Polish 1 (B4): "+ Add" by the list's label opens Quick Add; "Add their details too" opens the whole Add lead form,
-// the name typed there carried over (cleared here, so the form starts as it always did).
-async function openAddLead(page) {
+// with what was typed searched in Who? (NEXT.md 8 Dec 12:40 item 3, Pipedrive's person and organisation; cycle 8 lane 2:
+// the form's "Who is it?" and "Which organisation?" boxes are gone).
+async function openAddLead(page, typed = 'x') {
   await page.locator('.ds-addlink[aria-label="Add a lead"]').first().click(); // walk item 4: named by what it adds
-  await page.locator('#cc-add-lead .ds-qa-box').fill('x');
+  await page.locator('#cc-add-lead input, #cc-add-lead .ds-qa-box').first().fill(typed);
   await page.getByRole('button', { name: 'Add their details too', exact: true }).click();
   await page.waitForTimeout(500);
-  await page.locator('.ds-modal--shown .ds-dialog').last().getByLabel('Who is it?').fill('');
 }
-
+// A lead as the coach adds one now: the person's name typed in Quick add, "Add a person" picked in Who? (their first and
+// last name filled from what was typed), then their organisation found in the same box and picked.
+async function addLeadWho(page, { name, organisation = null }) {
+  await openAddLead(page, name);
+  const d = page.locator('.ds-modal--shown .ds-dialog').last();
+  await d.locator('#lead-who').click();
+  await d.getByRole('option', { name: /^Add a person/ }).click();
+  await page.waitForTimeout(300);
+  if (organisation) {
+    await d.locator('#lead-who').fill(organisation);
+    await page.waitForTimeout(500);
+    await d.getByRole('option', { name: new RegExp(`^${organisation}`) }).first().click();
+    await page.waitForTimeout(300);
+  }
+}
 
 export const LEAD_PARTS = ['lead-pipeline', 'lead-page', 'lead-won', 'lead-cold', 'lead-merge', 'lead-waiting', 'lead-import', 'lead-export', 'lead-stages', 'lead-many', 'lead-associate', 'lead-arrives'];
 const TUE = new Date(2026, 10, 17, 9, 0);
@@ -41,6 +55,9 @@ const json = (route, body, status = 200) => route.fulfill({ status, contentType:
 const dialog = (page) => page.locator('.ds-modal--shown .ds-dialog').last();
 // A name in a list or table, a board card and the pages that open more are real links since Polish 1 (B4): press either.
 const press = async (page, name, scope = page) => { await scope.getByRole('button', { name, exact: true }).or(scope.getByRole('link', { name, exact: true })).first().click(); await settle(page, 600); };
+// Mark as won, Mark as cold, Booking link and Delete sit in the lead page's More (NEXT.md 8 Dec 12:40 item 4: one main
+// button, one row, then More), a menu of real menu items.
+const fromMore = async (page, name) => { await page.getByRole('button', { name: /^More for / }).first().click(); await settle(page, 300); await page.getByRole('menuitem', { name, exact: true }).click(); await settle(page, 600); };
 const go = async (page, path) => { await page.goto(`${APP}${path}`); await page.waitForSelector('.cc-app', { timeout: 20000 }); await settle(page, 1300); };
 const words = (page) => page.evaluate(() => (document.querySelector('.cc-main')?.innerText || '').replace(/ /g, ' '));
 const undo = async (page) => { await page.locator('.ds-toast').getByRole('button', { name: 'Undo' }).click(); await settle(page, 900); };
@@ -125,14 +142,21 @@ async function run() {
         // Add lead.
         await openAddLead(page); await settle(page, 600);
         await press(page, 'Add lead', dialog(page));
-        pass(`${tag}: Add lead pressed with nothing typed says what's missing (the button is never greyed out)`, (await dialog(page).innerText()).includes('Type their name to carry on.'));
-        await dialog(page).getByLabel('Who is it?').fill('Hana Okafor');
-        await dialog(page).getByLabel('Which organisation?').fill('Kestrel Group');
+        pass(`${tag}: Add lead pressed with no one chosen says what's missing (the button is never greyed out)`, (await dialog(page).innerText()).includes('Choose who it is, or add a person or an organisation, to carry on.'));
+        await page.keyboard.press('Escape'); await settle(page, 500);
+        if (await dialog(page).count()) { await page.keyboard.press('Escape'); await settle(page, 500); }
+        // Hana Okafor at Kestrel Group: a person and an organisation, so the lead is called by the organisation (12:40
+        // item 3's title, leadTitleDefault) and the person is kept on it.
+        await addLeadWho(page, { name: 'Hana Okafor', organisation: 'Kestrel Group' });
         await dialog(page).getByLabel('Who referred them?').fill('Dan Reid');
+        const title = await dialog(page).getByLabel('What should this lead be called?').inputValue();
         await press(page, 'Add lead', dialog(page));
-        pass(`${tag}: the new lead is in New, said with “Added to New.”`, (await toastText(page)).includes('Added to New.') && (await column(page, 'New').innerText()).includes('Hana Okafor'), await toastText(page));
-        const hana = (await a.rowsNow('coach_leads')).find((l) => l.name === 'Hana Okafor');
+        const hana = (await a.rowsNow('coach_leads')).find((l) => l.first_name === 'Hana' && l.last_name === 'Okafor');
+        pass(`${tag}: the new lead is in New, called by its organisation, said with “Added to New.”`, (await toastText(page)).includes('Added to New.') && title === 'Kestrel Group' && hana?.name === 'Kestrel Group', `${await toastText(page)} | ${title} | ${hana?.name}`);
         pass(`${tag}: it is kept with its stage, its organisation joined to Kestrel, and who referred them`, hana?.stage_id === CRM.stNew && hana.organisation_id === ID.kestrel && hana.referred_by === 'Dan Reid' && hana.source === 'referral', JSON.stringify([hana?.stage_id === CRM.stNew, hana?.organisation_id === ID.kestrel, hana?.referred_by, hana?.source]));
+        // A person added in Who? becomes a contact, as Pipedrive's do (NEXT.md 8 Dec 19:24, part 4, h3's bug; the coachb
+        // helper's fix in cycle 8): Contacts is one list. Read from the database's rows (049 to 052 there).
+        if (db === 'there') pass(`${tag}: Hana Okafor, added as a person in Who?, is one of the coach's contacts, linked from the lead`, (a.store.rows.network_people || []).filter((x) => x.name === 'Hana Okafor').length === 1 && Boolean(hana?.network_person_id) && (a.store.rows.network_people || []).some((x) => x.id === hana.network_person_id), `${(a.store.rows.network_people || []).filter((x) => x.name === 'Hana Okafor').length} contacts, lead's link ${hana?.network_person_id || 'none'}`);
         pass(`${tag}: “Referred by Dan Reid” is on the new lead's timeline`, (await a.rowsNow('coach_lead_events')).some((e) => e.lead_id === hana?.id && e.kind === 'referred' && e.title === 'Referred by Dan Reid'));
         // A card moved with the arrow keys, then Undo.
         const card = page.locator('[data-card]', { hasText: 'Elena Ruiz' });
@@ -172,9 +196,10 @@ async function run() {
         const { page } = a;
         let text = await words(page);
         pass(`${tag}: Ruth's page: early days in words, her booking and her emails on one timeline`, ['Early days. Still to find out: the outcome, what’s in the way, who decides, who funds it and when.', 'Booked a Discovery call', 'First contact', 'Ruth replied: Can we start in January?', 'Where they came from', 'Discovery call page'].every((w) => text.includes(w)));
-        // Phase 6b run 3 (agreements rule 12: "quotes for clients and organisations, a lead made a client first") added "Send Ruth a quote",
-        // which makes the lead a client before anything is drafted; nothing else on the page offers to send.
-        pass(`${tag}: Email and WhatsApp open the coach's own apps, and nothing but Send Ruth a quote offers to send`, (await page.locator('.cc-links a[href^="mailto:"]').count()) === 1 && (await page.locator('.cc-links a[href^="https://wa.me/447700900213"]').count()) === 1 && !/\bSend\b/.test(text.replaceAll('Send Ruth a quote', '')), `${await page.locator('.cc-links a[href^="mailto:"]').count()} ${await page.locator('.cc-links a[href^="https://wa.me/447700900213"]').count()} ${(text.replaceAll('Send Ruth a quote', '').match(/.{0,30}\bSend\b.{0,30}/g) || []).join(' | ')}`);
+        // The page's one row of actions (NEXT.md 8 Dec 12:40 item 4): Send a tool and Send a quote are the only sends on
+        // the page (a quote makes the lead a client first, agreements rule 12); Email and WhatsApp open the coach's own apps.
+        const sends = (t) => t.replaceAll('Send a tool', '').replaceAll('Send a quote', '').replaceAll('Send Ruth a quote', '');
+        pass(`${tag}: Email and WhatsApp open the coach's own apps, and nothing but Send a tool and Send a quote offers to send`, (await page.locator('.cc-links a[href^="mailto:"]').count()) === 1 && (await page.locator('.cc-links a[href^="https://wa.me/447700900213"]').count()) === 1 && !/\bSend\b/.test(sends(text)), `${await page.locator('.cc-links a[href^="mailto:"]').count()} ${await page.locator('.cc-links a[href^="https://wa.me/447700900213"]').count()} ${(sends(text).match(/.{0,30}\bSend\b.{0,30}/g) || []).join(' | ')}`);
         await press(page, 'Log a call');
         await press(page, 'Save the call', dialog(page));
         pass(`${tag}: Save the call with nothing typed says what's missing`, (await dialog(page).innerText()).includes('Type how it went, or what happens next, to carry on.'));
@@ -211,7 +236,7 @@ async function run() {
         const a = await openAt({ db, tag, path: `/coach/leads/${CRM.amy}` });
         const { page } = a;
         const before = (await a.rowsNow('client_profiles')).length;
-        await press(page, 'Mark as won');
+        await fromMore(page, 'Mark as won');
         pass(`${tag}: Mark as won says a client was made, with an agreement ready to fill in`, (await toastText(page)).startsWith('Won. Amy is now a client, with an agreement ready to fill in.'), await toastText(page));
         const amy = (await a.rowsNow('coach_leads')).find((l) => l.id === CRM.amy);
         const client = (await a.rowsNow('client_profiles')).find((p) => p.id === amy?.won_profile_id);
@@ -219,14 +244,14 @@ async function run() {
         const wonLine = (await a.rowsNow('coach_lead_events')).find((e) => e.lead_id === CRM.amy && e.kind === 'won');
         const deal = (await a.rowsNow('organisation_deals')).find((d) => d.lead_id === CRM.amy);
         pass(`${tag}: an agreement draft is left for Finances: on the Won line, and among Northfield's deals`, wonLine?.data?.agreement_draft?.status === 'draft' && wonLine.data.agreement_draft.value === 13500 && deal?.status === 'draft' && deal.kind === 'agreement', JSON.stringify([wonLine?.data?.agreement_draft?.status, deal?.status]));
-        pass(`${tag}: the lead's page says they are a client now, with no Mark as won`, (await words(page)).includes('Amy is a client now') && (await page.getByRole('button', { name: 'Mark as won' }).count()) === 0);
+        pass(`${tag}: the lead's page says they are a client now, with no Mark as won`, (await words(page)).includes('Amy is a client now') && (await page.getByRole('button', { name: 'Mark as won' }).count()) === 0 && (await page.getByRole('menuitem', { name: 'Mark as won' }).count()) === 0);
         await press(page, 'Open the client’s page'); await settle(page, 900);
         await page.locator('.cc-hist input').fill('lead history'); await settle(page, 500); // fix list 1 (h): the search, not Everything
         const all = await words(page);
         pass(`${tag}: the client's page carries the lead's timeline over`, ['Won', 'Discovery call, 30 minutes', 'Referred by Hannah Wells', 'Leadership Accelerator. Opened 3 times.'].every((w) => all.includes(w)), all.slice(0, 200));
         // Undo, on another lead.
         await go(page, `/coach/leads/${CRM.tom}`);
-        await press(page, 'Mark as won'); await settle(page, 500);
+        await fromMore(page, 'Mark as won');
         const made = (await a.rowsNow('client_profiles')).length;
         await undo(page);
         const tom = (await a.rowsNow('coach_leads')).find((l) => l.id === CRM.tom);
@@ -238,7 +263,7 @@ async function run() {
         const tag = `lead-cold, ${mode}`;
         const a = await openAt({ db, tag, path: `/coach/leads/${CRM.chrisLowe}` });
         const { page } = a;
-        await press(page, 'Mark as cold');
+        await fromMore(page, 'Mark as cold');
         await choose(page, 'What happened?', 'No budget this year', dialog(page));
         await press(page, 'Mark as cold', dialog(page));
         pass(`${tag}: marked as cold, with a reminder to check in on the coach's to-dos`, (await toastText(page)).includes('Chris is in Cold leads. A reminder to check in is on your to-dos.'), await toastText(page));
@@ -422,11 +447,11 @@ async function run() {
       const tag = 'lead-arrives';
       const a = await openAt({ db: 'none', tag: `${tag}, on the device`, network: true });
       let { page } = a;
-      await openAddLead(page); await settle(page, 600);
-      await dialog(page).getByLabel('Who is it?').fill('Hana Okafor');
-      await dialog(page).getByLabel('Which organisation?').fill('Kestrel Group');
+      // Hana Okafor at Kestrel Group (called by the organisation, 12:40 item 3), found by her name on the device.
+      await addLeadWho(page, { name: 'Hana Okafor', organisation: 'Kestrel Group' });
       await press(page, 'Add lead', dialog(page));
-      const card = page.locator('[data-card]', { hasText: 'Hana Okafor' });
+      const madeId = (await a.deviceRows('coach_leads')).find((l) => l.first_name === 'Hana' && l.last_name === 'Okafor')?.id;
+      const card = page.locator(`[data-card="${madeId}"]`);
       await card.focus(); await page.keyboard.press('ArrowRight'); await settle(page, 900);
       await go(page, `/coach/leads/${CRM.amy}`);
       await press(page, 'Add note');
@@ -435,7 +460,7 @@ async function run() {
       const TABLES = ['coach_lead_stages', 'coach_leads', 'coach_lead_events', 'coach_automations', 'coach_automation_runs', 'coach_emails', 'coach_email_links', 'coach_email_waiting'];
       const device = {};
       for (const table of TABLES) device[table] = (await a.deviceRows(table)).length;
-      const hanaId = (await a.deviceRows('coach_leads')).find((l) => l.name === 'Hana Okafor')?.id;
+      const hanaId = madeId;
       pass(`${tag}: on the device the new lead, its move and the note are kept, and nothing was sent or tried`, Boolean(hanaId) && a.store.calls.filter((c) => c.startsWith('blocked')).length === 0 && device.coach_leads === 12, `${device.coach_leads} leads`);
       await a.close({ keep: true });
 
@@ -465,7 +490,7 @@ async function run() {
       const posts = store.calls.filter((c) => /^POST coach_leads\b/.test(c)).length;
       await settle(page, 800);
       const text = await words(page);
-      pass(`${tag}: the board reads the same from the database`, ['Hana Okafor', '£31,500', '£15,750 likely', 'Quiet for 19 days'].every((w) => text.includes(w)));
+      pass(`${tag}: the board reads the same from the database`, ['Kestrel Group', '£31,500', '£15,750 likely', 'Quiet for 19 days'].every((w) => text.includes(w)));
       // The same device opens it again: nothing is sent a second time.
       await page.goto(`${APP}/coach/leads/${CRM.amy}`);
       await page.waitForSelector('.cc-app', { timeout: 20000 }); await settle(page, 2500);
