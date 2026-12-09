@@ -2,8 +2,10 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
-  ChartTips, Choice, DatePicker, Dropdown, InlineChoice, MoreLink, TextBox, TodoWhere, ToolFrame, useToolTodo,
+  ChartTips, Choice, DatePicker, Dropdown, InlineChoice, MoreLink, TextBox, TimePick, TodoWhere, ToolFrame, useToolTodo,
 } from '../../components/design';
+import { clockText } from '../../components/design/clockTimes';
+import { WHEN_LABELS, whenWords } from '../../lib/getUnstuck/model';
 import { ONE_TAP_MS } from '../../components/design/GuidedTool';
 import { LIFE_BALANCE_TOOL } from '../../content/pageLines/client';
 import DiscardDialog from '../../components/ui/DiscardDialog';
@@ -24,6 +26,7 @@ import WheelLoadState from './WheelLoadState';
 import useIsPhone from './useIsPhone';
 import '../../styles/wheelOfLife.css';
 import '../performance/stepFrame.css';
+import '../toolFocus/draft6.css';
 
 const SAVE_FAILED = 'Your check-in hasn’t saved yet. Check your connection and try again.';
 const FIRST_NEEDED = 'Type what you’ll do to carry on.';
@@ -165,12 +168,13 @@ function CheckIn({ userId, areas, checkins }) {
     }
     // Draft 6's other answers (071's tool_answers row; on this device until it's there).
     await saveLifeBalanceAnswers(userId, res.data.id, lifeBalanceAnswers(extra, res.data.id));
-    // The first step as a to-do, where they chose (Action first, rule 2).
+    // The first step as a to-do, where they chose (Action first, rule 2), with its time when one was picked (B298).
     const first = (extra.first || '').trim();
+    const firstTime = extra.firstOn && extra.firstTime ? extra.firstTime : null;
     if (first && stepTo?.own) {
-      await todo.add({ own: true, text: first.slice(0, 300), source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null });
+      await todo.add({ own: true, text: first.slice(0, 300), source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null, time: firstTime });
     } else if (first && where !== TODO_WHERE.none && strategyId) {
-      await todo.add({ text: first.slice(0, 300), strategyId, where, source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null });
+      await todo.add({ text: first.slice(0, 300), strategyId, where, source: 'other_tool', sourceId: res.data.id, when: extra.firstOn || null, time: firstTime });
     }
     clearInProgress(userId);
     // savedId: the one-pager tags this check-in "New" in its list.
@@ -261,7 +265,11 @@ function CheckIn({ userId, areas, checkins }) {
       <div className="wol-tool-step day-stack">
         {box(question, extra.first, (first) => setExtra({ first }))}
         {need === FIRST_NEEDED && needLine}
-        <DatePicker label="When?" value={extra.firstOn || null} min={getAppDay()} onChange={(firstOn) => setExtra({ firstOn })} />
+        {/* When? and an optional Time beside it, 15-minute picks (B298; Get unstuck's B234 shape). */}
+        <div className="d6-when-row d6-when-row--two wol-when">
+          <DatePicker label="When?" value={extra.firstOn || null} min={getAppDay()} onChange={(firstOn) => setExtra({ firstOn })} />
+          <TimePick label={WHEN_LABELS.time} optional value={extra.firstTime || ''} onChange={(firstTime) => setExtra({ firstTime })} />
+        </div>
         {todo.canAdd && (
           <>
             <Dropdown
@@ -305,6 +313,10 @@ function CheckIn({ userId, areas, checkins }) {
           <div>
             <dt>Your first step</dt>
             <dd>{(extra.first || '').trim() || 'Not answered yet'}</dd>
+            {/* Its day and time in a grey line under it (B297): "Fri 11 Dec, 15:00". */}
+            {(extra.first || '').trim() && extra.firstOn ? (
+              <dd className="wol-summary-when">{whenWords({ on: extra.firstOn, time: extra.firstTime || '' }, { clock: clockText })}</dd>
+            ) : null}
           </div>
         </dl>
         {error ? <p className="ds-error wol-need" role="alert">{error}</p> : null}

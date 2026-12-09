@@ -11293,6 +11293,13 @@
 .ui-root .ds-guest-part .ds-guest-label { margin-bottom: var(--space-px12); }
 .ui-root .ds-guest-part .tc-script { margin: 0; }
 .ui-root .ds-guest-list--plain { margin-top: 0; }
+/* A guest's next step's day and time, one grey line under it (B297): "Fri 11 Dec, 15:00". */
+.ui-root .ds-guest-list > li > .ds-guest-when {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
 .ui-root .ds-guest-copy { margin-top: var(--space-px28); }
 .ui-root .ds-guest-copy > .ds-btn { width: 100%; }
 .ui-root .ds-guest-copy + .ds-pdfmenu.ds-guest-pdf { margin-top: var(--space-px12); }

@@ -98,7 +98,7 @@ export const LB_TEXT_MAX = 500;
 
 /**
  * The tool_answers row's answers for one review (071): what the wheel's own row has no column for. Empty words are
- * left out; `firstOn` is a YYYY-MM-DD day or nothing.
+ * left out; `firstOn` is a YYYY-MM-DD day or nothing, `firstTime` its 'HH:MM' or nothing (B298).
  */
 export function lifeBalanceAnswers(state = {}, checkinId = null) {
   const words = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, LB_TEXT_MAX) : undefined);
@@ -111,6 +111,8 @@ export function lifeBalanceAnswers(state = {}, checkinId = null) {
     drains: words(state.drains),
     first: words(state.first),
     firstOn: /^\d{4}-\d{2}-\d{2}$/.test(state.firstOn || '') ? state.firstOn : undefined,
+    // Its time (B298), 'HH:MM', only with a day.
+    firstTime: /^\d{4}-\d{2}-\d{2}$/.test(state.firstOn || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(state.firstTime || '') ? state.firstTime : undefined,
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }

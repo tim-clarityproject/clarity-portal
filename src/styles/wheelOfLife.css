@@ -1910,6 +1910,8 @@
 .ui-root .wol-summary-rows dt { font-size: var(--fs-meta); color: var(--text-2); }
 .ui-root .wol-summary-rows dd { margin: var(--space-1) 0 0; font-size: var(--fs-text); color: var(--text); overflow-wrap: anywhere; }
 .ui-root .wol-summary-rows dd.wol-summary-sub { color: var(--text-2); }
+/* The first step's day and time, a small grey line under it (B297). */
+.ui-root .wol-summary-rows dd.wol-summary-when { font-size: var(--fs-small); color: var(--text-2); }
 /* Inside its chart panel (the results' and Your review's) the wheel's filled bands and centre take the panel's own ink
    (--wol-label), each mode its own (tokens.css; Stage E UI tester, 3). */
 .ui-root .wol-wheel, .ui-root .wol-summary-wheel { --text: var(--wol-label); --bg: var(--wol-panel); }

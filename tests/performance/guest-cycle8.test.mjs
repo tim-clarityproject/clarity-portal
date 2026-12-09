@@ -57,7 +57,8 @@ test('B166: the claim’s line says where the filed next step is', async () => {
   const words = (d) => ({ '2026-12-10': 'Thu 10 Dec' }[d] || d);
   assert.equal(stepsFiledLine({ count: 1, first_day: '2026-12-09' }, '2026-12-09', words), 'Your next step is on today’s list.');
   assert.equal(stepsFiledLine({ count: 3, first_day: '2026-12-09' }, '2026-12-09', words), 'Your next steps are on today’s list.');
-  assert.equal(stepsFiledLine({ count: 1, first_day: '2026-12-10' }, '2026-12-09', words), 'Your next step is on your list for Thu 10 Dec.');
+  // Since 166 (B296, cycle 27) a day within the week is named by its weekday: "Thursday's list".
+  assert.equal(stepsFiledLine({ count: 1, first_day: '2026-12-10' }, '2026-12-09', words), 'Your next step is on Thursday’s list.');
   assert.equal(stepsFiledLine(null, '2026-12-09'), null);
   assert.equal(stepsFiledLine({ count: 0, first_day: null }, '2026-12-09'), null);
 });
