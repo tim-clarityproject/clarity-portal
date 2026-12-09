@@ -84,7 +84,10 @@ test('one place sets it: the person\'s settings read (api.js), cleared at sign o
   const api = readFileSync(new URL('../../src/lib/performance/api.js', import.meta.url), 'utf8');
   const fn = api.slice(api.indexOf('async function readSettings'), api.indexOf('async function readSettings') + 1400);
   assert.match(fn, /setAppDayZone\(zone\)/);
-  assert.match(fn, /setAppDayZone\(settings\.time_zone\)/);
+  // 171 (NEXT.md 9 Dec 17:22, item 12): the zone in use, the travel zone first (travelZone.js), and the client's own
+  // answer to the zone question (ZoneAsk.jsx) the one other place.
+  assert.match(fn, /setAppDayZone\(inUse\)/);
+  assert.match(readFileSync(new URL('../../src/components/ZoneAsk.jsx', import.meta.url), 'utf8'), /setAppDayZone\(zoneInUse\(/);
   const auth = readFileSync(new URL('../../src/context/AuthContext.jsx', import.meta.url), 'utf8');
   assert.match(auth, /setAppDayZone\(null\)/);
   // The coach portal keeps its own zone (time-zones.md rule 12): it never sets the person's day zone.

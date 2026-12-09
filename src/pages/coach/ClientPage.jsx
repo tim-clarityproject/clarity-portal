@@ -113,19 +113,22 @@ export function bookedAsWords(engagement) {
  * The client's time zone as a value ("Chicago · 08:14"), or "Add" in grey; tapped, ZoneSearch opens right there with
  * the cursor in it, and picking a place saves it (Saved, with Undo). Escape or leaving the search puts it back.
  */
-function ZoneCell({ profile, readerZone, onChange }) {
+function ZoneCell({ profile, readerZone, onChange, label = 'Time zone', field = 'time_zone', clearWords = null }) {
   const [editing, setEditing] = useState(false);
   const wrap = useRef(null);
   useEffect(() => { if (editing) wrap.current?.querySelector('input')?.focus(); }, [editing]);
-  const zone = profile.time_zone || null;
-  const words = zone ? `${profile.time_zone_place || zonePlace(zone)} · ${clockOfInstant(new Date().toISOString(), zone)}` : '';
+  const zone = profile[field] || null;
+  const place = profile[`${field}_place`] || null;
+  const words = zone ? `${place || zonePlace(zone)} · ${clockOfInstant(new Date().toISOString(), zone)}` : '';
   if (!editing) {
-    return <button type="button" className={`cc-cell${words ? '' : ' cc-cell--empty'}`} aria-label={`Time zone, ${words || 'empty'}. Edit`} onClick={() => setEditing(true)}>{words || 'Add'}</button>;
+    return <button type="button" className={`cc-cell${words ? '' : ' cc-cell--empty'}`} aria-label={`${label}, ${words || 'empty'}. Edit`} onClick={() => setEditing(true)}>{words || 'Add'}</button>;
   }
   return (
     <div ref={wrap} className="cc-org-cell" onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget)) setTimeout(() => setEditing(false), 0); }}
       onKeyDown={(e) => { if (e.key === 'Escape') setTimeout(() => setEditing(false), 0); }}>
-      <ZoneSearch label="Time zone" zone={zone} place={profile.time_zone_place || null} readerZone={readerZone} onChange={(picked) => { setEditing(false); onChange(picked); }} />
+      <ZoneSearch label={label} zone={zone} place={place} readerZone={readerZone} onChange={(picked) => { setEditing(false); onChange(picked); }} />
+      {/* The travel zone ends with a tap (SC5): back on their own time zone. */}
+      {clearWords && zone && <TextLink onClick={() => { setEditing(false); onChange({ zone: null, place: null }); }}>{clearWords}</TextLink>}
     </div>
   );
 }
@@ -761,6 +764,11 @@ export default function ClientPage() {
                   <Detail label="City" edit><EditCell label="City" value={profile.city || ''} onSave={saveText('city')} /></Detail>
                   <Detail label="Referred by" edit><EditCell label="Referred by" value={profile.referred_by || ''} onSave={saveText('referred_by')} /></Detail>
                   <Detail label="Time zone" edit><ZoneCell profile={profile} readerZone={coachZoneOf(settings, deviceZone())} onChange={({ zone, place }) => save({ time_zone: zone, time_zone_place: place })} /></Detail>
+                  {/* SC5 (171): a client away has their travel zone, picked here or kept from their own "Use Chicago time"
+                      (ZoneAsk.jsx); shown once 171 has given the row its column. */}
+                  {Object.prototype.hasOwnProperty.call(profile, 'travel_zone') && (
+                    <Detail label="Travelling" edit><ZoneCell profile={profile} label="Travelling" field="travel_zone" clearWords={`${first} is home again`} readerZone={coachZoneOf(settings, deviceZone())} onChange={({ zone, place }) => save({ travel_zone: zone, travel_zone_place: place })} /></Detail>
+                  )}
                   {fields.map((f) => {
                     const v = fieldValue(f, values, profile.id);
                     return <Detail key={f.id} label={f.name} edit><EditCell label={f.name} value={v} words={fieldWords(f, v, todayKey)} kind={f.kind} options={f.options || []} onSave={(typed) => saveField(f, typed)} /></Detail>;

@@ -92,6 +92,26 @@ export function getAppDay(instant = new Date(), timeZone = appDayZone()) {
 }
 
 /**
+ * The hour and minute on the person's own clock (their travel zone, else their saved zone, else the device's), for
+ * anything timed by the clock rather than the day: Home's suggestion for now (NEXT.md 9 Dec 17:22, item 12: Home's
+ * suggestion times use the person's saved zone, not the device clock). { hour, minute }, or null for no instant.
+ */
+const clockFormats = new Map();
+export function appDayClock(instant = new Date(), timeZone = appDayZone()) {
+  const at = asInstant(instant);
+  if (Number.isNaN(at.getTime())) return null;
+  const zone = validZone(timeZone);
+  let f = clockFormats.get(zone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    clockFormats.set(zone, f);
+  }
+  const parts = {};
+  for (const p of f.formatToParts(at)) parts[p.type] = p.value;
+  return { hour: Number(parts.hour) % 24, minute: Number(parts.minute) };
+}
+
+/**
  * The hour (0 to 23) on the app day's own clock (the person's zone, appDayZone(), unless one is given): the clock the date on Home
  * comes from, so the greeting's part of the day and the date always agree (NEXT.md 9 Dec 07:22, note C6: Marcus in
  * Chicago at 23:16 on Tuesday read "Wednesday … Good evening"). Null for a time that isn't one.

@@ -178,6 +178,11 @@ export function setPreference(userId, name, value) {
   return change(userId, (prefs) => ({ ...prefs, [name]: value }));
 }
 
+/** Saves several page settings at once (one change, one send): the zone question's travel zone and answers. */
+export function setPreferences(userId, values) {
+  return change(userId, (prefs) => ({ ...prefs, ...values }));
+}
+
 /**
  * Changes one page setting from its latest value: `update(old)` gives the
  * new one. When the setting moved on in another window or device since

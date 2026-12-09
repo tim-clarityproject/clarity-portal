@@ -94,7 +94,9 @@ begin
       f := f || pg_temp.t_eq('c4 a move is recorded on the owner''s own day', (select moved_on::text from public.todo_moves where todo_id = td order by moved_on desc limit 1), public.app_day(now(), 'Australia/Sydney')::text);
     end if;
     f := f || pg_temp.t_eq('c5 todos_record_move reads the owner''s zone', ((select prosrc from pg_proc where oid = 'public.todos_record_move()'::regprocedure) like '%person_zone(new.user_id)%')::text, 'true');
-    f := f || pg_temp.t_eq('c6 created_on''s default is my_app_day', (select pg_get_expr(adbin, adrelid) from pg_attrdef where adrelid = 'public.todos'::regclass and adnum = (select attnum from pg_attribute where attrelid = 'public.todos'::regclass and attname = 'created_on')), 'my_app_day()');
+    -- 171 replaces the default with a before-insert trigger on the owner's own day (whoever is signed in).
+    f := f || pg_temp.t_eq('c6 created_on''s default is my_app_day (none after 171)', (select pg_get_expr(adbin, adrelid) from pg_attrdef where adrelid = 'public.todos'::regclass and adnum = (select attnum from pg_attribute where attrelid = 'public.todos'::regclass and attname = 'created_on')),
+      case when exists (select 1 from public.migration_log where number = 171) then null else 'my_app_day()' end);
     f := f || pg_temp.t_eq('c7 next steps on claim use the person''s zone', ((select prosrc from pg_proc where oid = 'public._guest_claim_steps(uuid,uuid[])'::regprocedure) like '%person_zone(p_user)%')::text, 'true');
 
     -- d ---------------------------------------------------------------- who may ask what

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ClientZoneAsk } from './ZoneAsk';
 import { ClientSearch, SearchGlass } from './search/ClientSearch';
 import { refreshCoachRole, roleKnown, useKeptCoachRow } from '../lib/coach/role';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -265,6 +266,7 @@ export function ClientFrame({ children }) {
         ? <PreparingGate key={`gate-${userId}`} userId={userId}><PlanGate userId={userId}>{children}</PlanGate></PreparingGate>
         : children}
       {signOutFlow.choice}
+      {userId && !preparing && <ClientZoneAsk key={`zone-${userId}`} />}
     </PortalFrame>
     </ClientSearch>
     </PlanOfferProvider>
