@@ -130,7 +130,7 @@ test('B244: a link works for 30 days from sending, else from when it was made', 
   assert.equal(worksUntil({ ...sent, status: 'in_progress' }), null, 'a started link carries on');
   assert.equal(worksUntil({ ...sent, status: 'complete' }), null);
   assert.equal(worksUntil({ ...sent, disabled: true }), null);
-  assert.match(partnerStatusLine(made, new Date('2026-12-09T12:00:00Z')), /^Link made .+, not started yet\. Works until Thu 31 Dec\.$/);
+  assert.match(partnerStatusLine(made, new Date('2026-12-09T12:00:00Z')), /^Sent .+, not started yet\. Works until Thu 31 Dec\.$/);
 });
 
 test('B244: 169 ends an unstarted sent link after 30 days in every guest call, and the email\'s words are true', () => {
@@ -140,7 +140,7 @@ test('B244: 169 ends an unstarted sent link after 30 days in every guest call, a
   for (const fn of ['_alignment_auth', 'alignment_new_code_to_send', 'alignment_link_ended', 'alignment_sender']) {
     assert.match(m, new RegExp(`create or replace function public\\.${fn}\\(`), fn);
   }
-  assert.equal((m.match(/public\._alignment_link_over\(s\.status, s\.partner_owned, s\.coach_user_id, coalesce\(s\.link_emailed_at, s\.created_at\)\)/g) || []).length, 4);
+  assert.equal((m.match(/public\._alignment_link_over\(s\.status, s\.partner_owned, s\.coach_user_id, greatest\(coalesce\(s\.link_emailed_at, s\.created_at\), s\.link_works_from\)\)/g) || []).length, 4);
   assert.match(m, /select public\.record_migration\(169, '169_health_check_link_30_days'\);\s*$/);
   assert.match(src('src/lib/email/emails.js'), /The link works for 30 days/);
   assert.match(src('src/health-check/HealthCheckPage.jsx'), /This link has ended/);
@@ -159,13 +159,15 @@ test('B124: on a phone the price line sits in the foot with Book; on a laptop wh
   assert.match(css, /@media \(max-width: 600px\) \{\s*\.ui-root \.coaching-price--page \{ display: none; \}/);
 });
 
-test('B257: Your details shows "Clients see:" with the email clients really see', async () => {
+test('B257: Your details shows the email clients really see, under its label (answer 8: no "Clients see:")', async () => {
   const { clientsSeeEmail } = await import('../../src/lib/coach/actions.js').catch(() => ({}));
   if (clientsSeeEmail) {
     assert.equal(clientsSeeEmail({ email: 'tim@clarity.example' }, { email: 'sign@in.example' }), 'tim@clarity.example');
     assert.equal(clientsSeeEmail({ email: '' }, { email: 'sign@in.example' }), 'sign@in.example');
     assert.equal(clientsSeeEmail({}, {}), null);
   }
-  assert.match(src('src/pages/coach/Settings.jsx'), /'Clients see: '/);
+  // NEXT.md 9 Dec 20:22, answer 8: in Settings the email sits under its label alone, as Apple's settings show a value.
+  assert.doesNotMatch(src('src/pages/coach/Settings.jsx'), /Clients see: /);
+  assert.match(src('src/pages/coach/Settings.jsx'), /<span className="ds-address" data-clients-see>\{clientsSeeEmail\(coach, user\)\}<\/span>/);
   assert.match(src('src/lib/coach/actions.js'), /export const clientsSeeEmail = \(coach, user\) => String\(coach\?\.email \|\| ''\)\.trim\(\) \|\| String\(user\?\.email \|\| ''\)\.trim\(\) \|\| null;/);
 });

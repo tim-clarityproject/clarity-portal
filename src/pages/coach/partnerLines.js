@@ -12,8 +12,12 @@ export const LINK_DAYS = 30;
 /** The last moment an unstarted link works (a Date), or null for a started, finished or switched-off one. */
 export function worksUntil(link) {
   if (!link || link.disabled || link.status !== 'invited') return null;
-  const from = parseDbTimestamp(link.emailed_at || link.created_at);
-  if (!from || Number.isNaN(from.getTime())) return null;
+  const sent = parseDbTimestamp(link.emailed_at || link.created_at);
+  if (!sent || Number.isNaN(sent.getTime())) return null;
+  // NEXT.md 9 Dec 20:22, answer 7: a link already sent when 169 ran has its 30 days from that day (works_from), as the
+  // server reads greatest(sent, link_works_from).
+  const since = link.works_from ? parseDbTimestamp(link.works_from) : null;
+  const from = since && !Number.isNaN(since.getTime()) && since.getTime() > sent.getTime() ? since : sent;
   return new Date(from.getTime() + LINK_DAYS * 24 * 60 * 60 * 1000);
 }
 
@@ -35,10 +39,9 @@ export function partnerStatusLine(link, now = new Date()) {
   if (link?.disabled) return 'This link is switched off.';
   if (link?.status === 'complete') return link.shared === false ? `Finished ${when(link.completed_at)}, kept to themselves.` : `Finished ${when(link.completed_at)}.`;
   if (link?.status === 'in_progress') return 'Started, not finished yet.';
-  // C5-10 (cycle 6; 132): "Sent" only once the email went; a link made with no email (a preview, or one the partner
-  // copies to send themselves) says so.
+  // C5-10 (cycle 6; 132) said "Link made …" until the email went; Tim's words (NEXT.md 9 Dec 20:22, answer 8) are
+  // "Sent today, not started yet. Works until …" either way: the day is the email's once it went, else the link's own.
   const until = worksUntilLine(link, now);
-  if (link?.emailed_at) return `Sent ${when(link.emailed_at)}, not started yet.${until ? ` ${until}` : ''}`;
-  return `Link made ${when(link?.created_at)}, not started yet.${until ? ` ${until}` : ''}`;
+  return `Sent ${when(link?.emailed_at || link?.created_at)}, not started yet.${until ? ` ${until}` : ''}`;
 }
 

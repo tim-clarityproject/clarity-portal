@@ -91,7 +91,7 @@ export function amountPanel({ due, currency = 'GBP', dueOn = null, po = '', sett
  * invoice" only when it does (cycle 5, B92b).
  */
 /** The accepted ways to pay on an invoice still owed: Stripe's page offers card and bank transfer (one-click answers, 1 Dec). */
-export const PAY_WAYS = 'Card and bank transfer are accepted through Pay online.';
+export const PAY_WAYS = 'Pay online by card or bank transfer.';
 
 /**
  * Whether an invoice's PDF still says how to pay (B266/B267 bug a): something is still owed on it, it isn't settled, void

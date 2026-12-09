@@ -12,6 +12,8 @@
 import { chromium } from 'playwright';
 import { dataFromDraft } from '../../src/pages/alignment/alignmentFlow.js';
 import { EXAMPLE } from '../../src/health-check/example.js';
+import { worksUntilLine } from '../../src/pages/coach/partnerLines.js';
+import { mkdirSync } from 'node:fs';
 
 const API = process.env.LOCAL_SUPABASE_URL || 'http://127.0.0.1:54910';
 const APP = process.env.APP_URL || 'http://127.0.0.1:5910';
@@ -104,14 +106,33 @@ try {
   const token = link.trim().split('/').pop();
   await page.goto(`${APP}/coach`, { waitUntil: 'networkidle' });
   check('the browser: the list shows it', (await page.locator('main').innerText()).includes('Harbour Rowing'));
-  // C5-10 (cycle 6; 132): nothing is emailed from the stand-in, so the row says the link was made, never "Sent".
+  // NEXT.md 9 Dec 20:22, answer 8: "Sent today, not started yet." (replacing C5-10's "Link made today"), never the old words.
   const harbourRow = () => page.locator('main').locator('button, a, [role="button"]', { hasText: 'Harbour Rowing' }).first().innerText().catch(() => '');
   const rowWords = await harbourRow();
-  check('the browser: a link nobody emailed reads "Link made today", never "Sent today"', rowWords.includes('Link made today, not started yet.') && !(await page.locator('main').innerText()).includes('Sent today'), rowWords);
+  check('the browser: a new link reads "Sent today, not started yet." and never "Link made today"', rowWords.includes('Sent today, not started yet.') && !(await page.locator('main').innerText()).includes('Link made today'), rowWords);
   await exec(`update public.alignment_sessions set link_emailed_at = now() where token = '${token}'`);
   await page.reload({ waitUntil: 'networkidle' });
   const emailedWords = await harbourRow();
   check('the browser: once the server marks it emailed (132), it reads "Sent today"', emailedWords.includes('Sent today, not started yet.'), emailedWords);
+
+  // NEXT.md 9 Dec 20:22, answer 7 (B244's change): a link sent 40 days ago that was waiting when 169 ran (its
+  // link_works_from set to that day, here yesterday) still works: 30 days from 169's day, on the list, at 1280 and 390,
+  // and for the guest (the welcome below still names the sender, which an ended link never does).
+  await exec(`update public.alignment_sessions set link_emailed_at = now() - interval '40 days', link_works_from = now() - interval '1 day' where token = '${token}'`);
+  const graceRow = (await sql(`select status, created_at, link_emailed_at as emailed_at, link_works_from as works_from from public.alignment_sessions where token = '${token}'`))[0];
+  const wantUntil = worksUntilLine({ ...graceRow, status: 'invited' });
+  const shots = process.env.SHOTS || null;
+  if (shots) mkdirSync(shots, { recursive: true });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width < 769 ? 844 : 900 });
+    await page.reload({ waitUntil: 'networkidle' });
+    const words = await harbourRow();
+    check(`answer 7 (${width}): a link sent 40 days ago, waiting when 169 ran, still works for 30 days from that day`, /^Works until /.test(wantUntil || '') && words.includes(wantUntil) && !words.includes('This link has ended'), `${words} | want ${wantUntil}`);
+    if (shots) await page.screenshot({ path: `${shots}/partner-b244-grace-${width}.png` }).catch(() => null);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const graceEnded = (await sql(`select public.alignment_link_ended('${token}') as r`))[0]?.r;
+  check('answer 7: the server agrees the link has not ended', graceEnded && graceEnded.ended === false, JSON.stringify(graceEnded));
 
   // The guest's welcome says who sent it.
   const guest = await browser.newContext({ viewport: { width: 390, height: 844 } });

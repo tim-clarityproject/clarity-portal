@@ -64,8 +64,89 @@ export const zoneInUse = (home, travel) => (isZone(travel) ? travel : isZone(hom
 export function zoneQuestionWords(q) {
   const there = zoneLabel(q.zone);
   return {
-    title: q.back ? `You're on ${there} again. Use ${there} again?` : `You're on ${there}. Use ${there} while you're there?`,
+    // NEXT.md 9 Dec 20:22, answer 8: "You're back on UK time. Use UK time again?"
+    title: q.back ? `You're back on ${there}. Use ${there} again?` : `You're on ${there}. Use ${there} while you're there?`,
     use: `Use ${there}`,
     keep: `Keep ${zoneLabel(q.inUse)}`,
+    // The coach's one extra tick (answer 5), unticked unless they tick it; never on the way home, which puts the hours
+    // back by itself.
+    moveHours: q.back ? null : `Move my booking hours to ${there} too`,
   };
+}
+
+/**
+ * "Keep" holds for this trip only (NEXT.md 9 Dec 20:22, answer 5; Google Calendar asks each time it sees a new zone):
+ * once the device is on the home clock again, every "keep" for another clock is forgotten, so a later trip there asks
+ * again. Returns the answers to save, or null when nothing changes (the device away, or no such keep).
+ */
+export function answersOnReturn({ home, device, answers }) {
+  if (!isZone(home) || !isZone(device) || !sameClock(device, home)) return null;
+  const all = cleanAnswers(answers);
+  const left = Object.fromEntries(Object.entries(all).filter(([z, v]) => !(v === 'keep' && !sameClock(z, device))));
+  return Object.keys(left).length === Object.keys(all).length ? null : left;
+}
+
+// ---------------------------------------------------------------- the coach (NEXT.md 9 Dec 20:22, answer 5)
+// A coach's "Use Chicago time" changes what's shown and the coach's own day (to-dos, Today, reminders), never their
+// booking hours, as Calendly keeps an availability schedule in its own zone: a UK client mustn't suddenly be offered
+// 3 pm to 11 pm. The shown zone is coach_settings.calendars.travel_zone (coachZoneOf reads it first; 185's
+// _cal_coach_zone too); Settings' own zone (time_zone) stays the booking hours' zone (185's _cal_hours_zone).
+// "Move my booking hours to Chicago time too", ticked, moves Settings' zone as well, keeping the home zone and its
+// place in calendars.home_zone and home_place; coming home puts them back.
+
+const calOf = (settings) => (settings?.calendars && typeof settings.calendars === 'object' && !Array.isArray(settings.calendars) ? settings.calendars : {});
+const without = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
+/** The coach's { home, inUse, answers } for zoneQuestion: home is where the booking hours live when at home. */
+export function coachZoneState(settings) {
+  const cal = calOf(settings);
+  const own = isZone(settings?.time_zone) ? settings.time_zone : null;
+  return {
+    home: isZone(cal.home_zone) ? cal.home_zone : own,
+    inUse: isZone(cal.travel_zone) ? cal.travel_zone : own,
+    answers: cleanAnswers(cal.zone_answers),
+  };
+}
+
+/** The booking hours' zone: Settings' own zone (or the shown one when none is saved). */
+export const hoursZoneOf = (settings, shown = null) => (isZone(settings?.time_zone) ? settings.time_zone : shown);
+
+/** Whether the booking hours stay on another clock than the one shown (travelling with "Move my booking hours" unticked). */
+export const hoursStayHome = (settings) => {
+  const cal = calOf(settings);
+  return isZone(cal.travel_zone) && isZone(settings?.time_zone) && !sameClock(cal.travel_zone, settings.time_zone);
+};
+
+/** Settings' line while the hours stay home: "You're using Chicago time while you're away. Your hours stay on UK time." */
+export const hoursAwayLine = (shown, hours) => `You're using ${zoneLabel(shown)} while you're away. Your hours stay on ${zoneLabel(hours)}.`;
+
+/**
+ * What a coach's answer saves on coach_settings: { time_zone?, time_zone_place?, calendars }.
+ * @param {{ settings: object, zone: string, use: boolean, moveHours?: boolean }} a
+ */
+export function coachZoneChange({ settings, zone, use, moveHours = false }) {
+  const cal = calOf(settings);
+  const { home, inUse, answers } = coachZoneState(settings);
+  const next = answerZone({ home, inUse, answers, zone, use });
+  if (!use) return { calendars: { ...cal, zone_answers: next.answers } };
+  const trip = ['travel_zone', 'travel_place', 'home_zone', 'home_place'];
+  if (!next.travelZone) {
+    // Home again: the shown zone ends; booking hours moved on the way out come back with their place.
+    const back = { calendars: { ...without(cal, trip), zone_answers: next.answers } };
+    if (isZone(cal.home_zone)) Object.assign(back, { time_zone: cal.home_zone, time_zone_place: cal.home_place ?? null });
+    return back;
+  }
+  if (moveHours) {
+    return {
+      time_zone: zone,
+      time_zone_place: null,
+      calendars: {
+        ...without(cal, ['travel_zone', 'travel_place']),
+        home_zone: home,
+        home_place: isZone(cal.home_zone) ? (cal.home_place ?? null) : (settings?.time_zone_place ?? null),
+        zone_answers: next.answers,
+      },
+    };
+  }
+  return { calendars: { ...cal, travel_zone: zone, zone_answers: next.answers } };
 }

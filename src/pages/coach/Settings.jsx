@@ -16,6 +16,7 @@ import { addCoach, resendCoachInvite, clientsSeeEmail, contactEmailProblem, deci
 import { capacityFromTyped } from '../../lib/coach/day';
 import { clean, countsSessions, coverState, dayWords, firstName, invitePending, inviteStateWords, isEmail, NOTIFICATION_KINDS, notificationOn, rangeWords, START_ZONES } from '../../lib/coach/model';
 import { isCurrency, moneyText, toMinor } from '../../lib/agreements/currency';
+import { hoursAwayLine, hoursStayHome, hoursZoneOf } from '../../lib/time/travelZone.js';
 import { coachZoneOf, HOURS_NAMES, secondZoneLabel, secondZonePatch, startingSecondZone } from '../../lib/coach/calendar';
 import WeekHours from './WeekHours';
 import { settingsSectionsFor } from '../../lib/coach/navigation';
@@ -132,8 +133,9 @@ function YourDetails() {
         label="Email clients see"
         value={coach.email || ''}
         // B257 (NEXT.md 9 Dec 17:22, answer 3): the email clients really see, never hidden: the one set here, else the
-        // sign-in email, as 165's my_coach_email() falls back to it.
-        words={clientsSeeEmail(coach, user) ? <>{'Clients see: '}<span className="ds-address" data-clients-see>{clientsSeeEmail(coach, user)}</span></> : 'Not added yet'}
+        // sign-in email, as 165's my_coach_email() falls back to it. NEXT.md 9 Dec 20:22, answer 8: the email alone under
+        // its label, no "Clients see:" (Apple's settings); "Shown to clients: …" only where it shows away from its label.
+        words={clientsSeeEmail(coach, user) ? <><span className="ds-address" data-clients-see>{clientsSeeEmail(coach, user)}</span></> : 'Not added yet'}
         editor={textEditor({ type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 })}
         check={contactEmailProblem}
         onSave={(v) => saved(async () => { await saveCoachContactEmail(coach, v); reloadRole(); reloadCoaches(); }, {
@@ -369,7 +371,11 @@ function WorkingHours() {
   // "Clients' booking hours". Follow-up 15, item 9 (Tim, 7 Dec): a weekly editor, one row a day with its switch and
   // Starts and Ends picked in 15-minute steps, a split day with "Add another time", "Copy Monday to weekdays", and one
   // Save for the week, in the coach's own time zone, named once.
-  const zone = zoneLabel(coachZoneOf(settings, deviceZone()));
+  // NEXT.md 9 Dec 20:22, answer 5: the hours are on Settings' own zone, which stays home while the coach travels with
+  // "Use Chicago time" and the hours left where they were; the line says so.
+  const shown = coachZoneOf(settings, deviceZone());
+  const zone = zoneLabel(hoursZoneOf(settings, shown));
+  const away = hoursStayHome(settings) ? hoursAwayLine(shown, hoursZoneOf(settings, shown)) : null;
   const block = (key, title, start, off, note) => {
     const hours = settings[key] && Object.keys(settings[key]).length ? settings[key] : start;
     return (
@@ -381,6 +387,7 @@ function WorkingHours() {
   const workingDay = settings.working_hours && Object.keys(settings.working_hours).length ? settings.working_hours : week;
   return (
     <>
+      {away && <p className="cc-note" data-hours-away>{away}</p>}
       {block('working_hours', HOURS_NAMES.working, week, 'Not working', HOURS_NAMES.workingLine)}
       {/* Until clients' booking hours are set they follow the working day (bookingHoursOn), so that is what shows. */}
       {block('booking_hours', HOURS_NAMES.booking, workingDay, 'No bookings', HOURS_NAMES.bookingLine)}

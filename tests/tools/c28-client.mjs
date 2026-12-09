@@ -4,7 +4,8 @@
 //            sees "Works until …" on a link sent today and "This link has ended." on one sent 31 days ago; the sent
 //            link's page has "Send a new link", which opens Send with the organisation and email filled in; the guest's
 //            page on the old link reads "This link has ended" and "Ask Rowan for a new one."
-//   b257     Settings › Your details shows "Clients see: <email>": the sign-in email while "Email clients see" is empty
+//   b257     Settings › Your details shows the email under "Email clients see" (no "Clients see:" line, answer 8, 9 Dec
+//            20:22): the sign-in email while "Email clients see" is empty
 //            (165's fallback), the email set once there is one. Alex Morgan, the owner coach.
 //   monthly  the Monthly review's commit (sweep slice 3 answer 7) and its line (B312): with the commit empty only "Skip
 //            this step" shows; once something is typed only Next shows. A client with two Strategies and a sprint.
@@ -106,7 +107,7 @@ async function b257() {
     const seen = page.locator('[data-clients-see]').first();
     await until(() => seen.isVisible(), 20000);
     const row = flat(await seen.evaluate((el) => el.parentElement?.textContent || ''));
-    check('b257: with "Email clients see" empty it shows the sign-in email clients really see', row.includes(`Clients see: ${email}`), row);
+    check('b257: with "Email clients see" empty it shows the sign-in email clients really see, alone under its label (answer 8)', row.includes(email) && !row.includes('Clients see:'), row);
     await shot(page, 'b257-fallback');
     await db.exec(`update public.coaches set email = 'alex@morgan-coaching.example' where user_id = (select id from auth.users where email = ${q(email)});`);
     await page.reload();

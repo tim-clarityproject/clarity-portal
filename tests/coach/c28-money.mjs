@@ -159,7 +159,7 @@ try {
         await shot(page, `${width}-${who}-invoice-sent`);
         const owed = await download(page, () => page.locator('[data-action="download-invoice"]').first().click());
         const w1 = pdfWords(owed.path);
-        check(`${t}: bug a, the owed PDF says Pay online and the ways accepted`, /Pay online/.test(w1) && /Card and bank transfer are accepted through Pay online\./.test(w1), w1.slice(0, 300));
+        check(`${t}: bug a, the owed PDF says Pay online and the ways accepted`, /Pay online/.test(w1) && /Pay online by card or bank transfer\./.test(w1), w1.slice(0, 300));
         await db.exec(`update public.invoices set status = 'paid', paid_minor = total_minor, paid_at = now() where id = ${q(inv.id)}`);
         await coachPage(page, `/coach/invoices/${inv.id}`);
         const paid = await download(page, () => page.locator('[data-action="download-invoice"]').first().click());

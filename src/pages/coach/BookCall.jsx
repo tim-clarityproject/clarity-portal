@@ -260,7 +260,7 @@ export function BookCallPanel({ cal, open, onClose, start = null, onLink, onPoll
           />
           {!known && <p className="cc-quiet" role="status">{CHECKING_CALENDAR}</p>}
           {known && ownDay && (dayTimes.length > 0
-            ? <TimePick label="Starts" value={ownTime} times={dayTimes} inHours={startsInHours(dayTimes, { day: ownDay, settings, minutes })} onChange={(v) => typeOwn(ownDay, v)} />
+            ? <TimePick label="Starts" value={ownTime} times={dayTimes} inHours={startsInHours(dayTimes, { day: ownDay, settings, minutes, coachZone })} onChange={(v) => typeOwn(ownDay, v)} />
             : <p className="cc-quiet">There are no free times on this day. Choose another day.</p>)}
           {d.own && <div className="cc-acts"><TextLink onClick={() => set({ own: false, at: null, ownDay: null })}>Show suggested times</TextLink></div>}
         </div>

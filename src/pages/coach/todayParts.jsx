@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Figure, MoreLink, Row, Rows } from '../../components/design';
 import { Button, ChartTips, Checkbox, Chevron, Dropdown, InlineChoice, Sheet, SlidePanel, Stat, TextBox, tipProps, useIsPhone, useToast } from '../../components/design';
 import keepWords from '../../components/design/keepWords';
-import { deviceZone, isZone, shownZone, wallClock } from '../../lib/time';
-import { busySpans, calendarEntries, callPlaceWords } from '../../lib/coach/calendar';
+import { deviceZone, shownZone, wallClock } from '../../lib/time';
+import { busySpans, calendarEntries, callPlaceWords, coachZoneOf } from '../../lib/coach/calendar';
 import { activeBusy } from '../../lib/coach/googleBusy';
 import { keyOf, removeRow, rowsOf, saveRow, saveRows } from '../../lib/coach/store';
 import { addDays, cut, dayWords, hoursWords, minutesWords } from '../../lib/coach/model';
@@ -234,7 +234,8 @@ function WeekLeadCallsPanel({ open, calls, todayKey, onClose, onOpenLead }) {
 export function useCallWords() {
   const { clients, groups, organisations, state, settings } = useCoachPortal();
   const members = rowsOf(state, 'coach_group_members');
-  const mine = isZone(settings.time_zone) ? settings.time_zone : deviceZone();
+  // The coach's shown zone (a travel zone first, NEXT.md 9 Dec 20:22, answer 5).
+  const mine = coachZoneOf(settings, deviceZone());
   return (session) => {
     if (session.group_id) {
       const group = groups.find((g) => g.id === session.group_id);

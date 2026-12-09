@@ -249,6 +249,16 @@ function PeakEdit() {
     },
   });
 
+  // "Where is it?" searches the one place search (7 Dec, 18:50): every town, city and airport in the world, from the
+  // 2nd letter, forgiving of accents and small typos; the bundle loads the first time something is typed. Above the early return below (B369: rules-of-hooks,
+  // a hook called only when the moment is still there).
+  useEffect(() => {
+    if (!query.trim() || placesLoaded()) return undefined;
+    let live = true;
+    loadPlaces().then(() => { if (live) setPlacesAt(Date.now()); }).catch(() => {});
+    return () => { live = false; };
+  }, [query]);
+
   if (editing && (!saved || saved.gone)) {
     return (
       <div className="ui-root">
@@ -329,14 +339,6 @@ function PeakEdit() {
     }
   };
 
-  // "Where is it?" searches the one place search (7 Dec, 18:50): every town, city and airport in the world, from the
-  // 2nd letter, forgiving of accents and small typos; the bundle loads the first time something is typed.
-  useEffect(() => {
-    if (!query.trim() || placesLoaded()) return undefined;
-    let live = true;
-    loadPlaces().then(() => { if (live) setPlacesAt(Date.now()); }).catch(() => {});
-    return () => { live = false; };
-  }, [query]);
   const cities = searchPlaces(query, { limit: 6 });
   // A place is its zone and its name: Delhi, Mumbai and Kolkata keep one clock.
   const savedHere = (c) => c.city === m.placeCity && sameZone(c.zone, m.placeZone);

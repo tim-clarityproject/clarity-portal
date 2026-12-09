@@ -8,10 +8,18 @@
 //     p17 Hannah Feltwell (London) on a Toronto phone: → Keep UK time: nothing moves; a reload asks nothing.
 //     p11 Rafael Montague-Oyelaran (Dubai) on a London laptop: "You're on UK time…" → Keep Dubai time.
 //     p03 Daniela Ruswick (Chicago) at home on a Chicago phone: never asked.
-//   Coaches (the standing coaches, Settings' zone set first):
-//     c04 (local-coach-two, Chicago in Settings) on a London laptop: → Use UK time: Settings' zone is London, the home
-//       zone (Chicago) kept; back on a Chicago laptop: "You're on Chicago time again. Use Chicago time again?".
-//     c01 (local-coach-owner, London in Settings) on a Dubai phone: → Keep UK time: nothing moves.
+//     p17 again, home on a London device: her "keep" for Toronto is forgotten (this trip only, NEXT.md 9 Dec 20:22,
+//       answer 5), so Toronto asks again.
+//   Coaches (the standing coaches, Settings' zone set first; NEXT.md 9 Dec 20:22, answer 5):
+//     c01 (local-coach-owner, London in Settings) on a Chicago laptop: → Use Chicago time, "Move my booking hours to
+//       Chicago time too" left unticked: the portal shows Chicago (calendars.travel_zone), Settings' zone and the
+//       booking hours stay on UK time (Settings › Working hours says so, "Times are in UK time."), the database's coach day
+//       is Chicago and its hours London (185); back on a London laptop: "You're back on UK time. Use UK time again?"
+//       → the travel zone ends.
+//     c04 (local-coach-two, Chicago in Settings) on a London laptop: → ticks "Move my booking hours to UK time too",
+//       Use UK time: Settings' zone is London, the home zone (Chicago) kept; back on a Chicago laptop: "You're back on
+//       Chicago time. Use Chicago time again?" → Settings' zone and the hours are Chicago again.
+//     c01 on a Dubai phone: → Keep UK time: nothing moves; home on London, the keep is forgotten; Dubai asks again.
 //
 //   LOCAL_SUPABASE_URL=http://127.0.0.1:54630 APP_URL=http://127.0.0.1:4630 [SIZES=390,1280] [SHOTS=<folder>] \
 //     node --import ./tests/scores/register.mjs tests/zone-ask/walk.mjs
@@ -118,10 +126,34 @@ async function clientWalk(id, size, deviceZone, choose, wantTitle, run) {
   pass(`${tag}: a reload asks nothing`, (await asked(page, 6000)) === null);
   await context.close();
   if (profileId) await coachSeesTravelling(profileId, size, first, tag);
+  if (!using) await clientHomeAgain(email, p, deviceZone, size, tag);
+}
+
+// "Keep" holds for this trip only (answer 5): home again, it's forgotten, and the next trip there asks again.
+async function clientHomeAgain(email, p, away, size, tag) {
+  const first = p.name.split(' ')[0];
+  let { context, page } = await open(email, size, p.timeZone);
+  await page.goto(`${APP}/welcome`);
+  await page.waitForSelector('h1', { state: 'attached', timeout: 30000 });
+  pass(`${tag}: home on ${p.timeZone}, ${first} is not asked`, (await asked(page, 6000)) === null);
+  const forgot = await until(async () => {
+    const r = await one(`select page_preferences from public.person_settings where user_id = (select id from auth.users where email = ${q(email)})`);
+    return r?.page_preferences?.zone_answers && r.page_preferences.zone_answers[away] === undefined ? r.page_preferences : null;
+  });
+  pass(`${tag}: home again, the "keep" for ${away} is forgotten`, Boolean(forgot), JSON.stringify(forgot));
+  await context.close();
+  ({ context, page } = await open(email, size, away));
+  await page.goto(`${APP}/welcome`);
+  await page.waitForSelector('h1', { state: 'attached', timeout: 30000 });
+  const again = await asked(page, 15000);
+  pass(`${tag}: a later trip to ${away} asks again`, Boolean(again) && again.startsWith("You're on "), again);
+  await shot(page, `zone-ask-${tag}-next-trip-asked`);
+  await dialogFor(page).getByRole('button', { name: /^Keep / }).click();
+  await context.close();
 }
 
 async function coachSeesTravelling(profileId, size, first, tag) {
-  await s.exec("update public.coach_settings set time_zone = 'Europe/London', calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' where coach_id = (select id from public.coaches where role = 'owner' limit 1);");
+  await s.exec("update public.coach_settings set time_zone = 'Europe/London', calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' - 'travel_zone' - 'travel_place' where coach_id = (select id from public.coaches where role = 'owner' limit 1);");
   const { context, page } = await open('local-coach-owner@example.com', size, 'Europe/London');
   await page.goto(`${APP}/coach/clients/${profileId}`);
   const head = page.getByRole('button', { name: /^Details/ }).first();
@@ -143,35 +175,88 @@ async function coachSeesTravelling(profileId, size, first, tag) {
 }
 
 // ---------------------------------------------------------------- coaches
-async function coachWalk(email, size, saved, deviceZone, choose, wantTitle, tag) {
-  await s.exec(`update public.coach_settings set time_zone = ${q(saved)}, time_zone_place = null, calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' where coach_id = (select c.id from public.coaches c join auth.users u on u.id = c.user_id where u.email = ${q(email)});`);
-  const settings = async () => one(`select time_zone, calendars from public.coach_settings where coach_id = (select c.id from public.coaches c join auth.users u on u.id = c.user_id where u.email = ${q(email)})`);
-  let { context, page } = await open(email, size, deviceZone);
+const coachOf = (email) => `(select c.id from public.coaches c join auth.users u on u.id = c.user_id where u.email = ${q(email)})`;
+const resetCoach = (email, zone) => s.exec(`update public.coach_settings set time_zone = ${q(zone)}, time_zone_place = null, calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' - 'travel_zone' - 'travel_place' where coach_id = ${coachOf(email)};`);
+const coachRow = (email) => one(`select time_zone, calendars, public._cal_coach_zone(coach_id) as day_zone, public._cal_hours_zone(coach_id) as hours_zone from public.coach_settings where coach_id = ${coachOf(email)}`);
+const label = (z) => (z === 'America/Chicago' ? 'Chicago time' : z === 'Asia/Dubai' ? 'Dubai time' : 'UK time');
+
+/**
+ * One coach trip: Settings' zone `saved`, a device on `away`, "Use …" with the hours tick on or off; then home again.
+ */
+async function coachTrip(email, size, saved, away, moveHours, tag) {
+  await resetCoach(email, saved);
+  let { context, page } = await open(email, size, away);
   await page.goto(`${APP}/coach`);
   const title = await asked(page, 30000);
-  pass(`${tag}: asked "${wantTitle}"`, title === wantTitle, title);
-  await shot(page, `zone-ask-${tag}-asked`);
-  await dialogFor(page).getByRole('button', { name: choose }).click();
-  const using = /^Use /.test(choose);
-  const after = await until(async () => { const r = await settings(); return r?.calendars?.zone_answers ? r : null; });
-  pass(`${tag}: "${choose}" saved: Settings' zone ${using ? deviceZone : saved}`, after?.time_zone === (using ? deviceZone : saved), JSON.stringify(after));
-  if (using) pass(`${tag}: the home zone (${saved}) is kept for the way back`, after?.calendars?.home_zone === saved, JSON.stringify(after?.calendars));
+  pass(`${tag}: asked "You're on ${label(away)}. Use ${label(away)} while you're there?"`, title === `You're on ${label(away)}. Use ${label(away)} while you're there?`, title);
+  const tick = dialogFor(page).getByRole('checkbox', { name: `Move my booking hours to ${label(away)} too` });
+  pass(`${tag}: the one extra tick is there, unticked`, (await tick.count()) === 1 && !(await tick.isChecked()), await dialogFor(page).innerText().catch(() => ''));
+  if (moveHours) await tick.check({ force: true }).catch(async () => { await dialogFor(page).getByText(`Move my booking hours to ${label(away)} too`).click(); });
+  await shot(page, `zone-ask-${tag}-asked${moveHours ? '-ticked' : ''}`);
+  await dialogFor(page).getByRole('button', { name: `Use ${label(away)}` }).click();
+  const after = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers ? r : null; });
+  if (moveHours) {
+    pass(`${tag}: ticked: Settings' zone and the hours move to ${away}`, after?.time_zone === away && after?.hours_zone === away, JSON.stringify(after));
+    pass(`${tag}: the home zone (${saved}) is kept for the way back`, after?.calendars?.home_zone === saved, JSON.stringify(after?.calendars));
+  } else {
+    pass(`${tag}: unticked: Settings' zone stays ${saved} and the portal shows ${away}`, after?.time_zone === saved && after?.calendars?.travel_zone === away, JSON.stringify(after));
+    pass(`${tag}: the database's coach day is ${away}, its booking hours on ${saved} (185)`, after?.day_zone === away && after?.hours_zone === saved, JSON.stringify(after));
+  }
   await shot(page, `zone-ask-${tag}-answered`);
   await page.reload();
   pass(`${tag}: a reload asks nothing`, (await asked(page, 8000)) === null);
+  // Settings › Working hours: the hours say which zone they're in, and a line while they stay home.
+  await page.goto(`${APP}/coach/settings/hours`);
+  const zoneNote = page.locator('.cc-wh-zone').first();
+  const note = await zoneNote.waitFor({ timeout: 20000 }).then(() => zoneNote.innerText(), () => null);
+  pass(`${tag}: Settings' hours say "Times are in ${label(moveHours ? away : saved)}."`, note === `Times are in ${label(moveHours ? away : saved)}.`, note);
+  const awayLine = await page.locator('[data-hours-away]').first().innerText().catch(() => null);
+  if (moveHours) pass(`${tag}: no "hours stay" line once they moved`, awayLine === null, awayLine);
+  else pass(`${tag}: "You're using ${label(away)} while you're away. Your hours stay on ${label(saved)}."`, awayLine === `You're using ${label(away)} while you're away. Your hours stay on ${label(saved)}.`, awayLine);
+  await page.locator('[data-hours-away], .cc-wh-zone').first().scrollIntoViewIfNeeded().catch(() => null);
+  await shot(page, `zone-ask-${tag}-settings-hours`);
   await context.close();
-  if (using) {
-    ({ context, page } = await open(email, size, saved));
-    await page.goto(`${APP}/coach`);
-    const back = await asked(page, 30000);
-    const want = `You're on ${saved === 'America/Chicago' ? 'Chicago' : 'UK'} time again. Use ${saved === 'America/Chicago' ? 'Chicago' : 'UK'} time again?`;
-    pass(`${tag}: back home, asked "${want}"`, back === want, back);
-    await shot(page, `zone-ask-${tag}-back-home`);
-    await dialogFor(page).getByRole('button', { name: /^Use / }).click();
-    const home = await until(async () => { const r = await settings(); return r?.time_zone === saved && !r?.calendars?.home_zone ? r : null; });
-    pass(`${tag}: Use ${saved} again: Settings' zone is home, no home zone left`, Boolean(home), JSON.stringify(await settings()));
-    await context.close();
-  }
+
+  ({ context, page } = await open(email, size, saved));
+  await page.goto(`${APP}/coach`);
+  const back = await asked(page, 30000);
+  const want = `You're back on ${label(saved)}. Use ${label(saved)} again?`;
+  pass(`${tag}: back home, asked "${want}"`, back === want, back);
+  pass(`${tag}: no hours tick on the way home`, (await dialogFor(page).getByRole('checkbox').count()) === 0);
+  await shot(page, `zone-ask-${tag}-back-home`);
+  await dialogFor(page).getByRole('button', { name: `Use ${label(saved)}` }).click();
+  const home = await until(async () => { const r = await coachRow(email); return r?.time_zone === saved && !r?.calendars?.home_zone && !r?.calendars?.travel_zone ? r : null; });
+  pass(`${tag}: home: Settings' zone ${saved}, ${moveHours ? 'the hours put back' : 'the shown zone ended'}, nothing left of the trip`, Boolean(home) && home.hours_zone === saved && home.day_zone === saved, JSON.stringify(await coachRow(email)));
+  await context.close();
+}
+
+/** Keep UK time on a Dubai phone: nothing moves; home on London the keep is forgotten; Dubai asks again. */
+async function coachKeep(email, size, saved, away, tag) {
+  await resetCoach(email, saved);
+  let { context, page } = await open(email, size, away);
+  await page.goto(`${APP}/coach`);
+  const title = await asked(page, 30000);
+  pass(`${tag}: asked "You're on ${label(away)}. Use ${label(away)} while you're there?"`, title === `You're on ${label(away)}. Use ${label(away)} while you're there?`, title);
+  await shot(page, `zone-ask-${tag}-asked`);
+  await dialogFor(page).getByRole('button', { name: `Keep ${label(saved)}` }).click();
+  const after = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers?.[away] === 'keep' ? r : null; });
+  pass(`${tag}: Keep ${label(saved)}: nothing moves`, Boolean(after) && after.time_zone === saved && !after.calendars.travel_zone, JSON.stringify(after));
+  await page.reload();
+  pass(`${tag}: a reload asks nothing`, (await asked(page, 8000)) === null);
+  await context.close();
+  ({ context, page } = await open(email, size, saved));
+  await page.goto(`${APP}/coach`);
+  pass(`${tag}: home on ${saved}, nothing is asked`, (await asked(page, 8000)) === null);
+  const forgot = await until(async () => { const r = await coachRow(email); return r?.calendars?.zone_answers && r.calendars.zone_answers[away] === undefined ? r : null; });
+  pass(`${tag}: home again, the keep for ${away} is forgotten (this trip only)`, Boolean(forgot), JSON.stringify(await coachRow(email)));
+  await context.close();
+  ({ context, page } = await open(email, size, away));
+  await page.goto(`${APP}/coach`);
+  const again = await asked(page, 30000);
+  pass(`${tag}: a later trip to ${away} asks again`, again === `You're on ${label(away)}. Use ${label(away)} while you're there?`, again);
+  await shot(page, `zone-ask-${tag}-next-trip-asked`);
+  await dialogFor(page).getByRole('button', { name: `Keep ${label(saved)}` }).click();
+  await context.close();
 }
 
 try {
@@ -182,13 +267,14 @@ try {
     await clientWalk('p17', size, 'America/Toronto', 'Keep UK time', "You're on Toronto time. Use Toronto time while you're there?", run);
     await clientWalk('p11', size, 'Europe/London', 'Keep Dubai time', "You're on UK time. Use UK time while you're there?", run);
     await clientWalk('p03', size, 'America/Chicago', null, null, run);
-    await coachWalk('local-coach-two@example.com', size, 'America/Chicago', 'Europe/London', 'Use UK time', "You're on UK time. Use UK time while you're there?", `c04-${size}`);
-    await coachWalk('local-coach-owner@example.com', size, 'Europe/London', 'Asia/Dubai', 'Keep UK time', "You're on Dubai time. Use Dubai time while you're there?", `c01-${size}`);
+    await coachTrip('local-coach-owner@example.com', size, 'Europe/London', 'America/Chicago', false, `c01-chicago-${size}`);
+    await coachTrip('local-coach-two@example.com', size, 'America/Chicago', 'Europe/London', true, `c04-london-${size}`);
+    await coachKeep('local-coach-owner@example.com', size, 'Europe/London', 'Asia/Dubai', `c01-dubai-${size}`);
   }
 } finally {
   await browser.close();
   // The owner's Settings back as the seed has them.
-  await s.exec("update public.coach_settings set time_zone = 'Europe/London', calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' where coach_id = (select id from public.coaches where role = 'owner' limit 1);").catch(() => null);
+  await s.exec("update public.coach_settings set time_zone = 'Europe/London', calendars = coalesce(calendars, '{}'::jsonb) - 'zone_answers' - 'home_zone' - 'home_place' - 'travel_zone' - 'travel_place' where coach_id = (select id from public.coaches where role = 'owner' limit 1);").catch(() => null);
 }
 console.log(results.join('\n'));
 console.log(failures ? `\n${failures} FAILED` : `\nzone ask: all ${results.length} passed`);

@@ -217,11 +217,12 @@ async function line() {
     await keepZone(page);
     const details = page.getByRole('link', { name: /Your details/ }).or(page.getByRole('button', { name: /Your details/ })).or(page.getByRole('tab', { name: /Your details/ })).first();
     if (await details.isVisible().catch(() => false)) { await details.click(); await settle(page, 600); }
-    const seen = await until(async () => { const t = flat(await page.locator('body').innerText()); return /Clients see:/.test(t) ? t : null; }, 10000);
-    const at = page.getByText(/Clients see:/).first();
+    // NEXT.md 9 Dec 20:22, answer 8: the email alone under "Email clients see", no "Clients see:".
+    const seen = await until(async () => { const t = flat(await page.locator('body').innerText()); return /Email clients see/.test(t) && t.includes('local-coach-owner@example.com') ? t : null; }, 10000);
+    const at = page.locator('[data-clients-see]').first();
     if (await at.count()) await at.scrollIntoViewIfNeeded();
     await screen(page, 'line', 'c04', 'your-details');
-    check('C28-B257-LINE c04: "Clients see: local-coach-owner@example.com" with Email clients see empty', Boolean(seen) && seen.includes('Clients see: local-coach-owner@example.com'), (seen || flat(await page.locator('body').innerText())).slice(0, 400));
+    check('C28-B257-LINE c04: "local-coach-owner@example.com" under Email clients see while it is empty, no "Clients see:"', Boolean(seen) && !seen.includes('Clients see:') && flat(await at.innerText().catch(() => '')) === 'local-coach-owner@example.com', (seen || flat(await page.locator('body').innerText())).slice(0, 400));
   } finally { await ctx.close(); }
 }
 
